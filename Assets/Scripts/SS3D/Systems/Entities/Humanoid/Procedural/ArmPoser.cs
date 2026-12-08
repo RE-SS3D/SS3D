@@ -41,7 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float rightAhead = Vector3.Dot(gait.Right.Point - root.position, forward);
             float perMetre = Mathf.Lerp(body.WalkArmSwingPerMetre, body.RunArmSwingPerMetre, runBlend);
             float max = Mathf.Lerp(body.WalkMaxArmSwing, body.RunMaxArmSwing, runBlend);
-            float target = moveBlend * Mathf.Clamp((rightAhead - leftAhead) * perMetre, -max, max);
+            // The baked walk cycle's share of the pose swings and carries the arms by itself.
+            float giveWay = 1f - (stances.WalkCycleShare * body.WalkCycleTakesOver);
+            float target = moveBlend * giveWay * Mathf.Clamp((rightAhead - leftAhead) * perMetre, -max, max);
             float swing = _armSwing.Update(target, dt, body.ArmSwingSpring);
 
             float flex = moveBlend * Mathf.Lerp(body.WalkElbowFlex, body.RunElbowFlex, runBlend);
@@ -58,8 +60,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Moving, both arms swing about one hang, wherever the stance holds them. A chest pitched forward by the
             // posture carries them back with it, so they take that back too.
             float armHang = Mathf.Lerp(body.WalkArmHang, body.RunArmHang, runBlend);
-            float hangLeft = (moveBlend * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
-            float hangRight = (moveBlend * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
+            float hangLeft = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
+            float hangRight = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
             // An action holds the arms it plays: no walking swing on them.
             float freeLeft = stances.ArmFreeLeft * (1f - actionOwnership);
             float freeRight = stances.ArmFreeRight * (1f - actionOwnership);

@@ -47,6 +47,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float WalkArmHang = -5f;
         public float RunArmHang = -20f;
 
+        [Header("Walk cycle")]
+        [Tooltip("The baked walk (HumanActions.asset, HumanoidKeyPoseBaker.BakeWalkCycle) the Peaceful walk mixes in under the "
+            + "procedural motion, played on the gait's stride clock.")]
+        public string WalkCycleAction = "Walk Cycle";
+        [Tooltip("How much of the Peaceful walking pose comes from the baked walk cycle: 0 is the Idle pose alone, 1 the cycle "
+            + "alone. The gait still places the feet; the run and the combat stances leave it out.")]
+        [Range(0f, 1f)]
+        public float WalkCycleWeight = 0.5f;
+        [Tooltip("How much of the procedural arm swing and hang, walking lean, hip bob, sway, roll and stride turn give way to "
+            + "the cycle's share: 0 keeps them all on top of the cycle's own, 1 leaves that share to the cycle.")]
+        [Range(0f, 1f)]
+        public float WalkCycleTakesOver = 1f;
+
         [Header("Feet")]
         [Tooltip("Heel-strike toe lift at walk and run, degrees.")]
         public float WalkHeelStrike = 14f;

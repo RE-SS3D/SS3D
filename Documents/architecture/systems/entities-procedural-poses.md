@@ -23,6 +23,7 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 | `Idle` (Peaceful) | SS3D-Art's `HumanStancesDef.fbx` (`Characters/Humanoid/Stances/`), hand-keyed single frames | `HumanoidKeyPoseBaker.BakeStances` |
 | `Melee` (the unarmed fists guard) | the same FBX | the same |
 | `Crawl`, `Crouched`, `Prone`, `Rifle`, `SpineBend` | the same FBX; baked, not played | the same |
+| `Walk Cycle` (in `HumanActions.asset`) | the hand-keyed `WalkNorth` take of `Probably Not/Locomotion/HumanWalkingSetDef.fbx`, a key per frame, the planted feet centred on the root | `HumanoidKeyPoseBaker.BakeWalkCycle` |
 | `MeleeWeapon*` | `Pro Melee Axe Pack` walk and run (legs and hips; run strafes from `Pro Sword and Shield Pack`) under the Upper Body layer's Hold Weapon (`HumanHoldWeapon.anim`) | twin (`HumanoidLocomotionBlendSetup.MeleeClips`) |
 | `RifleAim*` | `Basic Shooter Pack/rifle aiming idle`, `Pro Rifle Pack` walk and run in eight directions | twin (`RangedClips`) |
 | `PistolAim*` | `Pistol/` (Pistol_Handgun Locomotion Pack) | twin (`HumanoidLocomotionBlendSetup.Pistol.cs`) |
@@ -39,7 +40,7 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 | Carry holds (Briefcase, Soda, Shoulder, …) | Eiko's hand-keyed `Hand Keyed/Holds/HoldGuidePoses.json`; the preset each item starts from | read as is (`HoldGuide`) |
 | Aim grips | the twin holding each item, then tuned by hand | `ViewerItemPositioning.CaptureFromTwin`, Item holds |
 
-Walking and running in Peaceful have no clip: the gait and arm swing are code over `Idle`. The twin's hand-keyed Peaceful walk and run are not used (the owner kept the procedural look, 2026-11-29). Flinches, staggers and recoil are springs, with no clip. States the body has no pose for (floating, sitting, the emote) still show the Animator's clip (`ProceduralGameBody.IsCovered`).
+Running in Peaceful has no clip: the gait and arm swing are code over `Idle`. Walking forward mixes the baked `Walk Cycle` under that code (a trial, 2026-12-08): `WalkCycle` plays it on the gait's stride clock, the middle of its left step on the gait's, and `StanceMixer` gives it `WalkCycleWeight` of the walking share, less as the heading turns sideways and none backward, in combat or while running. The gait still places the feet, so the cycle shows in the hips, spine, arms and head; the procedural arm swing and hang, hip bob, sway and roll, posture lean and square-up give way to it by `WalkCycleTakesOver`. Flinches, staggers and recoil are springs, with no clip. States the body has no pose for (floating, sitting, the emote) still show the Animator's clip (`ProceduralGameBody.IsCovered`).
 
 ## Start here
 
@@ -47,7 +48,7 @@ Walking and running in Peaceful have no clip: the gait and arm swing are code ov
 - `Assets/Content/Scenes/ProceduralAnimationViewer.unity` — the procedural body beside the twin, the capture buttons and Item holds mode (H opens the panel)
 - `Assets/Scripts/SS3D/Editor/HumanoidLocomotionBlendSetup.cs` (`.Pistol.cs`, `.Downed.cs`) — which clip each Animator stance plays
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/` `MeleeSwingAnimation`, `ThrowAnimation`, `InteractionAnimation`, `DownedAnimation`, `GetUpAnimation` — the action clips and their timing marks, which are also the server's timing
-- `Assets/Scripts/SS3D/Systems/Entities/Editor/HumanoidKeyPoseBaker.cs` — bakes `HumanStancesDef.fbx` (`BakeStances`, static, no menu)
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/HumanoidKeyPoseBaker.cs` — bakes `HumanStancesDef.fbx` (`BakeStances`) and the walk cycle (`BakeWalkCycle`); static, no menu
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Procedural/Viewer/` `ViewerStanceCapture`, `ViewerInjuryCapture`, `ViewerItemPositioning` and the clip captures — what each capture button runs
 
 ## Extension points
@@ -55,12 +56,14 @@ Walking and running in Peaceful have no clip: the gait and arm swing are code ov
 - **The motion's feel** (stride, posture, arm swing, hands, springs, aim limits): the settings asset's Gait and Body fields, live in Play Mode, such as `WalkStrideFrequency`, `WalkDutyFactor`, `WalkPosture` and `RunPosture`, `WalkArmSpread`, `WalkElbowFlare`, `RunCrossBody`, `WalkWristDroop`, `RunFingerCurl`, `ArmSwingSpring` and `PistolArmFreedom`. Edit the asset, not the C# defaults ([entities](entities.md) Pitfalls). Judge against the twin in the viewer.
 - **How an item sits in the hands:** the viewer's Item holds mode, per item and situation (Carry, Aim, Throw high, Throw low, Point): the grip, the hand pose and arm turns. Carry saves into the item's prefab, the other situations into `HeldItemPoses.asset`, the hold style presets into `HoldGuidePoses.json` ([entities](entities.md) Extension points, Hold positions).
 - **A stance's or action's shape:** there is no key-pose editor (the viewer previews them). Change the clip the twin plays (the `mixamo` skill finds clips; **SS3D → Animation → Rebuild Combat Stance Blend Trees** rebuilds the Animator), then run that group's capture in the viewer's panel: "Capture the armed stances and grips from the twin", "Capture the Injured stance, wave and hurting overlay from the twin", "Capture the swings / throws / interactions / reload from the twin", or "Capture the falls, lying, crawl and get-ups from the twin". For `Idle` and the fists guard, edit `HumanStancesDef.fbx` and run `HumanoidKeyPoseBaker.BakeStances`.
+- **The baked walk's share:** Body → Walk cycle in the settings asset, live in Play Mode. `WalkCycleWeight` is how much of the Peaceful walk comes from the clip (0 is the procedural walk alone, 1 is the clip's upper body and hips); `WalkCycleTakesOver` is how much the procedural swing, bob, sway and lean give way where it shows; `WalkCycleAction` names the action. To change the walk itself, edit the take and run `HumanoidKeyPoseBaker.BakeWalkCycle` (it replaces only that action).
 - **Timing** (strike, release, contact, the reload's marks): the clip tables. The server times hits, throws and interactions from them, so a change there changes gameplay.
 
 ## Pitfalls
 
 - **Re-capturing the armed stances overwrites tuned Aim grips:** "Capture the armed stances and grips from the twin" also holds every viewer item and re-captures its Aim grip from the twin (`ViewerItemPositioning.CaptureFromTwin`: the anchor back to the hand, placement, both hands, finger bases), then saves the whole poses library (`SaveAllHeldItemPoses`). Grips tuned in Item holds and chest- or body-placed guns go back to the twin's. Commit `HeldItemPoses.asset` first and read its diff after.
 
+- **The walking set's model has no avatar:** its humanoid takes pose the bones only through an Animator with the Human's avatar (`Human.fbx`), which `BakeCycle` adds. A sample without it stays in the bind pose and bakes a still walk.
 
 ## Tests
 

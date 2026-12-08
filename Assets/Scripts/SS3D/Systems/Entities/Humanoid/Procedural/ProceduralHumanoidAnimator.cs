@@ -526,7 +526,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             RaiseLanding(_frame.Gait.Left);
             RaiseLanding(_frame.Gait.Right);
-            _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt);
+            _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt, _stances.WalkCycleShare);
             _frame.Blends.TrackFloor(_frame, dt);
         }
 

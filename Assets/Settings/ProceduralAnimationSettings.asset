@@ -99,6 +99,9 @@ MonoBehaviour:
     SquareUpWhileMoving: 1
     WalkArmHang: -5
     RunArmHang: -20
+    WalkCycleAction: Walk Cycle
+    WalkCycleWeight: 0.5
+    WalkCycleTakesOver: 1
     WalkHeelStrike: 14
     RunHeelStrike: 6
     HeelStrikeSettle: 0.12

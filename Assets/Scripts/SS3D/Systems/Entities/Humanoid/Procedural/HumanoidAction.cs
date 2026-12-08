@@ -58,6 +58,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>An interaction's contact: the hand reaches the item, surface or handle (the server runs the interaction then).</summary>
         public const string ContactMark = "Contact";
 
+        /// <summary>A walk cycle's left foot leaves the floor: its furthest behind the hips.</summary>
+        public const string LeftLiftMark = "LeftLift";
+
+        /// <summary>A walk cycle's left foot lands: its furthest ahead of the hips.</summary>
+        public const string LeftLandMark = "LeftLand";
+
         [SerializeField] private string _name;
         [SerializeField] private float _length;
         [SerializeField] private ActionBodyPart _part;
