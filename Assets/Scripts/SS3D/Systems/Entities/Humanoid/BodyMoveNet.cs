@@ -107,6 +107,37 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool Down;
         private uint _tick;
 
+        /// <summary>
+        /// The step state a reconcile carries, taken from <paramref name="move"/>. The caller adds the root's pose, the
+        /// stamina, the teleport count and <see cref="Down"/>.
+        /// </summary>
+        public static BodyMoveReconcile FromMove(in BodyMoveState move) => new()
+        {
+            Movement = move.Movement,
+            Inertia = move.Inertia,
+            ThrowTurnRate = move.ThrowTurnRate,
+            LookTurnRate = move.LookTurnRate,
+            MovedShare = move.MovedShare,
+            Floating = move.Floating,
+            CoastVelocity = move.CoastVelocity,
+            Wind = move.Wind,
+            Shove = move.Shove,
+        };
+
+        /// <summary>Puts the carried step state back into <paramref name="move"/>, where the owner's replay starts.</summary>
+        public readonly void RestoreMove(ref BodyMoveState move)
+        {
+            move.Movement = Movement;
+            move.Inertia = Inertia;
+            move.ThrowTurnRate = ThrowTurnRate;
+            move.LookTurnRate = LookTurnRate;
+            move.MovedShare = MovedShare;
+            move.Floating = Floating;
+            move.CoastVelocity = CoastVelocity;
+            move.Wind = Wind;
+            move.Shove = Shove;
+        }
+
         public void Dispose()
         {
         }
