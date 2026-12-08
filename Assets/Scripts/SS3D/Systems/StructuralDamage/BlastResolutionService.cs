@@ -253,7 +253,10 @@ namespace SS3D.Systems.StructuralDamage
                 && IsOpen(fromCell, y, dy) && IsOpen(y, a, dx);
         }
 
-        /// <summary>A cell as the blast sees it: its occupancy, and whether its turf is destroyed but still standing.</summary>
+        /// <summary>
+        /// A cell as the blast sees it: its occupancy, and whether its turf is destroyed but still standing. A destroyed
+        /// plenum still standing reads as gone (<see cref="ReadCell"/>).
+        /// </summary>
         private readonly struct BlastCell
         {
             public readonly TileOccupancy Occupancy;
@@ -311,6 +314,12 @@ namespace SS3D.Systems.StructuralDamage
 
             if (wrecked)
                 occupancy.BlockedEdges = 0;
+
+            // A blown-out plenum still waiting to go is no station volume, as if it were already off the map.
+            if (occupancy.HasPlenum && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out ITileOccupant under)
+                && under is PlacedTileObject plenum && plenum.IntegrityStage == StructuralIntegrityStage.Destroyed)
+                occupancy.HasPlenum = false;
+
             cell = new BlastCell(occupancy, wrecked, solid);
             return true;
         }

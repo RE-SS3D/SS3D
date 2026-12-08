@@ -26,6 +26,9 @@ namespace SS3D.Systems.StructuralDamage
 
         private static readonly ProfilerMarker DemolitionMarker = new("SS3D.Blast.Demolition");
 
+        /// <summary>Open while blast removals are queued, so electricity rebuilds its graph once they are all done.</summary>
+        private TileMutationBatch.Scope _demolitionBatch;
+
         private StructuralDamageService _service;
         private BlastResolutionService _blast;
         private IReadOnlyDictionary<TileCoord, float> _lastBlastForces;
@@ -147,7 +150,11 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Takes every blast-destroyed piece still standing off the map now.</summary>
-        public void FlushBlastDemolition() => _service?.FlushDemolition();
+        public void FlushBlastDemolition()
+        {
+            _service?.FlushDemolition();
+            SyncDemolitionBatch();
+        }
 
         /// <summary>Blast-destroyed pieces still waiting to come off the map.</summary>
         public int PendingBlastDemolitions => _service?.PendingDemolitions ?? 0;
@@ -156,6 +163,15 @@ namespace SS3D.Systems.StructuralDamage
         {
             if (_service != null && _service.PendingDemolitions > 0)
                 DemolishWithin(Stopwatch.GetTimestamp(), atLeastOne: true);
+            else if (_demolitionBatch != null)
+                SyncDemolitionBatch();
+        }
+
+        protected override void OnDestroyed()
+        {
+            base.OnDestroyed();
+            _demolitionBatch?.Dispose();
+            _demolitionBatch = null;
         }
 
         /// <summary>Removals until <see cref="DemolitionBudgetMs"/> after <paramref name="start"/>; a small blast finishes in its own frame.</summary>
@@ -163,6 +179,20 @@ namespace SS3D.Systems.StructuralDamage
         {
             using (DemolitionMarker.Auto())
                 _service?.RunPendingDemolition(start + (long)(DemolitionBudgetMs * Stopwatch.Frequency / 1000d), atLeastOne);
+            SyncDemolitionBatch();
+        }
+
+        /// <summary>Opens the tile batch while removals wait and closes it once none do, or once a new map dropped them.</summary>
+        private void SyncDemolitionBatch()
+        {
+            if (PendingBlastDemolitions > 0)
+            {
+                _demolitionBatch ??= TileMutationBatch.Begin("blast demolition");
+                return;
+            }
+
+            _demolitionBatch?.Dispose();
+            _demolitionBatch = null;
         }
 
         private void LogBlast(TileCoord epicenter, float yield)
@@ -250,11 +280,14 @@ namespace SS3D.Systems.StructuralDamage
                 }
 
                 Vector3 position = body.WindSamplePosition;
-                if (!forces.TryGetValue(_boundQuery.WorldToTile(position, epicenter.MapId), out float force))
+                TileCoord tile = _boundQuery.WorldToTile(position, epicenter.MapId);
+                if (!forces.TryGetValue(tile, out float force))
                 {
                     continue;
                 }
 
+                // Its walls may still be queued to go, colliders and all: clear the ones round the body before it flies.
+                _service?.DemolishAround(tile, 1);
                 body.ServerApplyBlast(BlastPush.Velocity(origin, position, -body.transform.forward, force), BlastPush.KnocksDown(force));
             }
         }

@@ -79,6 +79,8 @@ Nothing here is a hidden number ticking down unseen — every row of that chain 
 
 **Cutting** a cable segment is the simplest sabotage — wirecutters, a few seconds, immediately splits the network. Detectable in real time by anyone watching an SMES's charge gauge start dropping or lights going out; tracing it on a network panel is a later pass (`hacking-interface.md`, deferred).
 
+**Blast damage** cuts cables and wrecks devices like any other cut. While a big blast's wreckage is still coming off, about two seconds (`explosives-destruction.md` §3), power holds as it was, then settles on what is left in one step (PR RE-SS3D/SS3D#1683, 2026-12-08).
+
 **Shorting/overloading** a cable or an SMES by deliberately pushing more demand through it than it's rated for is a more aggressive option — produces a real localized electrical fault (sparks, a small fire) at that node, tying into whatever general fire/hazard propagation atmospherics already handles, same decoupled-but-adjacent relationship shuttle hull breaches already have with atmospherics (`shuttles.md` §6).
 
 **Repair** is ordinary freeform construction — new cable coil, a splice, restoring the graph edge — no special "hacking" tool required, matching the project's running "engineers do maintenance, hackers exploit weaknesses, both use the same physical tools" distinction (`hacking-interface.md` §1).

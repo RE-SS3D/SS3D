@@ -34,6 +34,9 @@ namespace SS3D.Systems.StructuralDamage
             public float Force;
             public DemolitionKind Kind;
             public int Order;
+
+            /// <summary>Taken off early, round a body the blast is about to throw (<see cref="DemolishAround"/>).</summary>
+            public bool Done;
         }
 
         private readonly List<PendingDemolition> _pending = new();
@@ -41,6 +44,7 @@ namespace SS3D.Systems.StructuralDamage
         private int _nextPending;
         private int _sortedUpTo;
         private int _enqueued;
+        private int _remaining;
 
         /// <summary>Frames and time the current queue has taken, for the summary line once it empties.</summary>
         private int _drainFrames;
@@ -52,10 +56,7 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         public bool DefersBlastDemolition { get; set; }
 
-        public int PendingDemolitions => _pending.Count - _nextPending;
-
-        /// <summary>Destroyed by a blast and still waiting to come off the map.</summary>
-        public bool IsAwaitingDemolition(PlacedTileObject placed) => placed is not null && _pendingByPlaced.ContainsKey(placed);
+        public int PendingDemolitions => _remaining;
 
         /// <summary>
         /// Runs queued removals, strongest first, until <paramref name="deadlineTicks"/> (<see cref="Stopwatch"/> ticks)
@@ -75,15 +76,22 @@ namespace SS3D.Systems.StructuralDamage
                 PendingDemolition next = _pending[_nextPending];
                 _pending[_nextPending] = null;
                 _nextPending++;
+                if (next.Done)
+                    continue;
                 Demolish(next);
                 ran = true;
             }
 
             _drainFrames++;
             _drainMs += (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
-            if (_nextPending < _pending.Count)
-                return _pending.Count - _nextPending;
+            if (_remaining == 0)
+                EndDrain();
+            return _remaining;
+        }
 
+        /// <summary>Logs the drained queue's summary and empties it for the next blast.</summary>
+        private void EndDrain()
+        {
             SS3D.Logging.Log.Information(nameof(StructuralDamageService),
                 "Blast demolition removed {count} pieces over {frames} frames ({ms:F0} ms of work)",
                 SS3D.Logging.Logs.Generic, _enqueued, _drainFrames, _drainMs);
@@ -92,13 +100,42 @@ namespace SS3D.Systems.StructuralDamage
             _nextPending = 0;
             _sortedUpTo = 0;
             _enqueued = 0;
+            _remaining = 0;
             _drainFrames = 0;
             _drainMs = 0d;
-            return 0;
         }
 
         /// <summary>Runs every queued removal now.</summary>
         public void FlushDemolition() => RunPendingDemolition(long.MaxValue, atLeastOne: true);
+
+        /// <summary>
+        /// Runs the queued removals within <paramref name="radius"/> tiles of <paramref name="center"/> now, so a body
+        /// the blast throws flies through the breach instead of stopping against a wall that is only waiting to go.
+        /// </summary>
+        public void DemolishAround(TileCoord center, int radius)
+        {
+            if (_remaining == 0)
+                return;
+
+            // Sorted first, so the drain never re-sorts an entry this marks done.
+            SortNewDemolitions();
+            for (int i = _nextPending; i < _pending.Count; i++)
+            {
+                PendingDemolition pending = _pending[i];
+                if (pending.Done || pending.Coord.MapId != center.MapId
+                    || System.Math.Abs(pending.Coord.Grid.x - center.Grid.x) > radius
+                    || System.Math.Abs(pending.Coord.Grid.y - center.Grid.y) > radius)
+                {
+                    continue;
+                }
+
+                pending.Done = true;
+                Demolish(pending);
+            }
+
+            if (_remaining == 0)
+                EndDrain();
+        }
 
         /// <summary>
         /// Queues <paramref name="placed"/>'s removal when deferring. A piece already queued keeps its place; a window
@@ -122,6 +159,7 @@ namespace SS3D.Systems.StructuralDamage
             };
             _pending.Add(pending);
             _pendingByPlaced[placed] = pending;
+            _remaining++;
             return true;
         }
 
@@ -158,6 +196,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             PlacedTileObject placed = pending.Placed;
             _pendingByPlaced.Remove(placed);
+            _remaining--;
 
             // Gone already: a plenum's removal took it, the round reset, or someone took it apart meanwhile.
             if (placed == null || placed.tileObjectSO == null || _query == null

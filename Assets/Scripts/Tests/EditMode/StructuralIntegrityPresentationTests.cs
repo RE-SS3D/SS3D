@@ -53,7 +53,8 @@ namespace EditorTests
         }
 
         // Every wall carries a presenter; only a marked one (dents) has overlays to sync each frame, so an
-        // intact or destroyed one stays disabled and costs no LateUpdate. Awake disables a fresh one at runtime;
+        // intact one stays disabled and costs no LateUpdate. A destroyed one still standing (a big blast's wreckage
+        // waiting to come off) shows as Cracked. Awake disables a fresh one at runtime;
         // EditMode runs no Awake, so this covers the stage changes.
         [Test]
         public void Presenter_IsEnabledOnlyWhileMarked()
@@ -70,7 +71,7 @@ namespace EditorTests
             presenter.Apply(StructuralIntegrityStage.Cracked);
             Assert.IsTrue(presenter.enabled, "Cracked");
             presenter.Apply(StructuralIntegrityStage.Destroyed);
-            Assert.IsFalse(presenter.enabled, "Destroyed");
+            Assert.IsTrue(presenter.enabled, "Destroyed, still standing");
             presenter.Apply(StructuralIntegrityStage.Intact);
             Assert.IsFalse(presenter.enabled, "Intact");
 

@@ -124,6 +124,67 @@ namespace EditorTests
             Assert.IsNull(Turf(context, 1));
         }
 
+        [Test]
+        public void StrongerFloorQueuedLater_DrainsBeforeTheWalls()
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(1, 0, 0));
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(3, 0, 0));
+            new BlastResolutionService(context.Query, service).Resolve(Tile(context, 0), 300f, 20f);
+
+            service.ApplyBlastFloorDamage(Tile(context, 2), 5000f);
+            Assert.That(service.PendingDemolitions, Is.EqualTo(3));
+
+            service.RunPendingDemolition(0L, atLeastOne: true);
+            Assert.False(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Plenum, Direction.North, out _),
+                "The strongest hit goes first, though it was queued last");
+            Assert.IsNotNull(Turf(context, 1));
+            Assert.IsNotNull(Turf(context, 3));
+        }
+
+        [Test]
+        public void DemolishAround_ClearsOnlyTheQueuedPiecesNearATile()
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(1, 0, 0));
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(3, 0, 0));
+            new BlastResolutionService(context.Query, service).Resolve(Tile(context, 0), 300f, 20f);
+
+            service.DemolishAround(Tile(context, 4), 1);
+
+            Assert.IsNull(Turf(context, 3), "The wall beside the body is gone before it flies");
+            Assert.IsNotNull(Turf(context, 1), "The rest waits for the drain");
+            Assert.That(service.PendingDemolitions, Is.EqualTo(1));
+            service.RunPendingDemolition(0L, atLeastOne: true);
+            Assert.IsNull(Turf(context, 1));
+            Assert.That(service.PendingDemolitions, Is.Zero);
+        }
+
+        [Test]
+        public void QueuedPlenum_IsNoStationVolumeToTheNextBlast()
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            service.ApplyBlastFloorDamage(Tile(context, 1), 500f);
+            Assert.That(service.PendingDemolitions, Is.EqualTo(1));
+            var reached = new HashSet<TileCoord>();
+
+            new BlastResolutionService(context.Query, service, applyFloorDamage: (tile, _) => reached.Add(tile))
+                .Resolve(Tile(context, 0), 60f, 10f);
+
+            Assert.That(reached, Has.Member(Tile(context, 0)));
+            Assert.That(reached, Has.No.Member(Tile(context, 2)), "The blast stops at the hole, as if the plenum were gone");
+        }
+
+        /// <summary>Plenum from x 0 to 4 in a row, and a deferring service over it.</summary>
+        private TileMapTestUtilities.MapContext Corridor(out StructuralDamageService service)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            for (int x = 0; x <= 4; x++)
+                TileMapTestUtilities.PlacePlenum(context, new Vector3(x, 0, 0));
+            service = new StructuralDamageService(context.Query, context.Construction) { DefersBlastDemolition = true };
+            return context;
+        }
+
         /// <summary>A plated room with walls round it, a door and a wall inside: enough to cascade and to hold.</summary>
         private TileMapTestUtilities.MapContext BuildRoom()
         {
