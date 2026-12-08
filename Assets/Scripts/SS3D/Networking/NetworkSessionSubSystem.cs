@@ -33,6 +33,15 @@ namespace SS3D.Networking
         /// <summary>How long a socket goes without data before it drops the peer (Boot.unity's Tugboat had 15 on FishNet 3).</summary>
         public const float SocketTimeoutSeconds = 15f;
 
+        /// <summary>
+        /// The most movement inputs the server holds per client body (FishNet's default is 15). FishNet's server never works
+        /// off extra inputs (DropExcessiveReplicates, which stops a client from speeding by sending more); it only drops the
+        /// oldest past this cap. A burst after a hitch or a load therefore kept the queue near 15, and the server's copy of that
+        /// body ~0.4 s behind its owner, for the rest of the session: reach checks refused the owner's clicks. At 5 (2 buffered,
+        /// ~100 ms of jitter on top) a burst costs the inputs past it, which the reconcile corrects, and no speed.
+        /// </summary>
+        public const byte ServerInputQueueCap = 5;
+
         public NetworkType NetworkType;
 
         public string ServerAddress;
@@ -111,6 +120,7 @@ namespace SS3D.Networking
             // Tugboat 4.x no longer serializes a timeout and defaults both sockets to 1800 s; keep FishNet 3's 15 s.
             networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, true);
             networkManager.TransportManager.Transport.SetTimeout(SocketTimeoutSeconds, false);
+            InstanceFinder.PredictionManager.SetMaximumServerReplicates(ServerInputQueueCap);
 
             ClientConnectionRecovery.EnsureOn(networkManager);
             ProtocolVersionAuthenticator.EnsureOn(networkManager);
