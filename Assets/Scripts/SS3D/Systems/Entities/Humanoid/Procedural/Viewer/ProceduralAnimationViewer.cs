@@ -309,6 +309,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>After both bodies are posed: the reports watch them, and Item positioning draws its grips.</summary>
         private void LateUpdate()
         {
+            ItemPositioning.FollowShotKick();
             TwinMarks.Track();
             Throws.Track();
             Interactions.TrackContacts();

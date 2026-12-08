@@ -380,6 +380,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public void ReaimGunHand(bool left, Transform muzzle, Transform item, float weight) => _aim.ReaimGunHand(_frame, left, muzzle, item, weight);
 
+        /// <summary>
+        /// Moves a world pose as the shot's kick moved the gun hand this frame, for a gun placed from the body instead of hung
+        /// from that hand (<see cref="Recoil.Carry"/>).
+        /// </summary>
+        public void CarryByShotKick(ref Vector3 position, ref Quaternion rotation) => _recoil.Carry(Rig.Chest, ref position, ref rotation);
+
         /// <summary>The free hand takes a pistol's magazine out and pulls its slide back in a reload (<see cref="PistolReloadHand"/>); false when it does not.</summary>
         public bool PoseReloadHand(Hands hands) => PistolReloadHand.Pose(_frame, hands);
 

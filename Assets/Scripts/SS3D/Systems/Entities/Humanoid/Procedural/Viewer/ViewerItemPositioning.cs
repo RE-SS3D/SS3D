@@ -425,6 +425,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.HoldSetup.Posing.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
         }
 
+        /// <summary>
+        /// After the body is posed: an item placed from the body kicks with the hand that holds it, as the game's body places it.
+        /// <see cref="Apply"/> puts it back before the next pose, so its grips and muzzle are read without the kick.
+        /// </summary>
+        internal void FollowShotKick()
+        {
+            if (_heldPose == null || _heldItemRoot == null || _primaryHand == null || PlacementFrame == null || _viewer.ProceduralAnimator == null)
+            {
+                return;
+            }
+
+            Vector3 position = _heldItemRoot.position;
+            Quaternion rotation = _heldItemRoot.rotation;
+            _viewer.ProceduralAnimator.CarryByShotKick(ref position, ref rotation);
+            _heldItemRoot.SetPositionAndRotation(position, rotation);
+        }
+
         /// <summary>The procedural body's hand bone that does not hold the item.</summary>
         internal Transform OtherHand
         {
