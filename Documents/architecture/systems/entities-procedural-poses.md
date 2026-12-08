@@ -1,0 +1,78 @@
+> Parent map: [entities.md](entities.md)
+> Code paths: Assets/Scripts/SS3D/Systems/Entities/Humanoid/Procedural/, Assets/Content/WorldObjects/Entities/Humanoids/Human/
+> Entry points: ProceduralAnimationSettings, ProceduralAnimationViewer
+> Status: partial
+> Verified: ca1c3aa48 — 2026-12-08
+
+# Procedural body poses
+
+## Overview
+
+The procedural body (`ProceduralHumanoidAnimator`, the owner's Pose-Assisted Procedural Animation, PAPA; [effort](../2026-11_procedural-humanoid-animation.md)) plays no clip at runtime. Code makes the motion (gait, foot plants, leg IK, pelvis, posture, arm swing, springs, aim) over poses baked from clips beforehand. This page says where each baked pose comes from and where to tune what.
+
+Three libraries next to `Human.prefab` hold the baked data, referenced from `Assets/Settings/ProceduralAnimationSettings.asset`:
+
+- `HumanKeyPoses.asset` (`HumanoidKeyPoseLibrary`): stance poses. An armed or injured stance has a standing pose, and a walking and a running pose for each of eight directions (`.Moving…`, `.Running…`), each averaged over a cycle.
+- `HumanActions.asset` (`HumanoidActionLibrary`): one-shots and loops as timed keys, picked to stay within 2 cm of the clip.
+- `HeldItemPoses.asset` (`HeldItemPoseLibrary`): each item's grips and hand poses per situation.
+
+Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnimator.controller`) playing the game's clips in `ProceduralAnimationViewer.unity`. Clip paths are under `Assets/Art/Animations/`; the clip tables named in the last column are the source of truth.
+
+| Baked pose or action | Source | Taken by |
+|---|---|---|
+| `Idle` (Peaceful) | SS3D-Art's `HumanStancesDef.fbx` (`Characters/Humanoid/Stances/`), hand-keyed single frames | `HumanoidKeyPoseBaker.BakeStances` |
+| `Melee` (the unarmed fists guard) | the same FBX | the same |
+| `Crawl`, `Crouched`, `Prone`, `Rifle`, `SpineBend` | the same FBX; baked, not played | the same |
+| `MeleeWeapon*` | `Pro Melee Axe Pack` walk and run (legs and hips; run strafes from `Pro Sword and Shield Pack`) under the Upper Body layer's Hold Weapon (`HumanHoldWeapon.anim`) | twin (`HumanoidLocomotionBlendSetup.MeleeClips`) |
+| `RifleAim*` | `Basic Shooter Pack/rifle aiming idle`, `Pro Rifle Pack` walk and run in eight directions | twin (`RangedClips`) |
+| `PistolAim*` | `Pistol/` (Pistol_Handgun Locomotion Pack) | twin (`HumanoidLocomotionBlendSetup.Pistol.cs`) |
+| `Injured*`, `Injured Stumble`, `Injured Wave`, `Injured Hurting Overlay` | `Male Injured Pack` | twin (`InjuredClips`) |
+| `Attack Swing`, `Attack Swing Downward`, `Attack Swing Backhand` | `Pro Sword and Shield Pack`: slash horizontal, chop overhead, slash backhand | twin (`MeleeSwingAnimation`) |
+| `Throw`, `Throw Grenade` | both the hand-keyed `ThrowItem` take of `Probably Not/HumanActionSetDEF.fbx` | twin (`ThrowAnimation`) |
+| `Interact Door Reach`, `Interact Locker Open` / `Close` / `Tap`, `Interact Light Switch` | `Interact/`: `X Bot@Attempting To Open A Door`, `X Bot@Opening`, `X Bot@Pulling Lever` | twin (`InteractionAnimation`) |
+| `Interact Kneel`, `Interact Wall Work` | `Interact/`: `X Bot@Man Working On Device`, `X Bot@Searching The Top Drawer Of A File Cabinet` | the same |
+| `Interact Reach`, `Interact Floor Pickup` / `Put Down` | `Interact/` door, `X Bot@Picking Up`, `X Bot@Putting Down An Object`; baked, but the game reaches with `HumanoidReachIk` (`InteractionAnimation.UsesReachIk`) | the same |
+| `Reload Rifle` | `Basic Shooter Pack/reloading` | twin |
+| `Downed Fall Stand` / `Walk` / `Run`, `Downed Still`, `Downed Crawl` | `Downed/`: `X Bot@Dying`, `@Walking To Dying`, `@Rifle Run To Dying`, the end of `@Dying`, `@Zombie Crawl` | twin (`DownedAnimation`) |
+| `Downed Face Up` | `Misc/X Bot@Laying Breathless` | twin (`HumanoidLocomotionBlendSetup.Downed.cs`) |
+| `GettingUpFaceUp`, `GettingUpFaceDown` | `GetUp/`: `X Bot@Stand Up From Back`, `X Bot@Standing Up From Stomach` | twin (`GetUpAnimation`) |
+| Carry holds (Briefcase, Soda, Shoulder, …) | Eiko's hand-keyed `Hand Keyed/Holds/HoldGuidePoses.json`; the preset each item starts from | read as is (`HoldGuide`) |
+| Aim grips | the twin holding each item, then tuned by hand | `ViewerItemPositioning.CaptureFromTwin`, Item holds |
+
+Walking and running in Peaceful have no clip: the gait and arm swing are code over `Idle`. The twin's hand-keyed Peaceful walk and run are not used (the owner kept the procedural look, 2026-11-29). Flinches, staggers and recoil are springs, with no clip. States the body has no pose for (floating, sitting, the emote) still show the Animator's clip (`ProceduralGameBody.IsCovered`).
+
+## Start here
+
+- `Assets/Settings/ProceduralAnimationSettings.asset` — the three libraries, `OnByDefault`, and the tunables: **Gait** (`GaitSettings`) and **Body** (`ProceduralBodySettings`); also under Project Settings → SS3D/Entities → Procedural Animation
+- `Assets/Content/Scenes/ProceduralAnimationViewer.unity` — the procedural body beside the twin, the capture buttons and Item holds mode (H opens the panel)
+- `Assets/Scripts/SS3D/Editor/HumanoidLocomotionBlendSetup.cs` (`.Pistol.cs`, `.Downed.cs`) — which clip each Animator stance plays
+- `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/` `MeleeSwingAnimation`, `ThrowAnimation`, `InteractionAnimation`, `DownedAnimation`, `GetUpAnimation` — the action clips and their timing marks, which are also the server's timing
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/HumanoidKeyPoseBaker.cs` — bakes `HumanStancesDef.fbx` (`BakeStances`, static, no menu)
+- `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Procedural/Viewer/` `ViewerStanceCapture`, `ViewerInjuryCapture`, `ViewerItemPositioning` and the clip captures — what each capture button runs
+
+## Extension points
+
+- **The motion's feel** (stride, posture, arm swing, hands, springs, aim limits): the settings asset's Gait and Body fields, live in Play Mode, such as `WalkStrideFrequency`, `WalkDutyFactor`, `WalkPosture` and `RunPosture`, `WalkArmSpread`, `WalkElbowFlare`, `RunCrossBody`, `WalkWristDroop`, `RunFingerCurl`, `ArmSwingSpring` and `PistolArmFreedom`. Edit the asset, not the C# defaults ([entities](entities.md) Pitfalls). Judge against the twin in the viewer.
+- **How an item sits in the hands:** the viewer's Item holds mode, per item and situation (Carry, Aim, Throw high, Throw low, Point): the grip, the hand pose and arm turns. Carry saves into the item's prefab, the other situations into `HeldItemPoses.asset`, the hold style presets into `HoldGuidePoses.json` ([entities](entities.md) Extension points, Hold positions).
+- **A stance's or action's shape:** there is no key-pose editor (the viewer previews them). Change the clip the twin plays (the `mixamo` skill finds clips; **SS3D → Animation → Rebuild Combat Stance Blend Trees** rebuilds the Animator), then run that group's capture in the viewer's panel: "Capture the armed stances and grips from the twin", "Capture the Injured stance, wave and hurting overlay from the twin", "Capture the swings / throws / interactions / reload from the twin", or "Capture the falls, lying, crawl and get-ups from the twin". For `Idle` and the fists guard, edit `HumanStancesDef.fbx` and run `HumanoidKeyPoseBaker.BakeStances`.
+- **Timing** (strike, release, contact, the reload's marks): the clip tables. The server times hits, throws and interactions from them, so a change there changes gameplay.
+
+## Pitfalls
+
+- **Re-capturing the armed stances overwrites tuned Aim grips:** "Capture the armed stances and grips from the twin" also holds every viewer item and re-captures its Aim grip from the twin (`ViewerItemPositioning.CaptureFromTwin`: the anchor back to the hand, placement, both hands, finger bases), then saves the whole poses library (`SaveAllHeldItemPoses`). Grips tuned in Item holds and chest- or body-placed guns go back to the twin's. Commit `HeldItemPoses.asset` first and read its diff after.
+
+
+## Tests
+
+- `Assets/Scripts/Tests/EditMode/ProceduralAnimation/` reads the real libraries: `ProceduralActionTests` checks the captured actions against their tables' timing marks, and the combat, injury, Downed, ragdoll and rig suites load them too. A re-capture that breaks a timing mark fails there.
+
+## Depends on / Used by
+
+- **Depends on:** the Animator twin for every capture. Removing the Animator (the effort's Phase 6) needs another way to sample a clip.
+- **Used by:** `ProceduralHumanoidAnimator`, `ProceduralGameBody`, `HumanoidHoldPoses`.
+
+## Related docs
+
+- [Procedural humanoid animation](../2026-11_procedural-humanoid-animation.md) — the effort: decisions, layers and what each pass measured
+- [Humanoid animation pass](../2026-11_humanoid-animation-pass.md) — how the pistol, throw, get-up and interaction clips were imported
+- [entities](entities.md) — the parent map

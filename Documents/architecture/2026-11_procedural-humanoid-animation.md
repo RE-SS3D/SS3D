@@ -10,6 +10,8 @@ The Human plays about 90 Mixamo clip slots through `HumanCharacterAnimator.contr
 
 This effort builds the procedural animator in an offline viewer scene first, side by side with today's Animator-driven Human. Nothing changes in a round until the procedural version looks better there.
 
+Which clip each baked pose and action came from, and where to tune them: [procedural body poses](systems/entities-procedural-poses.md).
+
 ## Starting state (2026-11-24, `49b0c9702`)
 
 **Already usable:**
