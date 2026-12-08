@@ -1,6 +1,7 @@
 using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
@@ -15,6 +16,10 @@ namespace SS3D.Systems.StructuralDamage
     {
         public const float MinUsefulForce = 1f;
 
+        private static readonly ProfilerMarker SpreadMarker = new("SS3D.Blast.Spread");
+        private static readonly ProfilerMarker CrewMarker = new("SS3D.Blast.Crew");
+        private static readonly ProfilerMarker FloorsMarker = new("SS3D.Blast.Floors");
+
         private static readonly Direction[] Cardinals =
         {
             Direction.North, Direction.East, Direction.South, Direction.West,
@@ -26,6 +31,13 @@ namespace SS3D.Systems.StructuralDamage
         private readonly Action<TileCoord, float> _applyFloorDamage;
         private readonly Action<TileCoord, IReadOnlyDictionary<TileCoord, float>> _applyCrewPush;
         private readonly float _roughness;
+
+        /// <summary>
+        /// Cells read during one spread. A big blast reads each tile about ten times (as a hop's source, its target and a
+        /// diagonal's corners), and a wall's read works out its adjacency: 70 ms of a Syndicate bomb on Firststation.
+        /// A hit that lands drops the cell and its neighbours, whose wall joins may have changed with it.
+        /// </summary>
+        private readonly Dictionary<TileCoord, (bool Found, BlastCell Cell)> _cells = new();
 
         /// <summary>Force a diagonal hop costs, in straight hops.</summary>
         public const float DiagonalCost = 1.41421356f;
@@ -90,11 +102,22 @@ namespace SS3D.Systems.StructuralDamage
 
         private void FinishBlast(TileCoord epicenter, Dictionary<TileCoord, float> forces)
         {
-            if (_applyCrewBrute != null)
-                foreach (KeyValuePair<TileCoord, float> entry in forces) _applyCrewBrute(entry.Key, entry.Value);
-            if (_applyFloorDamage != null)
-                foreach (KeyValuePair<TileCoord, float> entry in forces) _applyFloorDamage(entry.Key, entry.Value);
-            if (forces.Count > 0) _applyCrewPush?.Invoke(epicenter, forces);
+            using (CrewMarker.Auto())
+            {
+                if (_applyCrewBrute != null)
+                    foreach (KeyValuePair<TileCoord, float> entry in forces) _applyCrewBrute(entry.Key, entry.Value);
+            }
+
+            using (FloorsMarker.Auto())
+            {
+                if (_applyFloorDamage != null)
+                    foreach (KeyValuePair<TileCoord, float> entry in forces) _applyFloorDamage(entry.Key, entry.Value);
+            }
+
+            using (CrewMarker.Auto())
+            {
+                if (forces.Count > 0) _applyCrewPush?.Invoke(epicenter, forces);
+            }
         }
 
         public static bool IsInCone(Vector2 offset, Vector2 forward) => offset.sqrMagnitude < 0.001f
@@ -108,6 +131,8 @@ namespace SS3D.Systems.StructuralDamage
                 return new Dictionary<TileCoord, float>();
             }
 
+            using ProfilerMarker.AutoScope spread = SpreadMarker.Auto();
+            _cells.Clear();
             var bestForce = new Dictionary<TileCoord, float>();
             var queue = new ForceHeap();
             queue.Push(epicenter, yield);
@@ -128,9 +153,10 @@ namespace SS3D.Systems.StructuralDamage
 
                 bestForce[coord] = force;
 
-                _structural.TryApplyStructuralDamage(coord, force, StructuralDamageSource.Blast);
+                if (_structural.TryApplyStructuralDamage(coord, force, StructuralDamageSource.Blast))
+                    ForgetCellsAround(coord);
 
-                if (!_query.TryGetOccupancy(coord, out TileOccupancy fromOccupancy))
+                if (!TryGetCell(coord, out BlastCell from))
                 {
                     continue;
                 }
@@ -147,16 +173,16 @@ namespace SS3D.Systems.StructuralDamage
 
                     if (forward.sqrMagnitude > 0f && !IsInCone((Vector2)(neighbor.Grid - epicenter.Grid), forward))
                         continue;
-                    if (!_query.TryGetOccupancy(neighbor, out TileOccupancy toOccupancy))
+                    if (!TryGetCell(neighbor, out BlastCell to))
                     {
                         continue;
                     }
 
                     // Open hops only through station volume (plenum). Empty chunk cells report
                     // BlockedEdges=0 and would otherwise flank barriers through the void.
-                    if (CanHop(fromOccupancy, toOccupancy, direction))
+                    if (IsOpen(from, to, direction))
                     {
-                        if (toOccupancy.HasPlenum)
+                        if (to.Occupancy.HasPlenum)
                         {
                             queue.Push(neighbor, nextForce);
                         }
@@ -170,13 +196,14 @@ namespace SS3D.Systems.StructuralDamage
                         continue;
                     }
 
-                    if (!_query.TryGetOccupancy(coord, out fromOccupancy)
-                        || !_query.TryGetOccupancy(neighbor, out toOccupancy))
+                    ForgetCellsAround(neighbor);
+
+                    if (!TryGetCell(coord, out from) || !TryGetCell(neighbor, out to))
                     {
                         continue;
                     }
 
-                    if (CanHop(fromOccupancy, toOccupancy, direction) && toOccupancy.HasPlenum)
+                    if (IsOpen(from, to, direction) && to.Occupancy.HasPlenum)
                     {
                         queue.Push(neighbor, nextForce);
                     }
@@ -195,7 +222,7 @@ namespace SS3D.Systems.StructuralDamage
 
                     if (forward.sqrMagnitude > 0f && !IsInCone((Vector2)(across.Grid - epicenter.Grid), forward))
                         continue;
-                    if (CanCrossDiagonally(coord, fromOccupancy, dx, dy))
+                    if (CanCrossDiagonally(coord, from, dx, dy))
                     {
                         queue.Push(across, nextForce);
                     }
@@ -214,17 +241,97 @@ namespace SS3D.Systems.StructuralDamage
         /// A diagonal hop is open when both straight routes round the corner are: from → side → across, for each side,
         /// with plenum on all three tiles. So two walls meeting at a corner still seal it.
         /// </summary>
-        private bool CanCrossDiagonally(TileCoord from, TileOccupancy fromOccupancy, Direction dx, Direction dy)
+        private bool CanCrossDiagonally(TileCoord from, BlastCell fromCell, Direction dx, Direction dy)
         {
             TileCoord sideX = GetNeighbourCoord(from, dx);
             TileCoord sideY = GetNeighbourCoord(from, dy);
             TileCoord across = GetNeighbourCoord(sideX, dy);
-            return _query.TryGetOccupancy(sideX, out TileOccupancy x) && x.HasPlenum
-                && _query.TryGetOccupancy(sideY, out TileOccupancy y) && y.HasPlenum
-                && _query.TryGetOccupancy(across, out TileOccupancy a) && a.HasPlenum
-                && CanHop(fromOccupancy, x, dx) && CanHop(x, a, dy)
-                && CanHop(fromOccupancy, y, dy) && CanHop(y, a, dx);
+            return TryGetCell(sideX, out BlastCell x) && x.Occupancy.HasPlenum
+                && TryGetCell(sideY, out BlastCell y) && y.Occupancy.HasPlenum
+                && TryGetCell(across, out BlastCell a) && a.Occupancy.HasPlenum
+                && IsOpen(fromCell, x, dx) && IsOpen(x, a, dy)
+                && IsOpen(fromCell, y, dy) && IsOpen(y, a, dx);
         }
+
+        /// <summary>
+        /// A cell as the blast sees it: its occupancy, and whether its turf is destroyed but still standing. A destroyed
+        /// plenum still standing reads as gone (<see cref="ReadCell"/>).
+        /// </summary>
+        private readonly struct BlastCell
+        {
+            public readonly TileOccupancy Occupancy;
+
+            /// <summary>Destroyed and waiting to come off the map (<see cref="StructuralDamageService.DefersBlastDemolition"/>): open.</summary>
+            public readonly bool Wrecked;
+
+            /// <summary>An airtight wall or glazed window still standing: it seals itself off from a wrecked neighbour.</summary>
+            public readonly bool Solid;
+
+            public BlastCell(TileOccupancy occupancy, bool wrecked, bool solid)
+            {
+                Occupancy = occupancy;
+                Wrecked = wrecked;
+                Solid = solid;
+            }
+        }
+
+        private void ForgetCellsAround(TileCoord coord)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    _cells.Remove(new TileCoord(coord.MapId, coord.Grid.x + dx, coord.Grid.y + dy));
+        }
+
+        private bool TryGetCell(TileCoord coord, out BlastCell cell)
+        {
+            if (_cells.TryGetValue(coord, out (bool Found, BlastCell Cell) cached))
+            {
+                cell = cached.Cell;
+                return cached.Found;
+            }
+
+            bool found = ReadCell(coord, out cell);
+            _cells[coord] = (found, cell);
+            return found;
+        }
+
+        private bool ReadCell(TileCoord coord, out BlastCell cell)
+        {
+            if (!_query.TryGetOccupancy(coord, out TileOccupancy occupancy))
+            {
+                cell = default;
+                return false;
+            }
+
+            bool wrecked = false;
+            bool solid = false;
+            if (occupancy.HasTurf && _query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant occupant)
+                && occupant is PlacedTileObject turf)
+            {
+                wrecked = turf.IntegrityStage == StructuralIntegrityStage.Destroyed;
+                solid = !wrecked && occupancy.HasWall && turf.tileObjectSO != null && turf.tileObjectSO.airtight;
+            }
+
+            if (wrecked)
+                occupancy.BlockedEdges = 0;
+
+            // A blown-out plenum still waiting to go is no station volume, as if it were already off the map.
+            if (occupancy.HasPlenum && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out ITileOccupant under)
+                && under is PlacedTileObject plenum && plenum.IntegrityStage == StructuralIntegrityStage.Destroyed)
+                occupancy.HasPlenum = false;
+
+            cell = new BlastCell(occupancy, wrecked, solid);
+            return true;
+        }
+
+        /// <summary>
+        /// <see cref="CanHop"/>, with destroyed pieces still standing taken as gone: a wrecked cell is open, and a wall
+        /// beside it is closed towards it. A wall leaves its edge towards a joined wall open (wall adjacency), which only
+        /// matters once that neighbour is off the map, and the map then reports the edge closed; a wrecked neighbour is
+        /// still on the map, so the edge is closed here instead.
+        /// </summary>
+        private static bool IsOpen(BlastCell from, BlastCell to, Direction direction) =>
+            CanHop(from.Occupancy, to.Occupancy, direction) && !(from.Wrecked && to.Solid);
 
         /// <summary>
         /// Falloff multiplier for the hop into <paramref name="to"/>: its length, jittered by up to the roughness, fixed
