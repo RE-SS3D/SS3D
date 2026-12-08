@@ -147,7 +147,7 @@ namespace SS3D.Systems.ScreenEffects
 
         /// <summary>
         /// The room light's pull on saturation where the local player (body or ghost) stands: a sodium room greys
-        /// the view while it is lit Normal (plan room-light-profiles, Phase B). Polled, not resolved every frame.
+        /// the view while it is lit Normal (screen-effects.md, Room light). Polled, not resolved every frame.
         /// </summary>
         private void PollRoomLight(float time)
         {

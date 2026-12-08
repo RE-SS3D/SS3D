@@ -1,4 +1,4 @@
-# Guards: room light profiles reach a remote client (plan room-light-profiles, mp-smoke): a host Lighting edit relights the client's fixtures live, a client that rejoins sees an edit made while it was away, and undo restores the old colour · Not cheaper because: the BufferLast RpcSyncAreaProfiles snapshot and the client's floor-cache room lookup only run between two processes
+# Guards: room light profiles reach a remote client (area.md Tests): a host Lighting edit relights the client's fixtures live, a client that rejoins sees an edit made while it was away, and undo restores the old colour · Not cheaper because: the BufferLast RpcSyncAreaProfiles snapshot and the client's floor-cache room lookup only run between two processes
 # Main editor (host) side. Player2 runs mppm/room-light-client.txt.
 # Classic MiniStation's room 7 is Maintenance (sodium) and room 3 the Bar (warm override). The host turns room 7 cold
 # while the client watches, turns the Bar fluorescent while the client is disconnected, then undoes the Bar edit.

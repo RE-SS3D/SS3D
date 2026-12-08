@@ -28,7 +28,7 @@ namespace SS3D.Systems.Area
     }
 
     /// <summary>
-    /// The room light profiles and each department's default (plan room-light-profiles). Values are tuning
+    /// The room light profiles and each department's default (area.md, Room light profiles). Values are tuning
     /// (rendering-lighting.md §11): change them here.
     /// </summary>
     public static class LightProfiles
@@ -42,15 +42,17 @@ namespace SS3D.Systems.Area
         /// <summary>For a room with no department, no room at all, or an id that no longer exists.</summary>
         public const string FallbackId = Neutral;
 
-        // Warm: /tg/ LIGHT_COLOR_TUNGSTEN. Neutral: the fixtures' prefab colour the station look was tuned on.
-        // Cold: /tg/ LIGHT_COLOR_FAINT_BLUE. Sodium: SS14 SodiumLightTube. Fluorescent green has no source.
+        // Neutral: the fixtures' prefab colour the station look was tuned on. Sodium: SS14 SodiumLightTube.
+        // Warm and Cold started at /tg/ LIGHT_COLOR_TUNGSTEN and LIGHT_COLOR_FAINT_BLUE, Fluorescent at a pale green; the
+        // 2026-12-08 look pass pushed all three further from Neutral (+10% intensity to make up for the darker colour)
+        // because they read too close to it, and halved sodium's view wash (0.6 → 0.3) because it read brown-grey.
         private static readonly LightProfile[] Profiles =
         {
-            new(Warm, new Color32(0xFF, 0xD6, 0xAA, 0xFF), 1f, 0f),
+            new(Warm, new Color32(0xFF, 0xC2, 0x80, 0xFF), 1.1f, 0f),
             new(Neutral, new Color(1f, 0.96f, 0.9f), 1f, 0f),
-            new(Cold, new Color32(0xDE, 0xEF, 0xFF, 0xFF), 1f, 0f),
-            new(Fluorescent, new Color32(0xE0, 0xF5, 0xC8, 0xFF), 1f, 0f),
-            new(Sodium, new Color32(0xFF, 0xAF, 0x38, 0xFF), 1f, 0.6f),
+            new(Cold, new Color32(0xB8, 0xD8, 0xFF, 0xFF), 1.1f, 0f),
+            new(Fluorescent, new Color32(0xCC, 0xF5, 0xA0, 0xFF), 1.1f, 0f),
+            new(Sodium, new Color32(0xFF, 0xAF, 0x38, 0xFF), 1f, 0.3f),
         };
 
         // Q2/Q5 of the plan: Engineering is warm per rendering-lighting.md §6; the rest follow the request.

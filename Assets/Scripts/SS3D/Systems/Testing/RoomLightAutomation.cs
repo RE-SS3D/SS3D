@@ -14,7 +14,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:room-light (plan room-light-profiles, todo <c>mp-smoke</c>): the host changes a room's
+    /// Automation steps for mppm:room-light (area.md Tests): the host changes a room's
     /// Lighting through the room form's own undo command and undoes it; a remote client checks the synced profile and
     /// that every fixture of the room shines in its colour, live and again after it reconnects.
     /// </summary>

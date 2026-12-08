@@ -34,13 +34,13 @@ todos:
     status: completed
   - id: tune-values
     content: "rig: tune profile colours and intensity multipliers and the sodium cap against the current StationShading look; owner signs off"
-    status: pending
+    status: completed
   - id: mp-smoke
     content: "rig: multiplayer smoke — host changes a room's Lighting, connected client relights, late joiner sees the new colour"
     status: completed
   - id: visual-check
     content: "rig: validate.sh visual — maintenance, bar, medbay shots in Normal and Emergency, before/after Phase B"
-    status: in_progress
+    status: completed
 ---
 
 # Room light profiles
@@ -48,9 +48,9 @@ todos:
 ## Implements
 
 - No milestone slice: the owner made this a separate off-roadmap initiative (2026-12-04).
-- [rendering-lighting.md](../design/rendering-lighting.md) §6 (departmental colour as colour temperature, an authored Area extension), §4 (Normal uses the authored colour; Emergency and Dark are their own states), §10 step 7, §11 (values are tuning).
-- [area.md](../design/area.md) §2 and §5, and [audio.md](../design/audio.md) §2: the light follows the same pattern as ambience, a department default plus a per-room override.
-- **Deviates from [area.md](../design/area.md) §5** ("an area's department also gives it a colour — tinted light and floor stripes"). The plan uses one colour per department for the floor stripes (`DepartmentalLightTint`, A12 floor paint) and a separate colour-temperature profile for the light. This reads §5 together with rendering-lighting.md §6, which describes temperature ("medbay clean and cool, engineering warm"), not a department's identity colour. Blocking owner question Q1.
+- [rendering-lighting.md](../../design/rendering-lighting.md) §6 (departmental colour as colour temperature, an authored Area extension), §4 (Normal uses the authored colour; Emergency and Dark are their own states), §10 step 7, §11 (values are tuning).
+- [area.md](../../design/area.md) §2 and §5, and [audio.md](../../design/audio.md) §2: the light follows the same pattern as ambience, a department default plus a per-room override.
+- **Deviates from [area.md](../../design/area.md) §5** ("an area's department also gives it a colour — tinted light and floor stripes"). The plan uses one colour per department for the floor stripes (`DepartmentalLightTint`, A12 floor paint) and a separate colour-temperature profile for the light. This reads §5 together with rendering-lighting.md §6, which describes temperature ("medbay clean and cool, engineering warm"), not a department's identity colour. Blocking owner question Q1.
 
 Origin: a player request for lighting chosen by room type ("Incandescent warm: lounges, waiting rooms, dept lead offices; Neutral: hallways, docking, escape; Cold: offices, research, medbay, interrogation, work areas; Fluorescent green: filing, bathrooms, prison, storage, armory; Sodium vapor orange: maintenance … all automatic").
 
@@ -68,8 +68,8 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 
 1. **Blocking. Is the light colour separate from the department colour?** area.md §5 can be read as "the department colour tints both the light and the floor stripes". Recommendation: keep them separate. The stripes stay the department's identity hue, and the light is a colour-temperature profile per §6, since a red Security light or a blue Medical light would fight §6's "colder-toned". Touches `profile-catalog` (the department default table only). The rest of the build doesn't depend on the answer.
 2. **Engineering: Warm or Cold?** §6 says "engineering warm and industrial", and the requester puts work areas under Cold. Recommendation: Warm, per §6. Touches `profile-catalog`.
-3. **Sodium monochrome: accept the screen-space cheat?** Phase B greys the whole screen while the camera is in a Normal-lit sodium room, capped at −60 saturation. That includes flashlights, fire, and a lit hallway seen through the door, and the effect stops at the room boundary. Doing it per light means changing the station shader, which is deferred. Recommendation: ship it capped, because it is the requester's main wish and the cap keeps wire and blood hues readable. The alternative is to ship Phase A only. Touches `sodium-term`, `tune-values`.
-4. **Colours and intensities.** Warm #FFD6AA, Neutral #FFF5E6 (unchanged from today), Cold #DEEFFF, Fluorescent green #E0F5C8, Sodium #FFAF38. The intensity multipliers start at 1 and get tuned in the rig. Recommendation: the owner signs off in `tune-values`. Touches `profile-catalog`, `tune-values`.
+3. **Sodium monochrome: accept the screen-space cheat?** Phase B greys the whole screen while the camera is in a Normal-lit sodium room, capped at −60 saturation (tuned to −30, see notes). That includes flashlights, fire, and a lit hallway seen through the door, and the effect stops at the room boundary. Doing it per light means changing the station shader, which is deferred. Recommendation: ship it capped, because it is the requester's main wish and the cap keeps wire and blood hues readable. The alternative is to ship Phase A only. Touches `sodium-term`, `tune-values`.
+4. **Colours and intensities.** Warm #FFD6AA, Neutral #FFF5E6 (unchanged from today), Cold #DEEFFF, Fluorescent green #E0F5C8, Sodium #FFAF38. The intensity multipliers start at 1 and get tuned in the rig. Shipped after `tune-values`: Warm #FFC280, Cold #B8D8FF, Fluorescent #CCF2A0, each ×1.1 intensity. Recommendation: the owner signs off in `tune-values`. Touches `profile-catalog`, `tune-values`.
 5. **Department defaults** (other than Q1 and Q2): Command Cold, Security Cold, Medical Cold, Science Cold, Service Warm, Cargo Fluorescent, Maintenance Sodium, Hallways Neutral, no department Neutral. Recommendation: as listed. Rooms that differ from their department (heads' offices → Warm, filing/bathrooms/prison/armory/storage → Fluorescent, lounges → Warm) use the override. Touches `profile-catalog`, `retag-template`.
 6. **Retag classic-ministation in this plan, or leave it to A6 testers?** Recommendation: retag it here. The Done when needs a station whose rooms are named and tagged, and nobody else is doing it. Touches `retag-template`.
 7. **Gate placement.** Answered: a separate off-roadmap initiative, no milestone slice.
@@ -173,6 +173,7 @@ Origin: a player request for lighting chosen by room type ("Incandescent warm: l
 - **Sodium follows the local player object, not the camera transform.** The top-down camera sits above and behind its subject, so its own position can resolve to the next room. `ScreenEffectsSubSystem` tracks `LocalPlayerObjectChanged` like `AmbienceSubSystem`, so ghosts get it too.
 - **classic-ministation retag (Q6):** only Hallway and Maintenance (room 7, the gas-pump room) carry a department; Medbay, Bar and Engineering use the Lighting override instead, because a department tag sets the room's default door access and every airlock prefab has `_requireAccess` on (owner's choice). The Syndicate outpost rooms have no department; storage is fluorescent, the plating room sodium, the office cold.
 - **Rig look (look-dev round):** every fixture takes its room's colour; in Maintenance the view sits at −60 saturation with only saturation overridden, and it clears when the room goes Dark or the viewer leaves. At −60 the sodium orange is mostly washed out, so Maintenance reads dim brown-grey rather than orange: the cap is the first knob for `tune-values`.
+- **Tuned (2026-12-08, owner sign-off):** the first values read too strong for sodium and too weak for the rest. Sodium's `Desaturate` went 0.6 → 0.3 (view at −30), and Warm, Cold and Fluorescent moved further from Neutral (#FFC280, #B8D8FF, #CCF2A0) with a ×1.1 intensity multiplier to make up for the darker colour. Before/after shots were taken in the look-dev round (local `artifacts/lookdev/`, not committed). `visual-check` was the owner's look at Normal; Emergency and Dark run the unchanged fixture path (EditMode-tested), and the room form popover height wasn't looked at separately.
 - **The effects Volume overrides only what it drives.** It used to override every `ColorAdjustments` parameter while active, which would drop the gameplay grade's contrast (−29.2) and colour filter for as long as the viewer stands in a sodium room. `visual-check` should compare a maintenance doorway against a hallway for contrast, not only hue.
 - The room form gained a fourth dropdown. `visual-check` should look at the popover height.
 

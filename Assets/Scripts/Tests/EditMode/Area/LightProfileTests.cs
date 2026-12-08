@@ -117,7 +117,7 @@ namespace EditorTests
         [Test]
         public void SodiumDesaturatesTheViewOnlyWhileTheRoomIsNormal()
         {
-            Assert.AreEqual(-60f, LightProfiles.ViewSaturationOffset(AreaLightingState.Normal, LightProfiles.Sodium), 0.001f);
+            Assert.AreEqual(-30f, LightProfiles.ViewSaturationOffset(AreaLightingState.Normal, LightProfiles.Sodium), 0.001f);
             Assert.AreEqual(0f, LightProfiles.ViewSaturationOffset(AreaLightingState.Emergency, LightProfiles.Sodium));
             Assert.AreEqual(0f, LightProfiles.ViewSaturationOffset(AreaLightingState.Dark, LightProfiles.Sodium));
         }
