@@ -41,6 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _gripCurlRight;
         private Quaternion[] _upperBodyKeep;
         private float _injuredHipsShift;
+        private readonly WalkCycle _walkCycle = new();
+        private float _walkCycleWeight;
+        private float _walkCycleShare;
 
         /// <summary>The standing stance's key pose; null until it is read from the library.</summary>
         public HumanoidKeyPose Standing => _standing;
@@ -71,6 +74,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The pistol is held in a captured stance pose, aimed with the torso, rather than reached out by IK.</summary>
         public bool PistolCaptured => _pistolCaptured;
+
+        /// <summary>
+        /// How much of the walking pose is the baked walk cycle this frame, 0 to 1, apart from how far into the walk the body is:
+        /// the share the procedural swing, lean and hip motion give way to.
+        /// </summary>
+        public float WalkCycleShare => _walkCycleShare;
 
         private float StanceWeight => ProceduralMath.SmoothStep(0f, 1f, _stanceBlend);
 
@@ -107,6 +116,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _movingPoses.Clear();
             _mirrored.Clear();
             _mirrorSources.Clear();
+            _walkCycle.Invalidate();
         }
 
         /// <summary>Picks the key pose for the combat state, cross-fades toward it, and eases the arms in or out of the swing.</summary>
@@ -202,13 +212,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _directionWeights[below] = 1f - toward;
             _directionWeights[(below + 1) % count] += toward;
 
+            // The baked walk goes under the Peaceful stance's walking share; a combat stance walks in its own captured poses.
+            float moveBlend = frame.Blends.MoveBlend;
+            _walkCycle.Use(frame.ActionLibrary, frame.Body.WalkCycleAction);
+            _walkCycleWeight = _walkCycle.Ready ? Mathf.Clamp01(frame.Body.WalkCycleWeight) * (1f - _combatBlend) : 0f;
+            _walkCycle.Follow(frame.Gait, moveBlend < 0.1f || _walkCycleWeight <= 0f, dt);
+            _walkCycleShare = 0f;
+
             _mixPoses.Clear();
             _mixWeights.Clear();
             float stance = StanceWeight;
             AddToMix(frame, _stanceFrom, 1f - stance);
             AddToMix(frame, _stanceTo, stance);
             frame.Rig.ApplyPoseMix(_mixPoses, _mixWeights, out _poseHipsPosition, out _poseHipsRotation);
-            MixInjured(frame, injuredBlend);
+            bool injured = MixInjured(frame, injuredBlend);
+            _walkCycleShare = moveBlend > 0f ? _walkCycleShare / moveBlend * (injured ? 1f - injuredBlend : 1f) : 0f;
 
             // A pistol with the off hand busy: that arm leaves the two-handed pose for the standing one (the game's
             // Off Hand layer holds it there).
@@ -350,6 +368,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             int count = _directionWeights.Length;
             float run = frame.Gait.RunBlend;
             HumanoidKeyPose forward = moving?[(int)MoveDirection.Forward] ?? stance;
+            // The standing stance walks partly in the baked walk cycle, a forward walk: less of it the further the body
+            // walks off its forward, none sideways or back.
+            float cycle = stance == _standing ? _walkCycleWeight : 0f;
             for (int d = 0; d < count; d++)
             {
                 float share = weight * moveBlend * _directionWeights[d];
@@ -360,24 +381,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 HumanoidKeyPose walking = moving?[d] ?? forward;
                 HumanoidKeyPose running = moving?[count + d] ?? walking;
+                float walkShare = share * (1f - run);
+                float cycleShare = cycle > 0f ? walkShare * cycle * Mathf.Max(0f, Mathf.Cos(d * (2f * Mathf.PI / count))) : 0f;
                 _mixPoses.Add(walking);
-                _mixWeights.Add(share * (1f - run));
+                _mixWeights.Add(walkShare - cycleShare);
                 _mixPoses.Add(running);
                 _mixWeights.Add(share * run);
+                if (cycleShare > 0f)
+                {
+                    _walkCycle.AddTo(_mixPoses, _mixWeights, cycleShare);
+                    _walkCycleShare += cycleShare;
+                }
             }
         }
 
         /// <summary>
         /// Within the stance pose: carries the mix toward the Injured stance (its idle by severity, its walking and running
-        /// poses by direction), then gives a combat stance back its upper body.
+        /// poses by direction), then gives a combat stance back its upper body. False when there is no Injured stance to mix.
         /// </summary>
-        private void MixInjured(ProceduralFrame frame, float injuredBlend)
+        private bool MixInjured(ProceduralFrame frame, float injuredBlend)
         {
             HumanoidKeyPose injured = injuredBlend > 0.001f ? InjuredPose(frame, frame.Body.InjuredPose) : null;
             if (injured == null)
             {
                 _injuredHipsShift = 0f;
-                return;
+                return false;
             }
 
             float keepUpper = _combatBlend;
@@ -435,6 +463,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     upper[b].localRotation = Quaternion.Slerp(upper[b].localRotation, _upperBodyKeep[b], keepUpper);
                 }
             }
+
+            return true;
         }
     }
 }
