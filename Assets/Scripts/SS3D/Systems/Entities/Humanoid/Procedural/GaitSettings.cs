@@ -96,7 +96,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "(the owner, 2026-11-30: the legs crossed in an instant while turning).")]
         public float SwingClearanceRate = 1.2f;
         [Tooltip("A swing whose path would cross the other leg (from under its hip out to its foot) goes round the end of it "
-            + "instead, this far beyond the other foot, metres: the outer arc a running foot takes catching up after a turn "
+            + "instead, this far beyond the other foot (or behind its hip, for a leg lifting crossed over it), metres: the outer arc a running foot takes catching up after a turn "
             + "back, rather than sweeping through the other leg (the owner, 2026-12-08).")]
         public float SwingPassClearance = 0.15f;
         [Tooltip("The body turning more than this in one tick, and faster than any turn it walks (a throw or a pickup "

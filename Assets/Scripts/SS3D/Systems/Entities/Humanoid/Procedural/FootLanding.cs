@@ -125,12 +125,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// A swing whose path would cross the other leg (along the floor, from under its hip out to its foot) bows round the end
         /// of it instead, <see cref="GaitSettings.SwingPassClearance"/> beyond the other foot: the outer arc a running foot
         /// takes catching up after a turn back, where a straight path sweeps one leg through the other (the owner,
-        /// 2026-12-08). Zero when the path passes clear of it, or once the foot's straight path
+        /// 2026-12-08). A leg that lifts crossed over the other goes round behind its hip instead. Zero when the path passes
+        /// clear of it, or once the foot's straight path
         /// (<paramref name="travelled"/>, the share of it behind the foot) is that clearance past the leg. World offset at
         /// mid-swing.
         /// </summary>
-        public static Vector3 BulgeRoundLeg(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 otherHip,
-            float travelled)
+        public static Vector3 BulgeRoundLeg(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 ownHip,
+            Vector3 otherHip, float travelled)
         {
             Vector3 start = Flat(foot.SwingFromPoint);
             Vector3 path = Flat(target) - start;
@@ -161,9 +162,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return Vector3.zero;
             }
 
+            // A leg that lifts crossed over the other (its hip on one side of the other leg, its foot on the other, as at the turn
+            // into a sideways run) goes round behind the hip: round the foot its shin would slide along the planted one. Chosen
+            // once a swing, so the bow never flips sides as the body moves.
+            if (foot.SwingRoundEnd == 0f)
+            {
+                foot.SwingRoundEnd = Cross(leg, Flat(ownHip) - hip) * Cross(leg, start - hip) < 0f ? -1f : 1f;
+            }
+
+            float way = foot.SwingRoundEnd < 0f ? -(clearance + (up * length)) : clearance - beyond;
+
             // The bulge peaks at mid-swing: scale it up when the path meets the leg early or late.
             float swing = InverseSmoothStep(along);
-            float bulge = Mathf.Min((clearance - beyond) / Mathf.Max(0.5f, Mathf.Sin(swing * Mathf.PI)), 2f * settings.CrossOverClearance);
+            float cap = 2f * settings.CrossOverClearance;
+            float bulge = Mathf.Clamp(way / Mathf.Max(0.5f, Mathf.Sin(swing * Mathf.PI)), -cap, cap);
             return leg / length * bulge;
         }
 

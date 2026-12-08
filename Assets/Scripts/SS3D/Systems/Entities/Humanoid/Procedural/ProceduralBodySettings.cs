@@ -54,7 +54,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("How much of the Peaceful walking pose comes from the baked walk cycle: 0 is the Idle pose alone, 1 the cycle "
             + "alone. The gait still places the feet; walking sideways or back and the combat stances leave it out.")]
         [Range(0f, 1f)]
-        public float WalkCycleWeight = 0.5f;
+        public float WalkCycleWeight = 0.35f;
         [Tooltip("The baked run (HumanActions.asset, HumanoidKeyPoseBaker.BakeRunCycle) the Peaceful run mixes in, as the walk "
             + "cycle does the walk.")]
         public string RunCycleAction = "Run Cycle";
