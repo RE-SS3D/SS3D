@@ -149,7 +149,7 @@ a manual release check.
 ### Related workflow changes
 
 - `multiplayer-smoke-test.yml` — label-gated PR (branches of this repository only) + `workflow_dispatch`
-  (`pr: <number>` for a fork PR a maintainer has read) + nightly 04:00 UTC;
+  (`pr: <number>` for a fork PR a maintainer has read) + nightly 04:00 UTC (dispatched, `nightly: true`);
   self-hosted runner + `BuildBothForCi`. Prefer this (or `build_linux` + `run_smoke` on develop-release)
   when you need a smoke gate.
 - `editmodetestrunner.yml` — PR EditMode on GitHub-hosted `ubuntu-latest`, which runs several PRs at once (a cold

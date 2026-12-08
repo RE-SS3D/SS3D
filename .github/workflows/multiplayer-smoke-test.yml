@@ -4,11 +4,13 @@
 #      runner's headless GPU display (:0), with its own warm Library stash.
 #   2. multiplayer-smoke-test: builds a real headless dedicated-server binary and a real client
 #      binary, then runs the curated smoke set (Testing/multiplayer/smoke-set.txt) against them.
-#   3. report (scheduled runs only): opens, updates or closes the `nightly-failure` issue.
+#   3. report (nightly runs only): opens, updates or closes the `nightly-failure` issue.
 # Each job prints its wall-clock time against its budget (D7/D9 in
 # Documents/architecture/2026-11_testing-philosophy.md). Opt-in for PRs from branches of this
 # repository (label test:multiplayer; nightly-only smoke scenarios are skipped there), manual
-# dispatch, and nightly on develop. PRs from forks never run on the self-hosted runner: a maintainer
+# dispatch, and nightly on develop: a dispatcher on the TomNAS host starts it at 04:00 UTC
+# (`-f nightly=true`, run name "Nightly"), because GitHub's `schedule` trigger started it 8-11 hours
+# late, in the middle of the day. PRs from forks never run on the self-hosted runner: a maintainer
 # who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
 #
@@ -26,6 +28,7 @@
 # Documents/architecture/2026-07_multiplayer-testing-self-hosted-ci.md and
 # Documents/architecture/2026-07_ci-develop-release-pipeline.md.
 name: Multiplayer Smoke Test
+run-name: ${{ inputs.nightly && 'Nightly' || github.event.pull_request.title || github.workflow }}
 on:
   pull_request:
     types: [labeled, synchronize, opened, reopened, ready_for_review]
@@ -43,9 +46,10 @@ on:
         description: "Build and run the multiplayer smoke set after PlayMode"
         type: boolean
         default: true
-  schedule:
-    # Nightly UTC — self-hosted minutes are free; keep the warm Library stashes exercised.
-    - cron: "0 4 * * *"
+      nightly:
+        description: "The nightly run on develop (started by the TomNAS dispatcher); reports to the nightly issue"
+        type: boolean
+        default: false
 jobs:
   fork_pr_notice:
     name: Smoke waits for a maintainer (PR from a fork)
@@ -228,7 +232,7 @@ jobs:
     needs: playmode
     # Nightly, a dispatch that asks for it (default yes; a planned fork PR says no), or a labelled PR.
     if: >-
-      always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.smoke) ||
+      always() && ((github.event_name == 'workflow_dispatch' && (inputs.smoke || inputs.nightly)) ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
        contains(github.event.pull_request.labels.*.name, 'test:multiplayer')))
     runs-on: [self-hosted, linux, x64, unity]
@@ -352,7 +356,7 @@ jobs:
   report:
     name: Report nightly result
     needs: [playmode, multiplayer-smoke-test]
-    if: always() && github.event_name == 'schedule'
+    if: always() && inputs.nightly
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -363,7 +367,7 @@ jobs:
         with:
           sparse-checkout: Tools/ci
       - name: Fetch this night's and the previous night's results
-        # The issue names each failure and marks the ones new since the previous scheduled run: a bare
+        # The issue names each failure and marks the ones new since the previous nightly: a bare
         # "PlayMode: failure" hid a new regression under ones already known for three nights.
         env:
           GH_TOKEN: ${{ github.token }}
@@ -372,13 +376,13 @@ jobs:
           fetch() { gh run download "$1" --repo "$GITHUB_REPOSITORY" -n "$2" -D "$3" >/dev/null 2>&1 || echo "No $2 artifact on run $1"; }
           fetch "$GITHUB_RUN_ID" playmode-results results/now/playmode
           fetch "$GITHUB_RUN_ID" multiplayer-smoke-test-logs results/now/smoke
-          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --event schedule \
-            --status completed --limit 5 --json databaseId --jq "[.[].databaseId | select(. != $GITHUB_RUN_ID)][0] // empty")
+          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --status completed --limit 200 \
+            --json databaseId,event,displayTitle --jq "[.[] | select(.event == \"schedule\" or (.event == \"workflow_dispatch\" and .displayTitle == \"Nightly\")) | .databaseId | select(. != $GITHUB_RUN_ID)][0] // empty")
           if [[ -n "$previous" ]]; then
             fetch "$previous" playmode-results results/before/playmode
             fetch "$previous" multiplayer-smoke-test-logs results/before/smoke
           else
-            echo "No previous scheduled run"
+            echo "No previous nightly"
           fi
       - name: Open, update or close the nightly-failure issue
         env:

@@ -68,6 +68,8 @@ namespace SS3D.Systems.Entities
         /// </summary>
         private readonly SyncVar<bool> _hasSpawnedInitialPlayers = new();
 
+        private RoundStartSpawnQueue<Player> _roundStartSpawns;
+
         public Entity GetSpawnedEntity(Player player)
         {
             var entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player.Value == player);
@@ -428,7 +430,7 @@ namespace SS3D.Systems.Entities
         protected override void OnAwake()
         {
             base.OnAwake();
-            _hasSpawnedInitialPlayers.OnChange += SyncHasSpawnedInitialPlayers;
+            _roundStartSpawns = new RoundStartSpawnQueue<Player>(CanSpawnAtRoundStart, player => SpawnPlayer(player), FinishRoundStartSpawns, this);
         }
 
         private Vector3 ResolveSpawnPosition(Player player)
@@ -516,13 +518,14 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-        /// Spawns all the players that are ready when the round starts. Players who observed during the warmup
-        /// already have their ghost and are left out by <see cref="ReadyPlayersSubSystem"/>.
+        /// Spawns all the players that are ready when the round starts, spread over frames by
+        /// <see cref="RoundStartSpawnQueue{TPlayer}"/>. Players who observed during the warmup already have their ghost and
+        /// are left out by <see cref="ReadyPlayersSubSystem"/>.
         /// </summary>
         [Server]
         private void SpawnReadyPlayers(List<Player> players)
         {
-            if (_hasSpawnedInitialPlayers.Value) return;
+            if (_hasSpawnedInitialPlayers.Value || _roundStartSpawns.Running) return;
 
             if (players.Count == 0)
             {
@@ -531,19 +534,22 @@ namespace SS3D.Systems.Entities
 
             IReadOnlyList<Player> stayInLobby = SubSystems.Get<RoleSubSystem>().ResolveRoundStartRoles(players);
 
-            foreach (Player ckey in players)
+            foreach (Player ckey in players.Where(stayInLobby.Contains))
             {
-                if (stayInLobby.Contains(ckey))
-                {
-                    SubSystems.GetOrNull<CommsSubSystem>()?.SendOocNoticeTo(ckey.Owner, RoleSubSystem.ReturnedToLobbyNotice);
-                    continue;
-                }
-
-                SpawnPlayer(ckey);
+                SubSystems.GetOrNull<CommsSubSystem>()?.SendOocNoticeTo(ckey.Owner, RoleSubSystem.ReturnedToLobbyNotice);
             }
 
-            _hasSpawnedInitialPlayers.Value = true;
+            _roundStartSpawns.Begin(players.Where(player => !stayInLobby.Contains(player)));
+        }
 
+        /// <summary>A queued round-start player still spawns on their turn unless they left or took a ghost meanwhile.</summary>
+        private bool CanSpawnAtRoundStart(Player player) =>
+            player != null && player.Owner is { IsActive: true } && !IsPlayerSpawned(player) && !IsObserver(player);
+
+        [Server]
+        private void FinishRoundStartSpawns()
+        {
+            _hasSpawnedInitialPlayers.Value = true;
             new InitialPlayersSpawned(new List<Entity>(_spawnedPlayers)).Invoke(this);
         }
 
@@ -571,6 +577,7 @@ namespace SS3D.Systems.Entities
                 player.GameObject.Dispose(true);
             }
 
+            _roundStartSpawns.Cancel();
             _hasSpawnedInitialPlayers.Value = false;
             _jobSpawnTurns.Clear();
             _spawnedPlayers.Clear();
@@ -632,14 +639,6 @@ namespace SS3D.Systems.Entities
 
             SpawnedPlayersUpdated spawnedPlayersUpdated = new(new List<Entity>(_spawnedPlayers));
             spawnedPlayersUpdated.Invoke(this);
-        }
-
-        private void SyncHasSpawnedInitialPlayers(bool oldValue, bool newValue, bool asServer)
-        {
-            if (!asServer && IsHostInitialized)
-            {
-                return;
-            }
         }
 
 		public bool TryTransferEntity(Entity oldEntity, Entity newEntity)

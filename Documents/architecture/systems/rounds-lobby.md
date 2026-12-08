@@ -134,7 +134,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 
 - Round transitions: extend `RoundSubSystemBase` state handlers and messages in `Messages/`.
 - Ending a round: call `RoundSubSystem.RequestRoundEnd` (or `GamemodeSubSystem.EndRound(request)`) with the winner and wording; never `RequestRoundStateChange(false)` directly, or the outcome falls back to an admin end. Nuke Ops rules (P3) build the request; antagonist rows set `RoundOutcomePlayer.Antagonist`.
-- Spawn flow: `SpawnReadyPlayersEvent` after Ongoing (world must already be ready from PrepareRound).
+- Spawn flow: `SpawnReadyPlayersEvent` after Ongoing (world must already be ready from PrepareRound). `EntitySubSystem` resolves every role at once, then spawns the bodies through `RoundStartSpawnQueue`: the first in the round-start frame, the rest at 8 ms a frame (at least one), skipping anyone who left or took a ghost meanwhile. `InitialPlayersSpawned` (gamemode start) and late join wait for the last one; the server logs `Spawned {n} round-start players over {frames} frames`.
 - Lobby UITK: session snapshots and actions live in `LobbyUiSubSystem`, which builds a `LobbySessionInfo` each refresh; `LobbyView` paints it. A new sidebar state goes in `LobbySidebarModel` with a test. The character window is a separate Modal screen; a new character rule goes in `CharacterWindowModel` with a test. A new style needs a catalog rebuild and a thumbnail re-bake (`StyleThumbnailTests` fails until then). Palettes are append-only: saves store indices.
 
 ## Pitfalls
