@@ -123,7 +123,7 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            _continuousWeapon = weapon.Profile.VisualStyle == RangedVisualStyle.Flame ? weapon : null;
+            _continuousWeapon = weapon.FiresWhileHeld ? weapon : null;
             weapon.ServerCompleteReloadIfDue();
 
             // Empty mag → server dry-fire (+ reload if possible); do not fall through to melee.
@@ -167,7 +167,7 @@ namespace SS3D.Systems.Combat
         {
             if (!primaryHeld || _continuousWeapon == null
                 || !TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon)
-                || weapon != _continuousWeapon || weapon.IsReloading || weapon.RoundsRemaining <= 0)
+                || weapon != _continuousWeapon || !weapon.FiresWhileHeld || weapon.IsReloading || weapon.RoundsRemaining <= 0)
             {
                 _continuousWeapon = null;
                 return;
@@ -321,7 +321,8 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            if (!weapon.CanStartFire() || !weapon.ServerTryConsumeRound())
+            // Not CanStartFire: the server lets a shot in a little early (ServerTryConsumeRound), so held fire survives jitter.
+            if (!weapon.ServerTryConsumeRound())
             {
                 return false;
             }
