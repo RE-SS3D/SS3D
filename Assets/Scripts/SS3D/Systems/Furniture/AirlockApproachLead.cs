@@ -19,10 +19,12 @@ namespace SS3D.Systems.Furniture
     public static class AirlockApproachLead
     {
         /// <summary>
-        /// The most the proximity point is moved forward (metres). A body running at 4 m/s with 250 ms of round trip
-        /// wants more (about 3.5 m); the cap keeps a door from opening for someone running past it a room away.
+        /// The most the proximity point is moved forward (metres): what a body running at 4 m/s needs at about a 150 ms round
+        /// trip. mppm:airlock-approach measured it there: capped at 2 m the client still waited 0.42 s at sliding leaves and
+        /// was snapped 53 cm; at 3.5 m the leaves were clear when it arrived. A longer round trip still bumps a little; the cap
+        /// keeps a door from opening for someone running past it a room away.
         /// </summary>
-        public const float MaxMetres = 2f;
+        public const float MaxMetres = 3.5f;
 
         /// <summary>Below this step speed (m/s) there is no lead: half a walk, so a shuffle or a push changes nothing.</summary>
         public const float MinSpeed = 0.75f;

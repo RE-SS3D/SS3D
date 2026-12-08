@@ -3,6 +3,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Screens;
@@ -28,7 +29,7 @@ namespace SS3D.Systems.Testing
     /// <item><c>check_airlock_approach label lead|nolead</c>, the host: picks a closed, powered, unrestricted standard
     /// airlock with a clear straight run through it, places the walker <see cref="StartMetres"/> before it, and reads the
     /// client's file. <c>lead</c>: the door opened on the client before the client reached its leaves, and the client never
-    /// touched them shut. <c>nolead</c> turns the lead off on the server for the run and expects the client to touch the
+    /// touched them shut, and no correction snapped it (a frame's step over <see cref="MaxFrameStep"/>). <c>nolead</c> turns the lead off on the server for the run and expects the client to touch the
     /// leaves before they move, so the test is seen to see the bump.</item>
     /// </list>
     /// Run <c>walking_latency</c> on both sides first.
@@ -39,13 +40,16 @@ namespace SS3D.Systems.Testing
         private const float WalkerPitch = -23f;
 
         /// <summary>The walker asks to be placed at a door with this aim yaw (degrees).</summary>
-        private const float PlaceMeYaw = -2000f;
+        private const float PlaceMeYaw = -1000f;
 
         /// <summary>How far before the door's plane the walker starts: room to reach a full run (metres).</summary>
         private const float StartMetres = 9f;
 
+        /// <summary>Run-ups tried, longest first: the longer one reaches a full run sooner before the door (metres).</summary>
+        private static readonly float[] RunUps = { StartMetres, 7f, 5.5f };
+
         /// <summary>How much straight floor the run needs past the door (metres).</summary>
-        private const float PastMetres = 3f;
+        private const float PastMetres = 2f;
 
         /// <summary>How long the client holds W with the run on (seconds): through the door and a little past it.</summary>
         private const float RunSeconds = 3.2f;
@@ -58,6 +62,9 @@ namespace SS3D.Systems.Testing
 
         /// <summary>Under this, the leaves count as shut (metres).</summary>
         private const float ShutOpening = 0.02f;
+
+        /// <summary>The most the client's root may move in one frame: more is a correction snapping it, the bump's symptom (metres).</summary>
+        private const float MaxFrameStep = 0.2f;
 
         /// <summary>Slack on the leaf face: a body stopped by the leaves rests this close to it (metres).</summary>
         private const float ContactSlack = 0.03f;
@@ -109,8 +116,24 @@ namespace SS3D.Systems.Testing
             InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
             try
             {
+                // The first reconcile after the spawn can still move the body: start from where it rests.
                 float start = Time.time;
                 Vector3 before = own.transform.position;
+                float stillSince = Time.time;
+                while (Time.time - stillSince < 0.5f)
+                {
+                    if (Time.time - start > timeoutSeconds)
+                    {
+                        throw new TimeoutException($"run_at_airlock {label}: the walker never stood still");
+                    }
+
+                    yield return null;
+                    if (Flat(own.transform.position - before).magnitude > 0.01f)
+                    {
+                        (before, stillSince) = (own.transform.position, Time.time);
+                    }
+                }
+
                 body.SubmitAim(PlaceMeYaw, WalkerPitch);
                 while (Flat(own.transform.position - before).magnitude < 0.5f)
                 {
@@ -125,7 +148,7 @@ namespace SS3D.Systems.Testing
                 body.SubmitAim(0f, WalkerPitch);
                 yield return new WaitForSeconds(1f);
 
-                AirLockOpener door = NearestDoor(own.transform.position, 2f * StartMetres);
+                AirLockOpener door = DoorAhead(own.transform, 2f * StartMetres);
                 if (door == null)
                 {
                     throw new InvalidOperationException($"run_at_airlock {label}: no airlock near {own.transform.position}");
@@ -298,20 +321,16 @@ namespace SS3D.Systems.Testing
             bool shutHit = frames.Any(f => AtFace(f) && f.Opening < ShutOpening);
             List<Frame> partly = frames.Where(f => AtFace(f) && f.Opening < ClearOpening).ToList();
             float partlyStall = partly.Count > 1 ? partly[^1].Time - partly[0].Time : 0f;
-            float maxSpeed = 0f, worstJump = 0f;
+            float worstJump = 0f;
             for (int i = 1; i < frames.Count; i++)
             {
-                float step = frames[i].Along - frames[i - 1].Along;
-                float dt = Mathf.Max(1e-4f, frames[i].Time - frames[i - 1].Time);
-                maxSpeed = Mathf.Max(maxSpeed, step / dt);
-                worstJump = Mathf.Max(worstJump, Mathf.Abs(step));
+                worstJump = Mathf.Max(worstJump, Mathf.Abs(frames[i].Along - frames[i - 1].Along));
             }
 
             bool passed = frames[^1].Along > 0.5f;
+            string opened = openFrame >= 0 ? FormattableString.Invariant($"{-openAlong:F2} m before its plane") : "never";
             string summary = FormattableString.Invariant(
-                $"door opened on the client {(openFrame >= 0 ? $"{-openAlong:F2} m before its plane" : "never")} (leaf face {face:F2} m), " +
-                $"touched the leaves shut: {shutHit}, at the face while they slid: {partlyStall:F2} s, top speed {maxSpeed:F1} m/s, " +
-                $"worst frame step {worstJump * 100f:F0} cm, ended {frames[^1].Along:F2} m past the plane");
+                $"door opened on the client {opened} (leaf face {face:F2} m), touched the leaves shut: {shutHit}, at the face while they slid: {partlyStall:F2} s, worst frame step {worstJump * 100f:F0} cm, ended {frames[^1].Along:F2} m past the plane");
             Debug.Log($"[airlock-approach] {label} ({expect}): {summary}");
 
             bool openedFirst = openFrame >= 0 && openAlong < -face;
@@ -320,7 +339,7 @@ namespace SS3D.Systems.Testing
                 throw new InvalidOperationException($"check_airlock_approach {label}: the client never got through: {summary}");
             }
 
-            if (expect == "lead" && (shutHit || !openedFirst))
+            if (expect == "lead" && (shutHit || !openedFirst || worstJump > MaxFrameStep))
             {
                 throw new InvalidOperationException($"check_airlock_approach {label}: the client met the door shut: {summary}");
             }
@@ -340,8 +359,7 @@ namespace SS3D.Systems.Testing
             int far = 0, state = 0, access = 0, line = 0;
             Vector3 from = walker.transform.position;
             walker.TryGetHumanInventory(out HumanInventory inventory);
-            IEnumerable<AirLockOpener> doors = UnityEngine.Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None)
-                .OrderBy(d => Flat(d.transform.position - from).sqrMagnitude);
+            IEnumerable<AirLockOpener> doors = DoorsNear(from, SearchMetres);
             foreach (AirLockOpener candidate in doors)
             {
                 if (Flat(candidate.transform.position - from).magnitude > SearchMetres)
@@ -364,17 +382,25 @@ namespace SS3D.Systems.Testing
                 }
 
                 Vector3 normal = Flat(candidate.transform.forward).normalized;
-                foreach (Vector3 way in new[] { normal, -normal })
+                foreach (float run in RunUps)
                 {
-                    Vector3 approach = candidate.transform.position - way * StartMetres;
-                    Vector3 beyond = candidate.transform.position + way * 1.2f;
-                    if (WalkLineFinder.LineOpen(walker, approach, way, StartMetres - 1.2f) && WalkLineFinder.LineOpen(walker, beyond, way, PastMetres))
+                    foreach (Vector3 way in new[] { normal, -normal })
                     {
-                        door = candidate;
-                        spot = approach;
-                        dir = way;
-                        rejected = null;
-                        return true;
+                        Vector3 approach = candidate.transform.position - way * run;
+                        Vector3 beyond = candidate.transform.position + way * 1.2f;
+                        bool before = WalkLineFinder.LineOpen(walker, approach, way, run - 1.2f);
+                        bool after = before && WalkLineFinder.LineOpen(walker, beyond, way, PastMetres);
+                        if (after)
+                        {
+                            door = candidate;
+                            spot = approach;
+                            dir = way;
+                            rejected = null;
+                            return true;
+                        }
+
+                        Debug.Log(FormattableString.Invariant(
+                            $"[airlock-approach] {candidate.name} at {candidate.transform.position}: {run} m run along {way} {(before ? "blocked past the door" : "blocked before it")}"));
                     }
                 }
 
@@ -396,13 +422,27 @@ namespace SS3D.Systems.Testing
                 && animator.runtimeAnimatorController.animationClips.Any(c => c != null && c.name == "AirlockOpening");
         }
 
-        private static AirLockOpener NearestDoor(Vector3 from, float within)
+        /// <summary>Client: the door the server faced it at, straight ahead of the placed body.</summary>
+        private static AirLockOpener DoorAhead(Transform body, float within)
         {
-            AirLockOpener nearest = UnityEngine.Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None)
-                .OrderBy(d => Flat(d.transform.position - from).sqrMagnitude)
-                .FirstOrDefault();
-            return nearest != null && Flat(nearest.transform.position - from).magnitude <= within ? nearest : null;
+            Vector3 forward = Flat(body.forward).normalized;
+            return DoorsNear(body.position, within).FirstOrDefault(d =>
+            {
+                Vector3 offset = Flat(d.transform.position - body.position);
+                float along = Vector3.Dot(offset, forward);
+                return along > 1f && (offset - forward * along).magnitude < 0.5f;
+            });
         }
+
+        /// <summary>The airlocks whose colliders lie within <paramref name="radius"/> of <paramref name="from"/>, nearest first.</summary>
+        private static IEnumerable<AirLockOpener> DoorsNear(Vector3 from, float radius) =>
+            Physics.OverlapSphere(from, radius, Physics.AllLayers, QueryTriggerInteraction.Collide)
+                .Select(c => c.GetComponentInParent<AirLockOpener>())
+                .Where(d => d != null)
+                .Distinct()
+                .Where(d => Flat(d.transform.position - from).magnitude <= radius)
+                .OrderBy(d => Flat(d.transform.position - from).sqrMagnitude)
+                .ToList();
 
         private static HumanoidBodyStateMachine FindWalker()
         {
