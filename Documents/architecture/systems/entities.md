@@ -18,6 +18,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 ## Start here
 
 - [Entity prefab recipes](entities-prefab-recipes.md) — domain wiring, aggregator, nested FishNet constraints and integrity checks
+- [Procedural body poses](entities-procedural-poses.md) — which clip each baked pose and action of the procedural body (PAPA) came from, and where to tune it
 
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/InteractionAnimation.cs` — which hand clip an interaction plays (`ChooseClip`, matched by generic name) and its contact frame
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.Animation.cs` — server hand-action scheduling: `ServerRunWithAnimation` / `ServerRunHandAction` run an interaction's effect at the clip's contact frame and re-check it then
@@ -242,5 +243,6 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
 - [2026-07_agent-first-composition](../2026-07_agent-first-composition.md) (prefab debt)
 - [2026-07_editor-tooling-tiers](../2026-07_editor-tooling-tiers.md) — Editor MenuItem A/B/C policy
 - [Entity prefab recipes](entities-prefab-recipes.md) — current recipe contracts and integrity checks
+- [Procedural body poses](entities-procedural-poses.md) (child map) — the procedural body's pose sources and tuning
 - [animation_system_design plan](../../archive/plans/animation_system_design_250de599.plan.md)
 - [INDEX.md](../INDEX.md)
