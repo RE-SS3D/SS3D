@@ -67,6 +67,7 @@ Shader "SS3D/Station"
             // DBuffer blood / surface marks (body wounds, floor splatters).
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _DOORWAY_CLIP
 
@@ -92,6 +93,7 @@ Shader "SS3D/Station"
 
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
 
@@ -114,6 +116,7 @@ Shader "SS3D/Station"
             #pragma vertex StationDepthOnlyVertex
             #pragma fragment StationDepthOnlyFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
 
@@ -135,6 +138,7 @@ Shader "SS3D/Station"
             #pragma vertex StationDepthNormalsVertex
             #pragma fragment StationDepthNormalsFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"

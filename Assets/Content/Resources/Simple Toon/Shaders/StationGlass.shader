@@ -92,6 +92,7 @@ Shader "SS3D/Station Glass"
             #pragma fragment Glass_FragTransmit
             #pragma shader_feature_local_fragment _DOORWAY_CLIP
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "StationGlass.hlsl"
             ENDHLSL
@@ -130,6 +131,7 @@ Shader "SS3D/Station Glass"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "StationGlass.hlsl"
             ENDHLSL
@@ -148,6 +150,7 @@ Shader "SS3D/Station Glass"
             #pragma vertex DepthOnlyVertex
             #pragma fragment DepthOnlyFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationGlassInput.hlsl"
@@ -208,6 +211,7 @@ Shader "SS3D/Station Glass"
 
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _DOORWAY_CLIP
 
             #include "StationGlassInput.hlsl"

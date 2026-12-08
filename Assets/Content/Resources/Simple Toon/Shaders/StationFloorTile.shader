@@ -65,6 +65,7 @@ Shader "SS3D/Station Floor Tile"
             // DBuffer blood / surface marks (floor splatters).
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #define STATION_FORWARD_PASS
             #include "StationFloorTile.hlsl"
@@ -89,6 +90,7 @@ Shader "SS3D/Station Floor Tile"
 
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #define STATION_SHADOW_CASTER_PASS
             #include "StationFloorTile.hlsl"
@@ -110,6 +112,7 @@ Shader "SS3D/Station Floor Tile"
             #pragma vertex StationDepthOnlyVertex
             #pragma fragment StationDepthOnlyFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "StationFloorTile.hlsl"
             #include "StationFlat.hlsl"
@@ -130,6 +133,7 @@ Shader "SS3D/Station Floor Tile"
             #pragma vertex StationDepthNormalsVertex
             #pragma fragment StationDepthNormalsFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
             #define STATION_DEPTH_NORMALS_PASS

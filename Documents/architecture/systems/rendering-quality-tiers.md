@@ -18,7 +18,8 @@ for shadows (16 of 156 on Firststation); tubes stopped on 2026-12-03 (d54ea9c5c)
 brings back bulb and flashlight shadows only. With no light shadowed, nothing stops a fixture's light at a wall
 (see [rendering](rendering.md) Pitfalls). Which lights reach a pixel is not traded.
 The renderer is Forward+, so on every tier each pixel is lit by every fixture in range
-([Lighting path](#lighting-path-forward)).
+([Lighting path](#lighting-path-forward)). Every tier also turns the GPU Resident Drawer on
+(`m_GPUResidentDrawerMode: 1`, 2026-12-08); it is not a tier trade ([rendering](rendering.md)).
 
 | Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 1440p |
 |---|---|---|---|
@@ -159,6 +160,7 @@ shadows, retune `StationShading`.
 
 - EditMode `CortaoQualityLevelTests`: renderer entries match `QualitySettings.names`; `ResolveLevel` clamps and falls back to full quality.
 - EditMode `AdditionalLightShadowTierTests`: no quality tier turns additional-light shadows on.
+- EditMode `GpuResidentDrawerTests`: every tier turns the GPU Resident Drawer on, BRG variants are kept, and each station shader pass includes `DOTS.hlsl`.
 - EditMode `ForwardPlusLightingTests`: the renderer is Forward+, and every project shader that compiles `_ADDITIONAL_LIGHTS` also compiles `_CLUSTER_LIGHT_LOOP`.
 - Visual: no automated image check. Compare `capture game_view --source camera` shots at a fixed resolution within one round; a new round spawns the player a few centimetres off, so pixel diffs across rounds show every edge.
 
