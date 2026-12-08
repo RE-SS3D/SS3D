@@ -4,6 +4,7 @@ using FishNet.Managing.Timing;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
+using SS3D.Networking;
 using SS3D.Systems.Screens;
 using UnityEngine;
 
@@ -16,31 +17,25 @@ namespace SS3D.Systems.Entities
     /// </summary>
     public sealed class Player : NetworkActor
     {
-        /// <summary>The owner's client reports its round trip at most this often (seconds): "refreshed every few seconds".</summary>
-        private const float PingReportSeconds = 4f;
+        /// <summary>The server re-reads each connection's round trip this often (seconds): "refreshed every few seconds".</summary>
+        public const float PingRefreshSeconds = 4f;
 
-        /// <summary>The server takes a report no faster than this (seconds), whatever the client sends.</summary>
-        public const float PingAcceptSeconds = 1f;
-
-        /// <summary>A report is clamped to this many ms, so a bad client can't write nonsense for everyone to read.</summary>
+        /// <summary>A reading is clamped to this many ms, so the row never needs more than four digits.</summary>
         public const int MaxPingMs = 9999;
 
         private readonly SyncVar<string> _ckey = new(string.Empty);
 
-        /// <summary>The owner's last reported round trip to the server in ms; -1 until the first report.</summary>
+        /// <summary>The owner's round trip to the server in ms as the server last read it; -1 until it has one.</summary>
         private readonly SyncVar<int> _pingMs = new(-1);
 
         /// <summary>The owner's connection is the host's own client (listen server), set by the server.</summary>
         private readonly SyncVar<bool> _isSessionHost = new();
 
-        /// <summary>Owner client: the clock whose round trip updates are being reported, so the same one is unhooked.</summary>
+        /// <summary>Server: the clock whose ticks drive the ping refresh, so the same one is unhooked.</summary>
         private TimeManager _pingClock;
 
-        /// <summary>Owner client: the next time a report may go out.</summary>
-        private float _nextPingReport;
-
-        /// <summary>Server: the next time a report is taken.</summary>
-        private float _nextPingAccepted;
+        /// <summary>Server: the next time the round trip is read.</summary>
+        private float _nextPingRefresh;
 
         protected override void OnAwake()
         {
@@ -49,8 +44,9 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-        /// The round trip to the server in ms as this player's client last reported it (refreshed every few seconds), or
-        /// -1 until it has. The host's own client plays on the server, so its figure stays 0 and the UI says "local".
+        /// The owner's round trip to the server in ms, read by the server from the transport (refreshed every few
+        /// seconds), or -1 until it has been. The host's own client plays on the server, so its figure stays 0 and
+        /// the UI says "local".
         /// </summary>
         public int PingMs => _pingMs.Value;
 
@@ -60,44 +56,38 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public bool IsSessionHost => _isSessionHost.Value;
 
-        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        public override void OnStartServer()
         {
-            base.OnOwnershipServer(prevOwner);
-
-            // Every change of owner starts the connection afresh: a reconnecting player reports again, and the host
-            // needs no report at all (it never leaves the machine).
-            bool host = Owner.IsValid && Owner.IsHost;
-            _isSessionHost.Value = host;
-            _pingMs.Value = host ? 0 : -1;
-            _nextPingAccepted = 0f;
+            base.OnStartServer();
+            SetPingRefresh(true);
         }
 
-        public override void OnStartClient()
+        public override void OnStopServer()
         {
-            base.OnStartClient();
-            SetPingReporting(IsOwner);
-        }
-
-        public override void OnOwnershipClient(NetworkConnection prevOwner)
-        {
-            base.OnOwnershipClient(prevOwner);
-            SetPingReporting(IsOwner);
-        }
-
-        public override void OnStopClient()
-        {
-            base.OnStopClient();
-            SetPingReporting(false);
+            base.OnStopServer();
+            SetPingRefresh(false);
         }
 
         protected override void OnDestroyed()
         {
             base.OnDestroyed();
-            SetPingReporting(false);
+            SetPingRefresh(false);
         }
 
-        /// <summary>Owner client: starts or stops sending the client's measured round trip to the server.</summary>
-        private void SetPingReporting(bool on)
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+
+            // Every change of owner starts the connection afresh: a reconnecting player is read again at once, and
+            // the host needs no reading at all (it never leaves the machine).
+            bool host = Owner.IsValid && Owner.IsHost;
+            _isSessionHost.Value = host;
+            _pingMs.Value = host ? 0 : -1;
+            _nextPingRefresh = 0f;
+        }
+
+        /// <summary>Server: starts or stops reading the owner's round trip on the tick.</summary>
+        private void SetPingRefresh(bool on)
         {
             if (on == (_pingClock != null))
             {
@@ -106,7 +96,7 @@ namespace SS3D.Systems.Entities
 
             if (!on)
             {
-                _pingClock.OnRoundTripTimeUpdated -= HandleRoundTripTimeUpdated;
+                _pingClock.OnTick -= HandlePingTick;
                 _pingClock = null;
                 return;
             }
@@ -117,51 +107,32 @@ namespace SS3D.Systems.Entities
                 return;
             }
 
-            _nextPingReport = 0f;
-            _pingClock.OnRoundTripTimeUpdated += HandleRoundTripTimeUpdated;
+            _nextPingRefresh = 0f;
+            _pingClock.OnTick += HandlePingTick;
         }
 
-        private void HandleRoundTripTimeUpdated(long roundTripMs)
+        /// <summary>
+        /// Server: every <see cref="PingRefreshSeconds"/>, read the owner's round trip from the transport. FishNet's
+        /// own RTT exists only on the client and counts whole server ticks, so it shows a busy server as lag; the
+        /// transport's figure is the network delay alone.
+        /// </summary>
+        private void HandlePingTick()
         {
-            if (Time.unscaledTime < _nextPingReport)
+            if (Time.unscaledTime < _nextPingRefresh || _isSessionHost.Value || !Owner.IsValid)
             {
                 return;
             }
 
-            _nextPingReport = Time.unscaledTime + PingReportSeconds;
-            CmdReportPing((int)Math.Clamp(roundTripMs, 0L, MaxPingMs));
+            _nextPingRefresh = Time.unscaledTime + PingRefreshSeconds;
+            _pingMs.Value = PingFromTransport(TransportRoundTrip.ToClient(NetworkManager, Owner));
         }
 
         /// <summary>
-        /// Client -> server: this client's round trip to the server in ms, which the server replicates to everyone.
-        /// Only the owner may send it, and a report that comes too soon, or from the host, is dropped.
+        /// The figure everyone reads for a transport reading: -1 ("unknown") when there is none (another transport, or
+        /// the peer isn't connected), else the reading clamped to 0..<see cref="MaxPingMs"/>.
         /// </summary>
-        [ServerRpc]
-        private void CmdReportPing(int pingMs)
-        {
-            if (TryAcceptPingReport(pingMs, _isSessionHost.Value, Time.unscaledTime, ref _nextPingAccepted, out int accepted))
-            {
-                _pingMs.Value = accepted;
-            }
-        }
-
-        /// <summary>
-        /// The server's rule for a ping report, pure so it can be tested: the host's is dropped (it stays "local"), one
-        /// that comes within <see cref="PingAcceptSeconds"/> of the last one taken is dropped, and the rest are clamped
-        /// to 0..<see cref="MaxPingMs"/>. Moves <paramref name="nextAccepted"/> on only when the report is taken.
-        /// </summary>
-        public static bool TryAcceptPingReport(int reportedMs, bool fromHost, float now, ref float nextAccepted, out int pingMs)
-        {
-            pingMs = 0;
-            if (fromHost || now < nextAccepted)
-            {
-                return false;
-            }
-
-            nextAccepted = now + PingAcceptSeconds;
-            pingMs = Math.Clamp(reportedMs, 0, MaxPingMs);
-            return true;
-        }
+        public static int PingFromTransport(int? roundTripMs) =>
+            roundTripMs.HasValue ? Math.Clamp(roundTripMs.Value, 0, MaxPingMs) : -1;
 
         /// <summary>
         /// Unique client key, originally used in BYOND's user management, nostalgically used.
