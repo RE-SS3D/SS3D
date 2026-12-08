@@ -362,7 +362,9 @@ namespace SS3D.Systems.Tile
                 return;
             }
 
-            if (!IsClientInitialized || NetworkManager?.ClientManager == null)
+            // IsClientStarted, not IsClientInitialized: a host never initializes, client side, a tile it does not
+            // observe, and that is exactly the tile whose renderers this has to hide (or show for the Map Editor).
+            if (!IsClientStarted || NetworkManager?.ClientManager == null)
             {
                 ApplyUnderfloorPresentationOnly();
                 return;
