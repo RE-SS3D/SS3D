@@ -47,6 +47,7 @@ Remote triggers, a proximity alert, other grenades and separate-client acceptanc
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastPush.cs` — force to body velocity and knockdown; dispatched from `StructuralDamageSubSystem.ApplyCrewBlastPush`
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Ragdoll.Blast.cs` — server knockdown, owner RPC, bone launch and upright shove
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralAudioPresenter.cs` — near/small/far explosion sound selection
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralIntegrityPresenter.cs` — wall dents, tint and the Cracked hiss; on every wall, but enabled only while Damaged or Cracked, so intact walls cost no `LateUpdate` (1.5 ms a frame on Firststation)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastFlameTiles.cs` / `BlastFlameFront.cs` — reached tiles packed for the detonation RPC; client flame sheet over them
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastDebrisPush.cs` — client record of fresh blasts; outward launch for debris bursts
 
