@@ -26,7 +26,9 @@ import sys
 import urllib.request
 
 CONTEXT = "Independent review"
-REVIEW_LOGIN = "ss3d-review[bot]"
+# The review app's bot user. Its login follows the app's name (ss3d-review[bot], now dr-slopmop[bot]),
+# so match the id, which survives a rename.
+REVIEW_BOT_ID = 363516829
 
 # Paths a develop merge conflicts on for mechanical reasons. They may differ between the merged review
 # and the new head without a re-review. Keep this short: anything here is unreviewed when it differs.
@@ -161,7 +163,7 @@ def statuses(repo, sha):
 def review_status(entries):
     """The newest Independent review status the app set (the API lists newest first)."""
     for entry in entries:
-        if entry.get("context") == CONTEXT and (entry.get("creator") or {}).get("login") == REVIEW_LOGIN:
+        if entry.get("context") == CONTEXT and (entry.get("creator") or {}).get("id") == REVIEW_BOT_ID:
             return entry
     return None
 
