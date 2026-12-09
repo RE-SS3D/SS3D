@@ -8,6 +8,9 @@ namespace SS3D.Rendering.URP
     /// </summary>
     public static class AtmosRenderContext
     {
+        /// <summary>0..1 heat haze over the local player's whole view, set by the screen effects.</summary>
+        public static float PlayerHeatHaze { get; set; }
+
         public struct Request
         {
             public Camera SourceCamera;
@@ -27,6 +30,9 @@ namespace SS3D.Rendering.URP
 
             /// <summary>CPU copy of <see cref="Pressure"/> in kPa, for what the listener hears.</summary>
             public float[] PressureData;
+
+            /// <summary>CPU copy of <see cref="Temperature"/> in kelvin, for the local player's heat feedback.</summary>
+            public float[] TemperatureData;
 
             /// <summary>CPU copy of <see cref="Mask"/>, which says whether a pressure can be trusted.</summary>
             public byte[] MaskData;

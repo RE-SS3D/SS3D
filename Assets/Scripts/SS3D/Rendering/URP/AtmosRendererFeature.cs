@@ -22,6 +22,9 @@ namespace SS3D.Rendering.URP
             AtlasUV = 6,
         }
 
+        /// <summary>Classic wall height: 2.585 m * 0.8 (ClassicWallHeight).</summary>
+        private const float ClassicWallTop = 2.068f;
+
         private static readonly int AtmosPressureId = Shader.PropertyToID("_AtmosPressure");
         private static readonly int AtmosTemperatureId = Shader.PropertyToID("_AtmosTemperature");
         private static readonly int AtmosCompositionId = Shader.PropertyToID("_AtmosComposition");
@@ -52,6 +55,16 @@ namespace SS3D.Rendering.URP
         private static readonly int AtmosFlickerAmountId = Shader.PropertyToID("_AtmosFlickerAmount");
         private static readonly int AtmosFlickerSpeedId = Shader.PropertyToID("_AtmosFlickerSpeed");
         private static readonly int AtmosFireHeightBoostId = Shader.PropertyToID("_AtmosFireHeightBoost");
+        private static readonly int AtmosCeilingHeightId = Shader.PropertyToID("_AtmosCeilingHeight");
+        private static readonly int AtmosEdgeWarpId = Shader.PropertyToID("_AtmosEdgeWarp");
+        private static readonly int AtmosEdgeWarpScaleId = Shader.PropertyToID("_AtmosEdgeWarpScale");
+        private static readonly int AtmosScatterAmountStartId = Shader.PropertyToID("_AtmosScatterAmountStart");
+        private static readonly int AtmosScatterAmountFullId = Shader.PropertyToID("_AtmosScatterAmountFull");
+        private static readonly int AtmosHotSmokeGlowId = Shader.PropertyToID("_AtmosHotSmokeGlow");
+        private static readonly int AtmosGlowMaxId = Shader.PropertyToID("_AtmosGlowMax");
+        private static readonly int AtmosPlayerHazeId = Shader.PropertyToID("_AtmosPlayerHaze");
+        private static readonly int AtmosPlayerHazeScaleId = Shader.PropertyToID("_AtmosPlayerHazeScale");
+        private static readonly int AtmosPlayerHazeSpeedId = Shader.PropertyToID("_AtmosPlayerHazeSpeed");
         private static readonly int AtmosFireRiseStrengthId = Shader.PropertyToID("_AtmosFireRiseStrength");
         private static readonly int AtmosFireDistortionBoostId = Shader.PropertyToID("_AtmosFireDistortionBoost");
 
@@ -76,6 +89,27 @@ namespace SS3D.Rendering.URP
         [SerializeField] private float _fireHeightBoost = 0.75f;
         [SerializeField] private float _fireRiseStrength = 0.5f;
         [SerializeField] private float _fireDistortionBoost = 3f;
+        [Tooltip("Roll-off ceiling for glow brightness; 0 = unbounded.")]
+        [SerializeField] private float _glowMax = 3f;
+        [Tooltip("How far smoke over a burn takes the fire's colour instead of its own dark tint.")]
+        [SerializeField] [Range(0f, 1f)] private float _hotSmokeGlow = 0.6f;
+        [Header("Player heat haze")]
+        [Tooltip("Screen UV wobble over the whole view at full Scorching.")]
+        [SerializeField] private float _playerHazeStrength = 0.006f;
+        [Tooltip("Haze ripples across the screen height.")]
+        [SerializeField] private float _playerHazeScale = 9f;
+        [SerializeField] private float _playerHazeSpeed = 1.6f;
+        [Header("Smoke")]
+        [Tooltip("Scattering gas (CO2) starts to show at this much of it, in standard atmospheres' worth of molecules.")]
+        [SerializeField] private float _scatterAmountStart = 0.15f;
+        [Tooltip("Scattering gas is at full strength from this much of it.")]
+        [SerializeField] private float _scatterAmountFull = 0.75f;
+        [Header("Edges")]
+        [Tooltip("Gas volume top, at most. Classic (dual-grid) wall height, so gas never shows above a wall.")]
+        [SerializeField] private float _ceilingHeight = ClassicWallTop;
+        [Tooltip("How far, in metres, the atlas lookup wobbles to hide tile-shaped gas edges.")]
+        [SerializeField] [Range(0f, 0.6f)] private float _edgeWarp = 0.3f;
+        [SerializeField] private float _edgeWarpScale = 1.7f;
         [Header("Volume")]
         [SerializeField] private float _volumeHeight = 2.5f;
         [SerializeField] private float _referencePressure = 101.325f;
@@ -151,7 +185,8 @@ namespace SS3D.Rendering.URP
                 return;
 
             bool debugActive = _debugView != DebugView.Off;
-            if (snapshot.Calm && !debugActive)
+            bool playerHaze = AtmosRenderContext.PlayerHeatHaze > 0.001f && _playerHazeStrength > 0f;
+            if (snapshot.Calm && !debugActive && !playerHaze)
                 return;
 
             bool scatterActive = debugActive || _scatterStrength > 0f || HasCompositionScatter(snapshot);
@@ -159,7 +194,7 @@ namespace SS3D.Rendering.URP
                 && snapshot.Temperature != null
                 && snapshot.Composition != null
                 && snapshot.FireIntensity != null;
-            bool distortionActive = !debugActive && _distortionStrength > 0f
+            bool distortionActive = !debugActive && (_distortionStrength > 0f || playerHaze)
                 && snapshot.Temperature != null
                 && snapshot.FireIntensity != null;
 
@@ -245,6 +280,14 @@ namespace SS3D.Rendering.URP
                 material.SetFloat(AtmosFireHeightBoostId, _fireHeightBoost);
                 material.SetFloat(AtmosFireRiseStrengthId, _fireRiseStrength);
                 material.SetFloat(AtmosFireDistortionBoostId, _fireDistortionBoost);
+                material.SetFloat(AtmosCeilingHeightId, _ceilingHeight);
+                material.SetFloat(AtmosEdgeWarpId, _edgeWarp);
+                material.SetFloat(AtmosEdgeWarpScaleId, _edgeWarpScale);
+                material.SetFloat(AtmosScatterAmountStartId, _scatterAmountStart);
+                material.SetFloat(AtmosScatterAmountFullId, Mathf.Max(_scatterAmountFull, _scatterAmountStart + 0.01f));
+                material.SetFloat(AtmosHotSmokeGlowId, _hotSmokeGlow);
+                material.SetFloat(AtmosGlowMaxId, _glowMax);
+                material.SetFloat(AtmosIgnitionTemperatureId, snapshot.IgnitionTemperature);
 
                 if (camera != null)
                 {
@@ -286,6 +329,9 @@ namespace SS3D.Rendering.URP
         void ApplyDistortionMaterialSettings(AtmosRenderContext.Snapshot snapshot)
         {
             _distortionMaterial.SetFloat(AtmosDistortionStrengthId, _distortionStrength);
+            _distortionMaterial.SetFloat(AtmosPlayerHazeId, AtmosRenderContext.PlayerHeatHaze * _playerHazeStrength);
+            _distortionMaterial.SetFloat(AtmosPlayerHazeScaleId, _playerHazeScale);
+            _distortionMaterial.SetFloat(AtmosPlayerHazeSpeedId, _playerHazeSpeed);
             _distortionMaterial.SetFloat(AtmosDistortionNoiseScaleId, _distortionNoiseScale);
             _distortionMaterial.SetFloat(AtmosDistortionNoiseSpeedId, _distortionNoiseSpeed);
             _distortionMaterial.SetFloat(AtmosIgnitionTemperatureId, snapshot.IgnitionTemperature);

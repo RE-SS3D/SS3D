@@ -133,6 +133,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Flow = _flow,
                 FlowData = _flowScratch,
                 PressureData = _pressureScratch,
+                TemperatureData = _temperatureScratch,
                 MaskData = _maskScratch,
                 FireIntensity = _fireIntensity,
                 Mask = _mask,

@@ -40,6 +40,13 @@ float _AtmosFlickerSpeed;
 float _AtmosFireHeightBoost;
 float _AtmosFireRiseStrength;
 float _AtmosFireDistortionBoost;
+float _AtmosCeilingHeight;
+float _AtmosEdgeWarp;
+float _AtmosEdgeWarpScale;
+float _AtmosScatterAmountStart;
+float _AtmosScatterAmountFull;
+float _AtmosHotSmokeGlow;
+float _AtmosGlowMax;
 
 #define ATMOS_COMPOSITION_GAS_CHANNELS 4
 float4 _AtmosGasScatter[ATMOS_COMPOSITION_GAS_CHANNELS];
@@ -127,6 +134,19 @@ float AtmosDistortionNoise(float2 p)
     return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
 }
 
+// Slow wobble of the atlas lookup position. The sim is one value per tile, so the gas edge (wall, machine, vacuum)
+// follows tile outlines; nudging where each march sample reads the atlas turns those straight runs and stair steps
+// into a wavering edge. Only atlas reads move: depth occlusion still uses the true sample position.
+float2 AtmosWarpXZ(float2 worldXZ)
+{
+    if (_AtmosEdgeWarp <= 0.0)
+        return worldXZ;
+
+    float2 p = worldXZ * _AtmosEdgeWarpScale + _Time.y * 0.07;
+    float2 n = float2(AtmosDistortionNoise(p), AtmosDistortionNoise(p + float2(31.7, 11.3)));
+    return worldXZ + (n * 2.0 - 1.0) * _AtmosEdgeWarp;
+}
+
 float2 AtmosSampleFlow(float2 worldXZ)
 {
     float2 atlasUV = AtmosWorldToAtlasUV(worldXZ);
@@ -196,12 +216,6 @@ bool AtmosIsSampleOccluded(float3 worldPos)
     float sampleEyeZ = -mul(UNITY_MATRIX_V, float4(worldPos, 1.0)).z;
     float sceneEyeZ = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
     return sampleEyeZ > sceneEyeZ + 0.02;
-}
-
-// Stop volumetric integration when the march crosses a blocked sim tile (airtight wall).
-bool AtmosIsMarchBlocked(float2 worldXZ)
-{
-    return AtmosSampleMask(worldXZ) == 3;
 }
 
 // Renders raw atlas channels for debugging. Returns -1 in alpha when the debug
@@ -414,6 +428,13 @@ void AtmosSampleCompositionScatter(
 
     float4 composition = AtmosSampleComposition(worldXZ);
     float fire = AtmosSampleFire(worldXZ);
+    float temperature = AtmosSampleTemperature(worldXZ);
+    // Smoke shows by how much of the gas is in the tile, not its share of a mix: a trace of CO2 stays clear,
+    // and a near-vacuum of pure CO2 does too. 1 = the molecules of a standard atmosphere.
+    float densityRatio = AtmosNumberDensityRatio(AtmosSamplePressure(worldXZ), temperature);
+    // Hot smoke glows with the fire's colour instead of going black over a burn.
+    float heat = saturate((temperature - _AtmosIgnitionTemperature) / max(_AtmosIgnitionTemperature * 2.0, 1.0))
+        * _AtmosHotSmokeGlow;
     float localHeight = AtmosGetLocalVolumeHeight(worldXZ);
     float heightNorm = sampleY / max(localHeight, 1e-3);
     float plumeMask = smoothstep(0.12, 0.38, heightNorm) * (1.0 - smoothstep(0.82, 1.0, heightNorm));
@@ -431,13 +452,14 @@ void AtmosSampleCompositionScatter(
         if (frac <= 0.001 || scatterStrength <= 0.001)
             continue;
 
-        float channelWeight = frac * scatterStrength;
+        float amount = frac * densityRatio;
+        float channelWeight = scatterStrength * smoothstep(_AtmosScatterAmountStart, _AtmosScatterAmountFull, amount);
         // CO₂ (channel 2) uses rising plume shaping away from the burn core.
         if (i == 2)
             channelWeight *= plumeMask * coreMask;
 
         weightedDensity += channelWeight;
-        weightedColor += _AtmosGasScatter[i].rgb * channelWeight;
+        weightedColor += lerp(_AtmosGasScatter[i].rgb, _AtmosFireCoreColor.rgb, heat) * channelWeight;
     }
 
     if (weightedDensity <= 0.001)
@@ -472,6 +494,9 @@ bool AtmosComputeSlabMarch(
     float2 planeXZ = AtmosComputeWorldXZOnPlane(uvScreen, 0.0);
     float planeFire = AtmosSampleFire(planeXZ);
     float volumeHeight = max(_AtmosVolumeHeight, 1e-3) * (1.0 + planeFire * _AtmosFireHeightBoost);
+    // Gas stays in the room: above the wall tops a ray would cross wall columns and find nothing there.
+    if (_AtmosCeilingHeight > 0.0)
+        volumeHeight = min(volumeHeight, _AtmosCeilingHeight);
 
     if (abs(rayDir.y) < 1e-5)
     {
@@ -581,22 +606,23 @@ void AtmosEvaluateScatter(
     {
         float t = tEnter + stepLength * (i + 0.5 + jitterPos);
         float3 samplePos = rayOrigin + rayDir * t;
-        if (AtmosIsMarchBlocked(samplePos.xz))
-            break;
-
+        // A wall column holds no gas, but it doesn't end the ray: walls themselves stop it through scene depth,
+        // and breaking here left the floor just past a wall's top edge unlit.
         if (AtmosIsSampleOccluded(samplePos))
             continue;
 
-        float2 atlasUV = AtmosWorldToAtlasUV(samplePos.xz);
+        float2 sampleXZ = AtmosWarpXZ(samplePos.xz);
+
+        float2 atlasUV = AtmosWorldToAtlasUV(sampleXZ);
         if (!AtmosIsAtlasUVValid(atlasUV))
             continue;
 
-        maxFire = max(maxFire, AtmosSampleFire(samplePos.xz));
-        gasOpticalDepth += AtmosSampleGasDensity(samplePos.xz, samplePos.y) * stepLength;
+        maxFire = max(maxFire, AtmosSampleFire(sampleXZ));
+        gasOpticalDepth += AtmosSampleGasDensity(sampleXZ, samplePos.y) * stepLength;
 
         float sampleDensity;
         float3 sampleTint;
-        AtmosSampleCompositionScatter(samplePos.xz, samplePos.y, sampleDensity, sampleTint);
+        AtmosSampleCompositionScatter(sampleXZ, samplePos.y, sampleDensity, sampleTint);
         float sampleContribution = sampleDensity * stepLength;
         compOpticalDepth += sampleContribution;
         compTintAccum += sampleTint * sampleContribution;
@@ -636,18 +662,24 @@ float3 AtmosEvaluateGlow(float2 uvScreen, float deviceDepth, bool isSky)
     {
         float t = tEnter + stepLength * (i + 0.5 + jitterPos);
         float3 samplePos = rayOrigin + rayDir * t;
-        if (AtmosIsMarchBlocked(samplePos.xz))
-            break;
-
+        // A wall column holds no gas, but it doesn't end the ray: walls themselves stop it through scene depth,
+        // and breaking here left the floor just past a wall's top edge unlit.
         if (AtmosIsSampleOccluded(samplePos))
             continue;
 
-        float2 atlasUV = AtmosWorldToAtlasUV(samplePos.xz);
+        float2 sampleXZ = AtmosWarpXZ(samplePos.xz);
+
+        float2 atlasUV = AtmosWorldToAtlasUV(sampleXZ);
         if (!AtmosIsAtlasUVValid(atlasUV))
             continue;
 
-        emission += AtmosSamplePointEmission(samplePos.xz, samplePos.y) * stepLength;
+        emission += AtmosSamplePointEmission(sampleXZ, samplePos.y) * stepLength;
     }
+
+    // Roll off toward _AtmosGlowMax instead of climbing without bound: a deep burn kept its structure
+    // instead of blowing out to flat white, and post (TAA, bloom) doesn't get extreme HDR values.
+    if (_AtmosGlowMax > 0.0)
+        emission = _AtmosGlowMax * (1.0 - exp(-emission / _AtmosGlowMax));
 
     return emission;
 }
@@ -684,8 +716,12 @@ bool AtmosTrySampleDistortion(float2 worldXZ, float sampleY, out float weight, o
 
     float gradMag = length(grad);
     float gradNorm = gradMag / max(_AtmosIgnitionTemperature, 1.0);
-    float noise = AtmosDistortionNoise(worldXZ * _AtmosDistortionNoiseScale + _Time.y * _AtmosDistortionNoiseSpeed);
-    float shimmer = (noise * 2.0 - 1.0) * gradNorm;
+    float2 noiseCoord = worldXZ * _AtmosDistortionNoiseScale + _Time.y * _AtmosDistortionNoiseSpeed;
+    float2 noise = float2(AtmosDistortionNoise(noiseCoord), AtmosDistortionNoise(noiseCoord + float2(23.1, 7.7)));
+    // Shimmer follows how hot the air is, not only the edge of a hot patch: an evenly hot room after the burn
+    // has no gradient, and used to show nothing. Log scale, full at ~1500 K.
+    float heat = saturate(log2(max(temperature, 293.15) / 293.15) / log2(5.0));
+    float2 shimmer = (noise * 2.0 - 1.0) * max(gradNorm, heat);
 
     weight = (density + tempFactor * 0.35) * (tempFactor + fire) * (1.0 + fire * _AtmosFireDistortionBoost);
     weight *= heightFalloff;
@@ -693,7 +729,7 @@ bool AtmosTrySampleDistortion(float2 worldXZ, float sampleY, out float weight, o
         return false;
 
     float2 direction = gradMag > 1e-4 ? grad / gradMag : float2(0.0, 0.0);
-    offset = (direction * gradNorm + float2(shimmer, -shimmer) * 0.35) * _AtmosDistortionStrength * weight;
+    offset = (direction * gradNorm + shimmer * 0.35) * _AtmosDistortionStrength * weight;
     return true;
 }
 
@@ -719,15 +755,16 @@ float2 AtmosEvaluateDistortionOffset(float2 uvScreen, float deviceDepth, bool is
     {
         float t = tEnter + stepLength * (i + 0.5 + jitterPos);
         float3 samplePos = rayOrigin + rayDir * t;
-        if (AtmosIsMarchBlocked(samplePos.xz))
-            break;
-
+        // A wall column holds no gas, but it doesn't end the ray: walls themselves stop it through scene depth,
+        // and breaking here left the floor just past a wall's top edge unlit.
         if (AtmosIsSampleOccluded(samplePos))
             continue;
 
+        float2 sampleXZ = AtmosWarpXZ(samplePos.xz);
+
         float weight;
         float2 offset;
-        if (!AtmosTrySampleDistortion(samplePos.xz, samplePos.y, weight, offset))
+        if (!AtmosTrySampleDistortion(sampleXZ, samplePos.y, weight, offset))
             continue;
 
         if (weight > bestWeight)

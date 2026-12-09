@@ -30,6 +30,25 @@ Shader "Custom/AtmosDistortion"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/GlobalSamplers.hlsl"
 
             TEXTURE2D_X(_BlitTexture);
+            float _AtmosPlayerHaze;
+            float _AtmosPlayerHazeScale;
+            float _AtmosPlayerHazeSpeed;
+
+            // Heat haze over the player's whole view (Scorching): ripples that drift up the screen.
+            float2 AtmosPlayerHazeOffset(float2 uvScreen)
+            {
+                if (_AtmosPlayerHaze <= 0.0)
+                    return 0.0;
+
+                float aspect = _ScreenParams.x / max(_ScreenParams.y, 1.0);
+                float2 p = float2(uvScreen.x * aspect, uvScreen.y) * _AtmosPlayerHazeScale;
+                float t = _Time.y * _AtmosPlayerHazeSpeed;
+                float nx = AtmosDistortionNoise(p + float2(0.0, -t))
+                    + 0.5 * AtmosDistortionNoise(p * 2.3 + float2(5.2, -t * 1.7));
+                float ny = AtmosDistortionNoise(p + float2(13.7, -t * 1.3))
+                    + 0.5 * AtmosDistortionNoise(p * 2.1 + float2(9.4, -t * 2.1));
+                return (float2(nx, ny) / 1.5 * 2.0 - 1.0) * _AtmosPlayerHaze;
+            }
 
             half4 AtmosDistortionFrag(AtmosVaryings input) : SV_Target
             {
@@ -39,6 +58,8 @@ Shader "Custom/AtmosDistortion"
                 uvSample.y = 1.0 - uvSample.y;
 #endif
 
+                // The player's haze moves the whole image first; the world shimmer works on top of it.
+                uvSample = clamp(uvSample + AtmosPlayerHazeOffset(uvScreen), 0.0, 1.0);
                 float depth = SampleSceneDepth(uvSample);
                 bool isSky = depth <= 0.0;
                 float3 centerColor = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uvSample).rgb;

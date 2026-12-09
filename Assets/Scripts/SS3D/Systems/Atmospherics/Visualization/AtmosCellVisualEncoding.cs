@@ -61,6 +61,32 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// Bilinear CPU read of a packed flow atlas, matching what the shader sees. Tile centres sit on
         /// whole world coordinates. Returns still air outside the atlas.
         /// </summary>
+        /// <summary>Temperature of the air under a world position (0 K in vacuum); false for walls and unknown cells.</summary>
+        public static bool TryReadTemperature(float[] temperature, byte[] mask, Vector4 atlasBounds, float worldX,
+            float worldZ, out float kelvin)
+        {
+            kelvin = 0f;
+            int width = (int)atlasBounds.z;
+            int x = Mathf.RoundToInt(worldX - atlasBounds.x);
+            int z = Mathf.RoundToInt(worldZ - atlasBounds.y);
+            if (temperature == null || mask == null || x < 0 || z < 0 || x >= width || z >= (int)atlasBounds.w)
+                return false;
+
+            int texel = z * width + x;
+            if (texel >= temperature.Length || texel >= mask.Length)
+                return false;
+
+            // Vacuum holds no heat to feel; walls and unknown cells have no reading.
+            if (mask[texel] == MaskVacuum)
+                return true;
+
+            if (mask[texel] != MaskSimulated)
+                return false;
+
+            kelvin = temperature[texel];
+            return true;
+        }
+
         public static Vector2 SampleFlow(float[] packed, Vector4 atlasBounds, float worldX, float worldZ)
         {
             int width = (int)atlasBounds.z;

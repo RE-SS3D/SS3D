@@ -3,6 +3,7 @@ using Coimbra.Services.PlayerLoopEvents;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Atmospherics.Visualization;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -37,6 +38,19 @@ namespace SS3D.Systems.ScreenEffects
         /// <summary>Exposure boost (EV) at the white-out's peak: enough to burn the frame to white.</summary>
         private const float WhiteoutPeakExposure = 9f;
 
+        /// <summary><see cref="ScreenEffectType.Scorching"/> starts where <see cref="ScreenEffectType.HotRoom"/> peaks.</summary>
+        public const float ScorchingStartKelvin = 363.15f;
+
+        /// <summary>Full <see cref="ScreenEffectType.Scorching"/>; a plasma burn runs well past this.</summary>
+        public const float ScorchingFullKelvin = 1500f;
+
+        /// <summary>Scorching comes on almost at once and lingers as the air cools.</summary>
+        private const float ScorchingRiseRate = 8f;
+        private const float ScorchingFallRate = 0.5f;
+
+        /// <summary>How fast the body "settles" into a heat level; the gap to the current level is the onset shock.</summary>
+        private const float HeatSettleRate = 0.6f;
+
         private readonly Dictionary<ScreenEffectType, float> _targetIntensity = new();
         private readonly Dictionary<ScreenEffectType, float> _currentIntensity = new();
 
@@ -58,6 +72,8 @@ namespace SS3D.Systems.ScreenEffects
         private float _uiBackdropBlurCurrent;
         private float _healthBackdropBlurCurrent;
         private bool _debugOverrideActive;
+        private Transform _heatProbe;
+        private float _heatSettled;
         private bool _gameplayFeedbackSuppressed;
 
         /// <summary>
@@ -132,7 +148,33 @@ namespace SS3D.Systems.ScreenEffects
         {
             UiBackdropBlurContext.Intensity = 0f;
             UiBackdropBlurContext.BlackoutIntensity = 0f;
+            AtmosRenderContext.PlayerHeatHaze = 0f;
             base.OnDestroyed();
+        }
+
+        /// <summary>
+        /// 0..1 on a log scale, so the step from 400 K to 800 K reads as strongly as the one from 800 K to 1500 K.
+        /// </summary>
+        public static float ScorchingIntensity(float kelvin)
+        {
+            if (kelvin <= ScorchingStartKelvin)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(Mathf.Log(kelvin / ScorchingStartKelvin) / Mathf.Log(ScorchingFullKelvin / ScorchingStartKelvin));
+        }
+
+        /// <summary>
+        /// Where <see cref="ScreenEffectType.Scorching"/> reads the air, every frame from the client atlas; null turns it off.
+        /// </summary>
+        public void SetHeatProbe(Transform probe)
+        {
+            _heatProbe = probe;
+            if (probe == null && !_debugOverrideActive)
+            {
+                _targetIntensity[ScreenEffectType.Scorching] = 0f;
+            }
         }
 
         /// <summary>
@@ -323,6 +365,8 @@ namespace SS3D.Systems.ScreenEffects
                 ApplyDepthOfField(0f);
                 UpdateParticles(_emberParticles, 0f, true);
                 UpdateParticles(_frostParticles, 0f, false);
+                AtmosRenderContext.PlayerHeatHaze = 0f;
+                _heatSettled = 0f;
 
                 // The UI channel is not gameplay feedback — keep it live for panels opened from the
                 // world, but the health-driven blur and blackout must not follow the editor camera.
@@ -335,9 +379,17 @@ namespace SS3D.Systems.ScreenEffects
                 return;
             }
 
+            ProbeHeat();
             foreach (ScreenEffectType type in _targetIntensity.Keys)
             {
-                float smoothSpeed = type == ScreenEffectType.Unconscious ? 0.3f : 3f;
+                float smoothSpeed = type switch
+                {
+                    ScreenEffectType.Unconscious => 0.3f,
+                    ScreenEffectType.Scorching => _targetIntensity[type] > _currentIntensity[type]
+                        ? ScorchingRiseRate
+                        : ScorchingFallRate,
+                    _ => 3f,
+                };
                 _currentIntensity[type] = Mathf.MoveTowards(_currentIntensity[type], _targetIntensity[type], smoothSpeed * deltaTime);
             }
 
@@ -394,6 +446,25 @@ namespace SS3D.Systems.ScreenEffects
             {
                 AddVignette(fire * (0.85f + 0.5f * Flicker(6f, 1.1f)), new Color(0.8f, 0.25f, 0.1f));
             }
+
+            float scorching = _currentIntensity[ScreenEffectType.Scorching];
+            // Onset shock: the gap between the heat now and the heat the body has settled into. A flash fire opens it
+            // wide (hard blur, white glare), and it closes over a second or two as the sustained look takes over.
+            _heatSettled = Mathf.MoveTowards(Mathf.Min(_heatSettled, scorching), scorching, HeatSettleRate * deltaTime);
+            float heatShock = Mathf.Clamp01((scorching - _heatSettled) * 2.5f);
+            float glare = 0f;
+            float heatKawase = 0f;
+            if (scorching > 0f)
+            {
+                AddVignette(scorching * (0.9f + 0.4f * Flicker(4.5f, 3.3f)) + heatShock * 0.8f, new Color(1f, 0.78f, 0.45f));
+                chromaticAberration += scorching * (0.25f + 0.25f * Flicker(1.7f, 5.9f)) + heatShock * 0.6f;
+                saturation += scorching * 15f;
+                glare = scorching * (0.35f + 0.15f * Flicker(2.3f, 7.1f)) + heatShock * 1.5f;
+                blur += scorching * 0.35f + heatShock * 0.65f;
+                heatKawase = scorching * 0.15f + heatShock * 0.85f;
+            }
+
+            AtmosRenderContext.PlayerHeatHaze = Mathf.Clamp01(scorching + heatShock * 0.5f);
 
             float cold = _currentIntensity[ScreenEffectType.ColdRoom];
             if (cold > 0f)
@@ -489,7 +560,8 @@ namespace SS3D.Systems.ScreenEffects
                 AddVignette(whiteout * 1.5f, Color.white);
             }
 
-            UpdateParticles(_emberParticles, fire, true);
+            healthKawaseTarget = Mathf.Max(healthKawaseTarget, heatKawase);
+            UpdateParticles(_emberParticles, Mathf.Max(fire, scorching * 0.7f), true);
             UpdateParticles(_frostParticles, freezing, false);
 
             _healthBackdropBlurCurrent = Mathf.MoveTowards(
@@ -509,14 +581,33 @@ namespace SS3D.Systems.ScreenEffects
             _chromaticAberration.active = chromaticAberration > 0.001f;
             _chromaticAberration.intensity.value = Mathf.Clamp01(chromaticAberration);
 
-            _colorAdjustments.active = saturation < -0.001f || contrast < -0.001f || whiteout > 0.001f || blastFlash > 0.001f;
-            _colorAdjustments.postExposure.value = Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure);
+            _colorAdjustments.active = Mathf.Abs(saturation) > 0.001f || contrast < -0.001f || whiteout > 0.001f
+                || blastFlash > 0.001f || glare > 0.001f;
+            _colorAdjustments.postExposure.value = Mathf.Max(
+                glare, Mathf.Max(whiteout * WhiteoutPeakExposure, blastFlash * BlastFlashPeakExposure));
             _colorAdjustments.saturation.value = Mathf.Clamp(saturation, -100f, 100f);
             _colorAdjustments.contrast.value = Mathf.Clamp(contrast, -100f, 100f);
 
             ApplyDepthOfField(blur);
 
             UiBackdropBlurContext.BlackoutIntensity = blackoutAlpha;
+        }
+
+        private void ProbeHeat()
+        {
+            if (_heatProbe == null || _debugOverrideActive
+                || !AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot))
+            {
+                return;
+            }
+
+            Vector3 position = _heatProbe.position;
+            // Walls and vacuum keep the last reading: a doorway step shouldn't drop the effect for a frame.
+            if (AtmosCellVisualEncoding.TryReadTemperature(snapshot.TemperatureData, snapshot.MaskData,
+                    snapshot.AtlasBounds, position.x, position.z, out float kelvin))
+            {
+                _targetIntensity[ScreenEffectType.Scorching] = ScorchingIntensity(kelvin);
+            }
         }
 
         private float ComputeHitFlash(float deltaTime)
