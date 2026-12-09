@@ -37,7 +37,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
   `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
-- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits 1–9), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
+- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Ability 3, which 1 and 3's camera snaps took), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).

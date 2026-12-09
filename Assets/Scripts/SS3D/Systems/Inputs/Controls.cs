@@ -1390,7 +1390,7 @@ namespace SS3D.Systems.Inputs
                 {
                     ""name"": """",
                     ""id"": ""d3d25a1b-c4a3-42ab-b761-dff06553c5a1"",
-                    ""path"": ""<Keyboard>/1"",
+                    ""path"": ""<Keyboard>/j"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
@@ -1412,7 +1412,7 @@ namespace SS3D.Systems.Inputs
                 {
                     ""name"": """",
                     ""id"": ""0b320ccb-cfdd-47c1-a951-95a2079ad415"",
-                    ""path"": ""<Keyboard>/3"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",

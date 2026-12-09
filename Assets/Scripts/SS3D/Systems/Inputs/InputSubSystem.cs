@@ -59,6 +59,18 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
+        /// <summary>Default key of <see cref="ToggleHoverHints"/>. <c>InputKeyClashTests</c> checks the asset binds it to nothing.</summary>
+        public const string ToggleHoverHintsKey = "<Keyboard>/h";
+
+        /// <summary>Default key of <see cref="Run"/>.</summary>
+        public const string RunKey = "<Keyboard>/space";
+
+        /// <summary>Default key of <see cref="AlternativeSnapLeft"/>. Ability 1, which had it, is on J.</summary>
+        public const string AlternativeSnapLeftKey = "<Keyboard>/1";
+
+        /// <summary>Default key of <see cref="AlternativeSnapRight"/>. Ability 3, which had it, has no default key.</summary>
+        public const string AlternativeSnapRightKey = "<Keyboard>/3";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
         /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
@@ -120,21 +132,7 @@ namespace SS3D.Systems.Inputs
         {
             MouseSensitivity = 0.001f;
             Inputs = new Controls();
-
-            // Legacy hold-to-show objectives (Fade) and debug Spawn Cans both bound Tab in the
-            // generated Controls asset. Erase those bindings — Tab is compose-only now.
-            EraseAllBindings(Inputs.Other.Fade);
-            EraseAllBindings(Inputs.Other.SpawnCans);
-            // Unused Other/Attack and Other/Show Owner both sat on F; F is ToggleIntent now.
-            EraseAllBindings(Inputs.Other.Attack);
-            EraseAllBindings(Inputs.Other.ShowOwner);
-            // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
-            EraseAllBindings(Inputs.Other.SwapMinds);
-            EraseAllBindings(Inputs.Other.ToggleRuntimeEditor);
-            EraseAllBindings(Inputs.Other.Ragdoll);
-            EraseAllBindings(Inputs.Other.SeeContainerContents);
-            EraseAllBindings(Inputs.Other.ToggleSelectionDebug);
-            EraseAllBindings(Inputs.Other.ToggleAtmosDebug);
+            EraseRetiredBindings(Inputs);
 
             BuildSystemActions();
 
@@ -144,6 +142,25 @@ namespace SS3D.Systems.Inputs
 
             // Always-on baseline; never released.
             _arbiter.PushContext(InputContext.Global);
+        }
+
+        /// <summary>Erases the asset's bindings on actions play no longer uses, which frees their keys for others.</summary>
+        public static void EraseRetiredBindings(Controls inputs)
+        {
+            // Legacy hold-to-show objectives (Fade) and debug Spawn Cans both bound Tab in the
+            // generated Controls asset. Erase those bindings — Tab is compose-only now.
+            EraseAllBindings(inputs.Other.Fade);
+            EraseAllBindings(inputs.Other.SpawnCans);
+            // Unused Other/Attack and Other/Show Owner both sat on F; F is ToggleIntent now.
+            EraseAllBindings(inputs.Other.Attack);
+            EraseAllBindings(inputs.Other.ShowOwner);
+            // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
+            EraseAllBindings(inputs.Other.SwapMinds);
+            EraseAllBindings(inputs.Other.ToggleRuntimeEditor);
+            EraseAllBindings(inputs.Other.Ragdoll);
+            EraseAllBindings(inputs.Other.SeeContainerContents);
+            EraseAllBindings(inputs.Other.ToggleSelectionDebug);
+            EraseAllBindings(inputs.Other.ToggleAtmosDebug);
         }
 
         private static void EraseAllBindings(InputAction action)
@@ -213,14 +230,16 @@ namespace SS3D.Systems.Inputs
             _showOocChat.AddBinding("");
             // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
             _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
-            // H for hints: the old debug H was erased above, so the letter is free (owner asked for a toggle, 2026-12-04).
-            _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, "<Keyboard>/h");
+            // H for hints: the old debug H was erased in EraseRetiredBindings, so the letter is free (owner asked for a
+            // toggle, 2026-12-04).
+            _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, ToggleHoverHintsKey);
             // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
-            _run = _systemMap.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
-            // Alternative camera controls (a Display setting): 1 and 3 snap the camera. Digits are bound nowhere in play
-            // (the Map Editor reads them raw, and Camera is masked there), and CameraFollow ignores them while the setting is off.
-            _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, "<Keyboard>/1");
-            _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, "<Keyboard>/3");
+            _run = _systemMap.AddAction("Run", InputActionType.Button, RunKey);
+            // Alternative camera controls (a Display setting): 1 and 3 snap the camera, so the ability bar leaves them free
+            // (Ability 1, the ghost's jump, is on J; Ability 3 has no default key; owner, 2026-12-09). The Map Editor reads
+            // digits raw, and Camera is masked there; CameraFollow ignores these while the setting is off.
+            _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, AlternativeSnapLeftKey);
+            _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, AlternativeSnapRightKey);
         }
 
         private List<InputAction> CollectAllActions()
