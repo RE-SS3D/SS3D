@@ -59,7 +59,8 @@ namespace EditorTests
             }
             finally
             {
-                controls.Dispose();
+                // Not controls.Dispose(): it calls Object.Destroy, which edit mode refuses ("Destroy may not be called from edit mode!").
+                UnityEngine.Object.DestroyImmediate(controls.asset);
             }
         }
     }
