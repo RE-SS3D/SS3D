@@ -50,7 +50,7 @@ Everything else stays neutral. **Locked and unlocked are neutral** — whether a
 
 Three depths, each a deliberate step further:
 
-- **Hover** — resting the cursor on something shows a small tooltip with its name (on a character, the identity they're presenting, §5). Free, momentary, gone when the cursor moves.
+- **Hover** — resting the cursor on something shows a small tooltip with its name (on a character, the identity they're presenting, §5). Free, momentary, gone when the cursor moves. It is a hint the player turns on: off by default, with the hover outline, and toggled in the display settings or with one key (owner, 2026-12-05: holding the examine key is enough), so the screen stays clean until the player asks.
 - **Hold the examine key** — opens the full examine panel (§5–§7) for as long as the key is held; releasing clears it. No click-to-lock state, no dismiss button — the same momentary, minimal-chrome discipline main HUD §1 rule 3 commits every other on-demand surface to. The panel is **live**: a draining tank, a counting-down nuclear device or a character starting to bleed updates while you watch.
 - **Search** — on another character within reach, a persistent **Search** view lays out what they visibly wear and hold, slot by slot. It stays open while you stand next to them, and it's where taking items from someone happens (`inventory-storage.md` §9).
 
