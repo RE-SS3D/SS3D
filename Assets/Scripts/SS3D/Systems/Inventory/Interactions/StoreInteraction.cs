@@ -98,6 +98,7 @@ namespace SS3D.Systems.Inventory.Interactions
                 // Move only the item being stored — the hand may still hold other items via other slots.
                 hands.SelectedHand.Container.RemoveItem(item);
                 _attachedContainer.AddItem(item);
+                StorageAudio.ServerPlayRustle(hands.SelectedHand.Container, _attachedContainer);
             }
 
             return false;

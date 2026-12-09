@@ -314,12 +314,10 @@ namespace SS3D.Systems.Combat
             if (resolved && hitLiving && health != null)
             {
                 health.ServerNoteHitFrom(firePosition);
+                HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
                 ServerApplyLivingHit(weapon.Profile, health, zone,
                     hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
-                if (weapon.Profile.VisualStyle != RangedVisualStyle.Ballistic)
-                {
-                    PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
-                }
+                PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
                 landed = true;
             }
             else if (structuralForce > 0f
@@ -475,7 +473,7 @@ namespace SS3D.Systems.Combat
         {
             if (style == RangedVisualStyle.Flame) return;
             string[] clips = style == RangedVisualStyle.Ballistic
-                ? CombatAudioTrackIds.SurfaceHit
+                ? living ? CombatAudioTrackIds.BulletFleshHit : CombatAudioTrackIds.SurfaceHit
                 : living ? CombatAudioTrackIds.EnergyFleshHit : CombatAudioTrackIds.EnergyHit;
             string clipId = clips[UnityEngine.Random.Range(0, clips.Length)];
             float pitch = UnityEngine.Random.Range(0.92f, 1.08f);
@@ -493,7 +491,7 @@ namespace SS3D.Systems.Combat
 
             SubSystems.GetOrNull<AudioSubSystem>()?.PlayAudioSource(
                 AudioType.Sfx, weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic
-                    ? CombatAudioTrackIds.SoundsFor(weapon.Profile.SoundSet).MagazineOut : CombatAudioTrackIds.EnergyReady,
+                    ? CombatAudioTrackIds.SoundsFor(weapon.Profile.SoundSet).MagazineOutFor(weapon.RoundsRemaining) : CombatAudioTrackIds.EnergyReady,
                 transform.position, null, false, 1f, 1f, 8f, 40f);
 
             TargetNotifyRangedReload(
