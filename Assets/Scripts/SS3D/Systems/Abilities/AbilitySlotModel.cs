@@ -25,8 +25,14 @@ namespace SS3D.Systems.Abilities
 
         public IReadOnlyList<IAbilitySource> Sources => _sources;
 
-        /// <summary>The key printed on a slot before the player rebinds it: "1" for slot 0.</summary>
-        public static string DefaultKeyLabel(int slot) => slot is >= 0 and < MaxSlots ? (slot + 1).ToString() : string.Empty;
+        /// <summary>
+        /// The Abilities map's default keys, as printed: digits, but J for slot 1 and none for slot 3, since 1 and 3 turn
+        /// the camera (alternative camera controls; owner, 2026-12-09).
+        /// </summary>
+        private static readonly string[] DefaultKeyLabels = { "J", "2", "", "4", "5", "6", "7", "8", "9" };
+
+        /// <summary>The key printed on a slot before the player rebinds it: "J" for slot 0.</summary>
+        public static string DefaultKeyLabel(int slot) => slot is >= 0 and < MaxSlots ? DefaultKeyLabels[slot] : string.Empty;
 
         /// <summary>Adds <paramref name="source"/> after the others. False when it is null, already there or the bar is full.</summary>
         public bool Add(IAbilitySource source)

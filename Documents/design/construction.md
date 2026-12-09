@@ -146,7 +146,7 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
 - **Radial menu verbs** for each action where one target offers more than one: Repair, Weld seams, Cut seams, Pry tile, Clear wreckage, Pull plate, Dismantle girder.
-- **Sound and sparks** carry the work: welding hisses and throws sparks, a crowbar scrapes. They are the primary feedback alongside the ring.
+- **Sound and sparks** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. They are the primary feedback alongside the ring.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).
 
 A paper engineering quick reference in the engineering closet is a possible later aid if testers can't work out the steps. The PDA construction guide waits for the PDA (`crafting.md` §2).

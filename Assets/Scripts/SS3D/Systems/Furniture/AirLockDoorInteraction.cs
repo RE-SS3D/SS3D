@@ -13,7 +13,7 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Click Open/Close for airlocks. Opening requires ID access; closing does not.
     /// </summary>
-    public sealed class AirLockDoorInteraction : IInteraction, IClientInteractionSource
+    public sealed class AirLockDoorInteraction : IUseInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;

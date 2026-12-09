@@ -36,6 +36,47 @@ namespace EditorTests
         }
 
         [Test]
+        public void RangeCheck_WithHorizontalScale_ShortensOnlyTheHorizontalReach()
+        {
+            CreateGameObject(out GameObject sourceObject, out RangeLimitBehaviour rangeLimit);
+            CreateGameObject(out GameObject targetObject, out TargetComponent target);
+
+            sourceObject.transform.position = Vector3.zero;
+            rangeLimit.Origin = Vector3.zero;
+            rangeLimit.Range = new RangeLimit(1.5f, 2f);
+            // Out of every reach: a point out of range falls back to the target itself, so only the point may decide here.
+            targetObject.transform.position = new Vector3(10f, 0f, 0f);
+            StubInteractionSource source = new(sourceObject);
+
+            InteractionEvent At(Vector3 point) => new(source, target, point, Vector3.up);
+
+            // 1 m out: inside the full reach, outside half of it.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(1f, 0f, 0f))));
+            Assert.IsFalse(InteractionExtensions.RangeCheck(At(new Vector3(1f, 0f, 0f)), 0.5f));
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(0.7f, 0f, 0f)), 0.5f));
+
+            // Height keeps its full limit, so a high or a low point straight above or below still counts.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(At(new Vector3(0.2f, 1.8f, 0f)), 0.5f));
+            Assert.IsFalse(InteractionExtensions.RangeCheck(At(new Vector3(0.2f, 2.2f, 0f)), 0.5f));
+        }
+
+        [Test]
+        public void RangeCheck_WithHorizontalScale_AlsoShortensTheUnresolvedPointFallback()
+        {
+            CreateGameObject(out GameObject sourceObject, out RangeLimitBehaviour rangeLimit);
+            CreateGameObject(out GameObject targetObject, out TargetComponent target);
+
+            sourceObject.transform.position = Vector3.zero;
+            rangeLimit.Origin = Vector3.zero;
+            rangeLimit.Range = new RangeLimit(1.5f, 2f);
+            targetObject.transform.position = new Vector3(1f, 0f, 0f);
+            StubInteractionSource source = new(sourceObject);
+
+            Assert.IsTrue(InteractionExtensions.RangeCheck(new InteractionEvent(source, target), 1f));
+            Assert.IsFalse(InteractionExtensions.RangeCheck(new InteractionEvent(source, target), 0.5f));
+        }
+
+        [Test]
         public void RangeCheck_WithResolvedPoint_UsesPointDistance()
         {
             CreateGameObject(out GameObject sourceObject, out RangeLimitBehaviour rangeLimit);

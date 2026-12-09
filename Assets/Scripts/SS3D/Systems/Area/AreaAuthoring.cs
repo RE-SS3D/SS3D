@@ -79,7 +79,7 @@ namespace SS3D.Systems.Area
             FloorVisualCache.Clear();
             RpcSyncAreaFloorVisuals(System.Array.Empty<SyncedAreaTint>(), System.Array.Empty<SyncedChunkAreaIds>());
             RpcSyncAreaNames(System.Array.Empty<ushort>(), System.Array.Empty<string>());
-            RpcSyncAreaAmbience(System.Array.Empty<SyncedAreaAmbience>());
+            RpcSyncAreaProfiles(System.Array.Empty<ushort>(), System.Array.Empty<string>(), System.Array.Empty<string>());
             PushLightingSnapshotToObservers();
         }
     }

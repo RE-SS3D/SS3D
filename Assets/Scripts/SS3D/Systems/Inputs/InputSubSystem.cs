@@ -59,6 +59,47 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
+        /// <summary>Default key of <see cref="ToggleHoverHints"/>. <c>InputKeyClashTests</c> checks the asset binds it to nothing.</summary>
+        public const string ToggleHoverHintsKey = "<Keyboard>/h";
+
+        /// <summary>Default key of <see cref="Run"/>.</summary>
+        public const string RunKey = "<Keyboard>/space";
+
+        /// <summary>Default key of <see cref="AlternativeSnapLeft"/>. Ability 1, which had it, is on J.</summary>
+        public const string AlternativeSnapLeftKey = "<Keyboard>/1";
+
+        /// <summary>Default key of <see cref="AlternativeSnapRight"/>. Ability 3, which had it, has no default key.</summary>
+        public const string AlternativeSnapRightKey = "<Keyboard>/3";
+
+        /// <summary>
+        /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
+        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
+        /// camera's Mouse Rotation (middle press plus a sideways move) takes the press from a plain binding once the mouse moves.
+        /// </summary>
+        public InputAction Point => _point;
+
+        /// <summary>
+        /// H: shows or hides the hover hints, the outline and the name label under the cursor. Bound in code,
+        /// arbitrated by the Gameplay and TileMenu contexts. <c>PlayerSettingsSubSystem</c> owns the toggle.
+        /// </summary>
+        public InputAction ToggleHoverHints => _toggleHoverHints;
+
+        /// <summary>
+        /// Space: run while held. Bound in code, live wherever the Movement map is (Gameplay and TileMenu).
+        /// <c>HumanoidController.IsRunning</c> polls it on the owner's body; Caps Lock (<c>Movement/Toggle Run</c>) still toggles.
+        /// </summary>
+        public InputAction Run => _run;
+
+        /// <summary>
+        /// 1: snaps the camera a quarter turn, the way Ctrl+E does (the opposite of Ctrl+Q: the owner found 1 and 3
+        /// inverted otherwise). Bound in code, live where the Camera map is (Gameplay and TileMenu), and only acted on
+        /// while the "Alternative camera controls" setting is on (<c>CameraFollow</c> checks).
+        /// </summary>
+        public InputAction AlternativeSnapLeft => _alternativeSnapLeft;
+
+        /// <summary>3: snaps the camera a quarter turn, the way Ctrl+Q does. See <see cref="AlternativeSnapLeft"/>.</summary>
+        public InputAction AlternativeSnapRight => _alternativeSnapRight;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -69,6 +110,11 @@ namespace SS3D.Systems.Inputs
         private InputAction _toggleRoundSummary;
         private InputAction _talkOoc;
         private InputAction _showOocChat;
+        private InputAction _point;
+        private InputAction _toggleHoverHints;
+        private InputAction _run;
+        private InputAction _alternativeSnapLeft;
+        private InputAction _alternativeSnapRight;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -86,21 +132,7 @@ namespace SS3D.Systems.Inputs
         {
             MouseSensitivity = 0.001f;
             Inputs = new Controls();
-
-            // Legacy hold-to-show objectives (Fade) and debug Spawn Cans both bound Tab in the
-            // generated Controls asset. Erase those bindings — Tab is compose-only now.
-            EraseAllBindings(Inputs.Other.Fade);
-            EraseAllBindings(Inputs.Other.SpawnCans);
-            // Unused Other/Attack and Other/Show Owner both sat on F; F is ToggleIntent now.
-            EraseAllBindings(Inputs.Other.Attack);
-            EraseAllBindings(Inputs.Other.ShowOwner);
-            // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
-            EraseAllBindings(Inputs.Other.SwapMinds);
-            EraseAllBindings(Inputs.Other.ToggleRuntimeEditor);
-            EraseAllBindings(Inputs.Other.Ragdoll);
-            EraseAllBindings(Inputs.Other.SeeContainerContents);
-            EraseAllBindings(Inputs.Other.ToggleSelectionDebug);
-            EraseAllBindings(Inputs.Other.ToggleAtmosDebug);
+            EraseRetiredBindings(Inputs);
 
             BuildSystemActions();
 
@@ -110,6 +142,25 @@ namespace SS3D.Systems.Inputs
 
             // Always-on baseline; never released.
             _arbiter.PushContext(InputContext.Global);
+        }
+
+        /// <summary>Erases the asset's bindings on actions play no longer uses, which frees their keys for others.</summary>
+        public static void EraseRetiredBindings(Controls inputs)
+        {
+            // Legacy hold-to-show objectives (Fade) and debug Spawn Cans both bound Tab in the
+            // generated Controls asset. Erase those bindings — Tab is compose-only now.
+            EraseAllBindings(inputs.Other.Fade);
+            EraseAllBindings(inputs.Other.SpawnCans);
+            // Unused Other/Attack and Other/Show Owner both sat on F; F is ToggleIntent now.
+            EraseAllBindings(inputs.Other.Attack);
+            EraseAllBindings(inputs.Other.ShowOwner);
+            // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
+            EraseAllBindings(inputs.Other.SwapMinds);
+            EraseAllBindings(inputs.Other.ToggleRuntimeEditor);
+            EraseAllBindings(inputs.Other.Ragdoll);
+            EraseAllBindings(inputs.Other.SeeContainerContents);
+            EraseAllBindings(inputs.Other.ToggleSelectionDebug);
+            EraseAllBindings(inputs.Other.ToggleAtmosDebug);
         }
 
         private static void EraseAllBindings(InputAction action)
@@ -158,7 +209,7 @@ namespace SS3D.Systems.Inputs
         {
             _systemMap = new InputActionMap("System");
             _uiCancel = _systemMap.AddAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
-            // Shift is examine-only (sprint is Caps Lock on Movement/Toggle Run).
+            // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
             _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
             _detailedExamine.AddBinding("<Keyboard>/leftShift");
             _detailedExamine.AddBinding("<Keyboard>/rightShift");
@@ -177,6 +228,18 @@ namespace SS3D.Systems.Inputs
             _talkOoc.AddBinding("<Keyboard>/f5");
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
+            // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
+            _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
+            // H for hints: the old debug H was erased in EraseRetiredBindings, so the letter is free (owner asked for a
+            // toggle, 2026-12-04).
+            _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, ToggleHoverHintsKey);
+            // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
+            _run = _systemMap.AddAction("Run", InputActionType.Button, RunKey);
+            // Alternative camera controls (a Display setting): 1 and 3 snap the camera, so the ability bar leaves them free
+            // (Ability 1, the ghost's jump, is on J; Ability 3 has no default key; owner, 2026-12-09). The Map Editor reads
+            // digits raw, and Camera is masked there; CameraFollow ignores these while the setting is off.
+            _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, AlternativeSnapLeftKey);
+            _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, AlternativeSnapRightKey);
         }
 
         private List<InputAction> CollectAllActions()
@@ -225,13 +288,18 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat,
+                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run,
+                        _alternativeSnapLeft, _alternativeSnapRight,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
                 [InputContext.TileMenu] = new InputContextDefinition(
                     new[] { movement, camera, tile, other },
-                    new[] { consoleOpen, _detailedExamine, _toggleDebugMenu, _openBugReport, _toggleRoundSummary }),
+                    new[]
+                    {
+                        consoleOpen, _detailedExamine, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
+                        _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
+                    }),
 
                 // Map Editor: it polls Keyboard/Mouse directly for its own free-fly camera, so
                 // Movement/Camera must be masked here too (unlike TileMenu) to avoid the normal

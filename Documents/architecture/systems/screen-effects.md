@@ -15,6 +15,8 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Condemned UI:** Screen Effects debug Canvas (F1 tool) (`ScreenEffectsDebugMenuView`) — do not port to UITK; delete when health rewrite absorbs debug. Volume/effect path stays.
 
+**Room light (sodium):** each frame after the suppression gate, a crossfaded saturation term follows the local player object (body or ghost): `PollRoomLight` resolves its area every 0.25 s and adds `LightProfiles.ViewSaturationOffset` (the room's [area](area.md) light profile `Desaturate`, −30 for sodium) while that area's lighting state is Normal. Emergency, Dark and a switched-off room remove it. It joins the body terms' clamped sum, so a strong body effect can hide it ([plan](../../archive/plans/room-light-profiles.plan.md)).
+
 **Shock (health.md §7):** `Shock` (grey vignette + desaturation, staged by `ShockSimulation.FeelIntensity`) and `ShockBuildUp` (a dark heartbeat pulse while pending pain will put a standing body down) come from `HealthScreenEffectMapper`; the hearing muffle is `AmbienceHandler.HealthMuffle`, set by `HealthPersonalAudioMapper` and combined with the air muffle by the lower cutoff.
 
 ## Start here
@@ -41,17 +43,21 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 - **Critical washed out by LowOxy + Unconscious:** mapper attenuates LowOxygen under dying; compositor scales oxy vignette. Dying is a hard heartbeat blink (vignette + Dual Kawase), not a soft continuous red. Unconscious blackout stays flat opaque black — do not pulse/tint it with dying (that looked worse than the old ending).
 - **Kawase is shared:** `SetUiBackdropBlur` (machine UI) and health dying both write channels; `UiBackdropBlurContext.Intensity = max(ui, health)`. Do not have health call `SetUiBackdropBlur` directly or it will fight panel open/close.
 - **Debug panel / screeneffect wiped by health:** live `HealthScreenEffectMapper.Apply` overwrites health channels every snapshot. The Screen Effects panel holds `SetDebugOverrideActive(true)` while open; `screeneffect` engages the same override until `screeneffect release` or panel close. Mappers must no-op Apply/Clear while override is active.
+- **Sodium is screen-space, not per light:** the term greys the whole view while the viewer stands in a Normal-lit sodium room, including flashlights, fire and a lit hallway seen through the door, and it stops at the room boundary. A per-light version needs the station shader and is deferred. The strength is `LightProfile.Desaturate` in `LightProfiles.cs` (0.3 after the 2026-12-08 tuning; 0.6 washed the orange to brown-grey).
+- **A screen effect wiped the gameplay grade:** a `ColorAdjustments` added with every parameter overridden at priority 100 replaces the gameplay profile's contrast and colour filter whenever it is active, which shows as a grade jump at a room's door once a long-lived term (sodium) keeps it on. Override only the parameters a frame drives (`overrideState` per parameter, set in `ApplyColorAdjustments`).
 - **Map editor camera carried the player's damage overlay:** the editor camera is not the in-body camera, but health/atmos mappers kept writing intensities every snapshot. `MapEditorSubSystem` now toggles `SetGameplayFeedbackSuppressed`; suppressed frames zero *current* intensities and hide hit/blast/whiteout while keeping authored targets, so effects fade back after close. Do not clear targets on suppression. Hit 2026-11-04 (henkhooft/SS3D#126).
 
 ## Tests
 
+- `ScreenEffectColorAdjustmentsTests` (EditMode) covers the per-parameter override: a saturation-only cue (shock, sodium) leaves contrast and the colour filter to the gameplay grade.
+- `LightProfileTests` (EditMode) covers the sodium gate (`ViewSaturationOffset`: Normal only, other profiles and unknown ids none).
 - `validate.sh --steps scenarios:NukeOps` (`NukeOpsScenarios`) checks the host client plays the detonation white-out.
 - `LobbyLifecyclePilot.RunHealthRegressions()` runs a short host scenario for critical item drop/pickup refusal and recovery, blackout with Escape open, ghost FOV and respawn. The full sandbox pilot includes the same checks. Review `sandbox-blackout-menu.png`.
 
 ## Depends on / Used by
 
 - **Depends on:** URP Volume stack on the player camera
-- **Used by:** [health](health.md) (local-owner snapshot + hit flash + `AtmosScreenEffectMapper` from Environment); [structural-destruction](structural-destruction.md) (blast flash); [machine-interface](machine-interface.md) (diegetic backdrop blur); [rounds-lobby](rounds-lobby.md) (`RoundSubSystem` RPC plays the detonation white-out; round-end overlay waits on it); [tile](tile.md) map editor (`SetGameplayFeedbackSuppressed`); [ingame-console](ingame-console.md) debug commands
+- **Used by:** [health](health.md) (local-owner snapshot + hit flash + `AtmosScreenEffectMapper` from Environment); [structural-destruction](structural-destruction.md) (blast flash); [machine-interface](machine-interface.md) (diegetic backdrop blur); [rounds-lobby](rounds-lobby.md) (`RoundSubSystem` RPC plays the detonation white-out; round-end overlay waits on it); [tile](tile.md) map editor (`SetGameplayFeedbackSuppressed`); reads [area](area.md) lighting state and light profile for the sodium term; [ingame-console](ingame-console.md) debug commands
 
 ## Related docs
 

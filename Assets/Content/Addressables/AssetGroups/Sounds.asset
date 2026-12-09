@@ -55,6 +55,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 09ad8913c71d4afdaa1fbd3e20db5243
+    m_Address: DisposalFlush
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 09e91dd1b6274365b3075cdbb25653d9
     m_Address: AirlockForced
     m_ReadOnly: 0
@@ -75,6 +80,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1551e13f4fbf45009660b759a5a825e8
+    m_Address: Laser
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 15667672264f48fa8cfea04fb3a4d665
+    m_Address: TgCrowbar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 181e790bcb17466f8d2f552d36834144
     m_Address: FootstepCatwalk3
     m_ReadOnly: 0
@@ -87,6 +102,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1b07a46cac7b43e4a7f564615918abd7
     m_Address: FootstepCarpet3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c7bdac7a66b4736985f3d36668beb2e
+    m_Address: Rustle2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -110,6 +130,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 20dfd8951d434ceeafedf9f0f4048a6f
+    m_Address: Gunshot3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 23f36d84962c44b0bd8016a11d3486ce
     m_Address: FootstepPlating2
     m_ReadOnly: 0
@@ -120,8 +145,43 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27a0b839e6354407a248abf0f4cbfed5
+    m_Address: Timer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27c4891cb4354e5ba0d58da8058e82ed
+    m_Address: ThudSwoosh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2990ef3217e74b709b77b9cc7dc079d9
+    m_Address: ChamberRound
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2ae8c9b7d11b49338963b17297a51420
+    m_Address: MaleScream4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2af5a48beefe46b3a4cbe77da7d49c96
+    m_Address: MagazineRemoveFull
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2b3315164e8c48758fe4908c69dfca6d
+    m_Address: SlideLock5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2b42c96505db4ce9aca30db8eb9c05d0
     m_Address: FootstepGrass2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2bca2e4f45a94ebd817c5b5dc9daa7ef
+    m_Address: GlassHit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -132,11 +192,23 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d2a1eba08b1401fbe8b45360a72e164
     m_Address: CanisterBurst
+  - m_GUID: 301ac44d34ea40ed97a4cfc64326f50e
+    m_Address: Punch3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 32238aa5df8c4f3b91abd97f3926549d
     m_Address: FootstepWoodBarefoot2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32a57b7ab3df46d099e589787c982548
+    m_Address: MagazineInsertFull3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32b7c24d52fa498abf7f8aa5ec1276dd
+    m_Address: Welder2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -160,6 +232,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 37abdfb80932497d816d807666e68320
+    m_Address: Gunshot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 38f5b9578ebe4849b2d94701bd607fce
     m_Address: BoltsDown
     m_ReadOnly: 0
@@ -175,8 +252,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3b151916f15245869fa75d73f8183d56
+    m_Address: MaleScream3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3ba59cff250d426eb1550e776ff186b7
+    m_Address: TgPunch1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3c87a4e61abe40feb9bc2ff712f42588
     m_Address: FootstepPlating3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3d623a2657684836a1eb47a19683c415
+    m_Address: TgExplosion1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -195,8 +287,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 438527d8ca84466eb86e7e3996aae557
+    m_Address: MaleScream5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 43b51a81ffbd41a7b8deec849312fba6
     m_Address: FootstepCarpetBarefoot2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45c1506f1e834e18a6d5c6d7c303e158
+    m_Address: TgMaleScream1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -225,8 +327,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a092faaadec491bba178c453d9c643b
+    m_Address: GlassBr1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b36754aec3f4ad4afe3f2e6ecb51408
     m_Address: Sparks1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4cfee38211944f3994ffd220c890b44e
+    m_Address: Rustle3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -235,8 +347,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4f274d3d93864b37b2b6bb4c3c09c641
+    m_Address: PunchMiss
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 507329d1ff02488e96d230a7d9c308af
     m_Address: FootstepHeavy2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 50c0cf806d6e475796247bf86bc543b6
+    m_Address: SlideLock4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -285,8 +407,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 664884bbc599438f832572c6e6539293
+    m_Address: MagazineRemoveEmpty1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66a2a83e955f4ece815b33d8fe1d684f
+    m_Address: Rustle5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6872ad7ec96ede95e8374051180a5764
     m_Address: SmgCock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 687334f343a743f0ac6dff82fd196a8c
+    m_Address: Rustle1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 699d075b1a2b4000be76432ffb2f9cef
+    m_Address: GlassBr3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -300,8 +442,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f7b9614018048078f0fd01be06ad2ad
+    m_Address: Gunshot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6fab86354b054a54b8b4828f689970e4
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/Punch1.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 711a49dd83ed48abb54ad93b39383beb
+    m_Address: Gunshot2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -317,6 +469,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 762218e71c4b4521936af533b2ee6998
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Shoes.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78b23eb8868346bdb19dcd51031379f3
+    m_Address: BodyFall3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -375,8 +532,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ef693426e8e475e857d4aa85589e6f7
+    m_Address: BladeSlice
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f89c0add1e1470ab77d6b5c252d3c2d
+    m_Address: MagazineInsertFull1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 935fffe17d7d4af0bf27521d2b0b3b93
+    m_Address: MagazineInsertFull2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96a94c7fb5eac356b85970cfa0acf5c6
     m_Address: Explosion6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96f9f4e5195d419eab342fad46634363
+    m_Address: SlowBeat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -387,6 +564,26 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97f1d41c8070753df888b339f43594ee
     m_Address: SmgMagOut
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a421338a7be4a6ba77db18a9f4235fb
+    m_Address: GlassKnock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9abd1d6a4224464f96aad6a22f097b41
+    m_Address: TgPunch2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9ae7d242e3834f4b8be51262aa695897
+    m_Address: TerminalInsertDisc
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9bf1997d46a044feb11c0809399c7f47
+    m_Address: TgGenHit1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -420,6 +617,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a41fb2486f3547e0a81880fea11e9309
+    m_Address: MagazineInsertFull5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a4419d0d4fad45fcaf0b6d153380cdab
     m_Address: FootstepHardBarefoot4
     m_ReadOnly: 0
@@ -432,6 +634,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a6351208c22943d8a9e52e4a37bf9ced
     m_Address: EnergyHit1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a7208e38d5164ba2b94f461458bc489a
+    m_Address: MeteorImpact
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -460,6 +667,26 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae4cf1e820954a4d89ec9ad7ebf16ad5
+    m_Address: BodyFall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae999de86f1d4c608491138a859fc5db
+    m_Address: SlideLock2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af7166e8d5894ed59b8ca4a26e2df9b2
+    m_Address: SlideLock1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af754b55c9ff4f228b08e0d31ea78440
+    m_Address: MagazineRemoveEmpty2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: af894a169f7d4c48a994fb179522120a
     m_Address: Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke1.wav
     m_ReadOnly: 0
@@ -475,13 +702,43 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2c911015a2d4ba2b804862570daaeef
+    m_Address: Rustle4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b315c4abdef36244fb211c5f643d411a
     m_Address: Assets/Art/Sound/World/Collisions/can3.mp3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b3fa120200584dabaf5298cc2ecef90e
+    m_Address: TgIonRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b5afbc2453e74739a9bfc2123470ec3f
+    m_Address: GlassBr2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b77a6c422e45480e92d9267504554398
+    m_Address: TgExplosion2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b8e3d37b0e3d4fa8abbb101c0adecab7
     m_Address: Sparks4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9a81c16ef45437bb347fe6b947d69ca
+    m_Address: SlideLock3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb36644931f44187857697076f657a80
+    m_Address: TgExplosion3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -500,6 +757,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c1126d8c673a43efbcd04c025fcb8bae
+    m_Address: BodyFall1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c21b2de4a5874c4d99439ffa32ac224d
     m_Address: FootstepCarpetBarefoot1
     m_ReadOnly: 0
@@ -507,6 +769,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c50acd8697e7d984fa5aa2ccdbbe0ef2
     m_Address: FlashlightOn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c51cfba0ad434625b95b88e059000ac4
+    m_Address: WelderActivate
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -522,6 +789,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c9f3e332217448e499643a282d22563f
     m_Address: FootstepHardBarefoot3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cb801fd0603645639a66102f8c8444e8
+    m_Address: TgExplosionFar
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -550,8 +822,33 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d33a6569f4704e6c8a05c4f7162a315f
+    m_Address: Click
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d36ec8085e6546abb6ee9d5c60af4911
+    m_Address: GenHit3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d3cd4d8280ed403989a2074b20f715c4
+    m_Address: GenHit2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d51c22cac1214820a6ccfe7c58a858c6
+    m_Address: TgWelder
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d592855338f1467d897447bbfee4dc11
     m_Address: Assets/Art/Sound/Entities/Humanoid/Combat/WeakHit1.ogg
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d5a58c1b5b6448098517513cdf79458b
+    m_Address: MagazineRemoveEmpty4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -570,8 +867,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d706a7c5d56d4b99a94ed33d1182c5a7
+    m_Address: EGloves
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d777d59ecc3a4dc2a7a4369643033bdb
     m_Address: FootstepWoodBarefoot5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da7a7d7edebc4f8a8f8c0c494dc35139
+    m_Address: BodyFall4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dbac4c0cef5f4c5cbc352f6b6d5aba15
+    m_Address: Deconstruct
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -585,6 +897,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dca5484322ef4900958b1a2543d602be
+    m_Address: FastBeat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dd09b1ec68844b828841dc7c326c7cfd
+    m_Address: MagazineInsertFull4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: de8448d486884493af79cf2fdddfbeff
     m_Address: FootstepAsteroid5
     m_ReadOnly: 0
@@ -595,8 +917,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dffa86b077114c2b8375381fbf50f02a
+    m_Address: Punch4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e00666a785ce61efebb3b9ef5c73cf2e
     m_Address: Explosion4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0faaaf351ea4e02bc3a0e9899328ed8
+    m_Address: ExplosionDistant
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e15d0f2196f94cbc80832193ac4f2cb0
+    m_Address: LockToggle
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -650,6 +987,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef71dd3508fc4bb08994dac77bd48140
+    m_Address: Pierce
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef829fbcc200440c9f1ab92489991148
+    m_Address: WelderDeactivate
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f00c6b5a098e84b4b87d80d23b4f295a
     m_Address: Assets/Art/Sound/World/Collisions/can4.mp3
     m_ReadOnly: 0
@@ -667,6 +1014,21 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f44e4865b10e49b3bcf7a96674abb6d0
     m_Address: FootstepCarpetBarefoot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f81c57554fbf4295a474b3b2afe5c27b
+    m_Address: TgEmpty
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f9690e937c3f4e9794f5766defdad855
+    m_Address: MaleScream2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fc0680ae30e543dda14d6264b44a772d
+    m_Address: MagazineRemoveEmpty3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

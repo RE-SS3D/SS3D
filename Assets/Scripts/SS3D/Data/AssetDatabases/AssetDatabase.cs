@@ -2,6 +2,7 @@
 using JetBrains.Annotations;
 using Serilog;
 using SS3D.CodeGeneration.Creators;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -69,7 +70,7 @@ namespace SS3D.Data.AssetDatabases
             if (LoadMode == AssetDatabaseLoadMode.AddressablesAsync)
             {
                 AssetKeys = AssetGroup != null
-                    ? AssetGroup.entries.Select(entry => entry.guid).ToList()
+                    ? AssetGroup.entries.Select(entry => entry.guid).OrderBy(guid => guid, StringComparer.Ordinal).ToList()
                     : new List<string>();
                 Assets = new SerializableDictionary<string, Object>();
                 EditorUtility.SetDirty(this);
@@ -78,7 +79,7 @@ namespace SS3D.Data.AssetDatabases
 
             Assets = new SerializableDictionary<string, Object>();
 
-            foreach (AddressableAssetEntry entry in AssetGroup.entries)
+            foreach (AddressableAssetEntry entry in AssetGroup.entries.OrderBy(entry => entry.guid, StringComparer.Ordinal))
             {
                 Assets.TryAdd(entry.guid, entry.MainAsset);
             }
@@ -159,6 +160,22 @@ namespace SS3D.Data.AssetDatabases
         }
 
 #if UNITY_EDITOR
+        /// <summary>
+        /// Rebuilds <see cref="Assets"/> in GUID order. The dictionary serializes in insertion order, so without this every
+        /// new asset lands at the end of the list and any two branches that add assets conflict in git.
+        /// </summary>
+        private void SortAssetsByKey()
+        {
+            SerializableDictionary<string, Object> sorted = new();
+
+            foreach (KeyValuePair<string, Object> pair in Assets.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                sorted.Add(pair.Key, pair.Value);
+            }
+
+            Assets = sorted;
+        }
+
         /// <summary>
         /// Initializes all asset databases in the project and adds to the databases list.
         /// </summary>
@@ -248,11 +265,13 @@ namespace SS3D.Data.AssetDatabases
                 if (!AssetKeys.Contains(guid))
                 {
                     AssetKeys.Add(guid);
+                    AssetKeys.Sort(StringComparer.Ordinal);
                 }
             }
             else
             {
                 Add(asset);
+                SortAssetsByKey();
             }
 
             EditorUtility.SetDirty(asset);

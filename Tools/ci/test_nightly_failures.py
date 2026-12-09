@@ -70,6 +70,30 @@ class NightlyFailuresTests(unittest.TestCase):
         text = nightly_failures.report(current, previous, None, None, with_smoke=False)
         self.assertIn("Passing again: `A.Fixed`", text)
 
+    def test_fail_on_new_passes_when_every_failure_is_already_on_develop(self):
+        nightly = self.write("nightly.xml", results_xml([("Defuse.Kneels", "Failed", "known")]))
+        pr = self.write("pr.xml", results_xml([("Defuse.Kneels", "Failed", "known"), ("Cargo.Ships", "Passed", "")]))
+        args = ["--no-smoke", "--playmode", pr, "--previous-playmode", nightly, "--previous-label", "develop's last nightly",
+                "--fail-on-new"]
+        self.assertEqual(nightly_failures.main(args), 0)
+        text = nightly_failures.report(pr, nightly, None, None, False, "develop's last nightly")
+        self.assertIn("0 new since develop's last nightly", text)
+        self.assertIn("Also failing in develop's last nightly", text)
+
+    def test_fail_on_new_fails_for_a_failure_develop_does_not_have(self):
+        nightly = self.write("nightly.xml", results_xml([("Defuse.Kneels", "Failed", "known")]))
+        pr = self.write("pr.xml", results_xml([("Defuse.Kneels", "Failed", "known"), ("Cargo.Ships", "Failed", "new")]))
+        self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", pr, "--previous-playmode", nightly, "--fail-on-new"]), 1)
+
+    def test_fail_on_new_without_a_baseline_fails_on_any_failure(self):
+        pr = self.write("pr.xml", results_xml([("Defuse.Kneels", "Failed", "known")]))
+        self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", pr, "--fail-on-new"]), 1)
+        green = self.write("green.xml", results_xml([("Cargo.Ships", "Passed", "")]))
+        self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", green, "--fail-on-new"]), 0)
+
+    def test_fail_on_new_fails_without_a_result(self):
+        self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", "/nonexistent.xml", "--fail-on-new"]), 1)
+
     def test_missing_results_are_not_reported_as_green(self):
         text = nightly_failures.report(str(Path(self.dir.name) / "absent.xml"), None, None, None, with_smoke=True)
         self.assertIn("**PlayMode:** no result file", text)

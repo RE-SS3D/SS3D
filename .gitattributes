@@ -31,3 +31,13 @@
 
 # Windows launch scripts: cmd.exe needs CRLF.
 *.bat text eol=crlf
+
+# Asset registries: one entry per asset, so branches that each add assets collide on neighbouring lines.
+# ss3d-registry merges them as sets of entries (Tools/merge/registry_merge.py); run Tools/merge/setup.sh once
+# per clone to enable it. Without it git falls back to its normal merge. GitHub's merge check doesn't run
+# custom drivers, so a PR can still show a conflict that a local merge resolves on its own.
+Assets/Content/Data/Databases/*.asset merge=ss3d-registry
+Assets/Content/Addressables/AssetGroups/*.asset merge=ss3d-registry
+Assets/DefaultPrefabObjects.asset merge=ss3d-registry
+# Attribution tables only ever gain rows: keep both sides' rows.
+**/ATTRIBUTIONS.md merge=union

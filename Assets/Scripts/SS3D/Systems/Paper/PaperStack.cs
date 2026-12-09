@@ -22,7 +22,7 @@ namespace SS3D.Systems.Paper
     /// can be emptied.
     /// </summary>
     [RequireComponent(typeof(AttachedContainer))]
-    public sealed class PaperStack : InteractionTargetNetworkBehaviour, IThrowFlightModifier, IExamineContentProvider
+    public sealed class PaperStack : InteractionTargetNetworkBehaviour, IThrowFlightModifier, IExamineContentProvider, IUseTarget
     {
         [Tooltip("A bundle turns back into a single sheet when one is left; a bin stays a bin, even empty.")]
         [SerializeField]
@@ -401,7 +401,7 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Write on (with a pen) or read the top sheet without taking it off.</summary>
-        private sealed class OpenTopSheetInteraction : IInteraction
+        private sealed class OpenTopSheetInteraction : IUseInteraction
         {
             private readonly PaperStack _stack;
 

@@ -380,7 +380,7 @@ namespace SS3D.UI.MachineInterface
         /// menu (below opening or closing the door) with an empty hand. A door with no power has no open or close to
         /// offer, so there the wires come first even by hand.
         /// </summary>
-        private sealed class WorkWiresInteraction : IInteraction
+        private sealed class WorkWiresInteraction : IUseInteraction
         {
             private readonly WirePanelController _controller;
 

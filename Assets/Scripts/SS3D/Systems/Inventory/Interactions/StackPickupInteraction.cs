@@ -13,9 +13,9 @@ namespace SS3D.Systems.Inventory.Interactions
     /// Picks a loose stack up onto the matching stack in hand (floor tiles onto floor tiles). Pickup needs
     /// an empty hand; this is its counterpart when the hand already holds the same item with room for it.
     /// </summary>
-    public sealed class StackPickupInteraction : IInteraction, IClientInteractionSource, IHeldItemInteraction
+    public sealed class StackPickupInteraction : IScaledReachInteraction, IGrabInteraction, IClientInteractionSource, IHeldItemInteraction
     {
-        public int Priority => 30;
+        public int Priority => PickupInteraction.PickupPriority;
 
         public string GetName(InteractionEvent interactionEvent) => "Add to stack";
 
@@ -26,7 +26,16 @@ namespace SS3D.Systems.Inventory.Interactions
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent);
+            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
+
+        /// <summary>
+        /// The held stack could take the target at the hand's full reach, but not at <see cref="PickupInteraction.ReachScale"/>
+        /// (<see cref="InteractionPipeline.PlainClickIndex"/>).
+        /// </summary>
+        public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
+            TryResolve(interactionEvent, out _, out _)
+            && InteractionExtensions.RangeCheck(interactionEvent)
+            && !InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {

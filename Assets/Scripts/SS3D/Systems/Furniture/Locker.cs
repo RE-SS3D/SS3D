@@ -23,7 +23,7 @@ namespace SS3D.Systems.Furniture
     /// view/store only while open; closing the door closes any open storage panels.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup
+    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup, IUseTarget
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
@@ -137,6 +137,16 @@ namespace SS3D.Systems.Furniture
                         viewer.CloseContainerUI(container);
                     }
                 }
+            }
+        }
+
+        /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
+        public void ServerPlaySound(string clipId)
+        {
+            if (IsServerInitialized && SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, clipId, transform.position, null, false,
+                    LockerAudioTrackIds.Volume);
             }
         }
 

@@ -149,6 +149,51 @@ namespace SS3D.Interactions
             return hasTargetBound;
         }
 
+        /// <summary>
+        /// Whether one of the <paramref name="targets"/> offers a target-bound interaction of type
+        /// <typeparamref name="T"/> that is viable right now: the checks a click makes (<see cref="IInteraction.CanInteract"/>,
+        /// intent, <see cref="IInteractionSource.CanExecuteInteraction"/>), without Discover's lists or sort. For hover
+        /// feedback that depends on what a click would do (the grab and drag hand cursors), at the outline's rate.
+        /// <paramref name="interactionEvent"/> is aimed at each target in turn and put back afterwards.
+        /// </summary>
+        public static bool HasViableInteraction<T>(
+            IInteractionSource source,
+            List<IInteractionTarget> targets,
+            InteractionEvent interactionEvent,
+            IntentType intent)
+            where T : class, IInteraction
+        {
+            if (source == null || targets == null || interactionEvent == null)
+            {
+                return false;
+            }
+
+            IInteractionTarget previousTarget = interactionEvent.Target;
+            bool found = false;
+            for (int t = 0; t < targets.Count && !found; t++)
+            {
+                IInteractionTarget target = targets[t];
+                if (target == null)
+                {
+                    continue;
+                }
+
+                interactionEvent.Target = target;
+                IInteraction[] targetInteractions = target.CreateTargetInteractions(interactionEvent);
+                for (int i = 0; i < targetInteractions.Length && !found; i++)
+                {
+                    IInteraction interaction = targetInteractions[i];
+                    found = interaction is T
+                        && interaction.CanInteract(interactionEvent)
+                        && MatchesIntent(interaction, intent)
+                        && source.CanExecuteInteraction(interaction);
+                }
+            }
+
+            interactionEvent.Target = previousTarget;
+            return found;
+        }
+
         private static readonly List<IOutlineSourceExtension> OutlineExtensionsScratch = new(4);
 
         private static bool HasOutlineExtensions(IInteractionSource source)
@@ -164,6 +209,9 @@ namespace SS3D.Interactions
             return any;
         }
         private static readonly List<IInteraction> OutlineInteractionsScratch = new(8);
+
+        /// <summary>Reused by <see cref="PlainClickIndex"/>: main-thread only, not re-entrant.</summary>
+        private static readonly List<IInteractionTarget> ObjectTargetsScratch = new(4);
 
         /// <summary>
         /// Tool-side interactions for the current target (a welder on a cracked wall), asked of the held
@@ -319,6 +367,48 @@ namespace SS3D.Interactions
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// The entry a plain click runs (<see cref="DefaultIndex"/>), or -1 when the click does nothing. It also does
+        /// nothing when the object under it has an <see cref="IScaledReachInteraction"/> ranked above that entry and just
+        /// out of its reach: that click ran the higher verb before its reach was cut, and must not fall through to a lower
+        /// one (a C4's Arm, a flashlight's switch). The radial menu still offers those.
+        /// </summary>
+        /// <param name="sorted">The viable entries, highest priority first.</param>
+        /// <param name="interactionEvent">The click's event; its source is the active hand or what it holds.</param>
+        /// <remarks>
+        /// It asks every interaction target on the entry target's object, not the entry's own target alone: a
+        /// flashlight's switch comes from its light and picking it up from its item. Each target creates its
+        /// interactions again for this, so it runs per click or at the hover probes' rate, never per frame.
+        /// </remarks>
+        public static int PlainClickIndex(List<InteractionEntry> sorted, InteractionEvent interactionEvent)
+        {
+            int index = DefaultIndex(sorted);
+            if (index < 0 || sorted[index].Target is not Component entryTarget || entryTarget == null)
+            {
+                return index;
+            }
+
+            int priority = sorted[index].Interaction.Priority;
+            ObjectTargetsScratch.Clear();
+            entryTarget.GetComponents(ObjectTargetsScratch);
+            bool justOutOfReach = false;
+            for (int i = 0; i < ObjectTargetsScratch.Count && !justOutOfReach; i++)
+            {
+                InteractionEvent onTarget = interactionEvent.WithTarget(ObjectTargetsScratch[i]);
+                foreach (IInteraction interaction in ObjectTargetsScratch[i].CreateTargetInteractions(onTarget))
+                {
+                    if (interaction is IScaledReachInteraction scaled && scaled.Priority > priority && scaled.IsJustOutOfReach(onTarget))
+                    {
+                        justOutOfReach = true;
+                        break;
+                    }
+                }
+            }
+
+            ObjectTargetsScratch.Clear();
+            return justOutOfReach ? -1 : index;
         }
 
         /// <summary>

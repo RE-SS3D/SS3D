@@ -20,9 +20,9 @@ Central input layer wrapping the Unity Input System. Two responsibilities:
    world clicks and selection clear for the whole typing session, not only when the cursor is over
    the field. Callers include interaction click gates and selection hover clearing (examine/outlines).
 
-**Default key layout** (Caps sprint, Shift examine, F intent, Backspace cancel, E = Use only):
+**Default key layout** (Space sprint while held, Caps sprint toggle, Shift examine, F intent, Backspace cancel, E = Use only):
 [2026-07_default-input-scheme.md](../../archive/architecture/2026-07_default-input-scheme.md). See that doc before adding
-bindings. Arbitration model: [2026-07_input-arbitration.md](../../archive/architecture/2026-07_input-arbitration.md).
+bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists only the Caps toggle. So is **Ctrl + click** = drag (what is under the cursor, or let go; `InteractionController` reads Ctrl from the keyboard as it does Shift, so it is a fixed row on the Controls tab, not a rebindable action), with **Alt + click** kept for Disarm, which has no code yet. Arbitration model: [2026-07_input-arbitration.md](../../archive/architecture/2026-07_input-arbitration.md).
 
 ## Start here
 
@@ -32,9 +32,12 @@ bindings. Arbitration model: [2026-07_input-arbitration.md](../../archive/archit
   `OpenBugReport` (F8, rebindable as "Report a Bug"; live in every context but Console, Dialog and TextEntry) /
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
   not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
-  `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) actions. *Show OOC Chat* is still an unbound
+  `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, a fixed read-only "Middle click" row under Interactions; `PointAim` polls the middle button itself and uses the action only as the context gate, see Pitfalls) /
+  `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
+  Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
+  `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
-- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits 1–9), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
+- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Ability 3, which 1 and 3's camera snaps took), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).
@@ -79,6 +82,7 @@ bindings. Arbitration model: [2026-07_input-arbitration.md](../../archive/archit
 - **A new bound action is reserved automatically.** Anything not in `BuildKeybindRows`' visible list but with a binding (console, debug toggles, hacks) blocks players from taking its key. To make it rebindable, add it to the list; to free the key, unbind the action.
 - **Key capture uses `InputSystem.onAnyButtonPress` under `InputContext.TextEntry`, not `PerformInteractiveRebinding`.** The latter needs the action disabled, which the arbiter would undo on its next recompute. Accepted: keyboard keys and mouse middle/forward/back; Escape cancels.
 - **One key per action:** rebinding overrides the action's other plain bindings to empty (`ApplyBindingOverride(i, "")`), e.g. Square Drag loses right Shift.
+- **A plain action on the middle button loses its press to the camera drag.** The camera's Mouse Rotation is a modifier composite of `middleButton` + `delta/x`, and `ShortcutKeysConsumeInputs` (on in `InputSystem.inputsettings`) gives the press to the composite once the mouse moves, so a `Button` action on `<Mouse>/middleButton` never fires for a click that drifts. `PointAim` reads `Mouse.current.middleButton` itself, counts a release within `PointRules.ClickSlopPixels` of travel as a click, and asks the `Point` action only whether Gameplay is live (`enabled`). Don't call `Enable`/`Disable` on it.
 
 - **`EventSystem.IsPointerOverGameObject()` + UI Toolkit:** the UITK `PanelRaycaster` reports the whole
   `UIDocument` as a hit, including `PickingMode.Ignore` layout roots. Fullscreen shells (map editor)

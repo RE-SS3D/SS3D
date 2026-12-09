@@ -18,7 +18,8 @@ Room controls and Layer View Mode both use `MapEditorView.SwitchRow` via `AddSwi
 - `Assets/Scripts/SS3D/Systems/Area/AreaAuthoring.cs` — AreaSubSystem authoring API, mutation invalidation, map reset
 - `Assets/Scripts/SS3D/Systems/Tile/MapEditor/MapEditorAreaPainting.cs` — drag input, bounded stroke geometry, admin RPCs, creation/stroke undo wrappers
 - `Assets/Scripts/SS3D/Systems/Tile/MapEditor/MapEditorArea.cs` — selection, room metadata RPCs and undo
-- `Assets/Scripts/SS3D/Systems/Tile/MapEditor/UI/MapEditorAreaView.cs` — brush controls, room form, name labels
+- `Assets/Scripts/SS3D/Systems/Tile/MapEditor/UI/MapEditorAreaView.cs` — brush controls, room form (name, Department, Ambience, Lighting, access; dropdowns via `MapEditorChrome.AddAreaFormDropdown`), name labels
+- `Assets/Scripts/SS3D/Systems/Tile/MapEditor/Commands/EditAreaPropertiesCommand.cs` — the room form's apply as one server-local undo step
 - `Assets/Scripts/SS3D/Systems/Tile/MapEditor/MapEditorAreaOverlay.cs` — membership mesh and stroke preview
 - `Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedAreaRecord.cs` — optional `authored` / `noApc` flags
 
@@ -27,7 +28,7 @@ Room controls and Layer View Mode both use `MapEditorView.SwitchRow` via `AddSwi
 - `AreaSubSystem.TryPaintArea` delegates to the production painting service; server RPCs authorize before accessing it.
 - `AreaPaintingService.AreaPaintChange` reverts the complete stroke including whether the map was already authored.
 - Chunk `areaIds` already persist tile membership. `SavedAreaRecord.authored` and the area chunk’s `authored` flag prevent restore-time reflood (the chunk flag survives deletion of the final room); `noApc` keeps unpowered rooms out of the APC-position lookup. The flat legacy map carries `hasAuthoredAreas` through migration. Empty authored maps remain empty; missing flags preserve legacy APC-default behavior; no envelope schema bump is required for these additive fields.
-- Only records with floor/door membership are broadcast into the room-name palette. Map clear resets registries, authored state, buffered area/name/ambience/lighting snapshots and client editor selection. Do not leave records from the previous map alive.
+- Only records with floor/door membership are broadcast into the room-name palette. Map clear resets registries, authored state, buffered area/name/profile (ambience + light)/lighting snapshots and client editor selection. Do not leave records from the previous map alive.
 - Membership changes invalidate device, electricity and atmos membership indexes and refresh lighting/visual snapshots.
 - Room RPCs authorize through `MapEditorPermissions.TryAuthorize` and execute commands with the caller's `ClientId`, so open-build players can undo only their own strokes/properties. Map Check re-validates automatically after a room paint.
 

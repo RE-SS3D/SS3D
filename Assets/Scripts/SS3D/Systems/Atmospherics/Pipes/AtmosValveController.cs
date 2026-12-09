@@ -9,7 +9,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// equalises across the device, so flipping one costs no rebuild. A manual valve is turned by
     /// hand; a digital one is switched from its panel and needs power.
     /// </summary>
-    public sealed class AtmosValveController : AtmosInlineDeviceBase
+    public sealed class AtmosValveController : AtmosInlineDeviceBase, IUseTarget
     {
         private const float ClosedHandleYaw = 90f;
 

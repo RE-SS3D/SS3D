@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Interactions
 {
-    public sealed class UnlockLockerInteraction : IInteraction, IClientInteractionSource
+    public sealed class UnlockLockerInteraction : IUseInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;
@@ -95,6 +95,7 @@ namespace SS3D.Systems.Inventory.Interactions
 
             Log.Information(this, "Locker has been unlocked!");
             _locker.IsLocked.Value = false;
+            _locker.ServerPlaySound(LockerAudioTrackIds.LockToggle);
 
             return true;
         }

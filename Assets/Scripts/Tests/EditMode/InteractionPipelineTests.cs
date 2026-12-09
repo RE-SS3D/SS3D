@@ -216,6 +216,62 @@ namespace EditorTests
         }
 
         [Test]
+        public void HasViableInteraction_FindsOnlyTheRequestedKindThatIsViable()
+        {
+            StubInteractionSource source = new();
+            OfferingTarget target = new(new NamedInteraction("Pickup", 30), new RefusingInteraction());
+            List<IInteractionTarget> targets = new() { target };
+            InteractionEvent interactionEvent = new(source, null, Vector3.zero, Vector3.up);
+
+            Assert.IsTrue(InteractionPipeline.HasViableInteraction<NamedInteraction>(source, targets, interactionEvent, IntentType.Help));
+            Assert.IsFalse(
+                InteractionPipeline.HasViableInteraction<RefusingInteraction>(source, targets, interactionEvent, IntentType.Help),
+                "A kind that is offered but refuses (out of range, hand full) is not viable");
+            Assert.IsFalse(
+                InteractionPipeline.HasViableInteraction<HarmOnlyInteraction>(source, targets, interactionEvent, IntentType.Help),
+                "A kind nothing offers is not viable");
+        }
+
+        [Test]
+        public void HasViableInteraction_FollowsTheIntentGateLikeAClick()
+        {
+            StubInteractionSource source = new();
+            OfferingTarget target = new(new NamedInteraction("Pickup", 30), new HarmOnlyInteraction());
+            List<IInteractionTarget> targets = new() { target };
+            InteractionEvent interactionEvent = new(source, null, Vector3.zero, Vector3.up);
+
+            Assert.IsTrue(InteractionPipeline.HasViableInteraction<NamedInteraction>(source, targets, interactionEvent, IntentType.Help));
+            Assert.IsFalse(
+                InteractionPipeline.HasViableInteraction<HarmOnlyInteraction>(source, targets, interactionEvent, IntentType.Help));
+            Assert.IsTrue(InteractionPipeline.HasViableInteraction<HarmOnlyInteraction>(source, targets, interactionEvent, IntentType.Harm));
+        }
+
+        [Test]
+        public void HasViableInteraction_LeavesTheEventsTargetAsItFoundIt()
+        {
+            StubInteractionSource source = new();
+            OfferingTarget offering = new(new NamedInteraction("Pickup", 30));
+            OfferingTarget original = new();
+            InteractionEvent interactionEvent = new(source, original, Vector3.zero, Vector3.up);
+
+            InteractionPipeline.HasViableInteraction<NamedInteraction>(
+                source, new List<IInteractionTarget> { offering }, interactionEvent, IntentType.Help);
+
+            Assert.AreSame(original, interactionEvent.Target);
+        }
+
+        [Test]
+        public void HasViableInteraction_NeedsASourceAndTargets()
+        {
+            StubInteractionSource source = new();
+            InteractionEvent interactionEvent = new(source, null, Vector3.zero, Vector3.up);
+
+            Assert.IsFalse(InteractionPipeline.HasViableInteraction<NamedInteraction>(null, new List<IInteractionTarget>(), interactionEvent, IntentType.Help));
+            Assert.IsFalse(InteractionPipeline.HasViableInteraction<NamedInteraction>(source, new List<IInteractionTarget>(), interactionEvent, IntentType.Help));
+            Assert.IsFalse(InteractionPipeline.HasViableInteraction<NamedInteraction>(source, null, interactionEvent, IntentType.Help));
+        }
+
+        [Test]
         public void TryResolve_ReturnsFalseWhenIdentifierNotFound()
         {
             List<InteractionEntry> entries = new()

@@ -70,19 +70,29 @@ namespace EditorTests
         }
 
         [Test]
-        public void ReplaceAmbienceProfileIds_ReplacesPreviousEntries()
+        public void ReplaceProfileIds_ReplacesPreviousEntries()
         {
             var cache = new AreaFloorVisualCache();
             cache.SetAmbienceProfileId(1, "stale_track");
 
-            cache.ReplaceAmbienceProfileIds(new (ushort areaId, string trackId)[]
-            {
-                (2, "medbay_quiet"),
-            });
+            cache.ReplaceProfileIds(new ushort[] { 2 }, new[] { "medbay_quiet" }, new[] { "cold" });
 
             Assert.IsFalse(cache.TryGetAmbienceProfileId(1, out _));
             Assert.IsTrue(cache.TryGetAmbienceProfileId(2, out string trackId));
             Assert.AreEqual("medbay_quiet", trackId);
+            Assert.IsTrue(cache.TryGetLightProfileId(2, out string lightId));
+            Assert.AreEqual("cold", lightId);
+        }
+
+        [Test]
+        public void ReplaceProfileIds_ToleratesMismatchedOrMissingArrays()
+        {
+            var cache = new AreaFloorVisualCache();
+
+            cache.ReplaceProfileIds(new ushort[] { 2, 3 }, new[] { "medbay_quiet" }, null);
+
+            Assert.IsFalse(cache.TryGetAmbienceProfileId(2, out _));
+            Assert.IsFalse(cache.TryGetLightProfileId(3, out _));
         }
     }
 }

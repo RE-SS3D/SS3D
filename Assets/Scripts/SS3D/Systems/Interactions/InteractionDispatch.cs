@@ -146,6 +146,17 @@ namespace SS3D.Systems.Interactions
                 .ToList();
         }
 
+        /// <summary>Whether the armed interaction in <paramref name="state"/> takes the target of <paramref name="targetEvent"/>.</summary>
+        public static bool IsValidArmedTarget(ArmedInteractionState state, InteractionEvent targetEvent)
+        {
+            if (state.Interaction is ITargetedInteraction targeted)
+            {
+                return targeted.CanTarget(state.OriginEvent, targetEvent);
+            }
+
+            return state.Interaction.CanInteract(targetEvent);
+        }
+
         public static bool TryValidateInteractionTarget(NetworkObject target, out GameObject targetGameObject)
         {
             targetGameObject = null;

@@ -4,6 +4,9 @@ description: "Use when you need to resolve an in-progress git merge/rebase confl
 ---
 
 1. **See the current state** of the merge/rebase. Check git history, and the conflicting files.
+   Asset database, Addressables group and `DefaultPrefabObjects.asset` conflicts are usually two branches adding entries:
+   run `python3 -I -B Tools/merge/registry_merge.py --resolve <path>...` and hand-merge only what it reports.
+   Run `Tools/merge/setup.sh` so the next merge does this by itself.
 
 2. **Find the primary sources** for each conflict. Understand deeply why each change was made, and what the original intent was. Read the commit messages, check the PRs, check original issues/tickets.
 

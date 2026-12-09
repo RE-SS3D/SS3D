@@ -27,6 +27,9 @@ namespace SS3D.Systems.ActionMessages
         public const string SlippedOn = "action.slipped_on";
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
+        public const string PointAtPerson = "action.point_at_person";
+        public const string PointAtThing = "action.point_at_thing";
+        public const string PointAtNothing = "action.point_at_nothing";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -48,7 +51,26 @@ namespace SS3D.Systems.ActionMessages
             { SlippedOn, "{0} slips on the {1}!" },
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
+            { PointAtPerson, "{0} is pointing at {1}." },
+            { PointAtThing, "{0} is pointing at the {1}." },
+            { PointAtNothing, "{0} is pointing over there." },
         };
+
+        /// <summary>
+        /// The line for a point (the owner, 2026-12-05: "a chat bubble with X is pointing at Y"): a character is named bare,
+        /// a thing with "the", and a spot with nothing to name says "over there".
+        /// </summary>
+        public static string PointKey(bool hasTarget, bool targetIsPerson) =>
+            !hasTarget ? PointAtNothing : targetIsPerson ? PointAtPerson : PointAtThing;
+
+        /// <summary>
+        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
+        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// </summary>
+        public static bool IsGesture(string key) => key == PointAtPerson || key == PointAtThing || key == PointAtNothing;
+
+        /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
+        public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
         public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen;

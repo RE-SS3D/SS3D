@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Comms
 {
@@ -50,6 +51,9 @@ namespace SS3D.Systems.Comms
         [Header("Action lines - action-messages.md §5")]
         [Tooltip("Seconds an action chip stays up: quicker than speech so it never reads as talk.")]
         public float ActionFadeDuration = 2.5f;
+
+        [Tooltip("The icon a pointing chip starts with (the Kenney Outline hand_thin_point SVG). Without it the point is drawn as speech with no icon.")]
+        public VectorImage PointIcon;
 
         public float GetFadeDuration(int characterCount)
         {

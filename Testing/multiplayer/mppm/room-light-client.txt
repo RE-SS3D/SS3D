@@ -1,0 +1,20 @@
+# Player2 side of mppm:room-light (host script: mppm/room-light-host.txt). Checks the synced profile and every lit
+# fixture light of the room: Maintenance starts sodium, turns cold live, and after a rejoin the Bar's fluorescent
+# edit made while away is there; the host's undo then puts the Bar back to warm.
+wait_connected
+wait_round Ongoing
+ready
+embark
+assert_embarked
+assert_room_light 7 sodium
+assert_room_light 7 cold
+wait_seconds 2
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_room_light 3 fluorescent
+assert_room_light 7 cold
+assert_room_light 3 warm
+wait_seconds 2
+disconnect

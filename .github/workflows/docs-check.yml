@@ -5,6 +5,8 @@
 #   Fix locally with: python3 Tools/generate_art_wishlist.py
 # - The two generators and their shared catalog reader pass their tests.
 #   Run locally with: python3 -m unittest discover -s Tools -p 'test_docs_*.py'
+# - The ss3d-registry merge driver (Tools/merge/registry_merge.py) still merges asset lists by GUID.
+#   Run locally with: python3 -I -B Tools/merge/test_registry_merge.py
 # - Nothing links to the old development fork where it should link here.
 #   Run locally with: python3 Tools/ci/check_fork_links.py
 # - The review carry-forward decision (review-carry-forward.yml) still holds on temporary repositories.
@@ -43,9 +45,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: Tools/ci
+          sparse-checkout: |
+            Tools/ci
+            Tools/merge
       - run: python3 -I -B Tools/ci/test_playmode_plan.py
       - run: python3 -I -B Tools/ci/test_nightly_failures.py
+      - run: python3 -I -B Tools/merge/test_registry_merge.py
   fork-links:
     name: No links to the old fork
     runs-on: ubuntu-latest

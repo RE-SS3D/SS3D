@@ -17,7 +17,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// used elsewhere for item-on-object actions (`crafting.md` §2). First live consumer of
     /// <see cref="InteractionTier.Combine"/> in the codebase.
     /// </summary>
-    public sealed class DisposalDropInInteraction : IInteraction, IInteractionTierProvider, ITargetedInteraction
+    public sealed class DisposalDropInInteraction : IInteraction, IPlaceInteraction, IInteractionTierProvider, ITargetedInteraction
     {
         private readonly DisposalBin _bin;
 

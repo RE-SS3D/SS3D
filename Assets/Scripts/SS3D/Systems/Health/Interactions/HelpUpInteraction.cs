@@ -52,7 +52,11 @@ namespace SS3D.Systems.Health.Interactions
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            MedicalInteractionUtility.ResolveHealth(interactionEvent)?.ServerHelpUp();
+            HumanHealthController health = MedicalInteractionUtility.ResolveHealth(interactionEvent);
+            if (health != null && health.ServerHelpUp())
+            {
+                HealthVocalAudio.PlayHelpUp(health.transform.position);
+            }
         }
 
         public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)

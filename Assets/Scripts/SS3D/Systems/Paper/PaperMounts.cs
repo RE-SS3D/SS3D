@@ -135,7 +135,7 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private sealed class ReadInteraction : IInteraction, IMenuOnlyInteraction
+        private sealed class ReadInteraction : IUseInteraction, IMenuOnlyInteraction
         {
             private readonly PaperMounts _mounts;
 

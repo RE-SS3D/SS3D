@@ -9,7 +9,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// Releases a line's gas into the room through a floor nozzle (design §6). Unlike a vent it has no
     /// target pressure and no air alarm: turned on by hand, it pours until the pressures level.
     /// </summary>
-    public sealed class AtmosInjectorController : AtmosPortControllerBase
+    public sealed class AtmosInjectorController : AtmosPortControllerBase, IUseTarget
     {
         [SerializeField]
         private Sprite _onIcon;

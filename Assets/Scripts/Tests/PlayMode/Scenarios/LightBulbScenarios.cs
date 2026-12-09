@@ -111,7 +111,10 @@ namespace SS3D.Tests
         private IEnumerator Fire(Vector3 target)
         {
             InteractionController controller = Body.GetComponent<InteractionController>();
-            typeof(InteractionController).GetField("_ownerIntent", Private).SetValue(controller, IntentType.Harm);
+            if (controller.CurrentIntent != IntentType.Harm)
+            {
+                controller.RequestToggleIntent();
+            }
 
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);

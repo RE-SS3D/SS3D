@@ -1,4 +1,5 @@
-﻿using SS3D.Data;
+﻿using System.Collections.Generic;
+using SS3D.Data;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -13,12 +14,23 @@ namespace SS3D.Systems.Inventory.Interactions
     // A pickup interaction is when you pick an item and
     // add it into a container (in this case, the hands)
     // you can only pick things that are not in a container
-    public class PickupInteraction : IInteraction, IClientInteractionSource
+    public class PickupInteraction : IScaledReachInteraction, IGrabInteraction, IClientInteractionSource
     {
+        /// <summary>
+        /// Grabbing reaches this fraction of the hand's horizontal reach (owner's decision 2026-12-05: half). SS13's one
+        /// tile fits a body that stands on a tile's centre; here a body stands anywhere on the tile and its arm can't
+        /// reach a full tile away. Other hand verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack
+        /// share it, and the game cursor's open hand reads the same <c>CanInteract</c>, so it follows.
+        /// </summary>
+        public const float ReachScale = 0.5f;
+
+        /// <summary>Above an item's own verbs, such as arming a C4 (15) or switching a flashlight (20), so a click on a loose item picks it up.</summary>
+        public const int PickupPriority = 30;
+
         public string Name;
         public Sprite Icon;
 
-        public int Priority => 30;
+        public int Priority => PickupPriority;
 
         public string GetName(InteractionEvent interactionEvent)
         {
@@ -32,7 +44,21 @@ namespace SS3D.Systems.Inventory.Interactions
             return Icon ? Icon : Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
         }
 
-        public bool CanInteract(InteractionEvent interactionEvent)
+        public bool CanInteract(InteractionEvent interactionEvent) =>
+            CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
+
+        /// <summary>
+        /// The hand could pick the target up at its full reach, but not at <see cref="ReachScale"/>. A plain click there
+        /// then does nothing rather than arm a C4 or switch a flashlight (<see cref="InteractionPipeline.PlainClickIndex"/>):
+        /// it picked the item up before the reach was halved.
+        /// </summary>
+        public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
+            CouldPickUp(interactionEvent)
+            && InteractionExtensions.RangeCheck(interactionEvent)
+            && !InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
+
+        /// <summary>Everything picking up asks but reach: an empty hand (or one a two-hand gun routes around) and a loose item it can lift.</summary>
+        private static bool CouldPickUp(InteractionEvent interactionEvent)
         {
             IInteractionTarget target = interactionEvent.Target;
             IInteractionSource source = interactionEvent.Source;
@@ -41,14 +67,6 @@ namespace SS3D.Systems.Inventory.Interactions
             // and the part that matters, if the interaction source is a hand
             if (target is IGameObjectProvider targetBehaviour && source is Hand hand)
             {
-                // check that the item is within range
-                bool isInRange = InteractionExtensions.RangeCheck(interactionEvent);
-
-                if (!isInRange)
-                {
-                    return false;
-                }
-
                 // check that our hand is empty (two-hand rifles may still route to the other hand)
                 Hands hands = hand.HandsController;
                 if (hands == null)

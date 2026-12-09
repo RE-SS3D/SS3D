@@ -109,8 +109,12 @@ resolution (`explosives-destruction.md` §2). Playing a positioned, occluded sou
 those events already produce; the roster of exactly which object gets which sound is content (§10).
 
 **Impacts sound like what was hit.** Metal, glass and wood each have their own impact sound, and a
-bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table doesn't
-ricochet like steel. Living targets keep their own hit sounds.
+bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table sounds like
+wood, not steel, and a bullet hitting a wall makes a plain impact with no ricochet whine. Living
+targets keep their own hit sounds: a fist, a blunt item, a blade and a stun baton each land with their
+own, a bullet pierces, a swing that finds nothing whooshes, and a body that falls over thuds. Every
+ballistic gun reloads with one shared set of magazine and slide sounds, and an empty magazine sounds
+lighter coming out than one with rounds left, so you can hear who just ran dry.
 
 **A structure sounds the way it fails.** Structural failure has stages
 (`explosives-destruction.md` §3), and each is audible. Every landed hit plays an impact. Reaching
@@ -119,7 +123,9 @@ thud when the wreckage lands.
 
 **One blast is one event.** An explosion reads as a single dominant boom with a short tail of nearby
 debris, never a full break sound for every wall it took out. Far away, it's a distant rumble rather
-than a quieter copy of the same boom.
+than a quieter copy of the same boom. Farther still, a big blast is only its echo through the hull,
+heard across the station at a low, even volume; a small one isn't heard that far. A nuclear device
+going off plays that echo to everyone, as /tg/'s cinematic does.
 
 **Footsteps land with the feet.** Each step makes one sound as the foot comes down, picked by the
 floor under it and what the feet wear, following /tg/station's footstep tables. Shoes, or a sealed
@@ -155,6 +161,9 @@ Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal:
 critical/dying and resuming on a successful defib (`main-hud.md` §5, `death-cloning-respawn.md` §7),
 and heavier breathing as stamina depletes (`stamina.md` §4).
 
+
+**The heartbeat speeds up as things get worse.** A slow beat warns that pain is building toward a
+collapse; Critical brings a fast one, as /tg/'s soft and hard crit do.
 **Heard only by the affected player, no position, no occlusion.** These represent an internal
 sensation, not a world event — the same distinction that keeps this tier deliberately separate from
 §3 rather than folded into it as a zero-distance special case.

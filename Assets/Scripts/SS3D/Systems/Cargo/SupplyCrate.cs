@@ -39,7 +39,7 @@ namespace SS3D.Systems.Cargo
     /// look, lid animation, lights and contents preview are client presentation, driven by SyncVars. Built by
     /// <c>SupplyCrateSetup</c>, as a small and a large prefab.
     /// </remarks>
-    public sealed class SupplyCrate : InteractionTargetNetworkBehaviour, IStorageAccessGate, IExamineContentProvider, IExamineDescriptionProvider
+    public sealed class SupplyCrate : InteractionTargetNetworkBehaviour, IStorageAccessGate, IExamineContentProvider, IExamineDescriptionProvider, IUseTarget
     {
         /// <summary>Seconds a crowbar takes to pry a wooden crate's lid off.</summary>
         public const float PrySeconds = 1.5f;
@@ -718,7 +718,7 @@ namespace SS3D.Systems.Cargo
             _preview = null;
         }
 
-        private sealed class OpenInteraction : IInteraction
+        private sealed class OpenInteraction : IUseInteraction
         {
             private readonly SupplyCrate _crate;
             public OpenInteraction(SupplyCrate crate) => _crate = crate;
@@ -746,7 +746,7 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private sealed class PryInteraction : DelayedInteraction, IInteraction
+        private sealed class PryInteraction : DelayedInteraction, IInteraction, IToolInteraction
         {
             private readonly SupplyCrate _crate;
             public PryInteraction(SupplyCrate crate)
@@ -769,14 +769,20 @@ namespace SS3D.Systems.Cargo
                 && ConstructionTool.Is(e.Source as Item, ConstructionToolKind.Crowbar)
                 && InteractionExtensions.RangeCheck(e);
 
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _crate.ServerOpen();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference)
+            {
+                if (_crate.ServerOpen())
+                {
+                    ConstructionToolAudio.ServerPlayCrowbar(_crate.transform.position);
+                }
+            }
 
             public override void Cancel(InteractionEvent e, InteractionReference reference)
             {
             }
         }
 
-        private sealed class UnlockInteraction : IInteraction
+        private sealed class UnlockInteraction : IUseInteraction
         {
             private readonly SupplyCrate _crate;
             public UnlockInteraction(SupplyCrate crate) => _crate = crate;
@@ -806,7 +812,7 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private sealed class LockInteraction : IInteraction
+        private sealed class LockInteraction : IUseInteraction
         {
             private readonly SupplyCrate _crate;
             public LockInteraction(SupplyCrate crate) => _crate = crate;
@@ -835,7 +841,7 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private sealed class CloseInteraction : IInteraction
+        private sealed class CloseInteraction : IUseInteraction
         {
             private readonly SupplyCrate _crate;
             public CloseInteraction(SupplyCrate crate) => _crate = crate;

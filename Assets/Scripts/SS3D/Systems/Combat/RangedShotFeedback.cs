@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// Client-local ranged shot outcome: cross-flash on damaging hits, plus optional debug world markers.
+    /// Client-local ranged shot outcome: the crosshair hit punch on damaging hits, plus optional debug world markers.
     /// Gold/grey spheres are off by default — enable with <c>rangedmarkers on</c>.
     /// </summary>
     public static class RangedShotFeedback
