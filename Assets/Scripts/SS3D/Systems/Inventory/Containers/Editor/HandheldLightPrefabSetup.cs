@@ -20,8 +20,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private const string OffMaterialPath = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string OnMaterialPath = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
-        private const string OnSoundPath = "Assets/Art/Sound/Items/Functional/FlashlightOn.wav";
-        private const string OffSoundPath = "Assets/Art/Sound/Items/Functional/FlashlightOff.wav";
+        private const string OnSoundPath = "Assets/Art/Sound/Items/Functional/TG/MagIn.ogg";
+        private const string OffSoundPath = "Assets/Art/Sound/Items/Functional/TG/MagOut.ogg";
 
         public static int SetupAll()
         {

@@ -192,6 +192,9 @@ namespace SS3D.UI.MachineInterface
 
         protected override void SendRefreshToViewer(NetworkConnection conn) => TargetRefreshInterface(conn, BuildSnapshot());
 
+        /// <summary>A dark screen makes no terminal sounds.</summary>
+        protected override bool IsConsole => IsPowered;
+
         protected override bool ApplyControl(byte controlId, bool value) => false;
 
         protected override bool ApplyActionControl(byte controlId, int value)
@@ -238,6 +241,8 @@ namespace SS3D.UI.MachineInterface
                 {
                     Notice($"Order #{order.Id} approved. {order.PackName} arrives on the cargo pad in {Mathf.Max(0, order.DueAtSeconds - seconds)} s.");
                 }
+
+                ConsoleAudio.ServerPlay(ConsoleAudio.SynthYes, transform.position);
             }
 
             Refuse(refusal);
@@ -267,6 +272,7 @@ namespace SS3D.UI.MachineInterface
                 Notice(approve
                     ? $"Order #{orderId} approved. {order?.PackName} arrives on the cargo pad in {Mathf.Max(0, (order?.DueAtSeconds ?? seconds) - seconds)} s."
                     : $"Order #{orderId} denied.");
+                ConsoleAudio.ServerPlay(approve ? ConsoleAudio.SynthYes : ConsoleAudio.Click, transform.position);
             }
 
             Refuse(refusal);
@@ -293,6 +299,8 @@ namespace SS3D.UI.MachineInterface
             {
                 return false;
             }
+
+            ConsoleAudio.ServerPlay(ConsoleAudio.Ping, point);
 
             SupplyCrate supply = crate.GetComponent<SupplyCrate>();
             if (supply != null)
@@ -445,6 +453,10 @@ namespace SS3D.UI.MachineInterface
 
             _refusalSequence++;
             _refusalText = !IsPowered ? "The console has no power." : CargoLedger.Explain(refusal);
+            if (IsPowered)
+            {
+                ConsoleAudio.ServerPlay(ConsoleAudio.BuzzSigh, transform.position);
+            }
         }
 
         private void Notice(string text)

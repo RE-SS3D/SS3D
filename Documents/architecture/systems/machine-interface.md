@@ -50,6 +50,8 @@ Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending 
 
 **UI Toolkit masking:** never combine `border-radius` and `overflow: hidden` on the same `VisualElement` (renders as a flat white block). Split painted and clipping layers — see `DiegeticDeviceShell` (`_screen` vs `_screenContent`) and `PanelSection` (`panel-section` vs `panel-section__clip`).
 
+**Terminal sounds:** a console's controller overrides `MachineInterfaceBehaviour.IsConsole` (false by default) to play /tg/'s `terminal_on` / `terminal_off` as its screen opens and closes and a key press per control, from `ConsoleAudio`, at the machine for everyone near it. `IdConsoleController` is always a console and `CargoConsoleController` only while powered; panels such as vents, APCs and vendors leave it off.
+
 Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Machine Interface` menu.
 
 ## Pitfalls
