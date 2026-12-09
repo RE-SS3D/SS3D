@@ -90,17 +90,13 @@ namespace SS3D.Systems.Combat
         public static readonly string[] BulletFleshHit = { "ef71dd3508fc4bb08994dac77bd48140" };
 
         /// <summary>
-        /// Non-living surface impact variety (bullet_hit + ric1–ric5). A bullet hitting a body plays
-        /// <see cref="BulletFleshHit"/> instead, and an energy shot its own flesh hit.
+        /// A bullet hitting anything but a body: SS14's <c>BulletHit.ogg</c> only, the owner's Sound Bible pick (/tg/
+        /// plays nothing on a wall unless the bullet ricochets). <c>Ric1</c>–<c>Ric5</c> stay registered but unused.
+        /// A bullet hitting a body plays <see cref="BulletFleshHit"/> instead, and an energy shot its own flesh hit.
         /// </summary>
         public static readonly string[] SurfaceHit =
         {
             "8892d96a3d6d4eceb040c775cecb7a4c", // BulletHit.ogg
-            "2525c1750669441fbac077db0ea02813", // Ric1.ogg
-            "61148db9e5334c05a9ab81e68758edbb", // Ric2.ogg
-            "c8679d06b97b4e4495c0fef32f2992e3", // Ric3.ogg
-            "e9ab1f2103ba4014aebada3d61cc53a2", // Ric4.ogg
-            "14dce3262c114eaf8dba37349a9734f7", // Ric5.ogg
         };
 
         /// <summary>

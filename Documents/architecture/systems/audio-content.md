@@ -49,7 +49,7 @@ How sound clips are found, registered and named in code, plus which registered c
   - `ExplosionFar`, `ExplosionSmallFar`, `MetalBreak1`–`5`, `MetalCrunch`, `WoodDestroyHeavy1` and `NukeDiskInsert`: /tg/ picks replaced or dropped them. `NukeTick` is the syndicate bomb's beep only (`NukeAudioTrackIds.BombTick`); the nuke ticks with /tg/'s `timer` and plays `explosion_distant` station-wide as it detonates.
   - `Heartbeat` and `MaleScream1`: /tg/'s heartbeats and screams replaced them.
   - `TrayHit1-2`: SS3D has no serving tray for them to belong to.
-  - SS14's `Rifle`/`Rifle2`, `PistolFire`, `Mk58Fire`, the `LtRifle`/`Smg`/`Pistol` `MagOut`/`MagIn`/`Cock` reloads, `LaserFire`, `IonFire` and `EnergyReady`: /tg/ picks replaced them.
+  - SS14's `Rifle`/`Rifle2`, `PistolFire`, `Mk58Fire`, the `LtRifle`/`Smg`/`Pistol` `MagOut`/`MagIn`/`Cock` reloads, `LaserFire`, `IonFire` and `EnergyReady`: /tg/ picks replaced them. `Ric1`–`Ric5`: a bullet hitting a wall plays `BulletHit` only, the owner's pick.
 - **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss) and `FootstepAudio`, both routed to the SFX group and occluded through `AudioSourceOcclusion`.
 
 ## Depends on / Used by
