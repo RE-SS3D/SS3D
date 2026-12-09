@@ -7,8 +7,11 @@ namespace SS3D.Systems.Audio
     /// </summary>
     public static class AudioTrackIds
     {
-        /// <summary>FreeSound InspectorJ 485076 — critical heartbeat loop.</summary>
-        public const string Heartbeat = "e18d13637373424e80cb345f0503b37b";
+        /// <summary>/tg/'s <c>slowbeat.ogg</c>, its soft-crit heartbeat: pain building toward a collapse.</summary>
+        public const string HeartbeatSlow = "96f9f4e5195d419eab342fad46634363";
+
+        /// <summary>/tg/'s <c>fastbeat.ogg</c>, its hard-crit heartbeat: Critical.</summary>
+        public const string HeartbeatFast = "dca5484322ef4900958b1a2543d602be";
 
         /// <summary>FreeSound Under7dude 163383 — heavy breathing (stamina + health max-merge).</summary>
         public const string HeavyBreathing = "b17ea6aba01249a183507785b28ca73c";

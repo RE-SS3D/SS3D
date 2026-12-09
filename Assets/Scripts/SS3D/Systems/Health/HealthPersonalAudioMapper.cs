@@ -119,7 +119,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            personalAudio.SetHeartbeatIntensity(ComputeHeartbeatIntensity(snapshot));
+            personalAudio.SetHeartbeatIntensity(ComputeHeartbeatIntensity(snapshot), snapshot.State == HealthState.Critical);
             personalAudio.SetHealthBreathingIntensity(ComputeBreathingIntensity(snapshot));
             personalAudio.SetOnInternals(IsBreathingInternals(snapshot));
             AmbienceHandler.HealthMuffle = ComputeMuffle(snapshot);
