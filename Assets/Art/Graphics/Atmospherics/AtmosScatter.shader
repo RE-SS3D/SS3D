@@ -66,7 +66,32 @@ Shader "Custom/AtmosScatter"
                 float gasFog;
                 float compFog;
                 float3 compTint;
-                AtmosEvaluateScatter(uvScreen, depth, isSky, gasFog, compFog, compTint);
+                // How lit the floor under this pixel is: eight taps around it, counting only those that land on the
+                // floor (by depth), so a person or a crate doesn't light the fog round it in a bright halo. With no
+                // floor tap (a pixel deep inside a body or a crate), a neutral level.
+                float lightSum = 0.0;
+                float lightTaps = 0.0;
+                [unroll]
+                for (int tap = 0; tap < 8; tap++)
+                {
+                    float angle = tap * 0.785398 + 0.39;
+                    float2 tapScreen = uvScreen + float2(cos(angle) * 0.02, sin(angle) * 0.032);
+                    float2 tapUv = tapScreen;
+#if UNITY_UV_STARTS_AT_TOP
+                    tapUv.y = 1.0 - tapUv.y;
+#endif
+                    float tapDepth = SampleSceneDepth(tapUv);
+                    float3 tapWorld = AtmosComputeWorldPositionFromDepth(tapScreen, tapDepth);
+                    if (tapDepth > 0.0 && tapWorld.y < 0.12)
+                    {
+                        lightSum += dot(SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, tapUv).rgb, float3(0.2126, 0.7152, 0.0722));
+                        lightTaps += 1.0;
+                    }
+                }
+
+                float poolLight = lightTaps > 0.0 ? clamp(sqrt(lightSum / lightTaps) * 1.6, 0.35, 1.6) : 1.0;
+
+                AtmosEvaluateScatter(uvScreen, depth, isSky, poolLight, gasFog, compFog, compTint);
 
                 float3 afterGas = sceneColor * (1.0 - gasFog) + _AtmosScatterColor.rgb * gasFog;
                 float3 result = afterGas * (1.0 - compFog) + compTint * compFog;

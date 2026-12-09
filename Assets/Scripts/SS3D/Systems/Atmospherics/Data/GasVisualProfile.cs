@@ -16,6 +16,12 @@ namespace SS3D.Systems.Atmospherics
         public float DistortionScale;
         public float TurbulenceScale;
 
+        /// <summary>
+        /// 1 = a heavy gas: its haze lies on the floor as a layer that rises toward the ceiling as more of it collects
+        /// (plasma). 0 = it fills the room's height evenly.
+        /// </summary>
+        public float GroundPool;
+
         public static GasVisualProfile Invisible =>
             new()
             {
@@ -25,6 +31,7 @@ namespace SS3D.Systems.Atmospherics
                 EmissionIntensity = 0f,
                 DistortionScale = 0f,
                 TurbulenceScale = 0f,
+                GroundPool = 0f,
             };
     }
 }
