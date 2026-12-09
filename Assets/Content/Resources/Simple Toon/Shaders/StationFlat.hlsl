@@ -119,6 +119,7 @@ StationVaryings StationForwardVertex(StationAttributes input)
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 #include "StationFlatLighting.hlsl"
+#include "StationScorch.hlsl"
 
 // Tangent frame from screen-space derivatives: many station meshes (floor tiles)
 // ship without usable tangents. Clamped so palette meshes whose UVs are all one
@@ -168,6 +169,8 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
 #if defined(_DBUFFER)
     ApplyDecalToBaseColor(input.positionCS, albedo);
 #endif
+    float soot = Station_Soot(input.positionWS, normalize(input.normalWS));
+    albedo = Station_ScorchAlbedo(albedo, soot);
 
     StationSurface surface;
     surface.albedo = albedo;
@@ -178,7 +181,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     surface.positionCS = input.positionCS;
     surface.receiveOcclusion = true;
 
-    return half4(Station_Shade(surface), 1.0);
+    return half4(Station_ScorchLight(Station_Shade(surface), soot), 1.0);
 }
 
 #endif

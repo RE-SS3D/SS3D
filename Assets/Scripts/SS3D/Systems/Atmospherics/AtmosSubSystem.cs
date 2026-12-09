@@ -287,6 +287,7 @@ namespace SS3D.Systems.Atmospherics
             _clientVisualizationBridge = null;
             _dirtyChunkTracker = null;
             _patchBuilder = null;
+            AtmosScorchView.Clear();
             base.OnDestroyed();
         }
 
@@ -307,6 +308,7 @@ namespace SS3D.Systems.Atmospherics
             _gasMarkers = null;
             _simulation?.Dispose();
             _simulation = null;
+            ResetScorch();
             LooseBodies = null;
             _tileObserver = null;
             _pipeObserver = null;
@@ -372,6 +374,7 @@ namespace SS3D.Systems.Atmospherics
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
                 _gasMarkers?.HoldSources(_simulation);
                 TickWind();
+                TickScorch();
             }
 
             using (UploadPerformanceMarker.Auto())
