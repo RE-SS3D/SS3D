@@ -83,6 +83,9 @@ namespace EditorTests
         private InteractionEvent ClickAt(Vector3 point)
         {
             _light.transform.position = point;
+            // The light has no collider, so the reach check falls back to its Rigidbody's bounds, and in edit mode nothing
+            // moves the Rigidbody with its transform: without this it stays at the origin, inside every reach.
+            Physics.SyncTransforms();
             return new InteractionEvent(_hand, _light, point, Vector3.up);
         }
 
