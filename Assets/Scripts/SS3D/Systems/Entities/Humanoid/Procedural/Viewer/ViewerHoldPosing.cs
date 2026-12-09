@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             SyncTwinGun();
             PoseCarryHolds();
             PoseSituationHands();
-            ReaimDualGuns();
+            ReaimHeldGuns();
         }
 
         /// <summary>The carry hold: each shown arm into the hold style's pose and the item hung from the socket by its grip.</summary>
@@ -379,13 +379,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// After the arm turns of the hand poses are on both arms: each hand turns until its gun's muzzle points at the aim, as the
-        /// game's body does it (both guns hang from their hands here, so they follow).
+        /// After the arm turns of the hand poses are on the arms: each hand that aims a gun alone (two guns, or a pistol held out in
+        /// one hand) turns until its gun's muzzle points at the aim, as the game's body does it (the guns hang from their hands
+        /// here, so they follow; <see cref="AimLayer.ReaimGunHand"/> leaves any other hold as it is).
         /// </summary>
-        private void ReaimDualGuns()
+        private void ReaimHeldGuns()
         {
             ProceduralHumanoidAnimator body = _viewer.ProceduralAnimator;
-            if (body == null || !_setup.Target.DualWield || _twinMuzzle == null)
+            if (body == null)
             {
                 return;
             }
@@ -393,7 +394,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool weaponLeft = _setup.Target.WeaponLeft;
             float weight = Mathf.Clamp01(body.CombatBlend);
             body.ReaimGunHand(weaponLeft, body.Combat.Muzzle, null, weight);
-            body.ReaimGunHand(!weaponLeft, _twinMuzzle, null, weight);
+            if (_setup.Target.DualWield && _twinMuzzle != null)
+            {
+                body.ReaimGunHand(!weaponLeft, _twinMuzzle, null, weight);
+            }
         }
 
         internal void DisposeTwinGun()

@@ -29,6 +29,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The hand that was selected last frame: choosing the other one changes what is wielded, and the stance with it.</summary>
         private Hand _lastSelectedHand;
 
+        /// <summary>
+        /// An item came or went from a hand this frame: the stance is resolved once the frame's moves have landed (see
+        /// <see cref="HandleItemChanged"/>).
+        /// </summary>
+        private bool _handContentsChanged;
+
         private void Awake()
         {
             _nextHurtEmoteTime = Time.time + WaveEmoteCooldownSeconds * 0.5f;
@@ -91,6 +97,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Update()
         {
+            if (_handContentsChanged)
+            {
+                _handContentsChanged = false;
+                RefreshCombatStanceFromInventory();
+            }
+
             if (ShouldSuppressBodyPresentation())
             {
                 return;
@@ -114,10 +126,15 @@ namespace SS3D.Systems.Entities.Humanoid
                 && ragdoll.Presentation.IsRagdolled();
         }
 
+        /// <summary>
+        /// The arm hold follows at once; the stance waits for this frame's moves to land. A gun moved to the other hand (the two-hand
+        /// grip puts it in its grip hand and selects that hand) leaves the selected hand empty for a moment, and resolving the stance
+        /// then took it for an aimed gun that went and lowered the aim (2026-12-09).
+        /// </summary>
         private void HandleItemChanged(object sender, Item item)
         {
             UpdateArmHold();
-            RefreshCombatStanceFromInventory();
+            _handContentsChanged = true;
         }
 
         /// <summary>

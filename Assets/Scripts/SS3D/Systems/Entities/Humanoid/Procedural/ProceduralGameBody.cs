@@ -522,7 +522,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool posed = PoseSituationHands(HandsPosed.Holding);
             bool hung = HangHeldItem();
             HangOffHandGun();
-            ReaimDualGuns();
+            ReaimHeldGuns();
             if (hung && posed && _placedFrame == null && _procedural != null)
             {
                 _procedural.ReachSecondaryGrip();
