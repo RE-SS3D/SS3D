@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 8800000000000000051}
   - component: {fileID: 8040821885857925247}
   - component: {fileID: 1662558207079443648}
+  - component: {fileID: 9194372717253779608}
   m_Layer: 10
   m_Name: Backpack
   m_TagString: Untagged
@@ -387,6 +388,21 @@ MonoBehaviour:
   _zoom: 2.5
   _offset: {x: -0.0008132458, y: -0.25321087}
   _fieldOfView: 50
+--- !u!114 &9194372717253779608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 802333698458937824}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2090837846029440516}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6290689636131625479
 GameObject:
   m_ObjectHideFlags: 0

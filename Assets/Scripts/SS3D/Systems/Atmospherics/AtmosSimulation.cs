@@ -486,7 +486,7 @@ namespace SS3D.Systems.Atmospherics
             ActivateRegion(coord, 0);
         }
 
-        public float DebugGetMoles(TileCoord coord, GasId gasId)
+        public float GetMoles(TileCoord coord, GasId gasId)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return 0f;
@@ -494,7 +494,7 @@ namespace SS3D.Systems.Atmospherics
             return _molesRead[GasMixture.GetMoleIndex(cellIndex, gasId)];
         }
 
-        public void DebugSetTemperature(TileCoord coord, float temperature)
+        public void SetTemperature(TileCoord coord, float temperature)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;

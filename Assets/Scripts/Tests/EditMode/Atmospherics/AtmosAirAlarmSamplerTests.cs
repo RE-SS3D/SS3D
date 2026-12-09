@@ -34,10 +34,10 @@ namespace EditorTests.Atmospherics
             using AtmosSimulation simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 3, out int mapId);
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 3);
 
-            float baselineO2 = simulation.DebugGetMoles(coord, AtmosConstants.Oxygen);
-            float baselineN2 = simulation.DebugGetMoles(coord, AtmosConstants.Nitrogen);
-            float baselineCo2 = simulation.DebugGetMoles(coord, AtmosConstants.CarbonDioxide);
-            float baselinePlasma = simulation.DebugGetMoles(coord, AtmosConstants.Plasma);
+            float baselineO2 = simulation.GetMoles(coord, AtmosConstants.Oxygen);
+            float baselineN2 = simulation.GetMoles(coord, AtmosConstants.Nitrogen);
+            float baselineCo2 = simulation.GetMoles(coord, AtmosConstants.CarbonDioxide);
+            float baselinePlasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
 
             simulation.DebugAddMoles(coord, AtmosConstants.Oxygen, 50f);
             simulation.DebugAddMoles(coord, AtmosConstants.Nitrogen, 40f);

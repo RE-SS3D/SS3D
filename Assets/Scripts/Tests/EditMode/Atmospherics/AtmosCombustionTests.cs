@@ -50,9 +50,9 @@ namespace EditorTests.Atmospherics
             TileCoord center = AtmosTestFixtures.InteriorCoord(mapId, RoomSize);
             simulation.DebugAddMoles(center, AtmosConstants.Plasma, 10f);
             simulation.DebugAddMoles(center, AtmosConstants.Oxygen, 40f);
-            simulation.DebugSetTemperature(center, 350f);
+            simulation.SetTemperature(center, 350f);
 
-            float carbonDioxideBefore = simulation.DebugGetMoles(center, AtmosConstants.CarbonDioxide);
+            float carbonDioxideBefore = simulation.GetMoles(center, AtmosConstants.CarbonDioxide);
             simulation.Tick(AtmosConstants.TickInterval);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(center, out AtmosCellDebugInfo info));
@@ -60,7 +60,7 @@ namespace EditorTests.Atmospherics
             // Diffusion redistributes plasma quickly; CO₂ is the combustion fingerprint.
             Assert.AreEqual(
                 carbonDioxideBefore,
-                simulation.DebugGetMoles(center, AtmosConstants.CarbonDioxide),
+                simulation.GetMoles(center, AtmosConstants.CarbonDioxide),
                 0.01f);
         }
 
@@ -72,7 +72,7 @@ namespace EditorTests.Atmospherics
 
             TileCoord center = AtmosTestFixtures.InteriorCoord(mapId, RoomSize);
             simulation.DebugAddMoles(center, AtmosConstants.Plasma, 200f);
-            simulation.DebugSetTemperature(center, 1000f);
+            simulation.SetTemperature(center, 1000f);
 
             float initialPlasma = AtmosTestFixtures.SumGas(simulation, mapId, RoomSize, AtmosConstants.Plasma);
 

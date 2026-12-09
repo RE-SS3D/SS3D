@@ -50,7 +50,7 @@ namespace SS3D.Tests
                             continue;
 
                         var coord = new TileCoord(Atmos.Simulation.MapId, under.x + x, under.y + z);
-                        if (Atmos.Simulation.DebugGetMoles(coord, AtmosConstants.Oxygen) > 5f)
+                        if (Atmos.Simulation.GetMoles(coord, AtmosConstants.Oxygen) > 5f)
                             return coord;
                     }
                 }

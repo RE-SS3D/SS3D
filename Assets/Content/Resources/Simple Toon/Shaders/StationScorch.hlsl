@@ -14,8 +14,9 @@ SAMPLER(sampler_SS3DScorchMask);
 // min x, min z, width, height in tiles; width 0 = nothing charred anywhere.
 float4 _SS3DScorchBounds;
 
-// Soot on people (CharacterSootView): 0 = none; else 16 bone capsules, each a rigid world-to-bone matrix and its end in
-// that frame (w = body zone), and the soot level of each zone (zone 0 in [0].x, zone 4 in [1].x). Set per renderer.
+// Soot on people (CharacterSootView) and folded garments (ClothSoot), set per renderer: the number of capsules in use
+// (0 = none, at most 16), each a rigid world-to-bone matrix and its end in that frame (w = body zone), and the soot
+// level of each zone (zone 0 in [0].x, zone 4 in [1].x).
 float _SS3DSootCount;
 float4x4 _SS3DSootBones[16];
 float4 _SS3DSootBoneEnds[16];
@@ -92,6 +93,13 @@ float Station_Soot(float3 positionWS, float3 normalWS)
     float facingLength = length(facing);
     bool upright = facingLength > 0.3;
     float2 facingDir = upright ? facing / facingLength : 0.0;
+    // Outside the charred area's box (padded for the wobble below) before paying for any noise: with one room burnt,
+    // every other station pixel stops here.
+    float2 roughUv = (positionWS.xz + facingDir * 0.5 - _SS3DScorchBounds.xy + 0.5) / _SS3DScorchBounds.zw;
+    float2 pad = 0.4 / _SS3DScorchBounds.zw;
+    if (any(roughUv < -pad) || any(roughUv > 1.0 + pad))
+        return 0.0;
+
     // A slow wobble on where the tile level is read hides the one-texel-per-tile grid.
     float2 wobble = float2(Station_ScorchNoise(positionWS * 0.9), Station_ScorchNoise(positionWS * 0.9 + 17.0)) - 0.5;
     float2 xz = positionWS.xz + facingDir * 0.5 + wobble * 0.7;
@@ -131,8 +139,9 @@ float Station_CharacterSoot(float3 positionWS, float3 normalWS)
     float3 local = 0.0;
     int zone = 0;
     int nearestBone = 0;
+    int count = min((int)_SS3DSootCount, 16);
     [loop]
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < count; i++)
     {
         float3 p = mul(_SS3DSootBones[i], float4(positionWS, 1.0)).xyz;
         float3 end = _SS3DSootBoneEnds[i].xyz;

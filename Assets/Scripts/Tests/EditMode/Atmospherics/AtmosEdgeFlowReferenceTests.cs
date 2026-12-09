@@ -171,7 +171,7 @@ namespace EditorTests.Atmospherics
             foreach (TileCoord coord in cells)
             {
                 for (ushort gas = 0; gas < AtmosConstants.DefaultGasCount; gas++)
-                    total += sim.DebugGetMoles(coord, new GasId(gas));
+                    total += sim.GetMoles(coord, new GasId(gas));
             }
 
             return total;

@@ -37,14 +37,14 @@ namespace SS3D.Systems.Atmospherics
                 return false;
             }
 
-            float oxygen = simulation.DebugGetMoles(coord, AtmosConstants.Oxygen);
-            float plasma = simulation.DebugGetMoles(coord, AtmosConstants.Plasma);
+            float oxygen = simulation.GetMoles(coord, AtmosConstants.Oxygen);
+            float plasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
             if (!CanIgnite(oxygen, plasma, sourceTemperature))
             {
                 return false;
             }
 
-            simulation.DebugSetTemperature(coord, sourceTemperature);
+            simulation.SetTemperature(coord, sourceTemperature);
             return true;
         }
     }

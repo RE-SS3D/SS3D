@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -23,22 +24,22 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private static Texture2D ScorchTexture;
         private static Texture2D ScorchMask;
 
-        public static void Apply(int[] packedCoords, byte[] levels)
+        /// <summary>Rebuilds the texture from every charred cell (packed tile → byte level); none clears it.</summary>
+        public static void Apply(IEnumerable<KeyValuePair<int, byte>> cells, int count)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 return;
 
-            if (packedCoords == null || levels == null || packedCoords.Length == 0)
+            if (cells == null || count == 0)
             {
                 Clear();
                 return;
             }
 
             int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-            int count = Mathf.Min(packedCoords.Length, levels.Length);
-            for (int i = 0; i < count; i++)
+            foreach (KeyValuePair<int, byte> cell in cells)
             {
-                Vector2Int tile = AtmosScorch.Unpack(packedCoords[i]);
+                Vector2Int tile = AtmosScorch.Unpack(cell.Key);
                 minX = Mathf.Min(minX, tile.x);
                 minZ = Mathf.Min(minZ, tile.y);
                 maxX = Mathf.Max(maxX, tile.x);
@@ -53,8 +54,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             if (ScorchTexture == null || ScorchTexture.width != width || ScorchTexture.height != height)
             {
-                if (ScorchTexture != null)
-                    Object.Destroy(ScorchTexture);
+                DestroyTexture();
 
                 ScorchTexture = new Texture2D(width, height, TextureFormat.R8, false, true)
                 {
@@ -66,13 +66,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
             }
 
             byte[] pixels = new byte[width * height];
-            for (int i = 0; i < count; i++)
+            foreach (KeyValuePair<int, byte> cell in cells)
             {
-                Vector2Int tile = AtmosScorch.Unpack(packedCoords[i]);
+                Vector2Int tile = AtmosScorch.Unpack(cell.Key);
                 int x = tile.x - minX;
                 int z = tile.y - minZ;
                 if (x < width && z < height)
-                    pixels[z * width + x] = levels[i];
+                    pixels[z * width + x] = cell.Value;
             }
 
             ScorchTexture.LoadRawTextureData(pixels);
@@ -87,11 +87,20 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public static void Clear()
         {
             Shader.SetGlobalVector(BoundsId, Vector4.zero);
-            if (ScorchTexture != null)
-            {
+            DestroyTexture();
+        }
+
+        // Destroy is refused outside Play Mode (edit-mode tests, a cleared editor session).
+        private static void DestroyTexture()
+        {
+            if (ScorchTexture == null)
+                return;
+
+            if (UnityEngine.Application.isPlaying)
                 Object.Destroy(ScorchTexture);
-                ScorchTexture = null;
-            }
+            else
+                Object.DestroyImmediate(ScorchTexture);
+            ScorchTexture = null;
         }
     }
 }

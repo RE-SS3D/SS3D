@@ -86,14 +86,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
                         }
 
                         float pressure = simulation.GetCellPressure(coord);
-                        float oxygen = simulation.DebugGetMoles(coord, AtmosConstants.Oxygen);
-                        float nitrogen = simulation.DebugGetMoles(coord, AtmosConstants.Nitrogen);
-                        float carbonDioxide = simulation.DebugGetMoles(coord, AtmosConstants.CarbonDioxide);
-                        float plasma = simulation.DebugGetMoles(coord, AtmosConstants.Plasma);
+                        float oxygen = simulation.GetMoles(coord, AtmosConstants.Oxygen);
+                        float nitrogen = simulation.GetMoles(coord, AtmosConstants.Nitrogen);
+                        float carbonDioxide = simulation.GetMoles(coord, AtmosConstants.CarbonDioxide);
+                        float plasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
                         float totalMoles = 0f;
                         for (int gasId = 0; gasId < AtmosConstants.DefaultGasCount; gasId++)
                         {
-                            totalMoles += simulation.DebugGetMoles(coord, new GasId((ushort)gasId));
+                            totalMoles += simulation.GetMoles(coord, new GasId((ushort)gasId));
                         }
 
                         if (totalMoles <= 0f)
@@ -137,14 +137,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
             }
 
-            float oxygen = simulation.DebugGetMoles(coord, AtmosConstants.Oxygen);
-            float nitrogen = simulation.DebugGetMoles(coord, AtmosConstants.Nitrogen);
-            float carbonDioxide = simulation.DebugGetMoles(coord, AtmosConstants.CarbonDioxide);
-            float plasma = simulation.DebugGetMoles(coord, AtmosConstants.Plasma);
+            float oxygen = simulation.GetMoles(coord, AtmosConstants.Oxygen);
+            float nitrogen = simulation.GetMoles(coord, AtmosConstants.Nitrogen);
+            float carbonDioxide = simulation.GetMoles(coord, AtmosConstants.CarbonDioxide);
+            float plasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
             float totalMoles = 0f;
             for (int gasId = 0; gasId < AtmosConstants.DefaultGasCount; gasId++)
             {
-                totalMoles += simulation.DebugGetMoles(coord, new GasId((ushort)gasId));
+                totalMoles += simulation.GetMoles(coord, new GasId((ushort)gasId));
             }
 
             if (totalMoles <= 0f)

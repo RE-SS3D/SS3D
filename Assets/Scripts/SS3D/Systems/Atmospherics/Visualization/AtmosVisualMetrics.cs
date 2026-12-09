@@ -45,10 +45,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
             AtmosSimulation simulation,
             GasRegistry registry = null)
         {
-            float o2 = simulation.DebugGetMoles(info.Coord, AtmosConstants.Oxygen);
-            float n2 = simulation.DebugGetMoles(info.Coord, AtmosConstants.Nitrogen);
-            float co2 = simulation.DebugGetMoles(info.Coord, AtmosConstants.CarbonDioxide);
-            float plasma = simulation.DebugGetMoles(info.Coord, AtmosConstants.Plasma);
+            float o2 = simulation.GetMoles(info.Coord, AtmosConstants.Oxygen);
+            float n2 = simulation.GetMoles(info.Coord, AtmosConstants.Nitrogen);
+            float co2 = simulation.GetMoles(info.Coord, AtmosConstants.CarbonDioxide);
+            float plasma = simulation.GetMoles(info.Coord, AtmosConstants.Plasma);
             float total = o2 + n2 + co2 + plasma;
 
             float o2Frac = SafeFraction(o2, total);

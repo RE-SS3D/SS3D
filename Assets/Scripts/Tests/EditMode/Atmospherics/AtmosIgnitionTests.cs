@@ -82,7 +82,7 @@ namespace EditorTests.Atmospherics
         public void BurningCell_IsNotExposedAgain()
         {
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
-            simulation.DebugSetTemperature(center, 900f);
+            simulation.SetTemperature(center, 900f);
 
             Assert.IsFalse(AtmosIgnition.TryExpose(simulation, center, Sparks.Temperature));
             simulation.TryGetCellTemperature(center, out float after);

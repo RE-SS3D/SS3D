@@ -154,7 +154,7 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(10f, moved, 0.001f);
             Assert.AreEqual(afterAdd, turf.GetTotalMoles() + pipeSimulation.GetTotalMolesAcrossNetworks(), 0.01f);
             Assert.AreEqual(10f, network.Moles[AtmosConstants.Oxygen.Value], 0.001f);
-            Assert.Less(turf.DebugGetMoles(new TileCoord(context.Map.MapId, 5, 5), AtmosConstants.Oxygen), afterAdd);
+            Assert.Less(turf.GetMoles(new TileCoord(context.Map.MapId, 5, 5), AtmosConstants.Oxygen), afterAdd);
             Assert.Greater(initialTurfMoles, 0f);
         }
 
@@ -199,7 +199,7 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(8f, moved, 0.001f);
             Assert.AreEqual(totalBefore, turf.GetTotalMoles() + pipeSimulation.GetTotalMolesAcrossNetworks(), 0.01f);
             Assert.AreEqual(7f, network.Moles[AtmosConstants.CarbonDioxide.Value], 0.001f);
-            Assert.AreEqual(8f, turf.DebugGetMoles(new TileCoord(context.Map.MapId, 5, 5), AtmosConstants.CarbonDioxide), 0.001f);
+            Assert.AreEqual(8f, turf.GetMoles(new TileCoord(context.Map.MapId, 5, 5), AtmosConstants.CarbonDioxide), 0.001f);
         }
 
         [Test]
@@ -434,7 +434,7 @@ namespace EditorTests.Atmospherics
                 GasPipeSegmentKey west = GasPipeSegmentKey.From(pipes[0]);
                 GasPipeSegmentKey east = GasPipeSegmentKey.From(pipes[3]);
                 TileCoord removed = new TileCoord(context.Map.MapId, 6, 5);
-                float turfPlasmaBefore = turf.DebugGetMoles(removed, AtmosConstants.Plasma);
+                float turfPlasmaBefore = turf.GetMoles(removed, AtmosConstants.Plasma);
 
                 context.Map.GetOrCreateTileLocation(TileLayer.PipeMiddle, new Vector3(6, 0, 5)).ClearAllPlacedObject();
                 observer.OnTileCleared(null, removed, TileLayer.PipeMiddle);
@@ -445,7 +445,7 @@ namespace EditorTests.Atmospherics
                 registry.TryGetNetworkForSegment(east, out _, out GasPipeNetworkRecord easternNetwork);
                 Assert.AreEqual(20f, westernNetwork.Moles[AtmosConstants.Plasma.Value], 0.001f, "two of four segments");
                 Assert.AreEqual(10f, easternNetwork.Moles[AtmosConstants.Plasma.Value], 0.001f, "one of four segments");
-                Assert.AreEqual(10f, turf.DebugGetMoles(removed, AtmosConstants.Plasma) - turfPlasmaBefore, 0.001f);
+                Assert.AreEqual(10f, turf.GetMoles(removed, AtmosConstants.Plasma) - turfPlasmaBefore, 0.001f);
                 Assert.AreEqual(0, registry.PendingReleases.Count);
             }
         }
@@ -473,7 +473,7 @@ namespace EditorTests.Atmospherics
             pipeSimulation.Tick(AtmosConstants.TickInterval);
 
             Assert.AreEqual(0, registry.NetworkCount);
-            Assert.AreEqual(12f, turf.DebugGetMoles(coord, AtmosConstants.Plasma), 0.001f);
+            Assert.AreEqual(12f, turf.GetMoles(coord, AtmosConstants.Plasma), 0.001f);
         }
 
         private AtmosSimulation CreateTurf(TileMapTestUtilities.MapContext context, params int[] originsOnRow5)

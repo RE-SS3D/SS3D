@@ -201,10 +201,10 @@ namespace SS3D.Systems.Atmospherics
             if (sim != null)
             {
                 builder.AppendLine("Gas (mol):");
-                builder.AppendLine($"  O₂ {sim.DebugGetMoles(info.Coord, AtmosConstants.Oxygen):F2}" +
-                    $"  N₂ {sim.DebugGetMoles(info.Coord, AtmosConstants.Nitrogen):F2}");
-                builder.AppendLine($"  CO₂ {sim.DebugGetMoles(info.Coord, AtmosConstants.CarbonDioxide):F2}" +
-                    $"  Plasma {sim.DebugGetMoles(info.Coord, AtmosConstants.Plasma):F2}");
+                builder.AppendLine($"  O₂ {sim.GetMoles(info.Coord, AtmosConstants.Oxygen):F2}" +
+                    $"  N₂ {sim.GetMoles(info.Coord, AtmosConstants.Nitrogen):F2}");
+                builder.AppendLine($"  CO₂ {sim.GetMoles(info.Coord, AtmosConstants.CarbonDioxide):F2}" +
+                    $"  Plasma {sim.GetMoles(info.Coord, AtmosConstants.Plasma):F2}");
                 builder.AppendLine($"  Burn intensity: {info.BurnIntensity:F3}");
             }
 

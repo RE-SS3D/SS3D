@@ -76,7 +76,7 @@ namespace EditorTests.Atmospherics
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
-            simulation.DebugSetTemperature(coord, 850f);
+            simulation.SetTemperature(coord, 850f);
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
 
@@ -171,7 +171,7 @@ namespace EditorTests.Atmospherics
             Vector2Int first = buffer[0];
 
             // The waiting chunk goes out next, and the sent one can queue again behind it.
-            simulation.DebugSetTemperature(new TileCoord(mapId, first.x * AtmosConstants.ChunkSize + 1, 1), 850f);
+            simulation.SetTemperature(new TileCoord(mapId, first.x * AtmosConstants.ChunkSize + 1, 1), 850f);
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer, 1);
             Assert.That(buffer, Has.Count.EqualTo(1));

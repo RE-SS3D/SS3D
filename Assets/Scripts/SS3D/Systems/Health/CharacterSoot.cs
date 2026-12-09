@@ -9,18 +9,12 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Fire soot on a person (<see cref="CharacterSootRules"/>). The server builds each worn garment's soot from the air
-    /// around the wearer and napalm on their zones, and publishes it through <see cref="ClothesDisplayer"/>; the body's
+    /// around the wearer and napalm on their zones, and stores it on the garment (<see cref="ClothSoot"/>); the body's
     /// soot comes from the synced per-zone burn. Every client draws both (<see cref="CharacterSootView"/>).
     /// </summary>
     public sealed class CharacterSoot : MonoBehaviour
     {
         private const float ServerTickSeconds = 0.5f;
-        private const float PruneSeconds = 30f;
-
-        // Server: every garment that has sooted, by item, so its soot stays with it when it is taken off and worn again.
-        private static readonly Dictionary<Item, float[]> GarmentLevels = new();
-        private static readonly List<Item> Gone = new();
-        private static float NextPrune;
 
         [SerializeField]
         private HumanHealthController _health;
@@ -80,43 +74,17 @@ namespace SS3D.Systems.Health
             float kelvin = environment.HasSample ? environment.TemperatureKelvin : 0f;
 
             _tickedItems.Clear();
-            foreach ((ClothType type, Item item) in _clothes.ServerShownClothes())
+            foreach ((ClothType _, Item item) in _clothes.ServerShownClothes())
             {
-                if (item == null)
+                // A pair of shoes or gloves shows on two body parts: soot it once.
+                if (item == null || !_tickedItems.Add(item) || !item.TryGetComponent(out ClothSoot soot))
                     continue;
 
-                if (!GarmentLevels.TryGetValue(item, out float[] levels))
-                {
-                    levels = new float[HealthConstants.ZoneCount];
-                    GarmentLevels.Add(item, levels);
-                }
-
-                // A pair of shoes or gloves shows on two body parts: soot it once.
-                if (_tickedItems.Add(item))
-                    CharacterSootRules.Accumulate(levels, burnIntensity, kelvin, seconds, _napalmSeconds);
-
-                _clothes.ServerSetGarmentSoot(type, CharacterSootRules.Pack(levels));
+                CharacterSootRules.Accumulate(soot.ServerLevels, burnIntensity, kelvin, seconds, _napalmSeconds);
+                soot.ServerPublish(CharacterSootRules.Pack(soot.ServerLevels));
             }
 
             Array.Clear(_napalmSeconds, 0, _napalmSeconds.Length);
-            PruneDestroyedItems();
-        }
-
-        private static void PruneDestroyedItems()
-        {
-            if (Time.unscaledTime < NextPrune)
-                return;
-
-            NextPrune = Time.unscaledTime + PruneSeconds;
-            Gone.Clear();
-            foreach (Item item in GarmentLevels.Keys)
-            {
-                if (item == null)
-                    Gone.Add(item);
-            }
-
-            foreach (Item item in Gone)
-                GarmentLevels.Remove(item);
         }
 
         private void OnDestroy() => _view?.Clear();

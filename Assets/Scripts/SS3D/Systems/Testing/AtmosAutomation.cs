@@ -33,7 +33,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: where the last <c>breach_hull</c> opened, so <c>scatter_items</c> spawns beside it.</summary>
         private static Vector3 LastBreach;
 
-        public static bool Handles(string opcode) => opcode is "breach_beside_client" or "blast_on_client" or "breach_hull"
+        public static bool Handles(string opcode) => SootAutomation.Handles(opcode) || opcode is "breach_beside_client" or "blast_on_client" or "breach_hull"
             or "scatter_items" or "atmos_budget" or "client_traffic" or "assert_wind_felt" or "assert_blast_felt"
             or "assert_internals_toggle" or "wind_on_clients" or "assert_magboots_wind";
 
@@ -41,6 +41,10 @@ namespace SS3D.Systems.Testing
         {
             switch (instruction.Opcode)
             {
+                // Fire soot on the floor and on a remote body's clothes (mppm:soot).
+                case var sootStep when SootAutomation.Handles(sootStep):
+                    yield return SootAutomation.Run(sootStep, timeoutSeconds);
+                    break;
                 // Server: opens a hole to space beside the first body this process does not own.
                 case "breach_beside_client":
                     TestSignal.Emit(sender, "BreachOpened", BreachBesideClient());

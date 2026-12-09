@@ -72,7 +72,7 @@ namespace EditorTests.Atmospherics
             for (int x = 0; x < RoomSize; x++)
             {
                 for (int z = 0; z < RoomSize; z++)
-                    simulation.DebugSetTemperature(new TileCoord(mapId, AtmosTestFixtures.InteriorOrigin + x,
+                    simulation.SetTemperature(new TileCoord(mapId, AtmosTestFixtures.InteriorOrigin + x,
                         AtmosTestFixtures.InteriorOrigin + z), 293f);
             }
 

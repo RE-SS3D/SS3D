@@ -121,6 +121,7 @@ namespace SS3D.Systems.Atmospherics
 
             if (!TryGetComponent<AtmosWindView>(out _))
                 gameObject.AddComponent<AtmosWindView>();
+            StartScorchClient();
 
             // Hosts already get visuals through the server-side AtmosVisualizationBridge above;
             // only pure clients need to build their own atlas from networked chunk patches.

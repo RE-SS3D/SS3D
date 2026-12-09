@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -69,8 +70,8 @@ namespace SS3D.Systems.Health
         private readonly List<(SkinnedMeshRenderer Renderer, ClothType Type)> _garmentRenderers = new();
         private readonly List<Material> _materials = new();
         private readonly MaterialPropertyBlock _block = new();
+        private readonly HashSet<Renderer> _sooted = new();
         private readonly bool _rigFound;
-        private bool _drawn;
 
         public CharacterSootView(Transform root)
         {
@@ -110,14 +111,18 @@ namespace SS3D.Systems.Health
             bool bodySooted = FillBodyLevels(health);
             bool anyGarmentSooted = false;
             foreach ((SkinnedMeshRenderer _, ClothType type) in _garmentRenderers)
-                anyGarmentSooted |= clothes.TryGetGarmentSoot(type, out ulong packed) && packed != 0UL;
+                anyGarmentSooted |= GarmentSoot(clothes, type) != 0UL;
 
             if (!bodySooted && !anyGarmentSooted)
             {
-                if (_drawn)
+                if (_sooted.Count > 0)
                     Clear();
                 return;
             }
+
+            // Off every camera (shadows included): the bones would only be read for nothing.
+            if (!AnyVisible())
+                return;
 
             UpdateCapsules();
             foreach (SkinnedMeshRenderer renderer in _bodyRenderers)
@@ -125,13 +130,11 @@ namespace SS3D.Systems.Health
 
             foreach ((SkinnedMeshRenderer renderer, ClothType type) in _garmentRenderers)
             {
-                bool sooted = clothes.TryGetGarmentSoot(type, out ulong packed) && packed != 0UL;
-                if (sooted)
+                ulong packed = GarmentSoot(clothes, type);
+                if (packed != 0UL)
                     FillGarmentLevels(packed);
-                Apply(renderer, sooted ? _garmentLevels : null);
+                Apply(renderer, packed != 0UL ? _garmentLevels : null);
             }
-
-            _drawn = true;
         }
 
         /// <summary>Turns the soot off on every renderer.</summary>
@@ -141,7 +144,26 @@ namespace SS3D.Systems.Health
                 Apply(renderer, null);
             foreach ((SkinnedMeshRenderer renderer, ClothType _) in _garmentRenderers)
                 Apply(renderer, null);
-            _drawn = false;
+        }
+
+        private static ulong GarmentSoot(ClothesDisplayer clothes, ClothType type) =>
+            clothes.TryGetShownCloth(type, out Item item) && item.TryGetComponent(out ClothSoot soot) ? soot.Packed : 0UL;
+
+        private bool AnyVisible()
+        {
+            foreach (SkinnedMeshRenderer renderer in _bodyRenderers)
+            {
+                if (renderer != null && renderer.isVisible)
+                    return true;
+            }
+
+            foreach ((SkinnedMeshRenderer renderer, ClothType _) in _garmentRenderers)
+            {
+                if (renderer != null && renderer.isVisible)
+                    return true;
+            }
+
+            return false;
         }
 
         private bool FillBodyLevels(HealthSnapshot health)
@@ -186,11 +208,15 @@ namespace SS3D.Systems.Health
             }
         }
 
-        // Per material slot, read first: the style applier tints skin through the same slot blocks.
+        // Per material slot, read first: the style applier tints skin through the same slot blocks. A renderer that was
+        // never sooted is left alone, so clean clothes on a burnt body cost nothing each frame.
         private void Apply(SkinnedMeshRenderer renderer, Vector4[] levels)
         {
-            if (renderer == null)
+            if (renderer == null || (levels == null && !_sooted.Remove(renderer)))
                 return;
+
+            if (levels != null)
+                _sooted.Add(renderer);
 
             renderer.GetSharedMaterials(_materials);
             for (int slot = 0; slot < _materials.Count; slot++)

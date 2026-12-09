@@ -77,6 +77,7 @@ MPPM_SCENARIOS = {
     "late-join-poses": ("late-join-poses-host", ["late-join-poses-client"]),
     "server-walking": ("server-walking-host", ["server-walking-client"]),
     "airlock-approach": ("airlock-approach-host", ["airlock-approach-client"]),
+    "soot": ("soot-host", ["soot-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json"}

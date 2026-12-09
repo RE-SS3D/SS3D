@@ -29,7 +29,7 @@ namespace EditorTests.Atmospherics
             var context = TileMapTestUtilities.CreateContext(_objects);
             using AtmosSimulation sim = CreateRoom(context, 6, 6, out int map);
             sim.DebugAddMoles(new TileCoord(map, 1, 1), AtmosConstants.Nitrogen, 300f);
-            sim.DebugSetTemperature(new TileCoord(map, 6, 6), 900f);
+            sim.SetTemperature(new TileCoord(map, 6, 6), 900f);
 
             float moles = sim.GetTotalMoles();
             float energy = sim.GetTotalThermalEnergy();
@@ -252,7 +252,7 @@ namespace EditorTests.Atmospherics
             var context = TileMapTestUtilities.CreateContext(_objects);
             using AtmosSimulation sim = CreateRoom(context, 6, 6, out int map);
             var hot = new TileCoord(map, 3, 3);
-            sim.DebugSetTemperature(hot, 4000f);
+            sim.SetTemperature(hot, 4000f);
             List<TileCoord> room = Cells(map, 1, 6, 1, 6);
             float peak = sim.GetCellPressure(hot);
 
@@ -280,8 +280,8 @@ namespace EditorTests.Atmospherics
 
             Run(sim, 16f);
 
-            Assert.That(sim.DebugGetMoles(neighbour, AtmosConstants.CarbonDioxide), Is.GreaterThan(0.01f), "breath pocket did not spread");
-            Assert.That(sim.DebugGetMoles(centre, AtmosConstants.CarbonDioxide), Is.LessThan(removed));
+            Assert.That(sim.GetMoles(neighbour, AtmosConstants.CarbonDioxide), Is.GreaterThan(0.01f), "breath pocket did not spread");
+            Assert.That(sim.GetMoles(centre, AtmosConstants.CarbonDioxide), Is.LessThan(removed));
             Assert.That(sim.GetTotalMoles(), Is.EqualTo(moles).Within(0.5f).Percent);
         }
 
@@ -346,7 +346,7 @@ namespace EditorTests.Atmospherics
         private static float Gas(AtmosSimulation sim, List<TileCoord> cells, GasId gas)
         {
             float total = 0f;
-            foreach (TileCoord coord in cells) total += sim.DebugGetMoles(coord, gas);
+            foreach (TileCoord coord in cells) total += sim.GetMoles(coord, gas);
             return total;
         }
 
@@ -365,7 +365,7 @@ namespace EditorTests.Atmospherics
                 float pressure = sim.GetCellPressure(coord);
                 Assert.That(float.IsNaN(pressure) || float.IsInfinity(pressure), Is.False, $"bad pressure at {coord.Grid}");
                 for (ushort gas = 0; gas < AtmosConstants.DefaultGasCount; gas++)
-                    Assert.That(sim.DebugGetMoles(coord, new GasId(gas)), Is.GreaterThanOrEqualTo(0f), $"negative gas at {coord.Grid}");
+                    Assert.That(sim.GetMoles(coord, new GasId(gas)), Is.GreaterThanOrEqualTo(0f), $"negative gas at {coord.Grid}");
             }
         }
     }

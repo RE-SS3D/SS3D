@@ -31,7 +31,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 1, out int mapId);
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
-            simulation.DebugSetTemperature(coord, 2200f);
+            simulation.SetTemperature(coord, 2200f);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             AtmosCellVisualMetrics metrics = AtmosVisualMetrics.Compute(info, simulation);
@@ -62,7 +62,7 @@ namespace EditorTests.Atmospherics
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
             simulation.DebugAddMoles(coord, AtmosConstants.CarbonDioxide, 12f);
-            simulation.DebugSetTemperature(coord, 1500f);
+            simulation.SetTemperature(coord, 1500f);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo coldFireInfo));
             coldFireInfo.BurnIntensity = 0f;
@@ -83,7 +83,7 @@ namespace EditorTests.Atmospherics
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
             simulation.DebugAddMoles(coord, AtmosConstants.Plasma, 0.01f);
-            simulation.DebugSetTemperature(coord, 2000f);
+            simulation.SetTemperature(coord, 2000f);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             info.BurnIntensity = 0f;
@@ -99,7 +99,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 1, out int mapId);
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
-            simulation.DebugSetTemperature(coord, 1500f);
+            simulation.SetTemperature(coord, 1500f);
 
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             AtmosCellVisualMetrics metrics = AtmosVisualMetrics.Compute(info, simulation);

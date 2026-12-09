@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 622373174144228207}
   - component: {fileID: 5335949732459743624}
   - component: {fileID: 7073519862865429754}
+  - component: {fileID: 2294426417010077955}
   m_Layer: 10
   m_Name: GlassesSecurityHud
   m_TagString: Untagged
@@ -374,3 +375,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
   key: {fileID: 11400000, guid: fc5dc85e6e010d4d19c1151abebb215a, type: 2}
+--- !u!114 &2294426417010077955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3546473533537016869}
+  _networkObjectCache: {fileID: 0}

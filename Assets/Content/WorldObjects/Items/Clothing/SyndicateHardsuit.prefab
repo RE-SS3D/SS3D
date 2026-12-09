@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 1510722037833221695}
   - component: {fileID: 1045516776610113379}
   - component: {fileID: 5240366372594779017}
+  - component: {fileID: 7942982776391926204}
   m_Layer: 10
   m_Name: SyndicateHardsuit
   m_TagString: Untagged
@@ -335,6 +336,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.4299968, y: 0.19077459, z: 0.36594316}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7942982776391926204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624365323667193292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2527334834019670621}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &925585536745515076
 GameObject:
   m_ObjectHideFlags: 0

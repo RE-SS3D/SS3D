@@ -140,6 +140,19 @@ namespace SS3D.Systems.Atmospherics
             _mappedCellCount = -1;
         }
 
+        /// <summary>Every charred cell and its level.</summary>
+        public IEnumerable<KeyValuePair<TileCoord, float>> Levels => _levels;
+
+        /// <summary>Chars a cell to <paramref name="level"/> outright (automation and tests).</summary>
+        public void Set(TileCoord coord, float level)
+        {
+            _levels[coord] = Mathf.Clamp01(level);
+            Dirty = true;
+        }
+
+        /// <summary>The current levels have been sent.</summary>
+        public void MarkSent() => Dirty = false;
+
         /// <summary>Every charred cell, packed for the wire: x in the high 16 bits of each int, z in the low 16.</summary>
         public void TakeSnapshot(out int[] packedCoords, out byte[] levels)
         {
