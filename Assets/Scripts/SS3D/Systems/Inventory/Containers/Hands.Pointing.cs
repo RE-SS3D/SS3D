@@ -2,7 +2,12 @@ using System;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -26,6 +31,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Server: the earliest time this body's next point is relayed.</summary>
         private float _nextPointAllowed;
 
+        /// <summary>Server: a point was relayed and not yet called off, so the owner's next stop is relayed (one per point).</summary>
+        private bool _pointRelayed;
+
         /// <summary>
         /// Owner: seconds since the last point click, infinity when there has been none. The game cursor shows the pointing
         /// hand for <see cref="PointRules.ConfirmSeconds"/> of it, as a confirmation.
@@ -37,7 +45,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// bubble what the owner pointed at, <paramref name="target"/> (null when it was a bare spot). The name is only used
         /// when the target is within <see cref="PointRules.NameSlackMetres"/> of the point.
         /// </summary>
-        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own selected hand; the point only poses its arm for others, and is rate limited; the named target must stand at the point")]
+        [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own selected hand, under the owner's gate (MayPointWith); the point only poses its arm for others, and is rate limited; the named target must stand at the point")]
         [ServerRpc]
         public void CmdPoint(HandSide side, Vector3 point, NetworkObject target)
         {
@@ -46,14 +54,38 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (TryGetComponent(out Ragdoll ragdoll) && (ragdoll.IsKnockedDown || ragdoll.IsDowned))
+            // The owner's gate, all but the arm's pose, which only clients draw.
+            if (!MayPointWith(SelectedHand, true))
             {
                 return;
             }
 
             _nextPointAllowed = Time.time + PointRules.MinRepeatSeconds;
+            _pointRelayed = true;
             RpcPointed(side, point);
             NarratePoint(point, target);
+        }
+
+        /// <summary>
+        /// Whether this body may point with <paramref name="hand"/> now, by what the owner and the server both know: on its
+        /// feet, in Help intent (Harm is combat's), the hand not dragging and holding nothing that takes both hands
+        /// (<see cref="PointRules.CanPoint"/>). The owner also needs the arm free of a reach, a drop's aim or a drag's hold,
+        /// which only clients pose, and passes that as <paramref name="armFree"/>.
+        /// </summary>
+        internal bool MayPointWith(Hand hand, bool armFree)
+        {
+            IIntentProvider intent = GetComponentInParent<IIntentProvider>();
+            if (intent == null)
+            {
+                intent = GetComponent<IIntentProvider>();
+            }
+
+            bool help = intent == null || intent.CurrentIntent == IntentType.Help;
+            bool down = TryGetComponent(out Ragdoll ragdoll) && (ragdoll.IsKnockedDown || ragdoll.IsDowned);
+            bool available = hand != null && armFree && !down && !DragHands.IsDraggingHand(hand);
+            Item held = hand != null ? hand.ItemInHand : null;
+            bool twoHanded = held != null && TwoHandedWeaponRules.RequiresBothHands(held, out _);
+            return PointRules.CanPoint(hand != null, help, available, twoHanded);
         }
 
         /// <summary>Server: tells everyone who can see this body what it points at ("X is pointing at Y").</summary>
@@ -80,9 +112,22 @@ namespace SS3D.Systems.Inventory.Containers
             return false;
         }
 
-        /// <summary>The owner called the point off.</summary>
+        /// <summary>
+        /// The owner called the point off. Relayed once per relayed point, so stops reach the others no faster than points
+        /// (<see cref="PointRules.MinRepeatSeconds"/>).
+        /// </summary>
+        [AuthorityCheck(AuthorityKind.ServerDerived, "calls off only this body's own relayed point, once per point")]
         [ServerRpc]
-        public void CmdStopPointing() => RpcPointStopped();
+        public void CmdStopPointing()
+        {
+            if (!_pointRelayed)
+            {
+                return;
+            }
+
+            _pointRelayed = false;
+            RpcPointStopped();
+        }
 
         [ObserversRpc(ExcludeOwner = true)]
         private void RpcPointed(HandSide side, Vector3 point)

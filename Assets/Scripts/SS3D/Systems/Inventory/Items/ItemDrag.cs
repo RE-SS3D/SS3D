@@ -117,9 +117,17 @@ namespace SS3D.Systems.Inventory.Items
                 || ReferenceEquals(held, item);
         }
 
-        /// <summary>Server: <paramref name="dragger"/> takes <paramref name="item"/> on its rope, or lets go with false.</summary>
+        /// <summary>
+        /// Server: <paramref name="dragger"/> takes <paramref name="item"/> on its rope, or lets go with false. Off the server
+        /// it does nothing: <c>Item.ServerSetDrag</c>'s <c>[Server]</c> is compiled out of our builds.
+        /// </summary>
         public void ServerSetDrag(Item item, bool drag, Transform dragger, HandSide hand, Rigidbody rigidbody)
         {
+            if (!item.IsServerInitialized)
+            {
+                return;
+            }
+
             if (!drag)
             {
                 // Only the body dragging it lets go; a second body can't take it over.

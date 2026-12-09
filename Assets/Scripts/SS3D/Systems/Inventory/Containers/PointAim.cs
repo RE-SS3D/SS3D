@@ -1,13 +1,8 @@
 using System;
 using FishNet.Object;
 using SS3D.Core;
-using SS3D.Interactions;
-using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Combat;
-using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -185,30 +180,15 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         private void ShowOwnBubble(NetworkObject target) => OwnerPointed?.Invoke(_hands.NetworkObject, target);
 
-        /// <summary>The server refuses the same cases; asking here keeps the click quiet.</summary>
-        private bool CanPoint(Hand hand)
-        {
-            if (!_hands.IsOwner || !_hands.enabled)
-            {
-                return false;
-            }
-
-            // Pointing is a Help-mode gesture; Harm is combat's (the arms are in their stance).
-            IIntentProvider intent = _hands.GetComponentInParent<IIntentProvider>();
-            if (intent == null)
-            {
-                intent = _hands.GetComponent<IIntentProvider>();
-            }
-
-            bool help = intent == null || intent.CurrentIntent == IntentType.Help;
-            bool available = hand != null
-                && _hands.TryGetComponent(out HumanoidPointGesture gesture)
-                && !gesture.IsBlocked
-                && !DragHands.IsDraggingHand(hand);
-            Item held = hand != null ? hand.ItemInHand : null;
-            bool twoHanded = held != null && TwoHandedWeaponRules.RequiresBothHands(held, out _);
-            return PointRules.CanPoint(hand != null, help, available, twoHanded);
-        }
+        /// <summary>
+        /// The server refuses the same cases (<see cref="Hands.MayPointWith"/>); asking here keeps the click quiet. Only the
+        /// owner knows whether a reach, a drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
+        /// </summary>
+        private bool CanPoint(Hand hand) =>
+            _hands.IsOwner
+            && _hands.enabled
+            && _hands.TryGetComponent(out HumanoidPointGesture gesture)
+            && _hands.MayPointWith(hand, !gesture.IsBlocked);
 
         /// <summary>The spot under the cursor: the highlighted object's own point, or whatever the camera ray hits first.</summary>
         private bool TryGetPoint(out Ray ray, out Vector3 point)
