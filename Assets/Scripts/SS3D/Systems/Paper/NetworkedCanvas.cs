@@ -486,7 +486,10 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        /// <summary>The writer still holds the utensil and is within reach of the page, and the page isn't stuck on anything.</summary>
+        /// <summary>
+        /// The writer still holds the utensil and is within <see cref="CanvasLimits.MaxWriteDistance"/> of the page, measured
+        /// from the writing arm's shoulder like every hand reach, and the page isn't stuck on anything.
+        /// </summary>
         private bool SessionStillValid(EditSession session)
         {
             if (session.Hand == null || session.Utensil == null || PaperMount.IsStuckOn(this))
@@ -509,7 +512,7 @@ namespace SS3D.Systems.Paper
                 }
             }
 
-            return holding && Vector3.Distance(session.Hand.InteractionOrigin, transform.position) <= CanvasLimits.MaxWriteDistance;
+            return holding && Vector3.Distance(session.Hand.ReachOrigin, transform.position) <= CanvasLimits.MaxWriteDistance;
         }
 
         private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
