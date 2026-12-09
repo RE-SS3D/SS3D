@@ -17,6 +17,12 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Past this range a blast is the distant rumble, not a quieter boom.</summary>
         public const float BlastFarDistance = 30f;
 
+        /// <summary>
+        /// Past this range a big blast is only its echo through the hull, as /tg/'s <c>shake_the_room</c> plays
+        /// <c>echo_sound</c> past <c>far_dist</c>. A small blast isn't heard this far away.
+        /// </summary>
+        public const float BlastEchoDistance = 120f;
+
         private const float ImpactMinRange = 6f;
         private const float ImpactMaxRange = 50f;
         private const float BreakMinRange = 8f;
@@ -26,6 +32,8 @@ namespace SS3D.Systems.StructuralDamage
         private const float BlastFarMinRange = 40f;
         private const float BlastFarMaxRange = 200f;
         private const float BlastFarVolume = 0.7f;
+        private const float BlastEchoVolume = 0.4f;
+        private const float BlastEchoRange = 1000f;
         private const float WoodStrainPitch = 0.65f;
 
         private readonly StructuralSoundScheduler _scheduler = new();
@@ -33,6 +41,9 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>Whether a listener this far from a blast hears the distant rumble.</summary>
         public static bool IsDistantBlast(float distance) => distance > BlastFarDistance;
+
+        /// <summary>Whether a listener this far from a blast hears only its echo, or nothing for a small blast.</summary>
+        public static bool IsEchoBlast(float distance) => distance > BlastEchoDistance;
 
         /// <summary>
         /// The clips a cue draws on, or empty for a cue that has none. Living targets keep their
@@ -101,11 +112,22 @@ namespace SS3D.Systems.StructuralDamage
             _scheduler.OnBlast(Time.time);
 
             float volume = Mathf.Clamp01(0.55f + 0.35f * Mathf.Max(0.35f, BlastVfxFalloff.YieldScale(yield)));
-            if (AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener)
-                && IsDistantBlast(Vector3.Distance(listener, epicenter)))
+            float distance = AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener)
+                ? Vector3.Distance(listener, epicenter)
+                : 0f;
+            if (IsEchoBlast(distance))
             {
-                HoldStartAir(PlayClip(smallSound ? StructuralAudioTrackIds.BlastSmallFar : StructuralAudioTrackIds.BlastFar,
-                    epicenter, volume * BlastFarVolume, BlastFarMinRange, BlastFarMaxRange, 1f));
+                // /tg/ plays the echo at a flat volume however far away, so its range spans the station.
+                if (!smallSound)
+                    HoldStartAir(PlayClip(StructuralAudioTrackIds.BlastEcho, epicenter, BlastEchoVolume, BlastEchoRange,
+                        BlastEchoRange * 2f, 1f));
+                return;
+            }
+
+            if (IsDistantBlast(distance))
+            {
+                HoldStartAir(PlayClip(StructuralAudioTrackIds.BlastFar, epicenter, volume * BlastFarVolume,
+                    BlastFarMinRange, BlastFarMaxRange, 1f));
                 return;
             }
 

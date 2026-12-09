@@ -1,8 +1,8 @@
 namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
-    /// <c>AssetDatabases.Sounds</c> clip ids for structural impacts, breaks and blasts. SS14 imports
-    /// live under <c>Assets/Art/Sound/World/Destruction/</c>; see <c>Assets/Art/Sound/ATTRIBUTIONS.md</c>.
+    /// <c>AssetDatabases.Sounds</c> clip ids for structural impacts, breaks and blasts. SS14 and /tg/station (<c>TG/</c>)
+    /// imports live under <c>Assets/Art/Sound/World/Destruction/</c>; see <c>Assets/Art/Sound/ATTRIBUTIONS.md</c>.
     /// </summary>
     public static class StructuralAudioTrackIds
     {
@@ -32,6 +32,8 @@ namespace SS3D.Systems.StructuralDamage
             "c2142bd97a284ee88e0f105e3a5335aa", // GlassSmack
             "e419f0cf22a6495ba65f56984409fc81", // GlassCrack1
             "fadcc24c2f0c4c19ae7f947e88e2a43c", // GlassCrack2
+            "9a421338a7be4a6ba77db18a9f4235fb", // TG/GlassKnock
+            "2bca2e4f45a94ebd817c5b5dc9daa7ef", // TG/GlassHit
         };
 
         /// <summary>Metal reaching Cracked.</summary>
@@ -55,23 +57,18 @@ namespace SS3D.Systems.StructuralDamage
             "2cf5001237114264acdf0aa8816e2b88", // GlassCrack4
         };
 
-        /// <summary>Metal destroyed. CC-BY-NC-4.0, so a commercial release has to replace these.</summary>
+        /// <summary>Metal destroyed: /tg/'s <c>meteorimpact.ogg</c>, which replaced SS3D's CC-BY-NC metal breaks.</summary>
         public static readonly string[] MetalBreak =
         {
-            "7162c785d7954978a7acf3c43e483959", // MetalBreak1
-            "76296b876e8040b1ab9b35a3d2ccdfdf", // MetalBreak2
-            "c6958ba94d35463d9266f18bf05665ff", // MetalBreak3
-            "6a13eabff94f47d7afba5a7519ff236a", // MetalBreak4
-            "8c7e9c7c888641b6bd922ff8021c768e", // MetalBreak5
-            "ae9f642727c24480a881c1954ca3262e", // MetalCrunch
+            "a7208e38d5164ba2b94f461458bc489a", // TG/MeteorImpact
         };
 
         /// <summary>Wood destroyed.</summary>
         public static readonly string[] WoodBreak =
         {
             "acd027ef3a7648988dd0131584febc69", // WoodDestroy1
+            "d9ab3676b04e41bab6fb14f27f944b70", // WoodDestroy2
             "d0d3707dffd54598850cff1a1ed816ce", // WoodDestroy3
-            "82a17b81a61047e8823ec0f4a2b45c47", // WoodDestroyHeavy1
         };
 
         /// <summary>Glass destroyed.</summary>
@@ -80,10 +77,9 @@ namespace SS3D.Systems.StructuralDamage
             "a7191e2464b64ea883457da2eb42380b", // WindowShatter1
             "d1063b244ff841eca979fad35804f753", // WindowShatter2
             "4ef1d3a941de438eac17c7fc1c6a97c2", // WindowShatter3
-            "28cb8f97272843269110c1bc4b819d6e", // GlassBreak1
-            "88ff826ca50044918696e4b6327515e0", // GlassBreak2
-            "45637e6ca20c48af93c1ae2792d5307b", // GlassBreak3
-            "2bb5d8565d0143088aced9013024f9c1", // GlassBreak4
+            "4a092faaadec491bba178c453d9c643b", // TG/GlassBr1
+            "b5afbc2453e74739a9bfc2123470ec3f", // TG/GlassBr2
+            "699d075b1a2b4000be76432ffb2f9cef", // TG/GlassBr3
         };
 
         /// <summary>Steel wreckage landing.</summary>
@@ -111,12 +107,21 @@ namespace SS3D.Systems.StructuralDamage
             "e00666a785ce61efebb3b9ef5c73cf2e", // Explosion4
             "48d53dbaa801ee2e2a58b85c940cac6c", // Explosion5
             "96a94c7fb5eac356b85970cfa0acf5c6", // Explosion6
+            "3d623a2657684836a1eb47a19683c415", // TG/Explosion1
+            "b77a6c422e45480e92d9267504554398", // TG/Explosion2
+            "bb36644931f44187857697076f657a80", // TG/Explosion3
         };
 
-        /// <summary>The rumble heard from far away instead of a quieter boom.</summary>
-        public const string BlastFar = "bccf635606624ca2b67e997098b07098"; // ExplosionFar
+        /// <summary>
+        /// The rumble heard from far away instead of a quieter boom, for a blast of any size: /tg/'s
+        /// <c>explosionfar.ogg</c>, its <c>far_sound</c>.
+        /// </summary>
+        public const string BlastFar = "cb801fd0603645639a66102f8c8444e8"; // TG/ExplosionFar
 
-        /// <summary>The distant rumble of a small blast.</summary>
-        public const string BlastSmallFar = "88c2ffcafae7ab51bb740ba19bfe36a5"; // ExplosionSmallFar
+        /// <summary>
+        /// A big blast's echo through the hull, heard past the rumble's reach: /tg/'s <c>explosion_distant.ogg</c>, its
+        /// <c>echo_sound</c>.
+        /// </summary>
+        public const string BlastEcho = "e0faaaf351ea4e02bc3a0e9899328ed8"; // TG/ExplosionDistant
     }
 }

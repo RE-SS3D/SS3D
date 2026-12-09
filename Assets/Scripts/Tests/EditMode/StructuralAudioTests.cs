@@ -117,7 +117,7 @@ namespace EditorTests
                 .Concat(StructuralAudioTrackIds.BlastSmall)
                 .Concat(StructuralAudioTrackIds.WreckageThud)
                 .Append(StructuralAudioTrackIds.BlastFar)
-                .Append(StructuralAudioTrackIds.BlastSmallFar);
+                .Append(StructuralAudioTrackIds.BlastEcho);
 
             foreach (string id in ids.Distinct())
                 StringAssert.Contains("_key: " + id, database);
@@ -128,6 +128,14 @@ namespace EditorTests
         {
             Assert.IsFalse(StructuralAudioPresenter.IsDistantBlast(StructuralAudioPresenter.BlastFarDistance));
             Assert.IsTrue(StructuralAudioPresenter.IsDistantBlast(StructuralAudioPresenter.BlastFarDistance + 0.1f));
+        }
+
+        [Test]
+        public void BlastRange_PastTheRumble_IsOnlyTheEcho()
+        {
+            Assert.Greater(StructuralAudioPresenter.BlastEchoDistance, StructuralAudioPresenter.BlastFarDistance);
+            Assert.IsFalse(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.BlastEchoDistance));
+            Assert.IsTrue(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.BlastEchoDistance + 0.1f));
         }
 
         [Test]

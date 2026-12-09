@@ -179,6 +179,11 @@ namespace SS3D.Systems.Furniture
 
             Apply(State.Detonated());
             GamemodeEventLog.Write(this, "Nuke detonated in {location}, armed by {ckey}", LocationName(), _armedByCkey ?? "?");
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                comms.SendStationCue(NukeAudioTrackIds.Detonation);
+            }
+
             // Ends the round, regardless of how many objectives were completed. The rules resolve inside
             // EndRound, so the event below is only for listeners that don't decide the outcome.
             SubSystems.Get<GamemodeSubSystem>().EndRound(RoundEndRequest.Detonation);
