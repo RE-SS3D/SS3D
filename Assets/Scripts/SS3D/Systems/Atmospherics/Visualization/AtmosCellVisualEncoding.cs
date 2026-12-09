@@ -147,6 +147,32 @@ namespace SS3D.Systems.Atmospherics.Visualization
             return new Vector2(packed[index] * 2f - 1f, packed[index + 1] * 2f - 1f);
         }
 
+        /// <summary>
+        /// A cell's mask. A doorway sealed on all four sides (a closed airlock) reads as blocked, like the wall it
+        /// stands in: the gas trapped in it would otherwise draw on both sides of the door and give away what lies
+        /// behind it. A one-tile closet walled in on every side reads as blocked too.
+        /// </summary>
+        public static byte EncodeMask(AtmosSimulation simulation, int cellIndex)
+        {
+            byte mask = EncodeMask(simulation.CellMeta[cellIndex].State);
+            NativeArray<AtmosNeighbours>.ReadOnly links = simulation.Neighbours;
+            return mask == MaskSimulated && links.IsCreated && IsSealed(links[cellIndex]) ? MaskBlocked : mask;
+        }
+
+        /// <summary>
+        /// The composition texel: none for a blocked cell, so a closed door's trapped gas doesn't blend into the
+        /// tiles either side of it.
+        /// </summary>
+        public static Color32 EncodeComposition(AtmosSimulation simulation, int cellIndex, byte mask)
+        {
+            return mask == MaskBlocked ? default : EncodeComposition(simulation.MolesRead, cellIndex);
+        }
+
+        private static bool IsSealed(AtmosNeighbours links)
+        {
+            return links.North < 0 && links.East < 0 && links.South < 0 && links.West < 0;
+        }
+
         public static byte EncodeMask(AtmosCellState state)
         {
             return state switch

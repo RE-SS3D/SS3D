@@ -76,8 +76,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             patch.Pressure[local] = pressure;
             patch.Temperature[local] = meta.Temperature;
             patch.FireIntensity[local] = visualFire;
-            patch.Mask[local] = AtmosCellVisualEncoding.EncodeMask(meta.State);
-            patch.Composition[local] = AtmosCellVisualEncoding.EncodeComposition(simulation.MolesRead, cellIndex);
+            byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
+            patch.Mask[local] = mask;
+            patch.Composition[local] = AtmosCellVisualEncoding.EncodeComposition(simulation, cellIndex, mask);
 
             AtmosCellVisualEncoding.PackFlow(
                 AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex)), patch.Flow, local);
