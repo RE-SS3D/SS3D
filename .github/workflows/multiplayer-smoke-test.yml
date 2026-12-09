@@ -124,6 +124,8 @@ jobs:
       contents: read
       # The PR head's advisory "PlayMode" status.
       statuses: write
+      # Downloads develop's last nightly results to compare a PR run against.
+      actions: read
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 60
     env:
@@ -168,6 +170,9 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=pending -f context=PlayMode \
             -f description="PlayMode running" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - name: Run PlayMode tests
+        id: run
+        # The "Name the failed tests" step decides the job's result: a PR fails only on failures develop doesn't have.
+        continue-on-error: true
         # A planned run is a few fixtures; a hang there shouldn't hold the one runner for the job's full hour.
         timeout-minutes: >-
           ${{ (inputs.filter != '' || (github.event_name == 'pull_request' && needs.playmode_plan.outputs.filter != ''
@@ -190,9 +195,45 @@ jobs:
             artifacts/playmode-results.xml 2>/dev/null || echo 0)
           echo "The filter ran $total tests: $FILTER"
           [[ "$total" -gt 0 ]] || { echo "::error::The PlayMode filter matched no test"; exit 1; }
+      - name: Fetch develop's last nightly results
+        # A test broken on develop failed every open PR's PlayMode until the fix merged (#1662 -> #1713, 2026-12-09).
+        # A PR is judged against the last nightly instead: only failures develop doesn't already have count.
+        id: baseline
+        if: always() && steps.pr-head.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          nightly=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow multiplayer-smoke-test.yml --status completed --limit 200 \
+            --json databaseId,event,displayTitle --jq '[.[] | select(.event == "schedule" or (.event == "workflow_dispatch" and .displayTitle == "Nightly")) | .databaseId][0] // empty')
+          if [[ -n "$nightly" ]] && gh run download "$nightly" --repo "$GITHUB_REPOSITORY" -n playmode-results -D "$RUNNER_TEMP/nightly" >/dev/null 2>&1 \
+            && [[ -f "$RUNNER_TEMP/nightly/playmode-results.xml" ]]; then
+            echo "xml=$RUNNER_TEMP/nightly/playmode-results.xml" >> "$GITHUB_OUTPUT"
+            echo "Comparing with nightly run $nightly"
+          else
+            echo "::warning::No nightly PlayMode results to compare with; every failure counts"
+          fi
       - name: Name the failed tests
+        # PR: fails only on a failure that isn't in develop's last nightly (or on no result at all).
+        # Nightly and plain dispatches: fails on any failure, as the nightly report expects.
         if: always()
-        run: python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          IS_PR: ${{ steps.pr-head.outputs.sha != '' }}
+          BASELINE: ${{ steps.baseline.outputs.xml }}
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+        run: |
+          set -uo pipefail
+          if [[ "$IS_PR" == true ]]; then
+            python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
+              ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new > "$RUNNER_TEMP/names.md"
+            verdict=$?
+          else
+            python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml > "$RUNNER_TEMP/names.md"
+            verdict=0
+            [[ "$RUN_OUTCOME" == success ]] || verdict=1
+          fi
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/names.md"
+          exit "$verdict"
       - name: Save editor Library stash
         # Even a failing run leaves a warm import (and often compiled assemblies); only a Library
         # with no ScriptAssemblies at all is not worth keeping.
@@ -220,7 +261,9 @@ jobs:
           SHA: ${{ steps.pr-head.outputs.sha }}
         run: |
           case "${{ job.status }}" in
-            success) state=success; description="PlayMode passed" ;;
+            success)
+              state=success; description="PlayMode passed"
+              [[ "${{ steps.run.outcome }}" == success ]] || description="No new failures (the rest also fail on develop)" ;;
             cancelled) state=error; description="PlayMode cancelled (superseded or stopped)" ;;
             *) state=failure; description="PlayMode failed: see the run's step summary" ;;
           esac
