@@ -76,6 +76,7 @@ and stay in force. Code, CI and `AGENTS.md` cite them by number.
 | D10 | Each system map's **Tests** section names the validate step and scenario category for its domain. |
 | D11 | Multiplayer Play Mode (`validate.sh --steps mppm:<scenario>`) is for agent-local multiplayer checks only; the built smoke stays the nightly gate because it exercises `UNITY_SERVER` code paths. |
 | D12 | One CI run per change. Agents run `compile,editmode` locally before pushing, so the PR run is the record, not the first check. `Run Tests` runs on PRs into `develop` only, so a stacked PR runs once its base becomes `develop`. A newer push cancels the PR's older run, and docs-only PRs skip it. Merges don't trigger a run. A nightly run on `develop` catches PRs that pass alone but break together, and is skipped when `develop` hasn't moved since the last green nightly. |
+| D13 | A PR's PlayMode run is judged against `develop`'s last nightly: it fails only on a failure that nightly doesn't have, or on no result (`nightly_failures.py --fail-on-new`). Nightly runs still fail on any failure. A test-or-CI-only PR that fixes a failure the open `nightly-failure` issue lists may be admin-merged without an approval (owner, 2026-12-09, after #1662 broke two Defuse scenarios and every PR's PlayMode stayed red until #1713). |
 
 ## Current state
 
