@@ -95,6 +95,14 @@ namespace EditorTests
             Assert.IsFalse(AmbientLoopTrackIds.Get(AmbientLoopKind.Vent).StaysInArea);
         }
 
+        [TestCase(AmbientLoopKind.AirAlarm)]
+        [TestCase(AmbientLoopKind.Apc)]
+        public void WallMountedKind_SoundsInFrontOfItsWall(AmbientLoopKind kind)
+        {
+            // The wall's collider is a 1 m cube on the mount's tile; a voice inside it is always occluded.
+            Assert.Greater(AmbientLoopTrackIds.Get(kind).FrontOffset, 0.5f);
+        }
+
         [Test]
         public void EveryKind_PointsAtAnImportedClip()
         {

@@ -113,7 +113,7 @@ namespace SS3D.Systems.Audio
                     }
                 }
 
-                float sqrDistance = (source.transform.position - listener).sqrMagnitude;
+                float sqrDistance = (source.EmitPosition - listener).sqrMagnitude;
                 _candidates.Add(new AmbientLoopCandidate(i, sqrDistance, settings.MaxDistance));
             }
 
@@ -185,7 +185,7 @@ namespace SS3D.Systems.Audio
                     voice.Owner = owner;
                     voice.Volume = settings.Volume;
                     voice.Fade = 0f;
-                    voice.Source.transform.position = owner.transform.position;
+                    voice.Source.transform.position = owner.EmitPosition;
                     voice.Source.maxDistance = settings.MaxDistance;
                     voice.Source.clip = clip;
                     voice.Occlusion.PrepareForPlayback(0f);
@@ -208,7 +208,7 @@ namespace SS3D.Systems.Audio
             bool owned = voice.Owner != null;
             if (owned)
             {
-                voice.Source.transform.position = voice.Owner.transform.position;
+                voice.Source.transform.position = voice.Owner.EmitPosition;
             }
 
             voice.Fade = Mathf.MoveTowards(voice.Fade, owned ? 1f : 0f, step);
