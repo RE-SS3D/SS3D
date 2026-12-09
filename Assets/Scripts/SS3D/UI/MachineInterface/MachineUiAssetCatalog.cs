@@ -128,6 +128,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _meterComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _canisterTemplate;
+
+        [SerializeField]
+        private StyleSheet _canisterTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _canisterComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _operativeUplinkTemplate;
 
         [SerializeField]
@@ -203,6 +212,9 @@ namespace SS3D.UI.MachineInterface
                 MeterTemplate = _meterTemplate,
                 MeterTemplateStyle = _meterTemplateStyle,
                 MeterComponentStyles = _meterComponentStyles,
+                CanisterTemplate = _canisterTemplate,
+                CanisterTemplateStyle = _canisterTemplateStyle,
+                CanisterComponentStyles = _canisterComponentStyles,
                 OperativeUplinkTemplate = _operativeUplinkTemplate,
                 OperativeUplinkTemplateStyle = _operativeUplinkTemplateStyle,
                 OperativeUplinkComponentStyles = _operativeUplinkComponentStyles,
@@ -292,6 +304,9 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset meterTemplate,
             StyleSheet meterTemplateStyle,
             StyleSheet[] meterComponentStyles,
+            VisualTreeAsset canisterTemplate,
+            StyleSheet canisterTemplateStyle,
+            StyleSheet[] canisterComponentStyles,
             VisualTreeAsset operativeUplinkTemplate,
             StyleSheet operativeUplinkTemplateStyle,
             StyleSheet[] operativeUplinkComponentStyles,
@@ -342,6 +357,9 @@ namespace SS3D.UI.MachineInterface
             _meterTemplate = meterTemplate;
             _meterTemplateStyle = meterTemplateStyle;
             _meterComponentStyles = meterComponentStyles;
+            _canisterTemplate = canisterTemplate;
+            _canisterTemplateStyle = canisterTemplateStyle;
+            _canisterComponentStyles = canisterComponentStyles;
             _operativeUplinkTemplate = operativeUplinkTemplate;
             _operativeUplinkTemplateStyle = operativeUplinkTemplateStyle;
             _operativeUplinkComponentStyles = operativeUplinkComponentStyles;

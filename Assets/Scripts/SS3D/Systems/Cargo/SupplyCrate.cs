@@ -769,7 +769,13 @@ namespace SS3D.Systems.Cargo
                 && ConstructionTool.Is(e.Source as Item, ConstructionToolKind.Crowbar)
                 && InteractionExtensions.RangeCheck(e);
 
-            protected override void StartDelayed(InteractionEvent e, InteractionReference reference) => _crate.ServerOpen();
+            protected override void StartDelayed(InteractionEvent e, InteractionReference reference)
+            {
+                if (_crate.ServerOpen())
+                {
+                    ConstructionToolAudio.ServerPlayCrowbar(_crate.transform.position);
+                }
+            }
 
             public override void Cancel(InteractionEvent e, InteractionReference reference)
             {

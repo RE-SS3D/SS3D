@@ -1,0 +1,30 @@
+namespace SS3D.Systems.Examine
+{
+    /// <summary>Examine lines for gas canisters and large gas tanks (gas-canisters.plan.md).</summary>
+    public static class ExamineCanisterKeys
+    {
+        public const string Gauge = "examine.canister.gauge";
+        public const string GaugeFallback = "The gauge reads {0} kPa.";
+
+        public const string ValveOpen = "examine.canister.valve_open";
+        public const string ValveOpenFallback = "Its valve is <k=warn>open</k>, releasing at {0} kPa.";
+
+        public const string Leaking = "examine.canister.leaking";
+        public const string LeakingFallback = "Gas <k=danger>hisses</k> out of its punctured casing.";
+
+        public const string Dented = "examine.canister.dented";
+        public const string DentedFallback = "Its casing is <k=warn>dented</k>.";
+
+        public const string Burst = "examine.canister.burst";
+        public const string BurstFallback = "It has <k=danger>burst open</k>. It's empty.";
+
+        public static readonly (string Key, string Value)[] All =
+        {
+            (Gauge, GaugeFallback),
+            (ValveOpen, ValveOpenFallback),
+            (Leaking, LeakingFallback),
+            (Dented, DentedFallback),
+            (Burst, BurstFallback),
+        };
+    }
+}

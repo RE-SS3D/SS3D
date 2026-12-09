@@ -231,6 +231,7 @@ namespace SS3D.Tests.EditMode
                 {
                     "Airlock: Standard, Double, Double Glass, Glass",
                     "Atmospherics Airlock: Standard, Double, Double Glass, Glass",
+                    "Canister: Air, Carbon Dioxide, Generic, Nitrogen, Oxygen, Plasma",
                     "Chemistry Airlock: Standard, Double, Double Glass, Glass",
                     "Civilian Airlock: Standard, Double, Double Glass, Glass",
                     "Command Airlock: Standard, Double, Double Glass, Glass",
@@ -238,6 +239,7 @@ namespace SS3D.Tests.EditMode
                     "Filter: Left, Right",
                     "Genetics Airlock: Standard, Double, Double Glass, Glass",
                     "Inline Filter: Left, Right",
+                    "Large Tank: Air, Oxygen, Plasma",
                     "Maintenance Airlock: Standard, Double, Double Glass, Glass",
                     "Medical Airlock: Standard, Double, Double Glass, Glass",
                     "Mixer: Left, Right",
