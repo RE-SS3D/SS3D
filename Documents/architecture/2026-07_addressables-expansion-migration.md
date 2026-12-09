@@ -15,8 +15,9 @@ every configured asset being hard-referenced into RAM at startup.
 The repository tracks this exact problem as
 [RE-SS3D/SS3D#1494](https://github.com/RE-SS3D/SS3D/issues/1494) ("Excessive memory usage" — up to
 600MB from `AssetDatabase.Assets` directly referencing everything from the start) and had an
-unreviewed rewrite attempting to fix it, left open at the 2026 merge because its author plans to port
-it onto the merged `develop`: [RE-SS3D/SS3D#1500](https://github.com/RE-SS3D/SS3D/pull/1500) ("Make adressables great again").
+unreviewed rewrite attempting to fix it: [RE-SS3D/SS3D#1500](https://github.com/RE-SS3D/SS3D/pull/1500)
+("Make adressables great again"). It was closed unmerged on 2026-12-09, a draft 2300+ commits behind
+`develop` with 400+ conflicting files; its design is kept below.
 
 The merged codebase has the identical root cause, independently of that PR. Investigated
 2026-07-21:
@@ -57,6 +58,16 @@ has since diverged substantially (Unity 6, different codegen), it was never revi
 (no confirmed manual multiplayer smoke). Adopt the **design** — async handle + ref-count model, and
 critically the network-preload-barrier idea, since SS3D is multiplayer-first via FishNet — not the
 diff.
+
+### What it would and wouldn't do for merge conflicts
+
+Asset PRs conflict mostly on per-asset lists: `Databases/*.asset`, `AssetGroups/*.asset`,
+`DefaultPrefabObjects.asset`. #1500 keeps all three. Its "deterministic GUID-based prefab IDs" are a
+list sorted by GUID, and FishNet's `DefaultPrefabObjects` is already sorted by name and path hash, so
+adding a networked prefab still shifts IDs (and needs `Protocol-Bump: yes`). The lists are now merged as sets by
+the `ss3d-registry` merge driver ([data-codegen.md](systems/data-codegen.md) Pitfalls). Phase 5 below removes the database lists
+outright: the database groups' schemas have `m_IncludeGUIDInCatalog: 1`, so a GUID loads through Addressables
+without a second list naming it.
 
 ## Target model
 
@@ -107,7 +118,8 @@ diff.
    FishNet preload-ordering design from Target model §3 to land first.
 5. **Remove sync `Assets.Get<T>` path** once all call sites are migrated; delete the now-redundant
    `SerializableDictionary<string, Object> Assets` field and `LoadAssetsFromAssetGroup` eager-copy
-   step from `AssetDatabase.cs`.
+   step from `AssetDatabase.cs`. Drop `AssetKeys` too: give each database group a label (none
+   have one yet) and preload by it (`Addressables.LoadResourceLocationsAsync`) so adding an asset no longer touches `Databases/*.asset`.
 6. **Retire the per-surface `Resources.Load` catalogs** ([TECH_DEBT.md](TECH_DEBT.md) § 1.4) — this
    is the concrete mechanism, not a vague fold-in:
 

@@ -21,6 +21,7 @@ New here after working on SS3D before November 2026? Read the [merge guide](Docu
 git clone https://github.com/RE-SS3D/SS3D.git
 cd SS3D
 git checkout develop
+Tools/merge/setup.sh   # once per clone: lets git merge asset database lists by itself
 ```
 
 Open the folder in Unity Hub with editor **`6000.3.28f1`**. The project adds **Scene Switcher** (left) and
