@@ -7,6 +7,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Stamina;
@@ -85,11 +86,18 @@ namespace SS3D.Systems.Testing
         /// <summary>reach: how far along the walk the host puts the item, so the owner meets its reach edge at a full run (metres).</summary>
         private const float ReachItemMetres = 4.4f;
 
-        /// <summary>reach: the owner asks for the pickup once the item is this close to its hand, just inside the 1.5 m range.</summary>
-        private const float ReachClickMetres = 1.49f;
+        /// <summary>
+        /// reach: the owner asks for the pickup once the item is this far inside the pickup's reach (half the hand's, from the
+        /// shoulder: <see cref="PickupInteraction.ReachScale"/>, measured from <see cref="Hand.ReachOrigin"/> as the server
+        /// measures it), just inside its edge.
+        /// </summary>
+        private const float ReachClickInsideMetres = 0.01f;
 
-        /// <summary>reach: a click nearer than this didn't test the edge (a long frame skipped past it; a run covers ~13 cm a frame at 30 fps).</summary>
-        private const float ReachClickFloorMetres = 1.3f;
+        /// <summary>
+        /// reach: a click further inside the pickup's reach than this didn't test the edge (a long frame skipped past it; a run
+        /// covers ~13 cm a frame at 30 fps).
+        /// </summary>
+        private const float ReachClickFloorInsideMetres = 0.2f;
 
         /// <summary>One leg of a path: the keys held, whether to run, and for how long. No keys stands still.</summary>
         private readonly struct Leg
@@ -600,12 +608,13 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        /// <summary>Owner, reach: asks to pick the item up once, as its hand comes within <see cref="ReachClickMetres"/> at a run.</summary>
+        /// <summary>Owner, reach: asks to pick the item up once, as its shoulder comes just within the pickup's reach at a run.</summary>
         private sealed class ReachClick
         {
             private Item _item;
             private Entity _body;
             private float _distance = -1f;
+            private float _edge;
             private float _speed;
             private string _refusal;
 
@@ -626,8 +635,10 @@ namespace SS3D.Systems.Testing
                     return;
                 }
 
-                float distance = Flat(_item.transform.position - hand.InteractionOrigin).magnitude;
-                if (distance > ReachClickMetres)
+                // The pickup reaches its share of the hand's reach from the shoulder, the origin the server checks too.
+                _edge = hand.GetInteractionRange().Horizontal * PickupInteraction.ReachScale;
+                float distance = Flat(_item.transform.position - hand.ReachOrigin).magnitude;
+                if (distance > _edge - ReachClickInsideMetres)
                 {
                     return;
                 }
@@ -653,12 +664,12 @@ namespace SS3D.Systems.Testing
                 bool picked = _item != null && _item.IsInContainer();
                 float runSpeed = _body != null ? _body.GetComponent<HumanoidLivingController>().RunSpeed : 0f;
                 string verdict = FormattableString.Invariant(
-                    $"picked={(picked ? 1 : 0)} handDistance={_distance:F3} speed={_speed:F2} runSpeed={runSpeed:F2} refusal={_refusal ?? "none"}");
+                    $"picked={(picked ? 1 : 0)} shoulderDistance={_distance:F3} edge={_edge:F3} speed={_speed:F2} runSpeed={runSpeed:F2} refusal={_refusal ?? "none"}");
                 if (_item == null)
                 {
                     verdict = "picked=0 no item found along the walk";
                 }
-                else if (_distance < ReachClickFloorMetres)
+                else if (_distance < _edge - ReachClickFloorInsideMetres)
                 {
                     verdict = $"picked=0 never clicked at the edge of reach ({verdict})";
                 }

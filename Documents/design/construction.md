@@ -38,6 +38,8 @@ Everything in this doc is one action: **use the item in your active hand on a ta
 
 **A placement ghost shows where a placeable item will go.** While the item in your active hand can be placed (sheets over a hull hole or over open floor, floor tiles over bare plating), the hovered tile shows a ghost of the result: green where it can go, red with a short reason where it can't ("Clear the wreckage first", "Needs plating underneath"), and what it will use against what you hold ("2 / 14 steel sheets"). Steps on something already there, like plating a girder or welding a wall, need no ghost: you use the tool on the object.
 
+**You build within your hand's reach:** 1.5 m from your arm's shoulder to the tile's near edge, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05). That covers the tile you stand on and its eight neighbours, and the next tile along a line when you stand toward it. In SS13 you build on a turf next to you, the same one-tile adjacency as any click (`code/_onclick/click.dm`).
+
 **Valid targets light up.** While a tool or material is in your active hand, the things it can act on are outlined, in a style distinct from the ordinary selection outline.
 
 **Every step is timed and interruptible.** Moving away, being knocked down (by wind too) or taking a hit cancels it. **Nothing is spent until a step finishes**, so a cancelled step costs time, never sheets.
