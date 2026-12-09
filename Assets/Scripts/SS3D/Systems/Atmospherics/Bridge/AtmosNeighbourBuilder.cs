@@ -66,7 +66,8 @@ namespace SS3D.Systems.Atmospherics
                     !query.TryGetOccupancy(neighbourCoord, out TileOccupancy neighbourOccupancy) ||
                     !CanFlow(selfOccupancy, neighbourOccupancy, direction))
                 {
-                    links.Set(directionIndex, -1);
+                    bool ownEdge = (selfOccupancy.BlockedEdges & (1 << DirectionToEdgeIndex(direction))) != 0;
+                    links.Set(directionIndex, ownEdge ? AtmosNeighbours.SealedByCell : AtmosNeighbours.Unlinked);
                     continue;
                 }
 

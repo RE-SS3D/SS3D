@@ -2,6 +2,12 @@ namespace SS3D.Systems.Atmospherics.Jobs
 {
     public struct AtmosNeighbours
     {
+        /// <summary>No link: the neighbour's edge, a missing cell or a wall cuts it.</summary>
+        public const int Unlinked = -1;
+
+        /// <summary>No link, cut by this cell's own edge (a closed door). Like every cut link, it is below 0.</summary>
+        public const int SealedByCell = -2;
+
         public int North;
         public int East;
         public int South;

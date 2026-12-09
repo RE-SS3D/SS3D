@@ -52,7 +52,8 @@ The station keeps its own air breathable, room by room.
 
 - **A fire stops when it runs out of something.** Vent the room to space, scrub the plasma, or let it eat the oxygen, and it goes out.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
-- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
+- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
+- **A tile that catches burns at its source's temperature**, as a /tg/ hotspot does, not just past the ignition point: a tile lifted only just past 373 K would lose the heat to its neighbours before it burned.
 
 The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
 
@@ -133,6 +134,11 @@ A pipe segment has a pressure rating. Push a network past it — a pump driving 
 
 No per-tile objects. Gas that's dense enough or coloured enough to see shows as a soft cloud over the affected tiles, its opacity following the amount present, with soft edges so it never reads as grid-snapped squares. Plasma has its own colour, so a leak is visible before an alarm ever sounds. Fire shows as flame on the burning tiles, and it lights its surroundings (`rendering-lighting.md` §3, Effect tier).
 
+- **Heavy gas lies low.** Plasma, the one heavy visible gas, lies on the floor as a violet haze from half a mole in a tile (/tg/ `MOLES_GAS_VISIBLE`), and its layer rises with the amount, up to the ceiling at about an atmosphere's worth. No SS13 version draws height; this is the vertical falloff a flat station can fake.
+- **A closed door hides the gas behind it.** Gas trapped in a shut doorway doesn't show on either side, so a closed airlock doesn't give away what's in the room beyond.
+- **Fire looks and feels hot.** Hot smoke takes the flame's colour, the air shimmers more the hotter it is, and standing in heat hazes the view, with a hard blur and glare when the air jumps hot (`screen-effects`).
+- **Fire leaves marks.** Floors, walls and windows that burn scorch, building up with how long and how hot they burned: a tile is fully charred after about 4 s of full flame or 30 s of 2000 K air. People caught in a fire soot too: skin blackens zone by zone with its burn damage (`health.md` §5), and clothes soot from the fire around them and stay sooted when taken off (`armor.md` §3). All of this is cosmetic for now; it shows where a fire was and who was in it (vision §3, damage you can read at range). /tg/ burns floors and damages clothing outright; that repair loop is out of scope (§12).
+
 ## 10. Integration notes
 
 | Doc | Section | What connects |
@@ -192,7 +198,8 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 - **Liquids and solids on tiles, and phase changes** — reagents boiling into gas, gas condensing into puddles, freezing into deposits, and the per-tile phase checks that would drive them. A later pass; it would also bring liquid plumbing and pipe clogs.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
-- **Heavy gases pooling low and light gases drifting high** — the station is a single flat level, and faking a vertical falloff is a later rendering pass.
+- **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.
+- **Fire damaging floors and clothes** — scorch and soot are cosmetic (§9); /tg/'s burnt floor tiles and clothing wear come later.
 - **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.
 - **People catching fire** — burning stays heat exposure from the tile you stand in (§5).
 - **Perception-altering gases** — need an effect target in health or combat that hasn't been decided.
