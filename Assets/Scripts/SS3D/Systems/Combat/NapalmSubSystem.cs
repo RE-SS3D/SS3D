@@ -60,8 +60,6 @@ namespace SS3D.Systems.Combat
             _dirty = true;
         }
 
-        /// <summary>Spray contact and walking into a pool refresh one coating per body, never stacking DPS.</summary>
-        [Server]
         /// <summary>
         /// Server: heat every tile the flame crosses, so a spray through plasma sets it alight (/tg/ flame_turf).
         /// </summary>
@@ -72,6 +70,8 @@ namespace SS3D.Systems.Combat
                 atmos.ServerExposeHeat(muzzle + direction * d, NapalmSprayRules.FlameTemperature);
         }
 
+        /// <summary>Spray contact and walking into a pool refresh one coating per body, never stacking DPS.</summary>
+        [Server]
         public void Ignite(HumanHealthController health, BodyZone zone, Collider limb)
         {
             if (health == null || !health.IsServerInitialized || EntityInvincibility.IsInvincible(health)) return;
@@ -198,7 +198,6 @@ namespace SS3D.Systems.Combat
             ObserversSyncPatches(snapshot);
         }
 
-        [ObserversRpc(BufferLast = true, RunLocally = true)]
         /// <summary>A burning patch is an open flame on its tile: plasma there catches while it burns.</summary>
         private void ExposeBurningPatches()
         {
@@ -211,6 +210,7 @@ namespace SS3D.Systems.Combat
             }
         }
 
+        [ObserversRpc(BufferLast = true, RunLocally = true)]
         private void ObserversSyncPatches(NapalmPatchSnapshot[] patches) => NapalmSurfaceVfx.Sync(patches);
     }
 }

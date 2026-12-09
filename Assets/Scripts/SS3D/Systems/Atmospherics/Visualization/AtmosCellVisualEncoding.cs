@@ -57,10 +57,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
             target[texel * 2 + 1] = flow.y * 0.5f + 0.5f;
         }
 
-        /// <summary>
-        /// Bilinear CPU read of a packed flow atlas, matching what the shader sees. Tile centres sit on
-        /// whole world coordinates. Returns still air outside the atlas.
-        /// </summary>
         /// <summary>Temperature of the air under a world position (0 K in vacuum); false for walls and unknown cells.</summary>
         public static bool TryReadTemperature(float[] temperature, byte[] mask, Vector4 atlasBounds, float worldX,
             float worldZ, out float kelvin)
@@ -87,6 +83,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
             return true;
         }
 
+        /// <summary>
+        /// Bilinear CPU read of a packed flow atlas, matching what the shader sees. Tile centres sit on
+        /// whole world coordinates. Returns still air outside the atlas.
+        /// </summary>
         public static Vector2 SampleFlow(float[] packed, Vector4 atlasBounds, float worldX, float worldZ)
         {
             int width = (int)atlasBounds.z;
