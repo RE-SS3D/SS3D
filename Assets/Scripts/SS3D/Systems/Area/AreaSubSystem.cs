@@ -27,6 +27,9 @@ namespace SS3D.Systems.Area
 
         public event Action OnAreaVisualsDirty;
 
+        /// <summary>Raised on host and clients after the per-area ambience and light profile snapshot changes.</summary>
+        public event Action AreaProfilesChanged;
+
         public bool IsReady { get; private set; }
 
         public AreaFloorVisualCache FloorVisualCache { get; } = new();
@@ -335,6 +338,17 @@ namespace SS3D.Systems.Area
         }
 
         /// <summary>
+        /// Effective light profile id (<see cref="LightProfiles"/>) from the live registry (host) or the synced
+        /// snapshot (clients). False for an area neither knows; callers then use <see cref="LightProfiles.FallbackId"/>.
+        /// </summary>
+        public bool TryGetLightProfileId(AreaId areaId, out string profileId)
+        {
+            bool live = _registry.TryGet(areaId, out AreaRecord record);
+            profileId = live ? record.EffectiveLightProfileId : null;
+            return live || FloorVisualCache.TryGetLightProfileId(areaId.Value, out profileId);
+        }
+
+        /// <summary>
         /// Ambience track id (audio.md §2) from live registry (host) or floor-cache snapshot
         /// (clients). Empty/missing means the area has no authored ambience track.
         /// </summary>
@@ -637,11 +651,11 @@ namespace SS3D.Systems.Area
         [Server]
         public void SetParentTag(AreaId areaId, string tag)
         {
-            if (!_registry.TryGet(areaId, out AreaRecord record))
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
             record.ParentTag = AreaDepartments.Normalize(tag);
-            SyncAreaAmbience();
+            SyncAreaProfiles();
         }
 
         [Server]
@@ -655,18 +669,29 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        /// <summary>
-        /// Authors the area's ambience override (audio.md §2). Empty goes back to the department.
-        /// No Map Editor UI yet; the <c>areaambience</c> console command reaches it.
-        /// </summary>
+        /// <summary>Authors the area's ambience override (audio.md §2). Empty goes back to the department.</summary>
         [Server]
         public void SetAreaAmbienceProfileId(AreaId areaId, string profileId)
         {
-            if (!_registry.TryGet(areaId, out AreaRecord record))
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
             record.AmbienceProfileId = profileId ?? string.Empty;
-            SyncAreaAmbience();
+            SyncAreaProfiles();
+        }
+
+        /// <summary>The room to author, or false on a client-only peer: [Server] is stripped in builds. Offline (tests) passes.</summary>
+        private bool TryGetAuthoredRoom(AreaId areaId, out AreaRecord record) => _registry.TryGet(areaId, out record) && !IsClientOnlyInitialized;
+
+        /// <summary>Authors the room's light profile override. Empty or unknown goes back to the department.</summary>
+        [Server]
+        public void SetAreaLightProfileId(AreaId areaId, string profileId)
+        {
+            if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
+                return;
+
+            record.LightProfileId = LightProfiles.Normalize(profileId);
+            SyncAreaProfiles();
         }
 
         [Server]
@@ -1224,49 +1249,44 @@ namespace SS3D.Systems.Area
 
             RpcSyncAreaFloorVisuals(rpcTints, rpcChunks.ToArray());
 
-            SyncAreaAmbience();
+            SyncAreaProfiles();
         }
 
         /// <summary>
-        /// Separate broadcast channel (audio.md §2) from tint and chunk data, so tagging a room
-        /// doesn't resend the floor snapshot. Clients get the resolved id and no department data.
+        /// Per-room ambience (audio.md §2) and light profile ids: one channel apart from tint and chunk data, so
+        /// tagging a room doesn't resend the floor snapshot. Clients get resolved ids and no department data.
+        /// Fixture on/off stays on <c>LightPower</c>'s own SyncVar; this only carries colour.
         /// </summary>
         [Server]
-        private void SyncAreaAmbience()
+        private void SyncAreaProfiles()
         {
             if (_map == null)
                 return;
 
-            var profileList = new List<(ushort areaId, string profileId)>();
-            var rpcAmbience = new List<SyncedAreaAmbience>();
-            foreach (AreaRecord record in _registry.GetAllAreas())
-            {
-                string profileId = record.EffectiveAmbienceProfileId;
-                if (string.IsNullOrEmpty(profileId))
-                    continue;
+            IReadOnlyList<AreaRecord> records = _registry.GetAllAreas();
+            ushort[] ids = records.Select(record => record.Id.Value).ToArray();
+            string[] ambience = records.Select(record => record.EffectiveAmbienceProfileId ?? string.Empty).ToArray();
+            string[] lighting = records.Select(record => record.EffectiveLightProfileId ?? string.Empty).ToArray();
+            ApplyAreaProfiles(ids, ambience, lighting);
+            RpcSyncAreaProfiles(ids, ambience, lighting);
+        }
 
-                profileList.Add((record.Id.Value, profileId));
-                rpcAmbience.Add(new SyncedAreaAmbience { areaId = record.Id.Value, profileId = profileId });
-            }
+        [ObserversRpc(BufferLast = true)]
+        private void RpcSyncAreaProfiles(ushort[] ids, string[] ambience, string[] lighting)
+        {
+            if (!IsServerInitialized) ApplyAreaProfiles(ids, ambience, lighting);
+        }
 
-            FloorVisualCache.ReplaceAmbienceProfileIds(profileList);
-            RpcSyncAreaAmbience(rpcAmbience.ToArray());
+        private void ApplyAreaProfiles(ushort[] ids, string[] ambience, string[] lighting)
+        {
+            FloorVisualCache.ReplaceProfileIds(ids, ambience, lighting);
+            AreaProfilesChanged?.Invoke();
         }
 
         [Server]
         private void SyncAreaNames()
         {
-            HashSet<ushort> spatial = new();
-            if (_map != null)
-                foreach (TileChunk chunk in _map.GetAllChunks())
-                    for (int y = 0; y < TileConstants.ChunkSize; y++)
-                        for (int x = 0; x < TileConstants.ChunkSize; x++)
-                        {
-                            ushort id = chunk.GetAreaId(x, y);
-                            if (id == AreaId.None || spatial.Contains(id)) continue;
-                            TileCoord coord = _query.WorldToTile(chunk.GetWorldPosition(x, y), _map.MapId);
-                            if (AreaBoundaryEvaluator.IsWalkable(_query, coord)) spatial.Add(id);
-                        }
+            HashSet<ushort> spatial = AreaBoundaryEvaluator.CollectWalkableAreaIds(_map, _query);
             var records = _registry.GetAllAreas().Where(room => spatial.Contains(room.Id.Value)).ToArray();
             ushort[] ids = new ushort[records.Length];
             string[] names = new string[records.Length];
@@ -1284,22 +1304,6 @@ namespace SS3D.Systems.Area
         private void RpcSyncAreaNames(ushort[] ids, string[] names)
         {
             if (!IsServerInitialized) FloorVisualCache.ReplaceNames(ids, names);
-        }
-
-        [ObserversRpc(BufferLast = true)]
-        private void RpcSyncAreaAmbience(SyncedAreaAmbience[] profiles)
-        {
-            if (IsServerInitialized)
-                return;
-
-            var profileList = new List<(ushort areaId, string profileId)>();
-            if (profiles != null)
-            {
-                foreach (SyncedAreaAmbience profile in profiles)
-                    profileList.Add((profile.areaId, profile.profileId));
-            }
-
-            FloorVisualCache.ReplaceAmbienceProfileIds(profileList);
         }
 
         [ObserversRpc(BufferLast = true)]
@@ -1353,13 +1357,6 @@ namespace SS3D.Systems.Area
             public AreaLightingState state;
             public bool lightingSwitchOn;
             public bool equipmentPowered;
-        }
-
-        [Serializable]
-        private struct SyncedAreaAmbience
-        {
-            public ushort areaId;
-            public string profileId;
         }
     }
 }
