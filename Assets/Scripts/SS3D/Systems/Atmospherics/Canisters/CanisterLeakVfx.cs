@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Atmospherics.Visualization;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,12 +16,18 @@ namespace SS3D.Systems.Atmospherics.Canisters
     {
         private const float JetRateAtFull = 90f;
         private const float BurstParticles = 70f;
+        private const float JetAlpha = 0.5f;
+
+        /// <summary>A gas the fog doesn't show still leaves a pale vapour at the hole.</summary>
+        private static readonly Color ClearGasJet = new(0.92f, 0.95f, 1f, 0.45f);
 
         private static Material SharedMaterial;
 
         private readonly List<ParticleSystem> _holeJets = new();
         private GasCanister _canister;
         private ParticleSystem _valveJet;
+        private byte _colorGas = GasCanister.NoGas;
+        private Color _color = ClearGasJet;
         private bool _wasBurst;
         private bool _headless;
 
@@ -36,7 +44,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (_headless)
                 return;
 
-            Color color = GasColor(_canister.Gas);
+            if (_canister.Gas != _colorGas)
+            {
+                _colorGas = _canister.Gas;
+                _color = GasColor(_colorGas);
+            }
+
+            Color color = _color;
             bool burst = _canister.IsBurst;
             if (burst && !_wasBurst)
                 PlayBurstCloud(color);
@@ -69,15 +83,28 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
         }
 
+        /// <summary>The jet colour for a gas id, from its <see cref="GasDefinition"/> in the gas registry.</summary>
         public static Color GasColor(byte gas)
         {
-            if (gas == AtmosConstants.Plasma.Value)
-                return new Color(0.75f, 0.25f, 1f, 0.55f);
-            if (gas == AtmosConstants.CarbonDioxide.Value)
-                return new Color(0.22f, 0.2f, 0.18f, 0.5f);
-
-            return new Color(0.92f, 0.95f, 1f, 0.45f);
+            GasRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.GasRegistry : null;
+            return JetColor(GasVisualProfileBuilder.ResolveProfile(registry, gas));
         }
+
+        /// <summary>
+        /// A glowing gas (plasma) jets in its glow colour, a fogging gas (CO₂) in its fog colour, and a gas the fog
+        /// doesn't show in a pale vapour, so the jet matches the cloud it feeds.
+        /// </summary>
+        public static Color JetColor(GasVisualProfile profile)
+        {
+            if (profile.EmissionIntensity > 0f && profile.EmissionColor.maxColorComponent > 0f)
+                return WithAlpha(profile.EmissionColor, JetAlpha);
+            if (profile.ScatterStrength > 0f && profile.ScatterColor.maxColorComponent > 0f)
+                return WithAlpha(profile.ScatterColor, JetAlpha);
+
+            return ClearGasJet;
+        }
+
+        private static Color WithAlpha(Color color, float alpha) => new(color.r, color.g, color.b, alpha);
 
         private ParticleSystem Drive(ParticleSystem jet, float level, Color color, Vector3 position, Vector3 direction)
         {

@@ -63,7 +63,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
             return new GpuSet { Scatter = scatter, Emission = emission, Misc = misc };
         }
 
-        static GasVisualProfile ResolveProfile(GasRegistry registry, ushort gasId)
+        /// <summary>The gas's authored profile from <paramref name="registry"/>, or its core default without one.</summary>
+        public static GasVisualProfile ResolveProfile(GasRegistry registry, ushort gasId)
         {
             if (registry != null && registry.TryGetDefinition(new GasId(gasId), out GasDefinition definition))
                 return definition.VisualProfile;

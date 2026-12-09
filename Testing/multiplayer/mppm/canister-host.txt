@@ -1,0 +1,15 @@
+# Guards: a remote client sees a shot gas canister's holes, plasma leak, hiss and jets live, and a client that joins after the burst sees it burst (gas-canisters.plan.md) · Not cheaper because: holes ride a SyncList and the leak, hiss and burst ride SyncVars, which only a client that is not also the server reads from the wire, and the burst from the spawn copy only reaches a late joiner
+# Main editor (host) side. Player2 runs scenarios/canister-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+place_canister
+shoot_canister 3
+burst_canister_for_late_join
+wait_seconds 6

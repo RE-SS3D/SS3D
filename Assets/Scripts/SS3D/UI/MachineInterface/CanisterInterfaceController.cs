@@ -14,7 +14,7 @@ namespace SS3D.UI.MachineInterface
     [RequireComponent(typeof(GasCanister))]
     public sealed class CanisterInterfaceController : MachineInterfaceBehaviour
     {
-        private static readonly string[] GasLabels = { "O₂", "N₂", "CO₂", "Plasma" };
+        private static readonly GasPanelRow[] NoGases = new GasPanelRow[0];
 
         [SerializeField]
         private string _modelLabel = "PGC-90 · portable gas canister";
@@ -95,9 +95,11 @@ namespace SS3D.UI.MachineInterface
                 : CanisterScenario.Holding;
 
             _contents.Clear();
-            for (int gas = 0; contents != null && total > 0f && gas < contents.Moles.Length && gas < GasLabels.Length; gas++)
+            // Gases from the registry, so a new GasDefinition shows here with no panel change.
+            GasPanelRow[] gases = contents != null && total > 0f ? GasPanelReadings.BuildRows() : NoGases;
+            foreach (GasPanelRow gas in gases)
             {
-                float share = contents.Moles[gas] / total;
+                float share = gas.Id < contents.Moles.Length ? contents.Moles[gas.Id] / total : 0f;
                 if (share < 0.005f)
                 {
                     continue;
@@ -108,7 +110,7 @@ namespace SS3D.UI.MachineInterface
                     _contents.Append(" · ");
                 }
 
-                _contents.Append(GasLabels[gas]).Append(' ').Append(Mathf.RoundToInt(share * 100f)).Append('%');
+                _contents.Append(gas.Symbol).Append(' ').Append(Mathf.RoundToInt(share * 100f)).Append('%');
             }
 
             return new CanisterInterfaceSnapshot

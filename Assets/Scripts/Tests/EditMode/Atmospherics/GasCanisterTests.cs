@@ -69,8 +69,11 @@ namespace EditorTests.Atmospherics
                 "at the break /tg/'s integrity is its failure share");
             Assert.AreEqual(canister * CanisterRelease.HoleLeakShare, CanisterRelease.LeakRate(1f, failure, canister, 1), 1e-6f,
                 "the first hole leaks before the casing wears through");
-            Assert.AreEqual(CanisterRelease.LeakRate(1f, failure, canister, CanisterRelease.MaxHoles),
-                CanisterRelease.LeakRate(1f, failure, canister, 10), "holes past the cap add nothing");
+            Assert.AreEqual(CanisterRelease.LeakRate(1f, failure, canister, 1),
+                CanisterRelease.LeakRate(1f, failure, canister, CanisterRelease.MaxHoles), "more holes don't raise the floor");
+            Assert.Greater(CanisterRelease.LeakRate(0.2f, failure, canister, CanisterRelease.MaxHoles),
+                CanisterRelease.LeakRate(0.6f, failure, canister, CanisterRelease.MaxHoles),
+                "past the floor, /tg/'s curve still speeds the leak up as the casing wears");
         }
 
         [Test]
@@ -173,6 +176,42 @@ namespace EditorTests.Atmospherics
                 canister.ServerSetValveOpen(true);
                 Assert.IsFalse(canister.IsValveOpen, "a burst canister has no valve to open");
             }
+        }
+
+        [Test]
+        public void Jets_TakeTheirTintFromTheGasVisualProfile()
+        {
+            var glowing = new GasVisualProfile { EmissionColor = new Color(0.1f, 0.9f, 0.2f, 1f), EmissionIntensity = 1f };
+            var fogging = new GasVisualProfile { ScatterColor = new Color(0.6f, 0.4f, 0.1f, 1f), ScatterStrength = 2f };
+            Color glow = CanisterLeakVfx.JetColor(glowing);
+            Color fog = CanisterLeakVfx.JetColor(fogging);
+            Assert.AreEqual(new Vector3(0.1f, 0.9f, 0.2f), new Vector3(glow.r, glow.g, glow.b), "a new glowing gas jets in its glow");
+            Assert.AreEqual(new Vector3(0.6f, 0.4f, 0.1f), new Vector3(fog.r, fog.g, fog.b), "a new fogging gas jets in its fog");
+            Assert.Greater(CanisterLeakVfx.JetColor(GasVisualProfile.Invisible).a, 0f, "a clear gas still shows a vapour");
+        }
+
+        [Test]
+        public void Blast_WearsTheCasing_WithoutPunchingAHole()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + "CanisterAir.prefab");
+            Assert.IsNotNull(prefab, "CanisterAir");
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "CanisterAir", prefab, "EditModeTest_CanisterAir");
+            Vector3 position = new(2f, 0f, 2f);
+            Assert.IsTrue(context.Map.PlaceTileObject(so, position, Direction.North, true, false, false, out GameObject go));
+            _instantiated.Add(go);
+            GasCanister canister = go.GetComponent<GasCanister>();
+            canister.ServerInitialize();
+            go.GetComponent<CanisterDamageLink>().Bind();
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            float before = device.Integrity;
+
+            new StructuralDamageService(context.Query, context.Construction).TryApplyStructuralDamage(
+                context.Query.WorldToTile(position), device.MaxIntegrity * 0.3f, StructuralDamageSource.Blast);
+
+            Assert.Less(device.Integrity, before, "the blast reaches the canister standing on the tile");
+            Assert.AreEqual(0, canister.Holes.Count, "a blast has no point of impact, so it leaves no hole");
+            Assert.IsFalse(canister.IsBurst);
         }
 
         [Test]
