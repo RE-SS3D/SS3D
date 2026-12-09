@@ -83,9 +83,9 @@ Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass
 
 ## 9. Picking up, dropping, and taking from others
 
-**World items** are picked up into the active hand with a plain click, same as the existing two-hand system (`main-hud.md` §2) — no separate "loot" verb.
+**World items** are picked up into the active hand with a plain click, same as the existing two-hand system (`main-hud.md` §2) — no separate "loot" verb. Picking up reaches half as far as the hand's other verbs (since 2026-12-05): about 0.75 m across the floor, where opening a door or a container, or starting a drag, reaches 1.5 m. SS13 uses one tile of adjacency for every hand verb.
 
-**Dropping** places an item at the character's feet as a real world object; dropping onto an open container's panel (§6) inserts it there instead.
+**Dropping** places an item at the character's feet as a real world object; dropping onto an open container's panel (§6) inserts it there instead. The drop key works in help and harm alike (owner request 2026-12-08), as SS13's drop key has no combat-mode check; a click in harm still attacks and never drops.
 
 **Taking from another character** works on **anyone** you can reach, as in SS13 — a corpse, an unconscious crew member, someone restrained, or someone standing in front of you. You open their **Search** view (`examine.md` §4), which lays out what they visibly wear and hold, and pick a slot to take from:
 
