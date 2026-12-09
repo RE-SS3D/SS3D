@@ -74,7 +74,8 @@ namespace EditorTests
 
         [TestCase(0f, 0f, 3f, 0f, true)]
         [TestCase(0f, 0f, 3.1f, 0f, false)]
-        [TestCase(1f, 1f, 1f, 3.9f, false)]
+        [TestCase(1f, 1f, 1f, 3.9f, true)]
+        [TestCase(1f, 1f, 1f, 4.1f, false)]
         public void StartingNeedsTheBodyWithinThreeMetresOnTheDeck(float dx, float dz, float tx, float tz, bool expected)
         {
             Assert.That(DragRules.IsWithinStartDistance(new Vector3(dx, 0f, dz), new Vector3(tx, 0f, tz)), Is.EqualTo(expected));
