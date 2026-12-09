@@ -398,6 +398,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _serverStepped = true;
                 _serverStepMotionTick = input.MotionTick;
                 ServerStepInputTick = input.GetTick();
+                BodyInputCounters.AddStep(Owner, _serverInputs.LastWasStandIn, ReachLead.QueuedInputs(this));
             }
         }
 

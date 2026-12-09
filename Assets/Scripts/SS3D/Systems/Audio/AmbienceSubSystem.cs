@@ -68,6 +68,7 @@ namespace SS3D.Systems.Audio
             _occasionalSource = BuildAmbienceSource("AmbienceOccasional");
             _occasionalSource.loop = false;
             _spaceSource = BuildAmbienceSource("AmbienceSpaceBed");
+            _spaceSource.loop = false;
             for (int i = 0; i < _windSources.Length; i++)
             {
                 _windSources[i] = BuildAmbienceSource($"AmbienceWind{i}");
@@ -296,7 +297,18 @@ namespace SS3D.Systems.Audio
             bool adrift = InOpenSpace && !_inArea && !_nearStation && _air.Air <= SpaceBedAir;
             _spaceSource.volume = Mathf.MoveTowards(_spaceSource.volume, adrift ? catalog.SpaceBedVolume : 0f,
                 CrossfadeVolumePerSecond * Time.deltaTime);
-            SyncLoop(_spaceSource, catalog.SpaceBed);
+            if (_spaceSource.volume <= 0f)
+            {
+                if (_spaceSource.isPlaying) _spaceSource.Stop();
+                return;
+            }
+
+            // One track at a time, the next picked at random when it ends, as /tg/ plays its space area ambience.
+            if (!_spaceSource.isPlaying && catalog.SpaceBeds.Length > 0)
+            {
+                _spaceSource.clip = catalog.SpaceBeds[UnityEngine.Random.Range(0, catalog.SpaceBeds.Length)];
+                _spaceSource.Play();
+            }
         }
 
         /// <summary>Your own breathing is what's left when the air has gone (audio.md §8 E).</summary>

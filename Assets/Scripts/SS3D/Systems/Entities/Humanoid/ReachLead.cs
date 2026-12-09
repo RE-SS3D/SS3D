@@ -38,8 +38,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public static Vector3 ServerLeadFor(Component source)
         {
-            HumanoidLivingController living = source != null ? source.GetComponentInParent<HumanoidLivingController>() : null;
-            if (living == null || !living.IsServerInitialized || !living.Owner.IsValid || living.IsOwner)
+            if (!TryServerStepped(source, out HumanoidLivingController living))
             {
                 return Vector3.zero;
             }
@@ -47,8 +46,28 @@ namespace SS3D.Systems.Entities.Humanoid
             // One tick more than the gap between the newest packet and the last stepped input: measured in mppm:server-walking,
             // the origin otherwise trailed the running owner by a tick's travel (12–16 cm) on the frame a packet arrives,
             // which is when its request is checked. Overshoot only adds slack.
-            long queued = (long)living.Owner.PacketTick.LastRemoteTick - living.ServerStepInputTick + 1;
+            long queued = QueuedInputs(living) + 1;
             return Lead(living.transform.position, living.ServerRoot, living.StepVelocity, queued, (float)living.TimeManager.TickDelta);
+        }
+
+        /// <summary>
+        /// Server: the owner's inputs not stepped yet for the body <paramref name="source"/> is on (refusal lines), or -1 where
+        /// <see cref="ServerLeadFor"/> gives no lead.
+        /// </summary>
+        public static long ServerQueuedInputsFor(Component source)
+        {
+            return TryServerStepped(source, out HumanoidLivingController living) ? QueuedInputs(living) : -1L;
+        }
+
+        /// <summary>Server: the owner's inputs (by its newest packet's tick) not stepped yet; the server's body trails by these.</summary>
+        internal static long QueuedInputs(HumanoidLivingController living) =>
+            (long)living.Owner.PacketTick.LastRemoteTick - living.ServerStepInputTick;
+
+        /// <summary>The body <paramref name="source"/> is on, when this server steps it for a remote owner.</summary>
+        private static bool TryServerStepped(Component source, out HumanoidLivingController living)
+        {
+            living = source != null ? source.GetComponentInParent<HumanoidLivingController>() : null;
+            return living != null && living.IsServerInitialized && living.Owner.IsValid && !living.IsOwner;
         }
 
         /// <summary>

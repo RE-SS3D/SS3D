@@ -86,11 +86,15 @@ dead rather than broken, and the moment the hum dies is one a player notices.
 
 **Wind.** Moving air (`atmospherics.md` §2) is heard continuously, rising and falling with the
 airflow where the listener stands (§1). It's the same wind that pushes them and moves loose items,
-not a separate sound effect laid over a breach.
+not a separate sound effect laid over a breach. A body the wind pushes also gives off a short rush of
+air, heard by everyone near it, as /tg/station plays `space_wind.ogg` in
+`experience_pressure_difference`. It plays even when magboots or a buckle hold the body, at most
+once every two seconds per body.
 
 **Outside the station.** Space belongs to no Area (`area.md` §2). There you hear near-silence and
 your own breathing (§4). Well away from the hull, a very faint space bed plays, only so that the
-silence doesn't read as broken audio.
+silence doesn't read as broken audio. It's /tg/station's space ambience, `ambispace` and
+`ambispace2`: one track at a time, the next picked at random when it ends.
 
 ## 3. Diegetic SFX — every sound has a source
 

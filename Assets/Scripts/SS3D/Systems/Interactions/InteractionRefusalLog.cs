@@ -4,6 +4,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
@@ -14,7 +15,9 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Writes the server's line for an interaction it refused (<see cref="InteractionController"/>'s revalidation, #192):
     /// who asked, the failing check, and for Drop how far the eye's line of sight missed the clicked point, otherwise how
-    /// far the target is and which container the server has it in. Both say how far the server's eye is from the client's.
+    /// far the target is and which container the server has it in. Both say how far the server's eye is from the client's,
+    /// and how many of the owner's movement inputs the server held unstepped (<see cref="ReachLead.ServerQueuedInputsFor"/>,
+    /// -1 for a body it doesn't step for a remote owner): a deep queue is why the eyes are apart.
     /// </summary>
     internal static class InteractionRefusalLog
     {
@@ -33,12 +36,13 @@ namespace SS3D.Systems.Interactions
             float eyeDelta = RpcInput.IsFinite(clientEye) ? Vector3.Distance(serverEye, clientEye) : -1f;
             string ckey = CkeyOf(owner);
             float distance = targetGameObject != null ? Vector3.Distance(serverEye, targetGameObject.transform.position) : -1f;
+            long queued = ReachLead.ServerQueuedInputsFor(sender as Component);
             if (id.GenericName == "Drop")
             {
                 Log.Warning(sender,
-                    "Server refused {genericName} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m",
+                    "Server refused {genericName} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
                     Logs.Generic, id.GenericName, targetGameObject, ckey, reason,
-                    DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta);
+                    DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta, queued);
                 return;
             }
 
@@ -47,8 +51,8 @@ namespace SS3D.Systems.Interactions
             string container = item != null && item.Container != null ? item.Container.ContainerName : "none";
             Log.Warning(sender,
                 "Server refused {genericName} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
-                "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m",
-                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta);
+                "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
+                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta, queued);
         }
 
         /// <summary>
