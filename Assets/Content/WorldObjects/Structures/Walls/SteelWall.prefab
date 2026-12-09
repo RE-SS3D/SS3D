@@ -392,6 +392,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces:
+  - {fileID: 1405808758480568449, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: -6818282369035906982, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: -9099545981053241360, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 1266230395117604159, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 4859495126603546968, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 7269475827093173267, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  _crackedPieces:
+  - {fileID: 2494570888622758172, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 4635082476772633745, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 3715566018817068926, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: -3706260532222758665, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 2817365493027374294, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  - {fileID: 4953234658291756230, guid: e6dbc199b74ec8f4984cfda23b23cf30, type: 3}
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 8300000, guid: b743493757a54a2498fc3da972fa1333, type: 3}
   _hissVolume: 0.35
 --- !u!114 &5424304009065646667

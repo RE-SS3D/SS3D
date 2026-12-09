@@ -25,5 +25,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 665aaf4a721a505488baafe1c55fd4b9, type: 3}
   - {fileID: 8300000, guid: 98ec12a171cf0e84b98a5fcfe5706c4d, type: 3}
   _windVolume: 0.7
-  _spaceBed: {fileID: 8300000, guid: 96e717bb433850647bff44e9378dda5a, type: 3}
+  _spaceBeds:
+  - {fileID: 8300000, guid: c3798116879d4ce2a95288a7b57451a1, type: 3}
+  - {fileID: 8300000, guid: e66d804d3c0a4b7f8e7e2639788cc8e5, type: 3}
   _spaceBedVolume: 0.08

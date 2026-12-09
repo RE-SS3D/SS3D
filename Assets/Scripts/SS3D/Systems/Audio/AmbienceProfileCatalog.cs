@@ -19,7 +19,8 @@ namespace SS3D.Systems.Audio
         [SerializeField] private AudioClip[] _windLayers = Array.Empty<AudioClip>();
         [SerializeField, Range(0f, 1f)] private float _windVolume = 0.7f;
 
-        [SerializeField] private AudioClip _spaceBed;
+        [Tooltip("/tg/station's space ambience tracks; one plays at a time, then the next is picked at random.")]
+        [SerializeField] private AudioClip[] _spaceBeds = Array.Empty<AudioClip>();
         [SerializeField, Range(0f, 1f)] private float _spaceBedVolume = 0.08f;
 
         private static AmbienceProfileCatalog _instance;
@@ -46,7 +47,7 @@ namespace SS3D.Systems.Audio
         public float WindVolume => _windVolume;
 
         /// <summary>Very faint, so open space doesn't read as broken audio (audio.md §2).</summary>
-        public AudioClip SpaceBed => _spaceBed;
+        public AudioClip[] SpaceBeds => _spaceBeds;
         public float SpaceBedVolume => _spaceBedVolume;
 
         public IEnumerable<string> ProfileIds => _profiles.Select(profile => profile.Id);

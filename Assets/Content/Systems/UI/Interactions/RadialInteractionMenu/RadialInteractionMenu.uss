@@ -1,132 +1,96 @@
-@import url("../../Tokens/ss3d-tokens.uss");
-@import url("../../Tokens/ss3d-typography.uss");
+@import url("../../Tokens/ui-tokens.uss");
 
-.radial-interaction-petal {
+/*
+ * The radial interaction menu, from the UI bible's #radial specimen (Documents/plans/assets/ui-bible/components.css,
+ * "Radial interaction menu"), drawn without sprites. The disc is a ring (a thick round border) whose hole is the hub, the
+ * wedge is a band painted in code (RadialWedgeElement, Painter2D) and turned to the hovered verb, and each verb is an icon
+ * over its name, centred on its spot at the middle of the band (RadialWheelRules.PetalOffset sets left and top; the
+ * margins below centre the box on that point). RadialInteractionMenuView does the picking, by the angle the pointer sits at
+ * from the wheel's centre (so it can be anywhere on screen), so nothing here takes the pointer.
+ */
+.radial-interaction-menu {
     position: absolute;
-    width: 52px;
-    height: 52px;
-    border-radius: 26px;
-    background-color: var(--ss3d-surface-panel-raised);
-    border-width: 1px;
-    border-color: var(--ss3d-border-default);
-    align-items: center;
-    justify-content: center;
-    overflow: visible;
-    transition-duration: var(--ss3d-duration-fast);
-    transition-property: background-color, border-color, scale;
+    width: var(--ui-radial-size);
+    height: var(--ui-radial-size);
 }
 
-.radial-interaction-petal:hover {
-    background-color: var(--ss3d-surface-elevated);
-    border-color: var(--ss3d-border-strong);
+/* The dark band is the border; the hole it leaves is the hub's. The band (and the wedge) run 1 px under the hub's edge:
+   two anti-aliased edges at the same radius let the world show through as a light seam. */
+.radial-interaction-menu__disc {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: var(--ui-radial-band);
+    border-color: var(--ui-radial-disc);
+    border-radius: 145px; /* half of --ui-radial-size */
+}
+
+/* Painted by RadialWedgeElement, which reads its colour from here. Out while the pointer is in the hub, so what is lit is
+   what a click does; the view turns it with the rotate style. White at 20 %, not the bible's 41 % (--ui-radial-wedge,
+   which the map editor's dial still uses): UI Toolkit blends in linear space, so the same alpha reads far whiter than on
+   the web, and the picked verb's white icon and name need the contrast. */
+.radial-interaction-menu__wedge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --wedge-color: rgba(255, 255, 255, 0.2);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.09s;
+}
+
+.radial-interaction-menu__wedge--on {
+    opacity: 1;
+}
+
+/* The hub is the disc's hole: no backing behind the held item, the world shows through. A click on it closes the wheel. */
+.radial-interaction-menu__hub {
+    position: absolute;
+    left: var(--ui-radial-ring);
+    top: var(--ui-radial-ring);
+    width: var(--ui-radial-hub-size);
+    height: var(--ui-radial-hub-size);
+    align-items: center;
+    justify-content: center;
+}
+
+.radial-interaction-menu__hub-item {
+    width: 92%;
+    height: 92%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* One verb: icon over name. Every verb has the same 32 px icon slot and name spot, so they line up round the wheel. */
+.radial-interaction-petal {
+    position: absolute;
+    width: 86px;
+    height: 48px;
+    margin-left: -43px;
+    margin-top: -24px;
+    align-items: center;
 }
 
 .radial-interaction-petal__icon {
-    width: 25px;
-    height: 25px;
+    width: 28px;
+    height: 28px;
+    margin: 2px;
     -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ss3d-text-primary);
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.94);
 }
 
 .radial-interaction-petal__label {
-    position: absolute;
-    left: 50%;
-    translate: -50% 0;
-    padding: 2px 6px;
-    border-radius: 2px;
-    background-color: rgba(22, 22, 22, 0.85);
-    color: var(--ss3d-text-primary);
-    font-size: 11px;
+    margin: 5px 0 0 0;
+    padding: 0;
+    font-size: var(--ui-type-label);
+    color: rgba(255, 255, 255, 0.9);
     white-space: nowrap;
-}
-
-.radial-interaction-petal__label--above {
-    top: -20px;
-}
-
-.radial-interaction-petal__label--below {
-    top: 60px;
-}
-
-.radial-interaction-petal__reticle-badge {
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    width: 16px;
-    height: 16px;
-    border-radius: 8px;
-    background-color: var(--ss3d-surface-void);
-    border-width: 1.5px;
-    border-color: var(--ss3d-accent-rust);
-    align-items: center;
-    justify-content: center;
-}
-
-.radial-interaction-petal__reticle-badge--combine {
-    border-color: var(--ss3d-ramp-green-300);
-}
-
-.radial-interaction-petal__reticle-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 3px;
-    border-width: 1.5px;
-    border-color: var(--ss3d-accent-rust);
-}
-
-.radial-interaction-petal__reticle-dot--combine {
-    border-color: var(--ss3d-ramp-green-300);
-}
-
-.radial-interaction-menu {
-    position: absolute;
-    width: 240px;
-    height: 240px;
-}
-
-.radial-interaction-menu__background {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 120px;
-    background-color: rgba(35, 38, 43, 0.55);
-    border-width: 2px;
-    border-color: var(--ss3d-border-default);
-}
-
-.radial-interaction-menu__petal-layer {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-}
-
-.radial-interaction-menu__close {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 36px;
-    height: 36px;
-    margin-left: -18px;
-    margin-top: -18px;
-    border-radius: 18px;
-    background-color: var(--ss3d-surface-void);
-    border-width: 1px;
-    border-color: var(--ss3d-border-strong);
-    align-items: center;
-    justify-content: center;
-}
-
-.radial-interaction-menu__close:hover {
-    border-color: var(--ss3d-accent-rust);
-}
-
-.radial-interaction-menu__close-icon {
-    width: 16px;
-    height: 16px;
-    opacity: 0.6;
-    -unity-background-scale-mode: scale-to-fit;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    /* The baked fonts are static font assets, which only the standard text generator draws: with the default one the name
+       measures 0 x 0 and shows nothing. */
+    -unity-text-generator: standard;
+    -unity-text-align: upper-center;
 }
