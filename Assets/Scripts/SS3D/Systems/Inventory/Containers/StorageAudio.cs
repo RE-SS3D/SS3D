@@ -23,11 +23,14 @@ namespace SS3D.Systems.Inventory.Containers
         private const float MaxRange = 10f;
 
         /// <summary>
-        /// Storage you carry: a storage panel on an item, such as a backpack or a toolbelt. A locker's storage and the
-        /// body's own slots don't rustle, as /tg/'s closets and worn slots don't.
+        /// Storage you carry: a storage panel on an item, such as a backpack or a toolbelt. A locker's or a cargo
+        /// crate's storage and the body's own slots don't rustle, as /tg/'s closets, crates and worn slots don't. A
+        /// crate is an item you can drag, so what sets it apart is its door: storage behind an
+        /// <see cref="IStorageAccessGate"/> is furniture, not a bag.
         /// </summary>
         public static bool IsCarriedStorage(AttachedContainer container) =>
-            container != null && container.HasUi && container.GetComponentInParent<Item>(true) != null;
+            container != null && container.HasUi && container.GetComponentInParent<Item>(true) != null
+            && container.GetComponentInParent<IStorageAccessGate>(true) == null;
 
         /// <summary>Server: rustles at whichever end of a move is carried storage, if either is.</summary>
         public static void ServerPlayRustle(AttachedContainer from, AttachedContainer to)

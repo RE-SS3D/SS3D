@@ -111,8 +111,10 @@ those events already produce; the roster of exactly which object gets which soun
 **Impacts sound like what was hit.** Metal, glass and wood each have their own impact sound, and a
 bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table doesn't
 ricochet like steel. Living targets keep their own hit sounds: a fist, a blunt item, a blade and a
-stun baton each land with their own, a swing that finds nothing whooshes, and a body that falls over
-thuds.
+stun baton each land with their own, a bullet pierces, a swing that finds nothing whooshes, and a body
+that falls over thuds. Every ballistic gun reloads with one shared set of magazine and slide sounds,
+and an empty magazine sounds lighter coming out than one with rounds left, so you can hear who just
+ran dry.
 
 **A structure sounds the way it fails.** Structural failure has stages
 (`explosives-destruction.md` §3), and each is audible. Every landed hit plays an impact. Reaching

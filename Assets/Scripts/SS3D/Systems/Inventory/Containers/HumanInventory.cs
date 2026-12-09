@@ -583,9 +583,13 @@ namespace SS3D.Systems.Inventory.Containers
             // Both ends may be placed containers whose saved contents change (object-setup-persistence Q14).
             System.Action transfer = () =>
             {
-                MapEditorSetupTracker.Track(Owner, () => itemContainer.TransferItemToOther(item, position, container),
+                bool moved = false;
+                MapEditorSetupTracker.Track(Owner, () => moved = itemContainer.TransferItemToOther(item, position, container),
                     itemContainer.gameObject, container.gameObject);
-                StorageAudio.ServerPlayRustle(itemContainer, container);
+                if (moved)
+                {
+                    StorageAudio.ServerPlayRustle(itemContainer, container);
+                }
             };
             if (!TryPlanStorageMove(itemContainer, container, out StorageMove move))
             {

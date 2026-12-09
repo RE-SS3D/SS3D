@@ -771,8 +771,10 @@ namespace SS3D.Systems.Cargo
 
             protected override void StartDelayed(InteractionEvent e, InteractionReference reference)
             {
-                ConstructionToolAudio.ServerPlayCrowbar(_crate.transform.position);
-                _crate.ServerOpen();
+                if (_crate.ServerOpen())
+                {
+                    ConstructionToolAudio.ServerPlayCrowbar(_crate.transform.position);
+                }
             }
 
             public override void Cancel(InteractionEvent e, InteractionReference reference)

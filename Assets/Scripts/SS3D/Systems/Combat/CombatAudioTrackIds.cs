@@ -90,8 +90,8 @@ namespace SS3D.Systems.Combat
         public static readonly string[] BulletFleshHit = { "ef71dd3508fc4bb08994dac77bd48140" };
 
         /// <summary>
-        /// Non-living surface impact variety (bullet_hit + ric1–ric5). Living hits stay on
-        /// <see cref="FleshHit"/>.
+        /// Non-living surface impact variety (bullet_hit + ric1–ric5). A bullet hitting a body plays
+        /// <see cref="BulletFleshHit"/> instead, and an energy shot its own flesh hit.
         /// </summary>
         public static readonly string[] SurfaceHit =
         {

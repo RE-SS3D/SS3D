@@ -32,9 +32,6 @@ namespace SS3D.Systems.Furniture.Disposal
         private TileMap _map;
         private CancellationTokenSource _readinessCts;
 
-        /// <summary>/tg/station <c>sound/machines/disposalflush.ogg</c>, played as an item drops into the pipes.</summary>
-        public const string DisposalFlushClip = "09ad8913c71d4afdaa1fbd3e20db5243";
-
         private readonly List<DisposalCapsule> _activeCapsules = new();
 
         public event Action WhenReady;
@@ -268,7 +265,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
             {
-                audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, DisposalFlushClip, bin.transform.position, null);
+                audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, DisposalAudioTrackIds.Flush, bin.transform.position, null);
             }
         }
 
