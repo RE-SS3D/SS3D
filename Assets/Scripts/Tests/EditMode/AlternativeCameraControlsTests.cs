@@ -5,8 +5,9 @@ using SS3D.Systems.Screens;
 namespace SS3D.Tests
 {
     /// <summary>
-    /// The alternative camera controls: off until the player turns them on, and a zoom tilt that is nothing zoomed out,
-    /// 15 % of the view angle zoomed in, and never takes the view under the lowest angle the camera shows.
+    /// The alternative camera controls: the flag's change event, and a zoom tilt that is nothing zoomed out, 15 % of the
+    /// view angle zoomed in, and never takes the view under the lowest angle the camera shows. The player's default is
+    /// <c>PlayerSettingsStoreTests</c>'s.
     /// </summary>
     public class AlternativeCameraControlsTests
     {
@@ -17,12 +18,6 @@ namespace SS3D.Tests
         [SetUp]
         [TearDown]
         public void TurnOff() => AlternativeCameraControls.SetEnabled(false);
-
-        [Test]
-        public void OffUntilThePlayerTurnsItOn()
-        {
-            Assert.That(AlternativeCameraControls.Enabled, Is.False);
-        }
 
         [Test]
         public void ChangedFiresOncePerFlipWithTheNewValue()

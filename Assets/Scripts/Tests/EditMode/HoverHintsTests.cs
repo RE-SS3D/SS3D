@@ -13,12 +13,6 @@ namespace SS3D.Tests
         public void TurnOn() => HoverHints.SetEnabled(true);
 
         [Test]
-        public void OnUntilSomethingTurnsThemOff()
-        {
-            Assert.That(HoverHints.Enabled, Is.True);
-        }
-
-        [Test]
         public void ChangedFiresOncePerFlipWithTheNewValue()
         {
             System.Collections.Generic.List<bool> seen = new();
