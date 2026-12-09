@@ -68,8 +68,9 @@ Discover / `HasPoint` contract: [interactions-framework](interactions-framework.
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs` — router plus server hand-action scheduling (the `.Animation.cs` partial: one pending hand action, effect at the clip's contact frame; tech-debt P4.1 moves it to a `HandActionScheduler`): primary-click policy, radial/armed, intent SyncVar, world/inventory/examine RPCs, delayed tracking; editor-only `RunInteractionForTesting` sends a named verb through `CmdRunInteraction` for scenarios
+- `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs` — router plus server hand-action scheduling (the `.Animation.cs` partial: one pending hand action, effect at the clip's contact frame; tech-debt P4.1 moves it to a `HandActionScheduler`): primary-click policy, radial/armed, intent SyncVar (the owner's side is `OwnerIntent`), world/inventory/examine RPCs, delayed tracking; editor-only `RunInteractionForTesting` sends a named verb through `CmdRunInteraction` for scenarios
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionDiscovery.cs` / `InteractionDispatch.cs` — shared discover/resolve helpers (client + server revalidation)
+- `Assets/Scripts/SS3D/Systems/Interactions/OwnerIntent.cs` — the owner's intent ahead of the SyncVar: F/chip toggle and the combat stance it sets ([combat](combat.md))
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionOutlineDriver.cs` / `DelayedInteractionTracker.cs` — outline LateUpdate + active delayed refs
 - `Assets/Scripts/SS3D/Systems/Interactions/DelayedProgressRingSubSystem.cs` — progress ring presenter (`DelayedProgressFeedback.Presenter`)
 - `Assets/Scripts/SS3D/Systems/Interactions/IWorldClickHandler.cs` — `InteractionController.WorldClickHandler` gets the primary click and Cancel before target interactions (the [construction](construction.md) hull-hole ghost registers itself)

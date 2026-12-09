@@ -45,7 +45,8 @@ stamina drain), projectile travel, thrown-item damage.
 - `Assets/Scripts/SS3D/Systems/Combat/CombatInteractionNetwork.cs` — Harm primary: ranged fire/reload Cmds; melee swing; aim + Target/Observers Rpcs (sibling of `InteractionController` on Human)
 - `Assets/Scripts/SS3D/Systems/Combat/CombatInteractionNetwork.Throw.cs` / `Inventory/Items/ThrowRules.cs` / `Entities/Humanoid/Body/ThrowAnimation.cs` / `Entities/Humanoid/Procedural/ThrowReady.cs` + `ThrowMotion.cs` — throw mode, server release, weight-to-range rules, clip table, the held ready and the throw's pose
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/CombatInteractionNetworkPrefabSetup.cs` — ensure component on Human via **SS3D → Entities → Run All Human Prefab Recipes** (not a standalone MenuItem)
-- `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs` — routes Harm primary to `CombatInteractionNetwork`; owns intent SyncVar
+- `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs` — routes Harm primary to `CombatInteractionNetwork`; owns the intent SyncVar
+- `Assets/Scripts/SS3D/Systems/Interactions/OwnerIntent.cs` — the owner's intent and the combat stance it sets (`Toggle`, `Sync`)
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/RangedWeaponItemExtension.cs` — profile, mag, recoil, cooldown, reload
 - `Assets/Scripts/SS3D/Systems/Combat/RangedWeaponProfile.cs` / `AccuracyCone.cs` / `RangedHitscanResolver.cs` / `RangedShotFeedback.cs` / `MuzzleFlashVfx.cs` / `TwoHandedWeaponRules.cs` / `BulletHoleDecalSpawner.cs` / `BulletHoleVfxCatalog.cs`
 - [Flamethrower and napalm](combat-napalm.md) — fan resolution, world-owned surface fuel, jet/surface VFX and owning recipes.

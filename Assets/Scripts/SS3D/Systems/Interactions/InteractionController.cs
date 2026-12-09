@@ -31,6 +31,7 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Player-owned interaction router: input policy (Shift Search → armed → Harm combat → Help primary),
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
+    /// The owner's intent and stance: <see cref="OwnerIntent"/>.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
     /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>; the radial menu's open/pick/cancel: <see cref="RadialMenuFlow"/>.
@@ -50,7 +51,8 @@ namespace SS3D.Systems.Interactions
 
         private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
-        private IntentType _ownerIntent = IntentType.Help;
+        /// <summary>Owner: the intent ahead of the replicated one, and the stance.</summary>
+        private OwnerIntent _ownerIntent;
 
         private CombatInteractionNetwork _combatNetwork;
 
@@ -59,7 +61,7 @@ namespace SS3D.Systems.Interactions
         private readonly InteractionOutlineDriver _outlineDriver = new();
         private readonly DelayedInteractionTracker _delayedTracker = new();
 
-        public IntentType CurrentIntent => IsOwner ? _ownerIntent : _currentIntent.Value;
+        public IntentType CurrentIntent => IsOwner ? _ownerIntent.Value : _currentIntent.Value;
 
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
@@ -108,6 +110,7 @@ namespace SS3D.Systems.Interactions
         protected override void OnAwake()
         {
             base.OnAwake();
+            _ownerIntent = new OwnerIntent(this, CmdSetIntent);
             _currentIntent.OnChange += SyncIntent;
 
             // Wire inputs before camera — a missing PlayerCamera must not leave _controls null
@@ -566,9 +569,7 @@ namespace SS3D.Systems.Interactions
         [Client]
         public void RequestToggleIntent()
         {
-            _ownerIntent = _ownerIntent == IntentType.Harm ? IntentType.Help : IntentType.Harm;
-            CmdSetIntent(_ownerIntent);
-            ApplyCombatModeForIntent(_ownerIntent);
+            _ownerIntent.Toggle();
         }
 
         public override void OnStartClient()
@@ -577,8 +578,7 @@ namespace SS3D.Systems.Interactions
 
             if (IsOwner)
             {
-                _ownerIntent = _currentIntent.Value;
-                ApplyCombatModeForIntent(_ownerIntent);
+                _ownerIntent.Sync(_currentIntent.Value);
             }
         }
 
@@ -586,43 +586,7 @@ namespace SS3D.Systems.Interactions
         {
             if (IsOwner)
             {
-                _ownerIntent = newValue;
-                ApplyCombatModeForIntent(newValue);
-            }
-        }
-
-        /// <summary>
-        /// Harm always enters combat stance; Help returns to peaceful. Owner-driven Cmd.
-        /// </summary>
-        [Client]
-        private void ApplyCombatModeForIntent(IntentType intent)
-        {
-            if (!IsOwner)
-            {
-                return;
-            }
-
-            if (!TryGetComponent(out HumanoidBodyStateMachine body))
-            {
-                return;
-            }
-
-            if (intent == IntentType.Harm)
-            {
-                HumanoidCombatMode stance = HumanoidCombatMode.Melee;
-                if (TryGetComponent(out HumanoidBodyStateBridge bridge))
-                {
-                    stance = bridge.ResolveCombatStance();
-                }
-
-                if (body.CombatMode != stance)
-                {
-                    body.CmdSetCombatMode(stance);
-                }
-            }
-            else if (body.CombatMode.IsCombat())
-            {
-                body.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                _ownerIntent.Sync(newValue);
             }
         }
 
@@ -919,7 +883,7 @@ namespace SS3D.Systems.Interactions
         [Client]
         public string RunInteractionForTesting(GameObject target, Vector3 point, string genericName, IntentType intent)
         {
-            if (_ownerIntent != intent)
+            if (_ownerIntent.Value != intent)
             {
                 RequestToggleIntent();
             }
