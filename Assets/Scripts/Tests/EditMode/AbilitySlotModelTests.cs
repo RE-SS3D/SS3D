@@ -52,13 +52,15 @@ namespace EditorTests
         }
 
         [Test]
-        public void OneAbility_ShowsOneSlotOnKeyOne()
+        public void OneAbility_ShowsOneSlotOnKeyJ()
         {
             AbilitySlotModel model = new();
             model.Add(new FakeSource(_definition));
             Assert.IsTrue(model.IsVisible);
             Assert.AreEqual(1, model.Count);
-            Assert.AreEqual("1", AbilitySlotModel.DefaultKeyLabel(0));
+            Assert.AreEqual("J", AbilitySlotModel.DefaultKeyLabel(0), "1 and 3 turn the camera");
+            Assert.AreEqual("2", AbilitySlotModel.DefaultKeyLabel(1));
+            Assert.AreEqual(string.Empty, AbilitySlotModel.DefaultKeyLabel(2));
             Assert.AreEqual("9", AbilitySlotModel.DefaultKeyLabel(8));
             Assert.AreEqual(string.Empty, AbilitySlotModel.DefaultKeyLabel(9));
         }

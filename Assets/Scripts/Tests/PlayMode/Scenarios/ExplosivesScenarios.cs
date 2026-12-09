@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -9,6 +10,8 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -261,6 +264,45 @@ namespace SS3D.Tests
             yield return WaitFor(() => pile[1] == null, "the clicked charge is deleted");
             Assert.IsTrue(pile[0] != null && pile[2] != null, "Its neighbours stay");
         }
+
+        // Guards: a plain click on a C4 lying just out of pickup reach does nothing rather than fall through to Arm, and in reach it picks the charge up (InteractionPipeline.PlainClickIndex) · Not cheaper because: needs the real C4 prefab's verbs and a body's hand reach
+        [UnityTest]
+        public IEnumerator C4_JustOutOfPickupReach_AClickDoesNotArmIt()
+        {
+            Teleport(Body, new Vector3(Epicenter.x, Body.transform.position.y, Epicenter.z));
+            EmptyHands(Body);
+            yield return null;
+            Hand hand = Body.GetComponent<HumanInventory>().Hands.SelectedHand;
+            Vector3 forward = Vector3.ProjectOnPlane(Body.transform.forward, Vector3.up).normalized;
+
+            // Distances from the hand's reach origin: full reach is 1.5 m, pickup half of it.
+            Vector3 OnFloor(float metres)
+            {
+                Vector3 position = hand.InteractionOrigin + (forward * metres);
+                position.y = Body.transform.position.y + 0.1f;
+                return position;
+            }
+
+            Item far = SubSystems.Get<ItemSubSystem>().SpawnItem(C4, OnFloor(1.1f), Quaternion.identity);
+            Item near = SubSystems.Get<ItemSubSystem>().SpawnItem(C4, OnFloor(0.45f), Quaternion.identity);
+            yield return Hold(0.3f);
+
+            List<InteractionEntry> onFar = ViableEntries(far.gameObject, out InteractionEvent farEvent);
+            List<string> farNames = onFar.Select(e => e.Interaction.GetGenericName()).ToList();
+            CollectionAssert.Contains(farNames, "ArmC4", "Arm is in the radial menu at the hand's full reach");
+            CollectionAssert.DoesNotContain(farNames, "Pickup", "but picking up reaches half as far");
+            Assert.AreEqual(-1, InteractionPipeline.PlainClickIndex(onFar, farEvent), "so a click does nothing rather than arm the charge");
+
+            List<InteractionEntry> onNear = ViableEntries(near.gameObject, out InteractionEvent nearEvent);
+            int click = InteractionPipeline.PlainClickIndex(onNear, nearEvent);
+            Assert.GreaterOrEqual(click, 0, "A click on a charge in pickup reach does something");
+            Assert.AreEqual("Pickup", onNear[click].Interaction.GetGenericName(), "it picks the charge up");
+        }
+
+        private List<InteractionEntry> ViableEntries(GameObject target, out InteractionEvent interactionEvent) =>
+            InteractionDiscovery.GetViableInteractionsFromTarget(
+                Body.GetComponent<HumanInventory>().Hands.GetActiveInteractionSource(), target,
+                target.transform.position, IntentType.Help, out interactionEvent);
 
         private static TileCoord Coord(Vector3 position) => Tiles.QueryService.WorldToTile(position, Tiles.CurrentMap.MapId);
 

@@ -68,6 +68,7 @@ namespace SS3D.Systems.Inputs
             Part("Movement", movement.Movement, "down", "Move Back");
             Part("Movement", movement.Movement, "left", "Move Left");
             Part("Movement", movement.Movement, "right", "Move Right");
+            Plain("Movement", _run, "Run", hint: "Hold");
             Plain("Movement", movement.ToggleRun, "Toggle Run");
 
             Controls.CameraActions camera = Inputs.Camera;
@@ -75,6 +76,8 @@ namespace SS3D.Systems.Inputs
             Chord("Camera", camera.HorizontalRotation, "Right", "Rotate Right");
             Chord("Camera", camera.SnapLeft, null, "Snap Left");
             Chord("Camera", camera.SnapRight, null, "Snap Right");
+            Plain("Camera", _alternativeSnapLeft, "Snap Left (alt)", hint: "Alternative camera controls");
+            Plain("Camera", _alternativeSnapRight, "Snap Right (alt)", hint: "Alternative camera controls");
             Part("Camera", camera.VerticalRotation, "negative", "Tilt −");
             Part("Camera", camera.VerticalRotation, "positive", "Tilt +");
             AddFixedRow(rows, "Camera", "Mouse Rotation", "<Mouse>/middleButton", MaskOf(camera.MouseRotation), "Middle-drag");
@@ -96,7 +99,7 @@ namespace SS3D.Systems.Inputs
 
             Controls.InteractionsActions interactions = Inputs.Interactions;
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
-            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, fixedText: "Right click");
+            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, hint: "Hold with a gun to aim", fixedText: "Right click");
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
             Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
 
@@ -105,6 +108,7 @@ namespace SS3D.Systems.Inputs
             Plain("General", _talkOoc, "OOC Chat");
             Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");
+            Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
             int gameplay = MaskOf(_toggleIntent);
             // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
             // the keyboard, as it does Shift). Alt + click is held back for Disarm, which has no code yet.

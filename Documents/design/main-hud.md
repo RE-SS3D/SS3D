@@ -89,6 +89,7 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Hold Alt + click | Disarm attempt |
 | Middle click, in help | Point at the spot under the cursor |
 | Tap R, then click | Throw the active hand's item at the clicked point |
+| Hold right mouse, with a gun wielded | Harm for as long as it's held; letting go returns to help |
 
 Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or unanchored object, so it reuses existing muscle memory rather than teaching a new one (owner request 2026-12-04). Disarm moves to Alt, which no other in-round click uses.
 
@@ -106,6 +107,8 @@ Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or u
   - The **Restrained** alert (§9) shows for as long as they're cuffed.
 
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
+
+**Aiming a gun is a hold** (owner request 2026-12-04). With a gun wielded, holding the right mouse button switches to harm for as long as it's held, and letting go switches back to help; a quick right click still opens the interaction menu. It moves the same help/harm state the toggle does rather than adding a third, so the stance, the reticle and firing all follow it. SS13 has no equivalent, since its combat mode is only a toggle: this is a shooter's aim button on top of that toggle, for the moment a gun comes out.
 
 **Throw is a mode, not a chord.** R arms a throw; the next click throws the active hand's item at the point under the cursor, in help or harm alike, and the mode ends. A click with an empty hand or Esc ends it too. It's a toggle rather than a held modifier because aiming a throw takes a moment of looking: holding a key while you pick a spot is a worse hand position than tapping once. While armed, the world shows the throw itself instead of a cursor badge: a dashed arc from the hand to where the item will land, and a ring on the floor there. The arc stops short, in a warning colour, when the target is past what that item's weight lets you throw; heavy enough items can't be thrown at all and show only a red ring. Same SS13 lineage as the other verbs (SS13's throw toggle), minus its silent "the next click might be a throw" state, since the arc is on screen the whole time the mode is live.
 
@@ -128,7 +131,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 - **One bar for the living and the ghost alike.** Where it sits is drawn in the UI bible.
 - **Hidden when empty** (§1 rule 3). A slot shows the ability's icon and its key.
-- **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type.
+- **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type. The defaults are the digits, except that 1 and 3 belong to the alternative camera controls' quarter turns: slot 1, where the ghost's jump sits, is on J, and slot 3 has no key until the player binds one (owner, 2026-12-09). Turning the alternative camera controls off does not give the digits back: 1 and 3 then do nothing, slot 1 stays on J and slot 3 stays unbound.
 
 ## 9. Alerts
 

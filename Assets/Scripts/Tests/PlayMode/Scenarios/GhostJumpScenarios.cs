@@ -38,7 +38,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => ghost.IsOwner && ghost.NetworkObject.IsClientInitialized, "the host's client has the ghost");
             yield return WaitFor(() => abilities.Slots.Count == 1, "the ghost's jump is on the bar");
             GhostJumpAbility jump = (GhostJumpAbility)abilities.Slots.SourceAt(0);
-            Assert.AreEqual("1", abilities.KeyLabel(0), "Slot 1 is on key 1");
+            Assert.AreEqual("J", abilities.KeyLabel(0), "Slot 1 is on J: 1 and 3 turn the camera");
 
             AbilityBarUiSubSystem bar = SubSystems.GetOrNull<AbilityBarUiSubSystem>();
             if (bar != null)

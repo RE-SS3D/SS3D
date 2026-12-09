@@ -13,6 +13,8 @@ Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `Examinable
 
 **Rendering is UI Toolkit** (`ExamineOverlaySubSystem`, `Assets/Scripts/SS3D/UI/Examine/`) — the previous uGUI trio has been deleted, not ported (Phase 0 purge). Surfaces: `GenericExamineHoverView`; `CharacterQuickLookView` / `CharacterExamineWindowView` (character paperdoll).
 
+**Hover hints:** the player can hide the name label that follows the cursor (Display tab "Hover hints", or the Toggle Hints key, H by default; `HoverHints.Enabled`, see [selection](selection.md)). Holding Shift still opens the detailed read, since that is asked for, and the Map Editor's cursor badge (`CursorLabelOverride`) still shows.
+
 **Built against the revised design** ([examine.md](../../design/examine.md), effort [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md) phases 1–4): keyword colours (`<k=good|warn|danger|dept:id>` markup in strings, `ExamineKeywordFormatter`), two range bands (`ExamineSection.Band`; beyond `ExamineConfig.CloseRange` the panel drops Close lines, the description and the image), a live panel (held examine re-resolves every 0.1 s; the cache serves hover), the bare-item fallback (`ItemFallbackExaminable`: `Item.Name`, size class, stack count, the item's providers), self-examine by pointing at your own model ("You are presenting…"), and Search hiding pockets on conscious targets. Still to build: the examine cue and action messages (phases 5–6), the vitals-cluster readout (no cluster yet), department colours (visual brief), and the effort's Deviations list. Medical scanner (numeric pools) stays out.
 
 **Character examine** (design §7): no new `Human.prefab` component — `Human.asset` is `Type: CHARACTER`; overlay reads sibling `HumanInventory` / `HumanHealthController`. Do **not** reintroduce `CharacterExaminable` ([TECH_DEBT.md](../TECH_DEBT.md) §1.1).
@@ -40,6 +42,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body
 - `Examine/CharacterExamineHealthBuilder.cs` / `ExamineHealthKeys.cs` — Tier 0/1 health lines from `HealthSnapshot` + `HealthDebugDetail`
 - `UI/Examine/ExamineOverlaySubSystem.cs` — surfaces + take wiring + self fallback
+- `UI/Examine/ExamineHoverTarget.cs` — what the hover is over, for the overlay: a character's inventory, and whether the FOV hides the point under the cursor
 - `UI/Examine/GenericExamineHoverView.cs` / `CharacterExamineWindowView.cs`
 - `Examine/CharacterExamineContentBuilder.cs` — slot icons + visible identity
 - `Examine/CharacterExamineSlotContainerMap.cs` / `CharacterExamineTargetUtility.cs`
@@ -60,7 +63,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 ## Pitfalls
 
 - **Take without Discover:** start via `InteractionController.RequestTakeFromCharacter`, never `CmdRunInteraction` name resolve.
-- **Search vs glance:** Shift-hold detail is examine overlay; paperdoll open is Search (Shift+Click runs Search via `InteractionController.TryRunSearchOnCharacterSelection`, not a separate overlay click path).
+- **Search vs glance:** Shift-hold detail is examine overlay; paperdoll open is Search (Shift+Click runs Search via `SearchClickInput.TryHandle`, asked by `InteractionController`, not a separate overlay click path).
 - **Foreign `CmdTransferItem` rejects** containers not in `ContainerViewer` display list — take uses `Hand.Pickup` instead.
 - **Catalog missing in builds:** run **Rebuild All UI Catalogs** and commit `Resources` asset.
 - **`InventorySlot` white HUD:** never put `overflow: hidden` on `.inventory-slot__well` (shared with Main HUD).

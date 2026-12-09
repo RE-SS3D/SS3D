@@ -15,7 +15,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
     public sealed class HandheldLight : InteractionTargetNetworkBehaviour, IToggleable
     {
         /// <summary>
-        /// Below <see cref="Interactions.PickupInteraction"/>, so a click on a light lying about picks it up. In hand,
+        /// Below <see cref="Interactions.PickupInteraction"/>, so a click on a light lying about picks it up (and does
+        /// nothing just out of pickup reach, <see cref="InteractionPipeline.PlainClickIndex"/>). In hand,
         /// where pickup is not offered, the toggle is the Use verb.
         /// </summary>
         private const int TogglePriority = 20;
