@@ -51,6 +51,10 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet MeterTemplateStyle { get; init; }
         public StyleSheet[] MeterComponentStyles { get; init; }
 
+        public VisualTreeAsset CanisterTemplate { get; init; }
+        public StyleSheet CanisterTemplateStyle { get; init; }
+        public StyleSheet[] CanisterComponentStyles { get; init; }
+
         public VisualTreeAsset OperativeUplinkTemplate { get; init; }
         public StyleSheet OperativeUplinkTemplateStyle { get; init; }
         public StyleSheet[] OperativeUplinkComponentStyles { get; init; }
@@ -182,6 +186,19 @@ namespace SS3D.UI.MachineInterface
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                 CreateBinder = root => new MeterInterfaceBinder(root),
             });
+
+            if (assets.CanisterTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.Canister,
+                    Template = assets.CanisterTemplate,
+                    TemplateStyle = assets.CanisterTemplateStyle,
+                    ComponentStyles = assets.CanisterComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new CanisterInterfaceBinder(root),
+                });
+            }
 
             if (assets.OperativeUplinkTemplate != null)
             {

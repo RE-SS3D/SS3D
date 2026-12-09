@@ -190,6 +190,8 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d2a1eba08b1401fbe8b45360a72e164
+    m_Address: CanisterBurst
   - m_GUID: 301ac44d34ea40ed97a4cfc64326f50e
     m_Address: Punch3
     m_ReadOnly: 0
@@ -592,6 +594,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9cdf48ea33f0c0cc4adc4608a51d0185
     m_Address: C4Defused
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e20dd86d8d44470aa52099283e79620
+    m_Address: GasHiss
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

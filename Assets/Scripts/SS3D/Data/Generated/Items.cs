@@ -40,6 +40,12 @@ namespace SS3D.Data.Generated
         public const string BrutePatch = "b5be0a52925e2674193d081d2deb68cb";
         public const string BurnPatch = "162e188d33a82b440a239f20901c716a";
         public const string Cables = "92d3eb280886ba74cb1e19f4e01669a7";
+        public const string CanisterAir = "57a1650651910fe408ca1b890ab61ed4";
+        public const string CanisterCarbonDioxide = "9107e0211e12367f1b1d484cf5db436a";
+        public const string CanisterGeneric = "d6cb673afdf41ede6a7859024312f3f2";
+        public const string CanisterNitrogen = "c2a35618c6918ef8c80ec1b2ecb31f36";
+        public const string CanisterOxygen = "720b6d20ab6be65b8b70b2871bf001ca";
+        public const string CanisterPlasma = "9a473edf6a92aaf3d88cfa1f6a8dbc39";
         public const string CargoOrderingConsole = "daeaa9e49c660bf4fa8d680a28ec57d2";
         public const string CargoPad = "f4aa7acbb13f64e4590bf2c7bcc955e6";
         public const string Catwalk = "a28267798293970468ab30803632a3f7";
@@ -109,6 +115,9 @@ namespace SS3D.Data.Generated
         public const string JumpsuitGrey = "236b51ddc6f9aa94ca92579082370c06";
         public const string JumpsuitSecurity = "93ad90421a3b2f64e8fdb9e95a42ba90";
         public const string KitchenKnife = "411b513efc8f06a40aecfc47d0c5fc5a";
+        public const string LargeTankAir = "242bdd4348d0b26218e98d5e59028481";
+        public const string LargeTankOxygen = "ea2f4524a3168f7dfa1b34a5c0002f35";
+        public const string LargeTankPlasma = "01ae12b6268b42fec900d0936e4d72a8";
         public const string Lattice = "854451834f026fb4f860bf0e977a104c";
         public const string LightBulbFixture = "98ce0a84deb394b4bbd18f31f368317c";
         public const string LightSwitch = "d07b5fba3896ff448855d6e54356c365";

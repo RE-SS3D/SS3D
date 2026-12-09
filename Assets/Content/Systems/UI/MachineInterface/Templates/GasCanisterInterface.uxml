@@ -1,0 +1,81 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PressureFlowReadout.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/NumericStepper.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="diegetic-device-shell--canister"
+        model-label="PGC-90 · portable gas canister"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+        <ss3d:ConnectionStatusRow name="connection-row"
+            status-text="PORTABLE · NO PORT" />
+        <ss3d:DeviceIdentityBlock name="identity"
+            title="PGC-90"
+            subtitle="Atmospherics — Gas Canister" />
+        <ss3d:GlanceableStatusChip name="status-chip" />
+
+        <ui:VisualElement class="panel-section" name="pressure-readouts-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:Label class="panel-section__header-title font-titling" text="Tank" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ss3d:PressureFlowReadout name="pressure-readout"
+                        external-label="Tank"
+                        internal-label="Room"
+                        external-value="4559.6 kPa"
+                        internal-value="101.3 kPa"
+                        flow-glyph="·" />
+                    <ui:VisualElement class="canister-flow-status-row">
+                        <ui:Label class="canister-flow-status-label font-arcade" text="Contents" />
+                        <ui:Label name="contents-value" class="canister-flow-status-value font-terminal" text="O₂ 21% · N₂ 79%" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="canister-flow-status-row">
+                        <ui:Label class="canister-flow-status-label font-arcade" text="Flow status" />
+                        <ui:Label name="flow-status-value" class="canister-flow-status-value font-terminal" text="No flow" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="controls-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:Label class="panel-section__header-title font-titling" text="Release Valve" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="canister-controls-row">
+                        <ui:VisualElement class="canister-power-column">
+                            <ss3d:ToggleSwitch name="valve-toggle" is-on="false" on-label="OPEN" off-label="SHUT" />
+                            <ui:Label text="Valve" class="atmos-power-caption font-arcade" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="release-column" class="canister-target-column">
+                            <ui:VisualElement class="canister-target-labels">
+                                <ui:Label text="Release pressure" class="canister-target-title font-body" />
+                                <ui:Label name="release-locked-hint" class="canister-gated-hint font-terminal" text="" />
+                            </ui:VisualElement>
+                            <ss3d:NumericStepper name="release-stepper" value-text="101 kPa" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ss3d:DeviceFooter name="footer" text="SS3D Atmospherics — Portable Gas Canister" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

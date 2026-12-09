@@ -195,6 +195,11 @@ namespace SS3D.Systems.Examine.Editor
                 UpsertEntry(englishTable, key, value);
             }
 
+            foreach ((string key, string value) in ExamineCanisterKeys.All)
+            {
+                UpsertEntry(englishTable, key, value);
+            }
+
             foreach ((string key, string value) in ExamineCargoKeys.All)
             {
                 UpsertEntry(englishTable, key, value);

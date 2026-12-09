@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-11-14T13:18:10.061209+00:00",
+  "generated_at": "2026-12-08T22:32:05.987375+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5499
+      "file_count": 5761
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,22 +13,22 @@
     }
   },
   "summary": {
-    "in_game_files": 5517,
+    "in_game_files": 5761,
     "ss3d_art_files": 2480,
-    "unique_assets": 7696,
-    "imported": 301,
-    "in_game_only": 5226,
-    "ss3d_art_only": 2169,
-    "available_for_import": 1954,
+    "unique_assets": 7936,
+    "imported": 305,
+    "in_game_only": 5466,
+    "ss3d_art_only": 2165,
+    "available_for_import": 1950,
     "artwork_only": 215
   },
   "categories": [
     {
       "path": "Animations",
-      "in_game": 185,
+      "in_game": 186,
       "ss3d_art": 21,
       "imported": 3,
-      "in_game_only": 185,
+      "in_game_only": 186,
       "ss3d_art_only": 18
     },
     {
@@ -41,10 +41,10 @@
     },
     {
       "path": "Font",
-      "in_game": 8,
+      "in_game": 27,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 8,
+      "in_game_only": 27,
       "ss3d_art_only": 0
     },
     {
@@ -57,50 +57,50 @@
     },
     {
       "path": "Graphics",
-      "in_game": 76,
+      "in_game": 94,
       "ss3d_art": 677,
-      "imported": 5,
+      "imported": 23,
       "in_game_only": 71,
-      "ss3d_art_only": 672
+      "ss3d_art_only": 654
     },
     {
       "path": "Icons",
-      "in_game": 4748,
+      "in_game": 4805,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4748,
+      "in_game_only": 4805,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 107,
+      "in_game": 184,
       "ss3d_art": 749,
-      "imported": 89,
-      "in_game_only": 18,
-      "ss3d_art_only": 660
+      "imported": 93,
+      "in_game_only": 91,
+      "ss3d_art_only": 656
     },
     {
       "path": "Sound",
-      "in_game": 206,
+      "in_game": 278,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 117,
+      "in_game_only": 189,
       "ss3d_art_only": 129
     },
     {
       "path": "Textures",
-      "in_game": 163,
+      "in_game": 180,
       "ss3d_art": 579,
       "imported": 96,
-      "in_game_only": 73,
+      "in_game_only": 90,
       "ss3d_art_only": 483
     },
     {
       "path": "Videos",
-      "in_game": 6,
+      "in_game": 7,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 7,
       "ss3d_art_only": 0
     }
   ],
@@ -160,6 +160,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 6
+    },
+    {
+      "path": "Animations/Characters/Humanoid/Stances",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
     },
     {
       "path": "Animations/Downed",
@@ -403,10 +411,106 @@
     },
     {
       "path": "Font/Fonts",
-      "in_game": 4,
+      "in_game": 8,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 8,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/Caveat",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/CedarvilleCursive",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/Cherish",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/CourierPrime",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/F01",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/F02",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/IndieFlower",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/QwitcherGrypen",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/RedactedScript",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/ReenieBeanie",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/RockSalt",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Font/Fonts/Paper/WaterBrush",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -539,11 +643,11 @@
     },
     {
       "path": "Graphics/UI/Harm",
-      "in_game": 0,
+      "in_game": 18,
       "ss3d_art": 34,
-      "imported": 0,
+      "imported": 18,
       "in_game_only": 0,
-      "ss3d_art_only": 34
+      "ss3d_art_only": 16
     },
     {
       "path": "Graphics/UI/Interactions",
@@ -962,19 +1066,19 @@
       "ss3d_art_only": 0
     },
     {
-      "path": "Icons/Lobby",
-      "in_game": 3,
+      "path": "Icons/Lobby/Jobs",
+      "in_game": 15,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 3,
+      "in_game_only": 15,
       "ss3d_art_only": 0
     },
     {
-      "path": "Icons/Lobby/Jobs",
-      "in_game": 14,
+      "path": "Icons/Lobby/Styles",
+      "in_game": 57,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 14,
+      "in_game_only": 57,
       "ss3d_art_only": 0
     },
     {
@@ -987,10 +1091,10 @@
     },
     {
       "path": "Icons/map-editor",
-      "in_game": 39,
+      "in_game": 41,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 39,
+      "in_game_only": 41,
       "ss3d_art_only": 0
     },
     {
@@ -1112,6 +1216,22 @@
       "imported": 0,
       "in_game_only": 2,
       "ss3d_art_only": 2
+    },
+    {
+      "path": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game": 19,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 19,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game": 24,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 24,
+      "ss3d_art_only": 0
     },
     {
       "path": "Models/Entities/Humanoids/IPC",
@@ -1283,11 +1403,11 @@
     },
     {
       "path": "Models/Furniture/Machines/Atmospherics",
-      "in_game": 1,
+      "in_game": 3,
       "ss3d_art": 7,
-      "imported": 1,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 4
     },
     {
       "path": "Models/Furniture/Machines/Botany",
@@ -1299,10 +1419,10 @@
     },
     {
       "path": "Models/Furniture/Machines/Computers",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 5,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 5
     },
     {
@@ -1387,11 +1507,11 @@
     },
     {
       "path": "Models/Furniture/Storage",
-      "in_game": 1,
+      "in_game": 2,
       "ss3d_art": 12,
-      "imported": 1,
+      "imported": 2,
       "in_game_only": 0,
-      "ss3d_art_only": 11
+      "ss3d_art_only": 10
     },
     {
       "path": "Models/Items",
@@ -1483,10 +1603,10 @@
     },
     {
       "path": "Models/Items/Consumable/Food/General/Fruit",
-      "in_game": 0,
+      "in_game": 2,
       "ss3d_art": 10,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 2,
       "ss3d_art_only": 10
     },
     {
@@ -1635,18 +1755,18 @@
     },
     {
       "path": "Models/Items/Functional/Generic",
-      "in_game": 5,
+      "in_game": 20,
       "ss3d_art": 20,
       "imported": 5,
-      "in_game_only": 0,
+      "in_game_only": 15,
       "ss3d_art_only": 15
     },
     {
       "path": "Models/Items/Functional/Generic/BooksPapersPens",
-      "in_game": 0,
+      "in_game": 6,
       "ss3d_art": 12,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 6,
       "ss3d_art_only": 12
     },
     {
@@ -1739,10 +1859,10 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Generic",
-      "in_game": 1,
+      "in_game": 2,
       "ss3d_art": 4,
       "imported": 1,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 3
     },
     {
@@ -1939,11 +2059,11 @@
     },
     {
       "path": "Models/Structures/Doors",
-      "in_game": 1,
+      "in_game": 4,
       "ss3d_art": 9,
-      "imported": 1,
-      "in_game_only": 0,
-      "ss3d_art_only": 8
+      "imported": 2,
+      "in_game_only": 2,
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Structures/Floors",
@@ -2003,10 +2123,10 @@
     },
     {
       "path": "Models/Structures/Walls",
-      "in_game": 1,
+      "in_game": 4,
       "ss3d_art": 6,
       "imported": 1,
-      "in_game_only": 0,
+      "in_game_only": 3,
       "ss3d_art_only": 5
     },
     {
@@ -2043,10 +2163,10 @@
     },
     {
       "path": "Sound/Entities/Humanoid/Footsteps",
-      "in_game": 3,
+      "in_game": 55,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 3,
+      "in_game_only": 55,
       "ss3d_art_only": 0
     },
     {
@@ -2218,6 +2338,14 @@
       "ss3d_art_only": 3
     },
     {
+      "path": "Sound/Items/Functional",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Items/Functional/Containers",
       "in_game": 0,
       "ss3d_art": 3,
@@ -2323,10 +2451,10 @@
     },
     {
       "path": "Sound/UI/Comms",
-      "in_game": 3,
+      "in_game": 4,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 3,
+      "in_game_only": 4,
       "ss3d_art_only": 0
     },
     {
@@ -2339,10 +2467,10 @@
     },
     {
       "path": "Sound/World/Airlocks",
-      "in_game": 3,
+      "in_game": 8,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 3,
+      "in_game_only": 8,
       "ss3d_art_only": 0
     },
     {
@@ -2418,6 +2546,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/World/Atmospherics/SS14",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/World/Collisions",
       "in_game": 12,
       "ss3d_art": 12,
@@ -2459,10 +2595,18 @@
     },
     {
       "path": "Sound/World/Destruction",
-      "in_game": 32,
+      "in_game": 38,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 32,
+      "in_game_only": 38,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/World/Electricity",
+      "in_game": 4,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 4,
       "ss3d_art_only": 0
     },
     {
@@ -2754,11 +2898,11 @@
       "ss3d_art_only": 0
     },
     {
-      "path": "Textures/Lobby",
-      "in_game": 1,
+      "path": "Textures/Items/Paper/Stamps",
+      "in_game": 18,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 1,
+      "in_game_only": 18,
       "ss3d_art_only": 0
     },
     {
@@ -3050,6 +3194,14 @@
       "ss3d_art_only": 4
     },
     {
+      "path": "Videos/Consoles",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Videos/Wallpapers",
       "in_game": 6,
       "ss3d_art": 0,
@@ -3059,17 +3211,17 @@
     }
   ],
   "extensions": {
-    "svg": 4248,
-    "png": 2091,
-    "blend": 665,
-    "fbx": 300,
-    "wav": 159,
-    "ogg": 158,
+    "svg": 4250,
+    "png": 2163,
+    "blend": 661,
+    "fbx": 378,
+    "ogg": 228,
+    "wav": 161,
+    "ttf": 31,
     "mp3": 18,
     "ma": 13,
     "mp4": 12,
-    "ttf": 12,
-    "webm": 6,
+    "webm": 7,
     "jpg": 5,
     "gif": 3,
     "otf": 3,
@@ -3482,6 +3634,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Misc/HumanStancesDef.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Misc/HumanStancesDef.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "HumanStancesDef.fbx",
+      "stem": "humanstancesdef",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Stances",
+      "in_game_path": "Assets/Art/Animations/Characters/Humanoid/Stances/HumanStancesDef.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "X Bot@Dying.fbx",
@@ -7719,11 +7882,55 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "ChakraPetch-Regular.ttf",
+      "stem": "chakrapetch-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts",
+      "in_game_path": "Assets/Art/Font/Fonts/ChakraPetch-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ChakraPetch-SemiBold.ttf",
+      "stem": "chakrapetch-semibold",
+      "extension": "ttf",
+      "category": "Font/Fonts",
+      "in_game_path": "Assets/Art/Font/Fonts/ChakraPetch-SemiBold.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisketMono-Bold.ttf",
+      "stem": "disketmono-bold",
+      "extension": "ttf",
+      "category": "Font/Fonts",
+      "in_game_path": "Assets/Art/Font/Fonts/DisketMono-Bold.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "GurajadaRegular.ttf",
       "stem": "gurajadaregular",
       "extension": "ttf",
       "category": "Font/Fonts",
       "in_game_path": "Assets/Art/Font/Fonts/GurajadaRegular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "KodeMono.ttf",
+      "stem": "kodemono",
+      "extension": "ttf",
+      "category": "Font/Fonts",
+      "in_game_path": "Assets/Art/Font/Fonts/KodeMono.ttf",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -7757,6 +7964,171 @@
       "extension": "ttf",
       "category": "Font/Fonts",
       "in_game_path": "Assets/Art/Font/Fonts/SquareDeal.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Caveat-VariableWeight.ttf",
+      "stem": "caveat-variableweight",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/Caveat",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/Caveat/Caveat-VariableWeight.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CedarvilleCursive-Regular.ttf",
+      "stem": "cedarvillecursive-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/CedarvilleCursive",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/CedarvilleCursive/CedarvilleCursive-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cherish-Regular.ttf",
+      "stem": "cherish-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/Cherish",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/Cherish/Cherish-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CourierPrime-Bold.ttf",
+      "stem": "courierprime-bold",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/CourierPrime",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/CourierPrime/CourierPrime-Bold.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CourierPrime-Regular.ttf",
+      "stem": "courierprime-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/CourierPrime",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/CourierPrime/CourierPrime-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "F-01.ttf",
+      "stem": "f-01",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/F01",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/F01/F-01.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "F-02.ttf",
+      "stem": "f-02",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/F02",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/F02/F-02.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "IndieFlower-Regular.ttf",
+      "stem": "indieflower-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/IndieFlower",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/IndieFlower/IndieFlower-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "QwitcherGrypen-Bold.ttf",
+      "stem": "qwitchergrypen-bold",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/QwitcherGrypen",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/QwitcherGrypen/QwitcherGrypen-Bold.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "QwitcherGrypen-Regular.ttf",
+      "stem": "qwitchergrypen-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/QwitcherGrypen",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/QwitcherGrypen/QwitcherGrypen-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RedactedScript-Bold.ttf",
+      "stem": "redactedscript-bold",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/RedactedScript",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/RedactedScript/RedactedScript-Bold.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RedactedScript-Regular.ttf",
+      "stem": "redactedscript-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/RedactedScript",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/RedactedScript/RedactedScript-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ReenieBeanie-Regular.ttf",
+      "stem": "reeniebeanie-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/ReenieBeanie",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/ReenieBeanie/ReenieBeanie-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RockSalt-Regular.ttf",
+      "stem": "rocksalt-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/RockSalt",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/RockSalt/RockSalt-Regular.ttf",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WaterBrush-Regular.ttf",
+      "stem": "waterbrush-regular",
+      "extension": "ttf",
+      "category": "Font/Fonts/Paper/WaterBrush",
+      "in_game_path": "Assets/Art/Font/Fonts/Paper/WaterBrush/WaterBrush-Regular.ttf",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -67614,33 +67986,11 @@
       "status": "in_game_only"
     },
     {
-      "name": "DropdownArrow.png",
-      "stem": "dropdownarrow",
+      "name": "Assistant.png",
+      "stem": "assistant",
       "extension": "png",
-      "category": "Icons/Lobby",
-      "in_game_path": "Assets/Art/Icons/Lobby/DropdownArrow.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PnJanitor.png",
-      "stem": "pnjanitor",
-      "extension": "png",
-      "category": "Icons/Lobby",
-      "in_game_path": "Assets/Art/Icons/Lobby/PnJanitor.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PnSecurity.png",
-      "stem": "pnsecurity",
-      "extension": "png",
-      "category": "Icons/Lobby",
-      "in_game_path": "Assets/Art/Icons/Lobby/PnSecurity.png",
+      "category": "Icons/Lobby/Jobs",
+      "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Assistant.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -67795,6 +68145,633 @@
       "extension": "png",
       "category": "Icons/Lobby/Jobs",
       "in_game_path": "Assets/Art/Icons/Lobby/Jobs/Warden.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairamish.png",
+      "stem": "beard-humanfacehairamish",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairamish.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehaircabron.png",
+      "stem": "beard-humanfacehaircabron",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehaircabron.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairchaplin.png",
+      "stem": "beard-humanfacehairchaplin",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairchaplin.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairdali.png",
+      "stem": "beard-humanfacehairdali",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairdali.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairdanishfull.png",
+      "stem": "beard-humanfacehairdanishfull",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairdanishfull.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairdanishmustache.png",
+      "stem": "beard-humanfacehairdanishmustache",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairdanishmustache.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairfreeman.png",
+      "stem": "beard-humanfacehairfreeman",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairfreeman.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairfrenchie.png",
+      "stem": "beard-humanfacehairfrenchie",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairfrenchie.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairfull.png",
+      "stem": "beard-humanfacehairfull",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairfull.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairfuller.png",
+      "stem": "beard-humanfacehairfuller",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairfuller.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairfumanchu.png",
+      "stem": "beard-humanfacehairfumanchu",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairfumanchu.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairgoatee.png",
+      "stem": "beard-humanfacehairgoatee",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairgoatee.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairmayor.png",
+      "stem": "beard-humanfacehairmayor",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairmayor.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairmustache.png",
+      "stem": "beard-humanfacehairmustache",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairmustache.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairmuttonchops.png",
+      "stem": "beard-humanfacehairmuttonchops",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairmuttonchops.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairplumber.png",
+      "stem": "beard-humanfacehairplumber",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairplumber.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairrancher.png",
+      "stem": "beard-humanfacehairrancher",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairrancher.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairsaxonthegnsstache.png",
+      "stem": "beard-humanfacehairsaxonthegnsstache",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairsaxonthegnsstache.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairshadow.png",
+      "stem": "beard-humanfacehairshadow",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairshadow.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-humanfacehairusualmike.png",
+      "stem": "beard-humanfacehairusualmike",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-humanfacehairusualmike.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "beard-none.png",
+      "stem": "beard-none",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/beard-none.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-humaneyebrowsbold.png",
+      "stem": "eyebrows-humaneyebrowsbold",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-humaneyebrowsbold.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-humaneyebrowscircle.png",
+      "stem": "eyebrows-humaneyebrowscircle",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-humaneyebrowscircle.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-humaneyebrowsclassic.png",
+      "stem": "eyebrows-humaneyebrowsclassic",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-humaneyebrowsclassic.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-humaneyebrowsdainty.png",
+      "stem": "eyebrows-humaneyebrowsdainty",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-humaneyebrowsdainty.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-humaneyebrowsdefault.png",
+      "stem": "eyebrows-humaneyebrowsdefault",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-humaneyebrowsdefault.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "eyebrows-none.png",
+      "stem": "eyebrows-none",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/eyebrows-none.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairafro.png",
+      "stem": "hair-humanhairafro",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairafro.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairafro2.png",
+      "stem": "hair-humanhairafro2",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairafro2.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairanime.png",
+      "stem": "hair-humanhairanime",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairanime.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairbalding1.png",
+      "stem": "hair-humanhairbalding1",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairbalding1.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairbalding2.png",
+      "stem": "hair-humanhairbalding2",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairbalding2.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairbeep.png",
+      "stem": "hair-humanhairbeep",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairbeep.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairbigceo.png",
+      "stem": "hair-humanhairbigceo",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairbigceo.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairclown.png",
+      "stem": "hair-humanhairclown",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairclown.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhaircrewcut.png",
+      "stem": "hair-humanhaircrewcut",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhaircrewcut.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairdyhr.png",
+      "stem": "hair-humanhairdyhr",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairdyhr.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairemo.png",
+      "stem": "hair-humanhairemo",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairemo.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairfancykid.png",
+      "stem": "hair-humanhairfancykid",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairfancykid.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairfry.png",
+      "stem": "hair-humanhairfry",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairfry.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairgrizzlyoutlaw.png",
+      "stem": "hair-humanhairgrizzlyoutlaw",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairgrizzlyoutlaw.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairhipsterponytail2.png",
+      "stem": "hair-humanhairhipsterponytail2",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairhipsterponytail2.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairlonghairlong.png",
+      "stem": "hair-humanhairlonghairlong",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairlonghairlong.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairlonghairmedium.png",
+      "stem": "hair-humanhairlonghairmedium",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairlonghairmedium.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairlonghairshort.png",
+      "stem": "hair-humanhairlonghairshort",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairlonghairshort.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairmane.png",
+      "stem": "hair-humanhairmane",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairmane.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairmohawk.png",
+      "stem": "hair-humanhairmohawk",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairmohawk.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairmohawkalternative.png",
+      "stem": "hair-humanhairmohawkalternative",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairmohawkalternative.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairmullet.png",
+      "stem": "hair-humanhairmullet",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairmullet.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairpoofybangsshort.png",
+      "stem": "hair-humanhairpoofybangsshort",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairpoofybangsshort.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairshorthair.png",
+      "stem": "hair-humanhairshorthair",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairshorthair.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairshortmessy.png",
+      "stem": "hair-humanhairshortmessy",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairshortmessy.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairsimple1.png",
+      "stem": "hair-humanhairsimple1",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairsimple1.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairsimple2.png",
+      "stem": "hair-humanhairsimple2",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairsimple2.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairsimple3.png",
+      "stem": "hair-humanhairsimple3",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairsimple3.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-humanhairsimplehime.png",
+      "stem": "hair-humanhairsimplehime",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-humanhairsimplehime.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hair-none.png",
+      "stem": "hair-none",
+      "extension": "png",
+      "category": "Icons/Lobby/Styles",
+      "in_game_path": "Assets/Art/Icons/Lobby/Styles/hair-none.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -68241,6 +69218,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "room.svg",
+      "stem": "room",
+      "extension": "svg",
+      "category": "Icons/map-editor",
+      "in_game_path": "Assets/Art/Icons/map-editor/room.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "rotateLeft.svg",
       "stem": "rotateleft",
       "extension": "svg",
@@ -68345,6 +69333,17 @@
       "extension": "svg",
       "category": "Icons/map-editor",
       "in_game_path": "Assets/Art/Icons/map-editor/undo.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "warning.svg",
+      "stem": "warning",
+      "extension": "svg",
+      "category": "Icons/map-editor",
+      "in_game_path": "Assets/Art/Icons/map-editor/warning.svg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -68932,6 +69931,479 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend",
       "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/HumanTemporary.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "Amish.fbx",
+      "stem": "amish",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Amish.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cabron.fbx",
+      "stem": "cabron",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Cabron.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Chaplin.fbx",
+      "stem": "chaplin",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Chaplin.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Dali.fbx",
+      "stem": "dali",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Dali.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DanishMustache.fbx",
+      "stem": "danishmustache",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/DanishMustache.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Freeman.fbx",
+      "stem": "freeman",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Freeman.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Frenchie.fbx",
+      "stem": "frenchie",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Frenchie.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Full.fbx",
+      "stem": "full",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Full.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Fuller.fbx",
+      "stem": "fuller",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Fuller.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FuManchu.fbx",
+      "stem": "fumanchu",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/FuManchu.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Goatee.fbx",
+      "stem": "goatee",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Goatee.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mayor.fbx",
+      "stem": "mayor",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Mayor.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mustache.fbx",
+      "stem": "mustache",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Mustache.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MuttonChops.fbx",
+      "stem": "muttonchops",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/MuttonChops.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Plumber.fbx",
+      "stem": "plumber",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Plumber.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rancher.fbx",
+      "stem": "rancher",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Rancher.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SaxonThegnsStache.fbx",
+      "stem": "saxonthegnsstache",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/SaxonThegnsStache.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Shadow.fbx",
+      "stem": "shadow",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/Shadow.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "UsualMike.fbx",
+      "stem": "usualmike",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Facial",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Facial/UsualMike.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Afro.fbx",
+      "stem": "afro",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Afro.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Afro2.fbx",
+      "stem": "afro2",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Afro2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Balding1.fbx",
+      "stem": "balding1",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Balding1.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Balding2.fbx",
+      "stem": "balding2",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Balding2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BigCEO.fbx",
+      "stem": "bigceo",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/BigCEO.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Clown.fbx",
+      "stem": "clown",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Clown.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CrewCut.fbx",
+      "stem": "crewcut",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/CrewCut.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Dyhr.fbx",
+      "stem": "dyhr",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Dyhr.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Emo.fbx",
+      "stem": "emo",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Emo.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FancyKid.fbx",
+      "stem": "fancykid",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/FancyKid.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GrizzlyOutlaw.fbx",
+      "stem": "grizzlyoutlaw",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/GrizzlyOutlaw.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HipsterPonytail2.fbx",
+      "stem": "hipsterponytail2",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/HipsterPonytail2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "LongHair.fbx",
+      "stem": "longhair",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/LongHair.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mane.fbx",
+      "stem": "mane",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Mane.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mohawk.fbx",
+      "stem": "mohawk",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Mohawk.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MohawkAlternative.fbx",
+      "stem": "mohawkalternative",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/MohawkAlternative.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mullet.fbx",
+      "stem": "mullet",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Mullet.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PoofyBangsShort.fbx",
+      "stem": "poofybangsshort",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/PoofyBangsShort.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShortHair.fbx",
+      "stem": "shorthair",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/ShortHair.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShortMessy.fbx",
+      "stem": "shortmessy",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/ShortMessy.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Simple1.fbx",
+      "stem": "simple1",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Simple1.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Simple2.fbx",
+      "stem": "simple2",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Simple2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Simple3.fbx",
+      "stem": "simple3",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/Simple3.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SimpleHime.fbx",
+      "stem": "simplehime",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human/Hair/Head",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Hair/Head/SimpleHime.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "IPC.blend",
@@ -69869,26 +71341,26 @@
       "status": "imported"
     },
     {
-      "name": "Canisters.blend",
+      "name": "Canisters.fbx",
       "stem": "canisters",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Atmospherics",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/Canisters.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Atmospherics/Canisters.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Atmospherics/Canisters.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/Canisters.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "LargeCanisters.blend",
+      "name": "LargeCanisters.fbx",
       "stem": "largecanisters",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Atmospherics",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/LargeCanisters.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Atmospherics/LargeCanisters.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Atmospherics/LargeCanisters.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/LargeCanisters.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "PortableAirPump.blend",
@@ -70043,6 +71515,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Computers/ClassicComputer.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Computers/ClassicComputer.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ClassicComputers.fbx",
+      "stem": "classiccomputers",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Computers",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Computers/ClassicComputers.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Consoles.blend",
@@ -70958,15 +72441,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Crates.blend",
+      "name": "Crates.fbx",
       "stem": "crates",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Storage",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Storage/Crates.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Storage/Crates.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/Crates.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Storage/Crates.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "DisplayCase.blend",
@@ -71508,6 +72991,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Banana.fbx",
+      "stem": "banana",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Food/General/Fruit",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Banana.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "BananaOld.blend",
       "stem": "bananaold",
       "extension": "blend",
@@ -71517,6 +73011,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/BananaOld.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/BananaOld.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "BananaPeel.fbx",
+      "stem": "bananapeel",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Food/General/Fruit",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/BananaPeel.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Cherries.blend",
@@ -72828,6 +74333,149 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Stamp.fbx",
+      "stem": "stamp",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/Stamp.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampAccepted.fbx",
+      "stem": "stampaccepted",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampAccepted.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampCaptain.fbx",
+      "stem": "stampcaptain",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampCaptain.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampCE.fbx",
+      "stem": "stampce",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampCE.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampCentcom.fbx",
+      "stem": "stampcentcom",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampCentcom.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampClown.fbx",
+      "stem": "stampclown",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampClown.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampCMO.fbx",
+      "stem": "stampcmo",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampCMO.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampDenied.fbx",
+      "stem": "stampdenied",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampDenied.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampHOP.fbx",
+      "stem": "stamphop",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampHOP.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampHOS.fbx",
+      "stem": "stamphos",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampHOS.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampMime.fbx",
+      "stem": "stampmime",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampMime.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampQM.fbx",
+      "stem": "stampqm",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampQM.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampRD.fbx",
+      "stem": "stamprd",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampRD.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Stamps.blend",
       "stem": "stamps",
       "extension": "blend",
@@ -72837,6 +74485,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/Stamps.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/Stamps.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "StampSyndicate.fbx",
+      "stem": "stampsyndicate",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampSyndicate.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "StampWarden.fbx",
+      "stem": "stampwarden",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/StampWarden.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Walkman.blend",
@@ -72971,6 +74641,39 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "PaperAirplane.fbx",
+      "stem": "paperairplane",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PaperAirplane.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PaperBall.fbx",
+      "stem": "paperball",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PaperBall.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PaperBin.fbx",
+      "stem": "paperbin",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PaperBin.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "PaperCrafts.blend",
       "stem": "papercrafts",
       "extension": "blend",
@@ -72980,6 +74683,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/BooksPapersPens/PaperCrafts.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PaperCrafts.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "PenBlack.fbx",
+      "stem": "penblack",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PenBlack.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PenBlue.fbx",
+      "stem": "penblue",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PenBlue.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PenRed.fbx",
+      "stem": "penred",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Generic/BooksPapersPens",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/BooksPapersPens/PenRed.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Pens.blend",
@@ -73948,6 +75684,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Generic/Locator.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Generic/Locator.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "Pinpointer.fbx",
+      "stem": "pinpointer",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Tools/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Generic/Pinpointer.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "StationBouncedRadio.blend",
@@ -76018,6 +77765,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "EmergencyAirlock.fbx",
+      "stem": "emergencyairlock",
+      "extension": "fbx",
+      "category": "Models/Structures/Doors",
+      "in_game_path": "Assets/Art/Models/Structures/Doors/EmergencyAirlock.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Emergencylock.blend",
       "stem": "emergencylock",
       "extension": "blend",
@@ -76040,15 +77798,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "SecureAirlock.blend",
+      "name": "SecureAirlock.fbx",
       "stem": "secureairlock",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/Doors",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/Doors/SecureAirlock.fbx",
       "ss3d_art_path": "Assets/Models/Structures/Doors/SecureAirlock.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/SecureAirlock.blend",
       "import_target_path": "Assets/Art/Models/Structures/Doors/SecureAirlock.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SecureAirlockMaint.blend",
@@ -76060,6 +77818,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/SecureAirlockMaint.blend",
       "import_target_path": "Assets/Art/Models/Structures/Doors/SecureAirlockMaint.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "SecureMaintAirlock.fbx",
+      "stem": "securemaintairlock",
+      "extension": "fbx",
+      "category": "Models/Structures/Doors",
+      "in_game_path": "Assets/Art/Models/Structures/Doors/SecureMaintAirlock.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "SS13Airlocks.fbx",
@@ -76700,6 +78469,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "DualGridWalls.fbx",
+      "stem": "dualgridwalls",
+      "extension": "fbx",
+      "category": "Models/Structures/Walls",
+      "in_game_path": "Assets/Art/Models/Structures/Walls/DualGridWalls.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "GirdersOld.blend",
       "stem": "girdersold",
       "extension": "blend",
@@ -76764,6 +78544,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Walls/SteelWallsOld.blend",
       "import_target_path": "Assets/Art/Models/Structures/Walls/SteelWallsOld.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "WallPanels.fbx",
+      "stem": "wallpanels",
+      "extension": "fbx",
+      "category": "Models/Structures/Walls",
+      "in_game_path": "Assets/Art/Models/Structures/Walls/WallPanels.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WoodWallPanels.fbx",
+      "stem": "woodwallpanels",
+      "extension": "fbx",
+      "category": "Models/Structures/Walls",
+      "in_game_path": "Assets/Art/Models/Structures/Walls/WoodWallPanels.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Cables.fbx",
@@ -76876,11 +78678,583 @@
       "status": "in_game_only"
     },
     {
+      "name": "FootstepAsteroid1.ogg",
+      "stem": "footstepasteroid1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepAsteroid1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepAsteroid2.ogg",
+      "stem": "footstepasteroid2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepAsteroid2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepAsteroid3.ogg",
+      "stem": "footstepasteroid3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepAsteroid3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepAsteroid4.ogg",
+      "stem": "footstepasteroid4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepAsteroid4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepAsteroid5.ogg",
+      "stem": "footstepasteroid5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepAsteroid5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpet1.ogg",
+      "stem": "footstepcarpet1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpet1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpet2.ogg",
+      "stem": "footstepcarpet2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpet2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpet3.ogg",
+      "stem": "footstepcarpet3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpet3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpet4.ogg",
+      "stem": "footstepcarpet4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpet4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpet5.ogg",
+      "stem": "footstepcarpet5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpet5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpetBarefoot1.ogg",
+      "stem": "footstepcarpetbarefoot1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpetBarefoot1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpetBarefoot2.ogg",
+      "stem": "footstepcarpetbarefoot2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpetBarefoot2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpetBarefoot3.ogg",
+      "stem": "footstepcarpetbarefoot3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpetBarefoot3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpetBarefoot4.ogg",
+      "stem": "footstepcarpetbarefoot4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpetBarefoot4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCarpetBarefoot5.ogg",
+      "stem": "footstepcarpetbarefoot5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCarpetBarefoot5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCatwalk1.ogg",
+      "stem": "footstepcatwalk1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCatwalk1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCatwalk2.ogg",
+      "stem": "footstepcatwalk2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCatwalk2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCatwalk3.ogg",
+      "stem": "footstepcatwalk3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCatwalk3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCatwalk4.ogg",
+      "stem": "footstepcatwalk4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCatwalk4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepCatwalk5.ogg",
+      "stem": "footstepcatwalk5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepCatwalk5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepFloor1.ogg",
+      "stem": "footstepfloor1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepFloor1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepFloor2.ogg",
+      "stem": "footstepfloor2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepFloor2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepFloor3.ogg",
+      "stem": "footstepfloor3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepFloor3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepFloor4.ogg",
+      "stem": "footstepfloor4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepFloor4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepFloor5.ogg",
+      "stem": "footstepfloor5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepFloor5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepGrass1.ogg",
+      "stem": "footstepgrass1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepGrass1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepGrass2.ogg",
+      "stem": "footstepgrass2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepGrass2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepGrass3.ogg",
+      "stem": "footstepgrass3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepGrass3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepGrass4.ogg",
+      "stem": "footstepgrass4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepGrass4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHardBarefoot1.ogg",
+      "stem": "footstephardbarefoot1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHardBarefoot1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHardBarefoot2.ogg",
+      "stem": "footstephardbarefoot2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHardBarefoot2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHardBarefoot3.ogg",
+      "stem": "footstephardbarefoot3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHardBarefoot3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHardBarefoot4.ogg",
+      "stem": "footstephardbarefoot4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHardBarefoot4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHardBarefoot5.ogg",
+      "stem": "footstephardbarefoot5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHardBarefoot5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHeavy1.ogg",
+      "stem": "footstepheavy1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHeavy1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepHeavy2.ogg",
+      "stem": "footstepheavy2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepHeavy2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepPlating1.ogg",
+      "stem": "footstepplating1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepPlating2.ogg",
+      "stem": "footstepplating2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepPlating3.ogg",
+      "stem": "footstepplating3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepPlating4.ogg",
+      "stem": "footstepplating4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepPlating5.ogg",
+      "stem": "footstepplating5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWood1.ogg",
+      "stem": "footstepwood1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWood1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWood2.ogg",
+      "stem": "footstepwood2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWood2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWood3.ogg",
+      "stem": "footstepwood3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWood3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWood4.ogg",
+      "stem": "footstepwood4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWood4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWood5.ogg",
+      "stem": "footstepwood5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWood5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWoodBarefoot1.ogg",
+      "stem": "footstepwoodbarefoot1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWoodBarefoot1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWoodBarefoot2.ogg",
+      "stem": "footstepwoodbarefoot2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWoodBarefoot2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWoodBarefoot3.ogg",
+      "stem": "footstepwoodbarefoot3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWoodBarefoot3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWoodBarefoot4.ogg",
+      "stem": "footstepwoodbarefoot4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWoodBarefoot4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWoodBarefoot5.ogg",
+      "stem": "footstepwoodbarefoot5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWoodBarefoot5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Shoes.mp3",
       "stem": "shoes",
       "extension": "mp3",
       "category": "Sound/Entities/Humanoid/Footsteps",
       "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/Shoes.mp3",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Slip.ogg",
+      "stem": "slip",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/Slip.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -78009,6 +80383,28 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "FlashlightOff.wav",
+      "stem": "flashlightoff",
+      "extension": "wav",
+      "category": "Sound/Items/Functional",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/FlashlightOff.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FlashlightOn.wav",
+      "stem": "flashlighton",
+      "extension": "wav",
+      "category": "Sound/Items/Functional",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/FlashlightOn.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Ruffles Misc.wav",
       "stem": "ruffles misc",
       "extension": "wav",
@@ -78889,6 +81285,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AdminHelp.ogg",
+      "stem": "adminhelp",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/AdminHelp.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Announce.ogg",
       "stem": "announce",
       "extension": "ogg",
@@ -78955,11 +81362,66 @@
       "status": "in_game_only"
     },
     {
+      "name": "AirlockForced.ogg",
+      "stem": "airlockforced",
+      "extension": "ogg",
+      "category": "Sound/World/Airlocks",
+      "in_game_path": "Assets/Art/Sound/World/Airlocks/AirlockForced.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "AirlockOpen.ogg",
       "stem": "airlockopen",
       "extension": "ogg",
       "category": "Sound/World/Airlocks",
       "in_game_path": "Assets/Art/Sound/World/Airlocks/AirlockOpen.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BoltsDown.ogg",
+      "stem": "boltsdown",
+      "extension": "ogg",
+      "category": "Sound/World/Airlocks",
+      "in_game_path": "Assets/Art/Sound/World/Airlocks/BoltsDown.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BoltsUp.ogg",
+      "stem": "boltsup",
+      "extension": "ogg",
+      "category": "Sound/World/Airlocks",
+      "in_game_path": "Assets/Art/Sound/World/Airlocks/BoltsUp.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExternalAirlockClose.ogg",
+      "stem": "externalairlockclose",
+      "extension": "ogg",
+      "category": "Sound/World/Airlocks",
+      "in_game_path": "Assets/Art/Sound/World/Airlocks/ExternalAirlockClose.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExternalAirlockOpen.ogg",
+      "stem": "externalairlockopen",
+      "extension": "ogg",
+      "category": "Sound/World/Airlocks",
+      "in_game_path": "Assets/Art/Sound/World/Airlocks/ExternalAirlockOpen.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -79415,6 +81877,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Station/StationAmbience9.ogg",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Station/StationAmbience9.ogg",
       "status": "imported"
+    },
+    {
+      "name": "CanisterBurst.ogg",
+      "stem": "canisterburst",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/SS14",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/SS14/CanisterBurst.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GasHiss.ogg",
+      "stem": "gashiss",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/SS14",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/SS14/GasHiss.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Can1.mp3",
@@ -80055,11 +82539,77 @@
       "status": "in_game_only"
     },
     {
+      "name": "Explosion4.ogg",
+      "stem": "explosion4",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/Explosion4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Explosion5.ogg",
+      "stem": "explosion5",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/Explosion5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Explosion6.ogg",
+      "stem": "explosion6",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/Explosion6.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ExplosionFar.ogg",
       "stem": "explosionfar",
       "extension": "ogg",
       "category": "Sound/World/Destruction",
       "in_game_path": "Assets/Art/Sound/World/Destruction/ExplosionFar.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExplosionSmall2.ogg",
+      "stem": "explosionsmall2",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/ExplosionSmall2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExplosionSmall3.ogg",
+      "stem": "explosionsmall3",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/ExplosionSmall3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExplosionSmallFar.ogg",
+      "stem": "explosionsmallfar",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/ExplosionSmallFar.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -80368,6 +82918,50 @@
       "extension": "ogg",
       "category": "Sound/World/Destruction",
       "in_game_path": "Assets/Art/Sound/World/Destruction/WoodDestroyHeavy1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sparks1.ogg",
+      "stem": "sparks1",
+      "extension": "ogg",
+      "category": "Sound/World/Electricity",
+      "in_game_path": "Assets/Art/Sound/World/Electricity/Sparks1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sparks2.ogg",
+      "stem": "sparks2",
+      "extension": "ogg",
+      "category": "Sound/World/Electricity",
+      "in_game_path": "Assets/Art/Sound/World/Electricity/Sparks2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sparks3.ogg",
+      "stem": "sparks3",
+      "extension": "ogg",
+      "category": "Sound/World/Electricity",
+      "in_game_path": "Assets/Art/Sound/World/Electricity/Sparks3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sparks4.ogg",
+      "stem": "sparks4",
+      "extension": "ogg",
+      "category": "Sound/World/Electricity",
+      "in_game_path": "Assets/Art/Sound/World/Electricity/Sparks4.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -82640,11 +85234,198 @@
       "status": "in_game_only"
     },
     {
-      "name": "ProbablyNotChaseBanner.png",
-      "stem": "probablynotchasebanner",
+      "name": "Approve.png",
+      "stem": "approve",
       "extension": "png",
-      "category": "Textures/Lobby",
-      "in_game_path": "Assets/Art/Textures/Lobby/ProbablyNotChaseBanner.png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Approve.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Capitan.png",
+      "stem": "capitan",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Capitan.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Cargo.png",
+      "stem": "cargo",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Cargo.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Clown.png",
+      "stem": "clown",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Clown.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Deny.png",
+      "stem": "deny",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Deny.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Engineering.png",
+      "stem": "engineering",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Engineering.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Lawstuff.png",
+      "stem": "lawstuff",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Lawstuff.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Medical.png",
+      "stem": "medical",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Medical.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Mime.png",
+      "stem": "mime",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Mime.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Nanotrasen.png",
+      "stem": "nanotrasen",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Nanotrasen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Personnel.png",
+      "stem": "personnel",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Personnel.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Quartermaster.png",
+      "stem": "quartermaster",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Quartermaster.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Research.png",
+      "stem": "research",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Research.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "sec.png",
+      "stem": "sec",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/sec.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sec2.png",
+      "stem": "sec2",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Sec2.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "sec3.png",
+      "stem": "sec3",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/sec3.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Sec4.png",
+      "stem": "sec4",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Sec4.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Security.png",
+      "stem": "security",
+      "extension": "png",
+      "category": "Textures/Items/Paper/Stamps",
+      "in_game_path": "Assets/Art/Textures/Items/Paper/Stamps/Security.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -87665,6 +90446,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Vehicle/TireMarksSingleOffset.png",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Vehicle/TireMarksSingleOffset.png",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "ConsoleSupply.webm",
+      "stem": "consolesupply",
+      "extension": "webm",
+      "category": "Videos/Consoles",
+      "in_game_path": "Assets/Art/Videos/Consoles/ConsoleSupply.webm",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Bug_420Hydro.webm",

@@ -143,6 +143,15 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorYouTool.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab", AmbientLoopKind.Apc },
             { "Assets/Content/WorldObjects/Structures/WallMounts/AirAlarm.prefab", AmbientLoopKind.AirAlarm },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterAir.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterGeneric.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterNitrogen.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterOxygen.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankAir.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankPlasma.prefab", AmbientLoopKind.GasLeak },
         };
 
         [MenuItem("SS3D/Audio/Run Content Prefab Recipes")]

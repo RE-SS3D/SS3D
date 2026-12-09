@@ -1,0 +1,27 @@
+using System;
+using System.Collections;
+
+namespace SS3D.Systems.Testing
+{
+    /// <summary>
+    /// Routes the small remote-proof step sets (pinpointer, ghost jump, gas canister) from one case in
+    /// <see cref="AutomationSubSystem"/>, which is over the class-size cap and can't take a case per set.
+    /// </summary>
+    public static class RemoteProofAutomation
+    {
+        public static bool Handles(string opcode) => PinpointerAutomation.Handles(opcode) || GhostJumpAutomation.Handles(opcode)
+            || CanisterAutomation.Handles(opcode);
+
+        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
+        {
+            if (PinpointerAutomation.Handles(opcode))
+                return PinpointerAutomation.Run(opcode, timeoutSeconds);
+            if (GhostJumpAutomation.Handles(opcode))
+                return GhostJumpAutomation.Run(opcode, timeoutSeconds);
+            if (CanisterAutomation.Handles(opcode))
+                return CanisterAutomation.Run(opcode, args, timeoutSeconds);
+
+            throw new InvalidOperationException($"RemoteProofAutomation has no step {opcode}");
+        }
+    }
+}

@@ -68,6 +68,7 @@ MPPM_SCENARIOS = {
     "drag": ("drag-host", ["drag-client"]),
     "float": ("float-host", ["float-client"]),
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
+    "canister": ("canister-host", ["canister-client"]),
     "ghost-jump": ("ghost-jump-host", ["ghost-jump-client"]),
     "bloodloss": ("bloodloss-host", ["bloodloss-client"]),
     "oneshots": ("oneshots-host", ["oneshots-client"]),

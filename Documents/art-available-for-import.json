@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-14T13:18:10.061209+00:00",
+  "generated_at": "2026-12-08T22:32:05.987375+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1954,
+  "count": 1950,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -7249,24 +7249,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/Surfaces/Tablecloths.blend"
     },
     {
-      "name": "Canisters.blend",
-      "stem": "canisters",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Atmospherics",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Atmospherics/Canisters.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/Canisters.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Atmospherics/Canisters.blend"
-    },
-    {
-      "name": "LargeCanisters.blend",
-      "stem": "largecanisters",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Atmospherics",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Atmospherics/LargeCanisters.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Atmospherics/LargeCanisters.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Atmospherics/LargeCanisters.blend"
-    },
-    {
       "name": "PortableAirPump.blend",
       "stem": "portableairpump",
       "extension": "blend",
@@ -7994,15 +7976,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Storage/Coffin.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Storage/Coffin.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/Coffin.blend"
-    },
-    {
-      "name": "Crates.blend",
-      "stem": "crates",
-      "extension": "blend",
-      "category": "Models/Furniture/Storage",
-      "ss3d_art_path": "Assets/Models/Furniture/Storage/Crates.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Storage/Crates.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/Crates.blend"
     },
     {
       "name": "DisplayCase.blend",
@@ -11630,15 +11603,6 @@
       "ss3d_art_path": "Assets/Models/Structures/Doors/Firelock.blend",
       "import_target_path": "Assets/Art/Models/Structures/Doors/Firelock.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Firelock.blend"
-    },
-    {
-      "name": "SecureAirlock.blend",
-      "stem": "secureairlock",
-      "extension": "blend",
-      "category": "Models/Structures/Doors",
-      "ss3d_art_path": "Assets/Models/Structures/Doors/SecureAirlock.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Doors/SecureAirlock.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/SecureAirlock.blend"
     },
     {
       "name": "SecureAirlockMaint.blend",
