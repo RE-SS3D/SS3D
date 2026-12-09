@@ -167,7 +167,7 @@ namespace SS3D.Systems.Settings
         public bool ShowHoverHints;
         /// <summary>
         /// Alternative camera controls: 1 and 3 snap the camera, a middle-mouse hold is a pure smooth rotate, and zooming in
-        /// lowers the view angle by up to 15 %. On by default (owner's call 2026-12-05).
+        /// lowers the view angle by up to 15 %, slides the camera back and looks a little past the head. On by default (owner's call 2026-12-05).
         /// </summary>
         public bool AlternativeCamera = true;
 

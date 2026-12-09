@@ -176,7 +176,7 @@ namespace SS3D.UI.MainHud.Abilities
             _panel.Add(_list);
 
             VisualElement hint = Row("ghost-jump__hint");
-            hint.Add(Key("1"));
+            hint.Add(Key("J"));
             hint.Add(Text("or", "ghost-jump__hint-gap"));
             hint.Add(Key("Esc"));
             hint.Add(Text("close", null));

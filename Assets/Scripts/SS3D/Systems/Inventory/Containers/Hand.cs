@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Interactions.Interfaces;
@@ -31,7 +32,11 @@ namespace SS3D.Systems.Inventory.Containers
         public AttachedContainer Container;
 
         /// <summary>
-        /// Horizontal and vertical max distance to interact with stuff.
+        /// Horizontal and vertical max distance to interact with stuff, from the shoulder: 1.5 m out, 2 m up or down. This is
+        /// the one reach of every hand interaction (owner, 2026-12-05, who wanted them uniform; 1 m was tried and read too
+        /// short): <c>RangeCheck</c>, <see cref="CanInteract(GameObject)"/>, melee, the construction cells and the wire panel
+        /// all read it through <see cref="GetInteractionRange"/>, so nothing carries a reach of its own. A grab reaches its
+        /// share of it (<c>PickupInteraction.ReachScale</c>, half).
         /// </summary>
         [SerializeField] private RangeLimit _range = new(1.5f, 2);
 
@@ -46,6 +51,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Point from where distances for interaction is computed.
         /// </summary>
         [SerializeField] private Transform _interactionOrigin;
+
+        /// <summary>This arm's shoulder joint, found on first use from the humanoid rig (see <see cref="ReachOrigin"/>).</summary>
+        private Transform _shoulder;
 
         /// <summary>
         /// the hands script controlling this hand.
@@ -94,6 +102,46 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <inheritdoc/>
         public Vector3 ReachLead => Entities.Humanoid.ReachLead.ServerLeadFor(this);
+
+        /// <summary>
+        /// Where the hand's reach is measured from: this arm's shoulder joint (owner request 2026-12-05: grabs, then doors and
+        /// containers too). It stays with the body while the hand swings, so a reach is as long whatever the arm is doing, and
+        /// the server's copy of the body agrees with the client's. A body with no humanoid rig reaches from
+        /// <see cref="InteractionOrigin"/>. Swings and aim rays still start at the hand (<see cref="InteractionOrigin"/>).
+        /// </summary>
+        public Vector3 ReachOrigin
+        {
+            get
+            {
+                Transform shoulder = Shoulder;
+                return shoulder != null ? shoulder.position : InteractionOrigin;
+            }
+        }
+
+        private Transform Shoulder
+        {
+            get
+            {
+                if (_shoulder != null)
+                {
+                    return _shoulder;
+                }
+
+                Hands hands = HandsController != null ? HandsController : GetComponentInParent<Hands>();
+                Animator animator = hands != null ? hands.GetComponent<Animator>() : null;
+                if (animator == null)
+                {
+                    animator = GetComponentInParent<Animator>();
+                }
+
+                if (animator != null && animator.isHuman)
+                {
+                    _shoulder = animator.GetBoneTransform(_side == HandSide.Left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                }
+
+                return _shoulder;
+            }
+        }
 
         public delegate void HandEventHandler(Hand hand);
         public event HandEventHandler OnHandDisabled;
@@ -345,14 +393,48 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
+        private static readonly List<Collider> ReachColliders = new();
+
         /// <summary>
-        /// Checks if the creature can interact with an object
+        /// Checks if the creature can interact with an object: within the hand's reach of the shoulder
+        /// (<see cref="ReachOrigin"/>), as the range check of every other hand verb is, measured to the nearest edge of the
+        /// object's colliders and not to its pivot, so something a tile wide is reached at its near face, as
+        /// <c>InteractionExtensions.RangeCheck</c> measures it, whichever verb is asking.
         /// </summary>
         /// <param name="otherObject">The game object to interact with</param>
         public bool CanInteract(GameObject otherObject)
         {
-            Vector3 target = otherObject.transform.position;
-            return Entities.Humanoid.ReachLead.InReach(this, InteractionOrigin, from => GetInteractionRange().IsInRange(from, target));
+            return Entities.Humanoid.ReachLead.InReach(this, ReachOrigin, from => GetInteractionRange().IsInRange(from, NearestPoint(otherObject, from)));
+        }
+
+        /// <summary>
+        /// The point of <paramref name="target"/> nearest <paramref name="origin"/>: on the bounds of its nearest enabled,
+        /// solid collider (the same measure as <c>InteractionExtensions.RangeCheck</c>'s fallback), or its pivot when it has none.
+        /// </summary>
+        private static Vector3 NearestPoint(GameObject target, Vector3 origin)
+        {
+            Vector3 nearest = target.transform.position;
+            float nearestSqrDistance = float.MaxValue;
+
+            target.GetComponentsInChildren(false, ReachColliders);
+            foreach (Collider reachCollider in ReachColliders)
+            {
+                if (!reachCollider.enabled || reachCollider.isTrigger)
+                {
+                    continue;
+                }
+
+                Vector3 point = reachCollider.ClosestPointOnBounds(origin);
+                float sqrDistance = (point - origin).sqrMagnitude;
+                if (sqrDistance < nearestSqrDistance)
+                {
+                    nearestSqrDistance = sqrDistance;
+                    nearest = point;
+                }
+            }
+
+            ReachColliders.Clear();
+            return nearest;
         }
     }
 }

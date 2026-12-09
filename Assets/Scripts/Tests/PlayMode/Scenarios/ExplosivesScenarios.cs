@@ -278,7 +278,7 @@ namespace SS3D.Tests
             // Distances from the hand's reach origin: full reach is 1.5 m, pickup half of it.
             Vector3 OnFloor(float metres)
             {
-                Vector3 position = hand.InteractionOrigin + (forward * metres);
+                Vector3 position = hand.ReachOrigin + (forward * metres);
                 position.y = Body.transform.position.y + 0.1f;
                 return position;
             }

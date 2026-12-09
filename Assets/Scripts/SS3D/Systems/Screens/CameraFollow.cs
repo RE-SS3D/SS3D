@@ -63,6 +63,16 @@ namespace SS3D.Systems.Screens
         /// </summary>
         private float _zoomTilt;
         /// <summary>
+        /// Metres past the head the camera looks, eased toward <see cref="AlternativeCameraControls.ZoomLookAhead"/>;
+        /// always zero while the alternative controls are off.
+        /// </summary>
+        private float _zoomLookAhead;
+        /// <summary>
+        /// Metres the camera sits back from its orbit, away from the head over the floor, eased toward
+        /// <see cref="AlternativeCameraControls.ZoomBack"/>; always zero while the alternative controls are off.
+        /// </summary>
+        private float _zoomBack;
+        /// <summary>
         /// Offset of target transform position to camera focus point.
         /// </summary>
         private Vector3 _playerOffset;
@@ -303,9 +313,26 @@ namespace SS3D.Systems.Screens
             // Determine the part of the target we want to follow
             Vector3 targetPosition = DeckPosition(_target) + _playerOffset;
 
+            // Zoomed in (alternative camera controls), the camera slides back and looks a little past the head, both along
+            // the direction it faces over the floor: the head sinks in the frame and the view shows more of what is in
+            // front, from a camera that is not almost over the head. Eased like the tilt.
+            float lookAheadTarget = 0f;
+            float backTarget = 0f;
+            if (AlternativeCameraControls.Enabled)
+            {
+                float angle = _verticalAngle + _zoomTilt;
+                float radius = relativePosition.magnitude;
+                lookAheadTarget = AlternativeCameraControls.ZoomLookAhead(angle, radius, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle);
+                backTarget = AlternativeCameraControls.ZoomBack(angle, radius, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle);
+            }
+
+            _zoomLookAhead = Mathf.Lerp(_zoomLookAhead, lookAheadTarget, Time.deltaTime * AngleAcceleration);
+            _zoomBack = Mathf.Lerp(_zoomBack, backTarget, Time.deltaTime * AngleAcceleration);
+            Vector3 away = ViewDirectionOverFloor(relativePosition);
+
             // Look at that part from the correct position
-            Position = targetPosition + relativePosition;
-            LookAt(targetPosition);
+            Position = targetPosition + relativePosition - away * _zoomBack;
+            LookAt(targetPosition + away * _zoomLookAhead);
             ApplyShakeOffset();
         }
         /// <summary>
@@ -317,7 +344,7 @@ namespace SS3D.Systems.Screens
             Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt) * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
             Vector3 targetPosition = DeckPosition(_target);
             // End point of transition
-            Vector3 newPosition = targetPosition + _playerOffset + relativePosition;
+            Vector3 newPosition = targetPosition + _playerOffset + relativePosition - ViewDirectionOverFloor(relativePosition) * _zoomBack;
             if (Vector3.Distance(Position, newPosition) <= _endTransitionDistance)
             {
                 _inTransition = false;
@@ -331,6 +358,14 @@ namespace SS3D.Systems.Screens
             Position += targetPosition - _prevTargetPosition;
             _prevTargetPosition = targetPosition;
             ApplyShakeOffset();
+        }
+        /// <summary>
+        /// The direction the camera faces over the floor, from where it sits (<paramref name="relativePosition"/>, its
+        /// offset from the target) toward the target.
+        /// </summary>
+        private static Vector3 ViewDirectionOverFloor(Vector3 relativePosition)
+        {
+            return new Vector3(-relativePosition.x, 0f, -relativePosition.z).normalized;
         }
         /// <summary>
         /// Set variables for moving to the new target

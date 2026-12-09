@@ -717,7 +717,7 @@
         box('n-ability__key', cap('', key)),
         row('n-ability__tip', box('n-ability__tipchip', cap('', name))));
     const JUMP = 'Jump to a player';
-    const abilityBar = opts => row('n-abar', abilitySlot('teleport', '1', JUMP, opts));
+    const abilityBar = opts => row('n-abar', abilitySlot('teleport', 'J', JUMP, opts));
     // The dock: whatever the active ability opens, then the bar. `living` lifts it over the strip.
     const dock = (living, ...kids) => box('n-hud', col('n-abar-dock' + (living ? ' n-abar-dock--living' : ''), ...kids));
 
@@ -740,7 +740,7 @@
         row('n-jump__head', ic('teleport', 'n-jump__icon'), col('n-grow', cap('n-jump__title', JUMP), txt('n-jump__sub', 'You keep flying while this is open')), row('n-x', ic('x'))),
         row('n-search n-jump__search' + (search ? ' is-focus' : ''), ic('search'), txt(search ? 'n-jump__typed' : '', search || 'Name or job'), search && box('n-caret')),
         empty ? col('n-empty n-jump__empty', ic('ghost'), txt('', 'Nobody to jump to yet')) : col('n-jump__list', ...groups.filter(Boolean)),
-        row('n-jump__hint', keycap('1'), txt('', 'or'), keycap('Esc'), txt('', 'close'), box('n-grow'), txt('', 'Click a name to go there')));
+        row('n-jump__hint', keycap('J'), txt('', 'or'), keycap('Esc'), txt('', 'close'), box('n-grow'), txt('', 'Click a name to go there')));
     // The line after a pick, where the picker was; it shows for a moment.
     const jumpLine = (ok, words) => row('n-jumpline' + (ok ? '' : ' n-jumpline--warn'), ic(ok ? 'teleport' : 'warn'), cap('n-jumpline__text', words));
 
@@ -775,7 +775,7 @@
 
     define('ability-bar', () => [
         abilityState('ghost', 'ghost: one slot', abilityCrop(800, 260), dock(false, abilityBar()), { respawn: true,
-            note: 'A ghost has no hands strip, so the bar sits where the strip would, bottom-centre. The respawn prompt (its shipped place) clears it. Key 1 or a click uses the slot. With no ability the bar is not drawn at all.' }),
+            note: 'A ghost has no hands strip, so the bar sits where the strip would, bottom-centre. The respawn prompt (its shipped place) clears it. Key J or a click uses the slot (J, not 1: 1 and 3 snap the camera). With no ability the bar is not drawn at all.' }),
         abilityState('ghost-hover', 'ghost: hover', abilityCrop(800, 260), dock(false, abilityBar({ hover: true })), { respawn: true,
             note: 'Hovering names the ability, as a strip slot names its item.' }),
         abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(800, 660), dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
