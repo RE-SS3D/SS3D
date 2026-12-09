@@ -60,6 +60,7 @@ namespace SS3D.Systems.Furniture
         {
             bool wasOpen = _locker.IsOpen.Value;
             _locker.IsOpen.Value = !wasOpen;
+            _locker.ServerPlaySound(LockerAudioTrackIds.Door);
 
             // Closing the door must tear down any open storage panels (server closes viewers → UI).
             if (wasOpen)

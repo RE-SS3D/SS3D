@@ -93,6 +93,7 @@ namespace SS3D.Systems.Inventory.Interactions
 
             Log.Information(this, "Locker has been locked!");
             _locker.IsLocked.Value = true;
+            _locker.ServerPlaySound(LockerAudioTrackIds.LockToggle);
 
             return true;
         }

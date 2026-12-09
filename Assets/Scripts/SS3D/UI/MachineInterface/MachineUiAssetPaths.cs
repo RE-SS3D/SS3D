@@ -94,6 +94,12 @@ namespace SS3D.UI.MachineInterface
         public const string MeterTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/GasMeterInterface.uss";
 
+        public const string CanisterTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uxml";
+
+        public const string CanisterTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uss";
+
         public const string OperativeUplinkTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/OperativeUplinkInterface.uxml";
 

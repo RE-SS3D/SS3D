@@ -41,7 +41,7 @@ SS3D already burns plasma: `ReactAtmosJob` reacts plasma with oxygen on any cell
 - **Sparks are electrical.** `Electricity/Sparks.ServerEmit(position)` plays the spark crackle and raises the `ServerSparked` event at 1000 K. Atmospherics listens for it. Atmospherics already depends on Electricity, so the sources need no reference to Atmospherics and no folder pair is added (`SystemsFolderCycleTests`).
 - **What sparks in this slice:**
   - an electrocution (`Electrocution`, airlock and vendor shocks);
-  - a `BreakableDevice` breaking (the APC), which already shows sparks. `_sparksOnBreak` turns it off for what has no wiring: gas canisters (on `feature/gas-canisters`) must set it off, as /tg/'s `canister_break()` doesn't spark;
+  - a `BreakableDevice` breaking (the APC), which already shows sparks. `_sparksOnBreak` turns it off for what has no wiring: gas canisters set it off (`GasCanisterPrefabSetup`), as /tg/'s `canister_break()` doesn't spark;
   - a light breaking while lit, and a broken light that still has power, every 3-9 min.
 - **Blasts** expose each tile their fireball covers (`BlastFlameTiles`, the tiles the blast's force reached) to 1000 K. StructuralDamage already depends on Atmospherics, so it calls atmos directly.
 - **The flamethrower** (owner, 2026-12-09, pulled forward from the open-flames slice): every spray ray exposes the tiles it crosses, sampled every 0.5 m, and every burning napalm patch exposes its own tile each napalm tick. Both use `NapalmSprayRules.FlameTemperature`, /tg/ `default_ignite`'s `(tank temperature × 2) + 380` with a room-temperature tank (≈966 K). Combat and Atmospherics share an assembly, so `NapalmSubSystem` calls `AtmosSubSystem.ServerExposeHeat` directly.
@@ -65,5 +65,5 @@ SS3D already burns plasma: `ReactAtmosJob` reacts plasma with oxygen on any cell
 ## Implementation notes
 
 - **The burn starts at the source's temperature, not just past ignition.** A cell lifted 1 K past 373 K loses that heat to its cool neighbours before the burn step runs, and never catches. /tg/'s hotspot burns at the source's temperature too.
-- **Only `BreakableDevice`s with wiring spark.** `_sparksOnBreak` defaults on; gas canisters must turn it off when `feature/gas-canisters` merges (/tg/ `canister_break()` doesn't spark), or a plasma canister shot until it bursts would light its own gas.
+- **Only `BreakableDevice`s with wiring spark.** `_sparksOnBreak` defaults on; gas canisters turn it off (/tg/ `canister_break()` doesn't spark), or a plasma canister shot until it bursts would light its own gas. Done when #1702 merged into this branch, 2026-12-09.
 - **Not yet checked in game:** a shot-out light in a plasma-filled room, an electrified airlock, an APC breaking and a C4 blast all need the owner's hand test.

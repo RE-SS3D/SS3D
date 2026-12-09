@@ -37,6 +37,9 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         [Tooltip("Breaking it throws sparks that can light plasma (Sparks). Off for what has no wiring.")]
         private bool _sparksOnBreak = true;
+        [SerializeField]
+        [Tooltip("Another component on the device writes its dented and broken examine lines (a gas canister bursts, it doesn't spark).")]
+        private bool _ownerDescribesDamage;
 
         private readonly SyncVar<float> _damage = new();
 
@@ -52,6 +55,12 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>Server and clients: raised when the device breaks (or is put back).</summary>
         public event Action<bool> OnBrokenChanged;
+
+        /// <summary>
+        /// Server: raised for every hit that wore the casing down, before <see cref="OnBrokenChanged"/> when it broke it.
+        /// A gas canister punches a hole where the hit landed (gas-canisters.plan.md).
+        /// </summary>
+        public event Action<BreakableDeviceHit> OnServerHitLanded;
 
         public bool IsBroken => _broken.Value;
 
@@ -81,6 +90,11 @@ namespace SS3D.Systems.StructuralDamage
 
             _damage.Value = Mathf.Min(_maxIntegrity, _damage.Value + force);
             bool broke = _damage.Value >= _maxIntegrity;
+            if (force > 0f)
+            {
+                OnServerHitLanded?.Invoke(new BreakableDeviceHit(force, source, kind, point, normal));
+            }
+
             if (broke)
             {
                 _broken.Value = true;
@@ -124,6 +138,11 @@ namespace SS3D.Systems.StructuralDamage
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
+            if (_ownerDescribesDamage)
+            {
+                return;
+            }
+
             if (_broken.Value)
             {
                 sections.Add(new ExamineSection(LocalizedTextService.GetFormattedString(ExamineCanonicalKeyGenerator.ExamineTableName,

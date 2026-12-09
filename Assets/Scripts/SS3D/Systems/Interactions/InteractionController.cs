@@ -31,8 +31,8 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Player-owned interaction router: input policy (Shift Search → armed → Harm combat → Help primary),
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
-    /// The owner's intent and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
-    /// the game cursor's hovers: <see cref="HoverCursor"/>.
+    /// The owner's intent, aim hold and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
+    /// Shift+click search: <see cref="SearchClickInput"/>; the game cursor's hovers: <see cref="HoverCursor"/>.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
     /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>; the radial menu's open/pick/cancel: <see cref="RadialMenuFlow"/>.
@@ -52,7 +52,7 @@ namespace SS3D.Systems.Interactions
 
         private readonly SyncVar<IntentType> _currentIntent = new(IntentType.Help);
 
-        /// <summary>Owner: the intent ahead of the replicated one, and the stance.</summary>
+        /// <summary>Owner: the intent ahead of the replicated one, the right button's aim hold and the stance.</summary>
         private OwnerIntent _ownerIntent;
 
         private CombatInteractionNetwork _combatNetwork;
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Interactions
         protected override void OnAwake()
         {
             base.OnAwake();
-            _ownerIntent = new OwnerIntent(this, CmdSetIntent);
+            _ownerIntent = new OwnerIntent(this, CmdSetIntent, OpenInteractionMenu, GetCombatNetwork);
             _currentIntent.OnChange += SyncIntent;
 
             // Wire inputs before camera — a missing PlayerCamera must not leave _controls null
@@ -164,10 +164,11 @@ namespace SS3D.Systems.Interactions
             // Client-side tracking for interactions that registered a ClientInteract instance.
             // Take-from-character (CreateClient => null) waits for TargetNotify / Cancel instead.
             RefreshClientDelayedInteractionTracking();
+            _ownerIntent.TickAimHold(_controls.ViewInteractions);
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
-                && !IsShiftModifierHeld() && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
+                && !SearchClickInput.IsModifierHeld(_inputSystem) && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
         }
 
         private void LateUpdate()
@@ -260,6 +261,7 @@ namespace SS3D.Systems.Interactions
 
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
+            _ownerIntent.ResetAim();
         }
 
         protected override void OnDestroyed()
@@ -299,9 +301,9 @@ namespace SS3D.Systems.Interactions
         [Client]
         public void HandleRunPrimary(InputAction.CallbackContext callbackContext)
         {
-            // Caps Lock is sprint; Shift is examine-only (2026-07 input scheme).
-            // Read Shift from Keyboard — DetailedExamine.IsPressed can lag behind the device.
-            if (IsShiftModifierHeld() && TryRunSearchOnCharacterSelection())
+            // Shift+click searches another character.
+            if (SearchClickInput.IsModifierHeld(_inputSystem)
+                && SearchClickInput.TryHandle(this, ref _selectionSystem, TryRunViableEntryByName))
             {
                 return;
             }
@@ -353,45 +355,13 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            // Menu-only interactions (crumpling paper) never run on a plain click.
-            int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
+            // Menu-only interactions (crumpling paper) never run on a plain click, nor does anything on an item just out
+            // of pickup reach (a C4's Arm, a flashlight's switch).
+            int defaultIndex = InteractionPipeline.PlainClickIndex(viableInteractions, interactionEvent);
             if (defaultIndex >= 0)
             {
                 TryRunEntry(viableInteractions[defaultIndex], interactionEvent);
             }
-        }
-
-        /// <summary>
-        /// Shift+Click shortcut for <see cref="SearchInteraction"/> — same Discover/RPC path as the radial petal.
-        /// </summary>
-        [Client]
-        private bool TryRunSearchOnCharacterSelection()
-        {
-            if (_selectionSystem == null)
-            {
-                SubSystems.TryGet(out _selectionSystem);
-            }
-
-            if (!CharacterExamineTargetUtility.TryResolveFromSelectable(
-                    _selectionSystem?.GetCurrentSelectable(),
-                    out _,
-                    out HumanInventory victimInventory))
-            {
-                return false;
-            }
-
-            HumanInventory selfInventory = GetComponent<HumanInventory>();
-            if (selfInventory == null)
-            {
-                selfInventory = GetComponentInChildren<HumanInventory>();
-            }
-
-            if (!CharacterLootUtility.IsOtherCharacter(selfInventory, victimInventory))
-            {
-                return false;
-            }
-
-            return TryRunViableEntryByName(SearchInteraction.GenericName);
         }
 
         /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one.</summary>
@@ -445,19 +415,6 @@ namespace SS3D.Systems.Interactions
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
             SendRunInteraction(networkTarget, interactionEvent.Point, entry);
             return true;
-        }
-
-        private bool IsShiftModifierHeld()
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null
-                && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
-            {
-                return true;
-            }
-
-            // Caps Lock is sprint; Shift is examine-only after the 2026-07 input scheme pass.
-            return _inputSystem != null && _inputSystem.DetailedExamine.IsPressed();
         }
 
         /// <summary>
@@ -624,6 +581,18 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
+            // A wielded gun decides between a click (the menu, on release) and a hold (aim) in OwnerIntent.TickAimHold.
+            if (_ownerIntent.TryPressAim())
+            {
+                return;
+            }
+
+            OpenInteractionMenu();
+        }
+
+        [Client]
+        private void OpenInteractionMenu()
+        {
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
             _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);

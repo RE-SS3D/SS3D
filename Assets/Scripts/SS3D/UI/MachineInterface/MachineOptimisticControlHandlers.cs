@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
 
 namespace SS3D.UI.MachineInterface
@@ -288,6 +289,36 @@ namespace SS3D.UI.MachineInterface
             {
                 AccessGatedOptimisticHelpers.ToggleAccessScan(pump);
             }
+        }
+    }
+
+    internal sealed class CanisterOptimisticControlHandler : IMachineOptimisticControlHandler
+    {
+        public Type ViewModelType => typeof(CanisterInterfaceViewModel);
+
+        public void ApplyBool(object model, byte controlId, bool isOn, MachineOptimisticControlCallbacks callbacks)
+        {
+            if (model is CanisterInterfaceViewModel canister
+                && controlId == MachineInterfaceControlIds.Atmos.Power
+                && !canister.ControlsLocked)
+            {
+                canister.ValveOpen = isOn;
+            }
+        }
+
+        public void ApplyNumeric(object model, byte controlId, float delta, MachineOptimisticControlCallbacks callbacks)
+        {
+            if (model is CanisterInterfaceViewModel canister
+                && controlId == MachineInterfaceControlIds.Atmos.TargetPressure
+                && !canister.ControlsLocked)
+            {
+                float next = canister.ReleasePressureKpa + (Math.Clamp(delta, -1f, 1f) * CanisterRelease.ReleaseStepKpa);
+                canister.ReleasePressureKpa = (int)MathF.Round(CanisterRelease.ClampReleaseKpa(next));
+            }
+        }
+
+        public void ApplyAction(object model, byte controlId, int value, MachineOptimisticControlCallbacks callbacks)
+        {
         }
     }
 

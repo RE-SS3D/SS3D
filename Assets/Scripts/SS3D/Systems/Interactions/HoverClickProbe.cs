@@ -26,7 +26,7 @@ namespace SS3D.Systems.Interactions
 
     /// <summary>
     /// Owner-client hover probe for a click with an item in hand: asks which entry a plain click on the hovered spot
-    /// would run (<see cref="InteractionPipeline.DefaultIndex"/> of the viable interactions, the entry
+    /// would run (<see cref="InteractionPipeline.PlainClickIndex"/> of the viable interactions, the entry
     /// <c>HandleRunPrimary</c> runs) and sorts it into what the cursor shows (<see cref="Classify"/>): the placing cross
     /// where it would put the item down, the wrench where it would work on something with it, the finger where it would
     /// operate something. Asking the click's own question means a door's Open or a container's Store shows no cross, and
@@ -100,8 +100,8 @@ namespace SS3D.Systems.Interactions
         public static IInteraction DefaultEntry(IInteractionSource source, Selectable hovered, Camera camera, IntentType intent)
         {
             List<InteractionEntry> entries = InteractionDispatch.FilterRadialInteractions(
-                InteractionDiscovery.GetViableInteractionsFromSelection(source, hovered, camera, intent, out _));
-            int index = InteractionPipeline.DefaultIndex(entries);
+                InteractionDiscovery.GetViableInteractionsFromSelection(source, hovered, camera, intent, out InteractionEvent interactionEvent));
+            int index = InteractionPipeline.PlainClickIndex(entries, interactionEvent);
             return index >= 0 ? entries[index].Interaction : null;
         }
     }

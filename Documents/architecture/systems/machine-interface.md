@@ -27,6 +27,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 - `Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss` — diegetic design tokens
 - `Assets/Scripts/SS3D/UI/MachineInterface/HealthScannerInterfaceController.cs` — handheld panel: sits on the `HealthScanner` item, offers `HealthScanInteraction` ("Scan vitals", Help, Targeted) as a source extension, remembers each viewer's patient and opens the VSU-5R screen, then re-reads the patient every 0.5 s on the panel tick while they stay within 3 m (else the screen freezes on "Out of Range · Last Reading"). `HealthScanSnapshotBuilder` (health state → snapshot, pure) / `HealthScanSnapshotMapper` (thresholds, colours) / `Bindings/HealthScanBinder.cs`; `Components/HealthScanDoll.cs` stacks the `Assets/Art/Graphics/UI/Harm/` masks and hit-tests their alpha, `HealthScanGauge` / `HealthScanTrace` draw with Painter2D
 - `Assets/Scripts/SS3D/UI/MachineInterface/OperativeUplinkController.cs` — telecrystal uplink on a held item, selling its serialized `UplinkCatalog` asset: Buy (`MachineInterfaceControlIds.Uplink.Buy`, catalog index; each listing snapshot carries its icon item id, so the client needs no catalog), delivery to the free hand or feet; snapshot/serializer/mapper/view model `OperativeUplink*`, binder `Bindings/OperativeUplinkBinder.cs`, template `Templates/OperativeUplinkInterface.uxml`. Rules in [gamemodes-roles-traits](gamemodes-roles-traits.md)
+- `Assets/Scripts/SS3D/UI/MachineInterface/CanisterInterfaceController.cs` — gas canister and large tank panel, open to anyone as /tg/'s is: tank and room pressure, contents by share, flow status, the valve (`Atmos.Power`) and release pressure (`Atmos.TargetPressure`, ±1 per click × `CanisterRelease.ReleaseStepKpa`, clamped to /tg/'s 0.1–25 atm). A burst canister locks both. `CanisterInterface*` snapshot/serializer/mapper/view model, `Bindings/CanisterInterfaceBinder.cs`, `Templates/GasCanisterInterface.uxml` (cloned from the pump's)
 - `Assets/Scripts/SS3D/UI/MachineInterface/MachineAreaLabel.cs` — server-side panel location label: `"{room name} — {device kind}"` from the device's [area](area.md) (wall mounts use the tile in front); APC title `"APC · {ROOM}"`, air alarm `ZONE {ROOM}` line
 
 ## Extension points
@@ -73,6 +74,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 ## Tests
 
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
+- EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip).
 - EditMode: `CargoConsoleTests` (serializer, mapper); PlayMode `CargoScenarios` ([cargo](cargo.md)).
 - EditMode: `WireBoardTests` (every wire's cut, mend and pulse, when a touch shocks, pulses wearing off, lamps, state line), `WireSchemesTests` (one scheme per group per round, unique colours, shuffled rows), `SpeechStutterTests` (the shock stutter).
@@ -81,7 +83,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 ## Depends on / Used by
 
 - **Depends on:** [health](health.md) (scanner reads `Snapshot`, `DebugDetail`, organ function), [electricity](electricity.md), [area](area.md), [atmospherics](atmospherics.md), [id-access](id-access.md), [interactions-framework](interactions-framework.md), [selection](selection.md), [inventory](inventory.md), [screen-effects](screen-effects.md) (diegetic backdrop blur)
-- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `OperativeUplinkController`, `CargoConsoleController` ([cargo](cargo.md)), `HealthScannerInterfaceController`, `WirePanelController` (airlocks and vending machines); Main HUD observes open/close for suppress
+- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `CanisterInterfaceController` ([atmospherics](atmospherics.md) canisters), `OperativeUplinkController`, `CargoConsoleController` ([cargo](cargo.md)), `HealthScannerInterfaceController`, `WirePanelController` (airlocks and vending machines); Main HUD observes open/close for suppress
 
 ## Related docs
 

@@ -373,6 +373,7 @@ namespace SS3D.Systems.Atmospherics
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
+                TickTurfDevices();
                 _gasMarkers?.HoldSources(_simulation);
                 TickWind();
                 TickScorch();

@@ -11,12 +11,14 @@ namespace SS3D.Systems.Construction
 {
     /// <summary>
     /// Work cues that carry a timed step alongside the ring (construction.md §11): a welder throws sparks
-    /// and ticks, a crowbar scrapes. Unbuffered and one-shot: a late joiner misses work already under way.
-    /// There is no weld hiss clip in the project yet; the metal contact flecks and quiet metal hits stand in.
+    /// and hisses, a crowbar pries. Unbuffered and one-shot: a late joiner misses work already under way. The
+    /// sounds are /tg/'s welder and crowbar (<see cref="ConstructionToolAudio"/>), the owner's Sound Bible picks.
     /// </summary>
     public sealed partial class ConstructionPlacementSubSystem
     {
         private const float WeldSparkInterval = 0.25f;
+        /// <summary>About one /tg/ welder clip, so the hiss runs on without stacking.</summary>
+        private const float WeldSoundInterval = 1.6f;
         private const float ScrapeInterval = 1.4f;
 
         private sealed class WorkCue
@@ -27,6 +29,7 @@ namespace SS3D.Systems.Construction
             public ConstructionInput Input;
             public float EndTime;
             public float NextTime;
+            public float NextSoundTime;
         }
 
         private readonly List<WorkCue> _workCues = new();
@@ -119,12 +122,16 @@ namespace SS3D.Systems.Construction
                     cue.NextTime = now + WeldSparkInterval;
                     Vector3 jitter = Random.insideUnitSphere * 0.08f;
                     SteelWallDamageVfx.PlayImpact(cue.Point + jitter, cue.Normal, (byte)StructuralMaterial.Metal, chunks: false);
-                    PlayCueSound(cue.Point, StructuralAudioTrackIds.MetalHit, volume: 0.12f, pitch: 1.6f);
+                    if (now >= cue.NextSoundTime)
+                    {
+                        cue.NextSoundTime = now + WeldSoundInterval;
+                        PlayCueSound(cue.Point, ConstructionToolAudio.Welder, volume: 0.45f, pitch: Random.Range(0.95f, 1.05f));
+                    }
                 }
                 else
                 {
                     cue.NextTime = now + ScrapeInterval;
-                    PlayCueSound(cue.Point, StructuralAudioTrackIds.MetalStrain, volume: 0.45f, pitch: 1.1f);
+                    PlayCueSound(cue.Point, ConstructionToolAudio.Crowbar, volume: 0.5f, pitch: Random.Range(0.95f, 1.05f));
                 }
             }
         }

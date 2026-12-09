@@ -140,6 +140,16 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
+        public void ServerPlaySound(string clipId)
+        {
+            if (IsServerInitialized && SubSystems.TryGet(out SS3D.Systems.Audio.AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(SS3D.Systems.Audio.AudioType.Sfx, clipId, transform.position, null, false,
+                    LockerAudioTrackIds.Volume);
+            }
+        }
+
         private void SyncIsOpen(bool prev, bool next, bool asServer)
         {
             if (asServer)

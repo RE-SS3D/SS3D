@@ -1,0 +1,18 @@
+# Client side of mppm:canister: reads the host's canister intact, sees three holes leak plasma with a hiss and a jet each,
+# then leaves; on rejoining, the canister the host burst while it was away must show burst, empty and silent.
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_canister intact
+assert_canister leaking 3
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_canister burst
+wait_seconds 2
+disconnect
