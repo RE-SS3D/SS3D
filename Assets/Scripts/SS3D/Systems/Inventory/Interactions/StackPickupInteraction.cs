@@ -15,7 +15,7 @@ namespace SS3D.Systems.Inventory.Interactions
     /// </summary>
     public sealed class StackPickupInteraction : IInteraction, IGrabInteraction, IClientInteractionSource, IHeldItemInteraction
     {
-        public int Priority => 30;
+        public int Priority => PickupInteraction.PickupPriority;
 
         public string GetName(InteractionEvent interactionEvent) => "Add to stack";
 
@@ -27,6 +27,15 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
             TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
+
+        /// <summary>
+        /// The held stack could take the target at the hand's full reach, but not at <see cref="PickupInteraction.ReachScale"/>
+        /// (<see cref="PickupInteraction.PlainClickIndex"/>).
+        /// </summary>
+        public static bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
+            TryResolve(interactionEvent, out _, out _)
+            && InteractionExtensions.RangeCheck(interactionEvent)
+            && !InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
