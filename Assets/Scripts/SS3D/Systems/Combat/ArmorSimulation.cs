@@ -1,3 +1,4 @@
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 
 namespace SS3D.Systems.Combat
@@ -7,6 +8,10 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class ArmorSimulation
     {
+        // How much of a hit a seal feels (armor.md §3). A bullet counts whole.
+        private const float SealBlowShare = 0.5f;
+        private const float SealBurnShare = 0.5f;
+
         /// <summary>
         /// Resolves one hit against one armor piece: damage_applied = max(0, incoming - absorption),
         /// integrity depletes by the amount actually absorbed. Integrity is a single pool shared
@@ -51,10 +56,19 @@ namespace SS3D.Systems.Combat
         };
 
         /// <summary>
-        /// True when damage is left after every layer: the same event punctures a seal (armor.md §3).
+        /// What a seal feels of one hit: a bullet counts whole; a blow, a blade and any burn count in part.
         /// </summary>
-        public static bool ReachesLimb(float remainingBrute, float remainingBurn) =>
-            remainingBrute > 0f || remainingBurn > 0f;
+        public static float SealDamage(float brute, float burn, BruteType bruteType)
+        {
+            float bruteShare = bruteType == BruteType.Piercing ? 1f : SealBlowShare;
+            return brute * bruteShare + burn * SealBurnShare;
+        }
+
+        /// <summary>
+        /// Seal wear from one hit: only the damage above the piece's threshold counts, so small
+        /// repeated damage such as fire never punctures (armor.md §3).
+        /// </summary>
+        public static float SealWear(float damage, float threshold) => Max(0f, damage - threshold);
 
         private static float Min(float a, float b) => a < b ? a : b;
 

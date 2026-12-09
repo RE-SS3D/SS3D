@@ -28,6 +28,9 @@ namespace SS3D.Systems.Health
         /// <summary>A worn suit or helmet is punctured, so the seal cannot hold until it is replaced.</summary>
         public bool IsBreached;
 
+        /// <summary>Share of cold a punctured suit and helmet still stop; 0 otherwise, since a holding seal stops all of it.</summary>
+        public float ColdProtection;
+
         /// <summary>Breathing from a tank, so the air fields above describe the tank's mix, not the room.</summary>
         public bool OnInternals;
 

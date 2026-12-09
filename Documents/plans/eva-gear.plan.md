@@ -25,9 +25,9 @@ Implements `Documents/design/armor.md` §1, §3, §6, `Documents/design/inventor
 
 **Delivery:** hardsuit PR first, then three PRs from `feature/eva-gear`, in the todo order.
 
-**Armor order and breach:** `ApplyArmorAbsorption` resolves worn pieces outermost first (`ExoSuit`, then `Jumpsuit`). Breach is decided once after all layers: if any damage reaches the limb, the outermost sealed piece covering the zone is punctured. Absorption values stay as they are, so the first rifle round breaches; review in Playtest 1.
+**Armor order and breach:** `ApplyArmorAbsorption` resolves worn pieces outermost first (`ExoSuit`, then `Jumpsuit`). The outermost sealed piece covering the zone takes seal wear from each hit before it absorbs, and punctures once the wear adds up (`armor.md` §3).
 
-**Seal:** `SealedGearItemExtension` sits beside `ArmorItemExtension`, with a breached SyncVar and heat protection. The seal holds when the `ExoSuit` and `Head` slots both hold intact sealed pieces.
+**Seal:** `SealedGearItemExtension` sits beside `ArmorItemExtension`, with a breached SyncVar, heat protection, breached cold protection and the two breach values. The seal holds when the `ExoSuit` and `Head` slots both hold intact sealed pieces.
 
 **Exposure:** `SampleEnvironmentAtBody` stays raw. A pure resolver applies seal and internals, and `HealthEnvironmentState` carries the result, so alerts and screen effects show only what is hurting the player. Protocol bump.
 
@@ -57,6 +57,10 @@ Starting values, reviewed after Playtest 1.
 | Emergency tank | 9 mol (3 min) |
 | Apply oxygen | 5 mol per use |
 | Hardsuit heat and fire protection | 70% |
+| Hardsuit breach threshold / strength | 10 / 42: M4 and Stechkin 6 hits, security pistol 9, C-20r 11, laser 21 |
+| What a seal feels of a hit | Bullet all; blunt, blade, blast and burn half. Ion, tools and fire never puncture |
+| Blasts to puncture | Syndicate bomb: 1 within about 16 tiles, more to 19. C4: 1 beside the wearer. Minibomb: 2 |
+| Cold stopped by a breached suit | 75% |
 | Hardsuit weight | 8 |
 | Full tank weight | 5 |
 | Magboot speed factor | 0.6 |
