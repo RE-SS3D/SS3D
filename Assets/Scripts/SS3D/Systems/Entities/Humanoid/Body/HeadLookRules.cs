@@ -13,7 +13,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// How long the button stays down before it is a look and not a click for the menu, seconds: the one line the menu
         /// (<c>RadialWheelRules.ClickSeconds</c>) and the gun's aim hold (<c>AimHold.HoldSeconds</c>) draw between a click
-        /// and a hold. The aim hold takes Harm intent and the look needs Help, so a wielded gun never starts one.
+        /// and a hold. The aim's wait ends on the same frame as the look's, so a press the aim holds never looks
+        /// (<see cref="CanLook"/>).
         /// </summary>
         public const float HoldSeconds = 0.2f;
 
@@ -114,9 +115,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Whether the body may look now: Help intent (Harm is combat's, whose aim already turns the head), and on its feet.
+        /// Whether the body may look now: Help intent (Harm is combat's, whose aim already turns the head), on its feet, and the
+        /// right button not the wielded gun's aim hold (<paramref name="aimHold"/>: <c>AimHold.HoldsButton</c>, pending or
+        /// aiming). That hold takes Harm on the frame the look's own wait ends, and nothing orders the two ticks, so the press is
+        /// the aim's from the press on: a gun never looks, not even for a frame.
         /// </summary>
-        public static bool CanLook(bool helpIntent, bool onFeet) => helpIntent && onFeet;
+        public static bool CanLook(bool helpIntent, bool onFeet, bool aimHold) => helpIntent && onFeet && !aimHold;
 
         /// <summary>Whether a press held for <paramref name="heldSeconds"/> has become a look.</summary>
         public static bool IsHold(float heldSeconds) => heldSeconds >= HoldSeconds;

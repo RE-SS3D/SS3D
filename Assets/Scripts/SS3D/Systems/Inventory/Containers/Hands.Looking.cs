@@ -1,3 +1,4 @@
+using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
@@ -27,6 +28,13 @@ namespace SS3D.Systems.Inventory.Containers
         private float _nextLookAllowed;
 
         /// <summary>
+        /// Whether the right button's press is a wielded gun's aim hold, pending or aiming (<c>AimHold.HoldsButton</c>). The
+        /// aim's owner (<c>OwnerIntent</c>, in Interactions) sets it; the look asks it when it decides, so neither depends on
+        /// which of the two ticks first. Null on a body nothing aims for.
+        /// </summary>
+        public Func<bool> AimHoldsRightButton { get; set; }
+
+        /// <summary>
         /// Whether this body looks at a spot now, and which: on its owner the cursor's own, at once; elsewhere the spot the owner
         /// sent. The head and a held flashlight follow it.
         /// </summary>
@@ -53,7 +61,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (!CanLookServer())
+            if (!MayLook())
             {
                 _headLookState.Value = default;
                 return;
@@ -67,8 +75,12 @@ namespace SS3D.Systems.Inventory.Containers
         [ServerRpc]
         public void CmdStopLooking() => _headLookState.Value = default;
 
-        /// <summary>Help intent and on its feet, as the owner's own button asks.</summary>
-        private bool CanLookServer()
+        /// <summary>
+        /// Help intent, on its feet and the right button not the gun's aim hold: the owner's button asks before it looks and the
+        /// server before it takes a look. Only the owner's own body knows of an aim hold (a host's too); a remote owner sends
+        /// no look during one.
+        /// </summary>
+        internal bool MayLook()
         {
             IIntentProvider intent = GetComponentInParent<IIntentProvider>();
             if (intent == null)
@@ -78,7 +90,8 @@ namespace SS3D.Systems.Inventory.Containers
 
             bool help = intent == null || intent.CurrentIntent == IntentType.Help;
             bool onFeet = !TryGetComponent(out Ragdoll ragdoll) || (!ragdoll.IsKnockedDown && !ragdoll.IsDowned);
-            return HeadLookRules.CanLook(help, onFeet);
+            bool aimHold = AimHoldsRightButton != null && AimHoldsRightButton();
+            return HeadLookRules.CanLook(help, onFeet, aimHold);
         }
     }
 }
