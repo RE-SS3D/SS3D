@@ -25,6 +25,7 @@
 
 #include "StationGlassInput.hlsl"
 #include "StationFlatLighting.hlsl"
+#include "StationScorch.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
 struct GlassAttributes
@@ -218,7 +219,10 @@ half4 Glass_FragTransmit(GlassVaryings input) : SV_Target
     half3 filter = lerp(half3(1, 1, 1), hue, saturate(_TintStrength * pathLength));
     filter *= saturate(1.0 - (_Dim + smudge * 0.25) * pathLength);
     half inside = Glass_Inside(input.positionCS, input.viewDirWS, normalize(input.normalWS));
-    return half4(lerp(filter, half3(1, 1, 1), inside * 0.85), 1.0);
+    filter = lerp(filter, half3(1, 1, 1), inside * 0.85);
+    // Fire soot on the pane blocks the view through it.
+    filter *= 1.0 - Station_Soot(input.positionWS, normalize(input.normalWS)) * 0.88;
+    return half4(filter, 1.0);
 }
 
 // Pass 2: the glass itself. Blended as One OneMinusSrcAlpha: colour is added in full, alpha only
@@ -338,6 +342,9 @@ half4 Glass_FragSurface(GlassVaryings input) : SV_Target
     colour += glint / (1.0 + 0.25 * glint);
 
     colour += SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb;
+
+    // Fire soot dulls the glass itself: its shine and colour go under the black.
+    colour *= 1.0 - Station_Soot(input.positionWS, flatNormalWS) * 0.85;
 
     // The corner lines also cover a little of what is behind them, so they read over a bright floor.
     return half4(colour, saturate(film + edgeLine * 0.3));

@@ -31,6 +31,7 @@ namespace SS3D.Systems.Combat
                 bool physical = LineOfSight.TryGetFirstHit(muzzle, direction, NapalmSprayRules.Range, cover, out RaycastHit hit,
                     QueryTriggerInteraction.Ignore);
                 float stop = physical ? hit.distance : NapalmSprayRules.Range;
+                if (napalm != null) napalm.ExposeSprayHeat(muzzle, direction, stop);
                 bool living = ZoneTargetResolver.TryResolveHoverZone(new Ray(muzzle, direction), self, stop,
                     out BodyZone zone, out HumanHealthController health, out Vector3 point, out Collider limb);
                 if (living && LineOfSight.HasLineOfSight(muzzle, point, cover, out _, QueryTriggerInteraction.Ignore))
@@ -50,8 +51,7 @@ namespace SS3D.Systems.Combat
                 }
             }
             // The trade-off of a short-range fuel weapon: point-blank spray splashes back onto the shooter.
-            if (napalm != null && self != null && nearestSurface < NapalmSprayRules.BlowbackRange)
-                napalm.IgniteNearest(self, nearestPoint);
+            if (napalm != null && self != null && nearestSurface < NapalmSprayRules.BlowbackRange) napalm.IgniteNearest(self, nearestPoint);
             ClearMeleeAimPoint();
             // This endpoint defines aim only. Persistent flames come from actual server surface contacts,
             // never from the cursor point, and the spray itself always travels the full short-range fan.

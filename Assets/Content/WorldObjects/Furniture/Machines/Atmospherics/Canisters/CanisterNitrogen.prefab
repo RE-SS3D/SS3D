@@ -259,6 +259,7 @@ MonoBehaviour:
   _maxIntegrity: 38.640003
   _emissiveRenderers:
   - {fileID: 6374315306646955534}
+  _sparksOnBreak: 0
   _ownerDescribesDamage: 1
 --- !u!114 &4868754250729020678
 MonoBehaviour:

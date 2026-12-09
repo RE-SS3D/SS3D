@@ -41,6 +41,16 @@ namespace EditorTests
         }
 
         [Test]
+        public void ScorchingHeatRaisesSaturation()
+        {
+            ScreenEffectsSubSystem.ApplyColorAdjustments(_adjustments, saturation: 15f, contrast: 0f, postExposure: 0.4f);
+
+            Assert.IsTrue(_adjustments.saturation.overrideState);
+            Assert.AreEqual(15f, _adjustments.saturation.value);
+            Assert.IsTrue(_adjustments.postExposure.overrideState);
+        }
+
+        [Test]
         public void NothingDrivenTurnsTheOverrideOff()
         {
             ScreenEffectsSubSystem.ApplyColorAdjustments(_adjustments, saturation: -60f, contrast: 0f, postExposure: 0f);

@@ -693,7 +693,7 @@ direct writers, and the last one to write wins:
 | Animator `enabled` and layer weights | `Ragdoll.ToggleAnimator` `:778`, `AnimationOrchestrator`, `RagdollPoseBlend` `:109-117` (zeroes layers, never restores), `ProceduralHumanoidAnimator` | inferred remote layer-3 race | F4 |
 | Knockdown timer | `ServerKnockdown` adds, `AtLeast` takes the max, Blast and Wind write `_knockdownTimer`; health hands off through a latch; armor blocks stun on ranged hits but not melee | owner decision pending | I2: `KnockdownLedger` |
 | HUD surface visibility | `MainHudSubSystem.ApplyVisibility` `:1071` and `StoragePanelHost` `:350` each keep their own reasons; hand-picked sorting orders | `1d51ca7dc` (fixed in both copies) | I3 (November P7.2, pulled forward) |
-| Material property blocks | `Selectable` `:251` clears the whole block (`SetPropertyBlock(null)`) over `EmissiveMaterialSlots`, power visuals, airlock lights, paper, style | `faecf6894` | I4 |
+| Material property blocks | `Selectable` `:251` clears the whole block (`SetPropertyBlock(null)`) over `EmissiveMaterialSlots`, power visuals, airlock lights, paper, style; soot (`CharacterSootView`, `ClothSoot`) reads, merges and rewrites its slots every frame, so it recovers from a wipe a frame later | `faecf6894` | I4 |
 
 Lower: camera FOV (the map editor's isn't restored), the movement-speed formula copied three times in
 `HumanoidLivingController` (the coast copy drops gear), Locker open/lock written by four interactions, and

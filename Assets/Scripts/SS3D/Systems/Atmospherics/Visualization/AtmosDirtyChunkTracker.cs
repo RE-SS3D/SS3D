@@ -109,7 +109,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private bool UpdateCell(AtmosSimulation simulation, int cellIndex)
         {
             AtmosCellMeta meta = simulation.CellMeta[cellIndex];
-            byte mask = AtmosCellVisualEncoding.EncodeMask(meta.State);
+            byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
             bool changed = mask != _prevMask[cellIndex];
             _prevMask[cellIndex] = mask;
 

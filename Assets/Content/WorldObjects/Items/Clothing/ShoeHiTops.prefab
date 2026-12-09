@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 2293966627244539820}
   - component: {fileID: 8205762469322294721}
   - component: {fileID: -4134876114123449171}
+  - component: {fileID: 7467657729533063775}
   m_Layer: 10
   m_Name: ShoeHiTops
   m_TagString: Untagged
@@ -331,6 +332,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   key: {fileID: 11400000, guid: 95480bb2a621fc349be9e8f2e830604b, type: 2}
+--- !u!114 &7467657729533063775
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930591319891399865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8663352389375050187}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &2748908499357878881
 GameObject:
   m_ObjectHideFlags: 0

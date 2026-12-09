@@ -57,6 +57,32 @@ namespace SS3D.Systems.Atmospherics.Visualization
             target[texel * 2 + 1] = flow.y * 0.5f + 0.5f;
         }
 
+        /// <summary>Temperature of the air under a world position (0 K in vacuum); false for walls and unknown cells.</summary>
+        public static bool TryReadTemperature(float[] temperature, byte[] mask, Vector4 atlasBounds, float worldX,
+            float worldZ, out float kelvin)
+        {
+            kelvin = 0f;
+            int width = (int)atlasBounds.z;
+            int x = Mathf.RoundToInt(worldX - atlasBounds.x);
+            int z = Mathf.RoundToInt(worldZ - atlasBounds.y);
+            if (temperature == null || mask == null || x < 0 || z < 0 || x >= width || z >= (int)atlasBounds.w)
+                return false;
+
+            int texel = z * width + x;
+            if (texel >= temperature.Length || texel >= mask.Length)
+                return false;
+
+            // Vacuum holds no heat to feel; walls and unknown cells have no reading.
+            if (mask[texel] == MaskVacuum)
+                return true;
+
+            if (mask[texel] != MaskSimulated)
+                return false;
+
+            kelvin = temperature[texel];
+            return true;
+        }
+
         /// <summary>
         /// Bilinear CPU read of a packed flow atlas, matching what the shader sees. Tile centres sit on
         /// whole world coordinates. Returns still air outside the atlas.
@@ -119,6 +145,34 @@ namespace SS3D.Systems.Atmospherics.Visualization
         {
             int index = (z * width + x) * 2;
             return new Vector2(packed[index] * 2f - 1f, packed[index + 1] * 2f - 1f);
+        }
+
+        /// <summary>
+        /// A cell's mask. A closed door, whose own edges cut all four links, reads as blocked, like the wall it
+        /// stands in: the gas trapped in it would otherwise draw on both sides of the door and give away what lies
+        /// behind it. A tile cut off by its neighbours (an airlock chamber between two shut doors, a walled-in
+        /// closet) still shows its gas.
+        /// </summary>
+        public static byte EncodeMask(AtmosSimulation simulation, int cellIndex)
+        {
+            byte mask = EncodeMask(simulation.CellMeta[cellIndex].State);
+            NativeArray<AtmosNeighbours>.ReadOnly links = simulation.Neighbours;
+            return mask == MaskSimulated && links.IsCreated && IsSealed(links[cellIndex]) ? MaskBlocked : mask;
+        }
+
+        /// <summary>
+        /// The composition texel: none for a blocked cell, so a closed door's trapped gas doesn't blend into the
+        /// tiles either side of it.
+        /// </summary>
+        public static Color32 EncodeComposition(AtmosSimulation simulation, int cellIndex, byte mask)
+        {
+            return mask == MaskBlocked ? default : EncodeComposition(simulation.MolesRead, cellIndex);
+        }
+
+        internal static bool IsSealed(AtmosNeighbours links)
+        {
+            return links.North == AtmosNeighbours.SealedByCell && links.East == AtmosNeighbours.SealedByCell
+                && links.South == AtmosNeighbours.SealedByCell && links.West == AtmosNeighbours.SealedByCell;
         }
 
         public static byte EncodeMask(AtmosCellState state)

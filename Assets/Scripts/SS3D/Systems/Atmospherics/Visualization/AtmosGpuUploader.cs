@@ -133,6 +133,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Flow = _flow,
                 FlowData = _flowScratch,
                 PressureData = _pressureScratch,
+                TemperatureData = _temperatureScratch,
                 MaskData = _maskScratch,
                 FireIntensity = _fireIntensity,
                 Mask = _mask,
@@ -204,8 +205,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             float visualFire = Mathf.Max(simFire, decayedFire);
             _visualFireScratch[texel] = visualFire;
             _fireScratch[texel] = visualFire;
-            _maskScratch[texel] = AtmosCellVisualEncoding.EncodeMask(meta.State);
-            _compositionScratch[texel] = AtmosCellVisualEncoding.EncodeComposition(simulation.MolesRead, cellIndex);
+            byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
+            _maskScratch[texel] = mask;
+            _compositionScratch[texel] = AtmosCellVisualEncoding.EncodeComposition(simulation, cellIndex, mask);
             AtmosCellVisualEncoding.PackFlow(
                 AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex)), _flowScratch, texel);
         }

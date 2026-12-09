@@ -18,12 +18,13 @@ MonoBehaviour:
   _specificHeat: 10
   _linkedReagent: {fileID: 0}
   _visualProfile:
-    ScatterColor: {r: 0, g: 0, b: 0, a: 0}
-    ScatterStrength: 0
+    ScatterColor: {r: 0.58, g: 0.42, b: 0.72, a: 1}
+    ScatterStrength: 1.2
     EmissionColor: {r: 0.75, g: 0.2, b: 1, a: 1}
     EmissionIntensity: 1
     DistortionScale: 1
     TurbulenceScale: 1
+    GroundPool: 1
   _symbol: Plasma
   _panelColor:
     serializedVersion: 2

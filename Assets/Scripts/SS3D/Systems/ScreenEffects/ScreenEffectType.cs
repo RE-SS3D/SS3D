@@ -20,5 +20,10 @@ namespace SS3D.Systems.ScreenEffects
         Shock,
         /// <summary>Pending pain will carry shock past Downed: a slow dark pulse, the "you're about to go down" warning.</summary>
         ShockBuildUp,
+        /// <summary>
+        /// Heat far past <see cref="HotRoom"/>'s range (a room after a plasma burn): glare, a flickering white-orange
+        /// vignette, colour fringing, embers and a heat haze over the whole view, growing with the temperature.
+        /// </summary>
+        Scorching,
     }
 }

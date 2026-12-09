@@ -53,6 +53,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 visual.FindPropertyRelative("EmissionIntensity").floatValue = visualProfile.EmissionIntensity;
                 visual.FindPropertyRelative("DistortionScale").floatValue = visualProfile.DistortionScale;
                 visual.FindPropertyRelative("TurbulenceScale").floatValue = visualProfile.TurbulenceScale;
+                visual.FindPropertyRelative("GroundPool").floatValue = visualProfile.GroundPool;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 definitions.Add(definition);

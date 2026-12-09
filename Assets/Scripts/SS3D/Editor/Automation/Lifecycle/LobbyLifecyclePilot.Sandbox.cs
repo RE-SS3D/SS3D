@@ -89,7 +89,7 @@ namespace SS3D.Editor.Automation
             bool found = false;
             PreviousAtmos.ForEachCell((coord, _) =>
             {
-                if (!found && PreviousAtmos.DebugGetMoles(coord, AtmosConstants.Oxygen) > 0f)
+                if (!found && PreviousAtmos.GetMoles(coord, AtmosConstants.Oxygen) > 0f)
                 {
                     DepletedAtmosCoord = coord;
                     found = true;
@@ -99,8 +99,8 @@ namespace SS3D.Editor.Automation
             // Freeze diffusion so this cell remains depleted until the next restore.
             atmos.SimulationPaused = true;
             PreviousAtmos.DebugAddMoles(DepletedAtmosCoord, AtmosConstants.Oxygen,
-                -PreviousAtmos.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen));
-            Require(PreviousAtmos.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
+                -PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen));
+            Require(PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
                 "Oxygen is depleted before round reset");
 
             DecalProjector[] before = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None);
@@ -162,7 +162,7 @@ namespace SS3D.Editor.Automation
             AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
             Require(!ReferenceEquals(PreviousAtmos, atmos.Simulation), "New round owns a fresh atmos simulation");
             DepletedAtmosCoord.MapId = SubSystems.Get<TileSubSystem>().CurrentMap.MapId;
-            Require(atmos.Simulation.DebugGetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) > 0f,
+            Require(atmos.Simulation.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) > 0f,
                 "Fresh station restores oxygen to the depleted cell");
             Require(!atmos.SimulationPaused, "New round resumes atmos simulation");
         }

@@ -89,7 +89,7 @@ namespace EditorTests.Atmospherics
         {
             simulation.DebugAddMoles(coord, AtmosConstants.Plasma, plasmaMoles);
             simulation.DebugAddMoles(coord, AtmosConstants.Oxygen, oxygenMoles);
-            simulation.DebugSetTemperature(coord, 1000f);
+            simulation.SetTemperature(coord, 1000f);
         }
 
         internal static float SumGas(AtmosSimulation simulation, int mapId, int interiorSize, GasId gasId)
@@ -99,7 +99,7 @@ namespace EditorTests.Atmospherics
             {
                 for (int z = 0; z < interiorSize; z++)
                 {
-                    total += simulation.DebugGetMoles(
+                    total += simulation.GetMoles(
                         new TileCoord(mapId, InteriorOrigin + x, InteriorOrigin + z),
                         gasId);
                 }

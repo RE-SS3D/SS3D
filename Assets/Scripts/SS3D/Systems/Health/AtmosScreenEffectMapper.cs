@@ -10,7 +10,9 @@ namespace SS3D.Systems.Health
     /// </summary>
     public static class AtmosScreenEffectMapper
     {
-        public static void Apply(HealthEnvironmentState env, ScreenEffectsSubSystem effects)
+        /// <param name="heatProbe">The local body: <see cref="ScreenEffectType.Scorching"/> follows the air where it stands
+        /// every frame, from the client atlas, so a flash fire hits at once instead of on the next health tick.</param>
+        public static void Apply(HealthEnvironmentState env, ScreenEffectsSubSystem effects, Transform heatProbe)
         {
             if (effects == null || effects.IsDebugOverrideActive)
             {
@@ -58,6 +60,7 @@ namespace SS3D.Systems.Health
             }
 
             effects.SetEffect(ScreenEffectType.HotRoom, hot);
+            effects.SetHeatProbe(heatProbe);
             effects.SetEffect(ScreenEffectType.ColdRoom, cold);
             effects.SetEffect(ScreenEffectType.Freezing, freezing);
             effects.SetEffect(ScreenEffectType.OnFire, fire);
@@ -71,6 +74,7 @@ namespace SS3D.Systems.Health
             }
 
             effects.SetEffect(ScreenEffectType.HotRoom, 0f);
+            effects.SetHeatProbe(null);
             effects.SetEffect(ScreenEffectType.ColdRoom, 0f);
             effects.SetEffect(ScreenEffectType.Freezing, 0f);
             effects.SetEffect(ScreenEffectType.OnFire, 0f);

@@ -30,7 +30,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
-            simulation.DebugSetTemperature(coord, 850f);
+            simulation.SetTemperature(coord, 850f);
 
             var builder = new AtmosChunkPatchBuilder();
             Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));

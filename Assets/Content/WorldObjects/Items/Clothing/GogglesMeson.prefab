@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 5335949732459743624}
   - component: {fileID: 4974971049560446117}
   - component: {fileID: 743620699827026525}
+  - component: {fileID: 8197846456693890353}
   m_Layer: 10
   m_Name: GogglesMeson
   m_TagString: Untagged
@@ -390,3 +391,18 @@ MonoBehaviour:
   _zoom: 1.83
   _offset: {x: -0.04, y: 0.06}
   _fieldOfView: 0
+--- !u!114 &8197846456693890353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3546473533537016869}
+  _networkObjectCache: {fileID: 0}

@@ -1,0 +1,19 @@
+# Client side of mppm:soot: sees the host's scorch and its own sooted clothes, then again after reconnecting, when
+# both arrive as initial state (the scorch cells are only sent as changes to a client already joined).
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_soot_seen
+wait_seconds 2
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_embarked
+assert_soot_seen
+wait_seconds 2
+disconnect

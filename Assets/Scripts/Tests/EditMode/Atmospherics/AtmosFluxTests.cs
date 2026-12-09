@@ -72,7 +72,7 @@ namespace EditorTests.Atmospherics
             using (simulation)
             {
                 // Heat one corner so a pressure gradient forms and advected moles carry enthalpy.
-                simulation.DebugSetTemperature(new TileCoord(context.Map.MapId, AtmosTestFixtures.InteriorOrigin, AtmosTestFixtures.InteriorOrigin), 1000f);
+                simulation.SetTemperature(new TileCoord(context.Map.MapId, AtmosTestFixtures.InteriorOrigin, AtmosTestFixtures.InteriorOrigin), 1000f);
 
                 float initialEnergy = simulation.GetTotalThermalEnergy();
                 float initialMoles = simulation.GetTotalMoles();
@@ -103,7 +103,7 @@ namespace EditorTests.Atmospherics
             simulation.UpdateCell(new TileCoord(context.Map.MapId, 0, 0));
 
             var coord = new TileCoord(context.Map.MapId, 0, 0);
-            simulation.DebugSetTemperature(coord, 1000f);
+            simulation.SetTemperature(coord, 1000f);
 
             simulation.Tick(AtmosConstants.TickInterval);
 
@@ -123,7 +123,7 @@ namespace EditorTests.Atmospherics
             InitializeSealedRoomSimulation(context, size, out AtmosSimulation simulation);
             using (simulation)
             {
-                simulation.DebugSetTemperature(new TileCoord(context.Map.MapId, AtmosTestFixtures.InteriorOrigin, AtmosTestFixtures.InteriorOrigin), 1000f);
+                simulation.SetTemperature(new TileCoord(context.Map.MapId, AtmosTestFixtures.InteriorOrigin, AtmosTestFixtures.InteriorOrigin), 1000f);
 
                 float initialEnergy = simulation.GetTotalThermalEnergy();
                 GetTemperatureSpread(simulation, context.Map.MapId, size, out float initialMin, out float initialMax);
@@ -152,7 +152,7 @@ namespace EditorTests.Atmospherics
                 var center = AtmosTestFixtures.InteriorCoord(context.Map.MapId, size);
                 simulation.DebugAddMoles(center, AtmosConstants.Plasma, 10f);
                 simulation.DebugAddMoles(center, AtmosConstants.Oxygen, 40f);
-                simulation.DebugSetTemperature(center, 1000f);
+                simulation.SetTemperature(center, 1000f);
 
                 float initialPlasma = SumGas(simulation, context.Map.MapId, size, AtmosConstants.Plasma);
                 Assert.Greater(initialPlasma, 0f);
@@ -251,16 +251,16 @@ namespace EditorTests.Atmospherics
                     removed,
                     sourceTemperature));
 
-                float initialCenterCo2 = simulation.DebugGetMoles(center, AtmosConstants.CarbonDioxide);
-                float initialNeighbourCo2 = simulation.DebugGetMoles(neighbour, AtmosConstants.CarbonDioxide);
+                float initialCenterCo2 = simulation.GetMoles(center, AtmosConstants.CarbonDioxide);
+                float initialNeighbourCo2 = simulation.GetMoles(neighbour, AtmosConstants.CarbonDioxide);
                 float initialMoles = simulation.GetTotalMoles();
                 Assert.Greater(initialCenterCo2, initialNeighbourCo2);
 
                 for (int tick = 0; tick < 80; tick++)
                     simulation.Tick(AtmosConstants.TickInterval);
 
-                float finalCenterCo2 = simulation.DebugGetMoles(center, AtmosConstants.CarbonDioxide);
-                float finalNeighbourCo2 = simulation.DebugGetMoles(neighbour, AtmosConstants.CarbonDioxide);
+                float finalCenterCo2 = simulation.GetMoles(center, AtmosConstants.CarbonDioxide);
+                float finalNeighbourCo2 = simulation.GetMoles(neighbour, AtmosConstants.CarbonDioxide);
 
                 Assert.Less(finalCenterCo2, initialCenterCo2);
                 Assert.Greater(finalNeighbourCo2, initialNeighbourCo2);
@@ -327,16 +327,16 @@ namespace EditorTests.Atmospherics
             for (int tick = 0; tick < 40; tick++)
                 simulation.Tick(AtmosConstants.TickInterval);
 
-            float farOxygen = simulation.DebugGetMoles(far, AtmosConstants.Oxygen);
-            float farNitrogen = simulation.DebugGetMoles(far, AtmosConstants.Nitrogen);
+            float farOxygen = simulation.GetMoles(far, AtmosConstants.Oxygen);
+            float farNitrogen = simulation.GetMoles(far, AtmosConstants.Nitrogen);
             Assert.Greater(farOxygen, 0f, "Far sealed room should retain station air after sleep");
 
             simulation.DebugAddMoles(near, AtmosConstants.Oxygen, 5f);
             for (int tick = 0; tick < 5; tick++)
                 simulation.Tick(AtmosConstants.TickInterval);
 
-            Assert.AreEqual(farOxygen, simulation.DebugGetMoles(far, AtmosConstants.Oxygen), 0.001f);
-            Assert.AreEqual(farNitrogen, simulation.DebugGetMoles(far, AtmosConstants.Nitrogen), 0.001f);
+            Assert.AreEqual(farOxygen, simulation.GetMoles(far, AtmosConstants.Oxygen), 0.001f);
+            Assert.AreEqual(farNitrogen, simulation.GetMoles(far, AtmosConstants.Nitrogen), 0.001f);
         }
 
         private static void EvacuateInterior(int mapId, int interiorSize, AtmosSimulation simulation)
@@ -363,7 +363,7 @@ namespace EditorTests.Atmospherics
             {
                 for (int z = 0; z < interiorSize; z++)
                 {
-                    total += simulation.DebugGetMoles(
+                    total += simulation.GetMoles(
                         new TileCoord(mapId, AtmosTestFixtures.InteriorOrigin + x, AtmosTestFixtures.InteriorOrigin + z),
                         gasId);
                 }

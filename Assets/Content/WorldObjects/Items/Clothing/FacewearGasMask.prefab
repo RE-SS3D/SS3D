@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 4341748961575300083}
   - component: {fileID: 5233762443156084200}
   - component: {fileID: 3150511398646041943}
+  - component: {fileID: 439083842303745983}
   m_Layer: 10
   m_Name: FacewearGasMask
   m_TagString: Untagged
@@ -402,3 +403,18 @@ MonoBehaviour:
   _zoom: 2.3784142
   _offset: {x: 0.01, y: -0.01}
   _fieldOfView: 0
+--- !u!114 &439083842303745983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687938131941834081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6115335805774105745}
+  _networkObjectCache: {fileID: 0}

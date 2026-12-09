@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 5078882307647271126}
   - component: {fileID: 7747947107369034557}
   - component: {fileID: 2902664388977963179}
+  - component: {fileID: 4251648091490930366}
   m_Layer: 10
   m_Name: ArmorVestSyndicate
   m_TagString: Untagged
@@ -324,6 +325,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Utils::SS3D.Utils.IconFraming
   _zoom: 1.25
   _offset: {x: -0.04, y: 0.02}
+  _fieldOfView: 0
+--- !u!114 &4251648091490930366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624365323667193292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2527334834019670621}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6143723673628188143
 GameObject:
   m_ObjectHideFlags: 0

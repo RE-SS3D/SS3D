@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: -9111137678263042396}
   - component: {fileID: 4829173640582917364}
   - component: {fileID: 3462754112842010148}
+  - component: {fileID: 3852218993547488754}
   m_Layer: 10
   m_Name: JumpsuitSyndicate
   m_TagString: Untagged
@@ -293,6 +294,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.4299968, y: 0.1731057, z: 0.3514758}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3852218993547488754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624365323667193292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2527334834019670621}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &2384125478549897117
 GameObject:
   m_ObjectHideFlags: 0

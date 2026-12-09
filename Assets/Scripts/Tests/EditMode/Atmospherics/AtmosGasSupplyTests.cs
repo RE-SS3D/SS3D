@@ -39,9 +39,9 @@ namespace EditorTests.Atmospherics
             }
 
             sim.HoldCell(held, moles, AtmosConstants.StandardTemperature);
-            Assert.That(sim.DebugGetMoles(held, AtmosConstants.Oxygen), Is.EqualTo(200f).Within(0.01f));
-            Assert.That(sim.DebugGetMoles(held, AtmosConstants.Nitrogen), Is.EqualTo(0f).Within(0.01f));
-            Assert.Greater(sim.DebugGetMoles(new TileCoord(map, 2, 1), AtmosConstants.Oxygen), AtmosConstants.StationOxygenMoles * 1.5f,
+            Assert.That(sim.GetMoles(held, AtmosConstants.Oxygen), Is.EqualTo(200f).Within(0.01f));
+            Assert.That(sim.GetMoles(held, AtmosConstants.Nitrogen), Is.EqualTo(0f).Within(0.01f));
+            Assert.Greater(sim.GetMoles(new TileCoord(map, 2, 1), AtmosConstants.Oxygen), AtmosConstants.StationOxygenMoles * 1.5f,
                 "The held cell pours into its neighbours");
         }
 
@@ -111,13 +111,13 @@ namespace EditorTests.Atmospherics
                 runtime.HoldSources(sim);
             }
 
-            Assert.That(sim.DebugGetMoles(held, AtmosConstants.Plasma), Is.EqualTo(expected).Within(0.01f));
-            Assert.That(sim.DebugGetMoles(held, AtmosConstants.Oxygen), Is.EqualTo(0f).Within(0.01f));
+            Assert.That(sim.GetMoles(held, AtmosConstants.Plasma), Is.EqualTo(expected).Within(0.01f));
+            Assert.That(sim.GetMoles(held, AtmosConstants.Oxygen), Is.EqualTo(0f).Within(0.01f));
 
             Assert.IsTrue(markers.TryClearAt(new Vector3(1f, 0f, 1f), out _));
             sim.Tick(AtmosConstants.TickInterval);
             runtime.HoldSources(sim);
-            Assert.Less(sim.DebugGetMoles(held, AtmosConstants.Plasma), expected, "A cleared marker stops holding its tile");
+            Assert.Less(sim.GetMoles(held, AtmosConstants.Plasma), expected, "A cleared marker stops holding its tile");
         }
 
         [Test]
@@ -134,7 +134,7 @@ namespace EditorTests.Atmospherics
             for (int x = 1; x <= 3; x++)
             {
                 for (int y = 1; y <= 3; y++)
-                    Assert.AreEqual(0f, sim.DebugGetMoles(new TileCoord(map, x, y), AtmosConstants.Oxygen), $"Cell {x},{y}");
+                    Assert.AreEqual(0f, sim.GetMoles(new TileCoord(map, x, y), AtmosConstants.Oxygen), $"Cell {x},{y}");
             }
         }
 

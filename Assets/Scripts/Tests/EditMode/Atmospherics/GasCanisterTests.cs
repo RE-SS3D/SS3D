@@ -171,7 +171,7 @@ namespace EditorTests.Atmospherics
 
                 canister.ServerTick(turf, AtmosConstants.TickInterval);
                 Assert.AreEqual(0f, canister.Contents.TotalMoles, 0.01f);
-                Assert.AreEqual(moles, turf.DebugGetMoles(cell, AtmosConstants.Plasma), moles * 0.001f);
+                Assert.AreEqual(moles, turf.GetMoles(cell, AtmosConstants.Plasma), moles * 0.001f);
 
                 canister.ServerSetValveOpen(true);
                 Assert.IsFalse(canister.IsValveOpen, "a burst canister has no valve to open");

@@ -43,7 +43,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
 
             var coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
-            simulation.DebugSetTemperature(coord, 850f);
+            simulation.SetTemperature(coord, 850f);
 
             using var uploader = new AtmosGpuUploader();
             uploader.Refresh(simulation);
@@ -83,7 +83,7 @@ namespace EditorTests.Atmospherics
             float firstFire = AtmosTestFixtures.SampleSnapshotScalar(snapshot, coord, snapshot.FireIntensity);
             Assert.Greater(firstFire, 0.01f);
 
-            simulation.DebugSetTemperature(coord, 300f);
+            simulation.SetTemperature(coord, 300f);
             simulation.Tick(AtmosConstants.TickInterval);
             Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
             Assert.AreEqual(0f, info.BurnIntensity, 0.001f);

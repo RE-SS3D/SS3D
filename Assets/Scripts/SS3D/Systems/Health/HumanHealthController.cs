@@ -1115,7 +1115,7 @@ namespace SS3D.Systems.Health
             }
 
             HealthScreenEffectMapper.Apply(snapshot, effects);
-            AtmosScreenEffectMapper.Apply(snapshot.Environment, effects);
+            AtmosScreenEffectMapper.Apply(snapshot.Environment, effects, transform);
             HealthPersonalAudioMapper.Apply(snapshot, personalAudio);
         }
 

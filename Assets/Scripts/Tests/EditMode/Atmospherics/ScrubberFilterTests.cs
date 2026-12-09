@@ -60,13 +60,13 @@ namespace EditorTests.Atmospherics
             // Force-connect scrubber to this network for the test.
             SetPrivateField(scrubber, "_networkId", networkId);
 
-            float before = turf.DebugGetMoles(cell, AtmosConstants.Plasma);
+            float before = turf.GetMoles(cell, AtmosConstants.Plasma);
 
             // Act: run one scrub tick with a generous delta time.
             scrubber.ServerTick(pipeSimulation, turf, deltaTime: 1f);
 
             // Assert: turf plasma reduced and pipe network gained plasma.
-            float after = turf.DebugGetMoles(cell, AtmosConstants.Plasma);
+            float after = turf.GetMoles(cell, AtmosConstants.Plasma);
             Assert.Less(after, before);
         }
 
@@ -105,8 +105,8 @@ namespace EditorTests.Atmospherics
 
             scrubber.ServerTick(pipeSimulation, turf, deltaTime: 1f);
 
-            Assert.Less(turf.DebugGetMoles(cell, AtmosConstants.CarbonDioxide), 10f);
-            Assert.AreEqual(10f, turf.DebugGetMoles(cell, AtmosConstants.Plasma), 0.001f);
+            Assert.Less(turf.GetMoles(cell, AtmosConstants.CarbonDioxide), 10f);
+            Assert.AreEqual(10f, turf.GetMoles(cell, AtmosConstants.Plasma), 0.001f);
         }
 
         private PlacedTileObject CreateGasPipeAt(Vector2Int worldOrigin, TileLayer layer)

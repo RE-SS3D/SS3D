@@ -1,0 +1,15 @@
+# Guards: fire soot reaches a remote client, live and as a late joiner's initial state (agent-local check) · Not cheaper because: the synced scorch cells and garment soot only cross a real transport between two processes
+# Main editor (host) side. Chars the floor round Player2's body and soots everything it wears; the host checks its
+# own scorch texture too. Player2 runs scenarios/soot-client.txt: it checks once live, then reconnects and checks again.
+wait_timeout 180
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 2
+soot_client
+assert_scorch_seen

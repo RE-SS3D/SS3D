@@ -31,11 +31,13 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 ## Extension points
 
-- Atmos integration: call `SetEffect` for HotRoom/OnFire/ColdRoom/Freezing from temperature/fire state (leave health types alone).
+- Atmos integration: call `SetEffect` for HotRoom/OnFire/ColdRoom/Freezing from temperature/fire state (leave health types alone). `Scorching` is the exception: `AtmosScreenEffectMapper` only hands over the local body with `SetHeatProbe`, and `ScreenEffectsSubSystem` reads the air under it every frame from the client atlas (`AtmosRenderContext.Snapshot.TemperatureData`).
 - New sustained effect: add to `ScreenEffectType`, handle in `ScreenEffectsSubSystem` update/composite, expose in debug menu + command usage string.
 - UI focus blur: call `SetUiBackdropBlur(0..1)` while a Screen Space Overlay panel is open; clear on close. Strength feeds `UiBackdropBlurContext` (Dual Kawase), not Volume DoF.
 
 ## Pitfalls
+
+- **A flash fire must hit at once:** `HealthSnapshot.Environment` arrives once per health tick (1 s), which made a room going from 293 K to 1000+ K feel like nothing until critical. `Scorching` (363 K → 1500 K, log scale) reads the client atlas per frame instead, rises at 8/s and falls at 0.5/s. Its onset shock is the gap between the heat now and `_heatSettled` (which catches up at 0.6/s): heavy Dual Kawase blur, a white glare of up to about 1.5 EV and extra haze that ease off over a second or two. The heat haze itself is drawn by the atmos distortion pass from `AtmosRenderContext.PlayerHeatHaze` (owner-tuned 2026-12-09).
 
 - **Unconsciousness must black out the world, not menus:** `ScreenEffectsSubSystem` writes `UiBackdropBlurContext.BlackoutIntensity`; the URP backdrop pass blends black after post-processing and before overlay UI. Do not restore the old sorting-order-999 blackout Canvas.
 - **Other players wipe your overlays:** `ScreenEffectsSubSystem` is global. Only clear health-driven intensities from a controller that was driving them (`_drivingLocalScreenEffects`); never `Clear` on every non-owner mind change.

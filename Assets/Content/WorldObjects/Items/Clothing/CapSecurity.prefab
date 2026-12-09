@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: 5067584742411346480}
   - component: {fileID: -8219830496143806192}
   - component: {fileID: 5492308877381136358}
+  - component: {fileID: 6958420073770284721}
   m_Layer: 10
   m_Name: CapSecurity
   m_TagString: Untagged
@@ -377,6 +378,21 @@ MonoBehaviour:
   _zoom: 2.11
   _offset: {x: 0, y: 0.04}
   _fieldOfView: 0
+--- !u!114 &6958420073770284721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -1921154974467191097}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &7689372937948471878
 GameObject:
   m_ObjectHideFlags: 0

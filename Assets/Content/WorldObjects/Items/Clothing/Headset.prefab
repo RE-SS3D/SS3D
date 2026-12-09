@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: -662551539427050504}
   - component: {fileID: 7841077584236051518}
   - component: {fileID: 3115696610392705178}
+  - component: {fileID: 3044861167887092309}
   m_Layer: 10
   m_Name: Headset
   m_TagString: Untagged
@@ -393,3 +394,18 @@ MonoBehaviour:
   _zoom: 1.6817929
   _offset: {x: -0.037311852, y: -0.0021327436}
   _fieldOfView: 0
+--- !u!114 &3044861167887092309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8712940276313799639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb334f6ae0ac4340e833e011ff726098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ClothSoot
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3346295071430447723}
+  _networkObjectCache: {fileID: 0}

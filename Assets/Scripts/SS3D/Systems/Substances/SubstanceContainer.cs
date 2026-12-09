@@ -41,6 +41,7 @@ namespace SS3D.Systems.Substances
         private readonly List<MixtureEntry> _working = new();
         private ReadOnlyCollection<MixtureEntry> _workingView;
         private bool _temperatureTickRegistered;
+        private bool _aboveFlashPoint;
 
         public float CapacityMl => _capacityMl.Value;
         public float CurrentVolumeMl => _currentVolumeMl.Value;
@@ -277,10 +278,15 @@ namespace SS3D.Systems.Substances
 
             SyncWorkingFromNetworked();
             float flash = MixtureOperations.LowestFlashPointKelvin(_working, substances.Registry);
-            if (_temperatureKelvin.Value >= flash && !float.IsInfinity(flash))
+            bool aboveFlashPoint = _temperatureKelvin.Value >= flash && !float.IsInfinity(flash);
+            // Once on crossing the flash point, not every tick it stays there: a tank in a hot room
+            // raised (and logged) Ignition every frame.
+            if (aboveFlashPoint && !_aboveFlashPoint)
             {
                 RaiseHazard(HazardKind.Ignition);
             }
+
+            _aboveFlashPoint = aboveFlashPoint;
         }
 
         [Server]

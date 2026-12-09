@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -25,6 +26,9 @@ namespace SS3D.Systems.StructuralDamage
         public const double DemolitionBudgetMs = 8d;
 
         private static readonly ProfilerMarker DemolitionMarker = new("SS3D.Blast.Demolition");
+
+        /// <summary>/tg/ explosions expose each floor they reach to 1000 K.</summary>
+        public const float BlastHeatTemperature = 1000f;
 
         /// <summary>Open while blast removals are queued, so electricity rebuilds its graph once they are all done.</summary>
         private TileMutationBatch.Scope _demolitionBatch;
@@ -129,6 +133,7 @@ namespace SS3D.Systems.StructuralDamage
             TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
             _lastBlastForces = null;
             blast.Resolve(epicenter, yield, falloff);
+            ExposeBlastHeat();
             LogBlast(epicenter, yield);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
                 BlastFlameTiles.Pack(epicenter, _lastBlastForces));
@@ -144,9 +149,26 @@ namespace SS3D.Systems.StructuralDamage
             TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
             _lastBlastForces = null;
             _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
+            ExposeBlastHeat();
             LogBlast(target, 240f);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
             DemolishWithin(start);
+        }
+
+        /// <summary>
+        /// /tg/ floor <c>ex_act</c>: <c>hotspot_expose(1000, CELL_VOLUME)</c> on every tile the blast reached, so it
+        /// sets any plasma there alight (plasma-ignition.plan.md).
+        /// </summary>
+        private void ExposeBlastHeat()
+        {
+            if (_lastBlastForces == null || !SubSystems.TryGet(out AtmosSubSystem atmos))
+                return;
+
+            foreach (KeyValuePair<TileCoord, float> tile in _lastBlastForces)
+            {
+                if (tile.Value >= BlastResolutionService.MinUsefulForce)
+                    atmos.ServerExposeHeat(tile.Key, BlastHeatTemperature);
+            }
         }
 
         /// <summary>Takes every blast-destroyed piece still standing off the map now.</summary>

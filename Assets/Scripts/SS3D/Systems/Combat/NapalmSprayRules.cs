@@ -12,6 +12,13 @@ namespace SS3D.Systems.Combat
         public const float ExposureRadius = NapalmPatchSet.Radius + 0.25f;
         /// <summary>Spraying a surface closer than this splashes burning fuel back onto the shooter.</summary>
         public const float BlowbackRange = 1.1f;
+        /// <summary>
+        /// Heat the flame puts on each tile it crosses: /tg/ <c>default_ignite</c>'s <c>(tank temperature * 2) + 380</c>
+        /// with a room-temperature tank. Well past plasma's ignition point.
+        /// </summary>
+        public const float FlameTemperature = 293.15f * 2f + 380f;
+        /// <summary>Spacing of the heat samples along each spray ray, under a tile so none is skipped.</summary>
+        public const float HeatStep = 0.5f;
 
         public static Vector3 Direction(Vector3 forward, int index)
         {

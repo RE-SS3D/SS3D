@@ -45,6 +45,7 @@ namespace SS3D.Systems.Entities.Editor
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
+            bool sootWired = CharacterSootPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -62,6 +63,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Predicted walking: {(predictionSet ? "turned on" : "already on")}.\n" +
                 $"Ghost jump ability: {(ghostJumpWired ? "wired" : "already wired")}.\n" +
                 $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
+                $"CharacterSoot: {(sootWired ? "wired" : "already wired")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -85,6 +87,7 @@ namespace SS3D.Systems.Entities.Editor
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
+            bool sootWired = CharacterSootPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -101,6 +104,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"predicted walking {(predictionSet ? "turned on" : "already on")}; " +
                 $"ghost jump ability {(ghostJumpWired ? "wired" : "already wired")}; " +
                 $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
+                $"CharacterSoot {(sootWired ? "wired" : "already wired")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

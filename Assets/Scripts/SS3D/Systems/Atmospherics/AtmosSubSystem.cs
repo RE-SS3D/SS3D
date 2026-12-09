@@ -110,6 +110,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             Channel.Subscribe(HandleChannelTick);
+            ListenForIgnition();
             EnsureSystemsViewRegistered();
             InitializeWhenMapReady().Forget();
         }
@@ -120,6 +121,7 @@ namespace SS3D.Systems.Atmospherics
 
             if (!TryGetComponent<AtmosWindView>(out _))
                 gameObject.AddComponent<AtmosWindView>();
+            StartScorchClient();
 
             // Hosts already get visuals through the server-side AtmosVisualizationBridge above;
             // only pure clients need to build their own atlas from networked chunk patches.
@@ -286,6 +288,7 @@ namespace SS3D.Systems.Atmospherics
             _clientVisualizationBridge = null;
             _dirtyChunkTracker = null;
             _patchBuilder = null;
+            AtmosScorchView.Clear();
             base.OnDestroyed();
         }
 
@@ -306,6 +309,7 @@ namespace SS3D.Systems.Atmospherics
             _gasMarkers = null;
             _simulation?.Dispose();
             _simulation = null;
+            ResetScorch();
             LooseBodies = null;
             _tileObserver = null;
             _pipeObserver = null;
@@ -372,6 +376,7 @@ namespace SS3D.Systems.Atmospherics
                 TickTurfDevices();
                 _gasMarkers?.HoldSources(_simulation);
                 TickWind();
+                TickScorch();
             }
 
             using (UploadPerformanceMarker.Auto())

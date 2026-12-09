@@ -109,6 +109,18 @@ namespace SS3D.Systems.Inventory.Containers
                 renderer.SetBlendShapeWeight(i, morphs.TryGetValue(mesh.GetBlendShapeName(i), out float weight) ? weight : 0f);
         }
 
+        /// <summary>The garment this client shows on <paramref name="type"/>, if any.</summary>
+        public bool TryGetShownCloth(ClothType type, out Item item) => _shownClothes.TryGetValue(type, out item) && item != null;
+
+        /// <summary>Server: the clothes shown right now, with the item each comes from.</summary>
+        public IEnumerable<(ClothType Type, Item Item)> ServerShownClothes()
+        {
+            foreach (ClothDisplayData data in _clothedBodyParts)
+            {
+                yield return (data.Type, data.ClothToDisplay);
+            }
+        }
+
         public override void OnStartServer()
         {
             base.OnStartServer();

@@ -37,6 +37,8 @@ Heat and cold are the one place exposure isn't binary. Standing in a burning roo
 
 This is the health doc's systemic tier and lung function (`health.md` §3) being fed by environment instead of, or in addition to, wounds.
 
+**Worn clothes soot in a fire,** legs first, from burning or hot air round the wearer and from napalm on a zone. The soot stays on the garment when it comes off. It is cosmetic for now and doesn't lower protection (`atmospherics.md` §9).
+
 **The seal.** A working seal blocks the pressure and cold effects listed above, and scales heat and fire down without removing them (§1). It does not supply air. It is sealed only if every zone with required coverage is intact and equipped — a full seal needs both a sealed suit body *and* a sealed helmet; missing or breaching either one breaks the whole seal, not just that zone's local protection. This matches the real logic of a suit: a hole anywhere depressurizes the whole thing.
 
 **Internals.** A tank and something to breathe through: a mask, or a sealed helmet, which counts as one. Internals are switched on deliberately, not automatically when the gear is worn, and forgetting them is a mistake the player can make. While on, you breathe what is in the tank instead of the room, which supplies oxygen and keeps toxic gas out, so a plasma tank poisons you. While off, you breathe the room, even in a sealed suit; indoors that carries no penalty, and in vacuum or toxic air you need them on.

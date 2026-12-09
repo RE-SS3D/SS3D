@@ -109,6 +109,8 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 | Disabled | Limb unusable | No further local input from that limb |
 | Severed | Limb gone | Heavy bleeding until treated, function gone for the rest of the round in this pass |
 
+**Burnt skin soots.** A zone's skin blackens with its burn damage and clears as the burn heals (`atmospherics.md` §9). It is cosmetic; the burn itself is what hurts.
+
 **Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. Severing the head is decapitation (§4). A severed limb takes its share of the body's blood with it — about 5 % for an arm, 16 % for a leg — so the body is smaller from then on: the blood ratio doesn't jump, but every later wound drains a bigger share of what's left (§2).
 
 **Brute has a subtype** (`combat.md` §2). Slashing wounds bleed half again as fast as piercing ones, blunt ones half as fast; blunt trauma breaks a limb sooner. The tiers above are the same for all three.

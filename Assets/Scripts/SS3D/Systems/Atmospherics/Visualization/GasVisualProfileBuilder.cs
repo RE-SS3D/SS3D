@@ -107,12 +107,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
             if (gasId == AtmosConstants.Plasma.Value)
                 return new GasVisualProfile
                 {
-                    ScatterColor = Color.clear,
-                    ScatterStrength = 0f,
+                    // A violet haze on the floor while cold (/tg/ shows plasma from half a mole); it glows once lit.
+                    ScatterColor = new Color(0.58f, 0.42f, 0.72f, 1f),
+                    ScatterStrength = 1.2f,
                     EmissionColor = new Color(0.75f, 0.2f, 1f, 1f),
                     EmissionIntensity = 1f,
                     DistortionScale = 1f,
                     TurbulenceScale = 1f,
+                    GroundPool = 1f,
                 };
 
             return GasVisualProfile.Invisible;
@@ -137,7 +139,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 profile.EmissionColor.b,
                 profile.EmissionIntensity);
 
-            misc[gasId] = new Vector4(profile.DistortionScale, profile.TurbulenceScale, 0f, 0f);
+            misc[gasId] = new Vector4(profile.DistortionScale, profile.TurbulenceScale, profile.GroundPool, 0f);
         }
     }
 }
