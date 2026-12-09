@@ -1,0 +1,12 @@
+# Client side of mppm:client-stall: at 75 ms each way, runs, freezes its main thread for 500 ms mid-run, runs on and stops, catching up every missed tick at once.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+walk_server_path stall stall
+wait_seconds 3
+disconnect
