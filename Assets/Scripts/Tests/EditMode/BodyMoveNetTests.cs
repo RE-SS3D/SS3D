@@ -56,6 +56,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ServerInputs_SayWhenTheyStoodIn()
+        {
+            ServerMoveInputs inputs = new();
+            inputs.Take(new BodyMoveReplicate { Flags = BodyMoveFlags.Walks }, created: true, Tick);
+            Assert.IsFalse(inputs.LastWasStandIn, "the owner's own input");
+
+            inputs.Take(default, created: false, Tick);
+            Assert.IsTrue(inputs.LastWasStandIn, "a missing one is stood in for");
+
+            inputs.Take(new BodyMoveReplicate { Flags = BodyMoveFlags.Walks }, created: true, Tick);
+            Assert.IsFalse(inputs.LastWasStandIn, "the next real input");
+        }
+
+        [Test]
         public void ServerStepStamp_IsTheOwnersMotionTick_WhileItKeepsUp()
         {
             Assert.That(ServerStepMotion.Stamp(498, 500), Is.EqualTo(498u), "the aim's tick, a queue behind");

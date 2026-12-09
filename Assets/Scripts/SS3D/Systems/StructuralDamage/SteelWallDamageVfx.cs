@@ -30,7 +30,8 @@ namespace SS3D.Systems.StructuralDamage
         public static bool IsDamageSurface(MeshRenderer renderer, PlacedTileObject placed)
         {
             if (SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(renderer)
-                || renderer.name == OverlayName)
+                || renderer.name == OverlayName || renderer.name == WallDamagePieces.PieceName
+                || renderer.name == WallDamagePieces.ShadeName)
                 return false;
 
             // Never mark stored items or nested independent tile objects.
@@ -56,7 +57,17 @@ namespace SS3D.Systems.StructuralDamage
         public static void ConfigureSurface(MeshRenderer overlay, Mesh mesh, PlacedTileObject placed)
         {
             if (IsSteelWall(placed))
+            {
+                // Windows are walls too: they craze like glass instead of denting. Walls read nothing else from the block.
+                if (TileOccupancyEvaluator.IsWindowName(placed.tileObjectSO.NameString))
+                {
+                    var window = new MaterialPropertyBlock();
+                    window.SetFloat("_Glass", 1f);
+                    overlay.SetPropertyBlock(window);
+                }
+
                 return;
+            }
 
             var block = new MaterialPropertyBlock();
             block.SetFloat("_SurfaceMode", StructuralIntegrityRules.IsSupportedTable(placed.tileObjectSO) ? 1f

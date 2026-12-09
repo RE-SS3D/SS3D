@@ -65,18 +65,23 @@ def fixtures(root):
         dirs = {folder for name in usings for folder in namespace_dirs.get(name, ())}
         guids = set(re.findall(r'"([0-9a-f]{32})"', text))
         has_tests = "[UnityTest]" in text or "[Test]" in text
+        # NUnit skips [Explicit] tests unless a filter names them, and a fixture-name filter does: VisionShots then
+        # ran in a planned PR run and waited on WaitForEndOfFrame, which never comes in batchmode, until the job's
+        # 60-minute timeout. Such fixtures are never selected; the nightly runs without a filter and skips them.
+        explicit = "[Explicit" in text
         for modifiers, name in re.findall(
                 r"^\s*public\s+((?:(?:sealed|abstract|partial|static)\s+)*)class\s+(\w+)", text, re.MULTILINE):
             full = f"{namespace.group(1)}.{name}" if namespace else name
             entry = parts.setdefault(name, {"full": full, "dirs": set(), "guids": set(), "sources": set(),
-                                            "tests": False, "abstract": False})
+                                            "tests": False, "abstract": False, "explicit": False})
             entry["dirs"] |= dirs
             entry["guids"] |= guids
             entry["sources"].add(str(path.relative_to(root)))
             entry["tests"] |= has_tests
             entry["abstract"] |= "abstract" in modifiers
+            entry["explicit"] |= explicit
     return {name: (entry["full"], entry["dirs"], entry["guids"], entry["sources"])
-            for name, entry in parts.items() if entry["tests"] and not entry["abstract"]}
+            for name, entry in parts.items() if entry["tests"] and not entry["abstract"] and not entry["explicit"]}
 
 
 def durations(path):
@@ -159,6 +164,7 @@ def plan(root, files, commit_messages, costs):
     # A fixture the PR adds isn't on develop yet: run it by the class its file declares, else by the file name
     # (Name.Part.cs is part of Name).
     sources = {source for _, _, _, fixture_sources in known.values() for source in fixture_sources}
+    sources |= {str(path.relative_to(root)) for path in Path(root, PLAYMODE_TESTS).rglob("*.cs")}
     for entry in files:
         path = entry.get("filename", "")
         if not path.startswith(PLAYMODE_TESTS) or not path.endswith(".cs") or path in sources:

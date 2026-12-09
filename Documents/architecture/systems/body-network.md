@@ -42,6 +42,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 20. **The owner predicts only its own body.** FishNet state forwarding is off.
 21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies.
 24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
+   Airlocks lead it the same way, further (`AirlockApproachLead` in [furniture](furniture.md)), capped at 3.5 m.
 25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).
 27. **The owner holds its own presentation event to its render tick.** 28: the get-up's drift comes with the reconcile.
 29. **Nothing overtakes a held event on the owner.** Its other events apply on arrival unless one is held; then they wait behind it.
@@ -55,6 +56,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - `Humanoid/BodyMotion.cs` — the motion sample and `OwnerTickOffset` (maps an owner's ticks to the server's, bounded by `MaxLeadTicks`).
 - `Humanoid/RagdollPoseSnapshot.cs`, `RagdollPoseBuffer.cs`, `RagdollPoseRig.cs`, `RagdollSmoothing.cs` — the pose stream.
 - `Humanoid/BodyNetworkCounters.cs` — the server's `BodyNet` line.
+- `Humanoid/BodyInputCounters.cs` — the server's per-player `BodyInput` line: stand-ins for missing inputs and the input queue depth.
 
 ## Extension points
 
@@ -69,6 +71,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
 - **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
 - **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.
+- **The server's input queue for a client body only shrinks by dropping:** FishNet's server never steps two of an owner's inputs in one tick (`DropExcessiveReplicates`, which stops a client from speeding by sending more), and its default cap is 15. Any burst (a client hitch, a load) left the queue near 15, so that body ran ~0.4 s behind its owner for the rest of the session and reach checks refused the owner's clicks (1–3 m eye gaps on refusals in the 2026-12-06 playtest; `mppm:client-stall` measured 11–15 queued at rest). `NetworkSessionSubSystem.ServerInputQueueCap` (5) caps it: a burst costs the inputs past it, which the reconcile corrects. Don't turn on FishNet's client tick dropping against this: while a client freezes the server stands in with its last input, so a client that skips those ticks lands behind the server's copy and is snapped forward after every hitch (`mppm:server-walking` honest saw 66 cm, 2026-12-08). Sending the missed inputs and letting the cap drop the extras keeps the two together. `BodyInput` lines and the refusal line's `inputs queued` show the queue in playtest logs.
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
 - **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).
 - **The pose stream decides whether it receives after the frame's events apply** (`PoseUpdate`): deciding before showed a collapse's pose a frame late, frozen on the last animated frame.
@@ -77,8 +80,8 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
-- EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks
 

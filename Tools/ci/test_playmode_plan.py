@@ -46,6 +46,9 @@ class PlayModePlanTests(unittest.TestCase):
         self.write("Assets/Scripts/Tests/PlayMode/Scenarios/SplitScenarios.ZeroG.cs",
                    "using SS3D.Systems.Audio;\nnamespace SS3D.Tests\n{\n    public partial class SplitScenarios\n    {\n"
                    "        [UnityTest]\n        public IEnumerator Floats() { yield break; }\n    }\n}\n")
+        explicit = fixture("ShotsScenarios", ["SS3D.Systems.Audio"]).replace(
+            "    public class", '    [Explicit("Captures pictures")]\n    public class')
+        self.write("Assets/Scripts/Tests/PlayMode/Scenarios/ShotsScenarios.cs", explicit)
         self.costs = {"SplitScenarios": 15, "AudioScenarios": 30, "DoorScenarios": 20, "SlowScenarios": 11 * 60, "PlayModePrerequisites": 12}
 
     def write(self, path, text):
@@ -67,6 +70,11 @@ class PlayModePlanTests(unittest.TestCase):
         self.assertEqual("selected", result["tier"])
         self.assertEqual(["AudioScenarios", "PlayModePrerequisites", "SplitScenarios"], result["fixtures"])
         self.assertAlmostEqual(57 / 60, result["minutes"])
+
+    def test_an_explicit_fixture_is_never_selected(self):
+        # A filter naming it would run it; VisionShots then hung a planned run until the job timed out.
+        self.assertNotIn("ShotsScenarios", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [Server]")])["fixtures"])
+        self.assertNotIn("ShotsScenarios", self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/ShotsScenarios.cs", "+  int x;")])["fixtures"])
 
     def test_host_and_client_checks_count_as_networked(self):
         for line in ("+    if (!IsClientStarted) return;", "-    if (!IsClientInitialized) return;",

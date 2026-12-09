@@ -1,0 +1,13 @@
+# Client side of mppm:airlock-approach: at 75 ms each way, asks the server to put it before a closed airlock, runs straight through it with key presses and records when the door opened on its screen and how close it came to the leaves; then again with the server's lead off.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+run_at_airlock lead
+run_at_airlock nolead
+wait_seconds 3
+disconnect

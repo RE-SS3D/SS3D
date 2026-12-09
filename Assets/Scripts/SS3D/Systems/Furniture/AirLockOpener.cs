@@ -28,6 +28,7 @@ namespace SS3D.Systems.Furniture
     /// Proximity uses spawned entity transforms against the door trigger (with padding), not
     /// CharacterController physics triggers. Remotes are moved by their timeline on the server;
     /// CC.Move never runs for them, so OnTriggerEnter / OverlapBox against the CC miss them.
+    /// A moving body a remote client owns is also tested ahead of itself (<see cref="AirlockApproachLead"/>).
     /// </remarks>
     [RequireComponent(typeof(Selectable))]
     public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider
@@ -562,7 +563,8 @@ namespace SS3D.Systems.Furniture
                 }
 
                 Vector3 sample = entity.transform.position + Vector3.up * OccupantSampleHeight;
-                if (!IsPointInReach(sample, ProximityPadding))
+                // A remote client's running body is tested where it is heading too, or the door opens late on its screen.
+                if (!IsPointInReach(sample, ProximityPadding) && !IsPointInReach(sample + AirlockApproachLead.ServerLeadFor(entity), ProximityPadding))
                 {
                     continue;
                 }

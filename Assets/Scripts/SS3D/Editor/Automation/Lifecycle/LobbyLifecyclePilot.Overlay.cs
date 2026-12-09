@@ -70,7 +70,7 @@ namespace SS3D.Editor.Automation
                     ArmedProbe = new ArmedInteractionOverlayView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
                         "Assets/Content/Systems/UI/Interactions/ArmedInteractionOverlay/ArmedInteractionOverlay.uss"));
                     RadialProbe = new RadialInteractionMenuView(AssetDatabase.LoadAssetAtPath<StyleSheet>(
-                        "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/RadialInteractionMenu.uss"), null, null);
+                        "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/RadialInteractionMenu.uss"), null);
                     RadialProbe.Attach(OverlayProbeDocument.rootVisualElement);
                     ArmedProbe.Attach(OverlayProbeDocument.rootVisualElement);
                     OverlayProbePoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);

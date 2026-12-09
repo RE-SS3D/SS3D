@@ -74,6 +74,21 @@ namespace SS3D.Systems.Testing
             return false;
         }
 
+        /// <summary>
+        /// Whether a body can stand at <paramref name="feet"/> and walk <paramref name="distance"/> along
+        /// <paramref name="direction"/> with nothing in the way and level floor all along (mppm:airlock-approach).
+        /// </summary>
+        public static bool LineOpen(Entity own, Vector3 feet, Vector3 direction, float distance)
+        {
+            if (!TryFloor(feet, feet.y, out Vector3 floor))
+            {
+                return false;
+            }
+
+            CharacterController controller = own.GetComponent<CharacterController>();
+            return !Blocked(own, controller, floor, direction, distance) && FloorAlong(floor, direction, distance);
+        }
+
         /// <summary>The world yaw the W key walks along: the camera's forward, flat (degrees, 0 to 360).</summary>
         public static float KeyYaw()
         {

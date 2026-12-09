@@ -99,7 +99,6 @@ namespace EditorTests
             Assert.IsTrue(block.isEmpty, "Intact should clear MPB for SRP Batcher / GPU Instancing");
         }
 
-        [TestCase("SteelWall")]
         [TestCase("SteelWallReinforced")]
         [TestCase("SteelWindow")]
         [TestCase("SteelWindowReinforced")]
@@ -121,10 +120,47 @@ namespace EditorTests
         }
 
         [Test]
-        public void SteelWallOverlay_FollowsAdjacencyMeshAndClearsWhenRepaired()
+        public void SteelWallPieces_SitOnEachFaceUnstretchedAndClearWhenRepaired()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Content/WorldObjects/Structures/Walls/SteelWall.prefab");
+            var wall = Object.Instantiate(prefab);
+            _instantiated.Add(wall);
+
+            var presenter = wall.GetComponent<StructuralIntegrityPresenter>();
+            presenter.Apply(StructuralIntegrityStage.Cracked);
+
+            // Awake does not configure the adjacency view in EditMode.
+            var connector = wall.GetComponent<WallAdjacencyConnector>();
+            typeof(EngineDrivenHorizontalConnector).GetMethod("ConfigureAdjacencyView",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(connector, null);
+            connector.SetAdjacencyConnections((byte)((1 << (int)Direction.East) | (1 << (int)Direction.West)));
+
+            var pieces = new List<Transform>();
+            foreach (var renderer in wall.GetComponentsInChildren<MeshRenderer>())
+                if (renderer.name == "Steel wall damage piece") pieces.Add(renderer.transform);
+
+            Assert.AreEqual(2, pieces.Count, "A straight wall is marked on its two faces");
+            Assert.AreEqual(3, System.Array.FindAll(wall.GetComponentsInChildren<MeshRenderer>(),
+                renderer => renderer.name == "Steel wall damage shade").Length, "The scorch covers the wall and both pieces");
+            Assert.AreEqual(-1f, Vector3.Dot(pieces[0].forward, pieces[1].forward), 0.01f);
+            foreach (Transform piece in pieces)
+            {
+                Assert.AreEqual(piece.localScale.x, piece.localScale.y);
+                Assert.AreEqual(piece.localScale.x, piece.localScale.z);
+            }
+
+            presenter.Apply(StructuralIntegrityStage.Intact);
+            foreach (Transform piece in pieces)
+                Assert.IsFalse(piece.gameObject.activeInHierarchy);
+        }
+
+        [Test]
+        public void SteelWallOverlay_FollowsAdjacencyMeshAndClearsWhenRepaired()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab");
             var wall = Object.Instantiate(prefab);
             _instantiated.Add(wall);
 

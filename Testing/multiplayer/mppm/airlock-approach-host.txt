@@ -1,0 +1,14 @@
+# Guards: a client running at a closed airlock at a 150 ms round trip sees it open before it reaches the leaves, so it never bumps them shut and gets snapped through (AirlockApproachLead); the nolead pass turns the lead off and must show the bump · Not cheaper because: the late open only happens between a real server and a separate client process over a delayed transport
+# Main editor (host) side. Player2 runs airlock-approach-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+walking_latency 75
+check_airlock_approach lead lead
+check_airlock_approach nolead nolead
+wait_seconds 2
