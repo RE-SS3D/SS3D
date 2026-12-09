@@ -14,6 +14,13 @@ SAMPLER(sampler_SS3DScorchMask);
 // min x, min z, width, height in tiles; width 0 = nothing charred anywhere.
 float4 _SS3DScorchBounds;
 
+// Soot on people (CharacterSootView): 0 = none; else 16 bone capsules, each a rigid world-to-bone matrix and its end in
+// that frame (w = body zone), and the soot level of each zone (zone 0 in [0].x, zone 4 in [1].x). Set per renderer.
+float _SS3DSootCount;
+float4x4 _SS3DSootBones[16];
+float4 _SS3DSootBoneEnds[16];
+float4 _SS3DSootLevels[2];
+
 // Matches DecalRenderingLayers.ReceiveWorldDecals.
 #define SS3D_SCORCH_RENDERING_LAYER 2u
 
@@ -63,6 +70,17 @@ float Station_ScorchStamps(float2 planar, float cellSize, float sizeMin, float s
     return best;
 }
 
+// The char level sets how much of a 0..1 pattern shows: a light burn leaves the blots' dark cores, a full one merges
+// them into solid black with ragged gaps. grainPos sets the scale of the fine grain (about 13 per metre on the station).
+float Station_SootCover(float level, float pattern, float3 grainPos)
+{
+    float threshold = 1.0 - level;
+    float soot = smoothstep(threshold - 0.3, threshold + 0.3, pattern + level * 0.2);
+    // Grain: even solid char varies in how black it is, finely.
+    float grain = Station_ScorchNoise(grainPos + 3.0) * 0.6 + Station_ScorchNoise(grainPos * 2.4 + 7.0) * 0.4;
+    return soot * lerp(0.72, 1.0, grain);
+}
+
 // How much soot covers this point, 0..1.
 float Station_Soot(float3 positionWS, float3 normalWS)
 {
@@ -93,13 +111,7 @@ float Station_Soot(float3 positionWS, float3 normalWS)
     float mottle = Station_ScorchNoise(positionWS * 1.9);
     float pattern = max(stamps, flecks * 0.85) * 0.75 + mottle * 0.35;
 
-    // The char level sets how much of the pattern shows: a light burn leaves the blots' dark cores,
-    // a full one merges them into solid black with ragged gaps.
-    float threshold = 1.0 - level;
-    float soot = smoothstep(threshold - 0.3, threshold + 0.3, pattern + level * 0.2);
-    // Grain: even solid char varies in how black it is, finely.
-    float grain = Station_ScorchNoise(positionWS * 13.0 + 3.0) * 0.6 + Station_ScorchNoise(positionWS * 31.0 + 7.0) * 0.4;
-    soot *= lerp(0.72, 1.0, grain);
+    float soot = Station_SootCover(level, pattern, positionWS * 13.0);
 
     // Soot climbs with the char: a light burn blackens the floor and wall feet, a full one stays solid to about 1.9 m
     // and still marks the wall tops (classic 2.07 m).
@@ -108,11 +120,57 @@ float Station_Soot(float3 positionWS, float3 normalWS)
     return soot * (1.0 - smoothstep(reach * 0.6, reach, height));
 }
 
+// Soot on a person: finds the nearest bone capsule (its zone and frame), reads that zone's level, and lays the same blots
+// out in the bone's frame at body scale, across whichever of its planes the surface faces most.
+float Station_CharacterSoot(float3 positionWS, float3 normalWS)
+{
+    if (_SS3DSootCount < 0.5)
+        return 0.0;
+
+    float nearest = 1e6;
+    float3 local = 0.0;
+    int zone = 0;
+    int nearestBone = 0;
+    [loop]
+    for (int i = 0; i < 16; i++)
+    {
+        float3 p = mul(_SS3DSootBones[i], float4(positionWS, 1.0)).xyz;
+        float3 end = _SS3DSootBoneEnds[i].xyz;
+        float along = saturate(dot(p, end) / max(dot(end, end), 1e-5));
+        // A little noise on the distance makes the line between two zones ragged instead of a clean cut.
+        float d = length(p - end * along) + (Station_ScorchNoise(p * 18.0 + i) - 0.5) * 0.04;
+        if (d < nearest)
+        {
+            nearest = d;
+            local = p;
+            zone = (int)_SS3DSootBoneEnds[i].w;
+            nearestBone = i;
+        }
+    }
+
+    float4 levels = zone < 4 ? _SS3DSootLevels[0] : _SS3DSootLevels[1];
+    int slot = zone & 3;
+    float level = slot == 0 ? levels.x : slot == 1 ? levels.y : slot == 2 ? levels.z : levels.w;
+    if (level <= 0.004)
+        return 0.0;
+
+    float3 n = abs(mul((float3x3)_SS3DSootBones[nearestBone], normalWS));
+    float2 planar = n.x > n.y && n.x > n.z ? local.yz : n.y > n.z ? local.xz : local.xy;
+    planar += nearestBone * 3.7;
+    float stamps = Station_ScorchStamps(planar, 0.16, 0.18, 0.32, 0.0);
+    float flecks = Station_ScorchStamps(planar, 0.06, 0.07, 0.13, 31.0);
+    float mottle = Station_ScorchNoise(local * 14.0);
+    float pattern = max(stamps, flecks * 0.85) * 0.75 + mottle * 0.35;
+    return Station_SootCover(level, pattern, local * 45.0);
+}
+
 // Char tints the albedo and also soaks up light: station lights roll off softly with no tonemapping, so a lit floor
 // reaches several times its albedo, and darker albedo alone still lands at a light grey.
 half3 Station_ScorchAlbedo(half3 albedo, float soot)
 {
-    half3 charred = albedo * 0.12 + half3(0.03, 0.024, 0.019);
+    // Soot is near neutral: keep a little of the surface's hue, or a yellow jumpsuit chars brown instead of black.
+    half luma = dot(albedo, half3(0.2126, 0.7152, 0.0722));
+    half3 charred = lerp(luma.xxx, albedo, 0.3) * 0.12 + half3(0.03, 0.024, 0.019);
     return lerp(albedo, charred, soot);
 }
 

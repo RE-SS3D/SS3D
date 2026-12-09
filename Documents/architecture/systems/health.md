@@ -48,7 +48,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/Health/HealthPersonalAudioMapper.cs` — local-owner heartbeat + labored breathing (oxy/critical/damaged lungs); max-merged with stamina in `PersonalAudioSubSystem`
 - `Assets/Scripts/SS3D/Systems/Health/HealthAudioTrackIds.cs` — gasp/choke/scream/blood clip ids
 - `Assets/Scripts/SS3D/Systems/Health/WoundVfx.cs` — per-zone trickle + **on-hit impact spray** (`PlayImpactBurst`); anchors prefer armature `ZoneTargetCollider` bones; trickle/decal/floor drip scale with snapshot bleed rates; spray is ObserversRpc from `ApplyDamage` / sever (not bleed-onset alone). Hit flesh/blood SFX play server-side alongside spray.
-- `Assets/Scripts/SS3D/Systems/Health/HealthSnapshot.cs` — synced vitals + `BleedingRatePacked` / `TotalBleedingRate` for client VFX
+- `Assets/Scripts/SS3D/Systems/Health/HealthSnapshot.cs` — synced vitals + `BleedingRatePacked` / `TotalBleedingRate` for client VFX, and `ZoneBurnPacked` (per-zone burn in 5-point steps) for body soot
+- `Assets/Scripts/SS3D/Systems/Health/CharacterSoot.cs` / `CharacterSootRules.cs` / `CharacterSootView.cs` — fire soot on people (cosmetic, owner 2026-12-09). Skin soot follows each zone's burn and heals with it. A worn garment's soot builds from the air at the wearer's tile (the room-char rate, legs fastest) and from napalm on a zone; the server keeps it per item so it stays on a jumpsuit that comes off, and syncs the shown garments' levels through `ClothesDisplayer`. The view sends 16 bone capsules and the zone levels per renderer; `Station_CharacterSoot` in `StationScorch.hlsl` picks each pixel's zone from the nearest capsule
 - `Assets/Scripts/SS3D/Systems/Health/BloodDecalSpawner.cs` — pooled URP floor blood decals
 - `Assets/Scripts/SS3D/Systems/Health/BleedingVfxCatalog.cs` — Resources catalog; tints white mask splatters for Decal `Base_Map`
 - `Assets/Scripts/SS3D/Rendering/URP/DecalRenderingLayers.cs` — floor vs character DecalProjector rendering-layer masks
@@ -84,6 +85,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - Body presentation: map vitals with `BodyPresentationIntent.FromSnapshot` and call `Ragdoll.ServerSetPresentation` — never apply ragdoll/animator visuals from Health.
 
 ## Pitfalls
+
+- **A worn garment's zones come from the shader, not the mesh:** one jumpsuit mesh spans five zones, character meshes are not CPU-readable, and the clothing importer's meshes are `.asset` files that a model postprocessor never sees. So `CharacterSootView` sends bone capsules every frame instead of baking a zone per vertex. A renamed rig bone turns soot off for everyone (`CharacterSootTests.SootView_FindsEveryCapsuleBone`). Its property blocks are per material slot, read before written, because `HumanoidStyleApplier` tints skin through the same slot blocks.
 
 - **A reference taken in `OnStartServer` is null on clients:** `EvaGearController` used to fetch its `HumanInventory` there, so `WearsSealedSuit` was false on every peer but the host and a hardsuit with bare feet stepped barefoot. Get components in `OnAwake`, and keep only the server's event subscriptions in `OnStartServer`.
 - **A MonoBehaviour must live in a file of its own name to go on a prefab:** `DefibrillatorItemExtension` sat in `DefibrillatorInteraction.cs`, so `AddComponent` worked in memory but the saved prefab showed a missing script, and re-saving that prefab then failed with no error. It now has its own file. Remove a missing-script component with `GameObjectUtility.RemoveMonoBehavioursWithMissingScript` before re-running a recipe on a prefab that has one.

@@ -51,8 +51,7 @@ namespace SS3D.Systems.Combat
                 }
             }
             // The trade-off of a short-range fuel weapon: point-blank spray splashes back onto the shooter.
-            if (napalm != null && self != null && nearestSurface < NapalmSprayRules.BlowbackRange)
-                napalm.IgniteNearest(self, nearestPoint);
+            if (napalm != null && self != null && nearestSurface < NapalmSprayRules.BlowbackRange) napalm.IgniteNearest(self, nearestPoint);
             ClearMeleeAimPoint();
             // This endpoint defines aim only. Persistent flames come from actual server surface contacts,
             // never from the cursor point, and the spray itself always travels the full short-range fan.

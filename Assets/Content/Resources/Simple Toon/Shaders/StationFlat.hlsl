@@ -169,7 +169,8 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
 #if defined(_DBUFFER)
     ApplyDecalToBaseColor(input.positionCS, albedo);
 #endif
-    float soot = Station_Soot(input.positionWS, normalize(input.normalWS));
+    float3 sootNormalWS = normalize(input.normalWS);
+    float soot = max(Station_Soot(input.positionWS, sootNormalWS), Station_CharacterSoot(input.positionWS, sootNormalWS));
     albedo = Station_ScorchAlbedo(albedo, soot);
 
     StationSurface surface;

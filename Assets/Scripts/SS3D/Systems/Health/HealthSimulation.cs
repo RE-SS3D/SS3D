@@ -404,12 +404,14 @@ namespace SS3D.Systems.Health
             int severedMask = 0;
             int disabledMask = 0;
             int bleedingRatePacked = 0;
+            int zoneBurnPacked = 0;
             float totalBleedingRate = 0f;
 
             for (int i = 0; i < zones.Count; i++)
             {
                 worstBrute = Math.Max(worstBrute, zones[i].Brute);
                 worstBurn = Math.Max(worstBurn, zones[i].Burn);
+                zoneBurnPacked |= HealthSnapshot.PackZoneBurn(zones[i].Burn) << (i * HealthSnapshot.ZoneBurnBits);
                 float zoneBleed = zones[i].BleedingRate;
                 if (zoneBleed > 0f)
                 {
@@ -454,6 +456,7 @@ namespace SS3D.Systems.Health
                 BleedingZoneMask = bleedingMask,
                 SeveredZoneMask = severedMask,
                 BleedingRatePacked = bleedingRatePacked,
+                ZoneBurnPacked = zoneBurnPacked,
                 TotalBleedingRate = totalBleedingRate,
                 BrainFunctionPercent = brainStored,
                 HeartFunctionPercent = heartStored,

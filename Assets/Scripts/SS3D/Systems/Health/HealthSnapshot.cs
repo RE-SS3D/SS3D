@@ -21,6 +21,11 @@ namespace SS3D.Systems.Health
         /// </summary>
         public int BleedingRatePacked;
         public float TotalBleedingRate;
+        /// <summary>
+        /// Quantized per-zone burn for clients (soot on the body follows it): 4 bits each in steps of
+        /// <see cref="ZoneBurnStep"/>, so 0–75+. See <see cref="PackZoneBurn"/>.
+        /// </summary>
+        public int ZoneBurnPacked;
         public float BrainFunctionPercent;
         public float HeartFunctionPercent;
         /// <summary>Average stored function of both lungs, 0–1. One working lung reads 0.5 (health.md §3).</summary>
@@ -73,6 +78,29 @@ namespace SS3D.Systems.Health
             return code * BleedingRateStep;
         }
 
+        /// <summary>One zone's burn from <see cref="ZoneBurnPacked"/>, to <see cref="ZoneBurnStep"/>.</summary>
+        public float GetZoneBurn(BodyZone zone)
+        {
+            int index = (int)zone;
+            if (index < 0 || index >= HealthConstants.ZoneCount)
+            {
+                return 0f;
+            }
+
+            return ((ZoneBurnPacked >> (index * ZoneBurnBits)) & ZoneBurnMask) * ZoneBurnStep;
+        }
+
+        public const int ZoneBurnBits = 4;
+        private const int ZoneBurnMask = (1 << ZoneBurnBits) - 1;
+        public const float ZoneBurnStep = 5f;
+
+        /// <summary>One zone's burn as a <see cref="ZoneBurnBits"/>-bit code, rounded to the nearest step.</summary>
+        public static int PackZoneBurn(float burn)
+        {
+            int code = (int)Math.Round(burn / ZoneBurnStep);
+            return Math.Clamp(code, 0, ZoneBurnMask);
+        }
+
         public const int BleedingRateBits = 4;
         private const int BleedingRateMask = (1 << BleedingRateBits) - 1;
         private const float BleedingRateStep = 0.25f;
@@ -96,6 +124,7 @@ namespace SS3D.Systems.Health
             BleedingZoneMask = 0,
             SeveredZoneMask = 0,
             BleedingRatePacked = 0,
+            ZoneBurnPacked = 0,
             TotalBleedingRate = 0f,
             BrainFunctionPercent = 100f,
             HeartFunctionPercent = 100f,

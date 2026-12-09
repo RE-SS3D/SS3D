@@ -47,6 +47,12 @@ namespace SS3D.Systems.Inventory.Containers
         private readonly Dictionary<SkinnedMeshRenderer, Mesh> _uncoveredMeshes = new();
 
         /// <summary>
+        /// Fire soot on each shown garment, one byte per body zone (zone 0 lowest). The server sets it
+        /// (CharacterSoot in Health); every client draws it.
+        /// </summary>
+        private readonly SyncDictionary<ClothType, ulong> _garmentSoot = new();
+
+        /// <summary>
         /// The cloth each body part shows on this client, so a removal can find what to take off.
         /// </summary>
         private readonly Dictionary<ClothType, Item> _shownClothes = new();
@@ -107,6 +113,31 @@ namespace SS3D.Systems.Inventory.Containers
             renderer.sharedMesh = mesh;
             for (int i = 0; i < mesh.blendShapeCount; i++)
                 renderer.SetBlendShapeWeight(i, morphs.TryGetValue(mesh.GetBlendShapeName(i), out float weight) ? weight : 0f);
+        }
+
+        /// <summary>The soot on the garment shown on <paramref name="type"/>, packed one byte per body zone.</summary>
+        public bool TryGetGarmentSoot(ClothType type, out ulong packed) => _garmentSoot.TryGetValue(type, out packed);
+
+        /// <summary>Server: the clothes shown right now, with the item each comes from.</summary>
+        public IEnumerable<(ClothType Type, Item Item)> ServerShownClothes()
+        {
+            foreach (ClothDisplayData data in _clothedBodyParts)
+            {
+                yield return (data.Type, data.ClothToDisplay);
+            }
+        }
+
+        /// <summary>Server: sets the soot drawn on the garment shown on <paramref name="type"/>; 0 clears it.</summary>
+        public void ServerSetGarmentSoot(ClothType type, ulong packed)
+        {
+            if (packed == 0UL)
+            {
+                _garmentSoot.Remove(type);
+            }
+            else if (!_garmentSoot.TryGetValue(type, out ulong current) || current != packed)
+            {
+                _garmentSoot[type] = packed;
+            }
         }
 
         public override void OnStartServer()

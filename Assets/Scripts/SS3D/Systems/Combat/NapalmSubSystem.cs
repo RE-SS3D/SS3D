@@ -163,6 +163,7 @@ namespace SS3D.Systems.Combat
                     _dirty = true;
                     continue;
                 }
+                CharacterSoot.ServerExposeZone(burning.Health, burning.Zone, TickSeconds);
                 // Coalesce continuous exposure: flat armor absorption must not erase every 0.25-second micro-hit.
                 burning.DamageCredit += TickSeconds;
                 if (burning.DamageCredit >= 1f)

@@ -23,7 +23,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - `Assets/Scripts/SS3D/Rendering/URP/DoorwayClipShader.cs` — the airlock doorway clip's shader side: the `_DOORWAY_CLIP` keyword, the box rows (`_DoorwayClipRow0..2`, all zero keeps everything), and reading them from a clipped material, so the hover outline and the click pick drop what the leaf drops ([furniture](furniture.md) `DoorwayClip`)
 - `Assets/Scripts/SS3D/Rendering/URP/DecalRenderingLayers.cs` — floor vs character DecalProjector masks (`ReceiveWorldDecals`), and `DoorwayLeaf` (named layer 3) for bullet holes riding an airlock leaf ([furniture](furniture.md), `DoorwayClip`)
 - `Assets/Scripts/SS3D/Rendering/URP/AtmosRendererFeature.cs` — gas scatter, glow, distortion passes
-- `Assets/Content/Resources/Simple Toon/Shaders/StationScorch.hlsl` — fire scorch in the station forward pass (`STDefault`, `StationFloorTile`): per-tile char from `_SS3DScorch`, blot pattern, light absorption; see [atmospherics](atmospherics.md)
+- `Assets/Content/Resources/Simple Toon/Shaders/StationScorch.hlsl` — fire scorch in the station forward pass (`STDefault`, `StationFloorTile`): per-tile char from `_SS3DScorch`, blot pattern, light absorption, window glass too; `Station_CharacterSoot` soots people from per-renderer bone capsules ([health](health.md)); see [atmospherics](atmospherics.md)
 - `Assets/Scripts/SS3D/Rendering/URP/AtmosRenderContext.cs` — shared GPU snapshot for atmos shaders
 - `Assets/Scripts/SS3D/Rendering/URP/VisionRendererFeature.cs` — FOV mask and composite; see [fov](fov.md)
 - `Assets/Scripts/SS3D/Rendering/URP/UiBackdropBlurRendererFeature.cs` — Dual Kawase world blur behind diegetic machine UI
