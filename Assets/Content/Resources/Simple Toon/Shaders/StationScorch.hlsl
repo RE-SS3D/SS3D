@@ -101,11 +101,11 @@ float Station_Soot(float3 positionWS, float3 normalWS)
     float grain = Station_ScorchNoise(positionWS * 13.0 + 3.0) * 0.6 + Station_ScorchNoise(positionWS * 31.0 + 7.0) * 0.4;
     soot *= lerp(0.72, 1.0, grain);
 
-    // Soot climbs with the char: a light burn blackens the floor and wall feet, a full one reaches past the wall tops
-    // (classic 2.07 m), thinning toward them.
-    float reach = lerp(0.6, 2.6, level);
+    // Soot climbs with the char: a light burn blackens the floor and wall feet, a full one stays solid to about 1.9 m
+    // and still marks the wall tops (classic 2.07 m).
+    float reach = lerp(0.8, 3.2, level);
     float height = positionWS.y + (mottle - 0.5) * 0.5;
-    return soot * (1.0 - smoothstep(reach * 0.5, reach, height));
+    return soot * (1.0 - smoothstep(reach * 0.6, reach, height));
 }
 
 // Char tints the albedo and also soaks up light: station lights roll off softly with no tonemapping, so a lit floor
