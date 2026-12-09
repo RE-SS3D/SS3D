@@ -44,16 +44,17 @@ SS3D already burns plasma: `ReactAtmosJob` reacts plasma with oxygen on any cell
   - a `BreakableDevice` breaking (the APC), which already shows sparks. `_sparksOnBreak` turns it off for what has no wiring: gas canisters (on `feature/gas-canisters`) must set it off, as /tg/'s `canister_break()` doesn't spark;
   - a light breaking while lit, and a broken light that still has power, every 3-9 min.
 - **Blasts** expose each tile their fireball covers (`BlastFlameTiles`, the tiles the blast's force reached) to 1000 K. StructuralDamage already depends on Atmospherics, so it calls atmos directly.
+- **The flamethrower** (owner, 2026-12-09, pulled forward from the open-flames slice): every spray ray exposes the tiles it crosses, sampled every 0.5 m, and every burning napalm patch exposes its own tile each napalm tick. Both use `NapalmSprayRules.FlameTemperature`, /tg/ `default_ignite`'s `(tank temperature × 2) + 380` with a room-temperature tank (≈966 K). Combat and Atmospherics share an assembly, so `NapalmSubSystem` calls `AtmosSubSystem.ServerExposeHeat` directly.
 - **Bullets don't ignite** (owner decision 2026-12-08, matching /tg/). Shooting out a light can still start a fire, through the light's own spark.
 
 ## Owner decisions (2026-12-08)
 
-- Sources: sparks and blasts. Open flames (welder, flamethrower) are a later slice.
+- Sources: sparks and blasts. Open flames (welder, flamethrower) are a later slice; the flamethrower was pulled in on 2026-12-09.
 - Ordinary gunshots never ignite, even where they spark on steel.
 
 ## Out of scope
 
-- Open flames: welding, lighters, cigarettes, the flamethrower lighting the air.
+- Open flames other than the flamethrower: welding, lighters, cigarettes.
 - Incendiary ammo.
 - Fire alarms, firelocks and extinguishers (ATM6).
 - Sparks igniting people or items (/tg/ `sparks_touched`).

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using UnityEngine;
@@ -61,6 +62,16 @@ namespace SS3D.Systems.Combat
 
         /// <summary>Spray contact and walking into a pool refresh one coating per body, never stacking DPS.</summary>
         [Server]
+        /// <summary>
+        /// Server: heat every tile the flame crosses, so a spray through plasma sets it alight (/tg/ flame_turf).
+        /// </summary>
+        public void ExposeSprayHeat(Vector3 muzzle, Vector3 direction, float distance)
+        {
+            if (!IsServerInitialized || !SubSystems.TryGet(out AtmosSubSystem atmos)) return;
+            for (float d = 0f; d <= distance; d += NapalmSprayRules.HeatStep)
+                atmos.ServerExposeHeat(muzzle + direction * d, NapalmSprayRules.FlameTemperature);
+        }
+
         public void Ignite(HumanHealthController health, BodyZone zone, Collider limb)
         {
             if (health == null || !health.IsServerInitialized || EntityInvincibility.IsInvincible(health)) return;
@@ -118,6 +129,7 @@ namespace SS3D.Systems.Combat
             bool surfaceBurning = false;
             foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
                 if (patch.Remaining > 0f) { surfaceBurning = true; break; }
+            if (surfaceBurning) ExposeBurningPatches();
             if (surfaceBurning)
             {
                 SceneRegistry<HumanHealthController>.CopyTo(_bodies);
@@ -187,6 +199,18 @@ namespace SS3D.Systems.Combat
         }
 
         [ObserversRpc(BufferLast = true, RunLocally = true)]
+        /// <summary>A burning patch is an open flame on its tile: plasma there catches while it burns.</summary>
+        private void ExposeBurningPatches()
+        {
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos)) return;
+            foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
+            {
+                // Lift off the surface so fuel on a wall face heats the room side, not the wall tile.
+                if (patch.Remaining > 0f)
+                    atmos.ServerExposeHeat(patch.Point + patch.Normal * 0.3f, NapalmSprayRules.FlameTemperature);
+            }
+        }
+
         private void ObserversSyncPatches(NapalmPatchSnapshot[] patches) => NapalmSurfaceVfx.Sync(patches);
     }
 }
