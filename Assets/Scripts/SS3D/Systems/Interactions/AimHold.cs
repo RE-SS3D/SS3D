@@ -25,8 +25,12 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     public struct AimHold
     {
-        /// <summary>How long the button must stay down before it aims instead of being a click.</summary>
-        public const float HoldSeconds = 0.18f;
+        /// <summary>
+        /// How long the button must stay down before it aims instead of being a click: the line the right button draws
+        /// between a click and a hold without a gun too (<see cref="UI.RadialWheelRules.ClickSeconds"/>), so it feels the
+        /// same either way.
+        /// </summary>
+        public const float HoldSeconds = UI.RadialWheelRules.ClickSeconds;
 
         private enum Phase
         {
