@@ -26,6 +26,10 @@ namespace SS3D.Systems.Audio
 
         public bool IsRunning => _state != null && _state.IsLoopRunning;
 
+        /// <summary>Where the machine sounds from (<see cref="AmbientLoopSettings.FrontOffset"/>).</summary>
+        public Vector3 EmitPosition =>
+            transform.position + transform.forward * AmbientLoopTrackIds.Get(_kind).FrontOffset;
+
         /// <summary>The Area this machine serves, when it knows one (<see cref="IAmbientLoopArea"/>).</summary>
         public bool TryGetArea(out AreaId areaId)
         {

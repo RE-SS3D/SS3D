@@ -25,12 +25,21 @@ namespace SS3D.Systems.Audio
         /// </summary>
         public readonly bool StaysInArea;
 
-        public AmbientLoopSettings(string trackId, float volume, float maxDistance, bool staysInArea = false)
+        /// <summary>
+        /// How far in front of its pivot, along its forward, the machine sounds. A wall mount's pivot
+        /// is the wall tile's centre, inside the wall's solid collider, so a voice there is always
+        /// occluded by its own wall.
+        /// </summary>
+        public readonly float FrontOffset;
+
+        public AmbientLoopSettings(string trackId, float volume, float maxDistance, bool staysInArea = false,
+            float frontOffset = 0f)
         {
             TrackId = trackId;
             Volume = volume;
             MaxDistance = maxDistance;
             StaysInArea = staysInArea;
+            FrontOffset = frontOffset;
         }
     }
 
@@ -48,15 +57,19 @@ namespace SS3D.Systems.Audio
         /// <summary>SS14 Machines/alarm.ogg, the atmos alarm SS14 itself uses.</summary>
         public const string Alarm = "9073a7ffe5ff49cbbb8a0abc29503e17";
 
+        /// <summary>Just past the face of a wall, whose collider fills its whole 1 m tile.</summary>
+        public const float WallMountFrontOffset = 0.6f;
+
         public static AmbientLoopSettings Get(AmbientLoopKind kind) => kind switch
         {
             AmbientLoopKind.Vent => new AmbientLoopSettings(GasVent, 0.35f, 7f),
             AmbientLoopKind.Scrubber => new AmbientLoopSettings(Scrubber, 0.3f, 4f),
             AmbientLoopKind.GasPump => new AmbientLoopSettings(GasPump, 0.4f, 9f),
             AmbientLoopKind.Vendor => new AmbientLoopSettings(PowerHum, 0.2f, 5f),
-            AmbientLoopKind.Apc => new AmbientLoopSettings(PowerHum, 0.12f, 4f),
+            AmbientLoopKind.Apc => new AmbientLoopSettings(PowerHum, 0.12f, 4f, frontOffset: WallMountFrontOffset),
             AmbientLoopKind.Smes => new AmbientLoopSettings(Machinery, 0.35f, 9f),
-            AmbientLoopKind.AirAlarm => new AmbientLoopSettings(Alarm, 0.8f, 14f, staysInArea: true),
+            AmbientLoopKind.AirAlarm => new AmbientLoopSettings(Alarm, 0.8f, 14f, staysInArea: true,
+                frontOffset: WallMountFrontOffset),
             _ => default,
         };
     }
