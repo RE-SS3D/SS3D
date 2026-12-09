@@ -14,7 +14,8 @@ namespace SS3D.Systems.Inventory.Containers
     /// cancelled when moving"). A middle click that does not travel points the selected hand at the spot under the cursor
     /// (<see cref="HumanoidPointGesture"/>, which every client draws; <see cref="Hands"/> tells the others). Moving, swapping
     /// hands, leaving Help intent, a reach, a drop's aim, a drag or a knockdown ends it, and so does
-    /// <see cref="PointRules.HoldSeconds"/>. <see cref="Hands"/> owns it and ticks it.
+    /// <see cref="PointRules.HoldSeconds"/>. When the arm can't rise (<see cref="PointRules.CanRaiseArm"/>), the click still
+    /// tells the others what it pointed at, with the arm left down. <see cref="Hands"/> owns it and ticks it.
     /// <para>
     /// The middle button is read from the mouse, not from the <c>Point</c> action, which only says whether the Gameplay
     /// context is live. The camera's Mouse Rotation is a middle press plus a sideways move, and with
@@ -76,7 +77,8 @@ namespace SS3D.Systems.Inventory.Containers
 
             Hand hand = _hands.SelectedHand;
             bool moving = _hands.TryGetComponent(out HumanoidController controller) && controller.HasMovementInput;
-            bool canPoint = hand != null && hand.Side == _side && CanPoint(hand);
+            bool canPoint = hand != null && hand.Side == _side && CanPoint(hand)
+                && _hands.TryGetComponent(out HumanoidPointGesture gesture) && CanRaiseArm(hand, gesture);
             if (PointRules.ShouldStop(Time.time - _startedAt, moving, canPoint))
             {
                 Cancel();
@@ -137,31 +139,43 @@ namespace SS3D.Systems.Inventory.Containers
 
         private void Start()
         {
+            // The server's own checks (PointRules.ServerAccepts), asked here so the owner never shows a line it refuses.
             Hand hand = _hands.SelectedHand;
-            if (!CanPoint(hand) || !TryGetPoint(out Ray ray, out Vector3 point) || !_hands.TryGetComponent(out HumanoidPointGesture gesture))
+            if (Time.time - _clickedAt < PointRules.OwnerRepeatSeconds
+                || !CanPoint(hand)
+                || !TryGetPoint(out Ray ray, out Vector3 point)
+                || !RpcInput.IsInStation(point)
+                || !_hands.TryGetComponent(out HumanoidPointGesture gesture))
             {
                 return;
             }
 
-            _pointing = true;
-            _side = hand.Side;
-            _startedAt = Time.time;
             _clickedAt = Time.time;
             NetworkObject target = PointedAt(ray, point);
-            // Here at once; the others are told, and draw it when it reaches them.
-            gesture.Aim(hand.Side, point);
-            _hands.CmdPoint(hand.Side, point, target);
+            bool raiseArm = CanRaiseArm(hand, gesture);
+            if (raiseArm)
+            {
+                _pointing = true;
+                _side = hand.Side;
+                _startedAt = Time.time;
+                // Here at once; the others are told, and draw it when it reaches them.
+                gesture.Aim(hand.Side, point);
+            }
+
+            _hands.CmdPoint(hand.Side, point, target, raiseArm);
             ShowOwnBubble(target);
         }
 
         /// <summary>
         /// What the click landed on: the highlighted object, when the point is on its own colliders (the aim point comes from
-        /// the highlight, else from a physics ray that may have hit something behind it), and not this body. Null for a bare
-        /// spot or an object with no network identity, which the line then calls "over there".
+        /// the highlight, else from a physics ray that may have hit something behind it), not this body, and within
+        /// <see cref="PointRules.MaxNameMetres"/> of the eye. Null for a bare spot, one too far to name, or an object with no
+        /// network identity, which the line then calls "over there".
         /// </summary>
         private NetworkObject PointedAt(Ray ray, Vector3 point)
         {
-            if (!SubSystems.TryGet(out SelectionSubSystem selection)
+            if (!PointRules.IsInNameRange(_hands.PointEye(), point)
+                || !SubSystems.TryGet(out SelectionSubSystem selection)
                 || !selection.TryGetCurrentSelectable(out Selectable highlighted)
                 || highlighted == null
                 || highlighted.transform.IsChildOf(_hands.transform)
@@ -180,15 +194,14 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         private void ShowOwnBubble(NetworkObject target) => OwnerPointed?.Invoke(_hands.NetworkObject, target);
 
+        /// <summary>The server refuses the same cases (<see cref="Hands.MayPointWith"/>); asking here keeps the click quiet.</summary>
+        private bool CanPoint(Hand hand) => _hands.IsOwner && _hands.enabled && _hands.MayPointWith(hand);
+
         /// <summary>
-        /// The server refuses the same cases (<see cref="Hands.MayPointWith"/>); asking here keeps the click quiet. Only the
-        /// owner knows whether a reach, a drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
+        /// Whether the arm rises for this point (<see cref="Hands.MayRaiseArm"/>). Only the owner knows whether a reach, a
+        /// drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
         /// </summary>
-        private bool CanPoint(Hand hand) =>
-            _hands.IsOwner
-            && _hands.enabled
-            && _hands.TryGetComponent(out HumanoidPointGesture gesture)
-            && _hands.MayPointWith(hand, !gesture.IsBlocked);
+        private bool CanRaiseArm(Hand hand, HumanoidPointGesture gesture) => _hands.MayRaiseArm(hand, !gesture.IsBlocked);
 
         /// <summary>The spot under the cursor: the highlighted object's own point, or whatever the camera ray hits first.</summary>
         private bool TryGetPoint(out Ray ray, out Vector3 point)

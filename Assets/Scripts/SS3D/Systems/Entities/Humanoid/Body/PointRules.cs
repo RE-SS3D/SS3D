@@ -7,8 +7,14 @@ namespace SS3D.Systems.Entities.Humanoid
     /// The numbers and decisions behind pointing (the owner, 2026-12-05: "MMB on anything makes the finger of the selected
     /// hand point to it. Can be cancelled when moving"). A middle click that does not travel points the selected hand's arm
     /// at the spot under the cursor, the index finger out and the others curled, until the body moves, swaps hands, reaches
-    /// for something or has held it <see cref="HoldSeconds"/>. Pure, so the owner's input (<c>PointAim</c>) and the pose
-    /// every client draws (<see cref="HumanoidPointGesture"/>) agree and tests can reach them.
+    /// for something or has held it <see cref="HoldSeconds"/>. Pure, so the owner's input (<c>PointAim</c>), the server's
+    /// check (<c>Hands.CmdPoint</c>) and the pose every client draws (<see cref="HumanoidPointGesture"/>) agree and tests
+    /// can reach them.
+    /// <para>
+    /// Two rules, as /tg/ has them: whether the body may point at all (<see cref="CanPoint"/>: the others are told at what),
+    /// and whether the arm rises with it (<see cref="CanRaiseArm"/>). /tg/ lets a restrained or armless body point by
+    /// other means; here a hurt or busy arm stays down and the line still goes out.
+    /// </para>
     /// </summary>
     public static class PointRules
     {
@@ -28,6 +34,19 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>The server relays a body's points no more often than this, seconds.</summary>
         public const float MinRepeatSeconds = 0.2f;
+
+        /// <summary>
+        /// The owner sends points no more often than this, seconds: a little slower than <see cref="MinRepeatSeconds"/>, so
+        /// network jitter that bunches two points together doesn't get the second refused after the owner showed its line.
+        /// </summary>
+        public const float OwnerRepeatSeconds = 0.25f;
+
+        /// <summary>
+        /// Furthest from the eye a point names what it lands on, metres; further off, the line says only that the body points.
+        /// The arm still points there. /tg/ names only what is in view; this keeps a client from having the server name
+        /// something across the station.
+        /// </summary>
+        public const float MaxNameMetres = 20f;
 
         /// <summary>
         /// How far the server lets a named target's colliders be from the pointed spot, metres. The owner's click lands on
@@ -95,12 +114,36 @@ namespace SS3D.Systems.Entities.Humanoid
         public static bool IsClick(float travelPixels) => travelPixels <= ClickSlopPixels;
 
         /// <summary>
-        /// Whether the owner's body may point now: it has a hand selected, in Help intent (Harm is combat's), the arm is
-        /// <paramref name="available"/> (the body is on its feet and no reach, drop or drag has the arm), and the hand holds
-        /// nothing that takes both hands.
+        /// Whether a body may point now, so the others are told at what: it has a hand selected, is in Help intent (Harm is
+        /// combat's), and is on its feet (not knocked down or Downed: /tg/'s incapacitated).
         /// </summary>
-        public static bool CanPoint(bool hasHand, bool helpIntent, bool available, bool holdsTwoHanded) =>
-            hasHand && helpIntent && available && !holdsTwoHanded;
+        public static bool CanPoint(bool hasHand, bool helpIntent, bool onFeet) => hasHand && helpIntent && onFeet;
+
+        /// <summary>
+        /// Whether the pointing hand's arm rises: the hand can act (a working arm, not getting up or staggered), the arm is
+        /// <paramref name="armFree"/> (no drag, reach, drop's aim or drag's hold has it), and the hand holds nothing that
+        /// takes both hands. When it can't, the point is told without the arm.
+        /// </summary>
+        public static bool CanRaiseArm(bool handCanAct, bool armFree, bool holdsTwoHanded) => handCanAct && armFree && !holdsTwoHanded;
+
+        /// <summary>
+        /// Whether the server takes a point at <paramref name="now"/>: past the rate limit (<paramref name="nextAllowed"/>),
+        /// at a spot inside the station, from the caller's selected hand, and under <see cref="CanPoint"/>
+        /// (<paramref name="mayPoint"/>). The owner checks the same before it shows its own line.
+        /// </summary>
+        public static bool ServerAccepts(float now, float nextAllowed, bool inStation, bool selectedSide, bool mayPoint) =>
+            now >= nextAllowed && inStation && selectedSide && mayPoint;
+
+        /// <summary>
+        /// Whether a point at <paramref name="point"/> is close enough to <paramref name="eye"/> to name what it lands on:
+        /// within <see cref="MaxNameMetres"/>, plus <paramref name="slack"/> on the server for a body that moved on since the
+        /// owner clicked.
+        /// </summary>
+        public static bool IsInNameRange(Vector3 eye, Vector3 point, float slack = 0f)
+        {
+            float range = MaxNameMetres + Mathf.Max(0f, slack);
+            return (point - eye).sqrMagnitude <= range * range;
+        }
 
         /// <summary>Whether the cursor still shows the pointing hand <paramref name="secondsSinceClick"/> after a point click.</summary>
         public static bool IsConfirming(float secondsSinceClick) => secondsSinceClick >= 0f && secondsSinceClick < ConfirmSeconds;

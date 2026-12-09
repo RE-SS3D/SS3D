@@ -78,13 +78,52 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void CanPoint_NeedsAHand_HelpIntent_AFreeArm_AndNoTwoHandedWeapon()
+        public void CanPoint_NeedsAHand_HelpIntent_AndABodyOnItsFeet()
         {
-            Assert.IsTrue(PointRules.CanPoint(true, true, true, false));
-            Assert.IsFalse(PointRules.CanPoint(false, true, true, false), "no hand selected");
-            Assert.IsFalse(PointRules.CanPoint(true, false, true, false), "Harm intent is combat's");
-            Assert.IsFalse(PointRules.CanPoint(true, true, false, false), "down, reaching, dropping or dragging");
-            Assert.IsFalse(PointRules.CanPoint(true, true, true, true), "a rifle takes both hands");
+            Assert.IsTrue(PointRules.CanPoint(true, true, true));
+            Assert.IsFalse(PointRules.CanPoint(false, true, true), "no hand selected");
+            Assert.IsFalse(PointRules.CanPoint(true, false, true), "Harm intent is combat's");
+            Assert.IsFalse(PointRules.CanPoint(true, true, false), "knocked down or Downed");
+        }
+
+        [Test]
+        public void TheArmRises_OnlyForAHandThatCanAct_WithTheArmFree_AndNoTwoHandedWeapon()
+        {
+            Assert.IsTrue(PointRules.CanRaiseArm(true, true, false));
+            Assert.IsFalse(PointRules.CanRaiseArm(false, true, false), "a hurt arm, getting up or staggered");
+            Assert.IsFalse(PointRules.CanRaiseArm(true, false, false), "dragging, reaching, aiming a drop or holding a drag");
+            Assert.IsFalse(PointRules.CanRaiseArm(true, true, true), "a rifle takes both hands");
+        }
+
+        [Test]
+        public void TheServer_TakesAPoint_PastTheRateLimit_InTheStation_FromTheSelectedHand_WhenTheBodyMayPoint()
+        {
+            Assert.IsTrue(PointRules.ServerAccepts(1f, 1f, true, true, true));
+            Assert.IsFalse(PointRules.ServerAccepts(0.9f, 1f, true, true, true), "inside the rate limit");
+            Assert.IsFalse(PointRules.ServerAccepts(1f, 1f, false, true, true), "a spot outside the station");
+            Assert.IsFalse(PointRules.ServerAccepts(1f, 1f, true, false, true), "not the selected hand");
+            Assert.IsFalse(PointRules.ServerAccepts(1f, 1f, true, true, false), "the body may not point");
+        }
+
+        [Test]
+        public void TheOwner_SendsNoFasterThanTheServerTakes()
+        {
+            Assert.Greater(PointRules.OwnerRepeatSeconds, PointRules.MinRepeatSeconds,
+                "two points bunched by the network would have the second refused after the owner showed it");
+        }
+
+        [Test]
+        public void APoint_NamesWhatItLandsOn_OnlyWithinRangeOfTheEye_WithTheServersSlack()
+        {
+            Vector3 eye = new(0f, 1.6f, 0f);
+            Vector3 near = eye + (Vector3.forward * PointRules.MaxNameMetres);
+            Vector3 justPast = eye + (Vector3.forward * (PointRules.MaxNameMetres + 0.5f));
+            Vector3 acrossTheStation = eye + (Vector3.forward * 200f);
+
+            Assert.IsTrue(PointRules.IsInNameRange(eye, near));
+            Assert.IsFalse(PointRules.IsInNameRange(eye, justPast), "the owner names nothing past the range");
+            Assert.IsTrue(PointRules.IsInNameRange(eye, justPast, PointRules.NameSlackMetres), "the server allows for a body that moved on");
+            Assert.IsFalse(PointRules.IsInNameRange(eye, acrossTheStation, PointRules.NameSlackMetres));
         }
 
         [Test]
