@@ -1,5 +1,3 @@
-using SS3D.Interactions;
-using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
 using UnityEngine;
@@ -19,9 +17,9 @@ namespace SS3D.Systems.Inventory.Containers
     /// make you point your flashlight the mouse is too"). The right button held for <see cref="HeadLookRules.HoldSeconds"/> in
     /// Help intent turns the head toward the spot under the cursor for as long as it stays down, and a lit flashlight in hand
     /// shines there too. A shorter press is still the interaction menu's click: the menu opens on the press as ever, and a
-    /// look under it needs no extra step. A press that starts over a panel is the panel's. Harm intent (a wielded gun's aim
-    /// takes it), a fall or letting go ends it. <see cref="Hands"/> owns it, ticks it and tells the others
-    /// (<c>Hands.CmdLook</c>).
+    /// look under it needs no extra step. A press that starts over a panel is the panel's, and one the wielded gun's aim hold
+    /// holds is the aim's (<see cref="Hands.AimHoldsRightButton"/>). Harm intent, a fall or letting go ends it.
+    /// <see cref="Hands"/> owns it, ticks it and tells the others (<c>Hands.CmdLook</c>).
     /// <para>
     /// Reads the <c>View Interactions</c> action, which is the right button and which the input contexts switch off while a
     /// menu or typing has the keyboard and mouse.
@@ -89,7 +87,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (!CanLook() || !_hands.TryGetComponent(out HumanoidController controller) || !TryGetPoint(controller, out Vector3 point))
+            // The server refuses the same cases (Hands.MayLook); asking here keeps the button quiet.
+            if (!_hands.MayLook() || !_hands.TryGetComponent(out HumanoidController controller) || !TryGetPoint(controller, out Vector3 point))
             {
                 Cancel();
                 return;
@@ -122,20 +121,6 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 _hands.CmdStopLooking();
             }
-        }
-
-        /// <summary>The server refuses the same cases; asking here keeps the button quiet.</summary>
-        private bool CanLook()
-        {
-            IIntentProvider intent = _hands.GetComponentInParent<IIntentProvider>();
-            if (intent == null)
-            {
-                intent = _hands.GetComponent<IIntentProvider>();
-            }
-
-            bool help = intent == null || intent.CurrentIntent == IntentType.Help;
-            bool onFeet = !_hands.TryGetComponent(out Ragdoll ragdoll) || (!ragdoll.IsKnockedDown && !ragdoll.IsDowned);
-            return HeadLookRules.CanLook(help, onFeet);
         }
 
         /// <summary>

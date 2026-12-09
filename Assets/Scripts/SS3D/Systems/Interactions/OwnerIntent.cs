@@ -43,6 +43,13 @@ namespace SS3D.Systems.Interactions
             _sendToServer = sendToServer;
             _openInteractionMenu = openInteractionMenu;
             _combatNetwork = combatNetwork;
+
+            // The head look (Inventory, which does not call Interactions) asks whether the aim holds the press, on whichever
+            // side of the aim's own tick it runs.
+            if (controller.TryGetComponent(out Hands hands))
+            {
+                hands.AimHoldsRightButton = () => _aimHold.HoldsButton;
+            }
         }
 
         public IntentType Value { get; private set; } = IntentType.Help;

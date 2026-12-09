@@ -27,15 +27,36 @@ namespace SS3D.Tests.EditMode
             // One line between a click and a hold on the right button; the gun's aim takes Harm and the look is Help-only.
             Assert.AreEqual(RadialWheelRules.ClickSeconds, HeadLookRules.HoldSeconds, "the menu closes on release as the look starts");
             Assert.AreEqual(AimHold.HoldSeconds, HeadLookRules.HoldSeconds, "a click feels the same with a gun or without");
-            Assert.IsFalse(HeadLookRules.CanLook(false, true), "Harm, where the gun's aim hold works, never starts a look");
         }
 
         [Test]
-        public void CanLook_NeedsHelpIntent_AndAStandingBody()
+        public void CanLook_NeedsHelpIntent_AStandingBody_AndNoAimHold()
         {
-            Assert.IsTrue(HeadLookRules.CanLook(true, true));
-            Assert.IsFalse(HeadLookRules.CanLook(false, true), "Harm's aim turns the head itself");
-            Assert.IsFalse(HeadLookRules.CanLook(true, false), "knocked down or downed");
+            Assert.IsTrue(HeadLookRules.CanLook(true, true, false));
+            Assert.IsFalse(HeadLookRules.CanLook(false, true, false), "Harm's aim turns the head itself");
+            Assert.IsFalse(HeadLookRules.CanLook(true, false, false), "knocked down or downed");
+            Assert.IsFalse(HeadLookRules.CanLook(true, true, true), "the press is the gun's aim hold");
+        }
+
+        [Test]
+        public void APressTheGunsAimHolds_NeverLooks_WhicheverTicksFirst()
+        {
+            // The aim takes Harm and the look's wait ends on the same frame, HoldSeconds after the press.
+            AimHold aim = default;
+            aim.Press(0f);
+            float held = HeadLookRules.HoldSeconds;
+            Assert.IsTrue(HeadLookRules.IsHold(held), "the look's wait is over");
+            Assert.IsFalse(HeadLookRules.CanLook(true, true, aim.HoldsButton), "the look ticks first: the aim is still pending");
+
+            Assert.AreEqual(AimHoldEvent.Begin, aim.Tick(true, true, held));
+            Assert.IsFalse(HeadLookRules.CanLook(true, true, aim.HoldsButton), "the look ticks second: the aim is up");
+
+            Assert.AreEqual(AimHoldEvent.End, aim.Tick(false, true, held + 1f));
+            Assert.IsFalse(aim.HoldsButton, "let go: the next press is free");
+
+            aim.Press(0f);
+            Assert.AreEqual(AimHoldEvent.None, aim.Tick(true, false, held * 0.5f));
+            Assert.IsTrue(HeadLookRules.CanLook(true, true, aim.HoldsButton), "the gun left the hand while it waited: a hold may look");
         }
 
         [Test]
