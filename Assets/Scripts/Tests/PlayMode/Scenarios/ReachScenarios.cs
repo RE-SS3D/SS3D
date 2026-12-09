@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: #167 reach through walls and doors, without losing the door or wall mount itself; off-camera doors moving their solid panels while idle doors stay culled · Not cheaper because: the failures came from real prefab layouts (mounts inside the wall solid, door targets without a GameObject provider) that stub geometry doesn't have
+    // Guards: #167 reach through walls and doors, without losing the door or wall mount itself; off-camera doors moving their solid panels while idle doors stay culled; each hand of the real Human reaching from its own upper arm, not the palm it falls back to · Not cheaper because: the failures came from real prefab layouts (mounts inside the wall solid, door targets without a GameObject provider, the Human's avatar bones) that stub geometry doesn't have
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Reach)]
     public class ReachScenarios : ScenarioFixture
@@ -97,6 +97,26 @@ namespace SS3D.Tests
                 "A mount can't be reached through its wall");
             Assert.IsFalse(InteractionExtensions.RangeCheck(new InteractionEvent(SelectedHand, target)),
                 "A mount can't be reached through its wall with no resolved point");
+        }
+
+        [UnityTest]
+        public IEnumerator Human_EachHandReachesFromItsOwnUpperArm()
+        {
+            yield return Hold(0.2f);
+            Animator rig = Body.GetComponentsInChildren<Animator>().SingleOrDefault(animator => animator.isHuman);
+            Assert.IsNotNull(rig, "The Human has one humanoid rig");
+
+            Hands hands = Body.GetComponent<HumanInventory>().Hands;
+            Assert.AreEqual(2, hands.PlayerHands.Count, "The Human has two hands");
+            foreach (Hand hand in hands.PlayerHands)
+            {
+                Transform upperArm = rig.GetBoneTransform(hand.Side == HandSide.Left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                Assert.IsNotNull(upperArm, $"The rig has a {hand.Side} upper arm");
+                Assert.That(Vector3.Distance(hand.ReachOrigin, upperArm.position), Is.LessThan(0.001f),
+                    $"The {hand.Side} hand reaches from its own upper arm");
+                Assert.That(Vector3.Distance(hand.ReachOrigin, hand.InteractionOrigin), Is.GreaterThan(0.1f),
+                    $"The {hand.Side} hand's reach origin isn't the palm it falls back to without a rig");
+            }
         }
 
         private InteractionEvent PickFrom(Selectable selectable, IInteractionTarget target, Vector3 side, Vector3 aim)
