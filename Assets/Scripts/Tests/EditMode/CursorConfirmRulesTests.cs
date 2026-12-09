@@ -1,7 +1,11 @@
+using System;
 using NUnit.Framework;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Interactions;
 
 namespace SS3D.Tests.EditMode
 {
@@ -11,18 +15,16 @@ namespace SS3D.Tests.EditMode
     /// </summary>
     public sealed class CursorConfirmRulesTests
     {
-        [TestCase("Pickup", CursorConfirm.Grab)]
-        [TestCase("Drag", CursorConfirm.Grab)]
-        [TestCase("TakeFirst:Backpack", CursorConfirm.Grab)]
-        [TestCase("Drop", CursorConfirm.Place)]
-        [TestCase("Store:Locker", CursorConfirm.Place)]
-        [TestCase("Dispose", CursorConfirm.Place)]
-        [TestCase("Open", CursorConfirm.None)]
-        [TestCase("", CursorConfirm.None)]
-        [TestCase(null, CursorConfirm.None)]
-        public void AClickConfirmsWhatItDoesToTheItem(string genericName, CursorConfirm expected)
+        [Test]
+        public void AGrabConfirmsAsAGrabWhateverItsName()
         {
-            Assert.AreEqual(expected, CursorConfirmRules.ForInteraction(genericName));
+            Assert.AreEqual(CursorConfirm.Grab, CursorConfirmRules.ForInteraction(new CursorTestGrabInteraction("Open")));
+        }
+
+        [Test]
+        public void APlacingConfirmsAsAPlacingWhateverItsName()
+        {
+            Assert.AreEqual(CursorConfirm.Place, CursorConfirmRules.ForInteraction(new CursorTestPlaceInteraction("Open")));
         }
 
         [Test]
@@ -37,12 +39,24 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(CursorConfirm.Tool, CursorConfirmRules.ForInteraction(new CursorTestToolInteraction("Drop")));
         }
 
-        [TestCase("Pickup", CursorConfirm.Grab)]
-        [TestCase("Store:Locker", CursorConfirm.Place)]
-        [TestCase("OpenAirlock", CursorConfirm.None)]
-        public void AnyOtherClickConfirmsByItsName(string genericName, CursorConfirm expected)
+        [TestCase("Pickup")]
+        [TestCase("Store:Locker")]
+        [TestCase("OpenAirlock")]
+        public void AVerbThatSaysNothingConfirmsNothingWhateverItsName(string genericName)
         {
-            Assert.AreEqual(expected, CursorConfirmRules.ForInteraction(new CursorTestInteraction(genericName)));
+            Assert.AreEqual(CursorConfirm.None, CursorConfirmRules.ForInteraction(new CursorTestInteraction(genericName)));
+        }
+
+        [TestCase(typeof(PickupInteraction), typeof(IGrabInteraction))]
+        [TestCase(typeof(StackPickupInteraction), typeof(IGrabInteraction))]
+        [TestCase(typeof(TakeFirstInteraction), typeof(IGrabInteraction))]
+        [TestCase(typeof(DragInteraction), typeof(IGrabInteraction))]
+        [TestCase(typeof(DropInteraction), typeof(IPlaceInteraction))]
+        [TestCase(typeof(StoreInteraction), typeof(IPlaceInteraction))]
+        [TestCase(typeof(DisposalDropInInteraction), typeof(IPlaceInteraction))]
+        public void TheGameGrabsAndPlacingsSayWhatTheyAre(Type verb, Type kind)
+        {
+            Assert.IsTrue(kind.IsAssignableFrom(verb), $"{verb.Name} should be an {kind.Name}");
         }
 
         [Test]

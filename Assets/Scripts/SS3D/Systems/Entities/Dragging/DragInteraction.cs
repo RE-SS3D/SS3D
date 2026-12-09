@@ -13,7 +13,7 @@ namespace SS3D.Systems.Entities.Dragging
     /// <summary>
     /// Interaction used to drag heavy stuff around the map.
     /// </summary>
-    public class DragInteraction : IInteraction, IClientInteractionSource
+    public class DragInteraction : IInteraction, IGrabInteraction, IClientInteractionSource
     {
         /// <summary>
         /// The target that offered this interaction. The radial menu names every petal from one event aimed at the

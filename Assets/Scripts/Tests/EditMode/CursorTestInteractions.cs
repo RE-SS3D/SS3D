@@ -39,4 +39,22 @@ namespace SS3D.Tests.EditMode
         {
         }
     }
+
+    /// <summary>A verb that takes something into a hand: the cursor's closed hand.</summary>
+    internal sealed class CursorTestGrabInteraction : CursorTestInteraction, IGrabInteraction
+    {
+        public CursorTestGrabInteraction(string genericName)
+            : base(genericName)
+        {
+        }
+    }
+
+    /// <summary>A verb that puts the held item somewhere: the cursor's placing cross.</summary>
+    internal sealed class CursorTestPlaceInteraction : CursorTestInteraction, IPlaceInteraction
+    {
+        public CursorTestPlaceInteraction(string genericName)
+            : base(genericName)
+        {
+        }
+    }
 }

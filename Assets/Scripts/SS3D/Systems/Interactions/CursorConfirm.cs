@@ -1,4 +1,3 @@
-using System;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
@@ -15,13 +14,18 @@ namespace SS3D.Systems.Interactions
         /// <summary>Nothing to confirm: the hovers and the reticle decide.</summary>
         None = 0,
 
-        /// <summary>A pickup, a take out of a container or the start of a drag: the closed hand, shaken.</summary>
+        /// <summary>
+        /// A pickup, a take out of a container or the start of a drag (<see cref="IGrabInteraction"/>): the closed hand, shaken.
+        /// </summary>
         Grab = 1,
 
         /// <summary>A drag let go: the open hand, shaken.</summary>
         Release = 2,
 
-        /// <summary>The held item put down, stored, thrown or dropped where aimed: the placing cross, pressed in.</summary>
+        /// <summary>
+        /// The held item put down, stored or put down a chute (<see cref="IPlaceInteraction"/>), thrown or dropped where aimed:
+        /// the placing cross, pressed in.
+        /// </summary>
         Place = 3,
 
         /// <summary>A point click: the pointing hand, tilting and coming back (<see cref="PointRules.ConfirmTilt"/>).</summary>
@@ -80,40 +84,18 @@ namespace SS3D.Systems.Interactions
         public const float PressInShare = 0.25f;
 
         /// <summary>
-        /// The confirmation a click that runs <paramref name="interaction"/> gets: tool work twists the wrench, a verb that
-        /// operates its target jabs the finger; otherwise its generic name decides (<see cref="ForInteraction(string)"/>).
+        /// The confirmation a click that runs <paramref name="interaction"/> gets, by what its verb says it does: tool work
+        /// twists the wrench, a verb that operates its target jabs the finger, a grab shakes the closed hand and a placing
+        /// presses the cross in. A verb that says none of these confirms nothing, whatever it is called.
         /// </summary>
         public static CursorConfirm ForInteraction(IInteraction interaction) => interaction switch
         {
-            null => CursorConfirm.None,
             IToolInteraction => CursorConfirm.Tool,
             IUseInteraction => CursorConfirm.Use,
-            _ => ForInteraction(interaction.GetGenericName()),
+            IGrabInteraction => CursorConfirm.Grab,
+            IPlaceInteraction => CursorConfirm.Place,
+            _ => CursorConfirm.None,
         };
-
-        /// <summary>
-        /// The confirmation a click that runs the interaction named <paramref name="genericName"/> gets: a pickup, a take
-        /// out of a container or a drag is a grab; a drop, a store into a container or a disposal is a placing.
-        /// </summary>
-        public static CursorConfirm ForInteraction(string genericName)
-        {
-            if (string.IsNullOrEmpty(genericName))
-            {
-                return CursorConfirm.None;
-            }
-
-            if (genericName == "Pickup" || genericName == "Drag" || genericName.StartsWith("TakeFirst:", StringComparison.Ordinal))
-            {
-                return CursorConfirm.Grab;
-            }
-
-            if (genericName == "Drop" || genericName == "Dispose" || genericName.StartsWith("Store:", StringComparison.Ordinal))
-            {
-                return CursorConfirm.Place;
-            }
-
-            return CursorConfirm.None;
-        }
 
         /// <summary>How long <paramref name="kind"/> shows, seconds.</summary>
         public static float Seconds(CursorConfirm kind) => kind switch
