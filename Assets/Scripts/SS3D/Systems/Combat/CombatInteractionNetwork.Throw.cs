@@ -158,9 +158,9 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
-            if (TryGetThrowAim(out Vector3 aimPoint))
+            if (TryGetThrowAim(out Vector3 aimPoint) && TryThrowAt(aimPoint) && TryGetComponent(out Systems.Interactions.InteractionController interactions))
             {
-                TryThrowAt(aimPoint);
+                interactions.HoverCursor.Confirm(Systems.Interactions.CursorConfirm.Place); // the throw's cross presses in where it was clicked
             }
 
             return true;

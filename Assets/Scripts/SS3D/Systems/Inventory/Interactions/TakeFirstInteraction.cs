@@ -12,7 +12,7 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Interactions
 {
     // This Interaction takes the first available item inside a container
-    public sealed class TakeFirstInteraction : IInteraction, IClientInteractionSource
+    public sealed class TakeFirstInteraction : IInteraction, IGrabInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;

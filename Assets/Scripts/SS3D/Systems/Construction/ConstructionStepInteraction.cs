@@ -16,7 +16,7 @@ namespace SS3D.Systems.Construction
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch
     /// (structural-destruction Pitfall: defuse lost to pickup without it).</remarks>
-    public sealed class ConstructionStepInteraction : DelayedInteraction, IInteraction
+    public sealed class ConstructionStepInteraction : DelayedInteraction, IInteraction, IToolInteraction
     {
         private readonly ConstructionRule _rule;
         private readonly PlacedTileObject _target;

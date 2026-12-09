@@ -17,7 +17,7 @@ namespace SS3D.Systems.Area
     /// </summary>
     [RequireComponent(typeof(BasicPowerConsumer))]
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
-    public sealed class LightSwitchController : InteractionTargetNetworkBehaviour, IToggleable
+    public sealed class LightSwitchController : InteractionTargetNetworkBehaviour, IToggleable, IUseTarget
     {
         private const float ClickVolume = 0.5f;
         private const float ClickMinRange = 1f;

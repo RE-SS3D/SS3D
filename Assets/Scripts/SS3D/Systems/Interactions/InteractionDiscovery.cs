@@ -26,6 +26,36 @@ namespace SS3D.Systems.Interactions
             return handsController?.GetActiveInteractionSource();
         }
 
+        /// <summary>
+        /// The event for an armed interaction's second click on <paramref name="selectable"/>: the armed source, the hovered
+        /// object's first target, and the point under the cursor (its centre if the pick has none).
+        /// </summary>
+        public static bool TryBuildArmedTargetEvent(Camera camera, Selectable selectable, InteractionEvent originEvent, out InteractionEvent targetEvent)
+        {
+            targetEvent = null;
+
+            if (selectable == null || originEvent == null)
+            {
+                return false;
+            }
+
+            IInteractionSource source = originEvent.Source;
+            if (!SelectionTargetUtility.TryResolveInteractionPoint(camera, selectable, out Vector3 point, out Vector3 normal))
+            {
+                point = selectable.transform.position;
+                normal = Vector3.up;
+            }
+
+            List<IInteractionTarget> targets = GetTargetsFromGameObject(source, selectable.gameObject);
+            if (targets.Count < 1)
+            {
+                return false;
+            }
+
+            targetEvent = new InteractionEvent(source, targets[0], point, normal);
+            return true;
+        }
+
         public static List<IInteractionTarget> GetTargetsFromGameObject(IInteractionSource source, GameObject targetGameObject)
         {
             List<IInteractionTarget> targets = new();

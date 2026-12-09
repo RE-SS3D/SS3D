@@ -241,6 +241,15 @@
     -unity-font-style: italic;
 }
 
+/* Gesture line (the point): drawn as a speech chip, led by the gesture's own icon (LocalSpeechConfig.PointIcon, set on
+   the chip's icon in code, in the slot the other icons use). The point is a quiet gesture, not a line of speech: the
+   speech chip 30% smaller (owner, 2026-12-05). It is scaled, not re-sized, about its bottom centre, so the layout and
+   width maths stay the speech chip's and it rests where it did. */
+.comms-subtitle--gesture {
+    scale: 0.7;
+    transform-origin: 50% 100%;
+}
+
 /* Radio: an info edge on the left and none under. A channel's, not a person's: no department. */
 .comms-subtitle--radio {
     background-color: var(--ui-hud-panel);

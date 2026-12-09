@@ -17,7 +17,7 @@ namespace SS3D.Systems.Paper
     /// (<see cref="PaperForm"/>), and two flat sheets put together make a bundle (<see cref="PaperStack"/>).
     /// </summary>
     [RequireComponent(typeof(NetworkedCanvas))]
-    public sealed class Paper : InteractionTargetBehaviour, IExamineContentProvider
+    public sealed class Paper : InteractionTargetBehaviour, IExamineContentProvider, IUseTarget
     {
         [Tooltip("What two sheets put together become.")]
         [SerializeField]
@@ -102,7 +102,7 @@ namespace SS3D.Systems.Paper
             return null;
         }
 
-        private sealed class OpenPaperInteraction : IInteraction
+        private sealed class OpenPaperInteraction : IUseInteraction
         {
             private readonly Paper _paper;
 

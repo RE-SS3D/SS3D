@@ -32,6 +32,7 @@ ICON_ROOTS: list[tuple[str, str]] = [
     ("rendered-icons", "Assets/Art/Icons/Rendered"),
     ("alert-stack", "Assets/Art/Icons/Alerts"),
     ("lobby-icons", "Assets/Art/Icons/Lobby"),
+    ("game-cursors", "Assets/Art/Icons/Cursors"),
 ]
 
 

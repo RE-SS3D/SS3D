@@ -32,7 +32,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// Also acts as a controller for all hands present on the player.
     /// </summary>
     [RequireComponent(typeof(HumanInventory))]
-    public class Hands : NetworkActor, IHandsController
+    public partial class Hands : NetworkActor, IHandsController
     {
         /// <summary>
         /// List of hands currently on the player, should be modified on server only.
@@ -60,6 +60,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// The currently active hand
         /// </summary>
         public Hand SelectedHand => _selectedHand.Value;
+
+        /// <summary>Owner: the drop key is held long enough that the arm aims the drop at the cursor.</summary>
+        public bool IsAimingDrop => _drop != null && _drop.IsAiming;
 
         /// <summary>Where this body is aiming a drop (the drop key held), for the other clients.</summary>
         private readonly SyncVar<DropAimState> _dropAimState = new();
@@ -116,6 +119,12 @@ namespace SS3D.Systems.Inventory.Containers
             if (_dropAimState.Value.Active && !IsOwner)
             {
                 pose.Aim(_dropAimState.Value.Side, _dropAimState.Value.Point);
+            }
+
+            // And a hand pointing where the owner middle-clicked (told through CmdPoint; a point is too short to store for late joiners).
+            if (!TryGetComponent(out HumanoidPointGesture _))
+            {
+                gameObject.AddComponent<HumanoidPointGesture>();
             }
         }
 
@@ -190,8 +199,10 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
 
             // Set up hand related controls.
-            _controls = SubSystems.Get<InputSubSystem>().Inputs.Hotkeys;
+            InputSubSystem input = SubSystems.Get<InputSubSystem>();
+            _controls = input.Inputs.Hotkeys;
             _controls.SwapHands.performed += HandleSwapHands;
+            _pointAim = new PointAim(this, input.Point);
             _drop = new DropAim(this, _controls.Drop);
             _controls.Drop.performed += HandleDropPressed;
             _controls.ToggleInternalClothing.performed += HandleTogglePockets;
@@ -222,8 +233,9 @@ namespace SS3D.Systems.Inventory.Containers
         [Client]
         private void HandleSwapHands(InputAction.CallbackContext context)
         {
-            // Swapping calls off a drop at once, before the server has swapped.
+            // Swapping calls off a drop (and a point) at once, before the server has swapped.
             _drop?.Cancel();
+            _pointAim?.Cancel();
 
             // We don't swap hand if there's a single one.
             if (!IsOwner || !enabled || PlayerHands.Count <= 1)
@@ -295,10 +307,16 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            // A drop takes the arm: a point comes down first.
+            _pointAim?.Cancel();
             _drop.Press();
         }
 
-        private void HandleDropAimUpdate(ref EventContext context, in UpdateEvent updateEvent) => _drop?.Tick();
+        private void HandleDropAimUpdate(ref EventContext context, in UpdateEvent updateEvent)
+        {
+            _drop?.Tick();
+            _pointAim?.Tick();
+        }
 
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>
         [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own selected hand; the point only poses its aim for others")]
