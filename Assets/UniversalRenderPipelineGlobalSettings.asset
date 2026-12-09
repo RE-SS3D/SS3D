@@ -83,7 +83,6 @@ MonoBehaviour:
       - rid: 1944683206812631152
       - rid: 1944683206812631153
       - rid: 1944683206812631157
-      - rid: 1944683206812631161
   m_AssetVersion: 10
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
   m_RenderingLayerNames:
