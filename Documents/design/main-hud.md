@@ -87,6 +87,7 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Tap toggle key | Flips persistent help/harm state |
 | Ctrl + click | Drag the body or object under the cursor; Ctrl + click again, anywhere, lets go |
 | Hold Alt + click | Disarm attempt |
+| Middle click, in help | Point at the spot under the cursor |
 | Tap R, then click | Throw the active hand's item at the clicked point |
 
 Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or unanchored object, so it reuses existing muscle memory rather than teaching a new one (owner request 2026-12-04). Disarm moves to Alt, which no other in-round click uses.
@@ -95,7 +96,7 @@ Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or u
 
 **No grab verb: dragging moves people, handcuffs hold them.** SS13's grab did two jobs, moving someone and stopping them, and stacked hidden escalation states on one input to do it. Here each job has its own plain interaction:
 
-- **Moving someone is a drag** (Ctrl + click) — the same drag that moves a crate, a locker or any loose item, offered on any body (`health.md` §4). A loose item trails behind on its rope under physics, as SS13 lets you pull any unanchored object. A conscious, standing person breaks free just by moving away; a cuffed one can't.
+- **Moving someone is a drag** (Ctrl + click) — the same drag that moves a crate, a locker or any loose item, offered on any body (`health.md` §4). A loose item trails behind on its rope under physics, as SS13 lets you pull any unanchored object. A drag starts on what is in front of you, within about 60° of where you face, or on anything within 1.2 m whatever the facing, the same for bodies and furniture (owner hand test 2026-12-05); SS13 pulls from any adjacent tile. A conscious, standing person breaks free just by moving away; a cuffed one can't.
 - **Restraining someone is handcuffs.** Handcuffs (or cable restraints, the improvised version) are an item used on a person. Cuffing takes a few seconds of standing next to them, so a suspect on their feet can step away and cancel it; a stunned, knocked-down or Downed one can't (`combat.md` §5). Once cuffed:
   - **No hands.** They can't hold, use, pick up or fire anything, and what they held when cuffed drops. They can still walk, talk and use the radio.
   - **Everyone can see it.** The cuffs are drawn on their wrists, holding the hands together behind the back, so a prisoner reads as one from across the room. Their examine reads "is handcuffed" (`examine.md` §5).
@@ -107,6 +108,8 @@ Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or u
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
 
 **Throw is a mode, not a chord.** R arms a throw; the next click throws the active hand's item at the point under the cursor, in help or harm alike, and the mode ends. A click with an empty hand or Esc ends it too. It's a toggle rather than a held modifier because aiming a throw takes a moment of looking: holding a key while you pick a spot is a worse hand position than tapping once. While armed, the world shows the throw itself instead of a cursor badge: a dashed arc from the hand to where the item will land, and a ring on the floor there. The arc stops short, in a warning colour, when the target is past what that item's weight lets you throw; heavy enough items can't be thrown at all and show only a red ring. Same SS13 lineage as the other verbs (SS13's throw toggle), minus its silent "the next click might be a throw" state, since the arc is on screen the whole time the mode is live.
+
+**Pointing is a middle click** (owner request 2026-12-05). In help, a middle click that doesn't move the mouse points the active hand's finger at the spot under the cursor, and everyone who can see you is told what it is (`action-messages.md` §2); a middle-button drag still turns the camera. The point lasts up to five seconds and ends early when you move, switch hands, or the hand is needed for something else. It's help only because in harm the arms are in the combat stance. SS13 points with shift + middle click or the Point To verb; here it is the plain middle click.
 
 **The cost is discoverability, and it needs a mitigation.** A four-icon selector is self-documenting — every option is visible, every time. A toggle plus invisible modifiers is faster but only for players who already know the modifiers exist, which is exactly the kind of thing that ends up wiki-only knowledge in SS13. Mitigate with fading hints: show modifier labels (ctrl — drag / alt — disarm / shift — examine / R — throw) next to the intent pip for new or infrequent players, and shrink them to unlabeled ticks once a player's demonstrably used each one a few times.
 
