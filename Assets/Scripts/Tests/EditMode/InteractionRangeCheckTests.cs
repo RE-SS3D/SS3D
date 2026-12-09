@@ -288,6 +288,75 @@ namespace EditorTests
             return new StubInteractionSource(sourceObject);
         }
 
+        [Test]
+        public void NearestReachPoint_IsOnTheNearestSolidCollider_NotTheFirst()
+        {
+            CreateGameObject(out GameObject target);
+            AddBox(target, new Vector3(3f, 0f, 0f), trigger: false);
+            AddBox(target, new Vector3(1f, 0f, 0f), trigger: false);
+            Physics.SyncTransforms();
+
+            Assert.AreEqual(0.5f, InteractionExtensions.NearestReachPoint(target, Vector3.zero).x, 0.02f, "The near face of the nearer box");
+        }
+
+        [Test]
+        public void NearestReachPoint_PrefersASolidColliderToANearerTrigger()
+        {
+            CreateGameObject(out GameObject target);
+            AddBox(target, new Vector3(1f, 0f, 0f), trigger: true);
+            AddBox(target, new Vector3(3f, 0f, 0f), trigger: false);
+            Physics.SyncTransforms();
+
+            Assert.AreEqual(2.5f, InteractionExtensions.NearestReachPoint(target, Vector3.zero).x, 0.02f);
+        }
+
+        [Test]
+        public void NearestReachPoint_FallsBackToATrigger_ThenToThePivot()
+        {
+            CreateGameObject(out GameObject target);
+            target.transform.position = new Vector3(4f, 0f, 0f);
+            Assert.AreEqual(4f, InteractionExtensions.NearestReachPoint(target, Vector3.zero).x, 0.001f, "No collider: the pivot");
+
+            AddBox(target, new Vector3(2f, 0f, 0f), trigger: true);
+            Physics.SyncTransforms();
+            Assert.AreEqual(1.5f, InteractionExtensions.NearestReachPoint(target, Vector3.zero).x, 0.02f, "Only a trigger: its near face");
+        }
+
+        [Test]
+        public void NearestReachPoint_SkipsADisabledCollider()
+        {
+            CreateGameObject(out GameObject target);
+            AddBox(target, new Vector3(1f, 0f, 0f), trigger: false).enabled = false;
+            AddBox(target, new Vector3(3f, 0f, 0f), trigger: false);
+            Physics.SyncTransforms();
+
+            Assert.AreEqual(2.5f, InteractionExtensions.NearestReachPoint(target, Vector3.zero).x, 0.02f);
+        }
+
+        [Test]
+        public void RangeCheck_WithoutAPoint_ReachesTheNearestCollider_NotTheFirst()
+        {
+            StubInteractionSource source = CreateSourceAtOrigin();
+            CreateGameObject(out GameObject targetObject, out TargetComponent target);
+            AddBox(targetObject, new Vector3(3f, 0f, 0f), trigger: false);
+            AddBox(targetObject, new Vector3(1.5f, 0f, 0f), trigger: false);
+            Physics.SyncTransforms();
+
+            // The first box's near face is 2.5 m away, past the 1.5 m reach; the second's is 1 m away.
+            Assert.IsTrue(InteractionExtensions.RangeCheck(new InteractionEvent(source, target)));
+        }
+
+        /// <summary>A 1 m box collider on its own child of <paramref name="parent"/>, centred at <paramref name="centre"/>.</summary>
+        private BoxCollider AddBox(GameObject parent, Vector3 centre, bool trigger)
+        {
+            CreateGameObject(out GameObject child);
+            child.transform.SetParent(parent.transform);
+            child.transform.position = centre;
+            BoxCollider box = child.AddComponent<BoxCollider>();
+            box.isTrigger = trigger;
+            return box;
+        }
+
         /// <summary>A 0.2 m thick, 2 m tall slab across the X axis, on the Default layer like a real wall.</summary>
         private GameObject CreateWall(Vector3 centre, bool blocksReach)
         {
