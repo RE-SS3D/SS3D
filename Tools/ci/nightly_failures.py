@@ -3,10 +3,15 @@
 
     python3 -I -B Tools/ci/nightly_failures.py --playmode <results.xml> [--previous-playmode <results.xml>]
                                                [--smoke <smoke-set-failed.txt>] [--previous-smoke <...>]
+    python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode <pr.xml> --previous-playmode <nightly.xml>
+                                               --previous-label "develop's last nightly" --fail-on-new
 
 The PlayMode inputs are NUnit XML from Tools/run_playmode_tests.sh; the smoke inputs are the one-scenario-per-line
 lists run_smoke_set.sh writes. A missing or unreadable file means "no result", never "no failures": the job that
 should have written it failed earlier, and the report says so. Without a previous night every failure counts as new.
+
+A PR's PlayMode run uses --fail-on-new against develop's last nightly: it exits 1 only for a failure develop didn't
+already have (or no result), so one test broken on develop doesn't turn every open PR red.
 """
 import argparse
 import sys
@@ -47,16 +52,21 @@ def smoke_failures(path):
     return {line.strip(): "" for line in Path(path).read_text().splitlines() if line.strip()}
 
 
-def section(title, current, previous):
+def new_failures(current, previous):
+    return sorted(name for name in current if previous is None or name not in previous)
+
+
+def section(title, current, previous, previous_label="the previous night"):
     if current is None:
         return [f"**{title}:** no result file (the job failed before the tests ran, or the artifact is missing)."]
     if not current:
         return [f"**{title}:** all passed."]
-    new = sorted(name for name in current if previous is None or name not in previous)
+    new = new_failures(current, previous)
     still = sorted(name for name in current if name not in new)
     lines = [f"**{title}:** {len(current)} failed"
-             + (f", {len(new)} new since the previous night" if previous is not None else "")]
-    for label, names in (("New", new), ("Still failing", still)):
+             + (f", {len(new)} new since {previous_label}" if previous is not None else "")]
+    for label, names in (("New", new), (f"Also failing in {previous_label}" if previous_label != "the previous night"
+                                         else "Still failing", still)):
         if not names:
             continue
         lines.append(f"\n{label}:")
@@ -72,8 +82,8 @@ def section(title, current, previous):
     return lines
 
 
-def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke):
-    lines = section("PlayMode", playmode_failures(playmode), playmode_failures(previous_playmode))
+def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke, previous_label="the previous night"):
+    lines = section("PlayMode", playmode_failures(playmode), playmode_failures(previous_playmode), previous_label)
     if with_smoke:
         lines += [""] + section("Multiplayer smoke", smoke_failures(smoke), smoke_failures(previous_smoke))
     return "\n".join(lines)
@@ -86,8 +96,16 @@ def main(argv):
     parser.add_argument("--smoke")
     parser.add_argument("--previous-smoke")
     parser.add_argument("--no-smoke", action="store_true", help="PlayMode only (the PlayMode job's own summary)")
+    parser.add_argument("--previous-label", default="the previous night", help="what --previous-playmode is, in the report")
+    parser.add_argument("--fail-on-new", action="store_true",
+                        help="exit 1 when PlayMode has no result or a failure --previous-playmode doesn't have")
     args = parser.parse_args(argv)
-    print(report(args.playmode, args.previous_playmode, args.smoke, args.previous_smoke, not args.no_smoke))
+    print(report(args.playmode, args.previous_playmode, args.smoke, args.previous_smoke, not args.no_smoke,
+                 args.previous_label))
+    if args.fail_on_new:
+        current = playmode_failures(args.playmode)
+        if current is None or new_failures(current, playmode_failures(args.previous_playmode)):
+            return 1
     return 0
 
 

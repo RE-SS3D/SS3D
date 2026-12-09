@@ -19,4 +19,8 @@ MonoBehaviour:
   _occasional:
   - {fileID: 8300000, guid: 9c6feaa1e3de08b2da6c5edc13d905b8, type: 3}
   - {fileID: 8300000, guid: c2a2526ebc2c0eac491a7d92a0801662, type: 3}
+  - {fileID: 8300000, guid: 6f95a114e81c428083343f3facdc6acd, type: 3}
+  - {fileID: 8300000, guid: 4fddef2150044aa08cc71f2bc7be3aed, type: 3}
+  - {fileID: 8300000, guid: 047cd56aada14c7bba53e3be471e1269, type: 3}
+  - {fileID: 8300000, guid: e945ae8c436d49308168e095c01bb630, type: 3}
   _occasionalVolume: 0.5

@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Interactions
 {
-    public sealed class LockLockerInteraction : IInteraction, IClientInteractionSource
+    public sealed class LockLockerInteraction : IUseInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;

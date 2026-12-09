@@ -6,6 +6,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions.UI;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.UI.Shell;
 using SS3D.Utils;
 using UnityEngine;
@@ -18,6 +20,14 @@ namespace SS3D.Systems.Interactions
     /// <summary>
     /// Controls the UI Toolkit radial interaction menu. Attaches into the shared
     /// <see cref="UiShellSubSystem"/> overlay layer instead of owning a private UIDocument.
+    /// <para>
+    /// A click menu: a right click opens it and it stays up, so a left click picks the verb the pointer's angle from the wheel's
+    /// centre points at, wherever the pointer is (the view takes the pointer), a left click in the hub closes it, and the right
+    /// button pressed again cancels it
+    /// (<see cref="TryCancel"/>, from <see cref="InteractionController"/>'s right-press handler through <see cref="RadialMenuFlow"/>). The exception is a right
+    /// press held past <see cref="RadialWheelRules.ClickSeconds"/>: that is the head look, which closes the menu again on release.
+    /// While it is up the left button is suppressed, so a pick or a dismissal never also clicks the world.
+    /// </para>
     /// </summary>
     public sealed class RadialInteractionSubSystem : SubSystem
     {
@@ -25,7 +35,6 @@ namespace SS3D.Systems.Interactions
 
         [SerializeField] private StyleSheet _menuStyleSheet;
         [SerializeField] private Sprite _missingIcon;
-        [SerializeField] private Sprite _closeIconSprite;
         [SerializeField] private int _maxPetals = 12;
 
         private RadialInteractionMenuView _menuView;
@@ -34,18 +43,14 @@ namespace SS3D.Systems.Interactions
         private Controls.InteractionsActions _controls;
         private InputSubSystem _inputSystem;
         private IInputHandle _leftButtonSuppress;
-        /// <summary>From show until close starts; the event and its entries stay set through the close animation.</summary>
-        private bool _isShown;
+        private bool _openedByButton;
+        private float _openedAt;
+        private int _openedFrame = -1;
 
         public float MenuHeight => RadialInteractionMenuView.MenuDiameter;
 
-        /// <summary>
-        /// Suppresses LMB actions while the radial menu is held open.
-        /// </summary>
-        public void SuppressLeftButtonForMenu()
-        {
-            _leftButtonSuppress ??= _inputSystem.SuppressBinding("<Mouse>/leftButton");
-        }
+        /// <summary>The wheel is up, waiting for a pick or a dismissal.</summary>
+        public bool IsOpen => _menuView != null && _menuView.IsShown;
 
         protected override void OnAwake()
         {
@@ -59,24 +64,14 @@ namespace SS3D.Systems.Interactions
         {
             base.OnEnabled();
 
-            _controls.ViewInteractions.canceled += HandleDisappear;
+            _controls.ViewInteractions.canceled += HandleViewReleased;
         }
 
         protected override void OnDisabled()
         {
             base.OnDisabled();
 
-            _controls.ViewInteractions.canceled -= HandleDisappear;
-        }
-
-        private void Update()
-        {
-            // The target (or the held item) can despawn while the menu is open: someone else picks it up, a body is
-            // gibbed, the round resets. Its entries then name and run against a destroyed object, so close instead.
-            if (_isShown && !CanRunSelection(_event))
-            {
-                HandleCloseRequested();
-            }
+            _controls.ViewInteractions.canceled -= HandleViewReleased;
         }
 
         /// <summary>
@@ -92,6 +87,23 @@ namespace SS3D.Systems.Interactions
             ReleaseLeftButtonSuppression();
             DetachMenuView();
             base.OnDestroyed();
+        }
+
+        private void Update()
+        {
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            // The target (or the held item) can despawn while the menu is open: someone else picks it up, a body is
+            // gibbed, the round resets. Its entries then name and run against a destroyed object, so close instead.
+            // The menu also has the pointer while it is up, so when the input contexts hand the mouse to something else
+            // (typing, the escape menu) it has to go, or it would sit over that and swallow its clicks.
+            if (!CanRunSelection(_event) || !_controls.ViewInteractions.enabled)
+            {
+                Close();
+            }
         }
 
         public void SetInteractions(List<IInteraction> interactions, InteractionEvent interactionEvent, Vector3 mousePosition)
@@ -113,9 +125,45 @@ namespace SS3D.Systems.Interactions
             // show must re-bind or petal/close clicks silently no-op after the first close.
             BindMenuViewHandlers();
 
+            // Held only while the wheel is up, and taken here so a menu that fails to open can't leave the button dead.
+            _leftButtonSuppress ??= _inputSystem.SuppressBinding("<Mouse>/leftButton");
+
+            // A right button still down is what opened it (a press on the world or on an inventory slot): its release is a click
+            // that leaves the menu up, or the end of a look that takes it down. An open from a finished click (the gun's tap) has
+            // no release to wait for.
+            _openedByButton = _controls.ViewInteractions.IsPressed();
+            _openedAt = Time.unscaledTime;
+            _openedFrame = Time.frameCount;
+
             Vector2 screenPos = Mouse.current.position.ReadValue();
-            _menuView.Show(_interactions, _event, screenPos);
-            _isShown = true;
+            _menuView.Show(_interactions, _event, screenPos, HeldItemIcon(_event));
+        }
+
+        /// <summary>
+        /// The right button was pressed while the menu is up: closes it, so a second right click cancels what the first opened.
+        /// </summary>
+        /// <returns>
+        /// False when there was nothing to cancel, or the menu opened this very frame (the press that opened it, seen again).
+        /// </returns>
+        public bool TryCancel()
+        {
+            if (!IsOpen || _openedFrame == Time.frameCount)
+            {
+                return false;
+            }
+
+            Close();
+            return true;
+        }
+
+        /// <summary>Takes the menu down now, whoever has it open (the owner's body going away, the input contexts changing).</summary>
+        public void Close()
+        {
+            ReleaseLeftButtonSuppression();
+            if (IsOpen)
+            {
+                Disappear();
+            }
         }
 
         private void HandleInteractionSelected(IInteraction interaction)
@@ -137,8 +185,20 @@ namespace SS3D.Systems.Interactions
             Disappear();
         }
 
-        private void HandleDisappear(InputAction.CallbackContext callbackContext)
+        private void HandleViewReleased(InputAction.CallbackContext callbackContext)
         {
+            if (!_openedByButton || !IsOpen)
+            {
+                return;
+            }
+
+            // Only the release that belongs to the press that opened it counts.
+            _openedByButton = false;
+            if (RadialWheelRules.StaysOpenOnRelease(Time.unscaledTime - _openedAt))
+            {
+                return;
+            }
+
             ReleaseLeftButtonSuppression();
             Disappear();
         }
@@ -151,7 +211,7 @@ namespace SS3D.Systems.Interactions
 
         private void Disappear()
         {
-            _isShown = false;
+            _openedByButton = false;
             if (_menuView == null)
             {
                 return;
@@ -166,6 +226,21 @@ namespace SS3D.Systems.Interactions
         {
             _interactions?.Clear();
             _event = null;
+        }
+
+        /// <summary>
+        /// The held item, for the hub: the source's own item, or the one in the hand that is the source. Null with empty hands.
+        /// </summary>
+        private static Sprite HeldItemIcon(InteractionEvent interactionEvent)
+        {
+            IInteractionSource source = interactionEvent?.Source;
+            Item item = source as Item;
+            if (item == null && source is Hand hand)
+            {
+                item = hand.ItemInHand;
+            }
+
+            return item != null ? item.ItemSprite : null;
         }
 
         private bool EnsureMenuView()
@@ -191,7 +266,7 @@ namespace SS3D.Systems.Interactions
             // would stop input queries from seeing the document while other surfaces (e.g. armed overlay) still use it.
             InputInterface.RegisterDocument(uiShell.Document);
 
-            _menuView = new RadialInteractionMenuView(_menuStyleSheet, _missingIcon, _closeIconSprite, _maxPetals);
+            _menuView = new RadialInteractionMenuView(_menuStyleSheet, _missingIcon, _maxPetals);
             _menuView.Attach(layerRoot);
             BindMenuViewHandlers();
             return true;

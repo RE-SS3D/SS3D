@@ -654,7 +654,7 @@ namespace SS3D.Tests
             Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(C4, front, Quaternion.identity);
             TimedCharge charge = item.GetComponent<TimedCharge>();
             typeof(TimedCharge).GetMethod("Arm", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .Invoke(charge, null);
+                .Invoke(charge, new object[] { null });
             Assert.IsTrue(charge.Armed, "The C4 is armed");
 
             Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Wirecutters, Body.transform.position, Quaternion.identity);

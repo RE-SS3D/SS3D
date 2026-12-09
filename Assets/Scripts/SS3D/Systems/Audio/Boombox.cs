@@ -14,7 +14,7 @@ namespace SS3D.Systems.Audio
     /// Script for jukeboxes and boomboxes, allowing switching between different sounds and toggling it on and off.
     /// The server only changes <see cref="JukeboxPlayback"/>; each client starts and stops its own audio from it.
     /// </summary>
-    public class Boombox : InteractionTargetNetworkBehaviour, IToggleable
+    public class Boombox : InteractionTargetNetworkBehaviour, IToggleable, IUseTarget
     {
         // Full volume within a few tiles, silent past MaxRange; music sources roll off linearly (audio.md).
         private const float Volume = 1f;

@@ -19,6 +19,9 @@ namespace SS3D.Systems.Health
         /// <summary>Stand-in groan: the gasp clip pitched down until real groan clips are sourced.</summary>
         public const float GroanPitch = 0.72f;
 
+        private const float BodyFallVolume = 0.6f;
+        private const float HelpUpVolume = 0.5f;
+
         private static HumanHealthController HitSoundBody;
         private static int HitSoundFrame = -1;
 
@@ -86,8 +89,19 @@ namespace SS3D.Systems.Health
             _nextScreamTime = Time.time + HealthConstants.ScreamCooldownSeconds;
             // A scream also resets the ambient timer, so a groan doesn't follow straight after.
             _nextAmbientVocalTime = Time.time + AmbientVocalMinSeconds;
-            Play(position, HealthAudioTrackIds.MaleScream, 0.85f, Random.Range(0.95f, 1.05f));
+            string[] screams = HealthAudioTrackIds.MaleScreams;
+            Play(position, screams[Random.Range(0, screams.Length)], 0.85f, Random.Range(0.95f, 1.05f));
         }
+
+        /// <summary>Server: a body hitting the floor, as /tg/'s <c>bodyfall</c> plays when one falls over.</summary>
+        public void PlayBodyFall(Vector3 position)
+        {
+            string[] falls = HealthAudioTrackIds.BodyFall;
+            Play(position, falls[Random.Range(0, falls.Length)], BodyFallVolume, Random.Range(0.92f, 1.08f));
+        }
+
+        /// <summary>Server: someone pulling a body to its feet, /tg/'s <c>thudswoosh</c> from <c>help_shake_act</c>.</summary>
+        public static void PlayHelpUp(Vector3 position) => Play(position, HealthAudioTrackIds.HelpUp, HelpUpVolume, 1f);
 
         /// <summary>Called on every published snapshot: the gasp/choke edges into Critical and vacuum.</summary>
         public void OnSnapshot(Vector3 position, HealthSnapshot snapshot)

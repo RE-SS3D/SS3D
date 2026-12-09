@@ -62,7 +62,17 @@ Comms occlusion, the hacking device's wireless-scan range, and combat cover alre
 
 ## 6. Departmental color, as an authored extension of Area
 
-Area already carries a per-area `ambience track id` for audio (`area.md` §5). A per-area light color/temperature is the same kind of authored, per-area data — medbay reading clean and cool, engineering warm and industrial, security colder-toned — giving a player free wayfinding (which department they're in, by light color alone) the same way the ambience track already gives them free audio wayfinding. Flagged here as a natural extension of that existing field rather than a new system, but not fully spec'd in this pass — see §11.
+A room's light is a **colour temperature**, not its department's colour: medbay reads clean and cool, engineering warm and industrial, security colder-toned. That gives a player free wayfinding by light alone, the way the ambience track does by ear. It is authored per-area data shaped like ambience: the department picks a default and a room can override it (`area.md` §5).
+
+| Profile | Departments | Look |
+|---|---|---|
+| Warm | Engineering, Service | Tungsten-orange |
+| Cold | Command, Security, Medical, Science | Pale blue |
+| Fluorescent | Cargo | Pale green |
+| Sodium | Maintenance | Deep orange, and greys the view (§8) |
+| Neutral | Hallways, and any room with no department | The fixtures' own white |
+
+The profile only colours fixtures in Normal. Emergency keeps its red and Dark stays dark (§4). Exact colours and strengths are tuning (§11).
 
 ## 7. Shadows
 
@@ -76,6 +86,7 @@ With no directional sun, shadows are primarily cast by Key-tier fixture lights (
 
 - **Bloom** — the highest-value single addition, and more important than it would be in a normally-lit game specifically because of §1–4: a flashlight cone cutting through real darkness, or emergency-red bleeding into a dark corridor, both depend on bloom to read as soft light rather than a hard-edged cone.
 - **Color Adjustments** — has to work across the full range this doc now implies: a fully-lit medbay and a near-black depowered maintenance tunnel, without crushing shadow detail to pure black in the tunnel case — players still need to make out silhouettes by flashlight there.
+- **Sodium wash** — while the player stands in a Normal-lit sodium room, the whole view loses some colour (saturation −30), so maintenance reads as grimy orange instead of a cheerful one. It is screen-space, so it also greys a flashlight or a lit hallway seen through the door, and it stops at the room's edge. It goes away in Emergency and Dark. It adds to the low-oxygen and shock desaturation cues rather than replacing them.
 - **Tonemapping** — Neutral over ACES, same reasoning as before: ACES crushes toward filmic contrast, which fights a deliberately soft, authored pastel palette more than it helps it here.
 - **Vignette** — subtle at most. Real screen-edge feedback is already doing communicative work (comms occlusion, low-oxygen desaturation, fire heat-shimmer, critical heartbeat pulse, per `main-hud.md` §5) — a strong vignette competes with those instead of sitting quietly underneath them.
 - **Ambient Occlusion** — mostly moot now rather than just de-prioritized. AO's job is softening gradient darkening in corners of an otherwise-lit scene; a lot of the station is now going to *be* dark rather than dimly gradient-shaded, so there's often no ambient light there for AO to gradient in the first place.
@@ -108,7 +119,6 @@ With no directional sun, shadows are primarily cast by Key-tier fixture lights (
 ## 11. Out of scope for this pass
 
 - Exact numeric light intensities, color values, and shadow-tint values (a lighting/tuning pass, not a design decision)
-- Departmental color-temperature's exact data shape as an Area field (§6 flags the extension, doesn't fully spec it)
 - Global illumination / lightmapping strategy for static geometry
 - Volumetric fog parameters for gas/smoke interaction with dynamic lights (flagged as worth it in earlier light-budget discussion, not detailed here)
 - Any planetside/exterior station variant that would reintroduce a real directional sun — this doc assumes a space station interior throughout

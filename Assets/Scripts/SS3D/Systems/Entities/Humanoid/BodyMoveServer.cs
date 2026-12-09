@@ -20,11 +20,15 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Whether any input came from the owner yet.</summary>
         public bool HasInput { get; private set; }
 
+        /// <summary>Whether the last <see cref="Take"/> stood in for a missing input (<see cref="BodyInputCounters"/>).</summary>
+        public bool LastWasStandIn { get; private set; }
+
         public void Reset()
         {
             _last = default;
             _missingSeconds = 0f;
             HasInput = false;
+            LastWasStandIn = false;
         }
 
         /// <summary>
@@ -40,12 +44,14 @@ namespace SS3D.Systems.Entities.Humanoid
                 _last = input;
                 _missingSeconds = 0f;
                 HasInput = true;
+                LastWasStandIn = false;
                 return input;
             }
 
             _last.SetTick(_last.GetTick() + 1);
             _last.MotionTick++;
             input = _last;
+            LastWasStandIn = true;
             _missingSeconds += tickDelta;
             if (_missingSeconds > RepeatSeconds)
             {

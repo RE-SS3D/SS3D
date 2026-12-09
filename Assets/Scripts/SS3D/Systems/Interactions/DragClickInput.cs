@@ -1,0 +1,63 @@
+using System;
+using SS3D.Interactions;
+using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SS3D.Systems.Interactions
+{
+    /// <summary>
+    /// The owner's Ctrl+click (<see cref="DragRules.ClassifyClick"/>), asked by <see cref="InteractionController"/> before a
+    /// primary click's interaction: it drags what is under the cursor through the same Discover/RPC path as the radial
+    /// petal, or lets go of what the body already drags, wherever the cursor is. With nothing draggable under it the click
+    /// does nothing, rather than falling through to a pickup or an attack.
+    /// </summary>
+    public static class DragClickInput
+    {
+        /// <summary>Finds the viable interaction named <paramref name="genericName"/> on the selection under the cursor.</summary>
+        public delegate bool EntryFinder(string genericName, out InteractionEntry entry, out InteractionEvent interactionEvent);
+
+        /// <summary>The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable action.</summary>
+        public static bool IsModifierHeld()
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && keyboard.ctrlKey.isPressed;
+        }
+
+        /// <summary>Handles a primary click if it is a drag click, and returns whether it was one.</summary>
+        /// <param name="controller">The owner's interaction controller, under the body that drags.</param>
+        /// <param name="cursor">The game cursor, which confirms a let-go.</param>
+        /// <param name="findEntry">Finds the Drag entry under the cursor.</param>
+        /// <param name="runEntry">Sends an entry to the server the way a click does.</param>
+        public static bool TryHandle(
+            Component controller,
+            HoverCursorTracker cursor,
+            EntryFinder findEntry,
+            Func<InteractionEntry, InteractionEvent, bool> runEntry)
+        {
+            bool modifierHeld = IsModifierHeld();
+            HumanoidLivingController body = controller.GetComponentInParent<HumanoidLivingController>();
+            bool dragging = body != null && body.IsDragging;
+            InteractionEntry entry = default;
+            InteractionEvent interactionEvent = null;
+            bool offered = modifierHeld && !dragging
+                && findEntry(DragInteraction.GenericName, out entry, out interactionEvent);
+
+            switch (DragRules.ClassifyClick(modifierHeld, dragging, offered))
+            {
+                case DragClick.NotADragClick:
+                    return false;
+                case DragClick.Release:
+                    body.CmdReleaseDrag();
+                    cursor.Confirm(CursorConfirm.Release);
+                    return true;
+                case DragClick.Start:
+                    runEntry(entry, interactionEvent);
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+}

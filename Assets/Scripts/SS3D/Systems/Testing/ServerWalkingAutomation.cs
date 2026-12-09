@@ -37,7 +37,9 @@ namespace SS3D.Systems.Testing
     /// rest at the same spot, with no correction a player could see; the server drained the run's stamina in its own step,
     /// and the owner's predicted exertion followed it (P4.3). <c>hole</c>: the server took the cheat (true before
     /// P4.2; the step fails when that changes, so the test is seen to see it). <c>held</c>: the server held the cheater
-    /// back and the owner was corrected.</item>
+    /// back and the owner was corrected. <c>stall</c>: the owner froze 500 ms mid-run, and the server never held more of its
+    /// inputs than <see cref="SS3D.Networking.NetworkSessionSubSystem.ServerInputQueueCap"/> (the report gives how far its
+    /// copy trailed).</item>
     /// </list>
     /// The owner's corrections are counted the way the Phase 4 spike counted them: how far its root moved across each
     /// reconcile and replay. Before P4.2 nothing is predicted, so there are none.
@@ -96,13 +98,15 @@ namespace SS3D.Systems.Testing
             public readonly bool Run;
             public readonly float Seconds;
             public readonly bool Cheat;
+            public readonly int StallMs;
 
-            public Leg(Key key, bool run, float seconds, bool cheat = false)
+            public Leg(Key key, bool run, float seconds, bool cheat = false, int stallMs = 0)
             {
                 Key = key;
                 Run = run;
                 Seconds = seconds;
                 Cheat = cheat;
+                StallMs = stallMs;
             }
         }
 
@@ -130,6 +134,20 @@ namespace SS3D.Systems.Testing
         {
             new(Key.W, false, 1.2f),
             new(Key.W, true, 0.9f),
+            new(Key.None, false, 1f),
+        };
+
+        /// <summary>
+        /// Runs, freezes the client's main thread for half a second mid-run (a client hitch), runs on and stops. The server
+        /// stands in for the missing inputs, then gets the client's catch-up ticks in one burst, past its queue cap
+        /// (<see cref="SS3D.Networking.NetworkSessionSubSystem.ServerInputQueueCap"/>).
+        /// </summary>
+        private static readonly Leg[] StallPath =
+        {
+            new(Key.W, false, 0.6f),
+            new(Key.W, true, 0.6f),
+            new(Key.W, true, 0f, stallMs: 500),
+            new(Key.W, true, 0.8f),
             new(Key.None, false, 1f),
         };
 
@@ -173,6 +191,7 @@ namespace SS3D.Systems.Testing
                 "honest" => HonestPath,
                 "cheat" => CheatPath,
                 "reach" => ReachPath,
+                "stall" => StallPath,
                 _ => throw new ArgumentException($"walk_server_path: no path {mode}"),
             };
 
@@ -265,6 +284,14 @@ namespace SS3D.Systems.Testing
                         // A hacked client: the root goes where no step would take it.
                         own.GetComponent<CharacterController>().Move(forward * CheatMetres);
                         Debug.Log($"[server-walking] {label}: cheated the root to {own.transform.position}");
+                        continue;
+                    }
+
+                    if (leg.StallMs > 0)
+                    {
+                        // A client hitch: nothing runs, then the next frame runs every missed tick.
+                        System.Threading.Thread.Sleep(leg.StallMs);
+                        Debug.Log($"[server-walking] {label}: froze the client for {leg.StallMs} ms");
                         continue;
                     }
 
@@ -375,7 +402,7 @@ namespace SS3D.Systems.Testing
         /// </summary>
         private static IEnumerator Check(string label, string expect, float timeoutSeconds)
         {
-            if (expect is not ("honest" or "hole" or "held" or "reach"))
+            if (expect is not ("honest" or "hole" or "held" or "reach" or "stall"))
             {
                 throw new ArgumentException($"check_server_walk: no expectation {expect}");
             }
@@ -422,6 +449,8 @@ namespace SS3D.Systems.Testing
 
             Transform root = walker.transform;
             StaminaController stamina = walker.GetComponentInChildren<StaminaController>();
+            HumanoidLivingController living = walker.GetComponent<HumanoidLivingController>();
+            long maxQueued = 0;
             float exertion = 0f;
             List<ServerWalkingCheck.Sample> server = new();
             List<ServerWalkingCheck.Sample> led = new();
@@ -434,6 +463,7 @@ namespace SS3D.Systems.Testing
                 server.Add(new ServerWalkingCheck.Sample(Time.time, root.position, walker.Owner.PacketTick.LastRemoteTick));
                 led.Add(new ServerWalkingCheck.Sample(Time.time, root.position + ReachLead.ServerLeadFor(walker), walker.Owner.PacketTick.LastRemoteTick));
                 exertion = Mathf.Max(exertion, stamina.ExertionPenalty);
+                maxQueued = Math.Max(maxQueued, ReachLead.QueuedInputs(living));
                 if (doneAt < 0f && File.Exists(ownerFile))
                 {
                     doneAt = Time.time;
@@ -448,7 +478,7 @@ namespace SS3D.Systems.Testing
             WriteServer(label, server);
             WriteServer(label + "-led", led);
             ReadOwner(ownerFile, out List<ServerWalkingCheck.Sample> owner, out OwnerSummary summary);
-            float runSpeed = walker.GetComponent<HumanoidLivingController>().RunSpeed;
+            float runSpeed = living.RunSpeed;
             float reach = ServerWalkingCheck.HonestReach(runSpeed);
             float jump = ServerWalkingCheck.FurthestIn(server, ServerWalkingCheck.JumpWindowSeconds);
             float pathGap = ServerWalkingCheck.WorstPathGap(owner, server);
@@ -463,7 +493,8 @@ namespace SS3D.Systems.Testing
                 + FormattableString.Invariant($"peak exertion server {exertion:F3}, owner {summary.Exertion:F3}; ")
                 + FormattableString.Invariant($"range lag worst {lagWorst * 100f:F1} cm, mean {lagMean * 100f:F1} cm over {lagCount} frames, ")
                 + FormattableString.Invariant($"with the reach lead worst {ledWorst * 100f:F1} cm, mean {ledMean * 100f:F1} cm; ")
-                + FormattableString.Invariant($"reach shortfall {rawShort * 100f:F1} cm, with the lead {ledShort * 100f:F1} cm");
+                + FormattableString.Invariant($"reach shortfall {rawShort * 100f:F1} cm, with the lead {ledShort * 100f:F1} cm; ")
+                + FormattableString.Invariant($"most inputs queued {maxQueued}");
             TestSignal.Emit(null, "ServerWalkingMeasured", report);
 
             List<string> failed = new();
@@ -522,6 +553,14 @@ namespace SS3D.Systems.Testing
                     if (summary.Worst < MinCheatCorrection)
                     {
                         failed.Add("the owner was never pulled back");
+                    }
+
+                    break;
+                case "stall":
+                    // The packet tick can lead the stepped input by one more than the queue holds.
+                    if (maxQueued > SS3D.Networking.NetworkSessionSubSystem.ServerInputQueueCap + 1)
+                    {
+                        failed.Add("the server held more of the owner's inputs than its queue cap");
                     }
 
                     break;

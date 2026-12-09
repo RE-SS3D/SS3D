@@ -135,7 +135,7 @@ namespace SS3D.Systems.Engineering
             }
         }
 
-        private sealed class ScrewPanelInteraction : IInteraction
+        private sealed class ScrewPanelInteraction : IToolInteraction
         {
             private readonly MaintenancePanel _panel;
 

@@ -9,7 +9,7 @@ namespace SS3D.UI.MachineInterface
     /// Opens a machine panel via the validated server interaction path only.
     /// Do not add a client open ServerRpc — that bypasses range checks.
     /// </summary>
-    public sealed class OpenMachineInterfaceInteraction : IInteraction
+    public sealed class OpenMachineInterfaceInteraction : IUseInteraction
     {
         public int Priority => 60;
 

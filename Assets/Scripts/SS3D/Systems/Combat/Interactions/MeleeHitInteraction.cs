@@ -148,6 +148,9 @@ namespace SS3D.Systems.Combat.Interactions
             BodyZone zone,
             HitSide side = HitSide.Center)
         {
+            // The weapon's own sound stands in for the body's generic flesh hit.
+            MeleeAudio.ServerPlayHit(profile, health.transform.position);
+            HealthVocalAudio.NoteHitSoundPlayed(health);
             health.ApplyDamage(zone, profile.ToDamagePacket(side));
             if (profile.StaminaDamage > 0f)
             {
@@ -209,6 +212,10 @@ namespace SS3D.Systems.Combat.Interactions
             if (landed)
             {
                 combat?.ServerNotifyMeleeConnectHit();
+            }
+            else
+            {
+                MeleeAudio.ServerPlayMiss(hand.transform.position);
             }
         }
 

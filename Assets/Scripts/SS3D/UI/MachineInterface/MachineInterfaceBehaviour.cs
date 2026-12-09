@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
 {
-    public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge
+    public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge, IUseTarget
     {
         private readonly HashSet<NetworkConnection> _viewers = new();
 

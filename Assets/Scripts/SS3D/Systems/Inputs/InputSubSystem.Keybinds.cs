@@ -98,6 +98,7 @@ namespace SS3D.Systems.Inputs
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
             Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, fixedText: "Right click");
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
+            Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
 
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _openLocalSpeechCompose, "Local Chat");
@@ -105,8 +106,10 @@ namespace SS3D.Systems.Inputs
             Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");
             int gameplay = MaskOf(_toggleIntent);
-            AddFixedRow(rows, "General", "Disarm", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
-            AddFixedRow(rows, "General", "Grab", "<Keyboard>/alt", gameplay, "Hold Alt + click");
+            // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
+            // the keyboard, as it does Shift). Alt + click is held back for Disarm, which has no code yet.
+            AddFixedRow(rows, "General", "Drag", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
+            AddFixedRow(rows, "General", "Disarm", "<Keyboard>/alt", gameplay, "Hold Alt + click");
             Plain("General", Inputs.Other.ToggleMenu, "Menu", readOnly: true);
             Plain("General", _openBugReport, "Report a Bug");
             Plain("General", Inputs.Other.PrimaryClick, "Primary Click", readOnly: true, fixedText: "Left click");

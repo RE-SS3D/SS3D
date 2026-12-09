@@ -1,0 +1,13 @@
+# Guards: after a running client freezes 500 ms, the server never holds more of its inputs than NetworkSessionSubSystem.ServerInputQueueCap, though the client sends its catch-up ticks in one burst; the report gives the server's trail and the reach shortfall · Not cheaper because: the burst only happens between a real server and a separate client process over a delayed transport
+# Main editor (host) side. Player2 runs client-stall-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+walking_latency 75
+check_server_walk stall stall
+wait_seconds 2

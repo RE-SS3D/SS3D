@@ -33,7 +33,8 @@
         "SS3D.Networking",
         "SS3D.Launcher",
         "SS3D.UI.Shell",
-        "ContainerEditorAssembly"
+        "ContainerEditorAssembly",
+        "SS3D.Editor.CodeEntropy"
     ],
     "includePlatforms": [
         "Editor"

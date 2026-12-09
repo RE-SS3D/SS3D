@@ -21,5 +21,19 @@ namespace SS3D.UI.MainHud.Components
             visible = intent == IntentType.Help && holdsZoneTreatment;
             showLabel = visible;
         }
+
+        /// <summary>
+        /// How the reticle is drawn. Harm is a small crosshair (no frame): red when nothing in hand aims, light when a gun does.
+        /// Anything else that shows the reticle (the zone treatment in Help) keeps the corner brackets.
+        /// </summary>
+        public static ZoneReticleLook ResolveLook(bool harm, bool wieldsAimingWeapon)
+        {
+            if (!harm)
+            {
+                return ZoneReticleLook.Brackets;
+            }
+
+            return wieldsAimingWeapon ? ZoneReticleLook.Aim : ZoneReticleLook.Hostile;
+        }
     }
 }

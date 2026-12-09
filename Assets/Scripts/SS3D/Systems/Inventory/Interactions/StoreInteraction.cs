@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Interactions
 {
-    public sealed class StoreInteraction : IInteraction, IClientInteractionSource
+    public sealed class StoreInteraction : IInteraction, IPlaceInteraction, IClientInteractionSource
     {
         public string Name;
         public Sprite Icon;

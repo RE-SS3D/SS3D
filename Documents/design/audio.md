@@ -86,11 +86,15 @@ dead rather than broken, and the moment the hum dies is one a player notices.
 
 **Wind.** Moving air (`atmospherics.md` §2) is heard continuously, rising and falling with the
 airflow where the listener stands (§1). It's the same wind that pushes them and moves loose items,
-not a separate sound effect laid over a breach.
+not a separate sound effect laid over a breach. A body the wind pushes also gives off a short rush of
+air, heard by everyone near it, as /tg/station plays `space_wind.ogg` in
+`experience_pressure_difference`. It plays even when magboots or a buckle hold the body, at most
+once every two seconds per body.
 
 **Outside the station.** Space belongs to no Area (`area.md` §2). There you hear near-silence and
 your own breathing (§4). Well away from the hull, a very faint space bed plays, only so that the
-silence doesn't read as broken audio.
+silence doesn't read as broken audio. It's /tg/station's space ambience, `ambispace` and
+`ambispace2`: one track at a time, the next picked at random when it ends.
 
 ## 3. Diegetic SFX — every sound has a source
 
@@ -106,7 +110,9 @@ those events already produce; the roster of exactly which object gets which soun
 
 **Impacts sound like what was hit.** Metal, glass and wood each have their own impact sound, and a
 bullet, a melee hit and a blast all draw on the same set. A bullet hitting a wooden table doesn't
-ricochet like steel. Living targets keep their own hit sounds.
+ricochet like steel. Living targets keep their own hit sounds: a fist, a blunt item, a blade and a
+stun baton each land with their own, a swing that finds nothing whooshes, and a body that falls over
+thuds.
 
 **A structure sounds the way it fails.** Structural failure has stages
 (`explosives-destruction.md` §3), and each is audible. Every landed hit plays an impact. Reaching
@@ -115,7 +121,9 @@ thud when the wreckage lands.
 
 **One blast is one event.** An explosion reads as a single dominant boom with a short tail of nearby
 debris, never a full break sound for every wall it took out. Far away, it's a distant rumble rather
-than a quieter copy of the same boom.
+than a quieter copy of the same boom. Farther still, a big blast is only its echo through the hull,
+heard across the station at a low, even volume; a small one isn't heard that far. A nuclear device
+going off plays that echo to everyone, as /tg/'s cinematic does.
 
 **Footsteps land with the feet.** Each step makes one sound as the foot comes down, picked by the
 floor under it and what the feet wear, following /tg/station's footstep tables. Shoes, or a sealed
@@ -151,6 +159,9 @@ Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal:
 critical/dying and resuming on a successful defib (`main-hud.md` §5, `death-cloning-respawn.md` §7),
 and heavier breathing as stamina depletes (`stamina.md` §4).
 
+
+**The heartbeat speeds up as things get worse.** A slow beat warns that pain is building toward a
+collapse; Critical brings a fast one, as /tg/'s soft and hard crit do.
 **Heard only by the affected player, no position, no occlusion.** These represent an internal
 sensation, not a world event — the same distinction that keeps this tier deliberately separate from
 §3 rather than folded into it as a zero-distance special case.

@@ -7,7 +7,8 @@
 # Usage: Tools/review/post_review.sh <pr> [out-dir] [--force]
 #   GH_TOKEN      an installation token of the ss3d-review GitHub App (pull requests write, commit
 #                 statuses write), so the comment and status come from the bot
-#   REVIEW_LOGIN  the login that token posts as, e.g. ss3d-review[bot] (an app token can't look it up)
+#   REVIEW_LOGIN  the login that token posts as, e.g. dr-slopmop[bot]; it follows the app's name
+#                 (an app token can't look it up)
 set -euo pipefail
 pr=${1:?usage: post_review.sh <pr> [out-dir] [--force]}
 out=${2:-review-out}

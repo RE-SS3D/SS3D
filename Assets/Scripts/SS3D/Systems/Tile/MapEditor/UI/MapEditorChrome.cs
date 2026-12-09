@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine.UIElements;
 
@@ -102,6 +103,22 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             glyph.AddToClassList("map-editor-popover-close__glyph");
             close.Add(glyph);
             return close;
+        }
+
+        /// <summary>
+        /// A labelled room-form dropdown: <paramref name="first"/> (the "none" entry, value "") then
+        /// <paramref name="ids"/>, with <paramref name="selected"/> picked, or the first entry if it isn't listed.
+        /// </summary>
+        public static DropdownField AddAreaFormDropdown(VisualElement container, string label, string name,
+            string first, IEnumerable<string> ids, string selected)
+        {
+            List<string> choices = new() { first };
+            choices.AddRange(ids);
+            container.Add(new Label(label));
+            DropdownField field = new(choices, Math.Max(0, choices.IndexOf(selected ?? ""))) { name = name };
+            field.AddToClassList("map-editor-area-field");
+            container.Add(field);
+            return field;
         }
 
         private static void AddHintText(VisualElement bar, string text)

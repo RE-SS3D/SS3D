@@ -21,6 +21,7 @@ New here after working on SS3D before November 2026? Read the [merge guide](Docu
 git clone https://github.com/RE-SS3D/SS3D.git
 cd SS3D
 git checkout develop
+Tools/merge/setup.sh   # once per clone: lets git merge asset database lists by itself
 ```
 
 Open the folder in Unity Hub with editor **`6000.3.28f1`**. The project adds **Scene Switcher** (left) and
@@ -86,7 +87,13 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the
   `review-waived` label, which records who did it. The **Class size** check fails a PR whose merge leaves a type over
   900 lines bigger than it is on `develop`; split the new code out, or a maintainer lets the growth through with the
-  `class-size-waived` label.
+  `class-size-waived` label. The advisory **PlayMode** check counts only failures that `develop`'s last nightly
+  doesn't already have, so a test broken on `develop` doesn't block every PR.
+- **Merges itself**: turn on auto-merge when you open the PR (`gh pr merge --auto --merge`). It merges once it's approved
+  and the required checks pass, whoever is awake by then.
+- **Red `develop` is fixed first**: a PR that only changes tests or CI to fix a failure the open `nightly-failure` issue
+  lists may be merged by any maintainer, with an admin merge if no approver is around. Anything that also changes game
+  code waits for the normal approval.
 - **Honest**: name the agent you used. Every line of the PR body is a fact the diff backs; what you didn't check
   goes under **Not checked**. You can explain any line of the diff.
 

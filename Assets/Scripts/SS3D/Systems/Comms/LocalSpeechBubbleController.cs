@@ -28,19 +28,6 @@ namespace SS3D.Systems.Comms
         [SerializeField] private StyleSheet _bubbleStyleSheet;
         [SerializeField] private LocalSpeechConfig _config;
 
-        private struct ActiveSpeech
-        {
-            public string Text;
-            public SpeechMode Mode;
-            public float StartTime;
-            public float ExpiryTime;
-            public int GarbleSeed;
-            public AudibilityTier CurrentTier;
-
-            /// <summary><see cref="CrowdCapRanker"/> tier; speech entries are 0.</summary>
-            public int Tier;
-        }
-
         private readonly Dictionary<Entity, List<ActiveSpeech>> _activeSpeeches = new();
         private readonly List<Entity> _shownSpeakers = new();
         private readonly List<Entity> _staleSpeakers = new();
@@ -513,6 +500,7 @@ namespace SS3D.Systems.Comms
                 ExpiryTime = now + _config.ActionFadeDuration,
                 CurrentTier = AudibilityTier.Clear,
                 Tier = tier,
+                Gesture = line.Gesture,
             });
 
             while (stack.Count > Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker))
@@ -796,7 +784,9 @@ namespace SS3D.Systems.Comms
                             opacity,
                             visualAge,
                             speakerDepartment,
-                            actorName);
+                            actorName,
+                            entry.Gesture,
+                            entry.Gesture && _config != null ? _config.PointIcon : null);
                         shownCount++;
                     }
                 }

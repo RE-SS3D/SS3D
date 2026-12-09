@@ -59,6 +59,13 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
+        /// <summary>
+        /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
+        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
+        /// camera's Mouse Rotation (middle press plus a sideways move) takes the press from a plain binding once the mouse moves.
+        /// </summary>
+        public InputAction Point => _point;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -69,6 +76,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _toggleRoundSummary;
         private InputAction _talkOoc;
         private InputAction _showOocChat;
+        private InputAction _point;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -177,6 +185,8 @@ namespace SS3D.Systems.Inputs
             _talkOoc.AddBinding("<Keyboard>/f5");
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
+            // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
+            _point = _systemMap.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
         }
 
         private List<InputAction> CollectAllActions()
@@ -225,7 +235,7 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat,
+                        _talkOoc, _showOocChat, _point,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.
