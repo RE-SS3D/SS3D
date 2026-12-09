@@ -32,7 +32,7 @@ namespace SS3D.Systems.Interactions
     /// Player-owned interaction router: input policy (Shift Search → armed → Harm combat → Help primary),
     /// intent SyncVar, world/inventory/examine RPCs, and delayed-interaction tracking.
     /// The owner's intent, aim hold and stance: <see cref="OwnerIntent"/>; Ctrl+click drag: <see cref="DragClickInput"/>;
-    /// the game cursor's hovers: <see cref="HoverCursor"/>.
+    /// Shift+click search: <see cref="SearchClickInput"/>; the game cursor's hovers: <see cref="HoverCursor"/>.
     /// Combat Harm primary lives on sibling <see cref="CombatInteractionNetwork"/>.
     /// Discovery/dispatch/outline helpers: <see cref="InteractionDiscovery"/>,
     /// <see cref="InteractionDispatch"/>, <see cref="InteractionOutlineDriver"/>; the radial menu's open/pick/cancel: <see cref="RadialMenuFlow"/>.
@@ -168,7 +168,7 @@ namespace SS3D.Systems.Interactions
             GetCombatNetwork()?.ContinueRangedFirePrimary(
                 _controls.RunPrimary.enabled && _controls.RunPrimary.IsPressed()
                 && CurrentIntent == IntentType.Harm && !_armedSystem.IsArmed
-                && !IsShiftModifierHeld() && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
+                && !SearchClickInput.IsModifierHeld(_inputSystem) && !DragClickInput.IsModifierHeld() && !InputInterface.IsPointerOverInterface());
         }
 
         private void LateUpdate()
@@ -301,9 +301,9 @@ namespace SS3D.Systems.Interactions
         [Client]
         public void HandleRunPrimary(InputAction.CallbackContext callbackContext)
         {
-            // Caps Lock is sprint; Shift is examine-only (2026-07 input scheme).
-            // Read Shift from Keyboard — DetailedExamine.IsPressed can lag behind the device.
-            if (IsShiftModifierHeld() && TryRunSearchOnCharacterSelection())
+            // Shift+click searches another character.
+            if (SearchClickInput.IsModifierHeld(_inputSystem)
+                && SearchClickInput.TryHandle(this, ref _selectionSystem, TryRunViableEntryByName))
             {
                 return;
             }
@@ -364,39 +364,6 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        /// <summary>
-        /// Shift+Click shortcut for <see cref="SearchInteraction"/> — same Discover/RPC path as the radial petal.
-        /// </summary>
-        [Client]
-        private bool TryRunSearchOnCharacterSelection()
-        {
-            if (_selectionSystem == null)
-            {
-                SubSystems.TryGet(out _selectionSystem);
-            }
-
-            if (!CharacterExamineTargetUtility.TryResolveFromSelectable(
-                    _selectionSystem?.GetCurrentSelectable(),
-                    out _,
-                    out HumanInventory victimInventory))
-            {
-                return false;
-            }
-
-            HumanInventory selfInventory = GetComponent<HumanInventory>();
-            if (selfInventory == null)
-            {
-                selfInventory = GetComponentInChildren<HumanInventory>();
-            }
-
-            if (!CharacterLootUtility.IsOtherCharacter(selfInventory, victimInventory))
-            {
-                return false;
-            }
-
-            return TryRunViableEntryByName(SearchInteraction.GenericName);
-        }
-
         /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one.</summary>
         [Client]
         private bool TryRunViableEntryByName(string genericName) =>
@@ -448,19 +415,6 @@ namespace SS3D.Systems.Interactions
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
             SendRunInteraction(networkTarget, interactionEvent.Point, entry);
             return true;
-        }
-
-        private bool IsShiftModifierHeld()
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null
-                && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
-            {
-                return true;
-            }
-
-            // Caps Lock is sprint; Shift is examine-only after the 2026-07 input scheme pass.
-            return _inputSystem != null && _inputSystem.DetailedExamine.IsPressed();
         }
 
         /// <summary>

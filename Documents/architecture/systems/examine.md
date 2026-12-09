@@ -63,7 +63,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 ## Pitfalls
 
 - **Take without Discover:** start via `InteractionController.RequestTakeFromCharacter`, never `CmdRunInteraction` name resolve.
-- **Search vs glance:** Shift-hold detail is examine overlay; paperdoll open is Search (Shift+Click runs Search via `InteractionController.TryRunSearchOnCharacterSelection`, not a separate overlay click path).
+- **Search vs glance:** Shift-hold detail is examine overlay; paperdoll open is Search (Shift+Click runs Search via `SearchClickInput.TryHandle`, asked by `InteractionController`, not a separate overlay click path).
 - **Foreign `CmdTransferItem` rejects** containers not in `ContainerViewer` display list — take uses `Hand.Pickup` instead.
 - **Catalog missing in builds:** run **Rebuild All UI Catalogs** and commit `Resources` asset.
 - **`InventorySlot` white HUD:** never put `overflow: hidden` on `.inventory-slot__well` (shared with Main HUD).
