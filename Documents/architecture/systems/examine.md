@@ -42,6 +42,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body
 - `Examine/CharacterExamineHealthBuilder.cs` / `ExamineHealthKeys.cs` — Tier 0/1 health lines from `HealthSnapshot` + `HealthDebugDetail`
 - `UI/Examine/ExamineOverlaySubSystem.cs` — surfaces + take wiring + self fallback
+- `UI/Examine/ExamineHoverTarget.cs` — what the hover is over, for the overlay: a character's inventory, and whether the FOV hides the point under the cursor
 - `UI/Examine/GenericExamineHoverView.cs` / `CharacterExamineWindowView.cs`
 - `Examine/CharacterExamineContentBuilder.cs` — slot icons + visible identity
 - `Examine/CharacterExamineSlotContainerMap.cs` / `CharacterExamineTargetUtility.cs`

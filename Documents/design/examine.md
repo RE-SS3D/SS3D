@@ -12,7 +12,7 @@ This project already half-solved this without naming it. Main HUD's "examine sel
 
 Three rules fall out:
 
-1. **One examine key, three depths.** A glance (hover), a look (hold the key), a search (characters only). Each is a deliberate step further than the last (§4); none needs a second binding to learn.
+1. **One examine key, three depths.** A glance (hover, once the player turns hover hints on, §4), a look (hold the key), a search (characters only). Each is a deliberate step further than the last (§4); none needs a second binding to learn.
 2. **Examine never varies by who you are — only by what you're wearing.** The same object reads the same to a Head of Personnel and an Assistant. Gear you put on may add lines; your role never does (§5).
 3. **Examine describes the object as it appears.** If you could see it by looking, examine says it; if you'd have to open, hack or test it, examine doesn't (§5). `vision.md` §3 sets the bar: where 3D makes a state harder to read than the 2D original — a small model, an unclear wound — examine closes the gap in words.
 
