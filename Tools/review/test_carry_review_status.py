@@ -141,14 +141,19 @@ class PlanTests(RepoTestCase):
         return carry.plan("o/r", self.old, self.new, "develop", lambda repo, sha: by_sha.get(sha, []))
 
     @staticmethod
-    def status(state, description, login="ss3d-review[bot]", context="Independent review"):
+    def status(state, description, login="dr-slopmop[bot]", context="Independent review", creator_id=None):
+        creator_id = carry.REVIEW_BOT_ID if creator_id is None else creator_id
         return {"state": state, "description": description, "context": context,
-                "target_url": "https://example/comment", "creator": {"login": login}}
+                "target_url": "https://example/comment", "creator": {"login": login, "id": creator_id}}
 
     def test_green_carries_with_its_link(self):
         result, _ = self.plan({self.old: [self.status("success", "No confirmed blockers")]})
         self.assertEqual(result, ("success", f"Carried from {self.old[:7]}: develop merge only",
                                   "https://example/comment"))
+
+    def test_the_app_carries_under_any_name(self):
+        result, _ = self.plan({self.old: [self.status("success", "No confirmed blockers", login="renamed[bot]")]})
+        self.assertEqual(result[0], "success")
 
     def test_red_carries_its_blocker_count(self):
         result, _ = self.plan({self.old: [self.status("failure", "2 confirmed blocker(s): see the review comment"),
@@ -156,7 +161,7 @@ class PlanTests(RepoTestCase):
         self.assertEqual(result[:2], ("failure", f"Carried from {self.old[:7]}: 2 confirmed blocker(s)"))
 
     def test_nothing_without_an_app_status(self):
-        result, _ = self.plan({self.old: [self.status("success", "Fake", login="someone"),
+        result, _ = self.plan({self.old: [self.status("success", "Fake", login="someone", creator_id=1),
                                           self.status("success", "Other", context="EditMode")]})
         self.assertIsNone(result)
 

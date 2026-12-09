@@ -301,7 +301,7 @@ Then write `pr-<n>.gate` in `--out`, two lines:
 ## Posting
 
 Post only when the user says to:
-1. Run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN=ss3d-review[bot]`.
+1. Run `Tools/review/post_review.sh <n> <out>` with `GH_TOKEN` set to an installation token of the `ss3d-review` GitHub App and `REVIEW_LOGIN` set to the login the app posts as (`dr-slopmop[bot]`; it follows the app's name).
 2. The script refuses a bare `@name`, since GitHub notifies that user; put such names in backticks.
 3. It posts the comment as a new one, collapses the earlier rounds as outdated, and sets the **Independent review** status on the reviewed head from `pr-<n>.gate`.
 
