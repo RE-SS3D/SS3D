@@ -131,7 +131,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 - **One bar for the living and the ghost alike.** Where it sits is drawn in the UI bible.
 - **Hidden when empty** (§1 rule 3). A slot shows the ability's icon and its key.
-- **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type. The defaults are the digits, except that 1 and 3 belong to the alternative camera controls' quarter turns: slot 1, where the ghost's jump sits, is on J, and slot 3 has no key until the player binds one (owner, 2026-12-09).
+- **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type. The defaults are the digits, except that 1 and 3 belong to the alternative camera controls' quarter turns: slot 1, where the ghost's jump sits, is on J, and slot 3 has no key until the player binds one (owner, 2026-12-09). Turning the alternative camera controls off does not give the digits back: 1 and 3 then do nothing, slot 1 stays on J and slot 3 stays unbound.
 
 ## 9. Alerts
 
