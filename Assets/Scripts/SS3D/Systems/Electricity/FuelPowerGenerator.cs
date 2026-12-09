@@ -33,13 +33,11 @@ namespace SS3D.Systems.Electricity
 
         private bool _ratingCaptured;
 
-        /// <summary>/tg/ <c>generator_start.ogg</c>, <c>generator_mid1-3.ogg</c> and <c>generator_end.ogg</c>.</summary>
-        public const string GeneratorStart = "6e036ce862e34cb081f410254b1a69da";
-        public static readonly string[] GeneratorRunning =
-        {
-            "b777f652bb9f4e809e57eea3994e2430", "a464739d4a4d46dca6274f6f8df9f173", "db45711f5b084e90b784a322f2186f85",
-        };
-        public const string GeneratorEnd = "3b4524f0705e40c8b203dff310ed88a8";
+        /// <summary>
+        /// A client that hears the switch-on later than this (a late joiner, or one coming back into range, from the
+        /// buffered RPC) joins the running sound without the start-up clip.
+        /// </summary>
+        private const float StartClipLateSeconds = 1f;
 
         private Coroutine _runningSound;
 
@@ -94,7 +92,7 @@ namespace SS3D.Systems.Electricity
                 // Playback is server-owned: the audio subsystem's play/stop entry points are
                 // [Server], so a client calling them only logs "server is not active" and
                 // returns. Broadcast from here instead.
-                RpcSyncRunningSound(newValue);
+                RpcSyncRunningSound(newValue, TimeManager.Tick);
                 return;
             }
 
@@ -106,10 +104,11 @@ namespace SS3D.Systems.Electricity
         /// <summary>
         /// Buffered so a client that joins, or comes back into AOI, while the generator is
         /// already running starts the loop. The audio subsystem's play call is one-shot and
-        /// only reaches observers that existed at that moment.
+        /// only reaches observers that existed at that moment. <paramref name="switchedTick"/> is the server tick of the
+        /// switch, so a replay skips the start-up clip.
         /// </summary>
         [ObserversRpc(BufferLast = true)]
-        private void RpcSyncRunningSound(bool isEnabled)
+        private void RpcSyncRunningSound(bool isEnabled, uint switchedTick)
         {
             AudioSubSystem audio = SubSystems.Get<AudioSubSystem>();
             if (audio == null)
@@ -119,28 +118,40 @@ namespace SS3D.Systems.Electricity
 
             if (isEnabled)
             {
-                _runningSound ??= StartCoroutine(PlayRunningSound(audio));
+                uint serverTick = IsServerInitialized ? TimeManager.Tick : TimeManager.LastPacketTick.LastRemoteTick;
+                bool late = serverTick > switchedTick && TimeManager.TicksToTime(serverTick - switchedTick) > StartClipLateSeconds;
+                _runningSound ??= StartCoroutine(PlayRunningSound(audio, !late));
             }
             else if (_runningSound != null)
             {
                 StopCoroutine(_runningSound);
                 _runningSound = null;
                 audio.StopAudioSourceLocal(NetworkObject);
-                PlayGeneratorClip(audio, GeneratorEnd);
+                PlayGeneratorClip(audio, FuelGeneratorAudioTrackIds.End);
             }
         }
 
         /// <summary>
-        /// /tg/'s generator <c>looping_sound</c>, the owner's Sound Bible pick: it starts up, then runs on a random
-        /// one of its three running clips after another until it's switched off and winds down.
+        /// /tg/'s generator <c>looping_sound</c>, the owner's Sound Bible pick: it starts up (when
+        /// <paramref name="withStart"/>), then runs on a random one of its three running clips after another until it's
+        /// switched off and winds down.
         /// </summary>
-        private IEnumerator PlayRunningSound(AudioSubSystem audio)
+        private IEnumerator PlayRunningSound(AudioSubSystem audio, bool withStart)
         {
-            AudioSource source = PlayGeneratorClip(audio, GeneratorStart);
+            AudioSource source = withStart ? PlayGeneratorClip(audio, FuelGeneratorAudioTrackIds.Start) : null;
             while (true)
             {
-                yield return new WaitForSeconds(source != null && source.clip != null ? source.clip.length : 1f);
-                source = PlayGeneratorClip(audio, GeneratorRunning[Random.Range(0, GeneratorRunning.Length)]);
+                if (source != null)
+                {
+                    yield return new WaitForSeconds(source.clip != null ? source.clip.length : 1f);
+                }
+
+                string[] running = FuelGeneratorAudioTrackIds.Running;
+                source = PlayGeneratorClip(audio, running[Random.Range(0, running.Length)]);
+                if (source == null)
+                {
+                    yield return new WaitForSeconds(1f);
+                }
             }
         }
 

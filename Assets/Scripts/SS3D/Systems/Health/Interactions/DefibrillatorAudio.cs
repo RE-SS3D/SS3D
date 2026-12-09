@@ -21,11 +21,14 @@ namespace SS3D.Systems.Health.Interactions
         /// <summary>/tg/ <c>defib_failed.ogg</c>: no response.</summary>
         public const string Failed = "85851c6a680c439ea98e09cf47d9a48d";
 
-        /// <summary>The unit's verdict after the zap, if it gives one: a shock to a beating heart gets none.</summary>
+        /// <summary>
+        /// The unit's verdict after the zap. A shock to a beating heart buzzes too, as /tg/'s defibrillator does for a
+        /// patient "not in a valid state".
+        /// </summary>
         public static string VerdictFor(DefibrillatorOutcome outcome) => outcome switch
         {
             DefibrillatorOutcome.Success => Success,
-            DefibrillatorOutcome.NoResponse => Failed,
+            DefibrillatorOutcome.NoResponse or DefibrillatorOutcome.UnnecessaryShock => Failed,
             _ => null,
         };
 
