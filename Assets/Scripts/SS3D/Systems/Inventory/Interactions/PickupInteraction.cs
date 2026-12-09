@@ -14,7 +14,7 @@ namespace SS3D.Systems.Inventory.Interactions
     // A pickup interaction is when you pick an item and
     // add it into a container (in this case, the hands)
     // you can only pick things that are not in a container
-    public class PickupInteraction : IInteraction, IGrabInteraction, IClientInteractionSource
+    public class PickupInteraction : IScaledReachInteraction, IGrabInteraction, IClientInteractionSource
     {
         /// <summary>
         /// Grabbing reaches this fraction of the hand's horizontal reach (owner's decision 2026-12-05: half). SS13's one
@@ -48,28 +48,11 @@ namespace SS3D.Systems.Inventory.Interactions
             CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
 
         /// <summary>
-        /// The entry a plain click runs (<see cref="InteractionPipeline.DefaultIndex"/>), or -1 when the click does nothing.
-        /// It does nothing on an item just out of pickup reach (inside the hand's full reach, outside
-        /// <see cref="ReachScale"/>) when the verb it would run ranks below picking up: that click picked the item up
-        /// before the reach was halved, and it must not fall through to arming a C4 or switching a flashlight now. The
-        /// radial menu still offers those verbs.
+        /// The hand could pick the target up at its full reach, but not at <see cref="ReachScale"/>. A plain click there
+        /// then does nothing rather than arm a C4 or switch a flashlight (<see cref="InteractionPipeline.PlainClickIndex"/>):
+        /// it picked the item up before the reach was halved.
         /// </summary>
-        /// <param name="viable">The viable entries, highest priority first.</param>
-        /// <param name="interactionEvent">The click's event; its source is the active hand or what it holds.</param>
-        public static int PlainClickIndex(List<InteractionEntry> viable, InteractionEvent interactionEvent)
-        {
-            int index = InteractionPipeline.DefaultIndex(viable);
-            if (index < 0 || viable[index].Interaction.Priority >= PickupPriority || viable[index].Target == null)
-            {
-                return index;
-            }
-
-            InteractionEvent onTarget = interactionEvent.WithTarget(viable[index].Target);
-            return IsJustOutOfReach(onTarget) || StackPickupInteraction.IsJustOutOfReach(onTarget) ? -1 : index;
-        }
-
-        /// <summary>The hand could pick the target up at its full reach, but not at <see cref="ReachScale"/>.</summary>
-        public static bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
+        public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
             CouldPickUp(interactionEvent)
             && InteractionExtensions.RangeCheck(interactionEvent)
             && !InteractionExtensions.RangeCheck(interactionEvent, ReachScale);

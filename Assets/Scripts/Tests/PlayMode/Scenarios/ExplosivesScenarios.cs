@@ -265,7 +265,7 @@ namespace SS3D.Tests
             Assert.IsTrue(pile[0] != null && pile[2] != null, "Its neighbours stay");
         }
 
-        // Guards: a plain click on a C4 lying just out of pickup reach does nothing rather than fall through to Arm, and in reach it picks the charge up (PickupInteraction.PlainClickIndex) · Not cheaper because: needs the real C4 prefab's verbs and a body's hand reach
+        // Guards: a plain click on a C4 lying just out of pickup reach does nothing rather than fall through to Arm, and in reach it picks the charge up (InteractionPipeline.PlainClickIndex) · Not cheaper because: needs the real C4 prefab's verbs and a body's hand reach
         [UnityTest]
         public IEnumerator C4_JustOutOfPickupReach_AClickDoesNotArmIt()
         {
@@ -291,10 +291,10 @@ namespace SS3D.Tests
             List<string> farNames = onFar.Select(e => e.Interaction.GetGenericName()).ToList();
             CollectionAssert.Contains(farNames, "ArmC4", "Arm is in the radial menu at the hand's full reach");
             CollectionAssert.DoesNotContain(farNames, "Pickup", "but picking up reaches half as far");
-            Assert.AreEqual(-1, PickupInteraction.PlainClickIndex(onFar, farEvent), "so a click does nothing rather than arm the charge");
+            Assert.AreEqual(-1, InteractionPipeline.PlainClickIndex(onFar, farEvent), "so a click does nothing rather than arm the charge");
 
             List<InteractionEntry> onNear = ViableEntries(near.gameObject, out InteractionEvent nearEvent);
-            int click = PickupInteraction.PlainClickIndex(onNear, nearEvent);
+            int click = InteractionPipeline.PlainClickIndex(onNear, nearEvent);
             Assert.GreaterOrEqual(click, 0, "A click on a charge in pickup reach does something");
             Assert.AreEqual("Pickup", onNear[click].Interaction.GetGenericName(), "it picks the charge up");
         }
