@@ -11,7 +11,8 @@ centre, which is the cursor's hotspot. GLYPH_SCALE sets how big: 1 fills the can
 With no names it bakes every cursor in CURSORS; with names it bakes only those (so one new cursor does not rewrite the
 others' PNGs).
 
-Reads  Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/<name>.svg
+Reads  Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/<name>.svg (only the SVGs CURSORS names are kept
+       there; a new cursor's SVG is copied in from Kenney's Cursor Pack, kenney.nl, CC0, Vector/Outline)
 Writes Assets/Art/Icons/Cursors/<name>.png (the .png.meta files are committed; this never touches them)
 
 Only the subset of SVG these files use is supported: filled <path> elements with absolute M, L, Q and Z commands,
