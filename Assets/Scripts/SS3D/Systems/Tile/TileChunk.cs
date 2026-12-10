@@ -344,6 +344,19 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public void Clear()
         {
+            IEnumerator steps = ClearSteps(int.MaxValue);
+            while (steps.MoveNext())
+            {
+            }
+        }
+
+        /// <summary>
+        /// <see cref="Clear"/>, yielding after every <paramref name="objectsPerStep"/> cells that held something, so a
+        /// map clear can spread its despawns over frames (<see cref="TileMap.ClearRoutine"/>).
+        /// </summary>
+        public IEnumerator ClearSteps(int objectsPerStep)
+        {
+            int sinceYield = 0;
             foreach (TileLayer layer in TileHelper.GetTileLayers())
             {
                 for (int x = 0; x < ChunkSize; x++)
@@ -351,6 +364,7 @@ namespace SS3D.Systems.Tile
                     for (int y = 0; y < ChunkSize; y++)
                     {
                         ITileLocation tileLocation = GetTileLocation(layer, x, y);
+                        bool heldSomething = !tileLocation.IsFullyEmpty();
 
                         // A multi-cell object sits in several cells, maybe several chunks: only its anchor's cell
                         // destroys it, or it would be despawned (and its contents deleted) once per cell.
@@ -363,6 +377,11 @@ namespace SS3D.Systems.Tile
                         }
 
                         tileLocation.ClearAllPlacedObject();
+                        if (heldSomething && ++sinceYield >= objectsPerStep)
+                        {
+                            sinceYield = 0;
+                            yield return null;
+                        }
                     }
                 }
             }
