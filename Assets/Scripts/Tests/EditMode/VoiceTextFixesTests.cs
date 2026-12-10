@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Voice;
 
 namespace EditorTests
@@ -25,7 +26,7 @@ namespace EditorTests
         [Test]
         public void Apply_LineThatFits_IsLeftWhole()
         {
-            string line = new('a', VoiceTextFixes.MaxLength);
+            string line = new('a', CommsSubSystem.MaxMessageLength);
 
             Assert.That(VoiceTextFixes.Apply(line), Is.EqualTo(line));
         }
@@ -38,9 +39,9 @@ namespace EditorTests
 
             string cut = VoiceTextFixes.Apply(line);
 
-            Assert.That(cut.Length, Is.LessThanOrEqualTo(VoiceTextFixes.MaxLength));
+            Assert.That(cut.Length, Is.LessThanOrEqualTo(CommsSubSystem.MaxMessageLength));
             Assert.That(cut, Does.EndWith("a…"));
-            if (wordLength < VoiceTextFixes.MaxLength) Assert.That((cut.Length - 1) % (wordLength + 1), Is.EqualTo(wordLength), "cut inside a word");
+            if (wordLength < CommsSubSystem.MaxMessageLength) Assert.That((cut.Length - 1) % (wordLength + 1), Is.EqualTo(wordLength), "cut inside a word");
         }
 
         [TestCase(0, 0, 100, 0)]

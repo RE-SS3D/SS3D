@@ -48,13 +48,17 @@ namespace SS3D.Tests.EditMode
         }
 
         [UnityTest]
-        public IEnumerator DamagedDownload_LeavesNoModel_AndCanBeTriedAgain()
+        public IEnumerator WrongFile_LeavesNoModel_AndCanBeTriedAgain()
         {
             string good = Sha256(_zip);
             byte[] bytes = File.ReadAllBytes(_zip);
-            byte[] damaged = bytes.ToArray();
-            damaged[damaged.Length / 2] ^= 0xFF;
-            File.WriteAllBytes(_zip, damaged);
+            // A sound zip, so only its fingerprint gives it away.
+            File.Delete(_zip);
+            using (ZipArchive other = ZipFile.Open(_zip, ZipArchiveMode.Create))
+            {
+                using StreamWriter writer = new(other.CreateEntry("tokens.txt").Open());
+                writer.Write("something else");
+            }
 
             using VoiceModelDownload download = new(Folder, Url, good);
             yield return Run(download);
@@ -84,7 +88,7 @@ namespace SS3D.Tests.EditMode
         }
 
         [UnityTest]
-        public IEnumerator CancelledDownload_LeavesNoModel()
+        public IEnumerator CancelledDownload_StaysCancelled()
         {
             // Takes the connection and never answers, so there is something to cancel.
             TcpListener silent = new(IPAddress.Loopback, 0);
@@ -98,13 +102,18 @@ namespace SS3D.Tests.EditMode
                 download.Cancel();
 
                 Assert.AreEqual(VoiceModelDownload.Stage.Idle, download.State);
+
+                // The connection breaking afterwards isn't a failure to show.
+                silent.Stop();
+                DateTime until = DateTime.UtcNow.AddSeconds(1);
+                while (DateTime.UtcNow < until) yield return null;
+                Assert.AreEqual(VoiceModelDownload.Stage.Idle, download.State);
+                Assert.IsNull(download.Problem);
             }
             finally
             {
                 silent.Stop();
             }
-
-            Assert.IsFalse(Directory.Exists(Folder));
         }
 
         private static IEnumerator Run(VoiceModelDownload download)

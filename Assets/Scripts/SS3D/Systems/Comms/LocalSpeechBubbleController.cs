@@ -325,7 +325,8 @@ namespace SS3D.Systems.Comms
             {
                 if (route.Radio == null)
                 {
-                    emitter.CmdSpeak(body, ComposeKeys.Mode());
+                    // Spoken lines aren't sent by a key press: a Shift held for something else mustn't whisper them.
+                    emitter.CmdSpeak(body, spoken != null ? SpeechMode.Speak : ComposeKeys.Mode());
                 }
                 else if (route.Radio.Kind == CommsChannelKind.Announcement)
                 {

@@ -173,7 +173,8 @@ namespace SS3D.Systems.Comms.Voice
             if (!IsModelInstalled)
             {
                 Log.Warning(this, "Voice typing: no speech model in persistentDataPath/VoiceModel", Logs.ClientOnly);
-                Break("The speech model isn’t on this computer yet.");
+                // The settings ask for the download by themselves.
+                Break(null);
                 return;
             }
 
@@ -186,6 +187,7 @@ namespace SS3D.Systems.Comms.Voice
             }
 
             _recording = true;
+            Problem = null;
             _brokenUntil = 0f;
             _micStartMs = watch.Elapsed.TotalMilliseconds;
             _startedAt = Time.unscaledTime;
@@ -224,7 +226,6 @@ namespace SS3D.Systems.Comms.Voice
                 string heard = await _transcriber.TranscribeAsync(samples, rate);
                 double transcribeMs = watch.Elapsed.TotalMilliseconds;
                 if (this == null) return;
-                Problem = null;
 
                 string text = VoiceTextFixes.Apply(heard);
                 Log.Information(this,
