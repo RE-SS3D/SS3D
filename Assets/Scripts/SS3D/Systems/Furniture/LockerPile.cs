@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Coimbra;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -84,7 +85,7 @@ namespace SS3D.Systems.Furniture
         private float _awakeFor;
 
         /// <param name="inside">The room the pile has, in the locker's axes.</param>
-        /// <param name="seed">Peers given the same seed and the same items in the same order build nearly the same pile.</param>
+        /// <param name="seed">The same seed and items in the same order build the same pile in a new space, but not in one used before.</param>
         public LockerPile(Bounds inside, int seed)
         {
             _inside = inside;
@@ -222,6 +223,17 @@ namespace SS3D.Systems.Furniture
             {
                 StepOnce();
             }
+        }
+
+        /// <summary>As <see cref="Settle()"/>, but stops once <paramref name="clock"/> passes <paramref name="milliseconds"/>. True when it lies still.</summary>
+        public bool Settle(Stopwatch clock, double milliseconds)
+        {
+            while (IsAwake && clock.Elapsed.TotalMilliseconds < milliseconds)
+            {
+                StepOnce();
+            }
+
+            return !IsAwake;
         }
 
         /// <summary>Where the item lies now, in the locker's axes, and how much it is shrunk.</summary>

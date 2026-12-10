@@ -70,6 +70,25 @@ namespace EditorTests
             Assert.That(LockerDoorRules.Bearing(new Vector3(x, 0f, z)), Is.EqualTo(degrees).Within(0.01f));
 
         [Test]
+        public void ABodyAtTheNextLocker_NeverPushesThisDoorShut()
+        {
+            // The hinge, door and body as the locker prefabs have them; the next locker's tile starts half a metre aside.
+            Vector3 hinge = new(0.256f, 0f, 0.251f);
+            for (float x = 0.5f; x <= 1.5f; x += 0.05f)
+            {
+                for (float z = 0.3f; z <= 1.5f; z += 0.05f)
+                {
+                    Vector3 fromHinge = new Vector3(x, 0f, z) - hinge;
+                    if (LockerDoorRules.TryGetClearance(fromHinge.magnitude, 0.25f, 0.5f, out float clearance))
+                    {
+                        Assert.That(LockerDoorRules.Bearing(fromHinge) - clearance, Is.GreaterThan(LockerDoorRules.PushedShutAngle),
+                            $"From {x:F2} aside and {z:F2} in front");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void Clearance_GrowsAsTheBodyNears_AndIsNoneOutOfReach()
         {
             Assert.IsFalse(LockerDoorRules.TryGetClearance(0.8f, 0.25f, 0.5f, out _), "The door swings clear of a body further off");

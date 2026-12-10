@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Furniture;
@@ -6,6 +7,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace EditorTests
 {
@@ -105,6 +107,35 @@ namespace EditorTests
         }
 
         [Test]
+        public void SettlingALittleAtATime_EndsInTheSameHeap()
+        {
+            string[] names = { "Medkit", "ToolboxBlue", "Crowbar", "BikeHorn", "Medkit", "Crowbar" };
+            List<Item> items = names.Select(Make).ToList();
+            _pile = new LockerPile(LockerContents.Inside, 7);
+            items.ForEach(_pile.Add);
+            _pile.Settle();
+            List<Pose> atOnce = items.Select(PlaceOf).ToList();
+            _pile.Dispose();
+
+            // A physics scene used before doesn't repeat itself exactly; a new one does.
+            LockerPileSpace.CloseAll();
+            _pile = new LockerPile(LockerContents.Inside, 7);
+            items.ForEach(_pile.Add);
+            Assert.IsFalse(_pile.Settle(Stopwatch.StartNew(), 0d), "Out of time, it isn't done");
+            int parts = 1;
+            while (!_pile.Settle(Stopwatch.StartNew(), 0.2d))
+            {
+                parts++;
+            }
+
+            Assert.That(parts, Is.GreaterThan(1), "It took several parts");
+            for (int i = 0; i < items.Count; i++)
+            {
+                Assert.That(Vector3.Distance(PlaceOf(items[i]).position, atOnce[i].position), Is.LessThan(0.001f), $"{names[i]} lies the same");
+            }
+        }
+
+        [Test]
         public void TakingTheLowestItemOut_LetsTheRestComeDown()
         {
             Item lowest = Make("Medkit");
@@ -147,6 +178,12 @@ namespace EditorTests
 
             Assert.That(landed, Is.GreaterThan(0f), "It lands");
             Assert.That(moved, Is.GreaterThan(0.002f), "What lay there hops");
+        }
+
+        private Pose PlaceOf(Item item)
+        {
+            Assert.IsTrue(_pile.TryGetPlace(item, out Pose place, out _));
+            return place;
         }
 
         private Item Make(string name)

@@ -76,7 +76,7 @@ namespace SS3D.Tests
                 yield return Mouse(pressed: false);
                 yield return WaitFor(() => _storage.ItemCount == 16, "the count stops at the slots left");
                 LockerContents contents = _storage.GetComponent<LockerContents>();
-                Assert.AreEqual(16, contents.ShownCount, "They drop onto the heap of the open locker");
+                yield return WaitFor(() => contents.ShownCount == 16, "they drop onto the heap of the open locker");
                 yield return WaitFor(() => !contents.IsMoving, "the heap comes to rest", 10f);
 
                 yield return HoldOnLocker(wheelNotches: 0);

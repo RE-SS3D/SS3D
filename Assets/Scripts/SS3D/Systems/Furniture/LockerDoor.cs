@@ -221,7 +221,7 @@ namespace SS3D.Systems.Furniture
             _speed = push < 0f ? Mathf.Min(_speed, Mathf.Max(push, -900f)) : Mathf.Max(_speed, Mathf.Min(push, 900f));
             if (_angle < LockerDoorRules.PushedShutAngle)
             {
-                _locker.ServerPushShut();
+                _locker.ServerSetOpen(false);
             }
 
             return true;

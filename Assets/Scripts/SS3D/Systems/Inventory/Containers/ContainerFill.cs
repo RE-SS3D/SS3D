@@ -1,4 +1,3 @@
-using FishNet;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -70,7 +69,7 @@ namespace SS3D.Systems.Inventory.Containers
             while (left > 0)
             {
                 int together = prefab.IsStackable ? Mathf.Min(left, prefab.MaxStackSize / each) : 1;
-                if (!TryAddOne(container, prefab, together * each, setup))
+                if (!ContainerContentsSetup.TryAddNew(container, prefab.gameObject, prefab.name, together * each, setup))
                 {
                     break;
                 }
@@ -83,24 +82,5 @@ namespace SS3D.Systems.Inventory.Containers
 
         private static int RoomOn(Item stored, Item prefab, int each) =>
             stored != null && stored.CanMergeWith(prefab) ? Mathf.Max(0, prefab.MaxStackSize - stored.StackCount) / each : 0;
-
-        private static bool TryAddOne(AttachedContainer container, Item prefab, int units, SavedSetupEntry[] setup)
-        {
-            Item item = Object.Instantiate(prefab, container.transform.position, Quaternion.identity);
-            InstanceFinder.ServerManager.Spawn(item.GameObject);
-            if (item.IsStackable)
-            {
-                item.SetStackCount(units);
-            }
-
-            ObjectSetup.Restore(item.GameObject, setup, prefab.name);
-            if (container.AddItem(item))
-            {
-                return true;
-            }
-
-            ContainerContentsSetup.DespawnWithContents(item);
-            return false;
-        }
     }
 }

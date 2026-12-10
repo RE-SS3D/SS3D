@@ -149,17 +149,23 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Server: a body pushed the open door shut (<see cref="LockerDoor"/>); on other peers this does nothing.</summary>
-        public void ServerPushShut()
+        /// <summary>
+        /// Server: opens or shuts the door, by hand or by a body pushing it (<see cref="LockerDoor"/>). Shutting it closes
+        /// the panels that show what is inside. On other peers this does nothing.
+        /// </summary>
+        public void ServerSetOpen(bool open)
         {
-            if (!IsServerInitialized || !IsOpen.Value)
+            if (!IsServerInitialized || IsOpen.Value == open)
             {
                 return;
             }
 
-            IsOpen.Value = false;
+            IsOpen.Value = open;
             ServerPlaySound(LockerAudioTrackIds.Door);
-            CloseStorageUIs();
+            if (!open)
+            {
+                CloseStorageUIs();
+            }
         }
 
         /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>

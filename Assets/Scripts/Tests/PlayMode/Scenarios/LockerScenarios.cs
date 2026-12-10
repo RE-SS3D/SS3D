@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: an open locker shows its items in a heap, what a hand puts in drops onto it and what it clicks comes out; a
+    // Guards: nothing comes out of a shut locker; an open one shows its items in a heap, all at once even when packed, what a hand puts in drops onto it and what it clicks comes out; a
     // body walking into the open door shuts it and the items go out of sight; dragged open it loses its items, dragged shut
     // it keeps them · Not cheaper because: the container's replicated callbacks, the interaction's server path, the body
     // against the swinging door and the drag's furniture move only meet on spawned, networked objects
@@ -41,6 +41,9 @@ namespace SS3D.Tests
             yield return PlaceLocker(Items.Medkit, Items.BikeHorn);
             Item medkit = _storage.Items.First();
             Assert.IsFalse(Shows(medkit), "Behind a shut door nothing shows");
+            Assert.IsNotNull(Run(medkit.gameObject, "Pickup"), "and nothing can be picked up");
+            yield return Hold(0.5f);
+            Assert.IsTrue(_storage.Items.Contains(medkit), "It is still stored");
 
             yield return Open();
             Assert.AreEqual(2, _contents.ShownCount, "Open, it shows both items");
@@ -63,6 +66,41 @@ namespace SS3D.Tests
 
             Assert.IsNull(Run(crowbar.gameObject, "Store:Storage"), "With something in hand, a click on the heap puts it in");
             yield return WaitFor(() => _contents.ShownCount == 3, "the item is back in the heap");
+        }
+
+        [UnityTest]
+        public IEnumerator PackedLocker_ShowsItsWholeHeapAtOnce_EvenWhenItTakesAFewFrames()
+        {
+            yield return PlaceLocker(Enumerable.Repeat(new[] { Items.Medkit, Items.BikeHorn, Items.Crowbar, Items.Medkit }, 4)
+                .SelectMany(items => items).ToArray());
+            Assert.AreEqual(16, _storage.ItemCount, "The locker is full");
+            Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
+            yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
+            int frames = 0;
+            while (_contents.ShownCount == 0 && frames < 120)
+            {
+                Assert.IsTrue(_contents.IsMoving, "The heap is on its way");
+                Assert.IsFalse(_storage.Items.Any(Shows), "Until it is there, nothing shows");
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(16, _contents.ShownCount, "Then all of it does");
+            yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
+            AssertHeap(16);
+
+            // Out and back in at once, and shut while the heap may still be worked out.
+            _locker.ServerSetOpen(false);
+            yield return WaitFor(() => _door.IsShut, "the door shuts");
+            Item first = _storage.Items.First();
+            _locker.ServerSetOpen(true);
+            _storage.RemoveItem(first);
+            yield return WaitFor(() => _contents.ShownCount == 15, "the heap shows without the item just taken");
+            Assert.IsTrue(Shows(first), "which shows outside");
+            _locker.ServerSetOpen(false);
+            yield return WaitFor(() => _door.IsShut, "the door shuts again");
+            Assert.IsFalse(_storage.Items.Any(Shows), "Shut, nothing shows");
+            first.Delete();
         }
 
         [UnityTest]
@@ -144,7 +182,7 @@ namespace SS3D.Tests
         {
             Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
             yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
-            yield return null;
+            yield return WaitFor(() => _contents.ShownCount == _storage.ItemCount, "its heap shows");
         }
 
         private Item InHand(string asset)

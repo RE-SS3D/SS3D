@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Coimbra;
 using FishNet.Object;
 using SS3D.Systems.Inventory.Containers;
@@ -13,7 +14,7 @@ namespace SS3D.Systems.Furniture
     /// the rest, one taken out lets the rest slump, and any of them can be clicked (<see cref="IOpenStorage"/>). Behind a
     /// shut door nothing shows and nothing runs. Sits on the locker's storage, beside its <see cref="AttachedContainer"/>.
     /// <para>
-    /// Every peer builds its own heap from the replicated contents, so two players may see the same items lying a little
+    /// Every peer builds its own heap from the replicated contents, so two players may see the same items lying
     /// differently. Each item hangs from a pivot of its own, which carries its place and any shrinking; the item's own scale
     /// never changes.
     /// </para>
@@ -35,6 +36,13 @@ namespace SS3D.Systems.Furniture
         private const float FlyInFront = 0.3f;
 
         private const float OpeningJolt = 0.35f;
+
+        /// <summary>
+        /// When working out the heap of a locker that just opened stops for this frame. A packed one needs tens of
+        /// milliseconds in all, so it takes a few frames while the door swings, rather than one long one. An item is added
+        /// whole, so one with an intricate shape can take a frame some way past this.
+        /// </summary>
+        private const double PrepareMillisecondsPerFrame = 4d;
         private const float RockPerSpeed = 3.5f;
 
         private sealed class Slot
@@ -50,6 +58,12 @@ namespace SS3D.Systems.Furniture
         }
 
         private readonly List<Slot> _slots = new();
+
+        // Opened, and the heap is still being worked out: these are not in it yet, and nothing shows until all of it lies still.
+        private readonly List<Item> _waiting = new();
+        private bool _preparing;
+        private bool _appeared;
+
         private readonly LockerRegrowth _regrowth = new();
         private AttachedContainer _container;
         private LockerDoor _door;
@@ -64,8 +78,8 @@ namespace SS3D.Systems.Furniture
         /// <summary>The items the heap shows now.</summary>
         public int ShownCount => _slots.Count;
 
-        /// <summary>Something in the heap still moves.</summary>
-        public bool IsMoving => _pile != null && _pile.IsAwake;
+        /// <summary>Something in the heap still moves, or it isn't there yet.</summary>
+        public bool IsMoving => _preparing || (_pile != null && _pile.IsAwake);
 
         private static Bounds FromEdges(Vector3 min, Vector3 max)
         {
@@ -135,16 +149,57 @@ namespace SS3D.Systems.Furniture
             }
 
             _showing = true;
+            _preparing = true;
+            _appeared = instantly;
             foreach (Item item in _container.Items)
             {
-                if (item != null && Find(item) == null && item.LocalHolder == _container)
+                if (item != null && item.LocalHolder == _container)
+                {
+                    _waiting.Add(item);
+                }
+            }
+
+            Prepare();
+        }
+
+        /// <summary>Works on the heap of a locker that just opened for a part of this frame, and shows it once it lies still.</summary>
+        private void Prepare()
+        {
+            enabled = true;
+            Stopwatch clock = Stopwatch.StartNew();
+            while (_waiting.Count > 0)
+            {
+                if (clock.Elapsed.TotalMilliseconds >= PrepareMillisecondsPerFrame)
+                {
+                    return;
+                }
+
+                Item item = _waiting[0];
+                _waiting.RemoveAt(0);
+                if (item != null && item.LocalHolder == _container)
+                {
+                    // Its own look only while the heap takes its shape: it has no place to be seen in yet.
+                    item.SetVisibility(true);
+                    AddToPile(item);
+                    item.SetVisibility(false);
+                }
+            }
+
+            if (_pile != null && !_pile.Settle(clock, PrepareMillisecondsPerFrame))
+            {
+                return;
+            }
+
+            _preparing = false;
+            foreach (Item item in _container.Items)
+            {
+                if (item != null && _pile != null && _pile.TryGetPlace(item, out _, out _))
                 {
                     Show(item);
                 }
             }
 
-            _pile?.Settle();
-            if (!instantly)
+            if (!_appeared)
             {
                 _pile?.Jolt(OpeningJolt);
             }
@@ -186,7 +241,16 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            if (_preparing)
+            {
+                _waiting.Add(item);
+                return;
+            }
+
             bool fromHand = ItemStorageHistory.TryGetPlaceBefore(item, out Pose before) && CameFromOutside(before.position);
+            // First its own look back (a garment's folded form), for the pile takes its shape from it.
+            item.SetVisibility(true);
+            AddToPile(item);
             Slot slot = Show(item);
             if (_appearedOn == Time.frameCount)
             {
@@ -206,6 +270,8 @@ namespace SS3D.Systems.Furniture
             Slot slot = Find(item);
             if (slot == null)
             {
+                _waiting.Remove(item);
+                _pile?.Remove(item);
                 return;
             }
 
@@ -228,7 +294,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Clears out what left without saying so: items destroyed where they lay, and a container emptied at once.</summary>
         private void HandleContentsChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            if (type != ContainerChangeType.Remove || _slots.Count == 0)
+            if (type != ContainerChangeType.Remove || _pile == null)
             {
                 return;
             }
@@ -241,11 +307,11 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            _pile.RemoveWhere(item => Find(item) == null);
+            _pile.RemoveWhere(item => item == null || !container.FindItem(item, out int _));
             enabled = true;
         }
 
-        private Slot Show(Item item)
+        private void AddToPile(Item item)
         {
             if (_pile == null || !_pile.IsAlive)
             {
@@ -254,14 +320,15 @@ namespace SS3D.Systems.Furniture
                 _crowding = 1f;
             }
 
-            // First its own look back (a garment's folded form), for the pile takes its shape from it.
-            item.SetVisibility(true);
-            ItemStorageHistory.Forget(item);
             _pile.Add(item);
+        }
+
+        /// <summary>Shows an item of the heap, on a pivot of its own.</summary>
+        private Slot Show(Item item)
+        {
             Transform pivot = new GameObject(PivotName).transform;
             pivot.SetParent(transform, false);
-            item.transform.SetParent(pivot, false);
-            item.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            StoredItemPlacement.Display(item, pivot);
 
             Slot slot = new() { Item = item, Pivot = pivot, Scale = 1f, FromScale = 1f };
             _slots.Add(slot);
@@ -269,26 +336,24 @@ namespace SS3D.Systems.Furniture
             return slot;
         }
 
-        /// <summary>Peers that start from the same seed build nearly the same heap.</summary>
+        /// <summary>The same on every peer, so their heaps start out alike; they can still come to lie differently.</summary>
         private int Seed()
         {
             NetworkObject locker = _container.NetworkObject;
             return locker != null ? locker.ObjectId : 0;
         }
 
-        private void Release(Slot slot)
+        /// <summary>Takes the item off its pivot; false when it was no longer on it.</summary>
+        private bool Release(Slot slot)
         {
             _slots.Remove(slot);
-            // Another container may have taken it already, on a client that heard of that first.
-            if (slot.Item != null && slot.Item.transform.parent == slot.Pivot)
-            {
-                slot.Item.transform.SetParent(null, true);
-            }
-
+            bool held = StoredItemPlacement.LetGo(slot.Item, slot.Pivot);
             if (slot.Pivot != null)
             {
                 slot.Pivot.gameObject.Dispose(true);
             }
+
+            return held;
         }
 
         /// <summary>The door is shut: the items go back to being stored out of sight, and the heap is let go.</summary>
@@ -300,22 +365,17 @@ namespace SS3D.Systems.Furniture
             }
 
             _showing = false;
+            _preparing = false;
+            _waiting.Clear();
             for (int i = _slots.Count - 1; i >= 0; i--)
             {
                 Slot slot = _slots[i];
                 Item item = slot.Item;
-                bool held = item != null && item.transform.parent == slot.Pivot;
-                Release(slot);
-                if (!held)
+                if (Release(slot))
                 {
-                    continue;
+                    StoredItemPlacement.PutAway(_container, item);
+                    item.ApplyRestScale();
                 }
-
-                item.SetVisibility(false);
-                ItemStorageHistory.Stored(item);
-                item.transform.SetParent(transform, false);
-                item.transform.localPosition = _container.AttachmentOffset;
-                item.ApplyRestScale();
             }
 
             DropPile();
@@ -357,6 +417,13 @@ namespace SS3D.Systems.Furniture
 
         private void LateUpdate()
         {
+            if (_preparing)
+            {
+                _regrowth.Advance();
+                Prepare();
+                return;
+            }
+
             bool moving = _pile != null && _pile.Advance(Time.deltaTime);
             _regrowth.Advance();
             enabled = Present() || moving || _regrowth.IsBusy;
