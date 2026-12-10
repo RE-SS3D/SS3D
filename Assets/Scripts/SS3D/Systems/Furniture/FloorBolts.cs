@@ -139,7 +139,7 @@ namespace SS3D.Systems.Furniture
 
             public override string GetGenericName() => "FloorBolts";
 
-            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
+            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             public override bool CanInteract(InteractionEvent interactionEvent)
             {
