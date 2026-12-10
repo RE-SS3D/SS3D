@@ -136,6 +136,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Pitfalls
 
+- **Owner controls bound on the loadout RPC die on a rejoin:** `HumanInventory.OnInventorySetUp` fires once, at spawn; a player who reconnects to their body never gets it, and swap, drop, pockets and pointing were dead (v0.24, 2026-12-10). Bind owner input in `OnOwnershipClient`, as `Hands` does; `mppm:reconnect` checks it.
 - **A light on an item shines from inside a bag:** `Item.SetVisibility` hides renderers only. A `Light` (or other non-renderer effect) must check `RendererHiding.IsHidden(renderer, Reason.Stored)`, as `HandheldLightVisuals` does. Don't turn it off for `OutOfSight`: light still travels (fov.md).
 - **A dropped item still behaves as held:** letting go destroys the grip pivot (`TempPivotPoint`) at once, and Unity compares a destroyed object equal to null, so `transform.parent != cachedParent` misses the drop. Look the holder up from the current parent instead of caching it by parent.
 - **A key that cancels with Escape must claim it:** the Escape menu's `ToggleMenu` action fires before any `Update` that polls Escape, so a cancel there also opens the menu. `LobbyUiSubSystem.HandleToggleMenu` skips while `DropAim.ClaimsEscape` (as for an armed interaction).
