@@ -23,7 +23,7 @@ namespace SS3D.Systems.Furniture.FireSafety
     /// <summary>
     /// The emergency shutter around a doorway (design/atmospherics.md §5): sunk in the floor until the air on either side
     /// turns dangerous (<see cref="AirHazard"/>) or a fire alarm rings in an area beside it, then it rises and holds the air.
-    /// It opens by itself once both sides are safe. No access and no power: anyone with a crowbar can pry it, and it shuts
+    /// It opens by itself once both sides are safe; the airlock inside it can't open until then. No access and no power: anyone with a crowbar can pry it, and it shuts
     /// again behind them.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
@@ -158,6 +158,23 @@ namespace SS3D.Systems.Furniture.FireSafety
             foreach (Vector2Int side in Sides)
             {
                 if (IsIn(areas, new TileCoord(tile.MapId, tile.Grid + side), area))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a shut firelock stands on any tile of <paramref name="airlock"/>. True on clients too.</summary>
+        public static bool IsShutAround(AirLockOpener airlock)
+        {
+            if (airlock == null || !airlock.TryGetComponent(out PlacedTileObject door) || door.tileObjectSO == null)
+                return false;
+
+            Vector2Int origin = TileCoord.At(airlock.transform.position).Grid;
+            IReadOnlyList<Firelock> firelocks = SceneRegistry<Firelock>.All;
+            for (int i = 0; i < firelocks.Count; i++)
+            {
+                if (!firelocks[i].IsOpen && door.GridOffsetList.Contains(firelocks[i].Tile.Grid - origin))
                     return true;
             }
 

@@ -47,8 +47,8 @@ namespace SS3D.Systems.Furniture
             }
 
             // No power, no motors: the door neither opens nor closes by hand (a crowbar still forces it), and a
-            // welded door doesn't move at all.
-            if (!_airLock.IsPowered || _airLock.IsWelded)
+            // welded door doesn't move at all. A shut firelock around it keeps it shut.
+            if (!_airLock.IsPowered || _airLock.IsWelded || (!_airLock.IsOpen && _airLock.IsSealed))
             {
                 return false;
             }

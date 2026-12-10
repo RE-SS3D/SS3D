@@ -8,6 +8,7 @@ using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -55,11 +56,23 @@ namespace SS3D.Systems.Testing
 
             alarm.ServerSetAreaRinging(true);
             yield return Wait(() => !firelock.IsOpen, ShowSeconds, "run_fire_drill: the alarm to shut the firelock");
+            AirLockOpener airlock = SceneRegistry<AirLockOpener>.All.FirstOrDefault(door => door.IsSealed && !door.IsOpen);
+            if (airlock == null)
+                throw new InvalidOperationException("run_fire_drill: no shut airlock inside a shut firelock");
+            airlock.ServerDebugHoldOpen();
+            if (airlock.IsOpen)
+                throw new InvalidOperationException("run_fire_drill: an airlock opened inside a shut firelock");
+
             TestSignal.Emit(firelock, "FirelockShut");
             yield return new WaitForSeconds(ShowSeconds);
 
             alarm.ServerSetAreaRinging(false);
             yield return Wait(() => firelock.IsOpen, SettleSeconds, "run_fire_drill: the reset to open the firelock");
+            yield return Wait(() => !airlock.IsSealed, SettleSeconds, "run_fire_drill: the firelock around the airlock to open");
+            airlock.ServerDebugHoldOpen();
+            if (!airlock.IsOpen)
+                throw new InvalidOperationException("run_fire_drill: the airlock stayed shut once its firelock opened");
+
             TestSignal.Emit(firelock, "FirelockOpen");
         }
 
