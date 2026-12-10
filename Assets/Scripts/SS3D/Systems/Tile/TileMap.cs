@@ -2,6 +2,7 @@ using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using JetBrains.Annotations;
+using Coimbra;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
@@ -30,6 +31,9 @@ namespace SS3D.Systems.Tile
         private AdjacencyEngine _adjacencyEngine;
         private string _mapName;
         private int _bulkMutationDepth;
+
+        /// <summary>Bumped by every clear, so a frame-spread <see cref="ClearRoutine"/> knows when a newer one took over.</summary>
+        private int _clearGeneration;
         private int _structureVersion;
         private List<RemovedTileRecord> _removalRecord;
 
@@ -891,17 +895,49 @@ namespace SS3D.Systems.Tile
 
         public void Clear()
         {
+            IEnumerator steps = ClearSteps(int.MaxValue);
+            while (steps.MoveNext())
+            {
+            }
+        }
+
+        /// <summary>
+        /// <see cref="Clear"/> spread over frames, for a round reset: yields after every
+        /// <see cref="BulkLoadYieldEveryPlacements"/> despawned tile objects or items. 2026-12-10: clearing
+        /// Firststation (6637 tiles) in one frame froze the server for 1.8 s. A clear or load started meanwhile
+        /// supersedes it: the routine stops, and that one finishes the job.
+        /// </summary>
+        public IEnumerator ClearRoutine() => ClearSteps(BulkLoadYieldEveryPlacements);
+
+        private IEnumerator ClearSteps(int objectsPerStep)
+        {
+            int generation = ++_clearGeneration;
             if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this &&
                 SubSystems.TryGet(out Area.AreaSubSystem areas)) areas.ResetForMapClear();
-            foreach (TileChunk chunk in _chunks.Values)
+
+            // Each chunk leaves the map as it's disposed, so between frames nothing finds a destroyed chunk.
+            List<KeyValuePair<Vector2Int, TileChunk>> chunks = new(_chunks);
+            foreach (KeyValuePair<Vector2Int, TileChunk> pair in chunks)
             {
-                chunk.ClearAndDispose();
+                IEnumerator chunkSteps = pair.Value.ClearSteps(objectsPerStep);
+                while (chunkSteps.MoveNext())
+                {
+                    yield return null;
+                    if (generation != _clearGeneration)
+                    {
+                        yield break;
+                    }
+                }
+
+                pair.Value.gameObject.Dispose(true);
+                _chunks.Remove(pair.Key);
             }
 
             _chunks.Clear();
             BumpStructureVersion();
 
             // Take each entry out before destroying it: destruction calls back into ForgetDestroyedItem.
+            int sinceYield = 0;
             while (_items.Count > 0)
             {
                 PlacedItemObject item = _items[_items.Count - 1];
@@ -909,6 +945,15 @@ namespace SS3D.Systems.Tile
                 if (item != null)
                 {
                     item.DestroySelf();
+                    if (++sinceYield >= objectsPerStep)
+                    {
+                        sinceYield = 0;
+                        yield return null;
+                        if (generation != _clearGeneration)
+                        {
+                            yield break;
+                        }
+                    }
                 }
             }
 
