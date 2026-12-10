@@ -142,6 +142,12 @@ namespace SS3D.Systems.Atmospherics.Editor
             if (DB.LoadMainAssetAtPath(examinePath) == null)
                 DB.CopyAsset(BaseExamine, examinePath);
 
+            // The copy still names the injector: point it at this variant's own text (WriteExamineStrings).
+            var examine = DB.LoadAssetAtPath<ExamineData>(examinePath);
+            examine.Name.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetNameKey(examinePath, null));
+            examine.Description.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetDescriptionKey(examinePath));
+            EditorUtility.SetDirty(examine);
+
             GameObject root = PrefabUtility.LoadPrefabContents(BasePrefab);
             try
             {
