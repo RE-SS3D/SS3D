@@ -85,7 +85,7 @@ Taking off is radial-menu only on a door, so a click still opens and closes it w
 first, and sticking it back on is radial-menu only there, so a click with the slip in hand opens the crate. Every
 placeable door has one on each face (against the middle seam of the leaf on your left as you face it, halfway up: `NoteFront` on the left leaf,
 `NoteBack` on the right; the
-external airlock's ride its sinking bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
+external airlock's ride a leaf bone), added by `PaperPrefabSetup.SetupDoorMounts`; rerun it after the door
 recipes (`AirlockSkinSetup`, `ExternalAirlockSetup`) rebuild the doors. A supply crate's packing slip is taped to its
 front ([cargo](cargo.md)). Examine says "There's a note stuck to it." (or "paperwork" on a crate). "Read note" (or "Read paperwork") in the radial menu
 opens the sheet read-only where it hangs; it's menu-only, so a plain click still opens the door or tears a crate's slip off. A stuck-on
