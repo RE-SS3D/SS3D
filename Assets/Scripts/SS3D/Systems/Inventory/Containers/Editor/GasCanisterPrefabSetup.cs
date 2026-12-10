@@ -208,6 +208,10 @@ namespace SS3D.Systems.Atmospherics.Editor
                 loop.FindProperty("_kind").enumValueIndex = (int)AmbientLoopKind.GasLeak;
                 loop.ApplyModifiedPropertiesWithoutUndo();
 
+                // /tg/ canisters start unanchored; the large tanks are stationary.
+                if (!variant.Large)
+                    FurnitureDragPrefabSetup.Apply(root);
+
                 var placed = new SerializedObject(root.GetComponent<PlacedTileObject>());
                 placed.FindProperty("_asset").objectReferenceValue = null;
                 placed.ApplyModifiedPropertiesWithoutUndo();

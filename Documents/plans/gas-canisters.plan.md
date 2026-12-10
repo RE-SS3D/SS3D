@@ -50,7 +50,7 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 
 ## Design
 
-- **Entity:** a `FurnitureBase` tile object like the vending machines. It's anchored for now; unanchoring and dragging come with the wrench in engineering-tools PR 5. Its `TileObjectSo` is `indestructible`, so the furniture-integrity path never removes it: all damage goes through its `BreakableDevice`.
+- **Entity:** a `FurnitureBase` tile object like the vending machines. Canisters can be dragged (/tg/ canisters start unanchored) and vent where they stand; the large tanks are fixed. Wrench anchoring comes with engineering-tools PR 5. Its `TileObjectSo` is `indestructible`, so the furniture-integrity path never removes it: all damage goes through its `BreakableDevice`.
 - **`GasCanister`** (`Systems/Atmospherics/Canisters/`): server-owned moles for the four simulated gases plus a temperature. It registers as an `IAtmosTurfDevice` (`AtmosSubSystem.RegisterTurfDevice`), a tick list for devices with no pipe, so it ticks after turf diffusion and the pipe devices. `AtmosPortRegistry` consumers assume a pipe, so a pipeless canister stays out of it. Each tick it releases through the valve, then through the leak, into its own tile with `TryAddMolesAtTemperature`. Clients see a synced pressure, a leak level and the hole positions; they never see moles.
 - **`CanisterRelease`** (pure, EditMode-tested): `release_gas_to` and the leak rate as functions of pressures, volumes and integrity.
 - **Damage:** `BreakableDevice` raises a server event per landed hit (point, normal, force, kind). Ranged and melee already find devices through `BreakableDeviceResolver`. Blasts currently reach only wall mounts (`DamageMountedDevices`), so the `FurnitureBase` occupant is added there too.
@@ -64,7 +64,7 @@ Adds the portable gas canister and the large gas tank: catalog row **ATM4**, `de
 
 ## Out of scope
 
-Connector ports and filling from a pipe line, wrench anchoring and dragging, holding a gas tank in the canister, the gas analyzer item, gases SS3D doesn't simulate (N₂O, BZ, tritium and the rest stay un-imported), and canister labelling.
+Connector ports and filling from a pipe line, wrench anchoring, holding a gas tank in the canister, the gas analyzer item, gases SS3D doesn't simulate (N₂O, BZ, tritium and the rest stay un-imported), and canister labelling.
 
 ## Implementation notes
 
