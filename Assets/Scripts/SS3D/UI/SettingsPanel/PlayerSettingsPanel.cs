@@ -195,7 +195,7 @@ namespace SS3D.UI.SettingsPanel
         {
             if (_disposed) return;
             if (IsCapturingKey) _settings.CancelKeyCapture();
-            StopMicrophoneTest();
+            SettingsVoiceGroup.StopMicrophoneTest();
             Disarm();
             _root?.Query<UiSelect>().ForEach(select => select.Close());
         }
@@ -243,7 +243,9 @@ namespace SS3D.UI.SettingsPanel
             Refresh();
         }
 
-        private void Refresh()
+        internal void OnRefresh(Action refresh) => _refreshers.Add(refresh);
+
+        internal void Refresh()
         {
             if (_disposed) return;
             string capturing = _settings.CapturingRowId;

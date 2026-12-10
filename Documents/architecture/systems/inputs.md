@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Inputs/, Assets/Content/Systems/Input/
 > Entry points: InputSubSystem, InputArbiter, InputInterface
 > Status: partial
-> Verified: ae1a54ed1 — 2026-11-05
+> Verified: ac68ca76e — 2026-12-10
 
 # Inputs
 
@@ -35,6 +35,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, a fixed read-only "Middle click" row under Interactions; `PointAim` polls the middle button itself and uses the action only as the context gate, see Pitfalls) /
   `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
+  `VoiceType` (*Voice Typing*: V, held; Gameplay only, polled by `VoiceTypingSubSystem`, which suppresses `ToggleRoundSummary` meanwhile because Tab picks the channel) /
   `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
 - `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Ability 3, which 1 and 3's camera snaps took), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).

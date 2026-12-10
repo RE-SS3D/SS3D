@@ -12,6 +12,9 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>The level that means "listening is over, working it out".</summary>
         public const float Thinking = -1f;
 
+        /// <summary>The level that says it didn't work.</summary>
+        public const float Broken = -2f;
+
         private const int DotCount = 3;
         private const float QuietScale = 0.55f;
         private const float FollowSpeed = 14f;
@@ -65,7 +68,15 @@ namespace SS3D.Systems.Comms.UI
 
             _root.style.left = screen.Value.x;
             _root.style.bottom = screen.Value.y;
+            bool broken = level.Value <= Broken;
             _root.EnableInClassList("comms-voice--thinking", level.Value < 0f);
+            _root.EnableInClassList("comms-voice--broken", broken);
+            if (broken)
+            {
+                _channel.text = "NOT WORKING, SEE SETTINGS";
+                _channel.style.color = StyleKeyword.Null;
+            }
+
             for (int i = 0; i < DotCount; i++)
             {
                 float target = level.Value < 0f ? Mathf.Lerp(QuietScale, 1f, Ripple(i)) : Listen(i, level.Value);

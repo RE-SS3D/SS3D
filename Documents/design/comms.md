@@ -54,6 +54,8 @@ A small mode pip inside the box shows which one's about to fire, with the same f
 
 **Choosing a channel.** The compose box shows which channel the message will go to — local speech by default. **Tab** cycles through the channels you can use (local, your radio channels, OOC, LOOC, Admin help); the box's channel tag updates as you go. A **slash word** at the start of a message (`/ooc`, `/looc`, `/eng`) sends that one message to that channel without changing the selection. Both are visible: you always see where a message is going before you send it.
 
+**Voice typing** (owner, 2026-12-10). Hold a key (`V` by default) and speak instead of typing: the game turns the speech into text, as a faster way to write for anyone who doesn't want to stop and type. It stays a way to *write*: everyone else sees an ordinary line, and nobody hears the player's voice. Your speech is turned into text on your own computer and never leaves it. It is off until the player turns it on. A setting decides whether the words go into the compose box to check first, or are sent when the key is let go. Either way Tab picks the channel while the key is held, and a chip over your head shows which, so the rule above still holds. /tg/ has no equivalent; this is an SS3D addition.
+
 ## 6. Radio & other non-positional channels
 
 A bubble means "this is happening at this physical point" — radio isn't a physical point relative to the listener, so it never renders as one. Radio, department broadcasts, and similar channels render instead as a screen-space line in the comms feed (bottom-left of the main HUD), tagged with a channel icon and department, e.g. a small chip reading `[eng] Bob: plasma leak in engineering`.
@@ -96,6 +98,8 @@ Shape, size, position, and icon carry the distinction between modes, not color a
 Everything heard gets logged, including muffled lines the player only partially caught — flagged as "(partially heard)" rather than silently dropped, the way a real half-caught sentence would stick with you. Whisper content a player wasn't in range for is not backfilled into their log (they didn't hear it; the presence-only cue is what they get). The history is the **feed's own scrollback**: expand the feed and scroll back through the round, timestamped and filterable by channel, with a rough location tag on local-speech entries — this is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live. Once the PDA exists (`pda.md`, deferred) it can offer the same history as a tab.
 
 ## 10. Voice compatibility
+
+This is about hearing each other; speaking instead of typing is §5's voice typing.
 
 Nothing here assumes audio exists. If voice chat gets added later, it runs as an additional channel of the same speech event — the subtitle rendering, occlusion tiers, crowd cap, and log all keep working unchanged; voice supplies audio alongside the text that was already the source of truth.
 

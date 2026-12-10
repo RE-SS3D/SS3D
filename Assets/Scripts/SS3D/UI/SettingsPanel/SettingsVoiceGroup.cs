@@ -9,17 +9,27 @@ using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using static SS3D.UI.SettingsPanel.PlayerSettingsPanel;
 using static SS3D.UI.SettingsPanel.SettingsUi;
 
 namespace SS3D.UI.SettingsPanel
 {
     /// <summary>The Audio tab's voice typing group: on or off, which microphone, a test for it, and what letting go does.</summary>
-    public sealed partial class PlayerSettingsPanel
+    internal sealed class SettingsVoiceGroup
     {
         private const string SystemDefaultMicrophone = "System default";
         private const int MeterMilliseconds = 50;
 
         private static readonly string[] CheckOrSend = { "Check first", "Send" };
+
+        private readonly PlayerSettingsPanel _panel;
+        private readonly PlayerSettingsSubSystem _settings;
+
+        public SettingsVoiceGroup(PlayerSettingsPanel panel, PlayerSettingsSubSystem settings)
+        {
+            _panel = panel;
+            _settings = settings;
+        }
 
         private PlayerVoiceSettings Voice => _settings.Settings.Voice;
 
@@ -27,15 +37,15 @@ namespace SS3D.UI.SettingsPanel
 
         private static bool NeedsModel => VoiceTyping is { IsModelInstalled: false };
 
-        private static void StopMicrophoneTest()
+        public static void StopMicrophoneTest()
         {
             if (VoiceTyping is { } voice) voice.StopTest();
         }
 
-        private void BuildVoiceTyping()
+        public void Build()
         {
-            VisualElement group = Group("Voice typing");
-            Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
+            VisualElement group = _panel.Group("Voice typing");
+            _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
                 i =>
                 {
                     StopMicrophoneTest();
@@ -49,16 +59,18 @@ namespace SS3D.UI.SettingsPanel
             group.Add(details);
             MicrophoneRow(details);
             MicrophoneTestRow(details);
-            Segmented(details, "voiceSend", "When you let go", CheckOrSend, () => Voice.SendOnRelease ? 1 : 0, 0,
+            _panel.Segmented(details, "voiceSend", "When you let go", CheckOrSend, () => Voice.SendOnRelease ? 1 : 0, 0,
                 i => _settings.SetVoiceSendOnRelease(i == 1),
                 () => new RowState(Voice.SendOnRelease
                     ? "Your words are said right away, mistakes and all."
                     : "Your words go in the chat box, so you can fix them before you send."));
-            _refreshers.Add(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
+            _panel.OnRefresh(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
         private RowState VoiceTypingState()
         {
+            if (Voice.Enabled && !NeedsModel && VoiceTyping is { Problem: { } problem }) return new RowState(problem, NoteTone.Warning);
+
             string key = SubSystems.TryGet(out InputSubSystem input) ? input.VoiceType.GetBindingDisplayString() : null;
             return new RowState((string.IsNullOrEmpty(key) ? "Hold its key (Controls)" : $"Hold {key}")
                 + " and speak instead of typing; Tab meanwhile picks the channel. What you say never leaves your computer.");
@@ -67,7 +79,7 @@ namespace SS3D.UI.SettingsPanel
         /// <summary>Only there while voice typing is on and its speech model isn't: how far the download is, and its button.</summary>
         private void ModelRow(VisualElement group)
         {
-            SettingRow row = Row(group, "voiceModel", "Speech model");
+            SettingRow row = _panel.Row(group, "voiceModel", "Speech model");
             row.SetChanged(false);
             VisualElement meter = Element(row.Control, "settings-panel__meter");
             VisualElement level = Element(meter, "settings-panel__meter-level");
@@ -104,7 +116,7 @@ namespace SS3D.UI.SettingsPanel
                 }, download.State == VoiceModelDownload.Stage.Failed ? NoteTone.Warning : NoteTone.Secondary, false);
             }
 
-            _refreshers.Add(Show);
+            _panel.OnRefresh(Show);
             meter.schedule.Execute(() =>
             {
                 Show();
@@ -112,13 +124,13 @@ namespace SS3D.UI.SettingsPanel
 
                 // It just arrived (or went): the other rows come or go with it.
                 needed = NeedsModel;
-                Refresh();
+                _panel.Refresh();
             }).Every(MeterMilliseconds);
         }
 
         private void MicrophoneRow(VisualElement group)
         {
-            SettingRow row = Row(group, "voiceMicrophone", "Microphone");
+            SettingRow row = _panel.Row(group, "voiceMicrophone", "Microphone");
             UiSelect select = new() { name = "settings-voiceMicrophone" };
             select.AddToClassList("settings-panel__select");
             row.Control.Add(select);
@@ -128,7 +140,7 @@ namespace SS3D.UI.SettingsPanel
                 _settings.SetVoiceMicrophone(select.Index <= 0 ? string.Empty : select.value);
             });
 
-            _refreshers.Add(() =>
+            _panel.OnRefresh(() =>
             {
                 string picked = Voice.Microphone;
                 IReadOnlyList<string> connected = VoiceMicrophone.Available;
@@ -145,7 +157,7 @@ namespace SS3D.UI.SettingsPanel
 
         private void MicrophoneTestRow(VisualElement group)
         {
-            SettingRow row = Row(group, "voiceTest", "Test microphone");
+            SettingRow row = _panel.Row(group, "voiceTest", "Test microphone");
             row.SetChanged(false);
             row.SetNote("The bar moves when it hears you.", NoteTone.Secondary, false);
             VisualElement meter = Element(row.Control, "settings-panel__meter");

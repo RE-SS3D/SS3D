@@ -238,7 +238,7 @@ namespace SS3D.Systems.Inputs
             // toggle, 2026-12-04).
             _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, ToggleHoverHintsKey);
             // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
-            // Prototype: T opens chat, so hold-to-talk takes V. The build menu's Next Variant is also V, but never live in Gameplay.
+            // T opens chat, so voice typing takes V. The build menu's Next Variant is also V, but never live in Gameplay.
             _voiceType = _systemMap.AddAction("VoiceType", InputActionType.Button, "<Keyboard>/v");
             _run = _systemMap.AddAction("Run", InputActionType.Button, RunKey);
             // Alternative camera controls (a Display setting): 1 and 3 snap the camera, so the ability bar leaves them free

@@ -27,6 +27,7 @@ namespace SS3D.Systems.Comms.Voice
         private const float TailSeconds = 0.25f;
         /// <summary>How long the microphone stays on for a next line, which then needn't wait for it.</summary>
         private const float KeepOnSeconds = 8f;
+        private const float BrokenSeconds = 3f;
         private const float SilenceLevel = 0.01f;
 
         private readonly VoiceMicrophone _microphone = new();
@@ -38,6 +39,7 @@ namespace SS3D.Systems.Comms.Voice
         private float _worstFrame;
         private double _micStartMs;
         private float _turnOffAt;
+        private float _brokenUntil;
         private bool _recording;
         private bool _busy;
         private Exception _loggedDownloadError;
@@ -48,6 +50,9 @@ namespace SS3D.Systems.Comms.Voice
 
         /// <summary>Gets the speech model; the settings start it and show how far it is.</summary>
         public VoiceModelDownload ModelDownload { get; private set; }
+
+        /// <summary>Why it last didn't work, for the player; null when it did.</summary>
+        public string Problem { get; private set; }
 
         /// <summary>The settings' microphone test is running.</summary>
         public bool IsTesting { get; private set; }
@@ -109,6 +114,12 @@ namespace SS3D.Systems.Comms.Voice
 
             if (!_recording)
             {
+                if (!_busy && _brokenUntil > 0f && Time.unscaledTime >= _brokenUntil)
+                {
+                    _brokenUntil = 0f;
+                    Show(null);
+                }
+
                 bool idle = _microphone.IsOn && !IsTesting;
                 if (idle && (Time.unscaledTime >= _turnOffAt || !Settings.Enabled)) _microphone.TurnOff();
                 if (!_busy && Settings.Enabled && _input.VoiceType.WasPressedThisFrame()) StartRecording();
@@ -162,6 +173,7 @@ namespace SS3D.Systems.Comms.Voice
             if (!IsModelInstalled)
             {
                 Log.Warning(this, "Voice typing: no speech model in persistentDataPath/VoiceModel", Logs.ClientOnly);
+                Break("The speech model isn’t on this computer yet.");
                 return;
             }
 
@@ -169,10 +181,12 @@ namespace SS3D.Systems.Comms.Voice
             if (!_microphone.TurnOn(Settings.Microphone, MaxSeconds + 1))
             {
                 Log.Warning(this, "Voice typing: no microphone would start", Logs.ClientOnly);
+                Break("No microphone would start. Is one plugged in, and may SS3D use it?");
                 return;
             }
 
             _recording = true;
+            _brokenUntil = 0f;
             _micStartMs = watch.Elapsed.TotalMilliseconds;
             _startedAt = Time.unscaledTime;
             _releasedAt = -1f;
@@ -202,6 +216,7 @@ namespace SS3D.Systems.Comms.Voice
             }
 
             _busy = true;
+            bool broken = false;
             Show(VoiceTypingChip.Thinking);
             try
             {
@@ -209,6 +224,7 @@ namespace SS3D.Systems.Comms.Voice
                 string heard = await _transcriber.TranscribeAsync(samples, rate);
                 double transcribeMs = watch.Elapsed.TotalMilliseconds;
                 if (this == null) return;
+                Problem = null;
 
                 string text = VoiceTextFixes.Apply(heard);
                 Log.Information(this,
@@ -221,12 +237,23 @@ namespace SS3D.Systems.Comms.Voice
             catch (Exception exception)
             {
                 Log.Error(this, exception, "Voice typing failed", Logs.ClientOnly);
+                broken = true;
             }
             finally
             {
                 _busy = false;
                 Show(null);
             }
+
+            if (broken && this != null) Break("Voice typing doesn’t work on this computer. Please report it (F8).");
+        }
+
+        /// <summary>Tells the player it didn't work: the chip for a moment, and the settings until it does.</summary>
+        private void Break(string problem)
+        {
+            Problem = problem;
+            _brokenUntil = Time.unscaledTime + BrokenSeconds;
+            Show(VoiceTypingChip.Broken);
         }
 
         private void LogDownloadError()

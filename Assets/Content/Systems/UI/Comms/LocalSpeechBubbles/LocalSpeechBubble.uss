@@ -578,3 +578,6 @@
 
 /* Too late to pick once the key is up. */
 .comms-voice--thinking .comms-voice__key { display: none; }
+
+.comms-voice--broken .comms-voice__dot { display: none; }
+.comms-voice--broken .comms-voice__channel { color: var(--ui-warn); margin-left: 0; }
