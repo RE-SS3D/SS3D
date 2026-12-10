@@ -1,5 +1,6 @@
 #https://game.ci/docs/github/test-runner
-# pull_request (not pull_request_target): checkout and workflow YAML come from the PR head.
+# pull_request (not pull_request_target): workflow YAML comes from the PR head; the checkout is the PR
+# merged into develop (GitHub's test merge), for PR events and `pr` dispatches alike.
 # Only PRs from branches of this repository (people with write access) run Unity here. PRs from
 # forks get no secrets and never run on the self-hosted runner: their run posts a notice instead,
 # and a maintainer who has read the change runs it with
@@ -167,6 +168,37 @@ jobs:
       # discard cannot wipe the warm build cache. Only used when self_hosted=true.
       SS3D_UNITY_LIBRARY_STASH_NAME: Library-editmode
     steps:
+      - name: Find the PR's merge with its base
+        # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
+        # head: a branch cut days ago failed on tests develop had fixed since and lacked develop's CI scripts (#1674).
+        id: pr-merge
+        if: inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          CONTEXT: EditMode
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # mergeable is null while GitHub computes the test merge; asking for the PR starts that.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            read -r state mergeable head merge <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+              --jq '"\(.state) \(.mergeable) \(.head.sha) \(.merge_commit_sha)"')"
+            [[ "$mergeable" != null ]] && break
+            sleep 6
+          done
+          if [[ "$state" != open ]]; then
+            echo "::error::PR #$PR is $state; there is nothing left to test"
+            exit 1
+          fi
+          if [[ "$mergeable" != true ]]; then
+            echo "::error::PR #$PR doesn't merge cleanly into its base (mergeable: $mergeable). Merge develop into it, then dispatch again."
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$head" -f state=failure -f context="$CONTEXT" \
+              -f description="Conflicts with develop: merge it in, then re-run" -f target_url="$RUN_URL" > /dev/null
+            exit 1
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
@@ -176,20 +208,28 @@ jobs:
           # The PR's own code runs in this workspace; a token left in .git/config could set the required
           # EditMode and Independent review statuses. Later steps pass GH_TOKEN explicitly.
           persist-credentials: false
-          # Explicit PR head (and its repo) so we never silently test the base branch.
-          # A maintainer's dispatch with -f pr=<number> tests that PR's head instead.
-          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || github.event.pull_request.head.sha || github.sha }}
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          # The PR merged into develop: a PR event's own merge commit (github.sha), or the one found above for a
+          # maintainer's dispatch with -f pr=<number>. Test merges live in this repository, fork PRs' too.
+          ref: ${{ steps.pr-merge.outputs.merge || github.sha }}
       - name: Report the run on the PR head
         id: pr-head
         if: inputs.pr != '' || github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ steps.pr-merge.outputs.head || github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          sha=$(git rev-parse HEAD)
+          sha=$HEAD_SHA
+          # Set first, so a failed check below still ends in a failed status rather than a stuck pending one.
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # The checkout is the merge; its second parent must be the head the status goes on. Read the raw
+          # commit: a shallow checkout hides parents from rev-parse.
+          parent=$(git cat-file -p HEAD | awk '/^parent /{print $2}' | sed -n 2p)
+          if [[ "$parent" != "$sha" ]]; then
+            echo "::error::The checked-out merge ($(git rev-parse HEAD)) isn't of the PR head $sha; the PR moved, dispatch again"
+            exit 1
+          fi
           gh api -X POST "repos/${{ github.repository }}/statuses/$sha" -f state=pending \
             -f context="EditMode" -f description="EditMode running" -f target_url="$RUN_URL" > /dev/null
       - name: Restore Unity Library stash
