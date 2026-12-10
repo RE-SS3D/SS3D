@@ -53,6 +53,9 @@ namespace SS3D.Systems.Comms
         private readonly LocalSpeechSpeakerLooks _speakerLooks = new();
         private Func<string, CommsChannel> _radioWord;
 
+        /// <summary>Set while voice typing: how loud the voice is, or <see cref="VoiceTypingChip.Thinking"/>.</summary>
+        public float? VoiceLevel { get; set; }
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -177,7 +180,32 @@ namespace SS3D.Systems.Comms
             _view.DraftField.SelectRange(prefix.Length, prefix.Length);
         }
 
+        /// <summary>Voice typing: opens compose with <paramref name="draft"/> in it to check first, or sends it right away.</summary>
+        public void ComposeWith(string draft, bool send)
+        {
+            if (!_isComposing) OpenCompose();
+            if (send) CommitCompose(draft);
+            else _view?.FillDraft(draft);
+        }
+
+        /// <summary>Voice typing starts: the line goes to local speech unless <see cref="CycleVoiceChannel"/> picks another.</summary>
+        public void BeginVoice()
+        {
+            RebuildComposeTargets();
+            _composeTargets.Select(null);
+        }
+
+        public void CycleVoiceChannel(int delta) => CycleComposeChannel(delta);
+
         private void BeginCompose(OocChannel? startOn)
+        {
+            RebuildComposeTargets();
+            _composeTargets.Select(startOn);
+            OpenCompose();
+        }
+
+        /// <summary>Opens compose on the channel already picked.</summary>
+        private void OpenCompose()
         {
             if (_localViewer == null)
             {
@@ -189,8 +217,6 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            RebuildComposeTargets();
-            _composeTargets.Select(startOn);
             _isComposing = true;
             _composeMode = SpeechMode.Speak;
             _tabHeld = false;
@@ -260,14 +286,14 @@ namespace SS3D.Systems.Comms
             _composeTargets.Cycle(delta);
         }
 
-        private void CommitCompose()
+        private void CommitCompose(string spoken = null)
         {
             if (!_isComposing || _view?.DraftField == null)
             {
                 return;
             }
 
-            string text = _view.DraftField.value?.Replace("\r", string.Empty).Replace("\n", " ").Trim()
+            string text = (spoken ?? _view.DraftField.value)?.Replace("\r", string.Empty).Replace("\n", " ").Trim()
                 ?? string.Empty;
 
             if (string.IsNullOrEmpty(text))
@@ -299,7 +325,7 @@ namespace SS3D.Systems.Comms
             {
                 if (route.Radio == null)
                 {
-                    emitter.CmdSpeak(body, ResolveComposeModeFromModifiers());
+                    emitter.CmdSpeak(body, ComposeKeys.Mode());
                 }
                 else if (route.Radio.Kind == CommsChannelKind.Announcement)
                 {
@@ -355,14 +381,14 @@ namespace SS3D.Systems.Comms
             // UITK routes Tab / Shift+Tab as focus navigation, not always as KeyDownEvent.
             if (evt.direction == NavigationMoveEvent.Direction.Next)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CycleComposeChannel(1);
                 return;
             }
 
             if (evt.direction == NavigationMoveEvent.Direction.Previous)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CycleComposeChannel(-1);
             }
         }
@@ -376,7 +402,7 @@ namespace SS3D.Systems.Comms
 
             if (evt.keyCode == KeyCode.Tab || evt.character == '\t')
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 bool reverse = evt.shiftKey
                     || (Keyboard.current != null
                         && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed));
@@ -388,52 +414,16 @@ namespace SS3D.Systems.Comms
                 || evt.character is '\n' or '\r';
             if (isSubmit)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CommitCompose();
                 return;
             }
 
             if (evt.keyCode == KeyCode.Escape)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 EndCompose(clearText: true);
             }
-        }
-
-        private static void SuppressUiToolkitDefault(EventBase evt)
-        {
-            evt.StopImmediatePropagation();
-            evt.PreventDefault();
-            if (evt.currentTarget is VisualElement element)
-            {
-                element.focusController?.IgnoreEvent(evt);
-            }
-            else if (evt.target is VisualElement target)
-            {
-                target.focusController?.IgnoreEvent(evt);
-            }
-        }
-
-        private static SpeechMode ResolveComposeModeFromModifiers()
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
-            {
-                return SpeechMode.Speak;
-            }
-
-            // Ctrl+Enter = shout takes priority over Shift+Enter = whisper (comms.md §5).
-            if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
-            {
-                return SpeechMode.Shout;
-            }
-
-            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
-            {
-                return SpeechMode.Whisper;
-            }
-
-            return SpeechMode.Speak;
         }
 
         private void HandleSpeechReceived(Entity speaker, SpeechEvent speechEvent)
@@ -527,7 +517,7 @@ namespace SS3D.Systems.Comms
             TryBindActionMessages();
             if (_isComposing)
             {
-                _composeMode = PeekComposeModeFromModifiers();
+                _composeMode = ComposeKeys.Mode();
             }
 
             // The chips are laid out later in the frame, by BubbleLayout.
@@ -607,12 +597,6 @@ namespace SS3D.Systems.Comms
             }
 
             _tabHeld = tabDown;
-        }
-
-        private static SpeechMode PeekComposeModeFromModifiers()
-        {
-            // Live preview while holding modifiers (same priority as commit).
-            return ResolveComposeModeFromModifiers();
         }
 
         private void RemoveExpiredEntries()
@@ -756,7 +740,7 @@ namespace SS3D.Systems.Comms
 
                     // While the local player is drafting, reserve the head slot so existing
                     // lines lift the same way they will after commit — nothing jumps.
-                    int stackBias = _isComposing && speaker == _localViewer ? 1 : 0;
+                    int stackBias = (_isComposing || VoiceLevel.HasValue) && speaker == _localViewer ? 1 : 0;
 
                     // Newest nearest the head; older lines stack upward with per-line drift.
                     for (int fromNewest = 0; fromNewest < stack.Count; fromNewest++)
@@ -793,6 +777,7 @@ namespace SS3D.Systems.Comms
             }
 
             _view.HideBubblesFrom(shownCount);
+            _view.ShowVoice(localDraftScreen, _isComposing ? null : VoiceLevel, _composeTargets.CurrentOoc, _composeTargets.CurrentRadio);
 
             if (_isComposing && localDraftScreen.HasValue)
             {

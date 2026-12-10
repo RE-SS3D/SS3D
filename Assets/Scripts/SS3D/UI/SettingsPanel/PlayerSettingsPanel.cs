@@ -195,6 +195,7 @@ namespace SS3D.UI.SettingsPanel
         {
             if (_disposed) return;
             if (IsCapturingKey) _settings.CancelKeyCapture();
+            StopMicrophoneTest();
             Disarm();
             _root?.Query<UiSelect>().ForEach(select => select.Close());
         }

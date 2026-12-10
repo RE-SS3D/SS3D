@@ -182,6 +182,8 @@ namespace SS3D.UI.SettingsPanel
             VisualElement menu = Group("Main menu");
             Segmented(menu, "menuMusic", "Menu music", OffOn, () => Audio.MenuMusic ? 1 : 0, AudioDefaults.MenuMusic ? 1 : 0,
                 i => _settings.SetMenuMusic(i == 1), () => new RowState("Plays on the main menu and in the lobby."));
+
+            BuildVoiceTyping();
         }
 
         private VisualElement Group(string title)
