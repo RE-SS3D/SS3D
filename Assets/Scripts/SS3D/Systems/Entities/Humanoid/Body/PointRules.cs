@@ -62,6 +62,14 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A spot further round than this from the facing counts as behind, which goes to the hand's side, degrees.</summary>
         public const float BehindYaw = 140f;
 
+        /// <summary>
+        /// How fast the arm rises and lowers: at the first frequency (Hz) for a spot within <see cref="QuickYaw"/> of the
+        /// facing, easing to the second for one behind, where the arm, body and head all have much further to go.
+        /// </summary>
+        public const float QuickHz = 4.5f;
+        public const float BehindHz = 1.8f;
+        public const float QuickYaw = 60f;
+
         /// <summary>Furthest the arm points down and up, degrees.</summary>
         public const float MaxDown = 75f;
         public const float MaxUp = 85f;
@@ -183,6 +191,10 @@ namespace SS3D.Systems.Entities.Humanoid
             float yaw = Vector3.SignedAngle(forward, flatToSpot, Vector3.up);
             return Mathf.Abs(yaw) > BehindYaw ? Mathf.Sign(side) * BehindYaw : yaw;
         }
+
+        /// <summary>How fast the arm goes up to a spot at <paramref name="bearing"/> and comes down from it, Hz.</summary>
+        public static float SwingHz(float bearing) =>
+            Mathf.Lerp(QuickHz, BehindHz, Mathf.InverseLerp(QuickYaw, BehindYaw, Mathf.Abs(bearing)));
 
         /// <summary>How far the spine and chest turn toward a spot at <paramref name="bearing"/>, degrees.</summary>
         public static float TorsoTwist(float bearing) => Mathf.Clamp(bearing * TorsoShare, -MaxTorsoTwist, MaxTorsoTwist);

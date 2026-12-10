@@ -1,3 +1,4 @@
+using System.Collections;
 using NUnit.Framework;
 using SS3D.Systems.Tile;
 using SS3D.Tests;
@@ -160,6 +161,58 @@ namespace EditorTests
             context.Map.Clear();
 
             // Round resets clear the map every round; a chunk object left behind piles up per reset.
+            Assert.AreEqual(0, context.Map.ChunkCount);
+            Assert.AreEqual(0, context.Map.transform.childCount);
+        }
+
+        [Test]
+        public void ClearRoutine_SpreadsTheClearOverSteps_AndEmptiesTheMap()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            for (int x = 0; x < 10; x++)
+            {
+                for (int z = 0; z < 10; z++)
+                {
+                    TileMapTestUtilities.PlacePlenum(context, new Vector3(x, 0, z));
+                }
+            }
+
+            TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
+
+            IEnumerator clear = context.Map.ClearRoutine();
+            int steps = 0;
+            while (clear.MoveNext())
+            {
+                steps++;
+            }
+
+            // 101 tiles at TileMap.BulkLoadYieldEveryPlacements (64) a step: a round reset no longer despawns a station in one frame.
+            Assert.GreaterOrEqual(steps, 1);
+            Assert.AreEqual(0, context.Map.ChunkCount);
+            Assert.AreEqual(0, context.Map.transform.childCount);
+        }
+
+        [Test]
+        public void ClearRoutine_StopsWhenAClearTakesOver()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
+            for (int x = 0; x < 10; x++)
+            {
+                for (int z = 0; z < 10; z++)
+                {
+                    TileMapTestUtilities.PlacePlenum(context, new Vector3(x, 0, z));
+                }
+            }
+
+            TileMapTestUtilities.PlacePlenum(context, new Vector3(40, 0, 40));
+
+            IEnumerator clear = context.Map.ClearRoutine();
+            Assert.IsTrue(clear.MoveNext(), "the first step yields with tiles left");
+
+            // A round start's station load clears the map itself while the reset's clear is between frames.
+            context.Map.Clear();
+
+            Assert.IsFalse(clear.MoveNext(), "the superseded clear stops without touching the map again");
             Assert.AreEqual(0, context.Map.ChunkCount);
             Assert.AreEqual(0, context.Map.transform.childCount);
         }

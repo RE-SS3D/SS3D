@@ -49,6 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "SodaCan", HoldStyle.Soda },
             { "Mug", HoldStyle.Soda },
             { "EmergencyOxygenTank", HoldStyle.Soda },
+            { "EpinephrineMedipen", HoldStyle.Soda },
             { "SecurityPistol", HoldStyle.Soda },
             { "Stechkin", HoldStyle.Soda },
             { "Taser", HoldStyle.Soda },

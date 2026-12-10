@@ -23,6 +23,7 @@ namespace SS3D.Systems.PlayerControl
 
         private readonly ClientFrameWindow _window;
         private readonly Action<float, string> _onHitch;
+        private readonly Func<double> _takeTickMs;
         private readonly List<string> _names = new();
         private long[] _ticks;
         private int _current = -1;
@@ -30,10 +31,11 @@ namespace SS3D.Systems.PlayerControl
         private long _frameStart;
         private int _gcAtFrameStart;
 
-        private ClientFrameProbe(ClientFrameWindow window, Action<float, string> onHitch)
+        private ClientFrameProbe(ClientFrameWindow window, Action<float, string> onHitch, Func<double> takeTickMs)
         {
             _window = window;
             _onHitch = onHitch;
+            _takeTickMs = takeTickMs;
         }
 
         /// <summary>Type tag of the marker systems, so <see cref="Strip"/> takes out exactly those.</summary>
@@ -44,11 +46,14 @@ namespace SS3D.Systems.PlayerControl
         /// <summary>
         /// Instruments the current player loop and feeds <paramref name="window"/>, if any, one frame per loop.
         /// <paramref name="onHitch"/> gets each frame of <see cref="ClientFrameWindow.HitchMs"/> or more, with its slowest phases.
+        /// <paramref name="takeTickMs"/>, if any, returns the time spent in network ticks since its last call and starts
+        /// over; it is called once a frame and its frame's share is added to the breakdown, because ticks (incoming
+        /// messages and spawns among them) run inside <c>Update.ScriptRunBehaviourUpdate</c> with every script's Update.
         /// </summary>
-        public static void Install(ClientFrameWindow window, Action<float, string> onHitch)
+        public static void Install(ClientFrameWindow window, Action<float, string> onHitch, Func<double> takeTickMs = null)
         {
             Uninstall();
-            ClientFrameProbe probe = new(window, onHitch);
+            ClientFrameProbe probe = new(window, onHitch, takeTickMs);
             PlayerLoopSystem root = Strip(PlayerLoop.GetCurrentPlayerLoop());
             PlayerLoopSystem instrumented = Instrument(root, probe.MarkerFor, probe._names);
             probe._ticks = new long[probe._names.Count];
@@ -183,17 +188,22 @@ namespace SS3D.Systems.PlayerControl
             }
 
             float frameMs = (float)((now - _frameStart) * msPerTick);
-            _window?.AddFrame(frameMs, gcDelta, _names[slowest], (float)(_ticks[slowest] * msPerTick));
-            if (frameMs >= ClientFrameWindow.HitchMs)
+            double tickMs = _takeTickMs?.Invoke() ?? -1d;
+            string breakdown = frameMs >= ClientFrameWindow.HitchMs ? Breakdown(gcDelta, msPerTick, tickMs) : null;
+            _window?.AddFrame(frameMs, gcDelta, _names[slowest], (float)(_ticks[slowest] * msPerTick), breakdown);
+            if (breakdown != null)
             {
-                _onHitch?.Invoke(frameMs, Breakdown(gcDelta, msPerTick));
+                _onHitch?.Invoke(frameMs, breakdown);
             }
 
             Array.Clear(_ticks, 0, _ticks.Length);
         }
 
-        /// <summary>The three slowest phases of the frame just finished, plus its garbage collections.</summary>
-        private string Breakdown(int gcCollections, double msPerTick)
+        /// <summary>
+        /// The three slowest phases of the frame just finished, plus its garbage collections and, when known
+        /// (<paramref name="tickMs"/> not negative), its time in network ticks.
+        /// </summary>
+        private string Breakdown(int gcCollections, double msPerTick, double tickMs)
         {
             StringBuilder text = new();
             bool[] used = new bool[_ticks.Length];
@@ -217,7 +227,13 @@ namespace SS3D.Systems.PlayerControl
                 text.Append(rank == 0 ? string.Empty : ", ").Append(_names[best]).Append(' ').Append((_ticks[best] * msPerTick).ToString("F0")).Append(" ms");
             }
 
-            return text.Append(", gc ").Append(gcCollections).ToString();
+            text.Append(", gc ").Append(gcCollections);
+            if (tickMs >= 0d)
+            {
+                text.Append("; tick ").Append(tickMs.ToString("F0")).Append(" ms");
+            }
+
+            return text.ToString();
         }
     }
 }

@@ -15,7 +15,7 @@ It splits by weapon class, deliberately:
 
 ## 2. Melee combat
 
-**Resolution:** deterministic, per §1. A Harm click always starts a swing. The hit resolves when the windup ends, against whatever zone is under the reticle at that moment and within contact range. If the target moved out of reach during the windup, the swing misses — and a miss still pays the full recovery. Committing to a swing is a decision, not a free probe. Zone selection reuses the main HUD doc's zone targeting (`main-hud.md` §6).
+**Resolution:** deterministic, per §1. A Harm click always starts a swing. The hit resolves when the windup ends, against whatever zone is under the reticle at that moment and within the hand's reach: 1.5 m from the swinging arm's shoulder, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05), as SS13's melee uses the same one-tile adjacency as any click (`code/_onclick/click.dm`). If the target moved out of reach during the windup, the swing misses — and a miss still pays the full recovery. Committing to a swing is a decision, not a free probe. Zone selection reuses the main HUD doc's zone targeting (`main-hud.md` §6).
 
 **Windup and recovery.** Each melee weapon has a telegraphed windup (visible wind-back before the swing lands) and a recovery window (brief vulnerability after). This is the pacing lever that keeps melee from being pure instant-spam-click — and it's a physical, visible mechanism (you can see the swing coming) rather than an invisible cooldown gate.
 

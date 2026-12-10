@@ -59,6 +59,9 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
+        /// <summary>Held: records the microphone for voice typing. Bound in code, live in Gameplay only.</summary>
+        public InputAction VoiceType => _voiceType;
+
         /// <summary>Default key of <see cref="ToggleHoverHints"/>. <c>InputKeyClashTests</c> checks the asset binds it to nothing.</summary>
         public const string ToggleHoverHintsKey = "<Keyboard>/h";
 
@@ -113,6 +116,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _point;
         private InputAction _toggleHoverHints;
         private InputAction _run;
+        private InputAction _voiceType;
         private InputAction _alternativeSnapLeft;
         private InputAction _alternativeSnapRight;
 
@@ -234,6 +238,8 @@ namespace SS3D.Systems.Inputs
             // toggle, 2026-12-04).
             _toggleHoverHints = _systemMap.AddAction("ToggleHoverHints", InputActionType.Button, ToggleHoverHintsKey);
             // Hold Space to run, so Shift stays hold-to-examine (owner, 2026-12-04). Space is bound nowhere else in play.
+            // T opens chat, so voice typing takes V. The build menu's Next Variant is also V, but never live in Gameplay.
+            _voiceType = _systemMap.AddAction("VoiceType", InputActionType.Button, "<Keyboard>/v");
             _run = _systemMap.AddAction("Run", InputActionType.Button, RunKey);
             // Alternative camera controls (a Display setting): 1 and 3 snap the camera, so the ability bar leaves them free
             // (Ability 1, the ghost's jump, is on J; Ability 3 has no default key; owner, 2026-12-09). The Map Editor reads
@@ -288,7 +294,7 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run,
+                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
                         _alternativeSnapLeft, _alternativeSnapRight,
                     }),
 

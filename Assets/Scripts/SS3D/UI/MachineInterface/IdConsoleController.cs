@@ -17,6 +17,8 @@ namespace SS3D.UI.MachineInterface
     {
         private readonly List<string> _editLog = new();
 
+        protected override bool IsConsole => true;
+
         [SerializeField]
         private AttachedContainer _targetCardSlot;
 

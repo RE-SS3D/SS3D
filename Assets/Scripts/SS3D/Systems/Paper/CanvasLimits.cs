@@ -41,7 +41,10 @@ namespace SS3D.Systems.Paper
         /// <summary>An edit session the client never confirms or closes is dropped after this long.</summary>
         public const float EditSessionSeconds = 600f;
 
-        /// <summary>How far the writer's hand may be from the page when they confirm.</summary>
+        /// <summary>
+        /// How far the writing arm's shoulder (<c>Hand.ReachOrigin</c>) may be from the page when they confirm. The session
+        /// opened within the hand's own reach; this is how far a writer may drift while writing before the confirm is refused.
+        /// </summary>
         public const float MaxWriteDistance = 2f;
 
         public const byte MinTextSize = 12;

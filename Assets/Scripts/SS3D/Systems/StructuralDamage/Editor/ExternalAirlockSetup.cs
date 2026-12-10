@@ -25,7 +25,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
     /// shows a bead down each side where the door meets the frame. It opens only through the Open interaction
     /// (<c>AirLockOpener._opensOnApproach</c> off) and closes on its own after <see cref="AutoCloseDelay"/>, once the
     /// doorway is clear. The airlock animator is reused through an override controller whose clips the recipe builds
-    /// from the FBX's one action. It opens and closes with SS14's external airlock sounds. Tier B recipe, no MenuItem:
+    /// from the FBX's one action. It opens and closes with the normal airlock sounds, as /tg/'s external airlock does. Tier B recipe, no MenuItem:
     /// <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.ExternalAirlockSetup.RunBatch</c> or call <see cref="Run"/>.
     /// </summary>
     public static class ExternalAirlockSetup
@@ -49,8 +49,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private const string ReferencePath = "Assets/Content/Data/ObjectAssetReferences/" + Name + ".asset";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
         private const string ItemsDatabaseGuid = "c2644d7b34e956743a0bc485e7ca5e37";
-        private const string SoundFolder = "Assets/Art/Sound/World/Airlocks/";
-        private const string SoundsDatabaseGuid = "43b69e36c49203a44bf20042cd83de81";
 
         // The solid door rides the Top bone, the visible top edge of the door the whole way down, so it leaves
         // the doorway as the door sinks. Sized to the closed door in the prefab's space.
@@ -74,9 +72,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             AnimationClip closing = WriteClip(source, ClosingClip, reverse: true);
             AnimatorOverrideController controller = WriteController(opening, closing);
             ExamineData examine = WireExamine();
-            string openSound = RegisterSound("ExternalAirlockOpen");
-            string closeSound = RegisterSound("ExternalAirlockClose");
-            BuildPrefab(controller, examine, openSound, closeSound);
+            BuildPrefab(controller, examine);
             RegisterTile();
             // The rebuilt prefabs lose their sight boxes; glass skins must stay without (systems/fov.md Sight blockers).
             SS3D.Systems.Tile.Editor.VisionOccluderRecipe.SetupAll();
@@ -213,7 +209,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             return controller;
         }
 
-        private static void BuildPrefab(AnimatorOverrideController controller, ExamineData examine, string openSound, string closeSound)
+        private static void BuildPrefab(AnimatorOverrideController controller, ExamineData examine)
         {
             if (DB.LoadAssetAtPath<GameObject>(PrefabPath) == null)
                 DB.CopyAsset(AirlockSkinSetup.BasePrefab, PrefabPath);
@@ -250,8 +246,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 SerializedObject opener = new SerializedObject(root.GetComponent<AirLockOpener>());
                 opener.FindProperty("_opensOnApproach").boolValue = false;
                 opener.FindProperty("_autoCloseDelay").floatValue = AutoCloseDelay;
-                opener.FindProperty("_openSoundId").stringValue = openSound;
-                opener.FindProperty("_closeSoundId").stringValue = closeSound;
+                // Empty: the opener falls back to the normal airlock pair.
+                opener.FindProperty("_openSoundId").stringValue = string.Empty;
+                opener.FindProperty("_closeSoundId").stringValue = string.Empty;
                 opener.FindProperty("_meshesToColor").ClearArray();
                 opener.FindProperty("_skinnedMeshesToColor").ClearArray();
                 GameObject[] welds = BuildWeldMarks(root);
@@ -289,19 +286,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
             }
         }
 
-        // SS14's airlock_ext_open/close (see Assets/Art/Sound/ATTRIBUTIONS.md), in the Sounds database.
-        private static string RegisterSound(string name)
-        {
-            string path = SoundFolder + name + ".ogg";
-            AudioImporter importer = (AudioImporter)AssetImporter.GetAtPath(path);
-            if (!importer.forceToMono)
-            {
-                importer.forceToMono = true;
-                importer.SaveAndReimport();
-            }
-
-            return ExplosivePrefabSetup.Reference(name, path, "Sounds", SoundsDatabaseGuid).Id;
-        }
 
         private static Vector3 InverseScale(Vector3 scale) => new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
 

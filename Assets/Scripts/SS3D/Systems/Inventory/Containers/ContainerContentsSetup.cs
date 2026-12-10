@@ -58,7 +58,7 @@ namespace SS3D.Systems.Inventory.Containers
         public static bool IsContainerKey(string key) =>
             key == KeyPrefix || (key != null && key.StartsWith(KeyPrefix + ":", StringComparison.Ordinal));
 
-        /// <summary>Null for an empty container, which is the default: no mechanism gives containers starting contents.</summary>
+        /// <summary>Null for an empty container, the default: one that fills itself has no setup key (<c>_saveContents</c> off).</summary>
         public static string Capture(AttachedContainer container)
         {
             SubSystems.TryGet(out TileSubSystem tiles);

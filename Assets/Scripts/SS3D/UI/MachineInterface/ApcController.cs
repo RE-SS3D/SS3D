@@ -208,6 +208,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             _channels.Value = value ? _channels.Value | flag : _channels.Value & ~flag;
+            ConsoleAudio.ServerPlay(ConsoleAudio.Click, transform.position);
             RefreshAllViewers();
             return true;
         }

@@ -47,11 +47,13 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartClient();
             PointAim.OwnerPointed += HandleOwnerPointed;
+            PointAim.IsInSight = IsInSight;
         }
 
         public override void OnStopClient()
         {
             PointAim.OwnerPointed -= HandleOwnerPointed;
+            PointAim.IsInSight = null;
             base.OnStopClient();
         }
 
@@ -203,14 +205,11 @@ namespace SS3D.Systems.ActionMessages
 
         private static bool IsVisibleToViewer(Entity actor)
         {
-            if (!SubSystems.TryGet(out VisionSubSystem vision))
-            {
-                return true;
-            }
-
             Vector3 point = actor.ViewPoint != null ? actor.ViewPoint.transform.position : actor.Position;
-            return vision.IsVisible(point);
+            return IsInSight(point);
         }
+
+        private static bool IsInSight(Vector3 point) => !SubSystems.TryGet(out VisionSubSystem vision) || vision.IsVisible(point);
 
         private static string Name(NetworkObject subject)
         {

@@ -2,11 +2,11 @@ using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using JetBrains.Annotations;
+using Coimbra;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Tile.Connections;
-using SS3D.Systems.Inventory.Items;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -30,6 +30,7 @@ namespace SS3D.Systems.Tile
         private AdjacencyEngine _adjacencyEngine;
         private string _mapName;
         private int _bulkMutationDepth;
+        private int _clearGeneration; // Bumped by every clear: a frame-spread ClearRoutine stops once a newer one starts.
         private int _structureVersion;
         private List<RemovedTileRecord> _removalRecord;
 
@@ -889,19 +890,39 @@ namespace SS3D.Systems.Tile
             }
         }
 
-        public void Clear()
+        public void Clear() => RunToEnd(ClearSteps(int.MaxValue));
+
+        /// <summary><see cref="Clear"/> yielding every <see cref="BulkLoadYieldEveryPlacements"/> despawns, for a round reset
+        /// (in one frame Firststation froze the server 1.8 s). A clear or load started meanwhile takes over and finishes it.</summary>
+        public IEnumerator ClearRoutine() => ClearSteps(BulkLoadYieldEveryPlacements);
+
+        private IEnumerator ClearSteps(int objectsPerStep)
         {
+            int generation = ++_clearGeneration;
             if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this &&
                 SubSystems.TryGet(out Area.AreaSubSystem areas)) areas.ResetForMapClear();
-            foreach (TileChunk chunk in _chunks.Values)
+
+            // Each chunk leaves the map as it's disposed, so between frames nothing finds a destroyed chunk.
+            foreach (KeyValuePair<Vector2Int, TileChunk> pair in new List<KeyValuePair<Vector2Int, TileChunk>>(_chunks))
             {
-                chunk.ClearAndDispose();
+                IEnumerator chunkSteps = pair.Value.ClearSteps(objectsPerStep);
+                while (chunkSteps.MoveNext())
+                {
+                    yield return null;
+                    if (generation != _clearGeneration)
+                    {
+                        yield break;
+                    }
+                }
+
+                pair.Value.gameObject.Dispose(true);
+                _chunks.Remove(pair.Key);
             }
 
-            _chunks.Clear();
             BumpStructureVersion();
 
             // Take each entry out before destroying it: destruction calls back into ForgetDestroyedItem.
+            int destroyed = 0;
             while (_items.Count > 0)
             {
                 PlacedItemObject item = _items[_items.Count - 1];
@@ -909,6 +930,14 @@ namespace SS3D.Systems.Tile
                 if (item != null)
                 {
                     item.DestroySelf();
+                    if (++destroyed % objectsPerStep == 0)
+                    {
+                        yield return null;
+                        if (generation != _clearGeneration)
+                        {
+                            yield break;
+                        }
+                    }
                 }
             }
 
@@ -960,9 +989,11 @@ namespace SS3D.Systems.Tile
             return Array.Empty<SavedAreaRecord>();
         }
 
-        public void Load([CanBeNull] SavedTileMap saveObject, bool invokeMapLoadedEvent = true)
+        public void Load([CanBeNull] SavedTileMap saveObject, bool invokeMapLoadedEvent = true) =>
+            RunToEnd(LoadRoutine(saveObject, invokeMapLoadedEvent, yieldFrames: false));
+
+        private static void RunToEnd(IEnumerator routine)
         {
-            IEnumerator routine = LoadRoutine(saveObject, invokeMapLoadedEvent, yieldFrames: false);
             while (routine.MoveNext())
             {
             }
@@ -993,7 +1024,7 @@ namespace SS3D.Systems.Tile
             _lastLoadSkipped.Clear();
 
             // Then clear all items in the scene, not just those tracked by TileMap
-            ClearUntrackedItems();
+            UntrackedItemSweep.Run(this);
             if (yieldFrames)
                 yield return null;
 
@@ -1297,38 +1328,6 @@ namespace SS3D.Systems.Tile
 
             foreach (ITileMutationObserver observer in _mutationObservers)
                 observer.OnTileStateChanged(coord);
-        }
-
-        private void ClearUntrackedItems()
-        {
-            // A copy: destroying an item unregisters it.
-            var allItems = new List<Item>();
-            SceneRegistry<Item>.CopyTo(allItems);
-
-            foreach (Item item in allItems)
-            {
-                // Already destroyed: a loose container destroyed earlier in this loop takes its attached contents
-                // with it. Touching one throws (NullReferenceException in a player build) and aborts the restore.
-                if (item == null)
-                {
-                    continue;
-                }
-
-                // Skip items that are in containers (player inventory, etc.)
-                // and items that already have PlacedItemObject (they're already tracked)
-                if (item.Container != null || item.GetComponent<PlacedItemObject>() != null)
-                {
-                    continue;
-                }
-                
-                // Destroy items that are in the world but not tracked by TileMap
-                if (item.gameObject != null)
-                {
-                    Log.Warning(this, "Destroying untracked item: {itemName} at position {position}",
-                        Logs.Generic, item.gameObject.name, item.gameObject.transform.position);
-                    DestroyImmediate(item.gameObject);
-                }
-            }
         }
     }
 }

@@ -148,6 +148,14 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheArm_SwingsSlower_ToASpotBehind_OnEitherSide()
+        {
+            Assert.AreEqual(PointRules.QuickHz, PointRules.SwingHz(0f), 0.01f);
+            Assert.AreEqual(PointRules.BehindHz, PointRules.SwingHz(PointRules.BehindYaw), 0.01f);
+            Assert.AreEqual(PointRules.SwingHz(100f), PointRules.SwingHz(-100f), 0.01f);
+        }
+
+        [Test]
         public void UpperBody_TurnsPartOfTheWay_AndTheHeadTakesWhatIsLeft()
         {
             Assert.AreEqual(0f, PointRules.TorsoTwist(0f), 0.001f);

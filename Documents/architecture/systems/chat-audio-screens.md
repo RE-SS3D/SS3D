@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Comms/, Assets/Scripts/SS3D/Systems/Screens/, Assets/Content/Data/Comms/Channels/, Assets/Content/Systems/UI/Comms/
 > Entry points: CommsSubSystem, LocalSpeechBubbleController, CommsFeedController, OocColumnController, PlayerCameraSubSystem, CameraSubSystem, CameraFollow
 > Status: partial
-> Verified: 3f2af3222 — 2026-12-10
+> Verified: ac68ca76e — 2026-12-10
 
 # Chat / audio / screens
 
@@ -55,6 +55,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   The Tab order and the word-over-selection route live in `ComposeTargets` (EditMode-tested), which the
   draft frame and the send both ask, so the box always shows where the line goes.
 - Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint`, `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top. An action line's actor name is its own label (`comms-subtitle__who`), so it takes the department colour without rich text. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text) with its Enter / Tab / Esc hint under it. The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
+- Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
   radio-tower icon + sender top row), announce top. Announcements always play `StationAnnounce`
   first; when it ends, the banner reveals and optional `CommsMessage.SoundId` follow-up (e.g.
@@ -126,6 +127,9 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **The OOC panel is chips, lines, hint in that order wherever the tab sits.** Only the lines' own order turns in the upper half of the screen (`flex-direction` on `.ooc-column__lines`), so the newest line stays next to the tab; a pinned admin message then sits at the far end of the list. UITK has no `:last-child`: the lines container's -5 px margin cancels the first line's top margin.
 - **The speaker's department comes from the presented ID, not the Mind** (`LocalSpeechSpeakerLooks`), so an unrecognised or ID-less speaker has the grey edge. The action-name split (`LocalSpeechChipText`) matches only a leading name that ends at a word edge; anything else stays one label.
 - **Chip labels have rich text off**, as the other chat labels do: colour a part of a line with a second label, never a `<color>` tag. The compose hint is absolutely positioned (`left: 0; right: 0`, centred), not `translate: -50%`.
+- **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
+- **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
+- **Text set in the draft field the frame it opens scrolls out of view:** the field is still one narrow line. `LocalSpeechBubbleView.FillDraft` waits for its layout.
 - **F5 is TalkOoc's default; a saved rebind wins.** The hint row shows the action's own display string and hides that half when it is unbound (`SetWriteKey`).
 
 ## Tests

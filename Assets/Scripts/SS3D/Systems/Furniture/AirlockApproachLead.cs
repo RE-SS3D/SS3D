@@ -36,6 +36,14 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         public const float LeavesClearSeconds = 0.65f;
 
+        /// <summary>
+        /// The leaves' slide is led by nothing up to the first of these round trips and in full from the second (seconds). On
+        /// a good connection the client waits at sliding leaves as a host does, and the server's copy waits with it; led in
+        /// full there, the door opened 3 m ahead of a runner at 9 ms (v0.24 playtest, the owner, 2026-12-10).
+        /// </summary>
+        public const float SlideFromRoundTripSeconds = 0.05f;
+        public const float SlideFullRoundTripSeconds = 0.15f;
+
         /// <summary>The most round trip counted (seconds): a stalled or spiking peer can't stretch the lead further.</summary>
         public const float MaxRoundTripSeconds = 0.5f;
 
@@ -44,7 +52,7 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// The lead on the floor: from the drawn root to the stepped one, then the step velocity over the inputs the server
-        /// holds, the round trip and the leaves' slide. Zero below <see cref="MinSpeed"/>. Pure, so EditMode tests it
+        /// holds, the round trip and, on a slow connection, the leaves' slide. Zero below <see cref="MinSpeed"/>. Pure, so EditMode tests it
         /// (<c>AirlockApproachLeadTests</c>).
         /// </summary>
         public static Vector3 Lead(Vector3 drawn, Vector3 stepped, Vector3 stepVelocity, long queuedTicks, float tickDelta, float roundTripSeconds)
@@ -57,11 +65,15 @@ namespace SS3D.Systems.Furniture
 
             float seconds = (Math.Clamp(queuedTicks, 0L, ReachLead.MaxQueuedTicks) * tickDelta)
                 + Mathf.Clamp(roundTripSeconds, 0f, MaxRoundTripSeconds)
-                + LeavesClearSeconds;
+                + SlideSeconds(roundTripSeconds);
             Vector3 lead = stepped - drawn + (velocity * seconds);
             lead.y = 0f;
             return Vector3.ClampMagnitude(lead, MaxMetres);
         }
+
+        /// <summary>How much of the leaves' slide a round trip this long leads by (seconds).</summary>
+        public static float SlideSeconds(float roundTripSeconds) =>
+            LeavesClearSeconds * Mathf.InverseLerp(SlideFromRoundTripSeconds, SlideFullRoundTripSeconds, roundTripSeconds);
 
         /// <summary>
         /// The lead for <paramref name="body"/> now. Zero off the server, for a body no client owns, for the host's own

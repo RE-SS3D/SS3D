@@ -3,6 +3,9 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
@@ -50,6 +53,49 @@ namespace SS3D.Tests
             {
                 comms.OnLocalSpeechReceived -= OnLocalSpeech;
                 comms.OnCommsMessageReceived -= OnCommsMessage;
+            }
+        }
+
+        // A voice line is sent when its words are ready, so a Shift or Ctrl the player holds by then for something else would whisper or shout it (comms.md §5).
+        [UnityTest]
+        public IEnumerator VoiceLine_IsSpoken_WithShiftOrCtrlHeld()
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            LocalSpeechBubbleController bubbles = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            SpeechMode? said = null;
+            void Hear(Entity speaker, SpeechEvent speech)
+            {
+                if (speech.Text.StartsWith(Probe)) said = speech.Mode;
+            }
+
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            comms.OnLocalSpeechReceived += Hear;
+            try
+            {
+                foreach (Key held in new[] { Key.LeftShift, Key.LeftCtrl })
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(held));
+                    yield return WaitFor(() => Keyboard.current == keyboard && ComposeKeys.Mode() != SpeechMode.Speak, $"{held} is held");
+
+                    said = null;
+                    bubbles.BeginVoice();
+                    bubbles.ComposeWith(Probe + " voice", true);
+                    yield return WaitFor(() => said.HasValue, "the voice line arrives");
+                    Assert.AreEqual(SpeechMode.Speak, said, $"with {held} held");
+                }
+            }
+            finally
+            {
+                comms.OnLocalSpeechReceived -= Hear;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
             }
         }
 
