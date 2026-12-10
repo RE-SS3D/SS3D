@@ -19,8 +19,9 @@ namespace SS3D.Systems.Testing
 {
     /// <summary>
     /// Automation steps for mppm:locker (Documents/design/inventory-storage.md, the open locker): a remote client takes
-    /// items where its own heap shows them, which is not where the server's has them, then sees a push shut the door and a
-    /// drag spill the items. The host runs the steps in the test room, whose middle room has the space.
+    /// items where its own heap shows them, then sees a push shut the door and a drag spill the items. The two heaps may lie
+    /// differently; both are logged, not compared, since they may also lie alike. The host runs the steps in the test room,
+    /// whose middle room has the space.
     /// </summary>
     public static class LockerAutomation
     {

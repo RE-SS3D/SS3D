@@ -696,7 +696,8 @@ direct writers, and the last one to write wins:
 | Material property blocks | `Selectable` `:251` clears the whole block (`SetPropertyBlock(null)`) over `EmissiveMaterialSlots`, power visuals, airlock lights, paper, style; soot (`CharacterSootView`, `ClothSoot`) reads, merges and rewrites its slots every frame, so it recovers from a wipe a frame later | `faecf6894` | I4 |
 
 Lower: camera FOV (the map editor's isn't restored), the movement-speed formula copied three times in
-`HumanoidLivingController` (the coast copy drops gear), a locker's lock written by two interactions and `RestoreSetup` (its door has `ServerSetOpen`), and
+`HumanoidLivingController` (the coast copy drops gear), a locker's lock written by two interactions and `RestoreSetup` (its door has `ServerSetOpen`,
+which `RestoreSetup` goes past), and
 `SimulationChannel.Paused` as a plain bool beside `WorldSimSuspension`.
 
 **Rule:** one owner computes the state from requests or reasons; nothing else writes it. A second writer is a
