@@ -56,7 +56,52 @@ Shader "SS3D/StructuralDamage/SteelWreckage"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        // Written out, not UsePass from URP's Lit: the player build strips Lit's passes, which left this shader unsupported
+        // there and the wreckage magenta (v0.24).
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            float4 Vert(float4 positionOS:POSITION, float3 normalOS:NORMAL):SV_POSITION
+            {
+                float3 positionWS = TransformObjectToWorld(positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(normalOS);
+                #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                float3 lightDirection = normalize(_LightPosition - positionWS);
+                #else
+                float3 lightDirection = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirection)));
+            }
+            half4 Frag():SV_Target { return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            float4 Vert(float4 positionOS:POSITION):SV_POSITION { return TransformObjectToHClip(positionOS.xyz); }
+            half Frag(float4 positionCS:SV_POSITION):SV_Target { return positionCS.z; }
+            ENDHLSL
+        }
     }
 }

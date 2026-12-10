@@ -40,6 +40,16 @@ namespace EditorTests
                 "Graphics settings: BatchRendererGroup Variants must be Keep All, or the drawer has no shaders in builds");
         }
 
+        [Test]
+        public void ResourcesShaders_BorrowNoPassFromUrp()
+        {
+            // A player build strips URP's own passes; a shader that borrows one is then unsupported and draws magenta.
+            foreach (string path in Directory.GetFiles("Assets/Resources", "*.shader", SearchOption.AllDirectories))
+            {
+                Assert.IsFalse(Regex.IsMatch(File.ReadAllText(path), @"^\s*UsePass\s", RegexOptions.Multiline), $"{path}: write the pass out instead of UsePass");
+            }
+        }
+
         [TestCase("STDefault")]
         [TestCase("StationFloorTile")]
         [TestCase("StationUnlit")]
