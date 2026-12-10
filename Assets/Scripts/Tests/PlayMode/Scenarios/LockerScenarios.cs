@@ -1,0 +1,253 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Data.Generated;
+using SS3D.Interactions;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace SS3D.Tests
+{
+    // Guards: nothing comes out of a shut locker; an open one shows its items in a heap, all at once even when packed, what a hand puts in drops onto it and what it clicks comes out; a
+    // body walking into the open door shuts it and the items go out of sight; dragged open it loses its items, dragged shut
+    // it keeps them · Not cheaper because: the container's replicated callbacks, the interaction's server path, the body
+    // against the swinging door and the drag's furniture move only meet on spawned, networked objects
+    [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Drag)]
+    public class LockerScenarios : ScenarioFixture
+    {
+        private static readonly Vector3 LockerCell = new(1f, 0f, -2f);
+
+        private Locker _locker;
+        private LockerDoor _door;
+        private LockerContents _contents;
+        private AttachedContainer _storage;
+
+        private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
+
+        private Vector3 Front => _locker.transform.forward;
+
+        [UnityTest]
+        public IEnumerator OpenLocker_PilesUpWhatIsPutIn_AndAClickTakesItOut()
+        {
+            yield return PlaceLocker(Items.Medkit, Items.BikeHorn);
+            Item medkit = _storage.Items.First();
+            Assert.IsFalse(Shows(medkit), "Behind a shut door nothing shows");
+            Assert.IsNotNull(Run(medkit.gameObject, "Pickup"), "and nothing can be picked up");
+            yield return Hold(0.5f);
+            Assert.IsTrue(_storage.Items.Contains(medkit), "It is still stored");
+
+            yield return Open();
+            Assert.AreEqual(2, _contents.ShownCount, "Open, it shows both items");
+            Assert.IsTrue(_storage.Items.All(Shows), "Both can be seen");
+
+            Item crowbar = InHand(Items.Crowbar);
+            Assert.IsNull(Run(_locker.gameObject, "Store:Storage"), "The hand puts its item in the locker");
+            yield return WaitFor(() => _contents.ShownCount == 3, "the item joins the heap");
+            yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
+            AssertHeap(3);
+
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Assert.IsNull(Run(medkit.gameObject, "Pickup"), "A click on an item in the heap picks it up");
+            yield return WaitFor(() => hand.ItemInHand == medkit, "the item is in the hand");
+            Assert.IsTrue(Shows(medkit), "It shows in the hand");
+            Assert.That(medkit.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "at its own size");
+            yield return WaitFor(() => !_contents.IsMoving, "the rest slumps and comes to rest", 10f);
+            AssertHeap(2);
+
+            Assert.IsNull(Run(crowbar.gameObject, "Store:Storage"), "With something in hand, a click on the heap puts it in");
+            yield return WaitFor(() => _contents.ShownCount == 3, "the item is back in the heap");
+        }
+
+        [UnityTest]
+        public IEnumerator PackedLocker_ShowsItsWholeHeapAtOnce_EvenWhenItTakesAFewFrames()
+        {
+            yield return PlaceLocker(Enumerable.Repeat(new[] { Items.Medkit, Items.BikeHorn, Items.Crowbar, Items.Medkit }, 4)
+                .SelectMany(items => items).ToArray());
+            Assert.AreEqual(16, _storage.ItemCount, "The locker is full");
+            Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
+            yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
+            int frames = 0;
+            while (_contents.ShownCount == 0 && frames < 120)
+            {
+                Assert.IsTrue(_contents.IsMoving, "The heap is on its way");
+                Assert.IsFalse(_storage.Items.Any(Shows), "Until it is there, nothing shows");
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(16, _contents.ShownCount, "Then all of it does");
+            yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
+            AssertHeap(16);
+
+            // Out and back in at once, and shut while the heap may still be worked out.
+            _locker.ServerSetOpen(false);
+            yield return WaitFor(() => _door.IsShut, "the door shuts");
+            Item first = _storage.Items.First();
+            _locker.ServerSetOpen(true);
+            _storage.RemoveItem(first);
+            yield return WaitFor(() => _contents.ShownCount == 15, "the heap shows without the item just taken");
+            Assert.IsTrue(Shows(first), "which shows outside");
+            _locker.ServerSetOpen(false);
+            yield return WaitFor(() => _door.IsShut, "the door shuts again");
+            Assert.IsFalse(_storage.Items.Any(Shows), "Shut, nothing shows");
+            first.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingIntoTheOpenDoor_ShutsIt()
+        {
+            yield return PlaceLocker(Items.Medkit);
+            yield return Open();
+            yield return Hold(1f);
+            Assert.That(_door.Angle, Is.EqualTo(LockerDoorRules.OpenAngle).Within(8f), "The door stands open");
+
+            // From beyond the door's outside, around and across the front.
+            Vector3 hinge = _locker.transform.TransformPoint(new Vector3(0.256f, 0f, 0.251f));
+            Vector3 right = _locker.transform.right;
+            Teleport(Body, OnDeck(hinge + (right * 0.75f) + (Front * 0.2f)));
+            yield return Hold(0.2f);
+            Assert.IsTrue(_locker.IsOpen.Value, "Standing beside the door leaves it be");
+            yield return WalkTo(hinge + (right * 0.45f) + (Front * 0.55f));
+            yield return WalkTo(hinge - (right * 0.4f) + (Front * 0.6f));
+            yield return WaitFor(() => !_locker.IsOpen.Value, "the body pushes the door shut");
+            yield return WaitFor(() => _door.IsShut, "the door falls on its frame");
+            Assert.AreEqual(0, _contents.ShownCount, "Shut, the heap is gone");
+            Assert.IsFalse(_storage.Items.Any(Shows), "and nothing inside shows");
+            Assert.AreEqual(1, _storage.ItemCount, "but it is still stored");
+        }
+
+        [UnityTest]
+        public IEnumerator DraggedShut_KeepsItsItems_DraggedOpen_LosesThem()
+        {
+            ChangesRoom = true;
+            yield return PlaceLocker(Items.Medkit, Items.BikeHorn, Items.Crowbar);
+            List<Item> items = _storage.Items.ToList();
+
+            StandInFront(1f);
+            yield return Hold(0.3f);
+            Assert.IsNull(Run(_locker.gameObject, "Drag"), "An empty hand drags the locker");
+            yield return WalkTo(Body.transform.position + (Vector3.left * 1.5f));
+            Assert.AreEqual(3, _storage.ItemCount, "Dragged shut, it keeps everything");
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return Hold(0.3f);
+
+            yield return Open();
+            yield return Hold(0.6f);
+            Assert.AreEqual(3, _storage.ItemCount, "Standing open, it keeps everything");
+            Assert.IsNull(Run(_locker.gameObject, "Drag"), "The open locker can be dragged");
+            yield return WalkTo(Body.transform.position + (Front * 2f));
+            yield return WaitFor(() => _storage.ItemCount == 0, "dragged open, everything falls out");
+            yield return Hold(2f);
+            Bounds solid = _locker.GetComponent<Collider>().bounds;
+            foreach (Item item in items)
+            {
+                Assert.IsFalse(item.IsInContainer(), $"{item.Name} lies loose");
+                Assert.IsTrue(Shows(item), $"{item.Name} can be seen");
+                Assert.IsFalse(solid.Contains(item.transform.position), $"{item.Name} is out of the locker");
+                Assert.That(item.transform.position.y, Is.LessThan(0.6f), $"{item.Name} fell to the floor");
+            }
+        }
+
+        private IEnumerator PlaceLocker(params string[] contents)
+        {
+            TileObjectSo tile = (TileObjectSo)Tiles.GetAsset("Locker");
+            ChangesRoom = true;
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(tile, LockerCell, Direction.North, true, false, false, out GameObject placed),
+                "The locker places");
+            _locker = placed.GetComponent<Locker>();
+            _door = placed.GetComponent<LockerDoor>();
+            _contents = placed.GetComponentInChildren<LockerContents>();
+            _storage = _contents.GetComponent<AttachedContainer>();
+            foreach (string item in contents)
+            {
+                Assert.IsNotNull(SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(item, _storage), "The item goes in the locker");
+            }
+
+            EmptyHands(Body);
+            StandInFront(0.8f);
+            yield return Hold(0.3f);
+        }
+
+        private IEnumerator Open()
+        {
+            Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
+            yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
+            yield return WaitFor(() => _contents.ShownCount == _storage.ItemCount, "its heap shows");
+        }
+
+        private Item InHand(string asset)
+        {
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(asset, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(item), "The hand takes the item");
+            return item;
+        }
+
+        /// <summary>Every item lies inside the locker, at a place of its own, seen.</summary>
+        private void AssertHeap(int count)
+        {
+            Bounds inside = LockerContents.Inside;
+            inside.Expand(0.02f);
+            List<Item> items = _storage.Items.ToList();
+            Assert.AreEqual(count, items.Count, "Every item is stored");
+            Assert.AreEqual(count, _contents.ShownCount, "and in the heap");
+            for (int i = 0; i < items.Count; i++)
+            {
+                Assert.IsTrue(Shows(items[i]), $"{items[i].Name} can be seen");
+                Assert.IsTrue(inside.Contains(_locker.transform.InverseTransformPoint(Middle(items[i]))), $"{items[i].Name} lies inside");
+                for (int j = 0; j < i; j++)
+                {
+                    Assert.That(Vector3.Distance(Middle(items[i]), Middle(items[j])), Is.GreaterThan(0.03f), "No two items share a place");
+                }
+            }
+        }
+
+        private static Vector3 Middle(Item item)
+        {
+            List<Renderer> renderers = item.GetComponentsInChildren<MeshRenderer>().Where(r => r.GetComponentInParent<Item>() == item)
+                .Cast<Renderer>().ToList();
+            Bounds bounds = renderers[0].bounds;
+            renderers.ForEach(r => bounds.Encapsulate(r.bounds));
+            return bounds.center;
+        }
+
+        private static bool Shows(Item item) => item.GetComponentsInChildren<Renderer>().Any(r => r.enabled && !r.forceRenderingOff
+            && !InteractionOutlineView.IsOutlineRenderer(r) && r.GetComponentInParent<Item>() == item);
+
+        private Vector3 OnDeck(Vector3 point) => new(point.x, Body.transform.position.y, point.z);
+
+        private void StandInFront(float distance)
+        {
+            Teleport(Body, OnDeck(_locker.transform.position + (Front * (0.3f + distance)) - (_locker.transform.right * 0.2f)));
+            Body.transform.rotation = Quaternion.LookRotation(-Front);
+        }
+
+        private IEnumerator WalkTo(Vector3 to)
+        {
+            Vector3 from = Body.transform.position;
+            to.y = from.y;
+            float length = Vector3.Distance(from, to);
+            for (float walked = 0f; walked < length; walked += 1.4f * Time.deltaTime)
+            {
+                Teleport(Body, Vector3.Lerp(from, to, walked / length));
+                yield return null;
+            }
+
+            Teleport(Body, to);
+            yield return null;
+        }
+
+        private string Run(GameObject target, string genericName) =>
+            Body.GetComponent<InteractionController>()
+                .RunInteractionForTesting(target, target.transform.position, genericName, IntentType.Help);
+    }
+}

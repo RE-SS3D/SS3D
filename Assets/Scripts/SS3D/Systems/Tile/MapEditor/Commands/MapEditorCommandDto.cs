@@ -49,6 +49,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Panel or strip faces of one wall (<see cref="SetWallPanelsCommand"/>).</summary>
         SetWallPanels,
+
+        /// <summary>
+        /// Put <see cref="MapEditorCommandDto.Amount"/> new items (<see cref="MapEditorCommandDto.AssetName"/>) into a placed
+        /// locker (<see cref="MapEditorCommandDto.SecondaryAssetName"/> at the position) (<see cref="StoreItemsCommand"/>).
+        /// </summary>
+        StoreItems,
     }
 
     [Serializable]
@@ -76,7 +82,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public GasMarkerRecord GasMarker;
 
         /// <summary>
-        /// Place: the setup a Dropper copy carries (null from the palette). Set setup: the setup after the change.
+        /// Place and store items: the setup a Dropper copy carries (null from the palette). Set setup: the setup after the change.
         /// </summary>
         public SavedSetupEntry[] Setup;
 
@@ -86,8 +92,11 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>Move cells: the grid cells (centres) to move.</summary>
         public Vector3[] Cells;
 
-        /// <summary>Build room: the floor (<see cref="AssetName"/> is the wall).</summary>
+        /// <summary>Build room: the floor (<see cref="AssetName"/> is the wall). Store items: the locker.</summary>
         public string SecondaryAssetName;
+
+        /// <summary>Store items: how many.</summary>
+        public int Amount;
 
         /// <summary>
         /// Place tile or item, and clear item: degrees the object is turned off <see cref="Direction"/> (click and hold in

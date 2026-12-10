@@ -38,7 +38,7 @@ namespace EditorTests
         [Test]
         public void BoltedDown_ALockerBelongsToTheTileItStandsOn()
         {
-            FloorBolts locker = Place(LockerDragPrefabSetup.LockerPaths[0], out PlacedTileObject placed);
+            FloorBolts locker = Place(LockerPrefabSetup.LockerPaths[0], out PlacedTileObject placed);
             Assert.IsFalse(locker.DragLocked, "a locker starts loose");
             locker.transform.position = Away + new Vector3(0.3f, 0f, -0.2f);
 
@@ -58,7 +58,7 @@ namespace EditorTests
         [Test]
         public void BoltingDown_NeedsAFreeFloorTile()
         {
-            FloorBolts locker = Place(LockerDragPrefabSetup.LockerPaths[0], out PlacedTileObject placed);
+            FloorBolts locker = Place(LockerPrefabSetup.LockerPaths[0], out PlacedTileObject placed);
             TileObjectSo other = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "Other");
             Assert.IsTrue(_context.Map.PlaceTileObject(other, Away, Direction.North, true, false, false, out GameObject there));
             _instantiated.Add(there);
@@ -105,7 +105,7 @@ namespace EditorTests
         {
             foreach (string path in FloorBoltsPrefabSetup.BoltedPaths)
                 AssertPrefab(path, bolted: true);
-            foreach (string path in LockerDragPrefabSetup.LockerPaths)
+            foreach (string path in LockerPrefabSetup.LockerPaths)
                 AssertPrefab(path, bolted: false);
         }
 

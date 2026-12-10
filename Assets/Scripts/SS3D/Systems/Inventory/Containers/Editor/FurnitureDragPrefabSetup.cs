@@ -9,7 +9,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): makes loose furniture draggable, what /tg/
     /// leaves unanchored: the gas canisters, the water and fuel tanks and the office chairs. Adds <see cref="Draggable"/>,
     /// a server-driven <see cref="NetworkTransform"/> so clients see it move, and a kinematic body for its colliders.
-    /// The lockers have their own recipe (<see cref="LockerDragPrefabSetup"/>). Idempotent.
+    /// The lockers have their own recipe (<see cref="LockerPrefabSetup"/>). Idempotent.
     /// </summary>
     public static class FurnitureDragPrefabSetup
     {

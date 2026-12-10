@@ -206,6 +206,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _initialized = true;
         }
 
+        /// <summary>Swings the value, and the way it is moving, about <paramref name="pivot"/>.</summary>
+        public void Turn(Quaternion turn, Vector3 pivot)
+        {
+            Value = pivot + (turn * (Value - pivot));
+            _previousInput = pivot + (turn * (_previousInput - pivot));
+            _velocity = turn * _velocity;
+        }
+
         public Vector3 Update(Vector3 input, float dt, SpringShape shape)
         {
             if (!_initialized)

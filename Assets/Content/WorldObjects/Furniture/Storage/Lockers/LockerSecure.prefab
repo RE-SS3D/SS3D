@@ -198,12 +198,13 @@ GameObject:
   - component: {fileID: -7446731280164012348}
   - component: {fileID: -8276280714435593254}
   - component: {fileID: 8800000000000000051}
-  - component: {fileID: 3208323893388892318}
   - component: {fileID: 5670429820520980400}
   - component: {fileID: 7459137538438935616}
   - component: {fileID: 942305068700949577}
   - component: {fileID: 4434040259917822704}
-  - component: {fileID: 5964923051574878245}
+  - component: {fileID: 584447810523507679}
+  - component: {fileID: 4047680177332015596}
+  - component: {fileID: 4626528452477202531}
   m_Layer: 0
   m_Name: LockerSecure
   m_TagString: Untagged
@@ -279,8 +280,6 @@ MonoBehaviour:
     NetworkManager: {fileID: 0}
     NetworkBehaviour: {fileID: 0}
     _value: {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}
-  _door: {fileID: 4547560682629165049}
-  _doorChangePunch: {x: -0.1, y: -0.05, z: 0}
   LockLight: {fileID: 4199049305641312543}
 --- !u!114 &3298710121668139635
 MonoBehaviour:
@@ -452,28 +451,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 3258417366846669140}
   OverrideOpenIcon: {fileID: 0}
   attachedContainer: {fileID: 8800000000000000034}
---- !u!95 &3208323893388892318
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5533951594911835035}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 0}
-  m_CullingMode: 2
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &5670429820520980400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -539,7 +516,32 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3258417366846669140}
   _networkObjectCache: {fileID: 3258417366846669140}
   _dragger: {fileID: 0}
---- !u!114 &5964923051574878245
+--- !u!114 &584447810523507679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b19a2f01338496442b96efc6ea5331ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.LockerDoor
+  _leaf: {fileID: 1608737639432567022}
+--- !u!114 &4047680177332015596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bac0467d046ce248a11bf91ff61267d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.LockerSpill
+--- !u!114 &4626528452477202531
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -550,7 +552,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.FloorBolts
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 3258417366846669140}
   _networkObjectCache: {fileID: 0}
@@ -565,6 +567,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8800000000000000017}
   - component: {fileID: 8800000000000000034}
+  - component: {fileID: 1564379732006422185}
   m_Layer: 0
   m_Name: Storage
   m_TagString: Untagged
@@ -626,6 +629,18 @@ MonoBehaviour:
   _startFilter: {fileID: 0}
   _maxSizeClass: 4
   _maxWeight: 80
+--- !u!114 &1564379732006422185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8800000000000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc350e7afd8306a45a731441ba9cbae1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.LockerContents
 --- !u!1001 &1462619981128899051
 PrefabInstance:
   m_ObjectHideFlags: 0

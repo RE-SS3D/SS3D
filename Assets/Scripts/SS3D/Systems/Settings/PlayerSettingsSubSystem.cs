@@ -136,10 +136,26 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        public void SetVoiceTyping(bool on) => ChangeVoice(v => v.Enabled = on);
+
+        /// <summary>The voice typing microphone by name; empty is the system default.</summary>
+        public void SetVoiceMicrophone(string device) => ChangeVoice(v => v.Microphone = device ?? string.Empty);
+
+        public void SetVoiceSendOnRelease(bool on) => ChangeVoice(v => v.SendOnRelease = on);
+
+        /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down.</summary>
+        private void ChangeVoice(Action<PlayerVoiceSettings> change)
+        {
+            change(Settings.Voice);
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>The Audio tab's Reset to defaults (Decision 13).</summary>
         public void ResetAudio()
         {
             Settings.Audio = new PlayerAudioSettings();
+            Settings.Voice = new PlayerVoiceSettings();
             CommitAudio();
         }
 

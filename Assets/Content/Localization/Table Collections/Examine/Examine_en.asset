@@ -3190,6 +3190,23 @@ MonoBehaviour:
     m_Localized: It has <k=danger>burst open</k>. It's empty.
     m_Metadata:
       m_Items: []
+  - m_Id: 308584149434597376
+    m_Localized: Epinephrine Medipen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584149539454976
+    m_Localized: An epinephrine autoinjector from a survival box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210944
+    m_Localized: Survival Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210945
+    m_Localized: A plain cardboard box holding the emergency kit every crew member
+      is issued.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

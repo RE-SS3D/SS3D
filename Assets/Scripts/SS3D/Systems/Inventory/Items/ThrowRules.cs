@@ -1,5 +1,4 @@
 using SS3D.Core;
-using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Items
@@ -51,21 +50,7 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>The item's own weight (times its stack) plus everything stored inside it.</summary>
-        public static float ThrownWeight(Item item)
-        {
-            if (item == null)
-            {
-                return 0f;
-            }
-
-            float total = item.Weight * Mathf.Max(1, item.StackCount);
-            foreach (AttachedContainer container in item.GetComponentsInChildren<AttachedContainer>())
-            {
-                total += container.Weight;
-            }
-
-            return total;
-        }
+        public static float ThrownWeight(Item item) => ItemWeight.WithContents(item);
 
         /// <summary>
         /// Where a throw aimed at <paramref name="target"/> lands. Within range it is the target itself;

@@ -105,6 +105,7 @@ namespace SS3D.Systems.Inputs
 
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _openLocalSpeechCompose, "Local Chat");
+            Plain("General", _voiceType, "Voice Typing", hint: "Hold");
             Plain("General", _talkOoc, "OOC Chat");
             Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");

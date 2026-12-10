@@ -685,6 +685,24 @@
     width: 220px;
 }
 
+/* ── The microphone test: a level bar beside its button ── */
+.settings-panel__meter {
+    width: 134px;
+    height: 6px;
+    margin-right: 10px;
+    align-self: center;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.settings-panel__meter-level {
+    height: 100%;
+    width: 0;
+    background-color: var(--tab);
+    transition-property: width;
+    transition-duration: 0.08s;
+}
+
 /* ── Controls ── */
 .settings-panel__legend {
     flex-direction: row;

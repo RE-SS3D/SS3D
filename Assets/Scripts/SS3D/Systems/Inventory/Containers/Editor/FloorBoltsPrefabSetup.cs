@@ -34,7 +34,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 changed += Setup(path, bolted: true) ? 1 : 0;
             }
 
-            foreach (string path in LockerDragPrefabSetup.LockerPaths)
+            foreach (string path in LockerPrefabSetup.LockerPaths)
             {
                 changed += Setup(path, bolted: false) ? 1 : 0;
             }

@@ -45,6 +45,33 @@ namespace EditorTests
         }
 
         [Test]
+        public void SavedVoiceSettingsSurviveARestart()
+        {
+            PlayerSettings settings = new();
+            settings.Voice.Enabled = true;
+            settings.Voice.Microphone = "HD Pro Webcam C920 Analog Stereo";
+            settings.Voice.SendOnRelease = true;
+            new PlayerSettingsStore(SettingsPath).Save(settings);
+
+            PlayerVoiceSettings loaded = new PlayerSettingsStore(SettingsPath).Load().Voice;
+            Assert.That(loaded.Enabled, Is.True);
+            Assert.That(loaded.Microphone, Is.EqualTo("HD Pro Webcam C920 Analog Stereo"));
+            Assert.That(loaded.SendOnRelease, Is.True);
+        }
+
+        [Test]
+        public void FileFromBeforeVoiceTyping_LoadsItOff()
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(SettingsPath, "{\"Version\": 1, \"Audio\": {\"Master\": 0.35}}");
+
+            PlayerSettings loaded = new PlayerSettingsStore(SettingsPath).Load();
+            Assert.That(loaded.Audio.Master, Is.EqualTo(0.35f));
+            Assert.That(loaded.Voice.Enabled, Is.False);
+            Assert.That(loaded.Voice.Microphone, Is.Empty);
+        }
+
+        [Test]
         public void SavedFileRecordsItsFormatVersion()
         {
             new PlayerSettingsStore(SettingsPath).Save(new PlayerSettings());

@@ -50,6 +50,8 @@ ITEMS = {
     'StampWarden': ('Items/Functional/Generic/Stamps', 'StampWarden', [], []),
     'Banana': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaOld', [], []),
     'BananaPeel': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaPeelOld', [], []),
+    'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
+    'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
 }
 
 args = sys.argv[sys.argv.index('--') + 1:]

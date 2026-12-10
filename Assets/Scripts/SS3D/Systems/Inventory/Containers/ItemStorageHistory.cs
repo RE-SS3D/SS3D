@@ -17,6 +17,8 @@ namespace SS3D.Systems.Inventory.Containers
         private sealed class Note
         {
             public bool Stored;
+            public Pose Before;
+            public float StoredAt = float.NegativeInfinity;
             public float LeftAt = float.NegativeInfinity;
             public float ShrinkSeconds;
             public float ShrinkAskedAt = float.NegativeInfinity;
@@ -28,7 +30,31 @@ namespace SS3D.Systems.Inventory.Containers
         private static readonly ConditionalWeakTable<Item, Note> Notes = new();
 
         /// <summary>A hidden container took the item in.</summary>
-        public static void Stored(Item item) => Notes.GetOrCreateValue(item).Stored = true;
+        public static void Stored(Item item)
+        {
+            Note note = Notes.GetOrCreateValue(item);
+            note.Stored = true;
+            note.StoredAt = Time.time;
+            note.Before = new Pose(item.transform.position, item.transform.rotation);
+        }
+
+        /// <summary>Where the item was when a hidden container took it in just now, before it was moved inside.</summary>
+        public static bool TryGetPlaceBefore(Item item, out Pose before)
+        {
+            bool known = Notes.TryGetValue(item, out Note note) && Time.time - note.StoredAt < SameMoveSeconds;
+            before = known ? note.Before : Pose.identity;
+            return known;
+        }
+
+        /// <summary>The item is in plain view where it is stored, so taking it is no different from picking it up.</summary>
+        public static void Forget(Item item)
+        {
+            if (Notes.TryGetValue(item, out Note note))
+            {
+                note.Stored = false;
+                note.LeftAt = float.NegativeInfinity;
+            }
+        }
 
         /// <summary>A hidden container let the item go, to wherever it goes next.</summary>
         public static void LeftStorage(Item item)

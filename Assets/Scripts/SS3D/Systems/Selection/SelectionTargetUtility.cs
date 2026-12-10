@@ -50,7 +50,7 @@ namespace SS3D.Systems.Selection
 
             if (colliders.Count == 0)
             {
-                return false;
+                return TryResolveOnLook(ray, selectable, out point, out normal);
             }
 
             if (TryRaycastColliders(ray, colliders, out point, out normal))
@@ -87,6 +87,42 @@ namespace SS3D.Systems.Selection
                 : Vector3.up;
 
             return true;
+        }
+
+        /// <summary>
+        /// The point on what the selectable shows, for one whose colliders are all off: an item lying in an open locker.
+        /// </summary>
+        private static bool TryResolveOnLook(Ray ray, Selectable selectable, out Vector3 point, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            normal = Vector3.up;
+            bool any = false;
+            Bounds look = default;
+            foreach (Renderer renderer in selectable.GetComponentsInChildren<Renderer>())
+            {
+                if (!renderer.enabled || renderer.forceRenderingOff || renderer is ParticleSystemRenderer
+                    || renderer.GetComponentInParent<Selectable>() != selectable)
+                {
+                    continue;
+                }
+
+                if (any)
+                {
+                    look.Encapsulate(renderer.bounds);
+                }
+                else
+                {
+                    look = renderer.bounds;
+                    any = true;
+                }
+            }
+
+            if (any)
+            {
+                point = look.IntersectRay(ray, out float distance) ? ray.GetPoint(distance) : look.center;
+            }
+
+            return any;
         }
 
         /// <summary>

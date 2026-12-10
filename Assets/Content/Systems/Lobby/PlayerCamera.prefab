@@ -147,6 +147,17 @@ MonoBehaviour:
   _cameraDistance: 3
   _horizontalAngle: 90
   _verticalAngle: 60
+  _followSpring:
+    Frequency: 1.3
+    Damping: 1.2
+    Response: 2.4
+  _maxStretch: 0.45
+  _hipSlack: 0.06
+  _focusHeight: 1.27
+  _zoomSpring:
+    Frequency: 2
+    Damping: 1
+    Response: 0
 --- !u!114 &7057516369088071922
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -174,8 +174,8 @@ Settled with the owner in a grilling session, 2026-11-17.
     changes-requested review might not, and it is per commit, so a push needs a (scoped) re-run. When no review
     can run (the owner's launcher is the only runner until Phase 3), a maintainer adds the `review-waived`
     label: `review-waiver.yml` passes the status for that commit and comments who waived it. EditMode reports
-    under one name for every PR: same-repo runs, dispatched fork runs (now also for contributors listed in
-    `.github/trusted-contributors`, [project infrastructure](2026-11_project-infrastructure.md) § Keeping the
+    under one name for every PR: same-repo runs, dispatched fork runs (now also for outside contributors with a
+    merged PR here, [project infrastructure](2026-11_project-infrastructure.md) § Keeping the
     runner safe), and docs-only PRs, which pass without a run (`editmode-docs-only.yml`). The app gains
     commit statuses write. *Refined after the review of RE-SS3D/SS3D#1578 (owner):* branch protection pins
     **Independent review** to the `ss3d-review` app and **EditMode** to GitHub Actions, so no other token

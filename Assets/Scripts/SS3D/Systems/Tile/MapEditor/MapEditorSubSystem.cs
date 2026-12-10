@@ -498,8 +498,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 _mapEditorHandle ??= _inputSystem.PushContext(InputContext.MapEditor);
 
-                // Stop CameraFollow BEFORE taking the camera — its LateUpdateEvent still fires
-                // while disabled unless it early-outs, and it was overwriting orbit every frame.
+                // Stop CameraFollow BEFORE taking the camera: while it is enabled it places the camera
+                // every frame, over the editor's orbit.
                 SetGameplayInputBlocked(true);
 
                 if (_playerCamera == null)
@@ -650,7 +650,7 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdatePendingValidation();
 
             if (_session.IsActive)
-                _session.Update(updateEvent.DeltaTime);
+                _session.Update(updateEvent.DeltaTime, wheelZooms: !_hologramManager.IsFillingLocker);
 
             // While orbiting, skip UI hover / tool clicks — placement picks are frozen too.
             if (!_session.IsOrbiting)

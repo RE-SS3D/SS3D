@@ -1,10 +1,9 @@
-﻿using Coimbra.Services.Events;
-using Coimbra.Services.PlayerLoopEvents;
-using SS3D.Core.Behaviours;
+﻿using SS3D.Core.Behaviours;
 using UnityEngine;
 using System;
 using System.Collections;
 using SS3D.Core;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inputs;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
@@ -13,8 +12,18 @@ namespace SS3D.Systems.Screens
 {
     /// <summary>
     /// This handles the camera following the player when it is spawned.
-    /// Also controls the rotation and zoom 
+    /// Also controls the rotation and zoom
+    /// <para>
+    /// It looks at a point that follows the body's hips over the floor on a spring (<see cref="ElasticFollow"/>), a little ahead
+    /// of a moving body, always at the same height. Following only ever slides the view; turning, tilting and zooming orbit it around that point, which comes
+    /// in to the body while the view turns.
+    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Runs after the procedural body and the layers over it (order 10 to 40) have posed, so the hips it reads are the ones
+    /// drawn this frame.
+    /// </remarks>
+    [DefaultExecutionOrder(50)]
     public class CameraFollow : Actor
     {
         #region Fields
@@ -35,28 +44,26 @@ namespace SS3D.Systems.Screens
         /// angle above the player
         /// </summary>
         [SerializeField] private float _verticalAngle = 60f;
-        /// <summary>
-        /// Camera speed during transition
-        /// </summary>
-        private float _transitionSpeed;
-        /// <summary>
-        /// Becomes true at the begging of transition and false at the end
-        /// </summary>
-        private bool _inTransition;
-        /// <summary>
-        /// If distance between camera and end point less then this value, transition ends
-        /// </summary>
-        private float _endTransitionDistance;
-        /// <summary>
-        /// While in transition stores target's position at previous update 
-        /// </summary>
-        private Vector3 _prevTargetPosition;
+        [Header("Follow")]
+        [Tooltip("The spring that takes the camera along with the body. Response sets where it sits while the body moves: above 2 "
+            + "ahead of it, 2 right on it, below 2 behind it. Higher frequency: tighter. Damping under 1 wobbles when the body stops.")]
+        [SerializeField] private SpringShape _followSpring = new(1.3f, 1.2f, 2.4f);
+        [Tooltip("The farthest the camera gets from the body, as a share of its distance to it, so close views hold the body tighter.")]
+        [SerializeField] private float _maxStretch = 0.45f;
+        [Tooltip("Metres the hips may shift over the body's root before the camera goes with them, so it does not sway with every step.")]
+        [SerializeField] private float _hipSlack = 0.06f;
+        [Tooltip("Height over the deck the camera looks at, in metres. The same for every body, whatever it is doing.")]
+        [SerializeField] private float _focusHeight = 1.27f;
+        [Header("Zoom")]
+        [Tooltip("The spring that eases the zoom to where the wheel put it. Damping 1: soft start, soft stop, no bounce.")]
+        [SerializeField] private SpringShape _zoomSpring = new(2f, 1f, 0f);
         // Previous button downs for left and right axis movement
         private float _prevHorizontalAxisPress;
         private float _prevHorizontalRotation;
         private float _currentHorizontalAngle;
         private float _currentVerticalAngle;
-        private float _currentDistance;
+        /// <summary>The zoom as shown, easing toward <see cref="_cameraDistance"/>.</summary>
+        private SecondOrderFloat _zoom;
         /// <summary>
         /// Degrees added to <see cref="_verticalAngle"/> by the zoom (zero or negative), eased toward
         /// <see cref="AlternativeCameraControls.ZoomTiltDegrees"/>; always zero while the alternative controls are off.
@@ -72,25 +79,21 @@ namespace SS3D.Systems.Screens
         /// <see cref="AlternativeCameraControls.ZoomBack"/>; always zero while the alternative controls are off.
         /// </summary>
         private float _zoomBack;
-        /// <summary>
-        /// Offset of target transform position to camera focus point.
-        /// </summary>
-        private Vector3 _playerOffset;
-        
+        /// <summary>The target's hips, or null for one without a humanoid rig, which is followed by its root.</summary>
+        private Transform _hips;
+        private ElasticFollow _follow;
+        /// <summary>What is left of the way from the last target to this one, easing to nothing.</summary>
+        private SecondOrderVector _glide;
+        /// <summary>The point the view is centred on, as of the last frame.</summary>
+        private Vector3 _focus;
+
         private Controls.CameraActions _controls;
         private InputSubSystem _inputSystem;
         private IInputHandle _gameplayHandle;
-        private IInputHandle _transitionSuppress;
         private IInputHandle _mouseRotationSuppress;
         
         // Sensitivities and Accelerations
-        private const float DistanceAcceleration = 10.0f;
         private const float AngleAcceleration = 8f;
-        private const float TransitionAcceleration = 0.4f;
-        /// <summary>
-        /// Offset value for the end point of transition. The lower the value, the more transition slows down at the end
-        /// </summary>
-        private const float NewPositionOffsetMult = 0.1f;
         /// <summary>
         /// The exponential effect of distance
         /// </summary>
@@ -99,7 +102,7 @@ namespace SS3D.Systems.Screens
         private const float VerticalRotationSensitivity = 80f;
 
         /// <summary>
-        /// Multiplier applied on top of <see cref="DistanceAcceleration"/>, adjustable from the map
+        /// Multiplier on how far a wheel step zooms and how fast the view eases there, adjustable from the map
         /// editor's camera options popover. 1 is the default speed.
         /// </summary>
         public float ZoomSpeedMultiplier
@@ -124,14 +127,15 @@ namespace SS3D.Systems.Screens
         private float _shakeDuration;
         private float _shakeElapsed;
         // Limits
-        private const float MinTransitionSpeed = 3f;
-        private const float MaxTransitionSpeed = 6f;
         private const float MinVerticalAngle = 30f;
         private const float MaxVerticalAngle = 80f;
         private const float MinDistance = 3f;
         private const float MaxDistance = 15f;
         private const float SnapAngle = 45.1f;
         private const float MouseSnapThreshold = 0.04f;
+
+        /// <summary>Takes the view from one target to the next: there in about half a second, without passing it.</summary>
+        private static readonly SpringShape GlideSpring = new(1.2f, 1f, 0f);
 
         #endregion
 
@@ -141,11 +145,6 @@ namespace SS3D.Systems.Screens
             
             _inputSystem = SubSystems.Get<InputSubSystem>();
             _controls = _inputSystem.Inputs.Camera;
-
-            // LateUpdate, not Update: Coimbra gives no order between Update listeners, and this one
-            // registers before the player spawns, so it read last frame's body position and the
-            // owner's body jittered on screen by one frame of uneven movement.
-            AddHandle(LateUpdateEvent.AddListener(HandleLateUpdate));
         }
 
         protected override void OnEnabled()
@@ -161,6 +160,10 @@ namespace SS3D.Systems.Screens
             _inputSystem.AlternativeSnapRight.performed += HandleAlternativeSnapRight;
 
             _gameplayHandle = _inputSystem.PushContext(InputContext.Gameplay);
+
+            // Whoever held the camera while this was off (the map editor) left it elsewhere: start on the body, not on a swing back.
+            _follow.Restart();
+            _glide.Reset(Vector3.zero);
         }
 
         protected override void OnDisabled()
@@ -177,26 +180,21 @@ namespace SS3D.Systems.Screens
 
             _mouseRotationSuppress?.Dispose();
             _mouseRotationSuppress = null;
-            _transitionSuppress?.Dispose();
-            _transitionSuppress = null;
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
         }
 
-        private void HandleLateUpdate(ref EventContext context, in LateUpdateEvent lateUpdateEvent)
+        // Unity's LateUpdate, not an Update listener or Coimbra's LateUpdateEvent: the body is drawn by then (in Update its
+        // position is last frame's and it jittered on screen), it runs after the body's pose, and it stops while this is
+        // disabled, when another script (the map editor) holds the camera.
+        private void LateUpdate()
         {
-            // Coimbra player-loop events keep firing after enabled=false (same pitfall as
-            // AnimationOrchestrator). Without this guard, ProcessCameraPosition overwrites
-            // MapEditorSession's orbit every frame and hologram picks stay locked to the
-            // follow-camera axes (mouse X = world east/west regardless of editor yaw).
-            if (!isActiveAndEnabled)
+            if (_target)
             {
-                return;
+                MoveAroundTarget();
             }
-
-            ProcessCameraPosition();
         }
-        
+
         private void HandleZoom(InputAction.CallbackContext context) 
         {
            // Scrolling a UI panel (console, chat, inventory) scrolls the panel, not the camera.
@@ -267,26 +265,6 @@ namespace SS3D.Systems.Screens
         }
 
         /// <summary>
-        /// Determine camera position after any physics/player movement
-        /// </summary>
-        private void ProcessCameraPosition()
-        {
-            // if there is no target exit out of update
-            if (!_target)
-            {
-                return;
-            }
-
-            if (_inTransition)
-            {
-                TransitToNewTarget();
-            }
-            else
-            {
-                MoveAroundTarget();
-            }
-        }
-        /// <summary>
         /// Move around and with target
         /// </summary>
         private void MoveAroundTarget()
@@ -296,22 +274,26 @@ namespace SS3D.Systems.Screens
             _verticalAngle = Mathf.Clamp(_verticalAngle + _controls.VerticalRotation.ReadValue<float>()
                 * VerticalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime, MinVerticalAngle, MaxVerticalAngle);
             // Smooth the distance and angle before using it
+            float previousHorizontalAngle = _currentHorizontalAngle;
             _currentHorizontalAngle = Mathf.LerpAngle(_currentHorizontalAngle, _horizontalAngle,
                 Time.deltaTime * AngleAcceleration);
+            _follow.Turn(Mathf.DeltaAngle(previousHorizontalAngle, _currentHorizontalAngle), Time.deltaTime);
             _currentVerticalAngle = Mathf.LerpAngle(_currentVerticalAngle, _verticalAngle,
                 Time.deltaTime * AngleAcceleration);
-            _currentDistance = Mathf.MoveTowards(_currentDistance, _cameraDistance,
-                Time.deltaTime * DistanceAcceleration * _zoomSpeedMultiplier);
+            SpringShape zoomSpring = _zoomSpring;
+            zoomSpring.Frequency *= _zoomSpeedMultiplier;
+            float distance = _zoom.Update(_cameraDistance, Time.deltaTime, zoomSpring);
             // Zooming in lowers the view a little (alternative camera controls); eased, so the setting never jumps the view.
             float zoomTiltTarget = AlternativeCameraControls.Enabled
-                ? AlternativeCameraControls.ZoomTiltDegrees(_verticalAngle, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle)
+                ? AlternativeCameraControls.ZoomTiltDegrees(_verticalAngle, distance, MinDistance, MaxDistance, MinVerticalAngle)
                 : 0f;
             _zoomTilt = Mathf.Lerp(_zoomTilt, zoomTiltTarget, Time.deltaTime * AngleAcceleration);
             // The position is determined by the orientation and the distance, where distance has an exponential effect.
             Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt)
-                                       * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
-            // Determine the part of the target we want to follow
-            Vector3 targetPosition = DeckPosition(_target) + _playerOffset;
+                                       * new Vector3(Mathf.Pow(DistanceScaling, distance), 0, 0);
+            float radius = relativePosition.magnitude;
+            _focus = _follow.Step(FollowedPoint(), radius * _maxStretch, _followSpring, Time.deltaTime)
+                + _glide.Update(Vector3.zero, Time.deltaTime, GlideSpring);
 
             // Zoomed in (alternative camera controls), the camera slides back and looks a little past the head, both along
             // the direction it faces over the floor: the head sinks in the frame and the view shows more of what is in
@@ -321,42 +303,17 @@ namespace SS3D.Systems.Screens
             if (AlternativeCameraControls.Enabled)
             {
                 float angle = _verticalAngle + _zoomTilt;
-                float radius = relativePosition.magnitude;
-                lookAheadTarget = AlternativeCameraControls.ZoomLookAhead(angle, radius, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle);
-                backTarget = AlternativeCameraControls.ZoomBack(angle, radius, _currentDistance, MinDistance, MaxDistance, MinVerticalAngle);
+                lookAheadTarget = AlternativeCameraControls.ZoomLookAhead(angle, radius, distance, MinDistance, MaxDistance, MinVerticalAngle);
+                backTarget = AlternativeCameraControls.ZoomBack(angle, radius, distance, MinDistance, MaxDistance, MinVerticalAngle);
             }
 
             _zoomLookAhead = Mathf.Lerp(_zoomLookAhead, lookAheadTarget, Time.deltaTime * AngleAcceleration);
             _zoomBack = Mathf.Lerp(_zoomBack, backTarget, Time.deltaTime * AngleAcceleration);
             Vector3 away = ViewDirectionOverFloor(relativePosition);
 
-            // Look at that part from the correct position
-            Position = targetPosition + relativePosition - away * _zoomBack;
-            LookAt(targetPosition + away * _zoomLookAhead);
-            ApplyShakeOffset();
-        }
-        /// <summary>
-        /// Move to the new target
-        /// </summary>
-        private void TransitToNewTarget()
-        {
-            // The position is determined by the orientation and the distance, where distance has an exponential effect.
-            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt) * new Vector3(Mathf.Pow(DistanceScaling, _currentDistance), 0, 0);
-            Vector3 targetPosition = DeckPosition(_target);
-            // End point of transition
-            Vector3 newPosition = targetPosition + _playerOffset + relativePosition - ViewDirectionOverFloor(relativePosition) * _zoomBack;
-            if (Vector3.Distance(Position, newPosition) <= _endTransitionDistance)
-            {
-                _inTransition = false;
-                _transitionSuppress?.Dispose();
-                _transitionSuppress = null;
-                return;
-            }
-            //The lower the offset, the more transition slows down at the end
-            Vector3 newPositionOffset = Vector3.Normalize(newPosition - Position) * NewPositionOffsetMult;
-            Position = Vector3.Lerp(Position, newPosition + newPositionOffset, _transitionSpeed * Time.deltaTime);
-            Position += targetPosition - _prevTargetPosition;
-            _prevTargetPosition = targetPosition;
+            // Look at the focus from the correct position
+            Position = _focus + relativePosition - away * _zoomBack;
+            LookAt(_focus + away * _zoomLookAhead);
             ApplyShakeOffset();
         }
         /// <summary>
@@ -368,59 +325,65 @@ namespace SS3D.Systems.Screens
             return new Vector3(-relativePosition.x, 0f, -relativePosition.z).normalized;
         }
         /// <summary>
-        /// Set variables for moving to the new target
+        /// The point the camera follows: over the target's hips, at a fixed height. Only where they are over the floor counts:
+        /// play is on one level, and a step, a fall or a collision that lifts the body must not move the view up and down. The
+        /// hips' sway over the root within <see cref="_hipSlack"/> is left out, and past it they are followed all the way.
         /// </summary>
-        /// <param name="newTarget"></param>
-        private void TransitToNewTargetStart(GameObject newTarget)
+        private Vector3 FollowedPoint()
         {
-            if (_target == null)
-                return;
-            _inTransition = true;
-            Vector3 targetPosition = DeckPosition(newTarget);
-            float distance = Vector3.Distance(transform.position, targetPosition);
-            // Larger distance - larger speed
-            _transitionSpeed = Math.Clamp(distance * TransitionAcceleration, MinTransitionSpeed, MaxTransitionSpeed);
-            // Smoothes movement at the end
-            _endTransitionDistance = 0.05f / _transitionSpeed;
-            _prevTargetPosition = targetPosition;
-            _transitionSuppress ??= _inputSystem.SuppressMap(_controls.Get());
+            Vector3 point = _target.transform.position;
+            if (_hips != null)
+            {
+                Vector3 shift = _hips.position - point;
+                shift.y = 0f;
+                point += Vector3.MoveTowards(shift, Vector3.zero, _hipSlack);
+            }
+
+            point.y = StationBounds.DeckHeight + _focusHeight;
+            return point;
         }
 
         /// <summary>
-        /// The target's position brought to deck height. The camera follows it over the floor only: play is on one
-        /// level, and a collision that lifts the target's root must not move the view up and down.
+        /// The zoom the camera is at or easing toward, on the wheel's 3 to 15 scale.
         /// </summary>
-        private static Vector3 DeckPosition(GameObject target)
-        {
-            Vector3 position = target.transform.position;
-            position.y = StationBounds.DeckHeight;
-            return position;
-        }
+        public float ZoomDistance => _cameraDistance;
 
         /// <summary>
         /// Sets the zoom the camera eases toward, as the scroll wheel would (<c>zoom</c> console command).
         /// </summary>
+        /// <param name="distance">The zoom, on the wheel's scale.</param>
+        /// <param name="instant">Show it from the next frame on instead of easing there.</param>
         /// <returns>The zoom after clamping to the 3 to 15 range.</returns>
-        public float SetZoomDistance(float distance)
+        public float SetZoomDistance(float distance, bool instant = false)
         {
             _cameraDistance = Mathf.Clamp(distance, MinDistance, MaxDistance);
+            if (instant)
+            {
+                _zoom.Reset(_cameraDistance);
+            }
+
             return _cameraDistance;
         }
 
         /// <summary>
-        /// Update the target the camera is meant to follow
+        /// Update the target the camera is meant to follow. The view glides over from the last one if it is still there.
         /// </summary>
         /// <param name="newTarget">The target for the camera to follow</param>
         public void SetTarget(GameObject newTarget)
         {
-            // Set the player height based on the character controller, if one is found
-            CharacterController character = newTarget.GetComponent<CharacterController>();
-            if (character)
+            // A body is announced more than once (its ownership, then its mind).
+            if (newTarget == _target)
             {
-                _playerOffset = new Vector3(0, character.height);
+                return;
             }
-            TransitToNewTargetStart(newTarget);
+
+            bool glides = _target != null && _follow.Following;
             _target = newTarget;
+            _hips = newTarget.TryGetComponent(out Animator animator) && animator.isHuman
+                ? animator.GetBoneTransform(HumanBodyBones.Hips)
+                : null;
+            _follow.Restart();
+            _glide.Reset(glides ? _focus - FollowedPoint() : Vector3.zero);
         }
 
         /// <summary>
