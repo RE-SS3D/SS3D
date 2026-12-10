@@ -35,12 +35,12 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - `Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs`: furniture drag (empty hand, the shared start cone, swept move, the same end rules without break-free)
 - `HumanoidLivingController`: `IsDragging` (reads `DragRegistry`), the walk cap, `CmdReleaseDrag` (Drop on the dragging hand, or a click on its HUD badge), and the dragged body's input (Downed holds still; standing asks to break free)
 - `HumanoidBodyStateMachine.SetBeingDragged`: server-set `IsBeingDragged` snapshot bit (bit 31, the last free one)
-- Prefab wiring: `BodyDraggablePrefabSetup` (Human, on both Human recipe Run All entry points) and `LockerDragPrefabSetup` (three lockers, on the Inventory content recipes)
+- Prefab wiring: `BodyDraggablePrefabSetup` (Human, on both Human recipe Run All entry points) and `LockerPrefabSetup` (three lockers, on the Inventory content recipes)
 - Console: `drag <dragger> <target>`, and `drag <dragger>` with no target to let go (`DragCommand`; range and cone off, other checks kept)
 
 ## Extension points
 
-- **A new draggable object:** add `Draggable` through its domain's prefab recipe (see `LockerDragPrefabSetup`), not by hand. A tile object keeps its tile registration while dragged, so a saved map puts it back where it was placed.
+- **A new draggable object:** add `Draggable` through its domain's prefab recipe (see `LockerPrefabSetup`), not by hand. A tile object keeps its tile registration while dragged, so a saved map puts it back where it was placed. What a target does while dragged is its own component (`LockerSpill` reads `Draggable.Dragged`).
 - **A new end rule:** add a field to `DragEndInputs` and a branch in `DragRules.EvaluateEnd` at its place in the order, with a test in `DragRulesTests`. Fill it in both `BodyDraggable.ServerTick` and `RopeDrag.EvaluateEnd` (furniture and items).
 - **Furniture drag animation:** read `IsBeingDragged` from the body snapshot and `HumanoidLivingController.IsDragging` on every peer; both are already replicated.
 
@@ -71,8 +71,8 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 
 ## Tests
 
-- EditMode `DragRulesTests` (rules, registry, hand reserve, authority), `ItemDragTests` (the Ctrl + click classification, which items may be dragged, the shared rope step), `LockerDragPrefabTests`, `HumanPrefabIntegrityTests` (BodyDraggable on the root), `BodyAnimationSnapshotTests` (the dragged bit).
-- `Testing/ui/validate.sh --steps scenarios:Drag` (`DragScenarios`): a standing SSD body trails and breaks free; a Downed body trails, holds still, can't break free, reserves the hand; a corpse slides whole; a locker stops at a wall and snags; a corpse holds an airlock open.
+- EditMode `DragRulesTests` (rules, registry, hand reserve, authority), `ItemDragTests` (the Ctrl + click classification, which items may be dragged, the shared rope step), `LockerPrefabTests`, `HumanPrefabIntegrityTests` (BodyDraggable on the root), `BodyAnimationSnapshotTests` (the dragged bit).
+- `Testing/ui/validate.sh --steps scenarios:Drag` (`DragScenarios`): a standing SSD body trails and breaks free; a Downed body trails, holds still, can't break free, reserves the hand; a corpse slides whole; a locker stops at a wall and snags; a corpse holds an airlock open. `LockerScenarios` (same step): a locker dragged shut keeps its contents, dragged open it loses them.
 - `mppm:drag`: a remote client's Downed body is dragged through an airlock (dragger is a server-side combat dummy, `DragAutomation`). Built-server smoke line: `drag 1 nightly` in `smoke-set.txt`.
 
 ## Depends on / Used by

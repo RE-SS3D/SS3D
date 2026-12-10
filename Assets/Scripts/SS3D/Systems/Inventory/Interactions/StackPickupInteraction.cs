@@ -26,7 +26,7 @@ namespace SS3D.Systems.Inventory.Interactions
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
+            TryResolve(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScaleFor(interactionEvent));
 
         /// <summary>
         /// The held stack could take the target at the hand's full reach, but not at <see cref="PickupInteraction.ReachScale"/>
@@ -35,7 +35,7 @@ namespace SS3D.Systems.Inventory.Interactions
         public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
             TryResolve(interactionEvent, out _, out _)
             && InteractionExtensions.RangeCheck(interactionEvent)
-            && !InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScale);
+            && !InteractionExtensions.RangeCheck(interactionEvent, PickupInteraction.ReachScaleFor(interactionEvent));
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Inventory.Interactions
         {
             hand = interactionEvent?.Source?.GetRootSource() as Hand;
             target = interactionEvent?.Target.GetComponent<Item>();
-            return interactionEvent?.Source is Item && hand != null && target != null && !target.IsInContainer()
+            return interactionEvent?.Source is Item && hand != null && target != null && OpenStorage.IsFreeToTake(target, hand)
                 && hand.CanStackOnto(target);
         }
     }
