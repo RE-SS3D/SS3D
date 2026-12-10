@@ -77,6 +77,42 @@ namespace SS3D.Utils
 
         private static readonly RaycastHit[] HitBuffer = new RaycastHit[32];
 
+        /// <summary>How close to a collider's surface still counts as inside it (<see cref="HasLineOfSightInto"/>, metres).</summary>
+        private const float InsideSlack = 0.05f;
+
+        /// <summary>
+        /// <see cref="HasLineOfSight(Vector3, Vector3, LayerMask, out RaycastHit, QueryTriggerInteraction)"/> to a point inside
+        /// something solid: the colliders <paramref name="end"/> lies in don't block it (a closed door's own leaves, for the
+        /// sound the door makes), and neither do triggers.
+        /// </summary>
+        public static bool HasLineOfSightInto(Vector3 origin, Vector3 end, LayerMask mask)
+        {
+            Vector3 delta = end - origin;
+            float distance = delta.magnitude;
+            if (distance <= 0f)
+            {
+                return true;
+            }
+
+            int count = Physics.RaycastNonAlloc(origin, delta / distance, HitBuffer, distance, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!Contains(HitBuffer[i].collider, end))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether the point lies in the collider. A non-convex mesh can't be asked, so it never does.</summary>
+        private static bool Contains(Collider collider, Vector3 point)
+        {
+            bool askable = collider is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true };
+            return askable && (collider.ClosestPoint(point) - point).sqrMagnitude <= InsideSlack * InsideSlack;
+        }
+
         /// <summary>
         /// <see cref="TryGetFirstHit"/> that passes through colliders under <paramref name="ignoreRoot"/> (the looker's own
         /// body: a ray from the eyes to the floor nearby otherwise stops on the head or chest).

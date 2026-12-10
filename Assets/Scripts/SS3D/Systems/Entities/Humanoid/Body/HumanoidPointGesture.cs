@@ -22,9 +22,6 @@ namespace SS3D.Systems.Entities.Humanoid
     [DefaultExecutionOrder(26)]
     public sealed class HumanoidPointGesture : MonoBehaviour
     {
-        /// <summary>Into the pose and out of it: critically damped, so it settles without a bounce.</summary>
-        private static readonly SpringShape RaiseSpring = new(4.5f, 1f, 0f);
-        private static readonly SpringShape LowerSpring = new(3.5f, 1f, 0f);
         /// <summary>The arm and the upper body follow a new spot loosely.</summary>
         private static readonly SpringShape AimSpring = new(3f, 1f, 0f);
 
@@ -177,7 +174,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _elapsed;
         private float _weight;
         private SecondOrderFloat _raise;
-        private SecondOrderVector _aim;
+        /// <summary>The spot from the body, loosely followed: bearing (degrees), and flat distance (x) and height (y).</summary>
+        private SecondOrderFloat _bearing;
+        private SecondOrderVector _reachOut;
+        private bool _restartAim;
 
         /// <summary>How far into the pose the body is, 0 to 1.</summary>
         public float Weight => _weight;
@@ -210,7 +210,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _raise.Reset(0f);
                 _weight = 0f;
-                _aim.Reset(point);
+                _restartAim = true;
                 ReleaseAll();
             }
         }
@@ -341,7 +341,10 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             bool raised = _active && !IsBlocked;
-            _weight = Mathf.Clamp01(_raise.Update(raised ? 1f : 0f, dt, raised ? RaiseSpring : LowerSpring));
+            // Critically damped, so it settles without a bounce; slower for a spot behind.
+            float bearing = PointRules.Bearing(transform.forward, _point - transform.position, PointRules.SideSign(_side));
+            SpringShape swing = new(PointRules.SwingHz(bearing), 1f, 0f);
+            _weight = Mathf.Clamp01(_raise.Update(raised ? 1f : 0f, dt, swing));
             if (!raised && _weight < 0.01f)
             {
                 _weight = 0f;
@@ -350,10 +353,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            PoseArm(dt);
+            PoseArm(bearing, dt);
         }
 
-        private void PoseArm(float dt)
+        private void PoseArm(float bearingTo, float dt)
         {
             Arm arm = _side == HandSide.Left ? _left : _right;
             if (!arm.Complete)
@@ -365,10 +368,21 @@ namespace SS3D.Systems.Entities.Humanoid
             _torso.Begin();
             arm.Bones.Begin();
 
-            Vector3 point = _aim.Update(_point, dt, AimSpring);
-            Vector3 flat = point - transform.position;
-            flat.y = 0f;
-            float bearing = PointRules.Bearing(transform.forward, flat, side);
+            // The spot is followed round the body, not straight to it: a straight line behind the back passes through the
+            // body, where the bearing jumps from one side to the other.
+            Vector3 to = _point - transform.position;
+            Vector3 reach = new(new Vector2(to.x, to.z).magnitude, to.y, 0f);
+            if (_restartAim)
+            {
+                _restartAim = false;
+                _bearing.Reset(bearingTo);
+                _reachOut.Reset(reach);
+            }
+
+            float bearing = _bearing.Update(bearingTo, dt, AimSpring);
+            reach = _reachOut.Update(reach, dt, AimSpring);
+            Vector3 flat = Quaternion.AngleAxis(bearing, Vector3.up) * transform.forward * reach.x;
+            Vector3 point = transform.position + flat + (Vector3.up * reach.y);
             float fullTwist = PointRules.TorsoTwist(bearing);
             TurnUpperBody(point, flat, bearing, fullTwist);
 

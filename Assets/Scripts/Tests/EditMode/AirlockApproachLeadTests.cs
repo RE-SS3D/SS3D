@@ -35,9 +35,9 @@ namespace SS3D.Tests.EditMode
         public void AWalkingBody_LeadsAlongItsVelocity()
         {
             Vector3 velocity = new(0f, 0f, 1.5f);
-            Vector3 lead = AirlockApproachLead.Lead(Vector3.zero, new Vector3(0f, 0f, 0.05f), velocity, 2, TickDelta, 0.1f);
+            Vector3 lead = AirlockApproachLead.Lead(Vector3.zero, new Vector3(0f, 0f, 0.05f), velocity, 2, TickDelta, 0.2f);
 
-            float seconds = (2f * TickDelta) + 0.1f + AirlockApproachLead.LeavesClearSeconds;
+            float seconds = (2f * TickDelta) + 0.2f + AirlockApproachLead.LeavesClearSeconds;
             Assert.AreEqual(0.05f + (1.5f * seconds), lead.z, 1e-5f);
             Assert.AreEqual(0f, lead.x, 1e-5f);
         }
@@ -52,12 +52,28 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ARunnerOnAGoodConnection_GetsNoLeadForTheLeaves()
+        {
+            // 9 ms, two ticks queued: the door opened 3 m early in the v0.24 playtest.
+            Vector3 lead = AirlockApproachLead.Lead(Vector3.zero, Vector3.zero, new Vector3(4f, 0f, 0f), 2, TickDelta, 0.009f);
+
+            Assert.AreEqual(4f * ((2f * TickDelta) + 0.009f), lead.x, 1e-5f);
+        }
+
+        [Test]
+        public void TheLeavesSlide_IsLedInFull_OnASlowConnection()
+        {
+            Assert.AreEqual(0f, AirlockApproachLead.SlideSeconds(AirlockApproachLead.SlideFromRoundTripSeconds), 1e-5f);
+            Assert.AreEqual(AirlockApproachLead.LeavesClearSeconds, AirlockApproachLead.SlideSeconds(0.15f), 1e-5f);
+        }
+
+        [Test]
         public void TheLead_StaysOnTheFloor()
         {
-            Vector3 lead = AirlockApproachLead.Lead(Vector3.zero, new Vector3(0f, 0.4f, 0f), new Vector3(1f, -3f, 0f), 0, TickDelta, 0f);
+            Vector3 lead = AirlockApproachLead.Lead(Vector3.zero, new Vector3(0f, 0.4f, 0f), new Vector3(1f, -3f, 0f), 0, TickDelta, 0.2f);
 
             Assert.AreEqual(0f, lead.y);
-            Assert.AreEqual(AirlockApproachLead.LeavesClearSeconds, lead.x, 1e-5f, "Falling speed counts neither toward the lead nor toward the minimum.");
+            Assert.AreEqual(0.2f + AirlockApproachLead.LeavesClearSeconds, lead.x, 1e-5f, "Falling speed counts neither toward the lead nor toward the minimum.");
         }
 
         [Test]
@@ -67,7 +83,7 @@ namespace SS3D.Tests.EditMode
 
             float most = (ReachLead.MaxQueuedTicks * TickDelta) + AirlockApproachLead.MaxRoundTripSeconds + AirlockApproachLead.LeavesClearSeconds;
             Assert.LessOrEqual(lead.x, most + 1e-5f);
-            Assert.GreaterOrEqual(lead.x, AirlockApproachLead.LeavesClearSeconds - 1e-5f, "A packet tick behind the stepped one or a negative round trip counts nothing.");
+            Assert.GreaterOrEqual(lead.x, 0f, "A packet tick behind the stepped one or a negative round trip counts nothing.");
         }
     }
 }

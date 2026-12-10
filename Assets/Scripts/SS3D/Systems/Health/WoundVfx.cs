@@ -2,6 +2,8 @@ using Coimbra;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,6 +16,7 @@ namespace SS3D.Systems.Health
     /// body wound decals, and floor blood accumulation.
     /// Trickle intensity scales with synced <see cref="HealthSnapshot"/> bleed rates;
     /// impact spray is driven by damage Rpc (not bleed-onset alone).
+    /// An <see cref="IBloodCover"/> keeps a zone's trickle and decals from showing, never the spray.
     /// </summary>
     public class WoundVfx : MonoBehaviour
     {
@@ -42,11 +45,21 @@ namespace SS3D.Systems.Health
         private readonly Dictionary<BodyZone, float> _bodyDecalSpin = new();
         private readonly Dictionary<BodyZone, Transform> _anchors = new();
         private readonly HashSet<BodyZone> _particlesInitialized = new();
+        private readonly List<IBloodCover> _covers = new();
+
+        private static readonly ContainerType[] WornSlots = FindWornSlots();
 
         private GameObject _particlePrefab;
+        private HumanInventory _inventory;
         private bool _anchorsBuilt;
         private HealthSnapshot _snapshot = HealthSnapshot.Default;
+        private BodyZoneMask _keptIn;
         private float _floorDecalTimer;
+
+        /// <summary>Whether this zone is running a drip that others can see.</summary>
+        public bool IsDripping(BodyZone zone) =>
+            _activeParticles.TryGetValue(zone, out GameObject particle) && particle != null && particle.activeSelf
+            && particle.GetComponentInChildren<ParticleSystem>().emission.rateOverTime.constant > 0f;
 
         public void ApplySnapshot(HealthSnapshot snapshot)
         {
@@ -62,6 +75,8 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            // A body that isn't bleeding has no blood to keep in, so the covers aren't read.
+            _keptIn = snapshot.IsBleeding ? ReadKeptInZones() : BodyZoneMask.None;
             for (int i = 0; i < HealthConstants.ZoneCount; i++)
             {
                 BodyZone zone = (BodyZone)i;
@@ -101,7 +116,8 @@ namespace SS3D.Systems.Health
 
             if (!_particlesInitialized.Contains(zone))
             {
-                InitializeParticle(particleSystem, _snapshot.GetZoneBleedingRate(zone));
+                _keptIn = ReadKeptInZones();
+                InitializeParticle(particleSystem, ShownBleedingRate(zone));
                 _particlesInitialized.Add(zone);
             }
 
@@ -124,6 +140,80 @@ namespace SS3D.Systems.Health
             _particlesInitialized.Clear();
         }
 
+        private void Awake()
+        {
+            _inventory = GetComponent<HumanInventory>();
+        }
+
+        /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
+        private BodyZoneMask ReadKeptInZones()
+        {
+            BodyZoneMask keptIn = Combine(gameObject);
+            if (_inventory == null)
+            {
+                return keptIn;
+            }
+
+            // TryGetTypeContainer, not Containers: that copies the list on every call.
+            foreach (ContainerType slot in WornSlots)
+            {
+                for (int i = 0; _inventory.TryGetTypeContainer(slot, i, out AttachedContainer container); i++)
+                {
+                    foreach (Item item in container.Items)
+                    {
+                        // A stored entry can have no item (see AttachedContainer.Purge).
+                        if (item != null)
+                        {
+                            keptIn |= Combine(item.gameObject);
+                        }
+                    }
+                }
+            }
+
+            return keptIn;
+        }
+
+        private static ContainerType[] FindWornSlots()
+        {
+            List<ContainerType> slots = new();
+            foreach (ContainerType type in System.Enum.GetValues(typeof(ContainerType)))
+            {
+                if (type.IsWornSlot())
+                {
+                    slots.Add(type);
+                }
+            }
+
+            return slots.ToArray();
+        }
+
+        private BodyZoneMask Combine(GameObject holder)
+        {
+            BodyZoneMask keptIn = BodyZoneMask.None;
+            holder.GetComponents(_covers);
+            foreach (IBloodCover cover in _covers)
+            {
+                keptIn |= cover.BloodKeptIn;
+            }
+
+            return keptIn;
+        }
+
+        /// <summary>The bleed rate others see: none on a kept-in zone, unless the limb is off and outside any cover.</summary>
+        private float ShownBleedingRate(BodyZone zone) =>
+            _keptIn.Contains(zone) && !_snapshot.IsZoneSevered(zone) ? 0f : _snapshot.GetZoneBleedingRate(zone);
+
+        private float TotalShownBleedingRate()
+        {
+            float total = 0f;
+            for (int i = 0; i < HealthConstants.ZoneCount; i++)
+            {
+                total += ShownBleedingRate((BodyZone)i);
+            }
+
+            return total;
+        }
+
         private void Update()
         {
             if (!_snapshot.IsBleeding || !BloodDecalSpawner.IsSupported)
@@ -141,8 +231,10 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            _floorDecalTimer = FloorDecalIntervalSeconds(_snapshot.TotalBleedingRate);
-            TrySpawnFloorDecal();
+            _keptIn = ReadKeptInZones();
+            float shownRate = TotalShownBleedingRate();
+            _floorDecalTimer = FloorDecalIntervalSeconds(shownRate);
+            TrySpawnFloorDecal(shownRate);
         }
 
         private static float FloorDecalIntervalSeconds(float totalBleedRate)
@@ -157,9 +249,9 @@ namespace SS3D.Systems.Health
             return Mathf.Clamp01(bleedRate / ReferenceBleedRate);
         }
 
-        private void TrySpawnFloorDecal()
+        private void TrySpawnFloorDecal(float shownRate)
         {
-            if (!TryPickWeightedBleedingZone(out BodyZone zone, out float bleedRate))
+            if (!TryPickWeightedBleedingZone(shownRate, out BodyZone zone, out float bleedRate))
             {
                 return;
             }
@@ -173,11 +265,10 @@ namespace SS3D.Systems.Health
             BloodDecalSpawner.SpawnAtAnchor(anchor, intensity);
         }
 
-        private bool TryPickWeightedBleedingZone(out BodyZone zone, out float bleedRate)
+        private bool TryPickWeightedBleedingZone(float total, out BodyZone zone, out float bleedRate)
         {
             zone = BodyZone.Chest;
             bleedRate = 0f;
-            float total = _snapshot.TotalBleedingRate;
             if (total <= 0f)
             {
                 return false;
@@ -188,7 +279,7 @@ namespace SS3D.Systems.Health
             for (int i = 0; i < HealthConstants.ZoneCount; i++)
             {
                 BodyZone candidate = (BodyZone)i;
-                float rate = _snapshot.GetZoneBleedingRate(candidate);
+                float rate = ShownBleedingRate(candidate);
                 if (rate <= 0f)
                 {
                     continue;
@@ -289,8 +380,27 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            if (ShownBleedingRate(zone) <= 0f)
+            {
+                HideBleeding(zone);
+                return;
+            }
+
             EnableParticle(zone, anchor, bleedRate);
             EnableBodyDecal(zone, anchor, bleedRate);
+        }
+
+        // Unlike DisableZoneEffects this leaves the particles on, so a spray already in the air
+        // finishes: a hit still reads on a body that keeps its blood in.
+        private void HideBleeding(BodyZone zone)
+        {
+            if (_activeParticles.TryGetValue(zone, out GameObject particle) && particle != null)
+            {
+                ParticleSystem.EmissionModule emission = particle.GetComponentInChildren<ParticleSystem>().emission;
+                emission.rateOverTime = 0f;
+            }
+
+            DisableBodyDecal(zone);
         }
 
         private void DisableZoneEffects(BodyZone zone)
@@ -301,7 +411,11 @@ namespace SS3D.Systems.Health
             }
 
             _particlesInitialized.Remove(zone);
+            DisableBodyDecal(zone);
+        }
 
+        private void DisableBodyDecal(BodyZone zone)
+        {
             if (_bodyDecals.TryGetValue(zone, out DecalProjector bodyDecal) && bodyDecal != null)
             {
                 bodyDecal.gameObject.SetActive(false);

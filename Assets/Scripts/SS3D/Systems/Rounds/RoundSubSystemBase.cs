@@ -279,6 +279,7 @@ namespace SS3D.Systems.Rounds
             {
                 Combat.BulletHoleDecalSpawner.Clear();
                 Health.BloodDecalSpawner.Clear();
+                StructuralDamage.BlastScorchSpawner.Clear();
             }
 
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);

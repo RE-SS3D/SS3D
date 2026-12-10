@@ -161,6 +161,45 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(string.Empty, window.Summarise().WorstPhase ?? string.Empty);
         }
 
+        [Test]
+        public void HitchLogGate_WritesTheSlowestHitchOfEachInterval()
+        {
+            HitchLogGate gate = new(5f);
+
+            gate.Add(10f, 120f, "map load");
+            Assert.IsTrue(gate.TryTake(10f, out HitchLogGate.Line first), "the first hitch after a quiet spell is written at once");
+            Assert.AreEqual(120f, first.FrameMs);
+            Assert.AreEqual(0f, first.SecondsAgo, 1e-6f);
+            Assert.AreEqual(1, first.Hitches);
+
+            gate.Add(11f, 815f, "round start");
+            gate.Add(12f, 260f, "embark");
+            Assert.IsFalse(gate.TryTake(12f, out _), "held back inside the interval");
+
+            Assert.IsTrue(gate.TryTake(15f, out HitchLogGate.Line second), "written once the interval is up, without a new hitch");
+            Assert.AreEqual(815f, second.FrameMs, "the slowest, not the first");
+            Assert.AreEqual("round start", second.Detail);
+            Assert.AreEqual(4f, second.SecondsAgo, 1e-6f);
+            Assert.AreEqual(2, second.Hitches);
+
+            Assert.IsFalse(gate.TryTake(30f, out _), "nothing to write without a hitch");
+        }
+
+        [Test]
+        public void ClientFrameWindow_KeepsTheSlowestFramesBreakdown()
+        {
+            ClientFrameWindow window = new();
+            window.AddFrame(150f, 0, "EarlyUpdate.UpdatePreloading", 140f, "EarlyUpdate.UpdatePreloading 140 ms, gc 0; tick 1 ms");
+            window.AddFrame(990f, 4, "Update.ScriptRunBehaviourUpdate", 805f, "Update.ScriptRunBehaviourUpdate 805 ms, gc 4; tick 790 ms");
+            window.AddFrame(10f, 0, "TimeUpdate.WaitForLastPresentationAndUpdateTime", 6f);
+
+            Assert.AreEqual("Update.ScriptRunBehaviourUpdate 805 ms, gc 4; tick 790 ms", window.Summarise().WorstBreakdown);
+
+            window.Clear();
+            window.AddFrame(20f, 0, "Update.ScriptRunBehaviourUpdate", 15f);
+            Assert.AreEqual(string.Empty, window.Summarise().WorstBreakdown, "a minute without hitches has no breakdown");
+        }
+
         private struct FakeTop
         {
         }
@@ -214,7 +253,15 @@ namespace SS3D.Tests.EditMode
             stages.AddTickMs(200d);
             stages.AddTickMs(250d);
             stages.CloseFrame();
-            Assert.AreEqual("tick 450 ms (atmos 400 ms, health 30 ms)", stages.Describe(), "ticks add up; a channel under 1 ms is left out");
+            Assert.AreEqual("tick 450 ms (atmos 400 ms, health 30 ms, other 20 ms)", stages.Describe(),
+                "ticks add up; a channel under 1 ms is left out; tick time outside every channel is other");
+
+            stages.RecordChannel(0, "atmos", 410d);
+            stages.RecordChannel(1, "electricity", 2.5d);
+            stages.RecordChannel(2, "health", 30d);
+            stages.AddTickMs(144d);
+            stages.CloseFrame();
+            Assert.AreEqual("tick 144 ms (other 144 ms)", stages.Describe(), "a slow tick no channel explains");
 
             stages.RecordChannel(0, "atmos", 410d);
             stages.RecordChannel(1, "electricity", 2.5d);

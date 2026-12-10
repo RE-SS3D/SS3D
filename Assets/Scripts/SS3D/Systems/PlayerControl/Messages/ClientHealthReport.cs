@@ -34,6 +34,12 @@ namespace SS3D.Systems.PlayerControl.Messages
         public int WorstGcCollections;
 
         /// <summary>
+        /// The slowest frame's three slowest phases, GCs and network-tick time, when it was a hitch; else empty. Ticks
+        /// (incoming messages and spawns) run inside script Update, so this splits them from the game's own scripts.
+        /// </summary>
+        public string WorstBreakdown;
+
+        /// <summary>
         /// Share of the minute, 0–1, the player controlled a body or ghost (sampled each second); the rest was the lobby.
         /// Filter on 1 for frame rates from play alone.
         /// </summary>

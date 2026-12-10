@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
@@ -15,13 +16,14 @@ namespace SS3D.Systems.PlayerControl
     /// <summary>
     /// Every remote client reports once a minute (<see cref="ClientHealthReport"/>): frame rate, hitches, round trip,
     /// exceptions, garbage collections, managed heap, and the player-loop phase its slowest frame spent longest in
-    /// (<see cref="ClientFrameProbe"/>), and the share of the minute it spent in the round. With the first report, and
+    /// (<see cref="ClientFrameProbe"/>) with, when that frame was a hitch, its fuller breakdown including the time in network
+    /// ticks, and the share of the minute it spent in the round. With the first report, and
     /// again when it changes, it also sends its hardware and display settings (<see cref="ClientSystemReport"/>). The
     /// server logs one <c>ClientHealth</c> line per report and one <c>ClientSystem</c> line per system report, with the
     /// player's ckey.
     /// A player build also writes a <c>Client hitch</c> line to its own log for a frame of
-    /// <see cref="ClientFrameWindow.HitchMs"/> or more, with its three slowest phases, at most one per
-    /// <see cref="ClientHitchLogSeconds"/>.
+    /// <see cref="ClientFrameWindow.HitchMs"/> or more, with its three slowest phases and network-tick time, at most one per
+    /// <see cref="ClientHitchLogSeconds"/> and for the slowest hitch since the last line (<see cref="HitchLogGate"/>).
     /// </summary>
     public sealed partial class PlayerSubSystem
     {
@@ -34,13 +36,18 @@ namespace SS3D.Systems.PlayerControl
         /// <summary>Longest phase name the server logs; the client sends it, so the server bounds it.</summary>
         private const int MaxPhaseNameLength = 96;
 
+        /// <summary>Longest slowest-frame breakdown the server logs: three phase names and their times, GCs and tick time.</summary>
+        private const int MaxBreakdownLength = 400;
+
         /// <summary>Longest hardware or setting name the server logs from a <see cref="ClientSystemReport"/>.</summary>
         private const int MaxSystemFieldLength = 128;
 
         private readonly ClientFrameWindow _clientFrames = new();
         private CancellationTokenSource _clientHealthCts;
-        private float _lastClientHitchLog = -ClientHitchLogSeconds;
-        private int _clientHitchesSinceLog;
+        private readonly HitchLogGate _clientHitchLog = new(ClientHitchLogSeconds);
+        private bool _logClientHitches;
+        private long _clientTickStart;
+        private long _clientTickTicks;
 
         public override void OnStartClient()
         {
@@ -53,7 +60,11 @@ namespace SS3D.Systems.PlayerControl
             }
 
             _clientFrames.Clear();
-            ClientFrameProbe.Install(_clientFrames, UnityEngine.Application.isEditor ? null : LogClientHitch);
+            _clientTickTicks = 0;
+            TimeManager.OnPreTick += StartClientTick;
+            TimeManager.OnPostTick += EndClientTick;
+            _logClientHitches = !UnityEngine.Application.isEditor;
+            ClientFrameProbe.Install(_clientFrames, _logClientHitches ? AddClientHitch : null, TakeClientTickMs);
             _clientHealthCts = new CancellationTokenSource();
             ClientHealthLoop(_clientHealthCts.Token).Forget();
         }
@@ -63,6 +74,11 @@ namespace SS3D.Systems.PlayerControl
             if (_clientHealthCts != null)
             {
                 ClientFrameProbe.Uninstall();
+                if (TimeManager != null)
+                {
+                    TimeManager.OnPreTick -= StartClientTick;
+                    TimeManager.OnPostTick -= EndClientTick;
+                }
             }
 
             _clientHealthCts?.Cancel();
@@ -71,19 +87,32 @@ namespace SS3D.Systems.PlayerControl
             base.OnStopClient();
         }
 
-        private void LogClientHitch(float frameMs, string breakdown)
-        {
-            _clientHitchesSinceLog++;
-            float now = Time.realtimeSinceStartup;
-            if (now - _lastClientHitchLog < ClientHitchLogSeconds)
-            {
-                return;
-            }
+        private void StartClientTick() => _clientTickStart = Stopwatch.GetTimestamp();
 
-            Log.Warning(this, "Client hitch {frameMs:F0} ms ({hitches} hitches since the last line): {breakdown}",
-                Logs.ClientOnly, frameMs, _clientHitchesSinceLog, breakdown);
-            _lastClientHitchLog = now;
-            _clientHitchesSinceLog = 0;
+        private void EndClientTick() => _clientTickTicks += Stopwatch.GetTimestamp() - _clientTickStart;
+
+        /// <summary>The probe's once-a-frame read: network-tick time since the last read.</summary>
+        private double TakeClientTickMs()
+        {
+            double ms = _clientTickTicks * 1000d / Stopwatch.Frequency;
+            _clientTickTicks = 0;
+            return ms;
+        }
+
+        private void AddClientHitch(float frameMs, string breakdown)
+        {
+            _clientHitchLog.Add(Time.realtimeSinceStartup, frameMs, breakdown);
+            LogClientHitchIfDue();
+        }
+
+        /// <summary>Also called once a second, so a held-back hitch is written once the interval is up.</summary>
+        private void LogClientHitchIfDue()
+        {
+            if (_logClientHitches && _clientHitchLog.TryTake(Time.realtimeSinceStartup, out HitchLogGate.Line hitch))
+            {
+                Log.Warning(this, "Client hitch {frameMs:F0} ms {secondsAgo:F1} s ago ({hitches} hitches since the last line, the slowest shown): {breakdown}",
+                    Logs.ClientOnly, hitch.FrameMs, hitch.SecondsAgo, hitch.Hitches, hitch.Detail);
+            }
         }
 
         private async UniTaskVoid ClientHealthLoop(CancellationToken cancellationToken)
@@ -105,6 +134,7 @@ namespace SS3D.Systems.PlayerControl
                     }
 
                     samples++;
+                    LogClientHitchIfDue();
                     if (IsLocalPlayerInRound())
                     {
                         inRoundSamples++;
@@ -138,6 +168,7 @@ namespace SS3D.Systems.PlayerControl
                     WorstPhase = frames.WorstPhase,
                     WorstPhaseMs = frames.WorstPhaseMs,
                     WorstGcCollections = frames.WorstGcCollections,
+                    WorstBreakdown = frames.WorstBreakdown,
                     InRound = samples > 0 ? (float)inRoundSamples / samples : 0f,
                 });
 
@@ -158,9 +189,11 @@ namespace SS3D.Systems.PlayerControl
             string worstPhase = Clip(report.WorstPhase, MaxPhaseNameLength);
             Log.Information(this,
                 "ClientHealth {ckey} fps={fps:F1} p95Ms={p95Ms:F1} maxMs={maxMs:F0} hitches={hitches} rttMs={rttMs} exceptions={exceptions} " +
-                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} inRound={inRound:F2} client={clientId}",
+                "gc={gc} heapMb={heapMb:F0} worstPhase={worstPhase} worstPhaseMs={worstPhaseMs:F0} worstGc={worstGc} inRound={inRound:F2} client={clientId} " +
+                "worst={worstBreakdown}",
                 Logs.ServerOnly, GetCkey(conn) ?? "?", report.Fps, report.P95FrameMs, report.MaxFrameMs, report.Hitches, report.RoundTripMs,
-                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, Mathf.Clamp01(report.InRound), conn.ClientId);
+                report.Exceptions, report.GcCollections, report.HeapMb, worstPhase, report.WorstPhaseMs, report.WorstGcCollections, Mathf.Clamp01(report.InRound), conn.ClientId,
+                Clip(report.WorstBreakdown, MaxBreakdownLength));
         }
 
         private void ProcessClientSystemReport(NetworkConnection conn, ClientSystemReport report, FishNet.Transporting.Channel channel)
