@@ -183,7 +183,8 @@ namespace SS3D.Systems.Tile.MapEditor
             _panSpeedMultiplier = _orbitSpeedMultiplier;
         }
 
-        public void Update(float deltaTime)
+        /// <param name="wheelZooms">False while something else counts with the wheel (filling a locker).</param>
+        public void Update(float deltaTime, bool wheelZooms = true)
         {
             if (!_active || _camera == null)
                 return;
@@ -192,7 +193,8 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdateGrabPan();
             UpdatePan(deltaTime);
             UpdateTurnKeys();
-            UpdateZoom();
+            if (wheelZooms)
+                UpdateZoom();
             Ease(deltaTime);
             ApplyCamera();
         }

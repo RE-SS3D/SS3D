@@ -41,7 +41,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             // Only on the display's grip pivot: any other parent is a bone, which must never be scaled. An item this peer
             // does not show in a hand yet (put away before it arrived) shrinks once it does. A server with no screen shrinks
-            // nothing.
+            // nothing, and neither does anything going into an open locker, where it stays in sight.
             if (!presents)
             {
                 return;

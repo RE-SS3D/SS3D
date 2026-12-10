@@ -51,6 +51,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new ClearCellsCommand(dto.Cells),
                 MapEditorCommandKind.SetWallPanels =>
                     new SetWallPanelsCommand(dto.Position, dto.PanelSides, (WallPanelKind)dto.PanelKind),
+                MapEditorCommandKind.StoreItems =>
+                    new StoreItemsCommand(dto.AssetName, dto.Amount, dto.SecondaryAssetName, dto.Position, dto.Direction, dto.Setup),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
@@ -71,7 +73,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
             or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
-            or MapEditorCommandKind.SetWallPanels;
+            or MapEditorCommandKind.SetWallPanels or MapEditorCommandKind.StoreItems;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,

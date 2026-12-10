@@ -24,7 +24,7 @@ namespace SS3D.Systems.Comms.UI
 
         private static void AddPair(VisualElement hint, string key, string action, bool first)
         {
-            Label cap = Text(key, "comms-draft__key");
+            Label cap = KeyCap(key);
             if (first)
             {
                 // The 6 px gap between items is a left margin; the row's outer edge carries none.
@@ -34,6 +34,9 @@ namespace SS3D.Systems.Comms.UI
             hint.Add(cap);
             hint.Add(Text(action, "comms-draft__hint-text"));
         }
+
+        /// <summary>One key cap; the voice typing chip's Tab wears it too.</summary>
+        internal static Label KeyCap(string key) => Text(key, "comms-draft__key");
 
         private static Label Text(string text, string className)
         {

@@ -11,7 +11,7 @@ namespace SS3D.Systems.Roles.Editor
     /// <summary>
     /// Puts the Playtest 1 weapons and medical gear into the job loadouts (mvp1-nuke-ops.md M0/M1c):
     /// operatives carry a Stechkin sidearm, their telecrystal uplink and a disk pinpointer (the Captain one too), Security a security pistol and a stun
-    /// baton, the Doctor gauze in the medkit and a defibrillator. The uplink replaces the operative's fixed weapons
+    /// baton, the Doctor gauze in the medkit and a defibrillator, and every crew job a survival box in its bag. The uplink replaces the operative's fixed weapons
     /// and explosives (antagonist-content.md §6): the C-20r, C4, minibomb and Syndicate bomb beacon are bought on it.
     /// Clothing stays with ClothingImportSetup. Re-running it is idempotent.
     /// </summary>
@@ -19,6 +19,11 @@ namespace SS3D.Systems.Roles.Editor
     {
         private const string Loadouts = "Assets/Content/Data/Roles/Loadouts/";
         private const string References = "Assets/Content/Data/ObjectAssetReferences/";
+
+        private static readonly string[] CrewLoadouts =
+        {
+            "CaptainLoadout", "AssistantLoadout", "SecurityLoadout", "EngineerLoadout", "DoctorLoadout",
+        };
 
         [MenuItem("SS3D/Roles/Apply Job Kits")]
         public static void Apply()
@@ -52,6 +57,14 @@ namespace SS3D.Systems.Roles.Editor
             AddMissing(doctor.HandLeftContents, "Gauze", 2);
             AddToStorage(doctor, ContainerType.Bag, "PortableDefibrillator");
             Save(doctor);
+
+            // Crew carry their mask, emergency tank and medipen packed in a box in the backpack, as in /tg/.
+            foreach (string crew in CrewLoadouts)
+            {
+                RoleLoadout loadout = Load(crew);
+                AddToStorage(loadout, ContainerType.Bag, "SurvivalBox");
+                Save(loadout);
+            }
 
             DB.SaveAssets();
         }

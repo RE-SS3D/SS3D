@@ -18,6 +18,7 @@ namespace SS3D.Systems.Settings
         public PlayerAudioSettings Audio = new();
         public PlayerDisplaySettings Display = new();
         public PlayerControlsSettings Controls = new();
+        public PlayerVoiceSettings Voice = new();
 
         /// <summary>Pulls hand-edited or stale values back into range after a load.</summary>
         public void Sanitize()
@@ -28,6 +29,8 @@ namespace SS3D.Systems.Settings
             Display.Sanitize();
             Controls ??= new PlayerControlsSettings();
             Controls.Sanitize();
+            Voice ??= new PlayerVoiceSettings();
+            Voice.Sanitize();
         }
     }
 
@@ -208,6 +211,20 @@ namespace SS3D.Systems.Settings
                 if (Math.Abs(choice - value) < Math.Abs(best - value)) best = choice;
             return best;
         }
+    }
+
+    /// <summary>Voice typing (comms.md §5): hold a key and speak instead of typing in chat. On the Audio tab.</summary>
+    [Serializable]
+    public sealed class PlayerVoiceSettings
+    {
+        /// <summary>Off by default: nothing opens the microphone until the player asks for it.</summary>
+        public bool Enabled;
+        /// <summary>The microphone's name; empty is the system default.</summary>
+        public string Microphone = string.Empty;
+        /// <summary>Sends the line when the key is let go, instead of leaving it in the compose box to check.</summary>
+        public bool SendOnRelease;
+
+        internal void Sanitize() => Microphone ??= string.Empty;
     }
 
     /// <summary>
