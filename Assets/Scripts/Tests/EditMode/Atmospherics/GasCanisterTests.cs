@@ -125,6 +125,23 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void DraggedCanister_VentsWhereItStands()
+        {
+            GasCanister canister = Spawn("CanisterPlasma", out TileCoord placedOn, out AtmosSimulation turf, new Vector3(6, 0, 5));
+            using (turf)
+            {
+                TileCoord draggedTo = new(placedOn.MapId, 6, 5);
+                canister.transform.position = new Vector3(6.2f, 0f, 4.9f);
+                canister.ServerSetReleasePressure(300f);
+                canister.ServerSetValveOpen(true);
+                canister.ServerTick(turf, AtmosConstants.TickInterval);
+
+                Assert.Greater(turf.GetMoles(draggedTo, AtmosConstants.Plasma), 0f, "it vents where it stands");
+                Assert.AreEqual(0f, turf.GetMoles(placedOn, AtmosConstants.Plasma), "not where it was placed");
+            }
+        }
+
+        [Test]
         public void Shot_PunchesAHole_ThatLeaksIntoTheTile()
         {
             GasCanister canister = Spawn("CanisterAir", out TileCoord cell, out AtmosSimulation turf);
@@ -305,14 +322,19 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual((int)(CanisterRelease.MaxReleaseKpa - CanisterRelease.ReleaseStepKpa), model.ReleasePressureKpa);
         }
 
-        private GasCanister Spawn(string prefabName, out TileCoord cell, out AtmosSimulation turf)
+        private GasCanister Spawn(string prefabName, out TileCoord cell, out AtmosSimulation turf,
+            params Vector3[] extraFloor)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             TileMapTestUtilities.PlacePlenum(context, new Vector3(5, 0, 5));
+            foreach (Vector3 floor in extraFloor)
+                TileMapTestUtilities.PlacePlenum(context, floor);
             turf = new AtmosSimulation(context.Query, context.Map.MapId, AtmosConstants.DefaultGasCount);
             turf.CreateChunk(new TileChunkRef { MapId = context.Map.MapId, ChunkKey = Vector2Int.zero, Origin = Vector3.zero });
             cell = new TileCoord(context.Map.MapId, 5, 5);
             turf.UpdateCell(cell);
+            foreach (Vector3 floor in extraFloor)
+                turf.UpdateCell(context.Query.WorldToTile(floor, context.Map.MapId));
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefabName + ".prefab");
             Assert.IsNotNull(prefab, prefabName);
