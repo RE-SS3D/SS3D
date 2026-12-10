@@ -201,7 +201,8 @@ namespace SS3D.Systems.Inventory.Containers
                 DespawnWithContents(item);
         }
 
-        private static void DespawnWithContents(Item item)
+        /// <summary>Server: despawns an item and everything stored in it.</summary>
+        internal static void DespawnWithContents(Item item)
         {
             foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>(true))
             {

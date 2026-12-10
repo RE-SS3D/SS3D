@@ -62,12 +62,14 @@ namespace SS3D.Systems.Tile.MapEditor
                     new UnityEngine.Vector2Int(UnityEngine.Mathf.RoundToInt(command.Position.x), UnityEngine.Mathf.RoundToInt(command.Position.z))));
             }
 
+            // Items stored in a locker cost one each, with what each carries.
+            int copies = command.Kind == MapEditorCommandKind.StoreItems ? StoreItemsCommand.ClampAmount(command.Amount) : 1;
             if (command.Setup == null || command.Setup.Length == 0)
-                return 1;
+                return copies;
 
             List<string> contained = new();
             ContainerContentsSetup.CollectItemNames(command.Setup, contained);
-            return 1 + contained.Count;
+            return copies * (1 + contained.Count);
         }
     }
 
