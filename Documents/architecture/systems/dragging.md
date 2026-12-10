@@ -40,7 +40,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 
 ## Extension points
 
-- **A new draggable object:** add `Draggable` through its domain's prefab recipe (see `LockerPrefabSetup`), not by hand. A tile object keeps its tile registration while dragged, so a saved map puts it back where it was placed. What a target does while dragged is its own component (`LockerSpill` reads `Draggable.Dragged`).
+- **A new draggable object:** add `Draggable` through its domain's prefab recipe (see `LockerPrefabSetup`), not by hand. A tile object keeps its tile registration while dragged, so a saved map puts it back where it was placed. What a target does while dragged is its own component (`LockerSpill` reads `Draggable.Dragged`). Anything that finds furniture by tile must ask `DraggedFurniture` where it really stands; blasts do (`StructuralDamageService`). **Known gap:** losing the hull under the tile it is registered on still removes it, wherever it was dragged.
 - **A new end rule:** add a field to `DragEndInputs` and a branch in `DragRules.EvaluateEnd` at its place in the order, with a test in `DragRulesTests`. Fill it in both `BodyDraggable.ServerTick` and `RopeDrag.EvaluateEnd` (furniture and items).
 - **Furniture drag animation:** read `IsBeingDragged` from the body snapshot and `HumanoidLivingController.IsDragging` on every peer; both are already replicated.
 
