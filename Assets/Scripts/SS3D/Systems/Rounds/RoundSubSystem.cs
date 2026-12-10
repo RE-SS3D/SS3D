@@ -321,29 +321,15 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// Wipes the finished round's station once its crew is despawned (Stopped), so the lobby sits
         /// over an empty world instead of a frozen view of the old station. The next Start restores
-        /// the selected template from disk anyway, so nothing a new round needs is lost. Spread over frames
-        /// (<see cref="Tile.TileMap.ClearRoutine"/>); a round operation that supersedes this one cancels it, and
-        /// the next station load clears what's left.
+        /// the selected template from disk anyway, so nothing a new round needs is lost.
         /// </summary>
         [Server]
         private async UniTask UnloadStation(CancellationToken cancellationToken)
         {
             if (SubSystems.TryGet(out MapEditorStopFlow stopFlow))
                 stopFlow.HandleUnsavedMapEditsBeforeUnload();
-            if (SubSystems.TryGet(out Tile.TileSubSystem tiles) && tiles.CurrentMap != null)
-            {
-                System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
-                int startFrame = UnityEngine.Time.frameCount;
-                System.Collections.IEnumerator clear = tiles.CurrentMap.ClearRoutine();
-                while (clear.MoveNext())
-                {
-                    await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
-                }
-
-                tiles.SyncFloorDecalsToClients();
-                Log.Information(this, "Station unloaded in {totalMs} ms over {frames} frames", Logs.ServerOnly,
-                    timer.ElapsedMilliseconds, UnityEngine.Time.frameCount - startFrame + 1);
-            }
+            if (SubSystems.TryGet(out Tile.TileSubSystem tiles))
+                await Tile.StationUnload.Run(tiles, cancellationToken);
 
             _stationLoadState.Value = StationLoadState.NotLoaded;
         }
