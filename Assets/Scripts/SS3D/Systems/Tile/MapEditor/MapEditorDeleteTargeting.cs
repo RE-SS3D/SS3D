@@ -97,6 +97,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     break;
                 case MapEditorDeleteScope.DoorTurf:
                     CollectTurf(locations, TileObjectGenericType.Door, into);
+                    CollectLayer(locations, TileLayer.Firelock, into);
                     break;
                 case MapEditorDeleteScope.WallMountFace:
                     CollectWallMountFace(locations, TileLayer.WallMountLow, direction, into);

@@ -495,6 +495,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 47670bc1b0905db93ae1b295fb27cd33
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/Firelock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 47faad209e7f53247aa358e4e15d2fa5
     m_Address: SecureMaintenanceAirlock
     m_ReadOnly: 0
@@ -1327,6 +1332,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bfc3ad2cbb55a257d9d08568cff0e5ba
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c19bf573c82f40d338294dad7250c7f0
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/EmergencyBeacon.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

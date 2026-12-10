@@ -3095,6 +3095,22 @@ MonoBehaviour:
     m_Key: items.storage.survival_box.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 308861889432231936
+    m_Key: structures.doors.firelock.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861889465786368
+    m_Key: structures.doors.firelock.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438528
+    m_Key: structures.wall_mounts.emergency_beacon.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438529
+    m_Key: structures.wall_mounts.emergency_beacon.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -59,6 +59,7 @@ Testing/ui/validate.sh --steps mppm:action-line   # a target-only action line (e
 Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its worn backpack through the server (HUD open button path)
 Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
 Testing/ui/validate.sh --steps mppm:canister     # a remote client sees a shot plasma canister's three holes leak with a hiss and a jet each; rejoining after the host bursts it, it sees it burst, empty and silent
+Testing/ui/validate.sh --steps mppm:firelock     # a remote client sees a pulled fire alarm ring, a beacon turn and a firelock shut, then open on the reset; rejoining while plasma holds one shut, it sees it shut
 Testing/ui/validate.sh --steps mppm:drag-furniture   # a remote client sees a canister and an office chair dragged on the server move along and rest where the server's copies do
 Testing/ui/validate.sh --steps mppm:room-light   # a host room Lighting edit relights a remote client live, a rejoining client sees an edit made while away, undo restores it
 Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list

@@ -11,6 +11,33 @@ namespace SS3D.Systems.Tile
 
         public static void Evaluate(TileMap map, ITileLocation[] locations, ref TileOccupancy occupancy)
         {
+            EvaluateTurf(map, locations, ref occupancy);
+            EvaluateFirelock(locations, ref occupancy);
+        }
+
+        /// <summary>
+        /// A shut firelock seals its tile like a shut door, whatever the airlock inside it does. An open one changes
+        /// nothing.
+        /// </summary>
+        private static void EvaluateFirelock(ITileLocation[] locations, ref TileOccupancy occupancy)
+        {
+            if (locations[(int)TileLayer.Firelock] is not SingleTileLocation location || location.IsEmpty())
+                return;
+
+            PlacedTileObject placed = location.PlacedObject;
+            if (!placed.TryGetComponent(out IDynamicTileOccupant shutter) || shutter.IsOpen)
+                return;
+
+            StructuralIntegrityStage integrity = placed.IntegrityStage;
+            occupancy.IsDoor = true;
+            occupancy.DoorBlocksVision = true;
+            occupancy.BlocksVision = true;
+            occupancy.BlockedEdges = AllCardinalEdges;
+            occupancy.IsAirtight |= integrity != StructuralIntegrityStage.Cracked && integrity != StructuralIntegrityStage.Destroyed;
+        }
+
+        private static void EvaluateTurf(TileMap map, ITileLocation[] locations, ref TileOccupancy occupancy)
+        {
             if (locations[(int)TileLayer.Turf] is not SingleTileLocation turfLocation || turfLocation.IsEmpty())
                 return;
 

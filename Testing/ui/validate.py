@@ -70,6 +70,7 @@ MPPM_SCENARIOS = {
     "float": ("float-host", ["float-client"]),
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
     "canister": ("canister-host", ["canister-client"]),
+    "firelock": ("firelock-host", ["firelock-client"]),
     "ghost-jump": ("ghost-jump-host", ["ghost-jump-client"]),
     "bloodloss": ("bloodloss-host", ["bloodloss-client"]),
     "oneshots": ("oneshots-host", ["oneshots-client"]),

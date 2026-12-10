@@ -22,5 +22,7 @@ namespace SS3D.Systems.Tile
         PipeLeft,
         PipeRight,
         PipeManifold,
+        /// <summary>The firelock standing in a doorway, around the airlock on the Turf layer if there is one.</summary>
+        Firelock,
     }
 }

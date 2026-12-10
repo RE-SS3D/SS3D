@@ -22,6 +22,9 @@ namespace SS3D.Systems.ActionMessages
         public const string Unbolt = "action.unbolt";
         public const string PryAirlockOpen = "action.pry_airlock_open";
         public const string PryAirlockShut = "action.pry_airlock_shut";
+        public const string Knock = "action.knock";
+        public const string PullFireAlarm = "action.pull_fire_alarm";
+        public const string ResetFireAlarm = "action.reset_fire_alarm";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
         public const string SlippedOn = "action.slipped_on";
@@ -46,6 +49,9 @@ namespace SS3D.Systems.ActionMessages
             { Unbolt, "{0} starts unbolting the {1} from the floor." },
             { PryAirlockOpen, "{0} pries the {1} open." },
             { PryAirlockShut, "{0} forces the {1} shut." },
+            { Knock, "{0} knocks on the {1}." },
+            { PullFireAlarm, "{0} pulls the fire alarm!" },
+            { ResetFireAlarm, "{0} resets the fire alarm." },
             { ShockedBy, "{0} was shocked by the {1}!" },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },

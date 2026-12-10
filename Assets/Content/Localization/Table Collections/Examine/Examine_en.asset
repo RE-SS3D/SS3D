@@ -3207,6 +3207,24 @@ MonoBehaviour:
       is issued.
     m_Metadata:
       m_Items: []
+  - m_Id: 308861889432231936
+    m_Localized: Firelock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861889465786368
+    m_Localized: An emergency shutter that rises out of the floor when the air beside
+      it turns dangerous, and holds it there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438528
+    m_Localized: Emergency Beacon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438529
+    m_Localized: A rotating red light. It turns while something in the room could
+      kill you.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

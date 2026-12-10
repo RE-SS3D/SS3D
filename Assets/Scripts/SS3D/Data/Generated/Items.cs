@@ -66,12 +66,14 @@ namespace SS3D.Data.Generated
         public const string Doodad = "f6528d8afa18fa14998a0158260ef26c";
         public const string ElectricalCable = "0e69918696f58e04f846e985ec7405fe";
         public const string ElectricalWire = "cc71128d4bcc0c548ac11481000ac424";
+        public const string EmergencyBeacon = "c19bf573c82f40d338294dad7250c7f0";
         public const string EngineeringAirlock = "896ec393918780a7fad3f8324a49e9c3";
         public const string EngineeringAirlockGlass = "d020a8373bed0a51795a08585ccb70e3";
         public const string ExternalAirlock = "1cacaf5444f18ce04bc8c1ccf53553f2";
         public const string FacewearGasMask = "bf177f8bab26bc84b87fd9a971004418";
         public const string FancyCarpetRed = "9b8a1328991fc2846bc55a3d9a82e5c0";
         public const string FireAlarm = "50dd6be959d44844ab1abf8a3f2adb01";
+        public const string Firelock = "47670bc1b0905db93ae1b295fb27cd33";
         public const string FlashlightBlue = "781dd9024aaa53444bc3deeaa9708fbb";
         public const string FloorTile = "404443f7c306fc8469698745624fa3bf";
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
