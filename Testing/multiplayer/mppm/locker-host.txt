@@ -1,0 +1,18 @@
+# Guards: a remote client takes every item of an open locker where its own heap shows it, sees a push shut the door and hide the heap, and sees a dragged locker's items fall out; the map keeps what fell out (inventory-storage.md §6) · Not cheaper because: each peer works out its own heap, and a host is the server, so only a second process clicks items where a heap of its own has them
+# Main editor (host) side. Player2 runs scenarios/locker-client.txt.
+# testroom: its middle room is empty, so the locker, the dummy and the drag have a known floor.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+place_locker
+push_locker_shut
+spill_locker
+wait_seconds 4

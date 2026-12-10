@@ -1,0 +1,14 @@
+# Client side of mppm:locker: opens the host's locker, takes each item where this client sees it and puts it back, shuts the
+# door, then sees a push shut it and a drag spill it.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+take_from_locker
+assert_locker_pushed_shut
+assert_locker_spilled
+wait_seconds 1
+disconnect
