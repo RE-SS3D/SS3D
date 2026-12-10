@@ -11,7 +11,6 @@ namespace SS3D.Systems.Inventory.Containers
     // This handle networking for an Openable object, openable meaning having an animation opening the object.
     //It allows the open/close state of the object to be synchronized and the animation to be fired
     //on all observers when updating the open/close state.
-    [RequireComponent(typeof(Animator))]
     public class NetworkedOpenable : InteractionTargetNetworkBehaviour
     {
         protected Animator Animator;
@@ -99,7 +98,11 @@ namespace SS3D.Systems.Inventory.Containers
 
         private void UpdateAnimator()
         {
-            Animator.SetBool(OpenAnimation, _openState.Value);
+            // Storage that never moves (a locker's, whose door is its own) has none.
+            if (Animator != null)
+            {
+                Animator.SetBool(OpenAnimation, _openState.Value);
+            }
         }
     }
 }

@@ -38,6 +38,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private Controls.TileCreatorActions _controls;
         private bool _isPlacingItem = false;
         private readonly ConstructionTurnGesture _turn = new();
+        private readonly ConstructionLockerFill _fill = new();
+
+        /// <summary>An item is being counted into a locker with the wheel.</summary>
+        public bool IsFillingLocker => _fill.IsHeld;
 
         /// <summary>Item cursor is over a wall/door (items may sit on tables, never on walls).</summary>
         private bool _itemPointBlocked;
@@ -221,7 +225,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             bool snapToTile = forceTileSnap || !_isPlacingItem;
             Camera camera = _mapEditor != null ? _mapEditor.PickCamera : Camera.main;
             if (!snapToTile)
-                return GetItemPlacementPoint(camera);
+                return ConstructionItemPick.PlacementPoint(camera, out _itemPointBlocked);
 
             if (IsPlacingWallMount())
                 return _facing.AimWallMount(camera, SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
@@ -243,37 +247,6 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             _lastRegisteredDirection = hologram.Direction;
             return true;
-        }
-
-        /// <summary>
-        /// Items rest on whatever upward-facing surface is under the cursor (tables, counters, floor),
-        /// falling back to the floor plane. Walls and doors block placement.
-        /// </summary>
-        private Vector3 GetItemPlacementPoint(Camera camera)
-        {
-            Vector3 floorPoint = TileHelper.GetPointedPosition(false, camera);
-            _itemPointBlocked = false;
-
-            if (camera == null || Mouse.current == null)
-                return floorPoint;
-
-            Ray ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
-            if (!Physics.Raycast(ray, out RaycastHit hit, 500f, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore))
-                return floorPoint;
-
-            PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
-            if (placed != null && placed.tileObjectSO != null
-                && placed.GenericType is TileObjectGenericType.Wall or TileObjectGenericType.Door)
-            {
-                _itemPointBlocked = true;
-                return floorPoint;
-            }
-
-            // Characters are not surfaces; side faces (table edge, machine front) drop to the floor in front.
-            if (hit.collider.GetComponentInParent<SS3D.Systems.Entities.Entity>() != null)
-                return floorPoint;
-
-            return hit.normal.y > 0.5f ? hit.point : floorPoint;
         }
 
         public void SetSelectedFloorDecal(FloorDecalDefinition definition)
@@ -355,6 +328,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _holograms[0].UpdateRotationAndPosition();
             }
 
+            bool placesItem = _isPlacingItem && !IsDeleting && (!_placePressActive || _fill.IsHeld);
+            _fill.Track(_mapEditor, _drag, placesItem ? _selectedObject as ItemObjectSo : null);
             ActivateGhosts();
             _room.KeepActive();
 
@@ -622,7 +597,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 }
 
                 _pressStartedOverUi = false;
-                _placePressActive = true;
+                bool onLocker = _fill.Press(_mapEditor);
+                _placePressActive = !onLocker || _fill.IsHeld;
+                if (onLocker)
+                    return;
 
                 // Items are not on the grid: placing and deleting them are single clicks, never drags. Furniture that
                 // stands alone goes down one at a time too: dragging turns it.
@@ -662,6 +640,14 @@ namespace SS3D.Systems.Tile.TileMapCreator
             bool tooBig = _drag.TooBig;
             _drag.Clear(_mapEditor);
 
+            if (_fill.IsHeld)
+            {
+                if (commit && _fill.TryGetCommand(out MapEditorCommandDto store))
+                    _mapEditor.SubmitCommands(new[] { store });
+                _fill.Release();
+                return;
+            }
+
             if (commit && !tooBig)
             {
                 PerformPlaceOrDelete();
@@ -682,6 +668,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _hasDragEndTile = false;
             _lastSquareDrag = false;
             _erasing = false;
+            _fill.Release();
             _drag.Clear(_mapEditor);
             if (resetHolograms)
                 ResetHologramsToCursor();
@@ -1509,12 +1496,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
         /// </summary>
         private void ActivateGhosts()
         {
+            // What goes into a locker has no place of its own to show.
             foreach (ConstructionHologram buildGhost in _holograms)
             {
-                if (!buildGhost.ActiveSelf)
-                {
-                    buildGhost.SetActive = true;
-                }
+                if (buildGhost.ActiveSelf == _fill.IsOnLocker)
+                    buildGhost.SetActive = !_fill.IsOnLocker;
             }
         }
 

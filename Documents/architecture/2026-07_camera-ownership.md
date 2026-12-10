@@ -8,9 +8,9 @@
 
 Player-camera pose has the same failure mode [input arbitration](../archive/architecture/2026-07_input-arbitration.md) fixed for actions: **many writers, no single owner.**
 
-Today `CameraFollow`, `MapEditorSession`, FOV tweens on `PlayerCameraSubSystem`, and ad-hoc `Camera.main` / `CameraSubSystem.PlayerCamera` lookups all mutate or read the same transform. Correctness depends on every caller disabling the others in the right order. Coimbra `UpdateEvent` still fires after `enabled = false`, so “disable `CameraFollow`” was not enough — map-editor orbit was overwritten every frame and hologram picks stayed locked to follow-camera axes (mouse X = world east/west).
+Today `CameraFollow`, `MapEditorSession`, FOV tweens on `PlayerCameraSubSystem`, and ad-hoc `Camera.main` / `CameraSubSystem.PlayerCamera` lookups all mutate or read the same transform. Correctness depends on every caller disabling the others in the right order. Coimbra `UpdateEvent` still fires after `enabled = false`, so “disable `CameraFollow`” was not enough at first — map-editor orbit was overwritten every frame and hologram picks stayed locked to follow-camera axes (mouse X = world east/west). `CameraFollow` has run in Unity’s `LateUpdate` since 2026-12-10, which does stop when it is disabled.
 
-Interim patches (early-out on `CameraFollow`, disable-before-enter, `PickCamera` on the map editor) are the camera equivalent of the old input `ForceEnableActionMap` bandaids. They ship; they are not the model.
+Interim patches (disabling `CameraFollow` before entering, `PickCamera` on the map editor) are the camera equivalent of the old input `ForceEnableActionMap` bandaids. They ship; they are not the model.
 
 ## Target model
 

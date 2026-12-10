@@ -20,7 +20,8 @@ namespace SS3D.Systems.Furniture
 {
     /// <summary>
     /// Station locker: door open/close + optional ID lock. Storage UI is gated on the door —
-    /// view/store only while open; closing the door closes any open storage panels.
+    /// view/store only while open; closing the door closes any open storage panels. The door itself is
+    /// <see cref="LockerDoor"/> and what lies inside <see cref="LockerContents"/>.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup, IUseTarget
@@ -42,17 +43,17 @@ namespace SS3D.Systems.Furniture
         [Header("Optional")]
         private SyncVar<IDPermission> permissionToUnlock = new();
 
-        [SerializeField]
-        private GameObject _door;
-
-        [SerializeField]
-        private Vector3 _doorChangePunch = new Vector3(-.1f, -.05f, 0);
-
         [CanBeNull]
         [Header("Optional")]
         public GameObject LockLight;
 
         private Material _lightMaterial;
+
+        private LockerDoor _swing;
+        private LockerContents _contents;
+
+        // The frame this peer first knew the locker on: how its door stands then is not an opening to act out.
+        private int _appearedOn = -1;
 
         // The prefab's door and lock state, read on Awake before anything changes them: the setup default.
         private bool _defaultOpen;
@@ -66,8 +67,16 @@ namespace SS3D.Systems.Furniture
             base.OnAwake();
             IsLocked.OnChange += OnLocked;
             IsOpen.OnChange += SyncIsOpen;
+            _swing = GetComponent<LockerDoor>();
+            _contents = GetComponentInChildren<LockerContents>(true);
             _defaultOpen = IsOpen.Value;
             _defaultLocked = IsLocked.Value;
+        }
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            _appearedOn = Time.frameCount;
         }
 
         public string SetupKey => "locker";
@@ -140,6 +149,25 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>
+        /// Server: opens or shuts the door, by hand or by a body pushing it (<see cref="LockerDoor"/>). Shutting it closes
+        /// the panels that show what is inside. On other peers this does nothing.
+        /// </summary>
+        public void ServerSetOpen(bool open)
+        {
+            if (!IsServerInitialized || IsOpen.Value == open)
+            {
+                return;
+            }
+
+            IsOpen.Value = open;
+            ServerPlaySound(LockerAudioTrackIds.Door);
+            if (!open)
+            {
+                CloseStorageUIs();
+            }
+        }
+
         /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
         public void ServerPlaySound(string clipId)
         {
@@ -150,26 +178,22 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>
+        /// Runs on every peer, a server without a client too: its heap says where an item lies when it falls out. On a host
+        /// it runs twice and the second changes nothing.
+        /// </summary>
         private void SyncIsOpen(bool prev, bool next, bool asServer)
         {
-            if (asServer)
+            bool appeared = _appearedOn < 0 || _appearedOn == Time.frameCount;
+            if (_swing != null)
             {
-                return;
+                _swing.SetOpen(next, appeared);
             }
 
-            bool isOpen = next;
-
-            DOTween.Kill(_door.transform);
-            DOTween.Kill(transform, true);
-
-            Vector3 doorRotation = _door.transform.localEulerAngles;
-
-            // end value
-            doorRotation = new Vector3(doorRotation.x, isOpen ? 130 : 0, doorRotation.z);
-            Vector3 doorChangePunch = new Vector3(_doorChangePunch.x, isOpen ? -_doorChangePunch.y : _doorChangePunch.y, _doorChangePunch.z);
-
-            transform.DOPunchScale(doorChangePunch, .25f).SetEase(Ease.OutExpo);
-            _door.transform.DOLocalRotate(doorRotation, .45f).SetEase(Ease.OutExpo);
+            if (_contents != null)
+            {
+                _contents.SetOpen(next, appeared);
+            }
         }
 
         private void OnLocked(bool prev, bool next, bool asServer)

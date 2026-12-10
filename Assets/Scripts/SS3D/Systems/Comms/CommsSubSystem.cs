@@ -21,7 +21,7 @@ namespace SS3D.Systems.Comms
     /// </summary>
     public partial class CommsSubSystem : NetworkSubSystem
     {
-        private const int MaxMessageLength = 256;
+        public const int MaxMessageLength = 256;
 
         /// <summary>
         /// Raised on every client that receives a local speech line.

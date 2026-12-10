@@ -1,0 +1,213 @@
+using System.Collections.Generic;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.Systems.Furniture
+{
+    /// <summary>
+    /// Server: a locker dragged with its door open loses its contents on the way, topmost first, one for each stretch it
+    /// travels. Shut, it keeps everything. The items become ordinary loose ones the moment they leave the heap; they only
+    /// pass through the locker's own solid until they are out of it.
+    /// </summary>
+    [RequireComponent(typeof(Locker))]
+    public sealed class LockerSpill : MonoBehaviour
+    {
+        /// <summary>The locker travels this far for each item it loses, metres.</summary>
+        public const float MetresPerItem = 0.22f;
+
+        private const float SecondsBetween = 0.09f;
+
+        /// <summary>A step longer than this is a teleport, not a drag, metres.</summary>
+        private const float LongestStep = 1f;
+
+        private const float JoltOnLoss = 0.45f;
+
+        /// <summary>An item still in the locker after this long is stored again, seconds.</summary>
+        private const float StuckSeconds = 1.5f;
+
+        /// <summary>What falls out gains at least this on the locker until it is clear, so the locker can't roll over it, metres per second.</summary>
+        private const float ClearingSpeed = 1.5f;
+
+        /// <summary>The top of the locker's own floor, which an item on its way out doesn't sink into, metres.</summary>
+        private const float FloorHeight = 0.08f;
+
+        private const float Tumble = 5f;
+
+        private struct Falling
+        {
+            public Item Item;
+            public float Since;
+        }
+
+        private readonly List<Falling> _falling = new();
+        private Locker _locker;
+        private Draggable _draggable;
+        private LockerContents _contents;
+        private AttachedContainer _container;
+        private Collider _solid;
+        private Vector3 _last;
+        private float _travelled;
+        private float _sinceLast;
+
+        private void Awake()
+        {
+            _locker = GetComponent<Locker>();
+            _draggable = GetComponent<Draggable>();
+            _solid = GetComponent<Collider>();
+            _contents = GetComponentInChildren<LockerContents>(true);
+            _container = _contents != null ? _contents.GetComponent<AttachedContainer>() : null;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!_locker.IsServerInitialized || _draggable == null || _container == null)
+            {
+                return;
+            }
+
+            Vector3 at = transform.position;
+            Vector3 step = at - _last;
+            _last = at;
+            step.y = 0f;
+            WatchFalling(step / Time.fixedDeltaTime);
+            if (!_draggable.Dragged || !_locker.IsOpen.Value || step.sqrMagnitude > LongestStep * LongestStep)
+            {
+                _travelled = 0f;
+                return;
+            }
+
+            _sinceLast += Time.fixedDeltaTime;
+            _travelled += step.magnitude;
+            if (_travelled < MetresPerItem || _sinceLast < SecondsBetween)
+            {
+                return;
+            }
+
+            Item item = _contents.Topmost();
+            if (item != null)
+            {
+                _travelled = 0f;
+                _sinceLast = 0f;
+                Drop(item, step / Time.fixedDeltaTime);
+            }
+        }
+
+        private void Drop(Item item, Vector3 carried)
+        {
+            _container.RemoveItem(item);
+            if (item.Container != null)
+            {
+                return;
+            }
+
+            item.GiveOwnership(null);
+            _contents.Jolt(JoltOnLoss);
+            Ignore(item, true);
+            _falling.Add(new Falling { Item = item, Since = Time.time });
+            Guide(item, carried);
+        }
+
+        /// <summary>Makes what fell out solid to the locker again once it is clear, and puts back what didn't make it.</summary>
+        private void WatchFalling(Vector3 carried)
+        {
+            for (int i = _falling.Count - 1; i >= 0; i--)
+            {
+                Item item = _falling[i].Item;
+                if (item == null)
+                {
+                    _falling.RemoveAt(i);
+                    continue;
+                }
+
+                bool taken = item.IsInContainer();
+                if (!taken && Touches(item))
+                {
+                    if (Time.time - _falling[i].Since < StuckSeconds || !_container.AddItem(item))
+                    {
+                        Guide(item, carried);
+                        continue;
+                    }
+                }
+                else if (!taken && item.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+                {
+                    body.angularVelocity = Random.insideUnitSphere * Tumble;
+                }
+
+                Ignore(item, false);
+                _falling.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
+        /// Until it is clear, the item slides straight out of the front and nothing else: turning or drifting sideways would
+        /// put it through the locker's walls. It carries the locker's own speed, so the locker can't overtake it.
+        /// </summary>
+        private void Guide(Item item, Vector3 carried)
+        {
+            if (!item.TryGetComponent(out Rigidbody body) || body.isKinematic)
+            {
+                return;
+            }
+
+            float fall = body.linearVelocity.y;
+            if (Lowest(item) - transform.position.y < FloorHeight)
+            {
+                fall = Mathf.Max(fall, 0f);
+            }
+
+            Vector3 leaving = Vector3.ClampMagnitude(carried, 4f) + (transform.forward * ClearingSpeed);
+            body.linearVelocity = new Vector3(leaving.x, fall, leaving.z);
+            body.angularVelocity = Vector3.zero;
+        }
+
+        private static float Lowest(Item item)
+        {
+            float lowest = float.PositiveInfinity;
+            foreach (Collider part in item.NativeColliders)
+            {
+                if (part != null && part.enabled && !part.isTrigger)
+                {
+                    lowest = Mathf.Min(lowest, part.bounds.min.y);
+                }
+            }
+
+            return lowest;
+        }
+
+        private bool Touches(Item item)
+        {
+            if (_solid == null)
+            {
+                return false;
+            }
+
+            Bounds around = _solid.bounds;
+            foreach (Collider part in item.NativeColliders)
+            {
+                if (part != null && part.enabled && !part.isTrigger && part.bounds.Intersects(around))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Ignore(Item item, bool ignore)
+        {
+            if (_solid == null)
+            {
+                return;
+            }
+
+            foreach (Collider part in item.NativeColliders)
+            {
+                if (part != null && part.enabled && part.gameObject.activeInHierarchy)
+                {
+                    Physics.IgnoreCollision(part, _solid, ignore);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SS3D.Core;
+using SS3D.Systems.Comms.Voice;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Settings;
+using SS3D.UI.Shell;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using static SS3D.UI.SettingsPanel.PlayerSettingsPanel;
+using static SS3D.UI.SettingsPanel.SettingsUi;
+
+namespace SS3D.UI.SettingsPanel
+{
+    /// <summary>The Audio tab's voice typing group: on or off, which microphone, a test for it, and what letting go does.</summary>
+    internal sealed class SettingsVoiceGroup
+    {
+        private const string SystemDefaultMicrophone = "System default";
+        private const int MeterMilliseconds = 50;
+
+        private static readonly string[] CheckOrSend = { "Check first", "Send" };
+
+        private readonly PlayerSettingsPanel _panel;
+        private readonly PlayerSettingsSubSystem _settings;
+
+        public SettingsVoiceGroup(PlayerSettingsPanel panel, PlayerSettingsSubSystem settings)
+        {
+            _panel = panel;
+            _settings = settings;
+        }
+
+        private PlayerVoiceSettings Voice => _settings.Settings.Voice;
+
+        private static VoiceTypingSubSystem VoiceTyping => SubSystems.TryGet(out VoiceTypingSubSystem voice) ? voice : null;
+
+        private static bool NeedsModel => VoiceTyping is { IsModelInstalled: false };
+
+        public static void StopMicrophoneTest()
+        {
+            if (VoiceTyping is { } voice) voice.StopTest();
+        }
+
+        public void Build()
+        {
+            VisualElement group = _panel.Group("Voice typing");
+            _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
+                i =>
+                {
+                    StopMicrophoneTest();
+                    _settings.SetVoiceTyping(i == 1);
+                }, VoiceTypingState);
+
+            ModelRow(group);
+
+            // The rest only matters while it's on and has its model.
+            VisualElement details = new();
+            group.Add(details);
+            MicrophoneRow(details);
+            MicrophoneTestRow(details);
+            _panel.Segmented(details, "voiceSend", "When you let go", CheckOrSend, () => Voice.SendOnRelease ? 1 : 0, 0,
+                i => _settings.SetVoiceSendOnRelease(i == 1),
+                () => new RowState(Voice.SendOnRelease
+                    ? "Your words are said right away, mistakes and all."
+                    : "Your words go in the chat box, so you can fix them before you send."));
+            _panel.OnRefresh(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
+        }
+
+        private RowState VoiceTypingState()
+        {
+            if (Voice.Enabled && !NeedsModel && VoiceTyping is { Problem: { } problem }) return new RowState(problem, NoteTone.Warning);
+
+            string key = SubSystems.TryGet(out InputSubSystem input) ? input.VoiceType.GetBindingDisplayString() : null;
+            return new RowState((string.IsNullOrEmpty(key) ? "Hold its key (Controls)" : $"Hold {key}")
+                + " and speak instead of typing; Tab meanwhile picks the channel. What you say never leaves your computer.");
+        }
+
+        /// <summary>Only there while voice typing is on and its speech model isn't: how far the download is, and its button.</summary>
+        private void ModelRow(VisualElement group)
+        {
+            SettingRow row = _panel.Row(group, "voiceModel", "Speech model");
+            row.SetChanged(false);
+            VisualElement meter = Element(row.Control, "settings-panel__meter");
+            VisualElement level = Element(meter, "settings-panel__meter-level");
+            Button button = ActionButton(row.Control, "settings-voiceModel", "DOWNLOAD", () =>
+            {
+                if (VoiceTyping is not { } voice) return;
+
+                if (voice.ModelDownload.IsRunning) voice.ModelDownload.Cancel();
+                else voice.ModelDownload.Start();
+            });
+
+            bool needed = NeedsModel;
+            void Show()
+            {
+                row.Root.style.display = Voice.Enabled && NeedsModel ? DisplayStyle.Flex : DisplayStyle.None;
+                if (VoiceTyping is not { } voice) return;
+
+                VoiceModelDownload download = voice.ModelDownload;
+                button.text = download.State switch
+                {
+                    VoiceModelDownload.Stage.Downloading or VoiceModelDownload.Stage.Unpacking => "CANCEL",
+                    VoiceModelDownload.Stage.Failed => "TRY AGAIN",
+                    _ => "DOWNLOAD",
+                };
+                button.SetEnabled(download.State != VoiceModelDownload.Stage.Unpacking);
+                meter.style.display = download.IsRunning ? DisplayStyle.Flex : DisplayStyle.None;
+                level.style.width = Length.Percent(download.Progress * 100f);
+                row.SetNote(download.State switch
+                {
+                    VoiceModelDownload.Stage.Downloading => $"Downloading, {Mathf.FloorToInt(download.Progress * 100f)} %.",
+                    VoiceModelDownload.Stage.Unpacking => "Almost done.",
+                    VoiceModelDownload.Stage.Failed => download.Problem,
+                    _ => $"Voice typing needs this once: a {VoiceModelDownload.Megabytes} MB download.",
+                }, download.State == VoiceModelDownload.Stage.Failed ? NoteTone.Warning : NoteTone.Secondary, false);
+            }
+
+            _panel.OnRefresh(Show);
+            meter.schedule.Execute(() =>
+            {
+                Show();
+                if (needed == NeedsModel) return;
+
+                // It just arrived (or went): the other rows come or go with it.
+                needed = NeedsModel;
+                _panel.Refresh();
+            }).Every(MeterMilliseconds);
+        }
+
+        private void MicrophoneRow(VisualElement group)
+        {
+            SettingRow row = _panel.Row(group, "voiceMicrophone", "Microphone");
+            UiSelect select = new() { name = "settings-voiceMicrophone" };
+            select.AddToClassList("settings-panel__select");
+            row.Control.Add(select);
+            select.RegisterValueChangedCallback(_ =>
+            {
+                StopMicrophoneTest();
+                _settings.SetVoiceMicrophone(select.Index <= 0 ? string.Empty : select.value);
+            });
+
+            _panel.OnRefresh(() =>
+            {
+                string picked = Voice.Microphone;
+                IReadOnlyList<string> connected = VoiceMicrophone.Available;
+                bool missing = picked.Length > 0 && !connected.Contains(picked);
+                // A pick that is unplugged stays in the list, so it comes back with the microphone.
+                select.Choices = connected.Prepend(SystemDefaultMicrophone).Concat(missing ? new string[] { picked } : Array.Empty<string>()).ToList();
+                select.SetValueWithoutNotify(picked.Length == 0 ? SystemDefaultMicrophone : picked);
+                row.SetChanged(picked.Length > 0);
+                if (connected.Count == 0) row.SetNote("No microphone found.", NoteTone.Warning, false);
+                else if (missing) row.SetNote("Not connected, so the system default is used.", NoteTone.Warning, false);
+                else row.SetNote("A Bluetooth headset’s own microphone can make the game sound worse.", NoteTone.Secondary, false);
+            });
+        }
+
+        private void MicrophoneTestRow(VisualElement group)
+        {
+            SettingRow row = _panel.Row(group, "voiceTest", "Test microphone");
+            row.SetChanged(false);
+            row.SetNote("The bar moves when it hears you.", NoteTone.Secondary, false);
+            VisualElement meter = Element(row.Control, "settings-panel__meter");
+            VisualElement level = Element(meter, "settings-panel__meter-level");
+            Button toggle = ActionButton(row.Control, "settings-voiceTest", "TEST", () =>
+            {
+                VoiceTypingSubSystem voice = VoiceTyping;
+                if (voice == null) return;
+
+                if (voice.IsTesting) voice.StopTest();
+                else if (!voice.StartTest()) row.SetNote("No microphone would start.", NoteTone.Warning, false);
+            });
+
+            meter.schedule.Execute(() =>
+            {
+                VoiceTypingSubSystem voice = VoiceTyping;
+                bool testing = voice != null && voice.IsTesting;
+                toggle.text = testing ? "STOP" : "TEST";
+                level.style.width = Length.Percent(testing ? voice.TestLevel * 100f : 0f);
+            }).Every(MeterMilliseconds);
+            meter.RegisterCallback<DetachFromPanelEvent>(_ => StopMicrophoneTest());
+        }
+    }
+}

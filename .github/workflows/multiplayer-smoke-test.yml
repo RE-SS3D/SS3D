@@ -13,6 +13,7 @@
 # late, in the middle of the day. PRs from forks never run on the self-hosted runner: a maintainer
 # who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
+# PR events and `pr` dispatches both test the PR merged into develop (GitHub's test merge), not its bare head.
 #
 # PlayMode alone also runs on a ready PR without the label when Tools/ci/playmode_plan.py says the
 # change crosses the wire (Protocol-Bump, networked code, FishNet, packages, core networking, a changed
@@ -128,6 +129,9 @@ jobs:
       actions: read
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 60
+    outputs:
+      # A `pr` dispatch's test merge, so the smoke build tests the same commit.
+      merge: ${{ steps.pr-merge.outputs.merge }}
     env:
       # The host editor (not game-ci's container) keeps its own Library: a different project
       # path and editor install would otherwise recompile the shared one on every switch.
@@ -140,10 +144,41 @@ jobs:
         run: |
           echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           echo "SS3D_EDITOR_LIBRARY_STASH=$RUNNER_WORKSPACE/ss3d-library-editor" >> "$GITHUB_ENV"
+      - name: Find the PR's merge with its base
+        # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
+        # head: a branch cut days ago failed on tests develop had fixed since and lacked nightly_failures.py (#1674).
+        id: pr-merge
+        if: inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          # mergeable is null while GitHub computes the test merge; asking for the PR starts that.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            read -r state mergeable head merge <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+              --jq '"\(.state) \(.mergeable) \(.head.sha) \(.merge_commit_sha)"')"
+            [[ "$mergeable" != null ]] && break
+            sleep 6
+          done
+          if [[ "$state" != open ]]; then
+            echo "::error::PR #$PR is $state; there is nothing left to test"
+            exit 1
+          fi
+          if [[ "$mergeable" != true ]]; then
+            echo "::error::PR #$PR doesn't merge cleanly into its base (mergeable: $mergeable). Merge develop into it, then dispatch again."
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$head" -f state=failure -f context=PlayMode \
+              -f description="Conflicts with develop: merge it in, then re-run" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+            exit 1
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
+          # Empty for a PR event (its own merge commit) and the nightly (develop).
+          ref: ${{ steps.pr-merge.outputs.merge }}
           lfs: false
           # The PR's own code runs here; a token left in .git/config could set its required statuses
           # (EditMode, Independent review). The status steps pass GH_TOKEN explicitly.
@@ -162,11 +197,19 @@ jobs:
         if: github.event_name == 'pull_request' || inputs.pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ steps.pr-merge.outputs.head || github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          sha=${HEAD_SHA:-$(git rev-parse HEAD)}
+          sha=$HEAD_SHA
+          # Set first, so a failed check below still ends in a failed status rather than a stuck pending one.
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # The checkout is the merge; its second parent must be the head the status goes on. Read the raw
+          # commit: a shallow checkout hides parents from rev-parse.
+          parent=$(git cat-file -p HEAD | awk '/^parent /{print $2}' | sed -n 2p)
+          if [[ "$parent" != "$sha" ]]; then
+            echo "::error::The checked-out merge ($(git rev-parse HEAD)) isn't of the PR head $sha; the PR moved, dispatch again"
+            exit 1
+          fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=pending -f context=PlayMode \
             -f description="PlayMode running" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - name: Run PlayMode tests
@@ -299,10 +342,17 @@ jobs:
     steps:
       - name: Start budget clock
         run: echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: A PR dispatch needs PlayMode's merge
+        # Without it the checkout below would silently build develop instead of the PR.
+        if: inputs.pr != '' && needs.playmode.outputs.merge == ''
+        run: |
+          echo "::error::PlayMode found no test merge for PR #${{ inputs.pr }} (see its first step); nothing to build"
+          exit 1
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
+          # The same test merge PlayMode ran; empty for a PR event (its own merge commit) and the nightly.
+          ref: ${{ needs.playmode.outputs.merge }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
           # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).

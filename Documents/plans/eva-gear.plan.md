@@ -45,7 +45,7 @@ Implements `Documents/design/armor.md` §1, §3, §6, `Documents/design/inventor
 
 **Content:** the full tank becomes `Huge`, and `OxygenTank` and `PlasmaTank` gain the tank extension. The emergency tank is `Small`, using `TankOxygenEmergency` from `AirTanks.fbx`. Magboots use `SyndicateMagboots` and `SyndicateMagbootsItem` from `SyndicateHardsuit.fbx`, split into left and right worn meshes by bone weight, with a half mesh as the fallback for the folded form.
 
-**Kits:** operatives get the hardsuit, a full tank in suit storage and magboots, and start with internals off, so spawn pads need air. Crew get an emergency tank and a mask in their pockets, through a `PocketAssets` list on `RoleLoadout`. Engineers get recoloured magboots when M0 adds the role. Crew EVA suits wait for art.
+**Kits:** operatives get the hardsuit, a full tank in suit storage and magboots, and start with internals off, so spawn pads need air. Crew get an emergency tank and a mask packed in a survival box in their backpack. Engineers get recoloured magboots when M0 adds the role. Crew EVA suits wait for art.
 
 ## Tuning
 
@@ -53,8 +53,8 @@ Starting values, reviewed after Playtest 1.
 
 | Value | Start |
 |---|---|
-| Full tank | 45 mol (15 min at 0.05 mol/s) |
-| Emergency tank | 9 mol (3 min) |
+| Full tank | 504 mol (168 min at 0.05 mol/s): fourteen emergency tanks, as in /tg/ (70 L at 6 atm against 3 L at 10) |
+| Emergency tank | 36 mol (12 min) |
 | Apply oxygen | 5 mol per use |
 | Hardsuit heat and fire protection | 70% |
 | Hardsuit breach threshold / strength | 10 / 42: M4 and Stechkin 6 hits, security pistol 9, C-20r 11, laser 21 |

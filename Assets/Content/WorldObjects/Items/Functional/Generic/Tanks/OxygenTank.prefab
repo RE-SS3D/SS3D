@@ -371,7 +371,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 8767567404870203102}
   _networkObjectCache: {fileID: 8767567404870203102}
   _contents:
-    OxygenMoles: 45
+    OxygenMoles: 504
     PlasmaMoles: 0
 --- !u!114 &4004439981662833907
 MonoBehaviour:

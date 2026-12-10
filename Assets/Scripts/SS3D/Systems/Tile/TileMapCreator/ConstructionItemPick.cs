@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
-    /// Items sit off the grid, so deleting one raycasts the item under the cursor instead of resolving tile layers.
+    /// Items sit off the grid, so placing and deleting one raycasts what is under the cursor instead of resolving tile layers.
     /// </summary>
     internal static class ConstructionItemPick
     {
@@ -15,16 +16,55 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public static bool TryGetItemUnderCursor(Camera camera, out PlacedItemObject item)
         {
             item = null;
-            if (camera == null || Mouse.current == null)
-                return false;
-
-            Ray ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
-            if (!Physics.Raycast(ray, out RaycastHit hitInfo, 500f, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers),
-                    QueryTriggerInteraction.Ignore))
+            if (!TryHit(camera, out RaycastHit hitInfo))
                 return false;
 
             item = hitInfo.collider.GetComponentInParent<PlacedItemObject>();
             return item != null;
+        }
+
+        /// <summary>
+        /// The placed locker under the mouse: its body, its door or something lying in it while it stands open. Null when
+        /// there is none.
+        /// </summary>
+        public static PlacedTileObject LockerUnderCursor(Camera camera)
+        {
+            GameObject placed = TryHit(camera, out RaycastHit hit) ? MapEditorSetupTracker.FindPlacedRoot(hit.collider.gameObject) : null;
+            return StoreItemsCommand.StorageOf(placed) != null ? placed.GetComponent<PlacedTileObject>() : null;
+        }
+
+        /// <summary>
+        /// Items rest on whatever upward-facing surface is under the cursor (tables, counters, floor),
+        /// falling back to the floor plane. Walls and doors block placement.
+        /// </summary>
+        public static Vector3 PlacementPoint(Camera camera, out bool blocked)
+        {
+            Vector3 floorPoint = TileHelper.GetPointedPosition(false, camera);
+            blocked = false;
+            if (!TryHit(camera, out RaycastHit hit))
+                return floorPoint;
+
+            PlacedTileObject placed = hit.collider.GetComponentInParent<PlacedTileObject>();
+            if (placed != null && placed.tileObjectSO != null
+                && placed.GenericType is TileObjectGenericType.Wall or TileObjectGenericType.Door)
+            {
+                blocked = true;
+                return floorPoint;
+            }
+
+            // Characters are not surfaces; side faces (table edge, machine front) drop to the floor in front.
+            if (hit.collider.GetComponentInParent<SS3D.Systems.Entities.Entity>() != null)
+                return floorPoint;
+
+            return hit.normal.y > 0.5f ? hit.point : floorPoint;
+        }
+
+        private static bool TryHit(Camera camera, out RaycastHit hit)
+        {
+            hit = default;
+            return camera != null && Mouse.current != null
+                && Physics.Raycast(camera.ScreenPointToRay(Mouse.current.position.ReadValue()), out hit, 500f,
+                    StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>The command that deletes <paramref name="placedItem"/>; undo puts it back at the angle it lay.</summary>
