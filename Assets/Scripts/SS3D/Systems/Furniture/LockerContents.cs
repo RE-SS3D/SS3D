@@ -38,12 +38,15 @@ namespace SS3D.Systems.Furniture
         private const float OpeningJolt = 0.35f;
 
         /// <summary>
-        /// When working out the heap of a locker that just opened stops for this frame. A packed one needs tens of
-        /// milliseconds in all, so it takes a few frames while the door swings, rather than one long one. An item is added
-        /// whole, so one with an intricate shape can take a frame some way past this.
+        /// How much of a frame all the lockers that just opened may spend together on working out their heaps. A packed one
+        /// needs tens of milliseconds in all, so it takes a few frames while the door swings, rather than one long one, and
+        /// the next waits for it. An item is added whole, so one with an intricate shape can take a frame some way past this.
         /// </summary>
         private const double PrepareMillisecondsPerFrame = 4d;
         private const float RockPerSpeed = 3.5f;
+
+        private static readonly Stopwatch Preparing = new();
+        private static int PreparingOn = -1;
 
         private sealed class Slot
         {
@@ -166,12 +169,29 @@ namespace SS3D.Systems.Furniture
         private void Prepare()
         {
             enabled = true;
-            Stopwatch clock = Stopwatch.StartNew();
+            if (PreparingOn != Time.frameCount)
+            {
+                PreparingOn = Time.frameCount;
+                Preparing.Reset();
+            }
+
+            Preparing.Start();
+            bool ready = WorkOut(Preparing);
+            Preparing.Stop();
+            if (ready)
+            {
+                ShowAll();
+            }
+        }
+
+        /// <summary>Piles up what still waits, until <paramref name="clock"/> passes the frame's share. True once the heap lies still.</summary>
+        private bool WorkOut(Stopwatch clock)
+        {
             while (_waiting.Count > 0)
             {
                 if (clock.Elapsed.TotalMilliseconds >= PrepareMillisecondsPerFrame)
                 {
-                    return;
+                    return false;
                 }
 
                 Item item = _waiting[0];
@@ -185,11 +205,11 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            if (_pile != null && !_pile.Settle(clock, PrepareMillisecondsPerFrame))
-            {
-                return;
-            }
+            return _pile == null || _pile.Settle(clock, PrepareMillisecondsPerFrame);
+        }
 
+        private void ShowAll()
+        {
             _preparing = false;
             foreach (Item item in _container.Items)
             {

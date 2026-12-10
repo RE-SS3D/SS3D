@@ -231,7 +231,7 @@ Each follows the pattern of the owners with a quiet bug history (doors, lights, 
 - **Lower, fix when touched:**
   - the map editor restores the camera FOV it changed;
   - one movement-speed function, so the coast copy stops dropping gear;
-  - Locker open and lock go through `Locker` methods like `SupplyCrate`'s;
+  - a locker's lock goes through a `Locker` method like `SupplyCrate`'s, as its door does (`ServerSetOpen`);
   - `SimulationChannel.Paused` becomes reasons, like `WorldSimSuspension`.
 - **Tests:** an EditMode test per owner on its combine rule (a fake clock for the ledger); `scenarios:Combat` for I2; `visual` for I3 and I4; a PlayMode focus test for I1 (WASD in a focused field moves nothing and walks no focus).
 
