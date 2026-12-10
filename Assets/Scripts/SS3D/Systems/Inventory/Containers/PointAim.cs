@@ -31,6 +31,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         public static event Action<NetworkObject, NetworkObject> OwnerPointed;
 
+        /// <summary>
+        /// Owner: whether the field of view shows a spot (fov.md §6); null before anything can tell. Set by the action message
+        /// system, so Inventory doesn't depend on Vision, which depends on it.
+        /// </summary>
+        public static Func<Vector3, bool> IsInSight { get; set; }
+
         /// <summary>How far the click's spot may be from the highlighted object's own hit point and still be on it (squared, metres).</summary>
         private const float OnObjectSqrMetres = 0.05f * 0.05f;
 
@@ -168,13 +174,15 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// What the click landed on: the highlighted object, when the point is on its own colliders (the aim point comes from
-        /// the highlight, else from a physics ray that may have hit something behind it), not this body, and within
-        /// <see cref="PointRules.MaxNameMetres"/> of the eye. Null for a bare spot, one too far to name, or an object with no
+        /// the highlight, else from a physics ray that may have hit something behind it), not this body, in sight, and
+        /// within <see cref="PointRules.MaxNameMetres"/> of the eye. The highlight still picks what the field of view blacks
+        /// out, so naming that would tell the owner what is there. Null for a bare spot, one unseen or too far to name, or an object with no
         /// network identity, which the line then calls "over there".
         /// </summary>
         private NetworkObject PointedAt(Ray ray, Vector3 point)
         {
             if (!PointRules.IsInNameRange(_hands.PointEye(), point)
+                || (IsInSight != null && !IsInSight(point))
                 || !SubSystems.TryGet(out SelectionSubSystem selection)
                 || !selection.TryGetCurrentSelectable(out Selectable highlighted)
                 || highlighted == null
