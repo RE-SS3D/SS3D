@@ -92,7 +92,8 @@ namespace SS3D.Systems.Area
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, LightSwitchAudioTrackIds.Click, transform.position, null,
+                string clip = _lightsOn ? LightSwitchAudioTrackIds.On : LightSwitchAudioTrackIds.Off;
+                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, null,
                     false, ClickVolume, 1f, ClickMinRange, ClickMaxRange);
             }
         }

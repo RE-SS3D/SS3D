@@ -1,5 +1,5 @@
-﻿using SS3D.Interactions.Interfaces;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using SS3D.Interactions.Interfaces;
 using UnityEngine;
 
 namespace SS3D.Interactions.Extensions
@@ -13,6 +13,8 @@ namespace SS3D.Interactions.Extensions
         private const float ReachEndTolerance = 0.05f;
 
         private static readonly RaycastHit[] ReachHits = new RaycastHit[16];
+
+        private static readonly List<Collider> NearestColliders = new();
 
         private static int _reachMask = -1;
 
@@ -179,27 +181,50 @@ namespace SS3D.Interactions.Extensions
             return false;
         }
 
-        private static readonly List<Collider> ChildColliders = new();
-
-        // Of a target's colliders, the one nearest the source: a jointed body part has one per segment, and its far end
-        // is as much the part as its root.
-        private static Collider NearestChildCollider(GameObject target, Vector3 sourcePosition)
+        /// <summary>
+        /// The point of <paramref name="target"/> nearest <paramref name="origin"/>, which a reach is measured to: on the bounds
+        /// of its nearest enabled solid collider, or of its nearest enabled trigger when it has no solid one, or its pivot when
+        /// it has neither. A range check without a point and <c>Hand.CanInteract</c> both measure to it, so the two agree on
+        /// any target, a tile-wide one reached at its near face.
+        /// </summary>
+        public static Vector3 NearestReachPoint(GameObject target, Vector3 origin)
         {
-            target.GetComponentsInChildren(false, ChildColliders);
-            Collider nearest = null;
-            float nearestSqrDistance = float.MaxValue;
-            foreach (Collider candidate in ChildColliders)
+            Vector3 nearestSolid = target.transform.position;
+            Vector3 nearestTrigger = nearestSolid;
+            float solidSqrDistance = float.MaxValue;
+            float triggerSqrDistance = float.MaxValue;
+            bool hasSolid = false;
+            bool hasTrigger = false;
+
+            target.GetComponentsInChildren(false, NearestColliders);
+            foreach (Collider candidate in NearestColliders)
             {
-                float sqrDistance = (candidate.ClosestPointOnBounds(sourcePosition) - sourcePosition).sqrMagnitude;
-                if (sqrDistance < nearestSqrDistance)
+                if (!candidate.enabled)
                 {
-                    nearestSqrDistance = sqrDistance;
-                    nearest = candidate;
+                    continue;
+                }
+
+                Vector3 point = candidate.ClosestPointOnBounds(origin);
+                float sqrDistance = (point - origin).sqrMagnitude;
+                if (candidate.isTrigger)
+                {
+                    if (sqrDistance < triggerSqrDistance)
+                    {
+                        triggerSqrDistance = sqrDistance;
+                        nearestTrigger = point;
+                        hasTrigger = true;
+                    }
+                }
+                else if (sqrDistance < solidSqrDistance)
+                {
+                    solidSqrDistance = sqrDistance;
+                    nearestSolid = point;
+                    hasSolid = true;
                 }
             }
 
-            ChildColliders.Clear();
-            return nearest;
+            NearestColliders.Clear();
+            return hasTrigger && !hasSolid ? nearestTrigger : nearestSolid;
         }
 
         private static bool IsTargetWithinRange(Vector3 sourcePosition, RangeLimit range, IInteractionTarget target, out Vector3 reachPoint)
@@ -210,37 +235,14 @@ namespace SS3D.Interactions.Extensions
                 return false;
             }
 
-            Collider targetCollider = target.GetComponent<Collider>();
-            if (targetCollider == null)
+            GameObject targetObject = target.GetGameObject();
+            if (targetObject == null)
             {
-                GameObject targetObject = target.GetGameObject();
-                if (targetObject != null)
-                {
-                    targetCollider = NearestChildCollider(targetObject, sourcePosition);
-                }
+                return false;
             }
 
-            if (targetCollider != null)
-            {
-                reachPoint = targetCollider.ClosestPointOnBounds(sourcePosition);
-                return range.IsInRange(sourcePosition, reachPoint);
-            }
-
-            Rigidbody targetRigidBody = target.GetComponent<Rigidbody>();
-            if (targetRigidBody != null)
-            {
-                reachPoint = targetRigidBody.ClosestPointOnBounds(sourcePosition);
-                return range.IsInRange(sourcePosition, reachPoint);
-            }
-
-            GameObject gameObject = target.GetGameObject();
-            if (gameObject != null)
-            {
-                reachPoint = gameObject.transform.position;
-                return range.IsInRange(sourcePosition, reachPoint);
-            }
-
-            return false;
+            reachPoint = NearestReachPoint(targetObject, sourcePosition);
+            return range.IsInRange(sourcePosition, reachPoint);
         }
 
         private static bool IsWallTop(Vector3 position, float deadzone = 0)

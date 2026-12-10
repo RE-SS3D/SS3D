@@ -1,7 +1,9 @@
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -49,6 +51,80 @@ namespace EditorTests
             Assert.IsFalse(context.Query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out _));
             Assert.IsTrue(context.Query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _));
             Assert.IsTrue(context.Query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _));
+        }
+
+        [Test]
+        public void Blast_HitsADraggedLockerWhereItStands_NotWhereItWasPlaced()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 home = new(8, 0, 8);
+            Vector3 standing = new(11, 0, 8);
+            TileMapTestUtilities.PlacePlenum(context, home);
+            TileMapTestUtilities.PlacePlenum(context, standing);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab");
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "Locker", prefab, "EditModeTest_Locker");
+            so.structuralDamageEnabled = true;
+            Assert.IsTrue(context.Map.PlaceTileObject(so, home, Direction.North, true, false, false, out GameObject go));
+            _instantiated.Add(go);
+            PlacedTileObject locker = go.GetComponent<PlacedTileObject>();
+            Draggable draggable = go.GetComponent<Draggable>();
+            TileCoord homeTile = context.Query.WorldToTile(home);
+            TileCoord standingTile = context.Query.WorldToTile(standing);
+            var service = new StructuralDamageService(context.Query, context.Construction);
+            SceneRegistry<Draggable>.Register(draggable);
+            try
+            {
+                Assert.IsTrue(service.TryApplyStructuralDamage(homeTile, 1f, StructuralDamageSource.Blast), "not dragged yet: hit at home");
+                float before = locker.IntegrityRemaining;
+
+                go.transform.position = standing + new Vector3(0.3f, 0f, -0.2f);
+                Assert.IsFalse(service.TryApplyStructuralDamage(homeTile, 1f, StructuralDamageSource.Blast), "nothing stands at home now");
+                Assert.AreEqual(before, locker.IntegrityRemaining, "a blast at its old tile leaves it alone");
+
+                Assert.IsTrue(service.TryApplyStructuralDamage(standingTile, 1f, StructuralDamageSource.Blast));
+                Assert.Less(locker.IntegrityRemaining, before, "a blast where it stands hits it");
+
+                service.TryApplyStructuralDamage(standingTile, 1000f, StructuralDamageSource.Blast);
+                Assert.IsFalse(context.Query.TryGetOccupant(homeTile, TileLayer.FurnitureBase, Direction.North, out _),
+                    "destroyed, it comes off the tile it is registered on");
+            }
+            finally
+            {
+                SceneRegistry<Draggable>.Unregister(draggable);
+            }
+        }
+
+        /// <summary>A canister's casing is a <see cref="BreakableDevice"/>, which a blast finds by another path than a locker.</summary>
+        [Test]
+        public void Blast_HitsADraggedCanisterWhereItStands_NotWhereItWasPlaced()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 home = new(8, 0, 8);
+            Vector3 standing = new(11, 0, 8);
+            TileMapTestUtilities.PlacePlenum(context, home);
+            TileMapTestUtilities.PlacePlenum(context, standing);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab");
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "CanisterPlasma", prefab, "EditModeTest_Canister");
+            so.indestructible = true;
+            Assert.IsTrue(context.Map.PlaceTileObject(so, home, Direction.North, true, false, false, out GameObject go));
+            _instantiated.Add(go);
+            BreakableDevice casing = go.GetComponent<BreakableDevice>();
+            Draggable draggable = go.GetComponent<Draggable>();
+            var service = new StructuralDamageService(context.Query, context.Construction);
+            SceneRegistry<Draggable>.Register(draggable);
+            try
+            {
+                go.transform.position = standing + new Vector3(0.3f, 0f, -0.2f);
+                service.TryApplyStructuralDamage(context.Query.WorldToTile(home), 100f, StructuralDamageSource.Blast);
+                Assert.AreEqual(casing.MaxIntegrity, casing.Integrity, "a blast at its old tile leaves it alone");
+
+                service.TryApplyStructuralDamage(context.Query.WorldToTile(standing), 100f, StructuralDamageSource.Blast);
+                Assert.Less(casing.Integrity, casing.MaxIntegrity, "a blast where it stands hits it");
+            }
+            finally
+            {
+                SceneRegistry<Draggable>.Unregister(draggable);
+            }
         }
 
         [TestCase(TileObjectSpecificType.Wood, true)]

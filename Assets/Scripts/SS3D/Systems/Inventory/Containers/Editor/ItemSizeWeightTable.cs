@@ -130,6 +130,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Engineering/Crowbar", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Botany/Hatchet", SizeClass.Normal, 1.2f),
             new("Functional/Storage/Objects/Medkits/Medkit", SizeClass.Normal, 0.6f),
+            new("Functional/Storage/Objects/SurvivalBox", SizeClass.Normal, 0.5f),
+            new("Consumable/Chemical/Medications/EpinephrineMedipen", SizeClass.Tiny, 0.1f),
             new("Clothing/Backpack", SizeClass.Bulky, 0.6f),
             new("Clothing/Toolbelt", SizeClass.Bulky, 0.5f),
             new("Clothing/JumpsuitGrey", SizeClass.Normal, 1.0f),
@@ -198,6 +200,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public static readonly IReadOnlyList<ContainerEntry> Containers = new ContainerEntry[]
         {
             new("Functional/Storage/Objects/Medkits/Medkit", 3, 2, SizeClass.Normal, 6f),
+            new("Functional/Storage/Objects/SurvivalBox", 3, 2, SizeClass.Small, 5f),
             new("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", 4, 2, SizeClass.Bulky, 12f),
         };
 

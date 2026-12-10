@@ -340,8 +340,8 @@ namespace SS3D.UI.MachineInterface
         {
             string sound = verb switch
             {
-                WireVerb.Cut => NukeAudioTrackIds.WireCut,
-                WireVerb.Pulse => AudioTrackIds.AlertCue,
+                WireVerb.Cut or WireVerb.Mend => WirePanelAudioTrackIds.Cut,
+                WireVerb.Pulse => WirePanelAudioTrackIds.Pulse,
                 _ => null,
             };
 

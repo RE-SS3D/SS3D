@@ -6,10 +6,11 @@ namespace SS3D.Systems.Comms
     public static class CommsAudioTrackIds
     {
         /// <summary>
-        /// Generic station announcement chime (SS14/tgstation announce.ogg) — always played
-        /// before the banner for every announcement.
+        /// Generic station announcement chime, /tg/station's whole <c>misc/announce.ogg</c> (the owner's Sound Bible
+        /// pick over SS3D's cut copy, <c>UI/Comms/Announce.ogg</c>) — always played before the banner for every
+        /// announcement.
         /// </summary>
-        public const string StationAnnounce = "38ecc6789330457e90285c4a09543c0a";
+        public const string StationAnnounce = "fd8d38875eb44a4da47354aa57e831aa";
 
         /// <summary>
         /// Round-start welcome clip (SS14/tgstation welcome.ogg) — follow-up started with the

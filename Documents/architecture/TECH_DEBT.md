@@ -236,7 +236,7 @@ selection/drop behavior or the Nuke Ops happy path.
 Tech-debt P6.4 added `SceneRegistry<T>` (`Core/SceneRegistry.cs`): components register on enable (or, for
 `NukeCard`, on server spawn) and gameplay reads the set. `Item`, `ContainerViewer`, `HumanHealthController`,
 `SolarPanel`, `LightPower`, `AirLockOpener`, `CameraFollow` and `NukeCard` register, and the scans in
-`TileMap.ClearUntrackedItems`, `Locker.CloseStorageUIs`, `TileLayerVisibilityService`, `MapEditorSettings`,
+`UntrackedItemSweep` (was `TileMap.ClearUntrackedItems`), `Locker.CloseStorageUIs`, `TileLayerVisibilityService`, `MapEditorSettings`,
 `LightingDevBypass`, `SolarTrackingBeacon`, `BlastVfxPresenter`, `StationDetonationPresentation`,
 `CommandResolver`, `HealthDebugController`, `NukeOpsWorld` and the `disk`, `door` and `observesync` commands read
 it. `SubSystems.Get`'s `FindObjectOfType` fallback now logs a warning on every hit.
@@ -257,7 +257,7 @@ Analyzer rule SS3D0003 ([analyzer gate](systems/analyzer-gate.md#ss3d0003)) now 
 each site above carries a suppression with this reason, counted by `AnalyzerSuppressionRatchetTests`.
 `NetworkedCanvas` (server), `ContainerItemDisplay` and `LocalSpeechBubbleController` register too, for
 `PaperLogCommand`, `PaperForm` and the OOC column's reply.
-- `TileMap.ClearUntrackedItems` still `DestroyImmediate`s networked items (`TileMap.cs`); Phase 5 changes it
+- `UntrackedItemSweep.Run` still `DestroyImmediate`s networked items (`Tile/UntrackedItemSweep.cs`); Phase 5 changes it
   to `ServerManager.Despawn`.
 
 - Related: [core-subsystems.md](systems/core-subsystems.md), [tile.md](systems/tile.md), [2026-07_session-world-lifecycle.md](../archive/architecture/2026-07_session-world-lifecycle.md)
@@ -683,7 +683,7 @@ direct writers, and the last one to write wins:
 
 | State | Writers | Evidence | Owner after the fix |
 |---|---|---|---|
-| Item holder and parent | `AttachedContainer` `:356-493`, `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
+| Item holder and parent | `StoredItemPlacement` (for `AttachedContainer` and an open locker's `LockerContents`), `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
 | Item physics (`isKinematic`, colliders) | `Item.Freeze` is a plain bool; Nuke, SyndicateBomb, TimedCharge, throw, vending and `Item:335` write `isKinematic` over it; dead `FrozenItem.cs` | `ca91e01dc` (a C4 charge floated after its wall broke) | D4: hold reasons |
 | Item release and despawn | 5 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
 | `Renderer.enabled` | `Item.SetVisibility`, `PaperForm`, FishNet `SetRenderersVisible`, `PlacedTileObject.EnableAllChildRenderers`, `ServerVisualsUtility`, `HumanoidStyleApplier`, `AnatomyNode`; `Item` and `PaperForm` both own the `Stored` reason | `417fafc1e` | D3: `RendererHiding` owns `enabled` too |

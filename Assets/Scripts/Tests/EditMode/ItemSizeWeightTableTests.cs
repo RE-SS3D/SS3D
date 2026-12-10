@@ -158,7 +158,7 @@ namespace EditorTests
             Assert.AreEqual(SizeClass.Small, pocket.MaxSizeClass);
             Assert.AreEqual(SizeClass.Small, StorageOf(ItemSizeWeightTable.ItemsRoot + "Clothing/Toolbelt.prefab").MaxSizeClass);
 
-            // The crew loadouts put these in pockets (GasTankSetup).
+            // A mask only draws on a tank worn, pocketed or held, so the survival box's two must fit a pocket.
             Assert.LessOrEqual(ItemSizeWeightTable.SizeOf("Functional/Generic/Tanks/EmergencyOxygenTank"), pocket.MaxSizeClass);
             Assert.LessOrEqual(ItemSizeWeightTable.SizeOf("Clothing/FacewearGasMask"), pocket.MaxSizeClass);
         }

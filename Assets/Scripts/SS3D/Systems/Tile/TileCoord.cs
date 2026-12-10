@@ -19,6 +19,9 @@ namespace SS3D.Systems.Tile
 
         public TileCoord(int mapId, int x, int y) : this(mapId, new Vector2Int(x, y)) { }
 
+        /// <summary>The tile a world position lies on.</summary>
+        public static TileCoord At(Vector3 world, int mapId = 0) => new(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
+
         public bool Equals(TileCoord other) =>
             MapId == other.MapId && Grid.x == other.Grid.x && Grid.y == other.Grid.y;
 

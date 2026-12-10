@@ -285,6 +285,7 @@ namespace SS3D.Systems.Rounds
                 {
                     liquids.ServerClear();
                 }
+                StructuralDamage.BlastScorchSpawner.Clear();
             }
 
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);

@@ -117,7 +117,7 @@ line. A blank page saves nothing. A mapper's door note, or a pre-filled form, su
 
 - **Server (`CanvasLimits`, `CanvasRateLimiter`, `NetworkedCanvas.CmdCommit`):**
   - an open, unexpired session is required;
-  - the writer must still hold the utensil, with the page within 2 m;
+  - the writer must still hold the utensil, with the page within 2 m of the writing arm's shoulder (`Hand.ReachOrigin`);
   - each connection has a token bucket: 4 Confirms back to back, then one every 3 s;
   - each canvas has a 0.5 s floor between accepted edits;
   - a draft is capped at 16 KB and 32 edits;

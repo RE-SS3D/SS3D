@@ -82,7 +82,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 
 **Wrench (PR 5, design gate).**
 - Anchor and unanchor the portable generator, canisters and vending machines: a timed step with a ratchet sound.
-- An unanchored machine can be dragged and doesn't connect to the cable or pipe network. Generators and canisters only work when anchored.
+- An unanchored machine can be dragged and doesn't connect to the cable or pipe network. Generators only work when anchored; a canister vents wherever it stands.
 - In /tg/, nearly all wrench use (139 of 256) is anchoring, so this is the wrench's real job.
 - Connecting a canister to a port uses the same step on a port tile.
 

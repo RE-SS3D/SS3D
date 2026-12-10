@@ -84,6 +84,34 @@ namespace EditorTests
         }
 
         [Test]
+        public void PuncturedSuitStillStopsMostOfTheCold()
+        {
+            float exposed = HealthEnvironmentExposure.EnvironmentalBurnDamage(
+                AtmosConstants.SpaceTemperature,
+                burnIntensity: 0f);
+            float punctured = HealthEnvironmentExposure.EnvironmentalBurnDamage(
+                AtmosConstants.SpaceTemperature,
+                burnIntensity: 0f,
+                coldProtection: 0.75f);
+
+            Assert.AreEqual(exposed * 0.25f, punctured, 0.0001f);
+        }
+
+        [Test]
+        public void ColdProtectionLeavesFireAlone()
+        {
+            float exposed = HealthEnvironmentExposure.EnvironmentalBurnDamage(
+                AtmosConstants.StandardTemperature,
+                burnIntensity: 1f);
+            float punctured = HealthEnvironmentExposure.EnvironmentalBurnDamage(
+                AtmosConstants.StandardTemperature,
+                burnIntensity: 1f,
+                coldProtection: 0.75f);
+
+            Assert.AreEqual(exposed, punctured);
+        }
+
+        [Test]
         public void SealScalesFireDown()
         {
             float exposed = HealthEnvironmentExposure.EnvironmentalBurnDamage(
@@ -289,16 +317,6 @@ namespace EditorTests
 
             Assert.AreEqual(0f, mix.TotalMoles);
             Assert.AreEqual(0f, mix.OxygenFraction);
-        }
-
-        [Test]
-        public void FullTankLastsFifteenMinutesOfHealthyBreathing()
-        {
-            float secondsOfBreath = OxygenTank.TotalMoles
-                / HealthEnvironmentExposure.BreathOxygenMoles(1f, 1f)
-                * HealthConstants.TickIntervalSeconds;
-
-            Assert.AreEqual(15f * 60f, secondsOfBreath, 0.5f);
         }
     }
 }

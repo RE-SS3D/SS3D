@@ -526,6 +526,8 @@ namespace SS3D.Systems.Inventory.Items
                 _rigidbody.isKinematic = true;
             }
             ToggleCollider(false);
+            if (transform.parent == null)
+                ApplyRestScale(); // it may still be growing back after falling out of a packed locker
         }
 
         /// <summary>
@@ -653,10 +655,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack already in hand. Drag (Ctrl+click) is
             // offered on a loose item, and Drop on your own drag, after those: a plain click still picks the item up.
-            IInteraction drag = _drag.CreateInteraction(this, interactionEvent);
-            return drag == null
-                ? new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction() }
-                : new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction(), drag };
+            return OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent));
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction

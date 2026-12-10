@@ -35,8 +35,8 @@ namespace EditorTests
             SerializedObject opener = new(prefab.GetComponent<AirLockOpener>());
             Assert.That(opener.FindProperty("_opensOnApproach").boolValue, Is.False, "walking up must not open it");
             Assert.That(opener.FindProperty("_autoCloseDelay").floatValue, Is.GreaterThan(2f), "it outlasts its own 2 s opening");
-            Assert.That(AssetDatabase.GUIDToAssetPath(opener.FindProperty("_openSoundId").stringValue), Does.EndWith("ExternalAirlockOpen.ogg"));
-            Assert.That(AssetDatabase.GUIDToAssetPath(opener.FindProperty("_closeSoundId").stringValue), Does.EndWith("ExternalAirlockClose.ogg"));
+            Assert.That(opener.FindProperty("_openSoundId").stringValue, Is.Empty, "opens with the normal airlock pair, as /tg/'s does");
+            Assert.That(opener.FindProperty("_closeSoundId").stringValue, Is.Empty, "closes with the normal airlock pair");
 
             Animator animator = prefab.GetComponent<Animator>();
             Assert.That(AirLockOpener.PanelMotionTimeFor(animator.runtimeAnimatorController), Is.GreaterThan(2f),

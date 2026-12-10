@@ -438,7 +438,7 @@ namespace SS3D.Systems.Testing
                     // which only fires the spawn request without waiting on it. Used after
                     // "reconnect" to verify EntitySubSystem.TryReclaimEntity actually handed
                     // control of the pre-existing body back to this connection, not just that the
-                    // connection itself re-authorized.
+                    // connection itself re-authorized, with the hand keys bound (dead after a rejoin in v0.24).
                     yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_embarked");
                     TestSignal.Emit(this, "EmbarkVerified");
                     break;
@@ -817,7 +817,7 @@ namespace SS3D.Systems.Testing
         {
             EntitySubSystem entitySystem = SubSystems.Get<EntitySubSystem>();
 
-            return entitySystem.TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out _);
+            return entitySystem.TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity) && (!entity.TryGetComponent(out SS3D.Systems.Inventory.Containers.Hands hands) || hands.HasControls);
         }
 
         private IEnumerator Reconnect()

@@ -46,7 +46,7 @@ namespace SS3D.Systems.Inventory.Interactions
         }
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
+            CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent, ReachScaleFor(interactionEvent));
 
         /// <summary>
         /// The hand could pick the target up at its full reach, but not at <see cref="ReachScale"/>. A plain click there
@@ -56,7 +56,14 @@ namespace SS3D.Systems.Inventory.Interactions
         public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
             CouldPickUp(interactionEvent)
             && InteractionExtensions.RangeCheck(interactionEvent)
-            && !InteractionExtensions.RangeCheck(interactionEvent, ReachScale);
+            && !InteractionExtensions.RangeCheck(interactionEvent, ReachScaleFor(interactionEvent));
+
+        /// <summary>
+        /// <see cref="ReachScale"/> for an item lying loose. One in an open locker is taken at the hand's full reach, as
+        /// through the locker's panel: the locker itself keeps the body that far off.
+        /// </summary>
+        public static float ReachScaleFor(InteractionEvent interactionEvent) =>
+            OpenStorage.TryGet(interactionEvent.Target.GetComponent<Item>(), out _) ? 1f : ReachScale;
 
         /// <summary>Everything picking up asks but reach: an empty hand (or one a two-hand gun routes around) and a loose item it can lift.</summary>
         private static bool CouldPickUp(InteractionEvent interactionEvent)
@@ -84,8 +91,8 @@ namespace SS3D.Systems.Inventory.Interactions
                     return false;
                 }
 
-                // check the item is not in a container
-                if (item.IsInContainer())
+                // check the item is not in a container, or lies in plain view in an open one
+                if (!OpenStorage.IsFreeToTake(item, hand))
                 {
                     return false;
                 }

@@ -34,7 +34,8 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Pending.Add(item, from, to, move.ContactSeconds);
-            StorageMoveView.Show(this, item, move.Spot, move.Hand.Side == HandSide.Right, move.Storing, move.Point);
+            StorageMoveView.Show(this, item, move.Spot, move.Hand.Side == HandSide.Right, move.Storing, move.Point,
+                presents: !move.InPlainView);
             return true;
         }
 
@@ -63,7 +64,7 @@ namespace SS3D.Systems.Inventory.Containers
                 StorageMoveView.Show(this, item, move.Spot, right, move.Storing, move.Point, presents: false);
             }
 
-            RpcShowStorageMove(item, move.Spot, right, move.Storing, move.Point);
+            RpcShowStorageMove(item, move.Spot, right, move.Storing, move.Point, !move.InPlainView);
         }
 
         /// <summary>A move was refused or cancelled: every peer drops what it was showing of it.</summary>
@@ -80,7 +81,7 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void RpcShowStorageMove(Item item, StorageSpot spot, bool rightHand, bool storing, Vector3 point) =>
-            StorageMoveView.Show(this, item, spot, rightHand, storing, point);
+        private void RpcShowStorageMove(Item item, StorageSpot spot, bool rightHand, bool storing, Vector3 point, bool shrinks) =>
+            StorageMoveView.Show(this, item, spot, rightHand, storing, point, shrinks);
     }
 }

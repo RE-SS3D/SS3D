@@ -170,9 +170,10 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="container">The container to spawn into.</param>
+        /// <param name="logSpawn">False for a caller that logs one line for a batch, such as a paper bin filling up.</param>
         /// <returns>The spawned item, or null when the container refused it (the item is despawned).</returns>
         [Server]
-        public Item SpawnItemInContainer(GameObject item, AttachedContainer attachedContainer)
+        public Item SpawnItemInContainer(GameObject item, AttachedContainer attachedContainer, bool logSpawn = true)
         {
             Item itemInstance = Instantiate(item, Vector3.zero, Quaternion.identity).GetComponent<Item>();
             ServerManager.Spawn(itemInstance.GameObject);
@@ -184,7 +185,11 @@ namespace SS3D.Systems.Inventory.Items
                 return null;
             }
 
-            Log.Information(this, "Item {item} spawned in container {container}", Logs.ServerOnly, itemInstance.name, attachedContainer.ContainerName);
+            if (logSpawn)
+            {
+                Log.Information(this, "Item {item} spawned in container {container}", Logs.ServerOnly, itemInstance.name, attachedContainer.ContainerName);
+            }
+
             return itemInstance;
         }
 

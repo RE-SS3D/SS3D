@@ -38,7 +38,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _setup = null;
         }
 
-        /// <summary>Gives each place of the copied asset that has no setup of its own the copied setup.</summary>
+        /// <summary>Gives each place (or store in a locker) of the copied asset that has no setup of its own the copied setup.</summary>
         public void ApplyTo(MapEditorCommandDto[] commands)
         {
             if (_setup == null)
@@ -46,7 +46,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             for (int i = 0; i < commands.Length; i++)
             {
-                if (commands[i].Kind is MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem
+                if (commands[i].Kind is MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.StoreItems
                     && commands[i].Setup == null && commands[i].AssetName == _assetName)
                 {
                     commands[i].Setup = _setup;

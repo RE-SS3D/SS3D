@@ -93,25 +93,42 @@ namespace SS3D.Systems.StructuralDamage
             return go;
         }
 
+        /// <summary>Releases this client's scorch marks at the round boundary, with the blood and bullet-hole decals.</summary>
+        public static void Clear()
+        {
+            BlastVfxCatalog catalog = BlastVfxCatalog.Instance;
+            foreach (GameObject decal in ActiveDecals)
+            {
+                DestroyDecal(decal, catalog);
+            }
+
+            ActiveDecals.Clear();
+        }
+
         private static void TrimOldDecals(BlastVfxCatalog catalog)
         {
             while (ActiveDecals.Count > MaxActiveDecals)
             {
                 GameObject oldest = ActiveDecals[0];
                 ActiveDecals.RemoveAt(0);
-                if (oldest == null)
-                    continue;
-
-                if (oldest.TryGetComponent(out DecalProjector projector)
-                    && projector.material != null
-                    && catalog != null
-                    && projector.material != catalog.ScorchDecalMaterial)
-                {
-                    Object.Destroy(projector.material);
-                }
-
-                oldest.Dispose(true);
+                DestroyDecal(oldest, catalog);
             }
+        }
+
+        private static void DestroyDecal(GameObject decal, BlastVfxCatalog catalog)
+        {
+            if (decal == null)
+                return;
+
+            if (decal.TryGetComponent(out DecalProjector projector)
+                && projector.material != null
+                && catalog != null
+                && projector.material != catalog.ScorchDecalMaterial)
+            {
+                Object.Destroy(projector.material);
+            }
+
+            decal.Dispose(true);
         }
     }
 }

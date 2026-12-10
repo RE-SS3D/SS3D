@@ -6,6 +6,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Logging;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -128,10 +129,16 @@ namespace SS3D.Systems.Paper
                 yield break;
             }
 
+            int spawned = 0;
             for (int i = Count; i < _startingSheets; i++)
             {
-                items.SpawnItemInContainer(_sheetPrefab, Container);
+                if (items.SpawnItemInContainer(_sheetPrefab, Container, logSpawn: false) != null)
+                {
+                    spawned++;
+                }
             }
+
+            Log.Information(this, "{stack} filled with {sheets} blank sheets", Logs.ServerOnly, name, spawned);
         }
 
         private void Update()
