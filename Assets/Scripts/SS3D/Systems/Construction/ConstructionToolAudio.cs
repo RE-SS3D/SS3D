@@ -20,6 +20,9 @@ namespace SS3D.Systems.Construction
         /// <summary>/tg/ <c>deconstruct.ogg</c>, which /tg/ plays as a stack is placed.</summary>
         public const string Placed = "dbac4c0cef5f4c5cbc352f6b6d5aba15";
 
+        /// <summary>/tg/ <c>ratchet.ogg</c>.</summary>
+        public const string Wrench = "10541495d24059f8889b16a9de27424a";
+
         private const float Volume = 0.5f;
         private const float MaxRange = 14f;
 
@@ -34,6 +37,12 @@ namespace SS3D.Systems.Construction
 
         /// <summary>Server: one crowbar pry, as a supply crate's lid comes off.</summary>
         public static void ServerPlayCrowbar(Vector3 position) => ServerPlay(Crowbar[0], position);
+
+        /// <summary>Server: a wrench starting on a bolt.</summary>
+        public static void ServerPlayWrench(Vector3 position) => ServerPlay(Wrench, position);
+
+        /// <summary>Server: furniture bolted down or freed, /tg/'s clunk.</summary>
+        public static void ServerPlaySecured(Vector3 position) => ServerPlay(Placed, position);
 
         private static void ServerPlay(string clipId, Vector3 position)
         {

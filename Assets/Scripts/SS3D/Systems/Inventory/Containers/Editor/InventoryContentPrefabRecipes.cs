@@ -19,7 +19,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += GasTankSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
-            int furnitureDrag = FurnitureDragPrefabSetup.SetupAll();
+            int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
@@ -50,7 +50,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += GasTankSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockerDrag = LockerDragPrefabSetup.SetupAll();
-            int furnitureDrag = FurnitureDragPrefabSetup.SetupAll();
+            int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
