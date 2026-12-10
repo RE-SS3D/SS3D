@@ -154,11 +154,13 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// Walls, windows, girders and airlocks stop a hand reaching past them. An open airlock's
-        /// panels slide out of the way, so only its solid colliders still in the path block.
+        /// panels slide out of the way, so only its solid colliders still in the path block. A shut firelock around an
+        /// airlock blocks in its place: the airlock's panels are thicker, and would put the firelock itself out of reach.
         /// </summary>
         public bool BlocksReach =>
             _tileObjectSo != null &&
-            _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
+            _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door &&
+            !(TryGetComponent(out Furniture.AirLockOpener airlock) && airlock.IsSealed);
 
         /// <summary>
         /// A wall mount shares its wall's tile, so its colliders sit inside the wall's solid and its
