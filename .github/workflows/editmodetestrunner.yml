@@ -5,7 +5,7 @@
 # and a maintainer who has read the change runs it with
 #   gh workflow run editmodetestrunner.yml --ref develop -f pr=<number>
 # trusted-pr-editmode.yml makes that dispatch automatically when the fork PR's author has write
-# access here or is listed in .github/trusted-contributors. Every PR run, dispatched or not, reports the
+# access here or has had a PR merged here before. Every PR run, dispatched or not, reports the
 # required "EditMode" commit status on the PR head; editmode-docs-only.yml reports it for docs-only PRs.
 #
 # PRs and `pr` dispatches run on GitHub-hosted ubuntu-latest, where several run at once (a cold
@@ -139,7 +139,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          msg="PRs from forks get no Unity license and never run on the self-hosted runner. If the author has write access here or is in .github/trusted-contributors, EditMode is dispatched automatically (trusted-pr-editmode.yml) and reports as the 'EditMode' status. Otherwise a maintainer reads the change and runs it with: gh workflow run editmodetestrunner.yml --ref develop -f pr=${PR_NUMBER}"
+          msg="PRs from forks get no Unity license and never run on the self-hosted runner. If the author has write access here or has had a PR merged here before, EditMode is dispatched automatically (trusted-pr-editmode.yml) and reports as the 'EditMode' status. Otherwise a maintainer reads the change and runs it with: gh workflow run editmodetestrunner.yml --ref develop -f pr=${PR_NUMBER}"
           echo "::notice::$msg"
           echo "$msg" >> "$GITHUB_STEP_SUMMARY"
 
