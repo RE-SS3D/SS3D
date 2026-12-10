@@ -82,7 +82,17 @@ namespace SS3D.Systems.Rounds
 
         private void StartTickTiming() => _tickStart = Stopwatch.GetTimestamp();
 
-        private void EndTickTiming() => _tickStages.AddTickMs((Stopwatch.GetTimestamp() - _tickStart) * 1000d / Stopwatch.Frequency);
+        // A post-tick without its pre-tick (subscribed mid-tick at boot) would count from timestamp 0: "tick 3583367730 ms".
+        private void EndTickTiming()
+        {
+            if (_tickStart == 0)
+            {
+                return;
+            }
+
+            _tickStages.AddTickMs((Stopwatch.GetTimestamp() - _tickStart) * 1000d / Stopwatch.Frequency);
+            _tickStart = 0;
+        }
 
         // The probe closes a frame at the start of the next one, before this frame's PerfLoop step reads it.
         private void KeepPhaseBreakdown(float frameMs, string breakdown) => _phaseBreakdown = breakdown;
