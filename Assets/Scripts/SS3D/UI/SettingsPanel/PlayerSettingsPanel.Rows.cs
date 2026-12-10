@@ -11,7 +11,7 @@ namespace SS3D.UI.SettingsPanel
     /// <summary>The Display and Audio tabs: titled groups of rows, each a label, an optional note and a control.</summary>
     public sealed partial class PlayerSettingsPanel
     {
-        private static readonly string[] OffOn = { "Off", "On" };
+        internal static readonly string[] OffOn = { "Off", "On" };
         private static readonly string[] ShowHide = { "Show", "Hide" };
         private static readonly string[] WindowModes = { "Fullscreen", "Borderless", "Windowed" };
         private static readonly string[] Qualities = { "Low", "Medium", "High", "Ultra" };
@@ -24,10 +24,10 @@ namespace SS3D.UI.SettingsPanel
         private PlayerDisplaySettings Display => _settings.Settings.Display;
         private PlayerAudioSettings Audio => _settings.Settings.Audio;
 
-        private enum NoteTone { Secondary = 0, Warning = 1, Steel = 2 }
+        internal enum NoteTone { Secondary = 0, Warning = 1, Steel = 2 }
 
         /// <summary>A row's note and lock, worked out on every refresh.</summary>
-        private readonly struct RowState
+        internal readonly struct RowState
         {
             public readonly string Note;
             public readonly NoteTone Tone;
@@ -43,7 +43,7 @@ namespace SS3D.UI.SettingsPanel
             }
         }
 
-        private sealed class SettingRow
+        internal sealed class SettingRow
         {
             public VisualElement Root;
             public VisualElement Dot;
@@ -182,16 +182,18 @@ namespace SS3D.UI.SettingsPanel
             VisualElement menu = Group("Main menu");
             Segmented(menu, "menuMusic", "Menu music", OffOn, () => Audio.MenuMusic ? 1 : 0, AudioDefaults.MenuMusic ? 1 : 0,
                 i => _settings.SetMenuMusic(i == 1), () => new RowState("Plays on the main menu and in the lobby."));
+
+            new SettingsVoiceGroup(this, _settings).Build();
         }
 
-        private VisualElement Group(string title)
+        internal VisualElement Group(string title)
         {
             VisualElement group = Element(_body, "settings-panel__group");
             Text(group, title.ToUpperInvariant(), "settings-panel__group-title");
             return group;
         }
 
-        private SettingRow Row(VisualElement group, string key, string label)
+        internal SettingRow Row(VisualElement group, string key, string label)
         {
             SettingRow row = new() { Root = Element(group, "settings-panel__row") };
             row.Root.name = "settings-row-" + key;
@@ -209,7 +211,7 @@ namespace SS3D.UI.SettingsPanel
         }
 
         /// <summary>One button per choice; a locked row shows its effective choice with a padlock and takes no clicks.</summary>
-        private void Segmented(VisualElement group, string key, string label, string[] options, Func<int> current, int defaultIndex,
+        internal void Segmented(VisualElement group, string key, string label, string[] options, Func<int> current, int defaultIndex,
             Action<int> pick, Func<RowState> state = null)
         {
             SettingRow row = Row(group, key, label);
