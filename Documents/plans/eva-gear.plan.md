@@ -53,7 +53,7 @@ Starting values, reviewed after Playtest 1.
 
 | Value | Start |
 |---|---|
-| Full tank | 45 mol (15 min at 0.05 mol/s) |
+| Full tank | 504 mol (168 min at 0.05 mol/s): fourteen emergency tanks, as in /tg/ (70 L at 6 atm against 3 L at 10) |
 | Emergency tank | 36 mol (12 min) |
 | Apply oxygen | 5 mol per use |
 | Hardsuit heat and fire protection | 70% |

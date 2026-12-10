@@ -3195,8 +3195,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 308584149539454976
-    m_Localized: A single-use autoinjector of epinephrine, standard issue in every
-      survival box.
+    m_Localized: An epinephrine autoinjector from a survival box.
     m_Metadata:
       m_Items: []
   - m_Id: 308584155168210944

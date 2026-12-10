@@ -62,16 +62,17 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.DoesNotContain(loadout.PocketAssets, mask);
         }
 
-        [Test]
-        public void EmergencyTank_LastsTwelveMinutes()
+        [TestCase(TankPath, 12)]
+        [TestCase(Items + "Functional/Generic/Tanks/OxygenTank.prefab", 168)]
+        public void OxygenTank_LastsItsMinutes(string path, int minutes)
         {
-            float moles = Load<GameObject>(TankPath).GetComponent<GasTankItemExtension>().Contents.TotalMoles;
+            float moles = Load<GameObject>(path).GetComponent<GasTankItemExtension>().Contents.TotalMoles;
             float perSecond = HealthConstants.BreathOxygenMolesPerTick / HealthConstants.TickIntervalSeconds;
-            Assert.AreEqual(12f * 60f, moles / perSecond, 0.5f);
+            Assert.AreEqual(minutes * 60f, moles / perSecond, 0.5f);
         }
 
         [Test]
-        public void ABoxInABackpack_CountsItsContentsOnce()
+        public void ABoxInABackpack_CountsItsContentsOnce_CarriedOrThrown()
         {
             GameObject slot = new("BagSlot");
             GameObject backpack = Object.Instantiate(Load<GameObject>(Items + "Clothing/Backpack.prefab"));
@@ -88,7 +89,8 @@ namespace SS3D.Tests.EditMode
                 Store(box.GetComponentInChildren<AttachedContainer>(), pen);
 
                 float expected = backpack.GetComponent<Item>().Weight + box.GetComponent<Item>().Weight + pen.GetComponent<Item>().Weight;
-                Assert.AreEqual(expected, worn.Weight, 1e-4f);
+                Assert.AreEqual(expected, worn.Weight, 1e-4f, "carried");
+                Assert.AreEqual(expected, ThrowRules.ThrownWeight(backpack.GetComponent<Item>()), 1e-4f, "thrown");
             }
             finally
             {

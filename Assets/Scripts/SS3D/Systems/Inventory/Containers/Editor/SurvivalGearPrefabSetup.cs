@@ -66,7 +66,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     ItemSizeWeightTable.WeightOf("Consumable/Chemical/Medications/" + name), grip, false);
                 ImportedItemPrefab.WireExamine(root, "items.medical.epinephrine_medipen",
                     ExamineFolder + "Consumable/Chemical/Medications/" + name + ".asset", "Epinephrine Medipen",
-                    "A single-use autoinjector of epinephrine, standard issue in every survival box.");
+                    "An epinephrine autoinjector from a survival box.");
                 PrefabUtility.SaveAsPrefabAsset(root, MedipenPath);
             }
             finally

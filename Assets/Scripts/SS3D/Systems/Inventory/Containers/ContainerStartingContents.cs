@@ -34,7 +34,8 @@ namespace SS3D.Systems.Inventory.Containers
         {
             // A frame later, once the object and its child container are both spawned.
             yield return null;
-            if (!SubSystems.TryGet(out ItemSubSystem items))
+            // Only an empty container is packed, so nothing ever doubles what is already there.
+            if (!_container.Empty || !SubSystems.TryGet(out ItemSubSystem items))
             {
                 yield break;
             }

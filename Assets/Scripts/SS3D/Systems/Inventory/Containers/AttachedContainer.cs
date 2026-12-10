@@ -186,23 +186,7 @@ namespace SS3D.Systems.Inventory.Containers
                 float total = 0f;
                 foreach (StoredItem storedItem in _storedItems)
                 {
-                    Item item = storedItem.Item;
-                    if (item == null)
-                    {
-                        continue;
-                    }
-
-                    total += item.Weight * Mathf.Max(1, item.StackCount);
-
-                    foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>())
-                    {
-                        // Stored items are parented under their container, so the search also finds theirs:
-                        // those are counted by the recursion below this item's own containers.
-                        if (nested.GetComponentInParent<Item>(true) == item)
-                        {
-                            total += nested.Weight;
-                        }
-                    }
+                    total += ItemWeight.WithContents(storedItem.Item);
                 }
 
                 return total;

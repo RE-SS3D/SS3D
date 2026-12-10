@@ -318,15 +318,5 @@ namespace EditorTests
             Assert.AreEqual(0f, mix.TotalMoles);
             Assert.AreEqual(0f, mix.OxygenFraction);
         }
-
-        [Test]
-        public void FullTankLastsFifteenMinutesOfHealthyBreathing()
-        {
-            float secondsOfBreath = OxygenTank.TotalMoles
-                / HealthEnvironmentExposure.BreathOxygenMoles(1f, 1f)
-                * HealthConstants.TickIntervalSeconds;
-
-            Assert.AreEqual(15f * 60f, secondsOfBreath, 0.5f);
-        }
     }
 }

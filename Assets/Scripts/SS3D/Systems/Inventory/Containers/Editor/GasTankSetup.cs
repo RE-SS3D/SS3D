@@ -22,7 +22,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Loadouts = "Assets/Content/Data/Roles/Loadouts/";
         private const string GasMaskPath = "Assets/Content/WorldObjects/Items/Clothing/FacewearGasMask.prefab";
         private const string ItemsDatabase = "c2644d7b34e956743a0bc485e7ca5e37";
-        private const float FullTankMoles = 45f;
+        /// <summary>/tg/ fills its 70 L tank to 6 atm and the 3 L emergency one to 10: fourteen to one.</summary>
+        private const float FullOxygenMoles = EmergencyTankMoles * 14f;
+        private const float FullPlasmaMoles = 45f;
         private const float EmergencyTankMoles = 36f;
         private const string FullOxygenEntry = "Functional/Generic/Tanks/OxygenTank";
         private const string FullPlasmaEntry = "Functional/Generic/Tanks/PlasmaTank";
@@ -30,8 +32,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         public static int SetupAll()
         {
-            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullTankMoles });
-            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullTankMoles });
+            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullOxygenMoles });
+            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullPlasmaMoles });
             BuildEmergencyTank();
 
             GameObject mask = PrefabUtility.LoadPrefabContents(GasMaskPath);
