@@ -48,8 +48,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
         /// <summary>The model sinks in two seconds; a firelock has to beat the air out of the door.</summary>
         private const float ClipSpeed = 2f;
 
-        // The open shutter leaves a lip standing out of the floor; this much lower, it is flush.
-        private const float OpenDrop = 0.1f;
+        // Open, the shutter's top stays in view as a plate across the doorway. The model leaves it 9 cm proud of the floor;
+        // this much lower, it is a 5 cm sill a body walks over.
+        private const float OpenDrop = 0.04f;
 
         /// <summary>How far the beacon's beams lean out of the wall (radians).</summary>
         private const float BeamLean = 40f * Mathf.Deg2Rad;

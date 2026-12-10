@@ -59,7 +59,7 @@ The response to a fire is to contain it, then take away what it needs: firelocks
 
 ### Fire alarms and firelocks
 
-**Firelocks** are emergency shutters that sit in doorways between areas, open and out of the way in normal running. They have no access lock: they aren't there to keep people out, only to hold air in.
+**Firelocks** are emergency shutters that sit in doorways between areas, open and out of the way in normal running. Open, the shutter's top shows as a low plate across the doorway, so you can see which doors have one. They have no access lock: they aren't there to keep people out, only to hold air in.
 
 **They close on their own** when the air beside them turns dangerous, on either side:
 

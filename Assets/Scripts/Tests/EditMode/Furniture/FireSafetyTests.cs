@@ -186,7 +186,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void Firelock_OpenPose_LeavesNothingStandingInTheDoorway()
+        public void Firelock_OpenPose_IsALowSillInTheDoorway()
         {
             AnimationClip opening = AssetDatabase.LoadAssetAtPath<AnimationClip>(Structures + "Doors/FirelockOpening.anim");
             GameObject door = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Structures + "Doors/Firelock.prefab"));
@@ -194,7 +194,7 @@ namespace EditorTests
             opening.SampleAnimation(door, 0f);
             Assert.That(Highest(door), Is.GreaterThan(1.9f), "shut, it fills the doorway");
             opening.SampleAnimation(door, opening.length);
-            Assert.That(Highest(door), Is.LessThan(0.02f), "open, it is sunk in the floor");
+            Assert.That(Highest(door), Is.InRange(0.02f, 0.08f), "open, its top shows as a low sill in the floor");
         }
 
         [Test]
