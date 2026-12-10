@@ -11,7 +11,10 @@ using DB = UnityEditor.AssetDatabase;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
-    /// <summary>Repeatable content recipe for gas tanks, the breathing mask and crew loadouts (armor.md §3).</summary>
+    /// <summary>
+    /// Repeatable content recipe for gas tanks, the breathing mask and the operative's suit-storage tank (armor.md §3).
+    /// Crew get their mask and emergency tank packed in the survival box (<c>JobKitSetup</c>).
+    /// </summary>
     public static class GasTankSetup
     {
         private const string Tanks = "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/";
@@ -19,17 +22,19 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Loadouts = "Assets/Content/Data/Roles/Loadouts/";
         private const string GasMaskPath = "Assets/Content/WorldObjects/Items/Clothing/FacewearGasMask.prefab";
         private const string ItemsDatabase = "c2644d7b34e956743a0bc485e7ca5e37";
-        private const float FullTankMoles = 45f;
-        private const float EmergencyTankMoles = 9f;
+        /// <summary>/tg/ fills its 70 L tank to 6 atm and the 3 L emergency one to 10: fourteen to one.</summary>
+        private const float FullOxygenMoles = EmergencyTankMoles * 14f;
+        private const float FullPlasmaMoles = 45f;
+        private const float EmergencyTankMoles = 36f;
         private const string FullOxygenEntry = "Functional/Generic/Tanks/OxygenTank";
         private const string FullPlasmaEntry = "Functional/Generic/Tanks/PlasmaTank";
         private const string EmergencyEntry = "Functional/Generic/Tanks/EmergencyOxygenTank";
 
         public static int SetupAll()
         {
-            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullTankMoles });
-            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullTankMoles });
-            ObjectAssetReference emergency = BuildEmergencyTank();
+            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullOxygenMoles });
+            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullPlasmaMoles });
+            BuildEmergencyTank();
 
             GameObject mask = PrefabUtility.LoadPrefabContents(GasMaskPath);
             try
@@ -41,17 +46,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             finally { PrefabUtility.UnloadPrefabContents(mask); }
 
             var fullTank = DB.LoadAssetAtPath<ObjectAssetReference>(References + "OxygenTank.asset");
-            var gasMask = DB.LoadAssetAtPath<ObjectAssetReference>(References + "FacewearGasMask.asset");
             var operative = DB.LoadAssetAtPath<RoleLoadout>(Loadouts + "OperativeLoadout.asset");
             operative.EquipmentAssets[ContainerType.SuitStorage] = fullTank;
             EditorUtility.SetDirty(operative);
-            foreach (string crew in new[] { "CaptainLoadout.asset", "AssistantLoadout.asset", "SecurityLoadout.asset", "EngineerLoadout.asset", "DoctorLoadout.asset" })
-            {
-                var loadout = DB.LoadAssetAtPath<RoleLoadout>(Loadouts + crew);
-                loadout.PocketAssets = new() { emergency, gasMask };
-                EditorUtility.SetDirty(loadout);
-            }
-
             DB.SaveAssets();
             return 4;
         }
@@ -87,7 +84,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             item.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static ObjectAssetReference BuildEmergencyTank()
+        private static void BuildEmergencyTank()
         {
             const string name = "EmergencyOxygenTank";
             string path = Tanks + name + ".prefab";
@@ -129,7 +126,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(reference.Id, db.AssetGroup).address = name;
             db.Assets[reference.Id] = DB.LoadAssetAtPath<GameObject>(path);
             EditorUtility.SetDirty(db);
-            return reference;
         }
     }
 }

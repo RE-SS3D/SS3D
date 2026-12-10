@@ -3079,6 +3079,22 @@ MonoBehaviour:
     m_Key: examine.canister.burst
     m_Metadata:
       m_Items: []
+  - m_Id: 308584149434597376
+    m_Key: items.medical.epinephrine_medipen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584149539454976
+    m_Key: items.medical.epinephrine_medipen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210944
+    m_Key: items.storage.survival_box.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210945
+    m_Key: items.storage.survival_box.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

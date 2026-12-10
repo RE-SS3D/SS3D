@@ -186,18 +186,7 @@ namespace SS3D.Systems.Inventory.Containers
                 float total = 0f;
                 foreach (StoredItem storedItem in _storedItems)
                 {
-                    Item item = storedItem.Item;
-                    if (item == null)
-                    {
-                        continue;
-                    }
-
-                    total += item.Weight * Mathf.Max(1, item.StackCount);
-
-                    foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>())
-                    {
-                        total += nested.Weight;
-                    }
+                    total += ItemWeight.WithContents(storedItem.Item);
                 }
 
                 return total;

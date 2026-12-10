@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Inventory/, Assets/Scripts/SS3D/UI/MainHud/, Assets/Scripts/SS3D/UI/StoragePanel/, Assets/Scripts/SS3D/Systems/Stamina/, Assets/Scripts/SS3D/Utils/IconFraming.cs
 > Entry points: ItemSubSystem, MainHudSubSystem, StoragePanelHost, StaminaController
 > Status: partial
-> Verified: 82e2ec1b0 — 2026-12-07
+> Verified: ac68ca76e — 2026-12-10
 
 # Inventory
 
@@ -53,7 +53,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 **Paired clothing:** shoes and gloves are one Item in the left container (`PairedClothing`). `ClothesDisplayer` dresses both sides from it, and `ClothContainer` refuses the right container while the left is on the body. The right container only takes over after the left side is lost. Loadouts must not fill `ShoeRight` or `GloveRight`. Ears are one slot, not a pair: an earpiece goes in `EarLeft` and shows on that ear only, even though headsets carry a mesh for each ear. Anything that dresses a body from the item alone (the lobby booth) asks `PairedClothing.ShowsOnIntactBody`, or the headset shows on both ears.
 
-**Suit storage:** `ContainerType.SuitStorage` is a slot on Human wired by `SuitStoragePrefabSetup`. `SuitStorageCondition` needs a worn suit and a `GasTankItemExtension`; `ExoSuitStorageCondition` keeps the suit on while the slot holds a tank. `EquipmentGrid` shows the slot beside the feet only while a suit is worn, and the character paperdoll always has a well for it, so a looter can take the tank and then the suit. Pockets now stop at `SizeClass.Small`, so a full tank (`Huge`) rides in suit storage or a hand. `GasTankSetup` (**Inventory → Run Content Prefab Recipes**) owns tank content, the gas mask's `BreathMaskItemExtension` and the tank entries in role loadouts.
+**Suit storage:** `ContainerType.SuitStorage` is a slot on Human wired by `SuitStoragePrefabSetup`. `SuitStorageCondition` needs a worn suit and a `GasTankItemExtension`; `ExoSuitStorageCondition` keeps the suit on while the slot holds a tank. `EquipmentGrid` shows the slot beside the feet only while a suit is worn, and the character paperdoll always has a well for it, so a looter can take the tank and then the suit. Pockets now stop at `SizeClass.Small`, so a full tank (`Huge`) rides in suit storage or a hand. `GasTankSetup` (**Inventory → Run Content Prefab Recipes**) owns tank content, the gas mask's `BreathMaskItemExtension` and the operative's suit-storage tank; crew get theirs in the survival box (`JobKitSetup`).
 
 **Syndicate hardsuit:** `SyndicateHardsuitSetup` imports the supplied Drive FBXs into suit, helmet and magboot Items, adapts bone indices and bind poses to Human, and registers item refs/Addressables and the operative loadout. Run via **Inventory → Run Content Prefab Recipes**. The suit uses the ExoSuit slot, exposed as **Suit** in the equipment doll; `ExoSuitPrefabSetup` wires the container and worn renderer through the Human recipe aggregator. Worn presentation sync identifies local renderers by `ClothType` (including initially inactive renderers), with existing state applied on client startup. `Cloth` optionally supplies worn materials and names of underlying renderers concealed while equipped; removal restores them. These assets have no body-shape blend shapes. Combat absorption and the environmental seal are present ([combat](combat.md)). `SyndicateMagboots` is one prefab that fills either foot, like every shoe: the recipe splits the FBX pair into a worn mesh per side by dominant bone and uses half of the folded mesh as the world form, so a pair is two Items. The recipe copies plain clothing templates, so `ReplaceShapes` strips any root mesh and `WireExamine` gives each piece its own `ExamineData`; `PrefabTests` guards both.
 
@@ -76,6 +76,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/AttachedContainer.cs` — container primitive; its client SyncList callback skips items that aren't scene instances (`Item.IsSceneInstance`, see Pitfalls)
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/ItemStorage.cs` — storage on an item and where a held item would go into it; shared by Main HUD wells and storage panel slots
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/ContainerContentsSetup.cs` — a container's contents as saved map setup (Q13 of [object-setup-persistence](../2026-11_object-setup-persistence.md)): each stored item's asset, slot, stack size and its own setup, recursively; keyed `container` (root) or `container:<child name>`; restore replaces contents and is a no-op when they already match. `DeleteAllContents` despawns stored items before their placed holder is despawned
+- `Assets/Scripts/SS3D/Systems/Inventory/Containers/ContainerStartingContents.cs` — a container that comes packed: the server spawns its listed items a frame after the object spawns. Its container's `_saveContents` is off, so a loaded station doesn't pack it twice. `Containers/Editor/SurvivalGearPrefabSetup.cs` builds the survival box (gas mask, emergency oxygen tank, epinephrine medipen) and the medipen, which has no use yet
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/AttachedContainerLock.cs` — ID-gated world lock
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/HumanInventory.cs` — on-person containers, `CarriedWeight`, `ClientTransferItem`; `HumanInventory.Storage.cs` runs the take-out/put-away reach, with `StorageMovePlanner` (which transfers reach), `StorageMoveView` (reach, tuck and shrink on each peer), `PendingTransfers` (owner), `ItemStorageHistory`, `HeldItemScaleTween` and `ItemTransferCurve`; spots on the body in `Entities/Humanoid/Body/BodyStorageSpots.cs`
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Cloth.cs` / `ClothesDisplayer.cs` / `ClothingItemPresentation.cs` — worn body mesh + folded world/hand form
@@ -107,6 +108,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Extension points
 
+- **A container that comes packed:** add `ContainerStartingContents` with its item references and turn the container's `_saveContents` off, as the survival box does. Use it instead of writing another fill component.
 - **New item:** add a row to `ItemSizeWeightTable.Entries` (path under `Items/`, tier, weight) and run **Run Content Prefab Recipes**; `ItemSizeWeightTableTests` fails for an `Item` prefab with no row (variants inherit their base's row and must not override it). Pick the tier and weight from this rubric. Edit the table, not the prefab: the recipe reapplies it.
 
   | Tier | Reads as | Weight band | Examples |
@@ -136,6 +138,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Pitfalls
 
+- **A carrier's child search finds more than its own containers:** stored items are parented under their container, so `item.GetComponentsInChildren<AttachedContainer>()` on a backpack also returns the containers of a box inside it. Keep only those whose `GetComponentInParent<Item>()` is the item itself. For an item's weight use `ItemWeight.WithContents`, which does.
 - **Owner controls bound on the loadout RPC die on a rejoin:** `HumanInventory.OnInventorySetUp` fires once, at spawn; a player who reconnects to their body never gets it, and swap, drop, pockets and pointing were dead (v0.24, 2026-12-10). Bind owner input in `OnOwnershipClient`, as `Hands` does; `mppm:reconnect` checks it.
 - **A light on an item shines from inside a bag:** `Item.SetVisibility` hides renderers only. A `Light` (or other non-renderer effect) must check `RendererHiding.IsHidden(renderer, Reason.Stored)`, as `HandheldLightVisuals` does. Don't turn it off for `OutOfSight`: light still travels (fov.md).
 - **A dropped item still behaves as held:** letting go destroys the grip pivot (`TempPivotPoint`) at once, and Unity compares a destroyed object equal to null, so `transform.parent != cachedParent` misses the drop. Look the holder up from the current parent instead of caching it by parent.
