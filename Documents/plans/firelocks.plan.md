@@ -22,7 +22,7 @@ todos:
     status: completed
   - id: checks
     content: "EditMode tests, mppm:firelock, owner hand test"
-    status: in_progress
+    status: completed
 isProject: false
 ---
 
