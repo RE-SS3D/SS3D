@@ -221,7 +221,7 @@ Not rows: decision 12 sets the healing cryo pod (/tg/'s `code/modules/atmospheri
 - **Bullet holes** are sent to the clients present at impact (`CombatInteractionNetwork` observers RPC). Late joiners don't see them, and they can't be removed either.
 - **Debris** sprites (`DebrisSpriteVfx`) are particles that last about 2.4 s.
 - **Glass shards**: the `GlassShard` item exists, but nothing spawns it when a window or bulb breaks.
-- **Gibs** (admin `gib`, 2026-12-09): the organ and limb items and the three blood pools (server floor liquid, `FloorLiquidSubSystem`) are real, and late joiners see the pools. The splats and rope guts are made on each client like the blood decals, so late joiners don't see them. All of it is cleared at round end, and nothing can mop it up.
+- **Gibs** (admin `gib`, 2026-12-09): the organ and limb items and the three blood pools (server floor liquid, `FloorLiquidSubSystem`) are real, and late joiners see the pools. The splats and spatter are made on each client like the blood decals, so late joiners don't see them. All of it is cleared at round end, and nothing can mop it up.
 - **Gone entirely**: puddles and spills (pouring only fills containers), vomit and litter (nothing is eaten or drunk).
 - **Lights** are the one real chore: a shot breaks a bulb, and an empty hand plus a spare bulb replaces it (`LightFixtureBulb`).
 
