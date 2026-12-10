@@ -254,14 +254,15 @@ namespace SS3D.Systems.Testing
         {
             Prepare();
             using Recorders recorders = new();
-            List<Vector3> hull = HullSpots(repeats);
+            List<Vector3> hull = HullSpots(repeats + 1);
             if (hull.Count == 0)
             {
                 Debug.LogWarning("[gib-perf] no floor against the hull near the host: explode not measured");
                 yield break;
             }
 
-            for (int repeat = 0; repeat < hull.Count; repeat++)
+            int measured = Mathf.Min(repeats, hull.Count);
+            for (int repeat = 0; repeat < measured; repeat++)
             {
                 BeginErrors();
                 Entity victim = SpawnDummy(hull[repeat]);
@@ -283,6 +284,14 @@ namespace SS3D.Systems.Testing
                 });
                 Debug.Log($"[gib-perf] explode {repeat}: worst {after.frameMs.max:F1} ms against {baseline.frameMs.mean:F1} ms, errors {Errors}");
                 Save();
+                yield return Clear();
+            }
+
+            if (hull.Count > measured)
+            {
+                Entity last = SpawnDummy(hull[measured]);
+                yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
+                yield return Capture("explode.raw", () => Gib(last, explode: true));
                 yield return Clear();
             }
         }

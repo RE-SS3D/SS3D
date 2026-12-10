@@ -96,7 +96,7 @@ host, round its own body. Bodies are combat dummies, which all wear the same, so
   splats, pools). Memory, GameObjects, meshes, gut ropes, remains and wet tiles are counted after each. The in-game
   console's log list is emptied before each count: it keeps every line it is sent, so it grows with any logging.
 - **Explode:** 2 bodies against the hull, at least 3 tiles from the host and apart, are exploded. It breaks the hull,
-  so it goes last.
+  so it goes last. A development player then explodes one more and writes a Profiler capture of it, `explode.raw`.
 
 The gib's own time comes from its markers (`GibProfiling`): `SS3D.Gib.ServerGib`, `SS3D.Gib.Burst` (with
 `SS3D.Gib.Spatter` inside it), `SS3D.Gib.Splats`, `SS3D.Gib.Ropes` and `SS3D.Soot.Draw` (every body's soot and blood

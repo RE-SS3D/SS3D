@@ -109,6 +109,9 @@ namespace SS3D.Systems.Health
             return true;
         }
 
+        /// <summary>Server: whether <paramref name="body"/> has burst and is only waiting, hidden, to be taken away.</summary>
+        public static bool HasBurst(NetworkObject body) => body != null && Bursting.Contains(body);
+
         /// <summary>Server: takes a gibbed body away, unless a player is still in it (the ghost hand-off failed).</summary>
         internal static void ServerRemoveBody(NetworkObject body)
         {
