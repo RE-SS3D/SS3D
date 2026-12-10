@@ -24,13 +24,19 @@ namespace SS3D.Interactions
 
         public new GameObject GameObject => base.GameObject;
 
-        public virtual void Update()
+        /// <summary>
+        /// Runs the interactions in progress. Every source calls this once a frame: a hand from its own Update, an item from
+        /// the one loop over all of them (<c>ItemSubSystem</c>). This class has no Update itself, or Unity would call it on
+        /// every item lying about the station.
+        /// </summary>
+        protected void UpdateInteractions()
         {
-            if (IsClientInitialized)
+            // The counts first: nearly every source is idle, and asking the network object costs more.
+            if (_clientInteractions.Count > 0 && IsClientInitialized)
             {
                 UpdateClientInteractions();
             }
-            if (IsServerInitialized)
+            if (_interactions.Count > 0 && IsServerInitialized)
             {
                 UpdateServerInteractions();
             }

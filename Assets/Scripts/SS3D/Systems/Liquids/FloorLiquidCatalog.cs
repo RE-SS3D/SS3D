@@ -1,0 +1,52 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Liquids
+{
+    /// <summary>
+    /// How liquid on the floor tiles moves (the server's <see cref="FloorLiquidTiles"/>) and how it is drawn (every
+    /// client's <see cref="FloorLiquidView"/>). One kind today: blood. Loaded from <c>Resources/FloorLiquidCatalog</c>.
+    /// </summary>
+    public sealed class FloorLiquidCatalog : ScriptableObject
+    {
+        [Tooltip("SS3D/Station Liquid material blood is drawn with.")]
+        [SerializeField] private Material _blood;
+
+        [Header("Flow (server)")]
+        [Tooltip("Litres a tile keeps as a film: what it holds over this runs on to the tiles beside it.")]
+        public float FilmLitres = 1.2f;
+
+        [Tooltip("Share of the difference between two tiles that runs through their edge in a step (0.2 s), before the "
+                 + "edge's own pace (0.5 to 1.5). Over 0.16 a tile can give away more than it holds.")]
+        [Range(0.01f, 0.16f)] public float Flow = 0.12f;
+
+        [Header("Look (clients)")]
+        [Tooltip("Metres thick the liquid lies: how much floor a litre covers.")]
+        public float Thickness = 0.001f;
+
+        [Tooltip("Metres deep the middle of a tile's liquid is drawn; its edge is cut at the material's edge depth.")]
+        public float PeakDepth = 0.0025f;
+
+        [Tooltip("Metres across the liquid on one tile can lie at the most, however much it holds.")]
+        public float MostReach = 0.9f;
+
+        [Tooltip("Seconds the drawn liquid takes to catch up with the server's: how fast a pool spreads on screen.")]
+        public float Ease = 0.35f;
+
+        private static FloorLiquidCatalog _instance;
+
+        public Material Blood => _blood;
+
+        public static FloorLiquidCatalog Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = Resources.Load<FloorLiquidCatalog>(nameof(FloorLiquidCatalog));
+                }
+
+                return _instance;
+            }
+        }
+    }
+}

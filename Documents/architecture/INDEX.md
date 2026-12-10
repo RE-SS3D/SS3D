@@ -38,7 +38,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering tools plan](../plans/engineering-tools.plan.md) | [machine-interface](systems/machine-interface.md) |
-| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [dragging](systems/dragging.md) — partial |
+| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
@@ -92,13 +92,14 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
-| [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child map [health-anatomy-map](systems/health-anatomy-map.md) |
+| [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
 | [id-access](systems/id-access.md) | partial | Crew records, credentials, access gates |
 | [ingame-console](systems/ingame-console.md) | partial | Dev/admin console commands |
 | [inputs](systems/inputs.md) | partial | Input arbitration, default scheme, pointer authority |
 | [interactions-framework](systems/interactions-framework.md) | shipped | `IInteraction` contracts, Discover, pipeline |
 | [interactions-runtime](systems/interactions-runtime.md) | shipped | `InteractionController`, radial/armed menus, outlines |
 | [inventory](systems/inventory.md) | partial | Items, containers, hands, Main HUD, StoragePanel, garment body coverage, Syndicate hardsuit content |
+| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile litres spreading through atmos edges, synced to every client; Burst-drawn merged pools (gib blood) |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
 | [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |

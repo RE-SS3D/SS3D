@@ -583,6 +583,15 @@ namespace SS3D.Systems.Testing
                     yield return ProceduralPerfAutomation.Run(this, instruction);
                     break;
 
+                // Host on a station: the gib's performance run (Testing/performance/).
+                case "gib_output":
+                case "gib_spike":
+                case "gib_steady":
+                case "gib_churn":
+                case "gib_explode":
+                    yield return GibPerfAutomation.Run(this, instruction);
+                    break;
+
                 // Client: the server ended this connection with this reason code (DisconnectCode).
                 case "wait_disconnect_reason":
                     DisconnectCode expectedCode = Enum.Parse<DisconnectCode>(instruction.Args[0]);

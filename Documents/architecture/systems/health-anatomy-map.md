@@ -22,6 +22,10 @@ The `Human.fbx` / `Human.prefab` anatomy contract for the health rewrite: which 
 
 Each body-part prefab carries **`AnatomyNode`** (replaces legacy `HumanBodypart` scripts). Phase 5b: severance hides the nested subtree on the character and spawns a world **`Item`** copy via `HumanAnatomyController` + `ItemSubSystem`.
 
+As items, body parts keep their meshes under a **`Model`** child, offset so the prefab root is the middle of the part, with the `AttachmentPoint` at that root (2026-12-09). Containers and the root `SkinnedMeshRenderer` stay on the root: `Human.prefab` nests these prefabs, and the living body draws and fills them there. A new body part follows the same layout.
+
+The arm, hand, leg, foot and torso items are baked from the human itself (`Health/Editor/BodyPartBakeRecipe.BakeAll`, rerunnable, tier B). The `Model`'s child is a `SkinnedMeshRenderer` drawing the body's own mesh (`HumanBodyParts/Baked/`), skinned to only the part's own bones. Those bones are children named `Bone <human bone>`, so a name search on a living body never finds them. Each jointed segment (upper arm and forearm; thigh and shin; hips, spine and chest; the hand) has a collider fitted to its share of the mesh. Every segment below the first is a rigidbody on a `CharacterJoint`, so a part on the floor, thrown or held flops (`BodyPartBones`). Only the part's root is networked, and each machine swings the bones itself. The same recipe makes four items a gib throws: `HumanArmLeftHand`, `HumanArmRightHand`, `HumanLegLeftFoot`, `HumanLegRightFoot` (registered items). Their two meshes are joined through a bone both are bound to, by bind pose. The head isn't baked: it keeps its static mesh and gets a `Bone head` at the body's head bone, where the gib puts it. Every part prefab keeps its body part's skinned mesh on its root, unbound, for the living body that nests it. The recipe turns that copy off in the part prefabs and keeps it on in the humans, and `BodyPartLook` removes it from a loose part, since showing an item turns its renderers back on. The holder always sits on the `Model`, and the `Model`'s place is the part's pivot, which a rebake keeps. `BodyPartLook` (a networked `CharacterAppearance`) gives a loose part its body's skin and eye colour, shape and height. On the head it also removes the default hair and eyebrows and grows the body's own hair, beard and eyebrows on `Bone head`. It bloodies the part too (a synced amount, `GibVfxCatalog`'s `SeveredBlood` or `GibbedBlood`): the station shader's blood ([rendering](rendering.md), `StationBlood.hlsl`) lays blotches over the part and soaks it solid near its cuts. The bake stores the cuts on the part's `BodyPartLook` (the middle of each `HumanCut` cap; the head's neck cap) and writes each baked mesh's rest pose into uv3, so the blood stays put as the part bends. The height scales the part about its first bone. A severed drop, the severed head and every gibbed part copy it. The recipe takes `BodyPartLook` back off the parts nested in `Human.prefab` and `TestHuman.prefab`; their holders are switched off there, so the living body has no part bones.
+
 ### Severance (Phase 5b)
 
 | Zone | Anatomy root | World drop item |
@@ -81,6 +85,9 @@ Files are under `Assets/Scripts/SS3D/Systems/Health/`; prefabs under `Assets/Con
 | `HumanAnatomyController.cs` | Zone → anatomy map, sever visuals, world drops, head mind-swap |
 | `OrganInstance.cs` | Organ registration |
 | `WoundVfx.cs` | Bleed VFX: bone anchors; intensity/cadence from snapshot bleed rates |
+| `BodyPartBones.cs` | A loose part's baked bones: `FindBone`, `PoseLike` (bend as a body stood), `Refit` (joints take the bones as they are) |
+| `BodyPartLook.cs` | A loose part's look from its body (`ServerCopy`), synced; height scales about the first bone; a head's hair, beard and eyebrows; blood; drops the root's unbound mesh copy |
+| `Editor/BodyPartBakeRecipe.cs` | Bakes the part items from `Human.prefab` (meshes, bones, colliders, joints, combined items) |
 
 ## Extension points
 
@@ -94,7 +101,7 @@ Files are under `Assets/Scripts/SS3D/Systems/Health/`; prefabs under `Assets/Con
 
 ## Depends on / Used by
 
-- **Depends on:** [entities](entities.md) (`Human.prefab` nested body-part prefabs), items (`ItemSubSystem` world drops)
+- **Depends on:** [entities](entities.md) (`Human.prefab` nested body-part prefabs, `CharacterAppearance`), items (`ItemSubSystem` world drops)
 - **Used by:** [health](health.md), [combat](combat.md) (zone raycasts), dev console `sever`
 
 ## Related docs

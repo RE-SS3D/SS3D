@@ -279,6 +279,12 @@ namespace SS3D.Systems.Rounds
             {
                 Combat.BulletHoleDecalSpawner.Clear();
                 Health.BloodDecalSpawner.Clear();
+                Health.GibRemains.ClearAll();
+                Health.BloodSplats.Clear();
+                if (asServer && SubSystems.TryGet(out Liquids.FloorLiquidSubSystem liquids))
+                {
+                    liquids.ServerClear();
+                }
             }
 
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);

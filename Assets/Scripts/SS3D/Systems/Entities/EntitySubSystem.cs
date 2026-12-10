@@ -60,6 +60,9 @@ namespace SS3D.Systems.Entities
         /// <summary>Server-only: latest lobby character per ckey.</summary>
         private readonly Dictionary<string, CharacterAppearance> _appearances = new();
 
+        // An admin's dummies' looks.
+        private readonly System.Random _dummyRandom = new();
+
         /// <summary>Server-only: bodies placed per job this round, so a job's players spread over its markers.</summary>
         private readonly Dictionary<string, int> _jobSpawnTurns = new(StringComparer.Ordinal);
 
@@ -278,31 +281,68 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-        /// Spawns a mindless Human for combat/interaction testing. Server-owned; no mind or loadout.
+        /// Spawns a mindless Human for combat/interaction testing, the same every time: no look set (bald, default skin),
+        /// wearing the security jumpsuit, the armour test piece. Server-owned; no mind or loadout. Tests and automation
+        /// use it; an admin's dummy is <see cref="ServerSpawnRandomDummy"/>.
         /// </summary>
         [Server]
         public Entity ServerSpawnCombatDummy(Vector3 position, Quaternion rotation)
         {
-            if (_humanPrefab == null || _humanPrefab.Count == 0)
+            if (!TrySpawnDummy(position, rotation, out Entity entity, out CombatDummyBootstrap bootstrap))
             {
-                Log.Error(this, "No human prefab configured on EntitySubSystem", Logs.ServerOnly);
                 return null;
             }
 
-            Entity prefab = _humanPrefab[0];
-            Entity entity = Instantiate(prefab, position, rotation);
+            bootstrap.EquipArmorTestLoadout();
+            Log.Information(this, "Spawned combat dummy at {position}", Logs.ServerOnly, position);
+            return entity;
+        }
+
+        /// <summary>
+        /// Spawns a combat dummy that looks like a random crew member: a random look made the way the lobby makes a random
+        /// character (none on a server without the lobby's catalog), dressed in a random job's clothes. Returns the job
+        /// in <paramref name="job"/>, or null when none dressed it.
+        /// </summary>
+        [Server]
+        public Entity ServerSpawnRandomDummy(Vector3 position, Quaternion rotation, out string job)
+        {
+            job = null;
+            if (!TrySpawnDummy(position, rotation, out Entity entity, out CombatDummyBootstrap _))
+            {
+                return null;
+            }
+
+            IHumanoidStyleSource styles = HumanoidStyleSource.Current;
+            if (styles != null && entity is Human human)
+            {
+                human.SetAppearance(styles.RandomAppearance(_dummyRandom).Sanitized());
+            }
+
+            job = SubSystems.Get<RoleSubSystem>().ServerDressInRandomJob(entity);
+            Log.Information(this, "Spawned random dummy at {position} as {job}", Logs.ServerOnly, position, job);
+            return entity;
+        }
+
+        private bool TrySpawnDummy(Vector3 position, Quaternion rotation, out Entity entity, out CombatDummyBootstrap bootstrap)
+        {
+            entity = null;
+            bootstrap = null;
+            if (_humanPrefab == null || _humanPrefab.Count == 0)
+            {
+                Log.Error(this, "No human prefab configured on EntitySubSystem", Logs.ServerOnly);
+                return false;
+            }
+
+            entity = Instantiate(_humanPrefab[0], position, rotation);
             ServerManager.Spawn(entity.NetworkObject);
 
-            if (!entity.TryGetComponent(out CombatDummyBootstrap bootstrap))
+            if (!entity.TryGetComponent(out bootstrap))
             {
                 bootstrap = entity.gameObject.AddComponent<CombatDummyBootstrap>();
             }
 
             bootstrap.ConfigureAsDummy();
-            bootstrap.EquipArmorTestLoadout();
-
-            Log.Information(this, "Spawned combat dummy at {position}", Logs.ServerOnly, position);
-            return entity;
+            return true;
         }
 
         /// <summary>
@@ -573,8 +613,12 @@ namespace SS3D.Systems.Entities
                     ServerManager.Despawn(mind.NetworkObject);
                 }
 
-                ServerManager.Despawn(player.NetworkObject);
-                player.GameObject.Dispose(true);
+                // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
+                // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+                if (player.IsSpawned)
+                    ServerManager.Despawn(player.NetworkObject);
+                else
+                    player.GameObject.Dispose(true);
             }
 
             _roundStartSpawns.Cancel();

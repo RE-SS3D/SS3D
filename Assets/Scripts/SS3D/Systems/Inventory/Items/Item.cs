@@ -396,22 +396,23 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopNetwork();
         }
 
-        private void FixedUpdate() => _drag.Pull(this, _rigidbody);
-
-        public override void Update()
+        /// <summary>
+        /// Once a frame while enabled, from <see cref="ItemSubSystem"/>: one loop over every item, as Unity calling an Update
+        /// on each cost more than what it did there.
+        /// </summary>
+        internal virtual void Tick()
         {
-            base.Update();
+            UpdateInteractions();
 
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
-            _drag.Tick(this, Time.deltaTime);
-
-            if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
+            if (_drag.InProgress)
             {
-                return;
+                _drag.Tick(this, Time.deltaTime);
             }
 
+            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
             float now = Time.time;
-            if (now < _nextSupportCheckTime)
+            if (now < _nextSupportCheckTime || !IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
                 return;
             }

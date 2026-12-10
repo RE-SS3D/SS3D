@@ -550,6 +550,26 @@ namespace SS3D.Systems.Roles
             }
         }
 
+        /// <summary>
+        /// Dresses <paramref name="entity"/> in a random job's worn loadout: its clothes, bag and belt, without the ID and
+        /// PDA, what they hold, or anything in hand or pocket (a dummy's outfit). Returns the job, or null when there is
+        /// none to wear.
+        /// </summary>
+        [Server]
+        public string ServerDressInRandomJob(Entity entity)
+        {
+            RoleData[] jobs = _roleData.Values.Where(role => !role.IsAntagonist && role.Loadout != null).ToArray();
+            if (jobs.Length == 0 || !entity.TryGetComponent(out HumanInventory inventory))
+            {
+                return null;
+            }
+
+            RoleData job = jobs[_random.Next(jobs.Length)];
+            SpawnLoadoutEquipment(WornContainers(inventory), job.Loadout);
+            inventory.TriggerInventorySetup();
+            return job.Name;
+        }
+
         [Server]
         private void RecordInManifest(Player player, Entity entity, RoleData role)
         {
@@ -611,41 +631,8 @@ namespace SS3D.Systems.Roles
         {
             Hands hands = entity.GetComponent<Hands>();
             HumanInventory inventory = entity.GetComponent<HumanInventory>();
-
-            Dictionary<ContainerType, AttachedContainer> containers = new Dictionary<ContainerType, AttachedContainer>();
-
-            foreach (AttachedContainer inventoryContainer in inventory.Containers)
-            {
-                if (inventoryContainer.ContainerType == ContainerType.Hand)
-                {
-                    continue;
-                }
-
-                containers.Add(inventoryContainer.ContainerType, inventoryContainer);
-            }
-
-            Dictionary<ContainerType, Item> equipped = new();
-
-            // The belt slot only takes a belt over a jumpsuit, and suit storage only accepts a tank once the suit is on.
-            foreach (KeyValuePair<ContainerType, ObjectAssetReference> itemToEquip in loadout.EquipmentAssets
-                .OrderBy(equipment => equipment.Key switch
-                {
-                    ContainerType.Jumpsuit => 0,
-                    ContainerType.SuitStorage => 2,
-                    _ => 1,
-                }))
-            {
-                if (!itemToEquip.Value)
-                {
-                    continue;
-                }
-
-                if (containers.TryGetValue(itemToEquip.Key, out AttachedContainer container)
-                    && SpawnItemInSlot(itemToEquip.Value, true, container) is { } item)
-                {
-                    equipped[itemToEquip.Key] = item;
-                }
-            }
+            Dictionary<ContainerType, AttachedContainer> containers = WornContainers(inventory);
+            Dictionary<ContainerType, Item> equipped = SpawnLoadoutEquipment(containers, loadout);
 
             foreach (LoadoutContents contents in loadout.EquipmentContents)
             {
@@ -689,6 +676,51 @@ namespace SS3D.Systems.Roles
             }
 
             inventory.TriggerInventorySetup();
+        }
+
+        // Every slot of the inventory but the hands, by type.
+        private static Dictionary<ContainerType, AttachedContainer> WornContainers(HumanInventory inventory)
+        {
+            Dictionary<ContainerType, AttachedContainer> containers = new();
+            foreach (AttachedContainer inventoryContainer in inventory.Containers)
+            {
+                if (inventoryContainer.ContainerType != ContainerType.Hand)
+                {
+                    containers.Add(inventoryContainer.ContainerType, inventoryContainer);
+                }
+            }
+
+            return containers;
+        }
+
+        // The loadout's worn equipment, each in its slot; returns what went on, by slot.
+        private Dictionary<ContainerType, Item> SpawnLoadoutEquipment(Dictionary<ContainerType, AttachedContainer> containers,
+            RoleLoadout loadout)
+        {
+            Dictionary<ContainerType, Item> equipped = new();
+
+            // The belt slot only takes a belt over a jumpsuit, and suit storage only accepts a tank once the suit is on.
+            foreach (KeyValuePair<ContainerType, ObjectAssetReference> itemToEquip in loadout.EquipmentAssets
+                .OrderBy(equipment => equipment.Key switch
+                {
+                    ContainerType.Jumpsuit => 0,
+                    ContainerType.SuitStorage => 2,
+                    _ => 1,
+                }))
+            {
+                if (!itemToEquip.Value)
+                {
+                    continue;
+                }
+
+                if (containers.TryGetValue(itemToEquip.Key, out AttachedContainer container)
+                    && SpawnItemInSlot(itemToEquip.Value, true, container) is { } item)
+                {
+                    equipped[itemToEquip.Key] = item;
+                }
+            }
+
+            return equipped;
         }
 
         /// <summary>

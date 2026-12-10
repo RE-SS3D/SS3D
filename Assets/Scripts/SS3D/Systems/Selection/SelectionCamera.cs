@@ -94,6 +94,13 @@ namespace SS3D.Systems.Selection
                 return;
             }
 
+            // The last pick is still on its way back from the GPU, so nothing would read this frame's: don't draw it.
+            if (_readbackPending && !_debugMode)
+            {
+                SelectionPickContext.ClearRequest();
+                return;
+            }
+
             EnsureRenderTextureSize();
 
             bool hasScreen = TryGetMouseScreenPosition(out Vector2 screenPosition);
@@ -165,34 +172,33 @@ namespace SS3D.Systems.Selection
 
             // Selection feeds examine/outlines/interaction hover. Clear it while over UI so world
             // targets do not "show through" registered UI Toolkit panels (Main HUD, MI, radial).
-            Color32 col = Color.black;
-            if (!InputInterface.IsPointerOverInterface()
-                && SelectionPickContext.TryGetRequest(out _)
-                && TryGetMousePixel(out int x, out int y))
-            {
-                col = SystemInfo.supportsAsyncGPUReadback ? ReadPickAsync(x, y) : ReadPickNow(x, y);
-            }
-            else
+            if (InputInterface.IsPointerOverInterface() || !TryGetMousePixel(out int x, out int y))
             {
                 _latestPick = Color.black;
             }
+            else if (!_readbackPending && SelectionPickContext.TryGetRequest(out _))
+            {
+                if (SystemInfo.supportsAsyncGPUReadback)
+                {
+                    RequestPick(x, y);
+                }
+                else
+                {
+                    _latestPick = ReadPickNow(x, y);
+                }
+            }
 
-            _system.UpdateColourFromCamera(col);
+            _system.UpdateColourFromCamera(_latestPick);
         }
 
         /// <summary>
         /// A synchronous read of even one pixel makes the main thread wait for the GPU to finish the
-        /// frame. This returns the newest finished read, so hover trails the cursor by a few frames.
+        /// frame. Until this one is back the newest finished read stands, so hover trails the cursor by a few frames.
         /// </summary>
-        private Color32 ReadPickAsync(int x, int y)
+        private void RequestPick(int x, int y)
         {
-            if (!_readbackPending)
-            {
-                _readbackPending = true;
-                AsyncGPUReadback.Request(_renderTexture, 0, x, 1, y, 1, 0, 1, _renderTexture.graphicsFormat, _onReadback);
-            }
-
-            return _latestPick;
+            _readbackPending = true;
+            AsyncGPUReadback.Request(_renderTexture, 0, x, 1, y, 1, 0, 1, _renderTexture.graphicsFormat, _onReadback);
         }
 
         private void OnPickReadback(AsyncGPUReadbackRequest request)

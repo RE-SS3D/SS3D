@@ -26,6 +26,12 @@ namespace SS3D.Rendering.URP
         /// <summary>Max ray length for spatial collect (meters).</summary>
         public const float MaxPickRayDistance = 100f;
 
+        /// <summary>
+        /// How far below the lowest fixed source the cursor ray is followed (meters). Sources reaching further down are
+        /// still found: each ray cell is read with its neighbours.
+        /// </summary>
+        private const float BelowLowestSource = 1f;
+
         public struct Request
         {
             public Camera SourceCamera;
@@ -83,7 +89,7 @@ namespace SS3D.Rendering.URP
         static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
         static readonly List<ISelectionPickSource> AlwaysScan = new();
         static readonly List<ISelectionPickSource> Movable = new();
-        static readonly HashSet<ISelectionPickSource> CollectScratch = new();
+        static readonly HashSet<ISelectionPickSource> CollectScratch = new(ReferenceComparer<ISelectionPickSource>.Instance);
         static readonly List<Vector2Int> RayCellsScratch = new();
         static readonly Plane[] CameraFrustumPlanes = new Plane[6];
         static bool HasFrustum;
@@ -91,6 +97,8 @@ namespace SS3D.Rendering.URP
         static bool CursorCullArmed;
         static bool HasPickRay;
         static Ray PickRay;
+        /// <summary>Height of the lowest fixed source registered, normally the floor; infinity with none.</summary>
+        static float LowestSource = float.PositiveInfinity;
         static float PickBoundsExpand = DefaultPickBoundsExpand;
 
         /// <summary>
@@ -123,6 +131,7 @@ namespace SS3D.Rendering.URP
             Movable.Clear();
             CollectScratch.Clear();
             RayCellsScratch.Clear();
+            LowestSource = float.PositiveInfinity;
         }
 
         public static bool TryGetRequest(out Request request)
@@ -150,7 +159,8 @@ namespace SS3D.Rendering.URP
                 return;
 
             Sources.Add(source);
-            Vector2Int cell = GetPickCell(source.PickWorldCenter);
+            Vector3 center = source.PickWorldCenter;
+            Vector2Int cell = GetPickCell(center);
             SourceCells[source] = cell;
             AddToCell(cell, source);
 
@@ -159,6 +169,8 @@ namespace SS3D.Rendering.URP
 
             if (source.CanMove)
                 Movable.Add(source);
+            else
+                LowestSource = Mathf.Min(LowestSource, center.y);
         }
 
         public static void UnregisterSource(ISelectionPickSource source)
@@ -197,9 +209,33 @@ namespace SS3D.Rendering.URP
             if (!HasPickRay)
                 return false;
 
-            Bounds inflated = bounds;
-            inflated.Expand(PickBoundsExpand);
-            return inflated.IntersectRay(PickRay);
+            return RayHits(PickRay.origin, PickRay.direction, bounds.center, bounds.extents + (Vector3.one * (PickBoundsExpand * 0.5f)));
+        }
+
+        /// <summary><c>Bounds.IntersectRay</c> without the engine call: it runs for every renderer near the ray, each frame.</summary>
+        static bool RayHits(Vector3 origin, Vector3 direction, Vector3 center, Vector3 extents)
+        {
+            float enter = 0f;
+            float exit = float.PositiveInfinity;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float offset = center[axis] - origin[axis];
+                float along = direction[axis];
+                if (Mathf.Abs(along) < 1e-6f)
+                {
+                    if (Mathf.Abs(offset) > extents[axis])
+                        return false;
+
+                    continue;
+                }
+
+                float middle = offset / along;
+                float half = Mathf.Abs(extents[axis] / along);
+                enter = Mathf.Max(enter, middle - half);
+                exit = Mathf.Min(exit, middle + half);
+            }
+
+            return enter <= exit;
         }
 
         public static void CollectPickDraws(List<PickDraw> buffer)
@@ -301,6 +337,10 @@ namespace SS3D.Rendering.URP
                 near = Mathf.Max(0f, request.SourceCamera.nearClipPlane);
                 far = Mathf.Min(MaxPickRayDistance, request.SourceCamera.farClipPlane);
             }
+
+            // Past the floor there is nothing left to pick: the rest of the ray only crosses cells far from the cursor.
+            if (ray.direction.y < 0f && LowestSource < float.PositiveInfinity)
+                far = Mathf.Clamp((LowestSource - BelowLowestSource - ray.origin.y) / ray.direction.y, near, far);
 
             Vector3 start = ray.origin + ray.direction * near;
             Vector3 end = ray.origin + ray.direction * far;

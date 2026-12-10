@@ -1,4 +1,5 @@
 ﻿using SS3D.Interactions.Interfaces;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Interactions.Extensions
@@ -178,6 +179,29 @@ namespace SS3D.Interactions.Extensions
             return false;
         }
 
+        private static readonly List<Collider> ChildColliders = new();
+
+        // Of a target's colliders, the one nearest the source: a jointed body part has one per segment, and its far end
+        // is as much the part as its root.
+        private static Collider NearestChildCollider(GameObject target, Vector3 sourcePosition)
+        {
+            target.GetComponentsInChildren(false, ChildColliders);
+            Collider nearest = null;
+            float nearestSqrDistance = float.MaxValue;
+            foreach (Collider candidate in ChildColliders)
+            {
+                float sqrDistance = (candidate.ClosestPointOnBounds(sourcePosition) - sourcePosition).sqrMagnitude;
+                if (sqrDistance < nearestSqrDistance)
+                {
+                    nearestSqrDistance = sqrDistance;
+                    nearest = candidate;
+                }
+            }
+
+            ChildColliders.Clear();
+            return nearest;
+        }
+
         private static bool IsTargetWithinRange(Vector3 sourcePosition, RangeLimit range, IInteractionTarget target, out Vector3 reachPoint)
         {
             reachPoint = sourcePosition;
@@ -192,7 +216,7 @@ namespace SS3D.Interactions.Extensions
                 GameObject targetObject = target.GetGameObject();
                 if (targetObject != null)
                 {
-                    targetCollider = targetObject.GetComponentInChildren<Collider>();
+                    targetCollider = NearestChildCollider(targetObject, sourcePosition);
                 }
             }
 

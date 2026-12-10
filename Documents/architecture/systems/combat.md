@@ -65,7 +65,7 @@ stamina drain), projectile travel, thrown-item damage.
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/RangedPrefabSetup.cs` — shared profile wiring; invokes `EnergyWeaponPrefabSetup` for the three energy prefabs, model/material adaptation, localized examine, Items/Sounds database and Addressables registration. `Tools/export_energy_weapons.py` exports only the named source meshes from a local SS3D-Art checkout (tier B).
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/MeleePrefabSetup.cs` — melee hands/tools statics (tier B); also builds `StunBaton.prefab` from the crowbar
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/BallisticWeaponPrefabSetup.cs` — C20R, Stechkin, security pistol from `Tools/export_item_meshes.py` output via `ImportedItemPrefab` ([inventory](inventory.md)); run by `RangedPrefabSetup.SetupAll`
-- `Assets/Scripts/SS3D/Systems/Combat/CombatDummyBootstrap.cs` + `spawndummy` — freezes controls; equips `JumpsuitSecurity` for armor tests
+- `Assets/Scripts/SS3D/Systems/Combat/CombatDummyBootstrap.cs` + `spawndummy` — freezes controls. `spawndummy` makes a random crew member (`EntitySubSystem.ServerSpawnRandomDummy`: a random lobby look, a random job's worn loadout); tests and automation use `ServerSpawnCombatDummy`, which has no look and equips `JumpsuitSecurity` for armor tests
 - `Assets/Scripts/SS3D/Systems/Combat/ArmorProfile.cs` / `ArmorSimulation.cs` / `ArmorItemExtension.cs` — per-zone absorption data, math, per-item integrity
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/ArmorPrefabSetup.cs` — armor statics (interim: `JumpsuitSecurity.prefab`; world form via inventory clothing presentation on Grey base)
 - `Assets/Scripts/SS3D/Systems/Health/HumanHealthController.cs` — `ApplyArmorAbsorption` (armor hook inside `ApplyDamage`)
@@ -138,7 +138,7 @@ EditMode (`--steps compile,editmode`): `AimHoldTests` (hold vs click timing, los
 4. Wall between you and dummy — shot blocked (no limb damage); wall may take structural force.
 5. Empty mag or **E** — timed reload, then fire again. Help does not fire.
 6. Help + M4 must not swing/fire; in Harm a click never falls through to Drop, but the drop key (Q) still drops.
-7. `spawndummy` equips `JumpsuitSecurity` automatically; Harm-melee/ranged covered zones
+7. `spawndummy` wears a random job's clothes (only sometimes `JumpsuitSecurity`; give it one by hand for the armor values); Harm-melee/ranged covered zones
    (chest/limbs) take reduced brute, head (uncovered) takes full damage; enough hits deplete
    integrity and damage reverts to unmitigated. Unequip/drop keeps the same Item (armor SyncVar)
    and restores folded world form. Equipment-doll HUD icons use the worn-shaped mesh; hands show folded.

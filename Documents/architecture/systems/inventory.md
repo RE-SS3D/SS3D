@@ -61,7 +61,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point
+- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point. It also runs every enabled item's per-frame work, `Item.Tick`, in one loop on every machine (a station has about 350, and Unity calling an `Update` on each cost more than the work)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemDrag.cs` — `Item` is an `IDragTarget` and forwards its drag to `ItemDrag`: a loose item (in no hand, slot or container) is dragged on a rope with Ctrl+click or the menu's Drag entry, dragged on physics (still a rigidbody; a taut rope pulls it along the floor by force, `RopeDrag.Pull`, and reels in to a hand's length so the arm reaches toward it, `IDragTarget.ReachedByHand`); one with its own `Draggable` (bomb, crates) keeps that. Pick up (priority 30) still wins the plain click. [dragging](dragging.md)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/Item.cs` — serialized Rest and Icon poses (`WorldRestRotation`, `IconRotation`, `RestsUpright`); `GenerateIcon` renders `IconRotation` under a fixed camera (`RuntimePreviewGenerator.CameraRotation`)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemPlacement.cs` — `WorldRotation(item, yaw)` is the only floor-rotation helper (spawn, drop, place, throw, outlets, map editor, holograms); `YawAtRest` inverts it
@@ -136,7 +136,9 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Pitfalls
 
+- **Don't give items an `Update`:** override `Item.Tick` and call `base.Tick()`, as `NukeCard` does. It runs its interactions in progress, its drag and, on the server, the zero-g and fell-out-of-the-station checks.
 - **A light on an item shines from inside a bag:** `Item.SetVisibility` hides renderers only. A `Light` (or other non-renderer effect) must check `RendererHiding.IsHidden(renderer, Reason.Stored)`, as `HandheldLightVisuals` does. Don't turn it off for `OutOfSight`: light still travels (fov.md).
+- **A dropped item stays on the hand bone, in no slot:** an item with no `AttachmentPoint` hangs straight on the hand's display, not on a grip pivot, and the release looked only for a pivot. `ContainerItemDisplay` lets go of both now; still give every pickable item its grip.
 - **A dropped item still behaves as held:** letting go destroys the grip pivot (`TempPivotPoint`) at once, and Unity compares a destroyed object equal to null, so `transform.parent != cachedParent` misses the drop. Look the holder up from the current parent instead of caching it by parent.
 - **A key that cancels with Escape must claim it:** the Escape menu's `ToggleMenu` action fires before any `Update` that polls Escape, so a cancel there also opens the menu. `LobbyUiSubSystem.HandleToggleMenu` skips while `DropAim.ClaimsEscape` (as for an armed interaction).
 - **A pose that restarts every time it is told its target never moves:** the owner tells `HumanoidDropPoint` the aim every frame, and treating a call as a new aim while the arm was still near rest reset its spring each frame, so the arm stayed down with no error. Only a call while not aiming starts it afresh.

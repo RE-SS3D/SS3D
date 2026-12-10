@@ -59,3 +59,67 @@ The procedural scripts' time comes from the `ProceduralProfiling` markers, summe
 - Test bodies have no input: movement intent, throws, interactions, hits and swings are not exercised.
 - Allocations are counted for the whole game. Only the server, whose frames are capped, gives a clean difference: on the
   host a longer frame runs more physics steps, and what allocates in those grows with it.
+
+## Gibbing
+
+`gib_perf.py` measures what a gib costs in a built player: the hitch of one gib, the remains lying about afterwards,
+what many gibs leave behind once cleared, and explode against the hull. It runs the player `procedural_perf.py build`
+makes (`gib_perf.py build` is the same step), as a host playing a round on the station:
+
+```
+python Testing/performance/gib_perf.py build
+python Testing/performance/gib_perf.py run
+```
+
+- `run` takes about 6 minutes and writes `Logs/perf/gib/<time>/` with `report.md`, `host.json` and the player's log. It
+  exits non-zero when a check fails. Leave the window visible, as for the procedural run.
+- `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
+- `run --spikes 2 --steady 0 4 --warmup 3 --seconds 3 --churn 6 --churn-bodies 4 --explodes 1` is a two-minute spot check.
+
+### What it measures
+
+The test script's `gib_spike`, `gib_steady`, `gib_churn` and `gib_explode` opcodes (`GibPerfAutomation`) run on the
+host, round its own body. Bodies are combat dummies, which all wear the same, so runs compare.
+
+- **One gib:** a body with 6 people standing within 2.6 m of it is gibbed, 6 times at the same spot, each time cleared
+  away first. The frames for 1.5 s before and 3 s after are measured, and the first 40 after are kept one by one.
+- **Remains lying about:** 6 people stand round the host while bodies are gibbed 3 m or more out, until 0, 4, 8 and 16
+  have been. At each, the remains settle for 6 s and 8 s of frames are measured. A heap takes 2 to 25 s to go to sleep,
+  differently each run, so judge a change on several runs ("Active Dynamic Bodies" in the JSON's breakdown says how
+  many bodies were still awake). After each measurement a development player also records
+  every Profiler marker for 4 s (the report lists what the most gibs add) and writes a 1.5 s Profiler capture,
+  `steady_<gibs>.raw`, beside the JSON: load it in the Editor's Profiler window to see each script's own cost.
+  The player's cursor is held in the middle of its view while measuring, because finding what is under it costs up to
+  2 ms. Runs before `2026-12-10_113139` left it wherever the desktop's was, so their totals don't compare.
+- **Gib and clear:** 12 times, 8 bodies are gibbed and then cleared as a round's end clears them (items, remains,
+  splats, pools). Memory, GameObjects, meshes, gut ropes, remains and wet tiles are counted after each. The in-game
+  console's log list is emptied before each count: it keeps every line it is sent, so it grows with any logging.
+- **Explode:** 2 bodies against the hull, at least 3 tiles from the host and apart, are exploded. It breaks the hull,
+  so it goes last.
+
+The gib's own time comes from its markers (`GibProfiling`): `SS3D.Gib.ServerGib`, `SS3D.Gib.Burst` (with
+`SS3D.Gib.Spatter` inside it), `SS3D.Gib.Splats`, `SS3D.Gib.Ropes` and `SS3D.Soot.Draw` (every body's soot and blood
+capsules), with the floor liquid's `SS3D.Liquid.Frame` and `SS3D.Liquid.Step` and the blast's `SS3D.Blast.*`.
+
+### Checks
+
+| Check | Limit |
+|---|---|
+| Server gib and client burst of one warm gib (the first warms caches and pools and isn't judged) | 8 ms in all |
+| A warm gib's worst frame, over the mean frame before it | 50 ms |
+| The spray reached the bystanders | at least one bloodied each time |
+| Splats, ropes, soot and liquid a frame, at 16 gibs | 1 ms |
+| What 16 gibs' remains add to the mean frame | 2 ms |
+| GameObjects, meshes, gut ropes, remains, wet tiles and liquid meshes after the last cycle | none gained over cycle 1 |
+| Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
+| Errors | none, in any part |
+
+These limits are first budgets, not targets from a design: a gib is rare, so its frame may cost more than a steady
+frame, but it must not stall visibly, and its remains must cost little while they lie about.
+
+### What it does not cover
+
+- Only the host. A joining client does the same look without the server's work. A headless server has no station here,
+  so its pools and blasts would have nowhere to go.
+- The explode's decompression goes on after its window: later measurements would see the wind, hence last.
+- GPU time is not separated: a frame's time includes it while the GPU is the slower side.
