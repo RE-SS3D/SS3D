@@ -8,6 +8,7 @@ using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -16,7 +17,9 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// Automation steps for mppm:drag-furniture (Documents/architecture/systems/dragging.md): a server-side dummy pulls furniture a few
     /// metres and a remote client checks that its own copy moves along and stops where the server's did. The server leaves
-    /// its positions in the temp folder (<see cref="MarkPath"/>), since both peers run on one machine.
+    /// its positions in the temp folder (<see cref="MarkPath"/>), since both peers run on one machine. mppm:bolt-furniture
+    /// has the server unbolt a machine, drag it and bolt it down on another tile (<see cref="FloorBolts"/>): the client's map,
+    /// live and after rejoining, must hold it on that tile and no longer on the old one.
     /// </summary>
     public static class FurnitureDragAutomation
     {
@@ -40,7 +43,8 @@ namespace SS3D.Systems.Testing
         /// <summary>The furniture the last <c>drag_furniture</c> pulled.</summary>
         private static PlacedTileObject Dragged;
 
-        public static bool Handles(string opcode) => opcode is "drag_furniture" or "assert_furniture_dragged";
+        public static bool Handles(string opcode) => opcode is "drag_furniture" or "assert_furniture_dragged"
+            or "move_bolted_furniture" or "assert_furniture_bolted";
 
         public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
@@ -48,6 +52,8 @@ namespace SS3D.Systems.Testing
             return opcode switch
             {
                 "drag_furniture" => Drag(asset, timeoutSeconds),
+                "move_bolted_furniture" => MoveBolted(asset, timeoutSeconds),
+                "assert_furniture_bolted" => AssertBolted(asset, timeoutSeconds),
                 "assert_furniture_dragged" => AssertDragged(asset, timeoutSeconds),
                 _ => throw new InvalidOperationException($"FurnitureDragAutomation has no step {opcode}"),
             };
@@ -67,6 +73,74 @@ namespace SS3D.Systems.Testing
             yield return new WaitForSeconds(1f);
             Mark(asset, "dragged", placed);
             TestSignal.Emit(placed, "FurnitureDragged", $"{asset} {placed.transform.position}");
+        }
+
+        /// <summary>Server: places <paramref name="asset"/> bolted, unbolts it, drags it and bolts it down, then waits for the client to leave and rejoin.</summary>
+        private static IEnumerator MoveBolted(string asset, float timeoutSeconds)
+        {
+            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            yield return Place(asset);
+            PlacedTileObject placed = Dragged;
+            FloorBolts bolts = placed.GetComponent<FloorBolts>();
+            yield return Wait(() => placed.NetworkObject.Observers.Any(c => !c.IsLocalClient), timeoutSeconds,
+                $"move_bolted_furniture {asset}: a remote client to observe it");
+            Mark(asset, "placed", placed);
+            yield return new WaitForSeconds(ObserveSeconds);
+            Require(bolts.Anchored && bolts.ServerSetBolted(map, false), $"move_bolted_furniture: {asset} doesn't unbolt");
+            yield return Pull(placed, PullDirection);
+            yield return new WaitForSeconds(1f);
+            Require(bolts.ServerSetBolted(map, true), $"move_bolted_furniture: {asset} doesn't bolt down at {placed.transform.position}");
+            Mark(asset, "bolted", placed);
+            TestSignal.Emit(placed, "FurnitureBolted", $"{asset} {placed.WorldOrigin}");
+
+            yield return Wait(() => RemoteClients() == 0, timeoutSeconds, $"move_bolted_furniture {asset}: the client to leave");
+            yield return Wait(() => RemoteClients() > 0, timeoutSeconds, $"move_bolted_furniture {asset}: the client to rejoin");
+        }
+
+        /// <summary>
+        /// Client: the host's <paramref name="asset"/> stands bolted on its new tile in this client's own map, so nothing builds
+        /// there, and its old tile is free to build on.
+        /// </summary>
+        private static IEnumerator AssertBolted(string asset, float timeoutSeconds)
+        {
+            PlacedRecord start = default;
+            PlacedRecord end = default;
+            yield return Wait(() => TryReadMark(asset, "placed", out start) && TryReadMark(asset, "bolted", out end), timeoutSeconds,
+                $"assert_furniture_bolted {asset}: the host to bolt it down");
+            NetworkObject copy = null;
+            yield return Wait(() => InstanceFinder.ClientManager.Objects.Spawned.TryGetValue(end.ObjectId, out copy) && copy != null,
+                timeoutSeconds, $"assert_furniture_bolted {asset}: the host's {asset}");
+            yield return new WaitForSeconds(2f);
+
+            PlacedTileObject placed = copy.GetComponent<PlacedTileObject>();
+            Vector2Int from = TileRelocation.CellAt(start.Position);
+            Vector2Int to = TileRelocation.CellAt(end.Position);
+            TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
+            float gap = Planar(copy.transform.position - end.Position);
+            string seen = $"{asset}: from {from} to {to}, here registered on {placed.WorldOrigin} and {gap:F3} m off";
+            Require(from != to, $"assert_furniture_bolted: the host didn't move it; {seen}");
+            Require(placed.WorldOrigin == to && gap <= RestTolerance, $"assert_furniture_bolted: wrong tile; {seen}");
+            Require(copy.GetComponent<FloorBolts>().Anchored, $"assert_furniture_bolted: still loose; {seen}");
+            Require(Holds(map, to, placed) && !CanBuild(map, placed, to), $"assert_furniture_bolted: the new tile isn't taken; {seen}");
+            Require(!Holds(map, from, placed) && CanBuild(map, placed, from), $"assert_furniture_bolted: the old tile isn't free; {seen}");
+            Debug.Log($"[FurnitureDragAutomation] {seen}");
+            TestSignal.Emit(copy, "FurnitureBoltSeen", seen);
+        }
+
+        private static bool Holds(TileMap map, Vector2Int cell, PlacedTileObject placed) =>
+            map.TryGetTileLocation(placed.Layer, new Vector3(cell.x, 0f, cell.y), out ITileLocation location)
+            && location.TryGetPlacedObject(out PlacedTileObject there) && there == placed;
+
+        private static bool CanBuild(TileMap map, PlacedTileObject placed, Vector2Int cell) =>
+            map.EvaluateBuild(placed.tileObjectSO, new Vector3(cell.x, 0f, cell.y), placed.Direction, replaceExisting: false).Length == 0;
+
+        private static int RemoteClients() =>
+            InstanceFinder.ServerManager.Clients.Values.Count(connection => !connection.IsLocalClient);
+
+        private static void Require(bool condition, string otherwise)
+        {
+            if (!condition)
+                throw new InvalidOperationException(otherwise);
         }
 
         /// <summary>

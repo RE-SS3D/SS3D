@@ -4,8 +4,10 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using System.Collections;
 using UnityEngine;
@@ -16,7 +18,7 @@ namespace SS3D.Systems.Electricity
     /// <summary>
     /// Script for the pacman generator, handling light and noise when turning it on and off. 
     /// </summary>
-    public class FuelPowerGenerator : BasicElectricDevice, IRatedPowerProducer
+    public class FuelPowerGenerator : BasicElectricDevice, IRatedPowerProducer, IToggleGate
     {
         [SerializeField]
         private float _powerProduction = 10f;
@@ -27,6 +29,9 @@ namespace SS3D.Systems.Electricity
         private const string OutputBlendShapeName = "Output";
         private const string LowFuel = "LowFuel";
         public float PowerProduction => _enabled.Value ? _onPowerProduction : 0f;
+
+        /// <summary>It only starts bolted to the floor, as on /tg/.</summary>
+        public bool MayTurnOn => !FloorAnchor.IsLoose(this);
 
         private readonly SyncVar<bool> _enabled = new(false); // If the generator is working.
         private float _onPowerProduction = 10f;

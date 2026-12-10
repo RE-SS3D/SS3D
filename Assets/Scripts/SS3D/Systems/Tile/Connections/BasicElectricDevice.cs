@@ -11,7 +11,8 @@ namespace SS3D.Systems.Tile.Connections
     public class BasicElectricDevice : NetworkActor, IElectricDevice
     {
         // Destroyed Unity objects throw on .gameObject; callers (area/APC power) null-check TileObject.
-        public PlacedTileObject TileObject => this ? GetComponent<PlacedTileObject>() : null;
+        // Unbolted, a machine is on no tile as far as power goes.
+        public PlacedTileObject TileObject => this && !FloorAnchor.IsLoose(this) ? GetComponent<PlacedTileObject>() : null;
 
         public override void OnStartServer()
         {

@@ -1,0 +1,14 @@
+# Guards: a vending machine unbolted, dragged and bolted down by the server moves to its new tile in a remote client's own tile map, live and for a client that joins later (dragging.md, TileRelocation) · Not cheaper because: the move rides a SyncVar a pure client applies to its own map, and the host shares the server's map
+# Main editor (host) side. Player2 runs mppm/bolt-furniture-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+move_bolted_furniture VendorHotDrinks
+wait_seconds 12
