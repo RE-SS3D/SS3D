@@ -9,7 +9,7 @@ namespace SS3D.Systems.Tile
     /// </summary>
     public static class TileRelocation
     {
-        public static Vector2Int CellAt(Vector3 position) => new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+        public static Vector2Int CellAt(Vector3 position) => TileCoord.At(position).Grid;
 
         /// <summary>Whether <paramref name="placed"/> may be registered on <paramref name="cell"/>: its own tile, or one it could be built on.</summary>
         public static bool CanStandOn(TileMap map, PlacedTileObject placed, Vector2Int cell)

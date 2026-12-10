@@ -722,7 +722,7 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>Server: the world cell this is registered on now. Go through <see cref="TileRelocation"/>, which moves it in the map.</summary>
-        public void ServerSetWorldOrigin(Vector2Int cell)
+        internal void ServerSetWorldOrigin(Vector2Int cell)
         {
             ApplyWorldOrigin(cell);
             if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)

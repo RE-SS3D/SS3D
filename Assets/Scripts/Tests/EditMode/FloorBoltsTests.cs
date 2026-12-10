@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
@@ -98,6 +99,23 @@ namespace EditorTests
             Assert.IsNull(vendor.CaptureSetup(), "the default isn't saved");
             vendor.ServerSetBolted(_context.Map, false);
             StringAssert.Contains("\"bolted\":false", vendor.CaptureSetup());
+        }
+
+        [Test]
+        public void SavedMap_HasABoltedLockerOnTheTileItWasBoltedTo()
+        {
+            FloorBolts locker = Place(LockerPrefabSetup.LockerPaths[0], out PlacedTileObject placed);
+            locker.transform.position = Away;
+            Assert.IsTrue(locker.ServerSetBolted(_context.Map, true));
+
+            SavedTileMap saved = JsonUtility.FromJson<SavedTileMap>(JsonUtility.ToJson(_context.Map.Save()));
+            (SavedTileChunk chunk, SavedPlacedTileObject record) = saved.savedChunkList
+                .SelectMany(chunk => chunk.savedTiles.SelectMany(tile => tile.GetPlacedObjects()).Select(record => (chunk, record)))
+                .Single(entry => entry.record.tileObjectSOName == placed.tileObjectSO.NameString);
+
+            Vector3 at = chunk.originPosition + new Vector3(record.origin.x, 0f, record.origin.y);
+            Assert.AreEqual(Away, at);
+            StringAssert.Contains("\"bolted\":true", record.setup.Single().json);
         }
 
         [Test]

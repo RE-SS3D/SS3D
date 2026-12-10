@@ -103,14 +103,8 @@ namespace SS3D.Systems.Furniture
                 }
                 else
                 {
-                    electricity.RemoveElectricalElement(device);
+                    electricity.DisconnectElectricalElement(device);
                 }
-            }
-
-            // Off the grid, no tick comes to switch it off.
-            if (!bolted && device is IPowerConsumer consumer)
-            {
-                consumer.PowerStatus = PowerStatus.Inactive;
             }
         }
 

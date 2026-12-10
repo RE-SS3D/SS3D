@@ -515,6 +515,20 @@ namespace SS3D.Systems.Electricity
             PowerStateVersion.Bump();
         }
 
+        /// <summary>
+        /// Takes a live machine off the grid and switches it off: no tick reaches it any more to do that. One that is
+        /// despawning needs only <see cref="RemoveElectricalElement"/>; its power handlers must not run.
+        /// </summary>
+        [Server]
+        public void DisconnectElectricalElement(IElectricDevice device)
+        {
+            RemoveElectricalElement(device);
+            if (device is IPowerConsumer consumer)
+            {
+                consumer.PowerStatus = PowerStatus.Inactive;
+            }
+        }
+
         [Server]
         private void RebuildElectricGraph()
         {
