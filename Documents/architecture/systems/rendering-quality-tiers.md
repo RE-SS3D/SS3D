@@ -144,6 +144,7 @@ shadows, retune `StationShading`.
 
 - New quality level: add the `QualitySettings` level, its URP asset, and a `_qualityLevels` entry on `SS3D_ForwardPlusRenderer` at the same index with `Level` set to the level's name.
 - To re-measure: host a round, then accumulate `Recorder.Get("CORTAO Main Pass")` etc. per frame from `script eval`; compare per-pass sums at 2160p or with GPU clocks logged. To keep a light pass GPU-bound, enlarge the Game view (`PlayModeWindow.SetCustomRenderingResolution`) rather than raising render scale (Pitfalls).
+- A custom shader must not `UsePass` URP's: `SteelWreckage` did, and was unsupported (magenta) in the v0.24 player build (`GpuResidentDrawerTests.ResourcesShaders_BorrowNoPassFromUrp`).
 - A custom lit shader must compile `#pragma multi_compile _ _CLUSTER_LIGHT_LOOP` and walk lights with `LIGHT_LOOP_BEGIN` / `LIGHT_LOOP_END`, with `inputData.positionWS` and `inputData.normalizedScreenSpaceUV` set (see `SteelWreckage.shader`). A shader that only loops to `GetAdditionalLightsCount()` gets no additional lights on Forward+, because that count is 0 there.
 
 ## Pitfalls
