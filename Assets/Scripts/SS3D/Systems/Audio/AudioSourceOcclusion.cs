@@ -240,7 +240,8 @@ namespace SS3D.Systems.Audio
             Vector3 end = transform.position;
             end.y = origin.y;
 
-            return !LineOfSight.HasLineOfSight(origin, end, OcclusionMask, out _);
+            // Into what sounds: an airlock's own leaves and its trigger volume muffled it from beyond point-blank.
+            return !LineOfSight.HasLineOfSightInto(origin, end, OcclusionMask);
         }
 
         /// <summary>Sets the filter and volume from the eased wall muffle and the air between listener and source.</summary>

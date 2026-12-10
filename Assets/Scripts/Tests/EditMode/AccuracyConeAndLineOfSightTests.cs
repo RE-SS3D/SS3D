@@ -74,6 +74,36 @@ namespace EditorTests
             Assert.IsTrue(clear);
             Assert.AreEqual(default(RaycastHit), hit);
         }
+
+        [Test]
+        public void HasLineOfSightInto_PassesWhatTheEndLiesIn_AndTriggers_ButNotAWallBetween()
+        {
+            Vector3 far = new(500f, 1.2f, 500f);
+            GameObject door = new("door", typeof(BoxCollider));
+            GameObject volume = new("trigger", typeof(BoxCollider));
+            GameObject wall = new("wall", typeof(BoxCollider));
+            try
+            {
+                door.transform.position = volume.transform.position = far;
+                volume.GetComponent<BoxCollider>().isTrigger = true;
+                volume.transform.localScale = new Vector3(3f, 2f, 3f);
+                wall.transform.position = far + new Vector3(50f, 0f, 2f);
+                Physics.SyncTransforms();
+                Vector3 listener = far + new Vector3(0f, 0f, 4f);
+                Assert.IsTrue(LineOfSight.HasLineOfSightInto(listener, far, ~0), "its own leaves and trigger volume don't muffle a door");
+                Assert.IsFalse(LineOfSight.HasLineOfSight(listener, far, ~0, out _), "the plain test is stopped by them");
+
+                wall.transform.position = far + new Vector3(0f, 0f, 2f);
+                Physics.SyncTransforms();
+                Assert.IsFalse(LineOfSight.HasLineOfSightInto(listener, far, ~0), "a wall between still does");
+            }
+            finally
+            {
+                Object.DestroyImmediate(door);
+                Object.DestroyImmediate(volume);
+                Object.DestroyImmediate(wall);
+            }
+        }
     }
 
     public class RangedWeaponProfileTests
