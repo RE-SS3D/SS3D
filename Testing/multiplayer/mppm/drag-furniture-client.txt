@@ -1,0 +1,12 @@
+# Client side of mppm:drag-furniture: watches the host's dummy drag a canister, then an office chair.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_furniture_dragged CanisterPlasma
+assert_furniture_dragged OfficeChair
+wait_seconds 1
+disconnect

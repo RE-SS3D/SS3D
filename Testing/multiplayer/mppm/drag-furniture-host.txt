@@ -1,0 +1,15 @@
+# Guards: a remote client sees a canister and an office chair dragged by the server move along and come to rest where the server's copies do (dragging.md) · Not cheaper because: the move rides a server-driven NetworkTransform, which only a client that is not also the server reads from the wire
+# Main editor (host) side. Player2 runs mppm/drag-furniture-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+drag_furniture CanisterPlasma
+drag_furniture OfficeChair
+wait_seconds 6

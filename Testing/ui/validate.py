@@ -66,6 +66,7 @@ MPPM_SCENARIOS = {
     "systems-view": ("systems-view-host", ["systems-view-client"]),
     "open-storage": ("open-storage-host", ["open-storage-client"]),
     "drag": ("drag-host", ["drag-client"]),
+    "drag-furniture": ("drag-furniture-host", ["drag-furniture-client"]),
     "float": ("float-host", ["float-client"]),
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
     "canister": ("canister-host", ["canister-client"]),

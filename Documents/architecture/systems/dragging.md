@@ -74,6 +74,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 
 - EditMode `DragRulesTests` (rules, registry, hand reserve, authority), `ItemDragTests` (the Ctrl + click classification, which items may be dragged, the shared rope step), `LockerPrefabTests`, `FurnitureDragPrefabTests`, `FloorBoltsTests`, `HumanPrefabIntegrityTests` (BodyDraggable on the root), `BodyAnimationSnapshotTests` (the dragged bit).
 - `Testing/ui/validate.sh --steps scenarios:Drag` (`DragScenarios`): a standing SSD body trails and breaks free; a Downed body trails, holds still, can't break free, reserves the hand; a corpse slides whole; a locker stops at a wall and snags; a corpse holds an airlock open. `LockerScenarios` (same step): a locker dragged shut keeps its contents, dragged open it loses them.
+- `mppm:drag-furniture`: a remote client sees a canister and an office chair dragged by a server-side dummy come to rest where the server's copies do (`FurnitureDragAutomation`).
 - `mppm:drag`: a remote client's Downed body is dragged through an airlock (dragger is a server-side combat dummy, `DragAutomation`). Built-server smoke line: `drag 1 nightly` in `smoke-set.txt`.
 
 ## Depends on / Used by
