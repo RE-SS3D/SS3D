@@ -107,6 +107,22 @@ with the full table. Exit status is nonzero on any failure. Rough warm timings o
 ~9 min; the sandbox pilot is ~4.5 min on demand. Agents run targeted steps, never `--nightly` or `--weekly` unless the owner
 asks; see [2026-11_testing-philosophy.md](../../Documents/architecture/2026-11_testing-philosophy.md).
 
+### Windows
+
+Run the same commands from Git Bash, the shell Claude Code uses on Windows (`Tools/platform.sh` picks the
+venv's `Scripts/` folder, the Hub path under `C:\Program Files\Unity\Hub` and a real Python 3.10+, not the
+Store's `python3` stub). `start-mcp.sh` builds the venv on first use; it needs `git` for the MCP server
+package. Open the editor with `open-unity.sh`, or open it from the Hub and pick **SS3D → Testing → Connect
+Unity MCP**; validate then reads the Hub's `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
+
+- Every step runs except `build`, `remote` and `smoke` (and so `--nightly` and `--weekly`): they need the
+  Linux players, and validate refuses them. Check a remote client with `mppm:<scenario>`.
+- The dialog watchdog lists the editor's other windows by title, without a capture.
+- With the editor closed, `Tools/run_editmode_tests.sh` and `Tools/run_playmode_tests.sh` run batchmode
+  (EditMode with graphics, PlayMode against Win64) and accept `--filter`.
+- A script that stops at `$'\r': command not found` was checked out with CRLF before `.gitattributes` kept
+  `*.sh` at LF. Check them out again: `git ls-files -z '*.sh' | xargs -0 rm -- && git checkout -- '*.sh'`.
+
 Both run unattended on the self-hosted runner. The nightly (`multiplayer-smoke-test.yml`) runs PlayMode in a
 batchmode editor (`Tools/run_playmode_tests.sh`, ~4–5 min) instead of through MCP, then builds and
 runs the smoke set. The weekly (`weekly-graphical.yml`, Sunday) opens an editor on the runner's
