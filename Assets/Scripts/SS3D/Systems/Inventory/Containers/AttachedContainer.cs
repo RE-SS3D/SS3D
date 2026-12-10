@@ -389,18 +389,8 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 item.LocalHolder = null;
 
-                // Restore visibility
-                if (HideItems)
-                {
-                    item.SetVisibility(true);
-                    ItemStorageHistory.LeftStorage(item);
-                }
-
-                // Remove parent if child of this
-                if (item.transform.parent == transform)
-                {
-                    item.transform.SetParent(null, true);
-                }
+                StoredItemPlacement.Reveal(this, item);
+                StoredItemPlacement.LetGo(item, transform);
             }
 
             ProcessItemDetached(item);
@@ -467,21 +457,9 @@ namespace SS3D.Systems.Inventory.Containers
                 DestroyImmediate(placedItemObject);
             }
 
-            // Make invisible
-            if (HideItems)
-            {
-                item.SetVisibility(false);
-                ItemStorageHistory.Stored(item);
-            }
-
+            StoredItemPlacement.PutAway(this, item);
             if (AttachItems)
             {
-                if (!HasCustomDisplay)
-                {
-                    Transform itemTransform = item.transform;
-                    itemTransform.SetParent(transform, false);
-                    itemTransform.localPosition = AttachmentOffset;
-                }
                 ProcessItemAttached(item);
             }
         }

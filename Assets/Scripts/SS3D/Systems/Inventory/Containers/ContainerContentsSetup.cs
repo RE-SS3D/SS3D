@@ -155,29 +155,39 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            GameObject instance = UnityEngine.Object.Instantiate(Assets.Get<GameObject>(itemSo.PrefabAsset),
-                container.transform.position, Quaternion.identity);
+            if (!TryAddNew(container, Assets.Get<GameObject>(itemSo.PrefabAsset), itemSo.NameString, record.count, record.setup, record.position))
+                ObjectSetup.ReportSkipped(itemSo.NameString);
+        }
+
+        /// <summary>
+        /// Server: spawns one new item, with its stack size and setup, straight into the container. False when it doesn't go
+        /// in, and then nothing of it is left.
+        /// </summary>
+        /// <param name="slot">Where it goes if that is free; null, or taken, the first free slot.</param>
+        internal static bool TryAddNew(AttachedContainer container, GameObject prefab, string assetName, int count,
+            SavedSetupEntry[] setup, Vector2Int? slot = null)
+        {
+            GameObject instance = UnityEngine.Object.Instantiate(prefab, container.transform.position, Quaternion.identity);
             InstanceFinder.ServerManager.Spawn(instance);
             if (!instance.TryGetComponent(out Item item))
             {
                 InstanceFinder.ServerManager.Despawn(instance);
-                ObjectSetup.ReportSkipped(itemSo.NameString);
-                return;
+                return false;
             }
 
             if (item.IsStackable)
-                item.SetStackCount(record.count);
+                item.SetStackCount(count);
 
-            ObjectSetup.Restore(instance, record.setup, itemSo.NameString);
+            ObjectSetup.Restore(instance, setup, assetName);
 
             // A stack re-merges into a matching one on add; a slot that no longer fits falls back to the first free one.
-            if (container.AddItemPosition(item, record.position) || container.AddItem(item))
-                return;
+            if ((slot.HasValue && container.AddItemPosition(item, slot.Value)) || container.AddItem(item))
+                return true;
 
-            Log.Warning(container, "Saved item {item} no longer fits in {container}; left out",
-                Logs.ServerOnly, itemSo.NameString, container.gameObject.name);
-            ObjectSetup.ReportSkipped(itemSo.NameString);
+            Log.Warning(container, "{item} doesn't fit in {container}; left out",
+                Logs.ServerOnly, assetName, container.gameObject.name);
             DespawnWithContents(item);
+            return false;
         }
 
         /// <summary>
@@ -201,6 +211,7 @@ namespace SS3D.Systems.Inventory.Containers
                 DespawnWithContents(item);
         }
 
+        /// <summary>Server: despawns an item and everything stored in it.</summary>
         private static void DespawnWithContents(Item item)
         {
             foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>(true))

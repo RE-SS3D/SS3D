@@ -650,7 +650,7 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdatePendingValidation();
 
             if (_session.IsActive)
-                _session.Update(updateEvent.DeltaTime);
+                _session.Update(updateEvent.DeltaTime, wheelZooms: !_hologramManager.IsFillingLocker);
 
             // While orbiting, skip UI hover / tool clicks — placement picks are frozen too.
             if (!_session.IsOrbiting)

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return false;
             }
 
-            move = new StorageMove(spot, hand, storing, WorldPoint(storage));
+            move = new StorageMove(spot, hand, storing, WorldPoint(storage), OpenStorage.IsOpen(storage));
             return true;
         }
 
