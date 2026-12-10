@@ -239,7 +239,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
-	        if (!enabled)
+            // Active too: a host keeps a despawned body switched off for a moment, and it would bind its input again.
+	        if (!isActiveAndEnabled)
 	        {
 		        return;
 	        }

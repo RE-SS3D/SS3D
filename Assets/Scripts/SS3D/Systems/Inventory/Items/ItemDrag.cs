@@ -174,7 +174,7 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public void Tick(Item item, float seconds)
         {
-            if (!item.IsServerInitialized || !item.Dragged)
+            if (!InProgress || !item.IsServerInitialized || !item.Dragged)
             {
                 return;
             }

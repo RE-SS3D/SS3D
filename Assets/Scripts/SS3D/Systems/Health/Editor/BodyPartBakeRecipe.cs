@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
-using UnityEditor.AddressableAssets;
 using UnityEngine;
 using UnityEngine.Rendering;
 using DB = UnityEditor.AssetDatabase;
@@ -29,8 +27,6 @@ namespace SS3D.Systems.Health.Editor
         private const string HumanFolder = "Assets/Content/WorldObjects/Entities/Humanoids/Human/";
         private const string PartsFolder = HumanFolder + "HumanBodyParts/";
         private const string MeshFolder = PartsFolder + "Baked/";
-        private const string ItemsConstantsPath = "Assets/Scripts/SS3D/Data/Generated/Items.cs";
-        private const string ItemsDatabasePath = "Assets/Content/Data/Databases/Items.asset";
 
         // Metres the drawn bounds reach past the part at rest, so a flopping forearm isn't culled.
         private const float BoundsMargin = 0.3f;
@@ -42,12 +38,6 @@ namespace SS3D.Systems.Health.Editor
         private const float SegmentMassShare = 0.35f;
 
         private const string HeadMesh = "01 Body/HumanHead";
-
-        // The material of the caps closing a body piece where it was cut off its neighbours.
-        private const string CutMaterial = "HumanCut";
-
-        // Metres apart two caps are at most to face each other inside a joined part.
-        private const float CapTwinDistance = 0.015f;
 
         private static readonly string[] Humans = { HumanFolder + "Human.prefab", HumanFolder + "TestHuman.prefab" };
 
@@ -128,7 +118,7 @@ namespace SS3D.Systems.Health.Editor
                 Build(path, part, baked, reference, isNew);
                 if (reference != null)
                 {
-                    Register(reference, path, part.Prefab);
+                    BodyPartItemRegistry.Register(reference, path, part.Prefab);
                     constants.Add((part.Prefab, reference.Id));
                 }
 
@@ -137,7 +127,7 @@ namespace SS3D.Systems.Health.Editor
 
             BuildHead(PartsFolder + "HumanHead.prefab", human);
             int removed = Humans.Sum(path => TidyHuman(path, shown[path]));
-            WriteItemConstants(constants);
+            BodyPartItemRegistry.WriteConstants(constants);
             return string.Join(", ", done) + $"; looks removed from the humans: {removed}";
         }
 
@@ -332,7 +322,7 @@ namespace SS3D.Systems.Health.Editor
                 Bindposes = bindposes,
                 Vertices = vertices.ToArray(),
                 Owners = owners.ToArray(),
-                Cuts = Caps(vertices, CapTriangles(materials, group => triangles[group]),
+                Cuts = BodyPartCuts.Caps(vertices, BodyPartCuts.Triangles(materials, group => triangles[group]),
                     Enumerable.Range(0, vertices.Count).Select(v => placed.FindLastIndex(source => source.Offset <= v)).ToArray()),
             };
         }
@@ -597,74 +587,6 @@ namespace SS3D.Systems.Health.Editor
             return (result, top[0].Key);
         }
 
-        // Where a body piece was cut off its neighbours: the middle of each of its cut caps (its HumanCut faces), biggest
-        // first. Two caps in one place face each other inside a joined part (an arm's wrist on its hand's), not a cut.
-        // `sourceOf` gives the mesh each vertex came from (null: all one).
-        private static Vector3[] Caps(IReadOnlyList<Vector3> vertices, IReadOnlyList<int> capTriangles, int[] sourceOf = null)
-        {
-            // Welded by place first, so a cap split along a UV seam is still one cap; never across two source meshes,
-            // so the two caps of a joined wrist stay two.
-            Dictionary<(int, Vector3Int), int> welds = new();
-            int[] weld = new int[vertices.Count];
-            List<Vector3> places = new();
-            for (int v = 0; v < vertices.Count; v++)
-            {
-                (int, Vector3Int) key = (sourceOf != null ? sourceOf[v] : 0, Vector3Int.RoundToInt(vertices[v] * 10000f));
-                if (!welds.TryGetValue(key, out int welded))
-                {
-                    welded = places.Count;
-                    welds.Add(key, welded);
-                    places.Add(vertices[v]);
-                }
-
-                weld[v] = welded;
-            }
-
-            int[] capOf = Enumerable.Range(0, places.Count).ToArray();
-            int Find(int i)
-            {
-                while (capOf[i] != i)
-                {
-                    capOf[i] = capOf[capOf[i]];
-                    i = capOf[i];
-                }
-
-                return i;
-            }
-
-            HashSet<int> onCap = new();
-            for (int t = 0; t < capTriangles.Count; t += 3)
-            {
-                int a = weld[capTriangles[t]];
-                onCap.Add(a);
-                for (int e = 1; e < 3; e++)
-                {
-                    int b = weld[capTriangles[t + e]];
-                    onCap.Add(b);
-                    capOf[Find(b)] = Find(a);
-                }
-            }
-
-            List<(Vector3 Middle, int Size)> caps = onCap.GroupBy(Find)
-                .Select(cap => (cap.Aggregate(Vector3.zero, (sum, v) => sum + places[v]) / cap.Count(), cap.Count()))
-                .ToList();
-            return caps
-                .Where((cap, i) => !caps.Where((_, j) => j != i)
-                    .Any(other => Vector3.Distance(other.Middle, cap.Middle) < CapTwinDistance))
-                .OrderByDescending(cap => cap.Size)
-                .Take(6)
-                .Select(cap => cap.Middle)
-                .ToArray();
-        }
-
-        private static int[] CapTriangles(IReadOnlyList<Material> materials, Func<int, IEnumerable<int>> triangles)
-        {
-            return Enumerable.Range(0, materials.Count)
-                .Where(group => materials[group] != null && materials[group].name == CutMaterial)
-                .SelectMany(triangles)
-                .ToArray();
-        }
-
         private static Matrix4x4 BindposeOf(SkinnedMeshRenderer source, string bone)
         {
             int index = Array.FindIndex(source.bones, t => t != null && t.name == bone);
@@ -806,8 +728,8 @@ namespace SS3D.Systems.Health.Editor
                     .ToArray();
                 // Its cut cap, at the neck; the head bone's place without one.
                 Mesh headMesh = holder.GetComponent<MeshFilter>().sharedMesh;
-                Vector3[] cuts = Caps(headMesh.vertices,
-                    CapTriangles(holder.GetComponent<MeshRenderer>().sharedMaterials, headMesh.GetTriangles));
+                Vector3[] cuts = BodyPartCuts.Caps(headMesh.vertices,
+                    BodyPartCuts.Triangles(holder.GetComponent<MeshRenderer>().sharedMaterials, headMesh.GetTriangles));
                 HideUnbound(root, model);
                 SetLook(root, model, replaced, cuts.Length > 0 ? cuts : new Vector3[] { local.GetColumn(3) });
                 PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -901,53 +823,6 @@ namespace SS3D.Systems.Health.Editor
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
-            }
-        }
-
-        // Items database row and Addressables entry (address = name).
-        private static void Register(ObjectAssetReference reference, string path, string name)
-        {
-            global::SS3D.Data.AssetDatabases.AssetDatabase database =
-                DB.LoadAssetAtPath<global::SS3D.Data.AssetDatabases.AssetDatabase>(ItemsDatabasePath);
-            AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(reference.Id, database.AssetGroup).address = name;
-            database.Assets[reference.Id] = DB.LoadAssetAtPath<GameObject>(path);
-            EditorUtility.SetDirty(database);
-            EditorUtility.SetDirty(reference);
-            DB.SaveAssetIfDirty(database);
-            DB.SaveAssetIfDirty(reference);
-            DB.SaveAssetIfDirty(database.AssetGroup);
-            DB.SaveAssetIfDirty(AddressableAssetSettingsDefaultObject.Settings);
-        }
-
-        // Adds the new items' lines to the generated Items.cs, in name order, keeping its line endings.
-        private static void WriteItemConstants(List<(string Name, string Id)> entries)
-        {
-            string path = Path.GetFullPath(ItemsConstantsPath);
-            string text = File.ReadAllText(path);
-            string newline = text.Contains("\r\n") ? "\r\n" : "\n";
-            List<string> lines = text.Split(new string[] { newline }, StringSplitOptions.None).ToList();
-            Regex constant = new(@"^\s*public const string (\w+) = ""([0-9a-f]+)"";\s*$");
-            bool changed = false;
-            foreach ((string name, string id) in entries)
-            {
-                string line = $"        public const string {name} = \"{id}\";";
-                int existing = lines.FindIndex(l => constant.Match(l) is { Success: true } m && m.Groups[1].Value == name);
-                if (existing >= 0)
-                {
-                    changed |= lines[existing] != line;
-                    lines[existing] = line;
-                    continue;
-                }
-
-                int insertAt = lines.FindIndex(l => constant.Match(l) is { Success: true } m
-                    && string.Compare(m.Groups[1].Value, name, StringComparison.OrdinalIgnoreCase) > 0);
-                lines.Insert(insertAt < 0 ? lines.FindLastIndex(l => constant.IsMatch(l)) + 1 : insertAt, line);
-                changed = true;
-            }
-
-            if (changed)
-            {
-                File.WriteAllText(path, string.Join(newline, lines));
             }
         }
 

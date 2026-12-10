@@ -33,6 +33,11 @@ Material:
     - _HighlightCut: 0.6
     - _NoiseScale: 9
     - _Opacity: 1
+    - _StreakDepth: 0.75
+    - _StreakFull: 0.5
+    - _StreakLength: 0.3
+    - _StreakScale: 14
+    - _StreakSpeed: 2
     - _ThinOpacity: 1
     - _ViewSteady: 0.8
     m_Colors:

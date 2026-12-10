@@ -576,20 +576,9 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // Server: the procedural body's performance run (Testing/performance/).
-                case "perf_output":
-                case "perf_bodies":
-                case "perf_churn":
-                    yield return ProceduralPerfAutomation.Run(this, instruction);
-                    break;
-
-                // Host on a station: the gib's performance run (Testing/performance/).
-                case "gib_output":
-                case "gib_spike":
-                case "gib_steady":
-                case "gib_churn":
-                case "gib_explode":
-                    yield return GibPerfAutomation.Run(this, instruction);
+                // The performance runs (Testing/performance/): the procedural body's on a server, the gib's on a host.
+                case var perfStep when ProceduralPerfAutomation.Handles(perfStep) || GibPerfAutomation.Handles(perfStep):
+                    yield return GibPerfAutomation.Handles(perfStep) ? GibPerfAutomation.Run(this, instruction) : ProceduralPerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).

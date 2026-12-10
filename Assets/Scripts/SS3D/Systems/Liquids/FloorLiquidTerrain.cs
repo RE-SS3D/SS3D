@@ -1,4 +1,7 @@
+using SS3D.Core;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Tile;
+using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
@@ -22,6 +25,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Whether liquid can pass between a tile and the one on its <paramref name="side"/> (0 +Z, 1 +X, 2 −Z, 3 −X).</summary>
         bool IsOpen(TileCoord tile, int side);
+
+        /// <summary>The wind over a tile, in metres per second: x along +X, y along +Z.</summary>
+        Vector2 WindAt(TileCoord tile);
     }
 
     /// <summary>
@@ -69,6 +75,17 @@ namespace SS3D.Systems.Liquids
 
             TileCoord next = FloorLiquidTiles.Beside(tile, side);
             return !query.TryGetOccupancy(next, out TileOccupancy other) || (other.BlockedEdges & (1 << ((side + 2) % 4))) == 0;
+        }
+
+        public Vector2 WindAt(TileCoord tile)
+        {
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
+            {
+                return Vector2.zero;
+            }
+
+            Vector3 wind = AtmosWind.Sample(atmos.Simulation, tile);
+            return new Vector2(wind.x, wind.z);
         }
     }
 }

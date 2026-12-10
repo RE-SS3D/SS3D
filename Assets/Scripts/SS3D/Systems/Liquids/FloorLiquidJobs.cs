@@ -40,6 +40,12 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>A three-lobed and a five-lobed wobble of its outline: x, z the sizes (shares of the radius), y, w the turns.</summary>
         public float4 Lobes;
+
+        /// <summary>How fast the wind drives it along world X and Z, in metres per second.</summary>
+        public float2 Run;
+
+        /// <summary>How much longer it is along its run than round, 1 or more.</summary>
+        public float Stretch;
     }
 
     /// <summary>One corner of a chunk's surface mesh, as the liquid shader reads it.</summary>
@@ -49,8 +55,8 @@ namespace SS3D.Systems.Liquids
         public float3 Position;
         public float3 Normal;
 
-        /// <summary>x: metres of liquid here.</summary>
-        public float2 Data;
+        /// <summary>x: metres of liquid here; y, z: how fast the wind drives it along world X and Z, in metres per second.</summary>
+        public float3 Data;
     }
 
     /// <summary>
@@ -103,7 +109,8 @@ namespace SS3D.Systems.Liquids
 
         public void Execute(int index)
         {
-            NativeArray<float2> cells = new(Padded * Padded, Allocator.Temp);
+            // Ground, depth, and the liquid's run along X and Z.
+            NativeArray<float4> cells = new(Padded * Padded, Allocator.Temp);
             float fallback = BaseY[index];
 
             for (int pz = 0; pz < Padded; pz++)
@@ -113,7 +120,7 @@ namespace SS3D.Systems.Liquids
                     int x = px - 1;
                     int z = pz - 1;
                     float2 ground = GroundAt(index, x, z, fallback);
-                    cells[pz * Padded + px] = new float2(ground.x, ground.y > 0f ? Depth(index, x, z) : 0f);
+                    cells[pz * Padded + px] = new float4(ground.x, ground.y > 0f ? Depth(index, x, z) : float3.zero);
                 }
             }
 
@@ -127,7 +134,7 @@ namespace SS3D.Systems.Liquids
             {
                 for (int vx = 0; vx < VertexSide; vx++)
                 {
-                    float2 here = cells[(vz + 1) * Padded + vx + 1];
+                    float4 here = cells[(vz + 1) * Padded + vx + 1];
                     float left = Surface(cells[(vz + 1) * Padded + vx]);
                     float right = Surface(cells[(vz + 1) * Padded + vx + 2]);
                     float back = Surface(cells[vz * Padded + vx + 1]);
@@ -143,7 +150,7 @@ namespace SS3D.Systems.Liquids
                     {
                         Position = new float3((vx + 0.5f) * CellSize, y, (vz + 0.5f) * CellSize),
                         Normal = normal,
-                        Data = new float2(here.y, 0f),
+                        Data = here.yzw,
                     };
                 }
             }
@@ -152,19 +159,21 @@ namespace SS3D.Systems.Liquids
             cells.Dispose();
         }
 
-        // Metres of liquid at a cell counted from this chunk's corner: the mounds of the blobs allowed on its tile.
-        private float Depth(int index, int x, int z)
+        // Metres of liquid at a cell counted from this chunk's corner, the mounds of the blobs allowed on its tile, and how
+        // fast it runs along X and Z.
+        private float3 Depth(int index, int x, int z)
         {
             int tileX = x < 0 ? 0 : x >= Side ? 2 : 1;
             int tileZ = z < 0 ? 0 : z >= Side ? 2 : 1;
             int allowed = Allowed[index * FloorLiquidCells.CellTiles + tileZ * 3 + tileX];
             if (allowed == 0)
             {
-                return 0f;
+                return float3.zero;
             }
 
             float2 at = Origin[index] + new float2((x + 0.5f) * CellSize, (z + 0.5f) * CellSize);
             float sum = 0f;
+            float2 run = float2.zero;
             for (int b = 0; b < Sources; b++)
             {
                 if ((allowed & (1 << b)) == 0)
@@ -175,10 +184,19 @@ namespace SS3D.Systems.Liquids
                 FloorLiquidBlob blob = Blobs[index * Sources + b];
                 float2 offset = at - blob.Centre;
                 float distanceSq = math.lengthsq(offset);
-                float most = blob.Radius * (1f + blob.Lobes.x + blob.Lobes.z);
+                float most = blob.Radius * (1f + blob.Lobes.x + blob.Lobes.z) * blob.Stretch;
                 if (distanceSq >= most * most)
                 {
                     continue;
+                }
+
+                if (blob.Stretch > 1f)
+                {
+                    // Drawn out along its run and narrower across it.
+                    float2 along = math.normalizesafe(blob.Run);
+                    float2 alongPart = along * math.dot(offset, along);
+                    offset = alongPart / blob.Stretch + (offset - alongPart) * math.sqrt(blob.Stretch);
+                    distanceSq = math.lengthsq(offset);
                 }
 
                 float angle = math.atan2(offset.y, offset.x);
@@ -193,12 +211,13 @@ namespace SS3D.Systems.Liquids
 
                 float k = 1f - t;
                 sum += k * k;
+                run += blob.Run * (k * k);
             }
 
-            return sum * PeakDepth;
+            return new float3(sum * PeakDepth, run / math.max(sum, 1e-5f));
         }
 
-        private float Surface(float2 cell)
+        private float Surface(float4 cell)
         {
             return cell.x + cell.y * NormalExaggeration;
         }

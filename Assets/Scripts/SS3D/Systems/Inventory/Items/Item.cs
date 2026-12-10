@@ -398,25 +398,16 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopNetwork();
         }
 
-        /// <summary>
-        /// Enabled, so it ticks. A plain flag (false once destroyed too), as asking the engine about every item each frame
-        /// costs more.
-        /// </summary>
+        /// <summary>Enabled, so it ticks: a plain flag, false once destroyed too, as asking the engine costs more.</summary>
         internal bool Ticks { get; private set; }
 
-        /// <summary>
-        /// Once a frame while enabled, from <see cref="ItemSubSystem"/>: one loop over every item, as Unity calling an Update
-        /// on each cost more than what it did there.
-        /// </summary>
+        /// <summary>Once a frame while enabled, in one loop (<see cref="ItemSubSystem"/>): an Update on each cost more.</summary>
         internal virtual void Tick()
         {
             UpdateInteractions();
 
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
-            if (_drag.InProgress)
-            {
-                _drag.Tick(this, Time.deltaTime);
-            }
+            _drag.Tick(this, Time.deltaTime);
 
             // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
             float now = Time.time;

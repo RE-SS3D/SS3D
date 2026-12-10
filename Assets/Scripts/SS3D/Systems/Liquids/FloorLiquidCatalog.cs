@@ -19,6 +19,14 @@ namespace SS3D.Systems.Liquids
                  + "edge's own pace (0.5 to 1.5). Over 0.16 a tile can give away more than it holds.")]
         [Range(0.01f, 0.16f)] public float Flow = 0.12f;
 
+        [Header("Wind (server)")]
+        [Tooltip("Wind slower than this, in metres per second, leaves liquid where it lies.")]
+        public float WindFrom = 0.4f;
+
+        [Tooltip("How fast wind drives liquid over the floor, its film too: metres per second in wind 1 m/s over that, "
+                 + "twice as fast in wind 4 m/s over it.")]
+        public float WindPull = 0.5f;
+
         [Header("Look (clients)")]
         [Tooltip("Metres thick the liquid lies: how much floor a litre covers.")]
         public float Thickness = 0.001f;
@@ -31,6 +39,9 @@ namespace SS3D.Systems.Liquids
 
         [Tooltip("Seconds the drawn liquid takes to catch up with the server's: how fast a pool spreads on screen.")]
         public float Ease = 0.35f;
+
+        [Tooltip("How much longer a tile's liquid is drawn along a strong wind (0: as round as in still air).")]
+        public float WindStretch = 0.7f;
 
         private static FloorLiquidCatalog _instance;
 

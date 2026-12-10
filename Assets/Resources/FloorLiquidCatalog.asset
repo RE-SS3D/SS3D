@@ -15,7 +15,10 @@ MonoBehaviour:
   _blood: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
   FilmLitres: 1.2
   Flow: 0.12
+  WindFrom: 0.4
+  WindPull: 0.5
   Thickness: 0.001
   PeakDepth: 0.0025
   MostReach: 0.9
   Ease: 0.35
+  WindStretch: 0.7

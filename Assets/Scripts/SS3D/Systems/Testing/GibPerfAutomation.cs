@@ -28,7 +28,6 @@ namespace SS3D.Systems.Testing
     /// stays behind; <c>gib_explode</c> measures explode against the hull, so it goes last. Each writes JSON for
     /// Testing/performance/gib_perf.py after every step, so a run that dies keeps what it measured.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     internal static class GibPerfAutomation
     {
         // Spots are open floor this near the host's body, and never on its own tile or the ones beside it.
@@ -63,6 +62,9 @@ namespace SS3D.Systems.Testing
         private static string OutputPath;
         private static Vector3 Centre;
         private static int Errors;
+
+        public static bool Handles(string opcode) =>
+            opcode is "gib_output" or "gib_spike" or "gib_steady" or "gib_churn" or "gib_explode";
 
         /// <summary>Runs one of the test script's gib performance opcodes, and signals a measurement done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
@@ -200,7 +202,7 @@ namespace SS3D.Systems.Testing
                     gibs = gibbed,
                     bystanders = near.Count,
                     bloodied = CountBloodied(),
-                    ropes = UnityEngine.Object.FindObjectsByType<GutRope>(FindObjectsSortMode.None).Length,
+                    ropes = SceneRegistry<Item>.All.Count(item => item.TryGetComponent(out GutRope _)),
                     wetTiles = FloorLiquidView.WetTileCount,
                     liquidMeshes = FloorLiquidView.ChunkCount,
                     window = window,
@@ -326,7 +328,7 @@ namespace SS3D.Systems.Testing
 
             Centre = own.transform.position;
             ItemsBefore.Clear();
-            ItemsBefore.UnionWith(UnityEngine.Object.FindObjectsByType<Item>(FindObjectsSortMode.None));
+            ItemsBefore.UnionWith(SceneRegistry<Item>.All);
             FindSpots(tiles);
         }
 
@@ -486,7 +488,7 @@ namespace SS3D.Systems.Testing
             }
 
             Spawned.Clear();
-            foreach (Item item in UnityEngine.Object.FindObjectsByType<Item>(FindObjectsSortMode.None))
+            foreach (Item item in SceneRegistry<Item>.All.ToArray())
             {
                 if (!ItemsBefore.Contains(item) && item.IsSpawned)
                 {
@@ -675,11 +677,11 @@ namespace SS3D.Systems.Testing
                 cycle = cycle,
                 totalMemoryMb = recorders.TotalMemory.LastValue / (1024f * 1024f),
                 managedMb = GC.GetTotalMemory(true) / (1024f * 1024f),
-                gameObjects = Resources.FindObjectsOfTypeAll<GameObject>().Length,
-                meshes = Resources.FindObjectsOfTypeAll<Mesh>().Length,
-                items = UnityEngine.Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Length,
-                ropes = Resources.FindObjectsOfTypeAll<GutRope>().Length,
-                remains = Resources.FindObjectsOfTypeAll<GibRemains>().Length,
+                gameObjects = ProceduralPerfAutomation.CountLoaded<GameObject>(),
+                meshes = ProceduralPerfAutomation.CountLoaded<Mesh>(),
+                items = SceneRegistry<Item>.Count,
+                ropes = ProceduralPerfAutomation.CountLoaded<GutRope>(),
+                remains = ProceduralPerfAutomation.CountLoaded<GibRemains>(),
                 wetTiles = FloorLiquidView.WetTileCount,
                 liquidMeshes = FloorLiquidView.ChunkCount,
             });

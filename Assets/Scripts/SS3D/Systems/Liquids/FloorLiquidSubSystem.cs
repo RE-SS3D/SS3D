@@ -17,8 +17,6 @@ namespace SS3D.Systems.Liquids
         /// <summary>The marker on a server step, read by the performance run (Testing/performance/).</summary>
         internal const string StepMarkerName = "SS3D.Liquid.Step";
 
-        private const float TickSeconds = 0.2f;
-
         // Steps between looks at the wet tiles' floors and edges (doors, walls, torn-up floors).
         private const int RecheckEvery = 5;
 
@@ -28,7 +26,7 @@ namespace SS3D.Systems.Liquids
         private bool _dirty;
         private int _steps;
 
-        private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", TickSeconds, true);
+        private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
 
         public override void OnStartServer()
         {
@@ -127,8 +125,10 @@ namespace SS3D.Systems.Liquids
             if (_tiles == null)
             {
                 FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-                _tiles = new FloorLiquidTiles(new TileFloorLiquidTerrain(tileSystem), catalog != null ? catalog.FilmLitres : 1.2f,
-                    catalog != null ? catalog.Flow : 0.12f);
+                TileFloorLiquidTerrain terrain = new(tileSystem);
+                _tiles = catalog != null
+                    ? new FloorLiquidTiles(terrain, catalog.FilmLitres, catalog.Flow, catalog.WindFrom, catalog.WindPull)
+                    : new FloorLiquidTiles(terrain, 1.2f, 0.12f);
             }
 
             tiles = _tiles;

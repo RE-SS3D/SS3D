@@ -12,7 +12,8 @@ namespace SS3D.Systems.Liquids
     /// Draws the liquid on the floor tiles that the server sends (<see cref="FloorLiquidSubSystem"/>). Each wet tile shows
     /// a mound of liquid round where it came in, as wide as its litres cover at <see cref="FloorLiquidCatalog.Thickness"/>
     /// and lobed by the tile, and the mounds of tiles side by side run together into one pool. What is drawn eases toward
-    /// what the server says, so a pool is seen to spread. Each floor tile near liquid has a mesh of its own, rebuilt only
+    /// what the server says, so a pool is seen to spread. In wind a mound slides downwind, drawn out along it, and its
+    /// surface breaks into streaks that run the same way. Each floor tile near liquid has a mesh of its own, rebuilt only
     /// while the liquid on or beside it moves; one still costs one draw.
     /// </summary>
     public static class FloorLiquidView
@@ -25,6 +26,16 @@ namespace SS3D.Systems.Liquids
 
         // Litres a tile must move by on screen before the meshes round it are built again.
         private const float ShownChange = 0.002f;
+
+        // Metres it must slide by, and metres per second its run must change by, for the same.
+        private const float ShownSlide = 0.004f;
+        private const float ShownRun = 0.02f;
+
+        // Metres per second: liquid running this fast is drawn out as far as the catalog says.
+        private const float FullRun = 0.8f;
+
+        // Metres from its tile's middle a drawn-out mound may reach: the tiles beside it are all it may lie on.
+        private const float FurthestReach = 1.45f;
 
         // Seconds between mesh builds: a pool spreads slowly enough that building faster than this doesn't show.
         private const float BuildSeconds = 1f / 30f;
@@ -42,7 +53,7 @@ namespace SS3D.Systems.Liquids
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
-            new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
+            new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 3),
         };
 
         private static readonly Dictionary<Vector2Int, Wet> Tiles = new();
@@ -71,8 +82,16 @@ namespace SS3D.Systems.Liquids
             public float Built;
             public bool Changed;
             public Vector2 Entry;
+            public Vector2 BuiltEntry;
+            public Vector2 TargetEntry;
+            public Vector2 Run;
+            public Vector2 BuiltRun;
+            public Vector2 TargetRun;
             public float FloorY;
             public byte Open;
+
+            public bool HasMoved => (Entry - BuiltEntry).sqrMagnitude >= ShownSlide * ShownSlide
+                                    || (Run - BuiltRun).sqrMagnitude >= ShownRun * ShownRun || (Run == Vector2.zero && BuiltRun != Run);
         }
 
         private sealed class Chunk
@@ -92,6 +111,36 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Wet tiles drawn or easing away.</summary>
         public static int WetTiles => Tiles.Count;
+
+        /// <summary>Litres drawn now, over every tile.</summary>
+        internal static float ShownLitres
+        {
+            get
+            {
+                float litres = 0f;
+                foreach (Wet wet in Tiles.Values)
+                {
+                    litres += wet.Litres;
+                }
+
+                return litres;
+            }
+        }
+
+        /// <summary>The fastest any of it runs in the wind, in metres per second.</summary>
+        internal static float FastestRun
+        {
+            get
+            {
+                float fastest = 0f;
+                foreach (Wet wet in Tiles.Values)
+                {
+                    fastest = Mathf.Max(fastest, wet.Run.magnitude);
+                }
+
+                return fastest;
+            }
+        }
 
         /// <summary>Floor tiles with a mesh drawn this frame.</summary>
         public static int DrawnChunks
@@ -129,16 +178,18 @@ namespace SS3D.Systems.Liquids
 
             foreach (FloorLiquidTileSnapshot tile in snapshot)
             {
+                Vector2 entry = new(tile.EntryX / 254f, tile.EntryZ / 254f);
+                Vector2 run = new Vector2(tile.RunX, tile.RunZ) * (FloorLiquidTiles.MostRun / 127f);
                 if (!Tiles.TryGetValue(tile.Tile, out Wet wet))
                 {
-                    wet = new Wet { Changed = true };
+                    wet = new Wet { Changed = true, Entry = entry, Run = run };
                     Tiles[tile.Tile] = wet;
                 }
 
-                Vector2 entry = new(tile.EntryX / 254f, tile.EntryZ / 254f);
-                wet.Changed |= entry != wet.Entry || tile.Open != wet.Open;
+                wet.Changed |= tile.Open != wet.Open;
                 wet.Target = tile.Litres;
-                wet.Entry = entry;
+                wet.TargetEntry = entry;
+                wet.TargetRun = run;
                 wet.FloorY = tile.FloorY;
                 wet.Open = tile.Open;
             }
@@ -186,10 +237,15 @@ namespace SS3D.Systems.Liquids
                     ? wet.Target
                     : wet.Litres + (wet.Target - wet.Litres) * ease;
 
+                wet.Entry = Ease(wet.Entry, wet.TargetEntry, ease);
+                wet.Run = Ease(wet.Run, wet.TargetRun, ease);
+
                 // Once eased, what is left of the change doesn't show, unless the tile has just dried.
-                if (wet.Changed || Mathf.Abs(wet.Litres - wet.Built) >= ShownChange || (wet.Litres <= 0f && wet.Built > 0f))
+                if (wet.Changed || wet.HasMoved || Mathf.Abs(wet.Litres - wet.Built) >= ShownChange || (wet.Litres <= 0f && wet.Built > 0f))
                 {
                     wet.Built = wet.Litres;
+                    wet.BuiltEntry = wet.Entry;
+                    wet.BuiltRun = wet.Run;
                     wet.Changed = false;
                     MarkAround(pair.Key, wet.FloorY);
                 }
@@ -259,6 +315,9 @@ namespace SS3D.Systems.Liquids
                 Ground.Dispose();
             }
         }
+
+        private static Vector2 Ease(Vector2 from, Vector2 to, float ease) =>
+            (to - from).sqrMagnitude < 1e-6f ? to : from + (to - from) * ease;
 
         // The tile's own mesh and the eight round it show its liquid, and are built again.
         private static void MarkAround(Vector2Int tile, float floorY)
@@ -540,15 +599,19 @@ namespace SS3D.Systems.Liquids
             float covered = wet.Litres * 0.001f / Mathf.Max(catalog.Thickness, 0.0001f);
             float reach = Mathf.Min(Mathf.Sqrt(covered / Mathf.PI), catalog.MostReach);
 
-            // It lies where it came in, and drifts toward the tile's middle as the tile fills.
-            float full = Mathf.Clamp01(wet.Litres / Mathf.Max(catalog.FilmLitres, 0.01f));
+            // It lies where it came in, and drifts toward the tile's middle as the tile fills, unless wind drives it.
+            float driven = Mathf.Clamp01(wet.Run.magnitude / FullRun);
+            float full = Mathf.Clamp01(wet.Litres / Mathf.Max(catalog.FilmLitres, 0.01f)) * (1f - driven);
             Vector2 centre = wet.Entry * (1f - 0.5f * full);
+            float longest = (FurthestReach - centre.magnitude) / Mathf.Max(reach, 0.01f);
 
             uint hash = Hash(tile);
             return new FloorLiquidBlob
             {
                 Centre = new float2(tile.x + centre.x, tile.y + centre.y),
                 Radius = reach / Mathf.Max(cutAt, 0.2f),
+                Run = wet.Run,
+                Stretch = Mathf.Max(Mathf.Min(1f + catalog.WindStretch * driven, longest), 1f),
                 Lobes = new float4(0.06f + 0.08f * Unit(hash, 0), 6.2832f * Unit(hash, 8), 0.03f + 0.05f * Unit(hash, 16),
                     6.2832f * Unit(hash, 24)),
             };

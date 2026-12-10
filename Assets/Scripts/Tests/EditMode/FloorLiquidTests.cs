@@ -8,7 +8,8 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// The floor liquid's tiles on a hand-made station, with no map or physics: liquid is never made or lost in a closed
-    /// room, it spreads out and settles, a wall or shut door keeps it to one side, and space takes what runs into it.
+    /// room, it spreads out and settles, a wall or shut door keeps it to one side, and space takes what runs into it. Wind
+    /// drives it downwind, film and all.
     /// </summary>
     public sealed class FloorLiquidTests
     {
@@ -123,7 +124,8 @@ namespace SS3D.Tests.EditMode
             Settle();
 
             Assert.That(_tiles.TotalLitres, Is.LessThan(5f));
-            Assert.That(_tiles.LitresAt(Tile(2, 0)), Is.LessThanOrEqualTo(Film + 1e-3f));
+            // It stops once too little runs in a step to count, a few millilitres over its film.
+            Assert.That(_tiles.LitresAt(Tile(2, 0)), Is.LessThanOrEqualTo(Film + 0.01f));
         }
 
         [Test]
@@ -156,6 +158,82 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Wind_DrivesAPoolOutToSpace_FilmAndAll()
+        {
+            // A corridor open to space at its +X end.
+            _terrain.Floor(0, 0, 5, 0);
+            for (int x = 0; x <= 5; x++)
+            {
+                _terrain.Kinds[new Vector2Int(x, 1)] = FloorLiquidTileKind.Wall;
+                _terrain.Kinds[new Vector2Int(x, -1)] = FloorLiquidTileKind.Wall;
+            }
+
+            _terrain.Kinds[new Vector2Int(-1, 0)] = FloorLiquidTileKind.Wall;
+            _tiles.Pour(Tile(1, 0), Vector2.zero, 0f, 3f);
+            Settle();
+            float lying = _tiles.TotalLitres;
+
+            _terrain.Wind = new Vector2(4f, 0f);
+            Assert.That(_tiles.Step(), Is.True, "wind wakes a settled pool");
+
+            Steps(10);
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.LessThan(_tiles.LitresAt(Tile(4, 0))), "its upwind end empties first");
+
+            Steps(100);
+            Assert.That(_tiles.TotalLitres, Is.LessThan(lying * 0.05f));
+        }
+
+        [Test]
+        public void Wind_InAClosedRoom_PilesItUpAgainstTheWall()
+        {
+            _terrain.Floor(0, 0, 4, 0);
+            _terrain.WallRing(-1, -1, 5, 1);
+            _tiles.Pour(Tile(0, 0), Vector2.zero, 0f, 3f);
+            _terrain.Wind = new Vector2(4f, 0f);
+
+            Steps(200);
+
+            // A tile that dries out takes its last drops with it.
+            Assert.That(_tiles.TotalLitres, Is.EqualTo(3f).Within(5 * FloorLiquidTiles.DryLitres));
+            Assert.That(_tiles.LitresAt(Tile(4, 0)), Is.GreaterThan(_tiles.LitresAt(Tile(2, 0))));
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.LessThan(FloorLiquidTiles.DryLitres));
+        }
+
+        [Test]
+        public void ABreeze_LeavesItWhereItLies()
+        {
+            _terrain.Floor(-3, -3, 3, 3);
+            _terrain.WallRing(-4, -4, 4, 4);
+            _tiles.Pour(Tile(0, 0), Vector2.zero, 0f, 1f);
+            Settle();
+
+            _terrain.Wind = new Vector2(0.3f, 0f);
+
+            Assert.That(_tiles.Step(), Is.False);
+            Assert.That(_tiles.IsSettled, Is.True);
+        }
+
+        [Test]
+        public void Snapshot_CarriesTheWindsRun_AndItsEnd()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.WallRing(-1, -1, 1, 1);
+            _tiles.Pour(Tile(0, 0), Vector2.zero, 0f, 1f);
+            _terrain.Wind = new Vector2(0f, -4f);
+            Steps(10);
+
+            FloorLiquidTileSnapshot blown = _tiles.Snapshot()[0];
+            Assert.That(blown.RunZ, Is.LessThan(0));
+            Assert.That(blown.RunX, Is.EqualTo(0));
+            Assert.That(blown.EntryZ, Is.LessThan(0), "it slid downwind");
+            Assert.That(blown.Litres, Is.EqualTo(1f).Within(1e-4f));
+
+            _terrain.Wind = Vector2.zero;
+            Assert.That(_tiles.Step(), Is.True, "clients hear that the wind died");
+            Assert.That(_tiles.Snapshot()[0].RunZ, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Pace_IsTheSameBothWays()
         {
             Assert.That(FloorLiquidTiles.Pace(Tile(3, 4), Tile(4, 4)),
@@ -185,6 +263,14 @@ namespace SS3D.Tests.EditMode
             return new TileCoord(0, x, y);
         }
 
+        private void Steps(int count)
+        {
+            for (int step = 0; step < count; step++)
+            {
+                _tiles.Step();
+            }
+        }
+
         private void Settle()
         {
             for (int step = 0; step < 2000 && !_tiles.IsSettled; step++)
@@ -201,6 +287,11 @@ namespace SS3D.Tests.EditMode
 
             // A tile and side whose edge is shut.
             public readonly HashSet<(Vector2Int Tile, int Side)> Blocked = new();
+
+            // The same wind over every tile.
+            public Vector2 Wind;
+
+            public Vector2 WindAt(TileCoord tile) => Wind;
 
             public void Floor(int minX, int minY, int maxX, int maxY)
             {
