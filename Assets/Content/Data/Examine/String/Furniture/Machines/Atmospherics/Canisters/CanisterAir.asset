@@ -18,7 +18,7 @@ MonoBehaviour:
       m_TableCollectionName: Examine
     m_TableEntryReference:
       m_KeyId: 0
-      m_Key: structures.pipes.atmos_injector.name
+      m_Key: furniture.machines.atmospherics.canisters.canister_air.name
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
@@ -27,7 +27,7 @@ MonoBehaviour:
       m_TableCollectionName: Examine
     m_TableEntryReference:
       m_KeyId: 0
-      m_Key: structures.pipes.atmos_injector.desc
+      m_Key: furniture.machines.atmospherics.canisters.canister_air.desc
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
