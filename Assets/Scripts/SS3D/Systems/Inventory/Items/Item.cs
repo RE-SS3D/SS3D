@@ -517,8 +517,9 @@ namespace SS3D.Systems.Inventory.Items
                 _rigidbody.isKinematic = true;
             }
             ToggleCollider(false);
-            if (transform.parent == null)
-                ApplyRestScale(); // it may still be growing back after falling out of a packed locker
+            // Loose (the server hangs it from the map), it may still be growing back after falling out of a packed locker.
+            if (transform.parent == null || TryGetComponent(out PlacedItemObject _))
+                ApplyRestScale();
         }
 
         /// <summary>

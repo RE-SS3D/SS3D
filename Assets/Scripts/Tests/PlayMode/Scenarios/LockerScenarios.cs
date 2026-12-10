@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: nothing comes out of a shut locker; an open one shows its items in a heap, all at once even when packed, what a hand puts in drops onto it and what it clicks comes out; a
-    // body walking into the open door shuts it and the items go out of sight; dragged open it loses its items, dragged shut
+    // body walking into the open door shuts it and the items go out of sight; dragged open it loses its items to the map, dragged shut
     // it keeps them · Not cheaper because: the container's replicated callbacks, the interaction's server path, the body
     // against the swinging door and the drag's furniture move only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
@@ -155,8 +155,16 @@ namespace SS3D.Tests
                 Assert.IsTrue(Shows(item), $"{item.Name} can be seen");
                 Assert.IsFalse(solid.Contains(item.transform.position), $"{item.Name} is out of the locker");
                 Assert.That(item.transform.position.y, Is.LessThan(0.6f), $"{item.Name} fell to the floor");
+                Assert.That(item.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), $"{item.Name} is its own size");
+                Assert.IsNotNull(OnMap(item), $"The map knows {item.Name}, so a save keeps it");
             }
+
+            yield return WaitFor(() => items.All(item => Vector3.Distance(OnMap(item).Save().worldPosition, item.transform.position) < 0.05f),
+                "a save keeps each item where it lies");
         }
+
+        private static PlacedItemObject OnMap(Item item) =>
+            Tiles.CurrentMap.PlacedItems.FirstOrDefault(known => known != null && known.gameObject == item.gameObject);
 
         private IEnumerator PlaceLocker(params string[] contents)
         {
