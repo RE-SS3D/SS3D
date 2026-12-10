@@ -306,10 +306,12 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnEnabled();
             SceneRegistry<Item>.Register(this);
+            Ticks = true;
         }
 
         protected override void OnDisabled()
         {
+            Ticks = false;
             SceneRegistry<Item>.Unregister(this);
             base.OnDisabled();
         }
@@ -395,6 +397,12 @@ namespace SS3D.Systems.Inventory.Items
             DragRegistry.Forget(this);
             base.OnStopNetwork();
         }
+
+        /// <summary>
+        /// Enabled, so it ticks. A plain flag (false once destroyed too), as asking the engine about every item each frame
+        /// costs more.
+        /// </summary>
+        internal bool Ticks { get; private set; }
 
         /// <summary>
         /// Once a frame while enabled, from <see cref="ItemSubSystem"/>: one loop over every item, as Unity calling an Update

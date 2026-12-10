@@ -30,7 +30,7 @@ namespace SS3D.Systems.Inventory.Items
             foreach (Item item in _ticking)
             {
                 // An item an earlier one took away this frame.
-                if (item == null || !item.isActiveAndEnabled)
+                if (!item.Ticks)
                 {
                     continue;
                 }

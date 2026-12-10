@@ -61,7 +61,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point. It also runs every enabled item's per-frame work, `Item.Tick`, in one loop on every machine (a station has about 350, and Unity calling an `Update` on each cost more than the work)
+- `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemSubSystem.cs` — item subsystem entry point. It also runs every enabled item's per-frame work, `Item.Tick`, in one loop on every machine: after 16 gibs there are about 350, and Unity calling an `Update` on each cost more than the work
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemDrag.cs` — `Item` is an `IDragTarget` and forwards its drag to `ItemDrag`: a loose item (in no hand, slot or container) is dragged on a rope with Ctrl+click or the menu's Drag entry, dragged on physics (still a rigidbody; a taut rope pulls it along the floor by force, `RopeDrag.Pull`, and reels in to a hand's length so the arm reaches toward it, `IDragTarget.ReachedByHand`); one with its own `Draggable` (bomb, crates) keeps that. Pick up (priority 30) still wins the plain click. [dragging](dragging.md)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/Item.cs` — serialized Rest and Icon poses (`WorldRestRotation`, `IconRotation`, `RestsUpright`); `GenerateIcon` renders `IconRotation` under a fixed camera (`RuntimePreviewGenerator.CameraRotation`)
 - `Assets/Scripts/SS3D/Systems/Inventory/Items/ItemPlacement.cs` — `WorldRotation(item, yaw)` is the only floor-rotation helper (spawn, drop, place, throw, outlets, map editor, holograms); `YawAtRest` inverts it
