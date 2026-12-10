@@ -129,10 +129,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 if (_tileObject == null)
                     TryGetComponent(out _tileObject);
 
-                Vector3 position = transform.position;
-                return _tileObject != null
-                    ? new TileCoord(_tileObject.MapId, Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z))
-                    : default;
+                return _tileObject != null ? TileCoord.At(transform.position, _tileObject.MapId) : default;
             }
         }
 

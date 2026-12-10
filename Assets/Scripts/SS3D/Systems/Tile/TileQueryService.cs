@@ -109,7 +109,7 @@ namespace SS3D.Systems.Tile
 
         public TileCoord WorldToTile(Vector3 world, int mapId = 0)
         {
-            return new TileCoord(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
+            return TileCoord.At(world, mapId);
         }
 
         public Vector3 TileToWorld(TileCoord coord)

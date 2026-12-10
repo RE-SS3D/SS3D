@@ -94,6 +94,39 @@ namespace EditorTests
             }
         }
 
+        /// <summary>A canister's casing is a <see cref="BreakableDevice"/>, which a blast finds by another path than a locker.</summary>
+        [Test]
+        public void Blast_HitsADraggedCanisterWhereItStands_NotWhereItWasPlaced()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            Vector3 home = new(8, 0, 8);
+            Vector3 standing = new(11, 0, 8);
+            TileMapTestUtilities.PlacePlenum(context, home);
+            TileMapTestUtilities.PlacePlenum(context, standing);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab");
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "CanisterPlasma", prefab, "EditModeTest_Canister");
+            so.indestructible = true;
+            Assert.IsTrue(context.Map.PlaceTileObject(so, home, Direction.North, true, false, false, out GameObject go));
+            _instantiated.Add(go);
+            BreakableDevice casing = go.GetComponent<BreakableDevice>();
+            Draggable draggable = go.GetComponent<Draggable>();
+            var service = new StructuralDamageService(context.Query, context.Construction);
+            SceneRegistry<Draggable>.Register(draggable);
+            try
+            {
+                go.transform.position = standing + new Vector3(0.3f, 0f, -0.2f);
+                service.TryApplyStructuralDamage(context.Query.WorldToTile(home), 100f, StructuralDamageSource.Blast);
+                Assert.AreEqual(casing.MaxIntegrity, casing.Integrity, "a blast at its old tile leaves it alone");
+
+                service.TryApplyStructuralDamage(context.Query.WorldToTile(standing), 100f, StructuralDamageSource.Blast);
+                Assert.Less(casing.Integrity, casing.MaxIntegrity, "a blast where it stands hits it");
+            }
+            finally
+            {
+                SceneRegistry<Draggable>.Unregister(draggable);
+            }
+        }
+
         [TestCase(TileObjectSpecificType.Wood, true)]
         [TestCase(TileObjectSpecificType.Glass, true)]
         [TestCase(TileObjectSpecificType.Poker, false)]
