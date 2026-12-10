@@ -38,6 +38,8 @@ namespace SS3D.Tests.EditMode
         [TestCase("Weapons/StunBaton", "Weapons")]
         [TestCase("Consumable/Chemical/Medications/Gauze", "Consumables/Chemical")]
         [TestCase("Functional/Tools/Medical/PortableDefibrillator", "Functional/Medical")]
+        [TestCase("Consumable/Chemical/Medications/EpinephrineMedipen", "Consumables/Chemical")]
+        [TestCase("Functional/Storage/Objects/SurvivalBox", "Functional/Storage")]
         public void Item_IsRegisteredWithItsOwnArt(string path, string mapFolder)
         {
             GameObject prefab = Prefab(path);

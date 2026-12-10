@@ -33,9 +33,7 @@ MonoBehaviour:
     - _key: 64
       _value: {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
     _new: 0
-  PocketAssets:
-  - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-  - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+  PocketAssets: []
   EquipmentContents:
   - Slot: 32768
     Items:
@@ -50,5 +48,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
     - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
     - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
+    - {fileID: 11400000, guid: a25f42ae1a4499542a585a7b2ebfbed9, type: 2}
+  FirstHolderContents: []
   HandLeftContents: []
   HandRightContents: []

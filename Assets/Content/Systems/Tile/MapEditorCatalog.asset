@@ -756,6 +756,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: EpinephrineMedipen
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: ExternalAirlock
     Mode: 0
     Subcategory: 102
@@ -2181,6 +2190,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SurvivalBox
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: SyndicateBomb
     Mode: 2
     Subcategory: 306

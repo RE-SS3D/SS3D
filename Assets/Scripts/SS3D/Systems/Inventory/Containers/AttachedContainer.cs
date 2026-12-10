@@ -196,7 +196,12 @@ namespace SS3D.Systems.Inventory.Containers
 
                     foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>())
                     {
-                        total += nested.Weight;
+                        // Stored items are parented under their container, so the search also finds theirs:
+                        // those are counted by the recursion below this item's own containers.
+                        if (nested.GetComponentInParent<Item>(true) == item)
+                        {
+                            total += nested.Weight;
+                        }
                     }
                 }
 
