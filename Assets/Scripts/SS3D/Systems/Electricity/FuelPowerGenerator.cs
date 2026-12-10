@@ -39,6 +39,20 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         private const float StartClipLateSeconds = 1f;
 
+        /// <summary>
+        /// Where the start-up clip begins (seconds): it swells from near silence, and what comes before this is below -45 dB,
+        /// so a generator switched on made no sound for over a second.
+        /// </summary>
+        private const float StartClipFrom = 1.2f;
+
+        /// <summary>
+        /// Full volume out to the first range (metres), then falling off: full only within 1 m, it sank under the room's
+        /// ambience a couple of steps away.
+        /// </summary>
+        private const float RunningMinRange = 3f;
+        private const float RunningMaxRange = 30f;
+        private const float RunningVolume = 0.85f;
+
         private Coroutine _runningSound;
 
         protected override void OnAwake()
@@ -138,12 +152,12 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         private IEnumerator PlayRunningSound(AudioSubSystem audio, bool withStart)
         {
-            AudioSource source = withStart ? PlayGeneratorClip(audio, FuelGeneratorAudioTrackIds.Start) : null;
+            AudioSource source = withStart ? PlayGeneratorClip(audio, FuelGeneratorAudioTrackIds.Start, StartClipFrom) : null;
             while (true)
             {
                 if (source != null)
                 {
-                    yield return new WaitForSeconds(source.clip != null ? source.clip.length : 1f);
+                    yield return new WaitForSeconds(source.clip != null ? source.clip.length - source.time : 1f);
                 }
 
                 string[] running = FuelGeneratorAudioTrackIds.Running;
@@ -155,8 +169,8 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        private AudioSource PlayGeneratorClip(AudioSubSystem audio, string clipId) =>
-            audio.PlayAudioSourceLocal(AudioType.Sfx, clipId, Position, NetworkObject, false, 0.7f, 1, 1, 10);
+        private AudioSource PlayGeneratorClip(AudioSubSystem audio, string clipId, float from = 0f) =>
+            audio.PlayAudioSourceLocal(AudioType.Sfx, clipId, Position, NetworkObject, false, RunningVolume, 1, RunningMinRange, RunningMaxRange, from);
 
         private void HandleLights(bool isEnabled)
         {
