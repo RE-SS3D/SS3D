@@ -70,6 +70,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 10541495d24059f8889b16a9de27424a
+    m_Address: TgRatchet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 12124330529c62a27b5d0c018a685aec
     m_Address: BeaconArrival
     m_ReadOnly: 0
@@ -212,6 +217,9 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d2a1eba08b1401fbe8b45360a72e164
     m_Address: CanisterBurst
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 301ac44d34ea40ed97a4cfc64326f50e
     m_Address: Punch3
     m_ReadOnly: 0

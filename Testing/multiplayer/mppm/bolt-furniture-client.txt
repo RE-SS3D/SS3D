@@ -1,0 +1,16 @@
+# Client side of mppm:bolt-furniture: sees the host's vending machine bolted down on another tile, then again after rejoining.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_furniture_bolted VendorHotDrinks
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_furniture_bolted VendorHotDrinks
+wait_seconds 1
+disconnect

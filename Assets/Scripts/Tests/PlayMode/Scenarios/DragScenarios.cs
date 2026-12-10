@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -167,6 +168,43 @@ namespace SS3D.Tests
             Assert.That(westmost, Is.GreaterThan(0.5f), "It never enters the wall's tile");
             yield return WaitFor(() => !draggable.Dragged, "held back more than 2.5 m for a second, the drag snags", 3f);
             Assert.IsFalse(Body.GetComponent<HumanoidLivingController>().IsDragging);
+        }
+
+        [UnityTest]
+        public IEnumerator Wrench_FreesAVendor_AndBoltsItDownOnANewTile()
+        {
+            ChangesRoom = true;
+            TileMap map = Tiles.CurrentMap;
+            Assert.IsTrue(map.PlaceTileObject((TileObjectSo)Tiles.GetAsset("VendorHotDrinks"), new Vector3(1f, 0f, -2f), Direction.North,
+                true, false, false, out GameObject vendor), "A vendor places in the room");
+            PlacedTileObject placed = vendor.GetComponent<PlacedTileObject>();
+            Draggable draggable = vendor.GetComponent<Draggable>();
+            MachinePowerConsumer power = vendor.GetComponent<MachinePowerConsumer>();
+            yield return WaitFor(() => power.PowerStatus == PowerStatus.Powered, "the room's APC powers it");
+            Assert.IsTrue(draggable.IsLocked, "Bolted, it can't be dragged");
+
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(WrenchAsset, Body.transform.position, Quaternion.identity);
+            yield return Hold(0.3f);
+            hand.Pickup(wrench);
+            yield return WaitFor(() => hand.ItemInHand == wrench, "the wrench is in hand");
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, -1f));
+            Face(vendor.transform.position);
+            yield return Hold(0.3f);
+
+            Assert.IsNull(Run(vendor, "FloorBolts"), "A wrench unbolts it");
+            yield return WaitFor(() => !draggable.IsLocked, "two seconds later it is loose");
+            yield return Hold(1f);
+            Assert.AreEqual(PowerStatus.Inactive, power.PowerStatus, "Loose, it has no power");
+
+            vendor.transform.position = new Vector3(0.2f, vendor.transform.position.y, -2.1f);
+            Teleport(Body, new Vector3(0f, Body.transform.position.y, -1f));
+            Face(vendor.transform.position);
+            yield return Hold(0.3f);
+            Assert.IsNull(Run(vendor, "FloorBolts"), "A wrench bolts it down where it stands");
+            yield return WaitFor(() => draggable.IsLocked, "two seconds later it is bolted");
+            Assert.AreEqual(new Vector2Int(0, -2), placed.WorldOrigin, "It belongs to the new tile");
+            yield return WaitFor(() => power.PowerStatus == PowerStatus.Powered, "and has power again");
         }
 
         [UnityTest]

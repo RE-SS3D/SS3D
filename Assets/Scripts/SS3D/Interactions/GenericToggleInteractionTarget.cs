@@ -18,7 +18,10 @@ namespace SS3D.Interactions
         {
             List<IInteraction> interactions = new(1)
             {
-                new ToggleInteraction()
+                new ToggleInteraction
+                {
+                    CanInteractCallback = _ => GetState() || !TryGetComponent(out IToggleGate gate) || gate.MayTurnOn,
+                },
             };
 
             return interactions.ToArray();

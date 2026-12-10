@@ -204,6 +204,7 @@ GameObject:
   - component: {fileID: 4434040259917822704}
   - component: {fileID: 584447810523507679}
   - component: {fileID: 4047680177332015596}
+  - component: {fileID: 4626528452477202531}
   m_Layer: 0
   m_Name: LockerSecure
   m_TagString: Untagged
@@ -479,6 +480,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &942305068700949577
@@ -535,6 +541,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bac0467d046ce248a11bf91ff61267d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.LockerSpill
+--- !u!114 &4626528452477202531
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3258417366846669140}
+  _networkObjectCache: {fileID: 0}
+  _boltedByDefault: 0
 --- !u!1 &8800000000000000000
 GameObject:
   m_ObjectHideFlags: 0
