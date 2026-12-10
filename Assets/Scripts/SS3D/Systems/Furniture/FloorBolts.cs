@@ -99,11 +99,11 @@ namespace SS3D.Systems.Furniture
             {
                 if (bolted)
                 {
-                    electricity.AddElectricalElement(device);
+                    MachineGridConnection.Connect(electricity, device);
                 }
                 else
                 {
-                    electricity.DisconnectElectricalElement(device);
+                    MachineGridConnection.Disconnect(electricity, device);
                 }
             }
         }

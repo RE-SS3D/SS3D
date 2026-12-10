@@ -73,7 +73,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 ## Extension points
 
 - New powered devices: attach `BasicPowerConsumer` or `MachinePowerConsumer` plus `ConsumerPowerVisual`; gate gameplay with `PowerGate.IsPowered(..., NullConsumerPolicy)` (Allow = null means powered; Deny = null means unpowered).
-- A machine that leaves the grid while it lives (unbolted, `IFloorAnchor`): its `BasicElectricDevice.TileObject` is null, and `ElectricitySubSystem.DisconnectElectricalElement` takes it off and switches it off. Nothing outside electricity writes `PowerStatus`.
+- A machine that leaves the grid while it lives (unbolted, `IFloorAnchor`): its `BasicElectricDevice.TileObject` is null, and `MachineGridConnection.Disconnect` takes it off and switches it off. Nothing outside electricity writes `PowerStatus`.
 - Prefab examples: vendors/jukebox (`MachinePowerConsumer` + `ConsumerPowerVisual`); air alarm/airlocks (`BasicPowerConsumer`, Environment channel); light switch uses [area](area.md) `LightSwitchController` instead.
 - HV cable graph: only `IPowerProducer` and `IPowerStorage` participate via `ElectricCableConnectivity.ParticipatesInCableGrid`; consumers draw from area APCs. Solar panels follow the Pacman producer path (FurnitureBase + `ElectricDeviceAdjacencyConnector` + Wire cable to SMES/APC).
 - Solar content prefabs: re-run `SS3D/Electricity/Run Content Prefab Recipes` (`SolarPrefabSetup`) after merge conflicts — do not hand-edit mega-prefab YAML. Recipe nests the full `SolarPanel.fbx` (base/arm/armature/panel) under a `Model` child; do not extract a single mesh.
