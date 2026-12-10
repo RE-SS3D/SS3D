@@ -498,8 +498,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 _mapEditorHandle ??= _inputSystem.PushContext(InputContext.MapEditor);
 
-                // Stop CameraFollow BEFORE taking the camera — its LateUpdateEvent still fires
-                // while disabled unless it early-outs, and it was overwriting orbit every frame.
+                // Stop CameraFollow BEFORE taking the camera: while it is enabled it places the camera
+                // every frame, over the editor's orbit.
                 SetGameplayInputBlocked(true);
 
                 if (_playerCamera == null)

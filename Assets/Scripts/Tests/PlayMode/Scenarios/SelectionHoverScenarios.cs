@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -27,9 +26,6 @@ namespace SS3D.Tests
         // OnScreen's window at any aspect. At 9 it sat above the window, so only a wide view (the side walls) passed;
         // the nightly's batchmode editor has a narrower game view and failed every run.
         private const float OverviewDistance = 13f;
-        private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        private static readonly FieldInfo CameraDistance = typeof(CameraFollow).GetField("_cameraDistance", Private);
-        private static readonly FieldInfo CurrentDistance = typeof(CameraFollow).GetField("_currentDistance", Private);
 
         [UnityTest]
         public IEnumerator Hover_FindsFloorWallAndItem_AcrossQualityChanges()
@@ -40,7 +36,7 @@ namespace SS3D.Tests
             Mouse mouse = InputSystem.AddDevice<Mouse>("SelectionHoverScenarioMouse");
             CameraFollow follow = Object.FindFirstObjectByType<CameraFollow>();
             Assert.IsNotNull(follow, "The host's camera follows the body");
-            float distance = (float)CameraDistance.GetValue(follow);
+            float distance = follow.ZoomDistance;
             // The pick skips the world under any HUD element. The batchmode editor's game view is 640x480, where the
             // OOC column (holding the host's admin-action lines from earlier scenarios) covers the middle of the
             // screen, so hide the HUD: this scenario is about the world pick.
@@ -54,8 +50,7 @@ namespace SS3D.Tests
                     hud.style.display = DisplayStyle.None;
 
                 // Zoom out from the default so wall tops are on screen as well as the floor around the body.
-                CameraDistance.SetValue(follow, OverviewDistance);
-                CurrentDistance.SetValue(follow, OverviewDistance);
+                follow.SetZoomDistance(OverviewDistance, instant: true);
                 yield return Hold(0.3f);
 
                 Camera camera = Camera.main;
@@ -94,7 +89,7 @@ namespace SS3D.Tests
                     hud.style.display = hudDisplay;
                 QualitySettings.SetQualityLevel(quality, true);
                 InputSystem.RemoveDevice(mouse);
-                CameraDistance.SetValue(follow, distance);
+                follow.SetZoomDistance(distance);
             }
         }
 
