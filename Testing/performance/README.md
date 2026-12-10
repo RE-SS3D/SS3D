@@ -82,7 +82,8 @@ The test script's `gib_spike`, `gib_steady`, `gib_churn` and `gib_explode` opcod
 host, round its own body. Bodies are combat dummies, which all wear the same, so runs compare.
 
 - **One gib:** a body with 6 people standing within 2.6 m of it is gibbed, 6 times at the same spot, each time cleared
-  away first. The frames for 1.5 s before and 3 s after are measured, and the first 40 after are kept one by one.
+  away first. The frames for 1.5 s before and 3 s after are measured, and the first 40 after are kept one by one. A
+  development player then gibs one more and writes a Profiler capture of it, `gib.raw`, beside the JSON.
 - **Remains lying about:** 6 people stand round the host while bodies are gibbed 3 m or more out, until 0, 4, 8 and 16
   have been. At each, the remains settle for 6 s and 8 s of frames are measured. A heap takes 2 to 25 s to go to sleep,
   differently each run, so judge a change on several runs ("Active Dynamic Bodies" in the JSON's breakdown says how

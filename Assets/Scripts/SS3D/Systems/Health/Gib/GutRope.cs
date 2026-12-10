@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -7,7 +8,7 @@ namespace SS3D.Systems.Health
     /// each end of it, each a rigidbody jointed to the one before. So it coils as it flies, drapes over what it lands on,
     /// and held by its middle dangles both halves. Drawn as one round tube through the links (<see cref="GibTube"/>),
     /// pinched into sausages. Each machine builds and swings the links itself; only the item is networked, as with a body
-    /// part's bones. A gibbed body throws both intestines (HumanGibbing).
+    /// part's bones. A gibbed body throws both intestines (<see cref="GibOrgans"/>).
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class GutRope : MonoBehaviour
@@ -29,6 +30,10 @@ namespace SS3D.Systems.Health
         private const float Curl = 24f;
 
         private static PhysicsMaterial Slick;
+
+        // Each kind of gut's links, switched off, to copy: adding and setting up their components one by one for every gut
+        // took several times as long.
+        private static readonly Dictionary<(int Links, Vector2 Link, float Mass, int Layer), GameObject> Templates = new();
 
         [Tooltip("Links in the gut, the item's own body the middle one: odd, the same on each side.")]
         [SerializeField, Range(3, 49)] private int _links = 23;
@@ -69,24 +74,64 @@ namespace SS3D.Systems.Health
 
         private void Build()
         {
-            float length = _link.x;
-            float radius = _link.y * 0.5f;
-            int perSide = Mathf.Max(1, (_links - 1) / 2);
-            int layer = gameObject.layer;
-
             if (TryGetComponent(out CapsuleCollider middle))
             {
                 middle.sharedMaterial = EnsureSlick();
             }
 
+            // The links in order, from one free end to the other. The two beside the middle link hang on it.
+            GameObject chain = Instantiate(EnsureTemplate(), transform, false);
+            chain.name = "Gut Links";
+            _chain = chain.GetComponentsInChildren<Rigidbody>(true);
+            int half = _chain.Length / 2;
+            _chain[half - 1].GetComponent<Joint>().connectedBody = _root;
+            _chain[half].GetComponent<Joint>().connectedBody = _root;
+            chain.SetActive(true);
+            foreach (Rigidbody body in _chain)
+            {
+                // Unity doesn't save these two, and drops them on a body that is switched off: set on each gut, once on.
+                body.solverIterations = 12;
+                body.maxDepenetrationVelocity = 2f;
+            }
+
+            int links = _chain.Length + 1;
+            int points = (links + 1) * Subdivisions + 1;
+            _spine = new Vector3[links + 2];
+            _points = new Vector3[points];
+            _tube = new GibTube(transform, points, _link.y * 0.5f, links / LinksPerSausage, _material, _swatch, gameObject.layer);
+            Draw();
+        }
+
+        private GameObject EnsureTemplate()
+        {
+            (int, Vector2, float, int) kind = (_links, _link, _linkMass, gameObject.layer);
+            if (!Templates.TryGetValue(kind, out GameObject template) || template == null)
+            {
+                template = MakeTemplate();
+                Templates[kind] = template;
+            }
+
+            return template;
+        }
+
+        private GameObject MakeTemplate()
+        {
+            float length = _link.x;
+            float radius = _link.y * 0.5f;
+            int perSide = Mathf.Max(1, (_links - 1) / 2);
+            int layer = gameObject.layer;
+
+            GameObject template = new("Gut Links Template") { layer = layer };
+            template.SetActive(false);
+            DontDestroyOnLoad(template);
+
             // Each side runs out of one end of the middle link, curling the other way to the other side: an S.
-            _chain = new Rigidbody[perSide * 2];
             for (int side = 0; side < 2; side++)
             {
                 float sign = side == 0 ? -1f : 1f;
                 Vector3 direction = Vector3.forward * sign;
                 Vector3 at = direction * (length * 0.5f);
-                Rigidbody previous = _root;
+                Rigidbody previous = null;
                 Vector3 previousEnd = at;
                 for (int i = 0; i < perSide; i++)
                 {
@@ -95,7 +140,7 @@ namespace SS3D.Systems.Health
                     at += direction * length;
 
                     GameObject piece = new($"Gut Link {(side == 0 ? -(i + 1) : i + 1)}") { layer = layer };
-                    piece.transform.SetParent(transform, false);
+                    piece.transform.SetParent(template.transform, false);
                     piece.transform.SetLocalPositionAndRotation(centre, Quaternion.LookRotation(direction, Vector3.up));
 
                     CapsuleCollider capsule = piece.AddComponent<CapsuleCollider>();
@@ -109,28 +154,26 @@ namespace SS3D.Systems.Health
                     body.linearDamping = 0.15f;
                     body.angularDamping = 0.8f;
                     body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                    body.solverIterations = 12;
-                    body.maxDepenetrationVelocity = 2f;
 
                     // The first link hangs on the middle link's end; each after it on the one before's far end.
-                    Vector3 onPrevious = previous == _root ? previousEnd : new Vector3(0f, 0f, length * 0.5f);
+                    Vector3 onPrevious = previous == null ? previousEnd : new Vector3(0f, 0f, length * 0.5f);
                     Join(piece, previous, onPrevious, length);
 
                     GibLink gibLink = piece.AddComponent<GibLink>();
                     gibLink.Thickness = radius * 2f;
                     gibLink.Smears = i % SmearingLinkEvery == SmearingLinkEvery - 1;
 
-                    _chain[side == 0 ? perSide - 1 - i : perSide + i] = body;
+                    // In order from one free end to the other: the first side runs back to front.
+                    if (side == 0)
+                    {
+                        piece.transform.SetAsFirstSibling();
+                    }
+
                     previous = body;
                 }
             }
 
-            int links = _chain.Length + 1;
-            int points = (links + 1) * Subdivisions + 1;
-            _spine = new Vector3[links + 2];
-            _points = new Vector3[points];
-            _tube = new GibTube(transform, points, radius, links / LinksPerSausage, _material, _swatch, layer);
-            Draw();
+            return template;
         }
 
         // A heap of guts can jitter for good: GibSettle sleeps the links once they have stopped. It also has them float in
@@ -264,6 +307,12 @@ namespace SS3D.Systems.Health
             }
 
             return Slick;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Templates.Clear();
         }
 
         private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)

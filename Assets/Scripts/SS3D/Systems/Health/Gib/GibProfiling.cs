@@ -16,7 +16,10 @@ namespace SS3D.Systems.Health
         public const string RopesName = "SS3D.Gib.Ropes";
         public const string SootName = "SS3D.Soot.Draw";
 
-        /// <summary>Server: <see cref="HumanGibbing.TryServerGib"/>, the parts spawned and thrown, the pools poured.</summary>
+        /// <summary>
+        /// Server: <see cref="HumanGibbing.TryServerGib"/>, the body parts spawned and thrown, the pools poured; and the organs
+        /// in the frames after (<see cref="GibOrgans"/>).
+        /// </summary>
         public static readonly ProfilerMarker ServerGib = new(ProfilerCategory.Scripts, ServerGibName);
 
         /// <summary>Client: <see cref="GibRemains.Burst"/>, the body hidden, the drops thrown, the spatter.</summary>

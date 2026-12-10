@@ -16,10 +16,11 @@ namespace SS3D.Systems.Health
         // How far off the surface a contact may be reported (speculative contacts come before the touch).
         private const float SurfaceReach = 0.15f;
 
-        public float Thickness { get; set; }
+        // Serialized, so a copy of a link keeps them (GutRope copies its links from a template).
+        [field: SerializeField] public float Thickness { get; set; }
 
         /// <summary>Whether it leaves a smear at all; it leaves one at most.</summary>
-        public bool Smears { get; set; }
+        [field: SerializeField] public bool Smears { get; set; }
 
         private void OnCollisionEnter(Collision collision)
         {

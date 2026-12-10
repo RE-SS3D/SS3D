@@ -145,6 +145,17 @@ namespace SS3D.Systems.Testing
                 Save();
                 yield return Clear();
             }
+
+            // One more, unmeasured: a Profiler capture of the gib, to see what its frame is spent on.
+            Entity last = SpawnDummy(victimSpot);
+            foreach (Vector3 spot in around)
+            {
+                SpawnDummy(spot);
+            }
+
+            yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
+            yield return Capture("gib.raw", () => Gib(last, explode: false));
+            yield return Clear();
         }
 
         /// <summary>
@@ -617,7 +628,7 @@ namespace SS3D.Systems.Testing
         /// Writes a short Profiler capture beside the JSON, for the Editor's Profiler window (Load): it names what the
         /// breakdown can't, each script's own Update among them. Development players only.
         /// </summary>
-        private static IEnumerator Capture(string fileName)
+        private static IEnumerator Capture(string fileName, Action first = null)
         {
             if (!Debug.isDebugBuild || UnityEngine.Application.isEditor || string.IsNullOrEmpty(OutputPath))
             {
@@ -627,6 +638,9 @@ namespace SS3D.Systems.Testing
             Profiler.logFile = Path.Combine(Path.GetDirectoryName(OutputPath) ?? ".", fileName);
             Profiler.enableBinaryLog = true;
             Profiler.enabled = true;
+            yield return null;
+            yield return null;
+            first?.Invoke();
             float start = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - start < CaptureSeconds)
             {

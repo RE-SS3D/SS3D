@@ -11,8 +11,8 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// Keeps the gib look running on every machine: listens for <see cref="GibBroadcast"/> on whichever client is
     /// connected, draws the blood splats each frame, settles guts and body parts (<see cref="GibSettle"/>), and on the
-    /// server takes a gibbed body away a moment after it burst (<see cref="HumanGibbing"/>). Made by itself when play
-    /// starts, and kept across scenes.
+    /// server throws the organs out (<see cref="GibOrgans"/>) and takes a gibbed body away a moment after it burst
+    /// (<see cref="HumanGibbing"/>). Made by itself when play starts, and kept across scenes.
     /// </summary>
     [AddComponentMenu("")]
     public sealed class GibRunner : MonoBehaviour
@@ -47,6 +47,7 @@ namespace SS3D.Systems.Health
         private void Update()
         {
             BindClient();
+            GibOrgans.Tick();
         }
 
         private void FixedUpdate() => GibSettle.Tick();

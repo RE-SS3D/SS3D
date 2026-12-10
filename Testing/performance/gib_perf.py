@@ -129,6 +129,8 @@ def report(data):
             scripts = statistics.fmean(marker(s["after"], "SS3D.Gib.ServerGib") + marker(s["after"], "SS3D.Gib.Burst") for s in warm)
             checks.append((scripts <= GIB_SCRIPTS_BUDGET_MS,
                            f"a warm gib's server gib and burst take {scripts:.2f} ms (budget {GIB_SCRIPTS_BUDGET_MS} ms)"))
+            worst = statistics.fmean(marker(s["after"], "SS3D.Gib.ServerGib", "max") for s in warm)
+            lines += ["", f"The server gib is spread over a few frames; its worst frame takes {worst:.2f} ms, the mean of the warm gibs."]
         bloodied = min(s["bloodied"] for s in spikes)
         checks.append((bloodied > 0, f"the spray reached the bystanders: at least {bloodied} bloodied each time"))
         errors = sum(s["errors"] for s in spikes)

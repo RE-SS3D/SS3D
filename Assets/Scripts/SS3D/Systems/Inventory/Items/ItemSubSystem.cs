@@ -104,14 +104,20 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="position">The desired position to spawn.</param>
         /// <param name="rotation">The world rotation to apply.</param>
+        /// <param name="isLogged">False when the caller logs what it spawns itself, several items in one line: in a build too,
+        /// a line takes as long as the spawn.</param>
         [Server]
-        public Item SpawnItem(string id, Vector3 position, Quaternion rotation)
+        public Item SpawnItem(string id, Vector3 position, Quaternion rotation, bool isLogged = true)
         {
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
             Item itemInstance = Instantiate(itemPrefab, position, rotation);
             ServerManager.Spawn(itemInstance.GameObject);
 
-            Log.Information(this, "Item {itemInstance} spawned at {position}", Logs.ServerOnly, itemInstance.name, position);
+            if (isLogged)
+            {
+                Log.Information(this, "Item {itemInstance} spawned at {position}", Logs.ServerOnly, itemInstance.name, position);
+            }
+
             return itemInstance;
         }
 
