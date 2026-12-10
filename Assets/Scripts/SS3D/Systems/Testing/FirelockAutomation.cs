@@ -6,6 +6,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Tile;
@@ -80,15 +81,16 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>
-        /// Client: <c>open</c>: firelocks are spawned and none is up. <c>alarm</c>: a fire alarm rings, a beacon turns with
-        /// its lights on, and a firelock is up. <c>shut</c>: a firelock is up.
+        /// Client: <c>open</c>: firelocks are spawned, none is up, and the lights are at full. <c>alarm</c>: a fire
+        /// alarm rings, a beacon turns with its lights on, the lights around it are down, and a firelock is up. <c>shut</c>: a firelock is up.
         /// </summary>
         private static IEnumerator AssertFirelock(string state)
         {
             Func<bool> shown = state switch
             {
-                "open" => () => Spawned<Firelock>().Any() && !Spawned<Firelock>().Any(IsUp),
-                "alarm" => () => Spawned<FireAlarmController>().Any(alarm => alarm.IsRinging) && Spawned<Firelock>().Any(IsUp)
+                "open" => () => Spawned<Firelock>().Any() && !Spawned<Firelock>().Any(IsUp) && Lights(LightPower.FixtureVisual.Normal) > 0
+                    && Lights(LightPower.FixtureVisual.Emergency) == 0,
+                "alarm" => () => Lights(LightPower.FixtureVisual.Emergency) > 0 && Spawned<FireAlarmController>().Any(alarm => alarm.IsRinging) && Spawned<Firelock>().Any(IsUp)
                     && Spawned<EmergencyBeacon>().Any(beacon => beacon.IsRunning && beacon.GetComponentsInChildren<Light>().All(light => light.enabled)),
                 "shut" => () => Spawned<Firelock>().Any(IsUp),
                 _ => throw new InvalidOperationException($"assert_firelock takes open, alarm or shut, not {state}"),
@@ -113,7 +115,10 @@ namespace SS3D.Systems.Testing
         private static string Describe() =>
             $"{Spawned<Firelock>().Count(IsUp)} of {Spawned<Firelock>().Count()} firelocks up, "
             + $"{Spawned<FireAlarmController>().Count(alarm => alarm.IsRinging)} alarms ringing, "
-            + $"{Spawned<EmergencyBeacon>().Count(beacon => beacon.IsRunning)} of {Spawned<EmergencyBeacon>().Count()} beacons turning";
+            + $"{Spawned<EmergencyBeacon>().Count(beacon => beacon.IsRunning)} of {Spawned<EmergencyBeacon>().Count()} beacons turning, "
+            + $"{Lights(LightPower.FixtureVisual.Normal)} lights full, {Lights(LightPower.FixtureVisual.Emergency)} low";
+
+        private static int Lights(LightPower.FixtureVisual visual) => Spawned<LightPower>().Count(light => light.Visual == visual);
 
         private static IEnumerable<T> Spawned<T>()
             where T : Component =>

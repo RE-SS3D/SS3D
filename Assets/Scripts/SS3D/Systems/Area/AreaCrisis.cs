@@ -1,0 +1,33 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SS3D.Systems.Area
+{
+    /// <summary>
+    /// Server: the areas something is warning about right now (a turning emergency beacon), kept by whoever warns. An
+    /// area's lights go down to their emergency glow while it is in one.
+    /// </summary>
+    public static class AreaCrisis
+    {
+        private static readonly Dictionary<object, AreaId> AreaBySource = new();
+
+        /// <summary><paramref name="source"/> warns about <paramref name="area"/>, and no longer about any other.</summary>
+        public static void Raise(object source, AreaId area) => AreaBySource[source] = area;
+
+        public static void Clear(object source) => AreaBySource.Remove(source);
+
+        public static bool IsIn(AreaId area)
+        {
+            foreach (AreaId warned in AreaBySource.Values)
+            {
+                if (warned == area)
+                    return true;
+            }
+
+            return false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearStatics() => AreaBySource.Clear();
+    }
+}

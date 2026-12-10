@@ -70,7 +70,7 @@ The response to a fire is to contain it, then take away what it needs: firelocks
 
 **Getting through a closed firelock** takes a crowbar. Prying it open holds it open only while you stand in it; step through and it closes behind you. Bare hands can only knock. While it's held open, air rushes through it like any open door, so walking out of a breached room costs the next room a gust and some pressure. The firelocks open again by themselves once the air on both sides is safe and the fire alarm has been reset. Anyone can reset a fire alarm by hand, but a firelock whose own air is still bad stays shut.
 
-**Emergency beacons** are the rotating red lights on the walls. They stick out from the wall and sweep the room with two beams while their area's fire alarm rings or bad air holds one of its firelocks shut, so anyone who walks in knows at a glance that something is wrong. They run on their own batteries, and a broken one stays dark. These are separate from the emergency glow of ordinary lights in a blackout.
+**Emergency beacons** are the rotating red lights on the walls. They stick out from the wall and sweep the room with two beams while their area's fire alarm rings or bad air holds one of its firelocks shut, so anyone who walks in knows at a glance that something is wrong. While they turn, the area's ordinary lights drop to their dim red emergency glow, even with the power on, so a crisis looks like one. The two mean different things: dim red alone is a power cut (`electricity.md`), and a turning beacon is danger. A power cut by itself doesn't start the beacons, but they run on their own batteries, so danger in a blackout still does. A broken one stays dark.
 
 ### Fire extinguishers
 

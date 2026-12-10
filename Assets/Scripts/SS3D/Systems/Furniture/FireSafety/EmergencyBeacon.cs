@@ -14,7 +14,7 @@ namespace SS3D.Systems.Furniture.FireSafety
     /// <summary>
     /// The rotating red warning light on the wall (owner, 2026-12-10). It turns while its area's fire alarm rings, or while
     /// dangerous air holds one of the area's firelocks shut. It runs on its own battery, so a blackout doesn't stop it;
-    /// a broken one stays dark.
+    /// a broken one stays dark. While it turns, the area's lights drop to their emergency glow (<see cref="AreaCrisis"/>).
     /// SS14 has this fixture (its <c>EmergencyLight</c>, on blackout or alert level); /tg/ only reddens the room's lights.
     /// </summary>
     public sealed class EmergencyBeacon : NetworkBehaviour
@@ -67,12 +67,14 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         public override void OnStopServer()
         {
+            AreaCrisis.Clear(this);
             AtmosSubSystem.Channel.Unsubscribe(ServerTick);
             base.OnStopServer();
         }
 
         private void OnDestroy()
         {
+            AreaCrisis.Clear(this);
             AtmosSubSystem.Channel.Unsubscribe(ServerTick);
         }
 
@@ -88,12 +90,19 @@ namespace SS3D.Systems.Furniture.FireSafety
                 return;
 
             _ticks = 0;
-            _running.Value = (_casing == null || !_casing.IsBroken) && ServerAreaInDanger();
+            AreaRecord record = null;
+            bool running = (_casing == null || !_casing.IsBroken) && ServerAreaInDanger(out record);
+            _running.Value = running;
+            if (running)
+                AreaCrisis.Raise(this, record.Id);
+            else
+                AreaCrisis.Clear(this);
         }
 
-        private bool ServerAreaInDanger()
+        private bool ServerAreaInDanger(out AreaRecord record)
         {
-            if (_tileObject == null || !SubSystems.TryGet(out AreaSubSystem areas) || !areas.TryGetAreaForDevice(_tileObject, out AreaRecord record))
+            record = null;
+            if (_tileObject == null || !SubSystems.TryGet(out AreaSubSystem areas) || !areas.TryGetAreaForDevice(_tileObject, out record))
                 return false;
 
             IReadOnlyList<FireAlarmController> alarms = SceneRegistry<FireAlarmController>.All;

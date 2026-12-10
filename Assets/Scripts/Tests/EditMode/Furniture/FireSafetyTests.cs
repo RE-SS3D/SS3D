@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using EditorTests.Atmospherics;
 using NUnit.Framework;
+using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
@@ -215,6 +216,20 @@ namespace EditorTests
             AssertGlows(lamp);
             foreach (Light light in beacon.GetComponentsInChildren<Light>(true))
                 Assert.That(light.enabled, Is.False, "dark until something happens");
+        }
+
+        [Test]
+        public void AreaCrisis_LastsWhileAnyBeaconWarns()
+        {
+            AreaId room = new(901);
+            object first = new(), second = new();
+            AreaCrisis.Raise(first, room);
+            AreaCrisis.Raise(second, room);
+            AreaCrisis.Clear(first);
+            Assert.That(AreaCrisis.IsIn(room), Is.True, "one beacon still turns");
+            Assert.That(AreaCrisis.IsIn(new AreaId(902)), Is.False);
+            AreaCrisis.Clear(second);
+            Assert.That(AreaCrisis.IsIn(room), Is.False);
         }
 
         [TestCase(0.01f, 293f, true)]

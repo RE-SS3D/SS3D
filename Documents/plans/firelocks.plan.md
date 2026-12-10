@@ -38,6 +38,7 @@ The first of five deliveries against plasma fires (the others: extinguisher and 
 | It looks as SS3D-Art's `Firelock.blend` does; external airlocks, which had borrowed that model, use the secure airlock's | owner |
 | It shuts on any dangerous air, below 80 kPa included; /tg/ uses heat and cold only. Simulated breaches emptied a room long before it froze | owner |
 | Rotating emergency beacons, kept apart from the lights' own blackout glow. They turn on the area's fire alarm or a needed firelock. /tg/ only reddens the room's lights; SS14's turn on blackout or alert level, which can be added later | owner asked; trigger proposed |
+| While beacons turn, the area's ordinary lights drop to their emergency glow; a plain power cut doesn't start the beacons | owner, 2026-12-10 |
 | No access and no power needed on a firelock; a crowbar pries it while the holder stands in it; a body in the doorway stops it shutting | `atmospherics.md` §5 |
 | A fire alarm needs power and stays on until reset, then ignores a fire for 10 s so it can be silenced | proposed |
 | The shutter is solid steel and blocks sight | the model has no real window |
