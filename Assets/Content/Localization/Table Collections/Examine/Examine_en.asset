@@ -2441,8 +2441,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 300186129892876288
     m_Localized: A heavy airlock that seals the station off from space. It opens
-      only when someone works it by hand, its four leaves folding into the frame,
-      and shuts again on its own once the doorway is clear.
+      only when someone works it by hand, sinking into the floor, and shuts again
+      on its own once the doorway is clear.
     m_Metadata:
       m_Items: []
   - m_Id: 304972725081051136

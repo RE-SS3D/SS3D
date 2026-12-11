@@ -18,7 +18,8 @@ namespace SS3D.Systems.Furniture.Editor
     /// and double door, solid and glass): this adds the clip, and the box covers the door's tiles across the slide (the
     /// tile's <see cref="TileObjectSo.width"/>).</item>
     /// <item>Skinned airlocks (one <see cref="SkinnedMeshRenderer"/>, with a <see cref="DoorwayClip"/> put on the prefab by
-    /// hand): the box is the shut leaves' bounds. A model that is all door keeps its mesh. A model that is frame and leaves together (the secure and external airlocks, whose leaves fold into the
+    /// hand): the box is the shut leaves' bounds. A model that is all door (the external airlock, which sinks into the
+    /// floor) keeps its mesh. A model that is frame and leaves together (the secure airlocks, whose leaves fold into the
     /// frame) lists the frame's bones and its imported mesh on the clip, and this writes <c>&lt;Prefab&gt;Meshes.asset</c>:
     /// that mesh with the leaves' triangles in its own slots and the frame's in slots after them, on the plain materials.
     /// That mesh is also bound where the door stands: the secure FBXs bind the rig 12 m along x from where the door's
@@ -466,12 +467,7 @@ namespace SS3D.Systems.Furniture.Editor
             return mesh;
         }
 
-        /// <summary>The external airlock is the secure airlock's model, so the two draw one split mesh.</summary>
-        private static string SplitMeshPath(string prefabPath)
-        {
-            string door = System.IO.Path.GetFileNameWithoutExtension(prefabPath);
-            return DoorFolder + (door == "ExternalAirlock" ? "SecureAirlock" : door) + "Meshes.asset";
-        }
+        private static string SplitMeshPath(string prefabPath) => DoorFolder + System.IO.Path.GetFileNameWithoutExtension(prefabPath) + "Meshes.asset";
 
         /// <summary>The frame bones <paramref name="clip"/> lists, without empty entries.</summary>
         private static HashSet<Transform> FrameBones(DoorwayClip clip) => new(clip.FrameBones.Where(bone => bone != null));

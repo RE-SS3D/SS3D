@@ -8,7 +8,8 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// Builds a skinned door's Opening and Closing clips from its FBX's one action. Editor only, used by the firelock recipe.
+    /// Builds a skinned door's Opening and Closing clips from its FBX's one action. Editor only, used by the firelock and
+    /// external airlock recipes.
     /// </summary>
     public static class SkinnedDoorClips
     {
