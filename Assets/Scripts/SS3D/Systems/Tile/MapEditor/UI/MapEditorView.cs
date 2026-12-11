@@ -519,7 +519,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
 
             // Keep unsaved room fields intact when toasts/undo state refresh the chrome.
-            if (_vm.OpenPopover is not ("area" or GasMarkerPopover) || _activePopover == null)
+            if (_vm.OpenPopover is not ("area" or GasMarkerPopover or MapEditorLiquidForm.PopoverKey) || _activePopover == null)
                 RefreshPopover();
         }
 
@@ -651,6 +651,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             {
                 "area" => "Room properties",
                 GasMarkerPopover => "Gas marker",
+                MapEditorLiquidForm.PopoverKey => "Liquid",
                 "maps" => "Map Selection",
                 "saveMenu" => "Save Map",
                 "layers" => "Layer View Mode",
@@ -668,6 +669,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                     break;
                 case GasMarkerPopover:
                     BuildGasMarkerPopover(container);
+                    break;
+                case MapEditorLiquidForm.PopoverKey:
+                    MapEditorLiquidForm.Build(container, _vm);
                     break;
                 case "maps":
                     BuildMapsPopover(container);

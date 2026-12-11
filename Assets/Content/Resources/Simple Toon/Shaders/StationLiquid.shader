@@ -1,7 +1,10 @@
-// Floor liquid (FloorLiquidView.cs): a heightfield mesh, one per floor tile, whose vertices carry how deep the liquid is.
+// Floor liquid (FloorLiquidView.cs): a heightfield mesh, one per floor tile, whose vertices carry how deep the liquid is
+// and what it looks like: its colours where deep and where thin, how it shines, how lumpy it is and how it glows
+// (FloorLiquidLook.cs). Every liquid is drawn with this one material, and one fades into the next where they meet.
 // The edge is cut where the depth runs out, wobbled by noise so a pool's outline is round and uneven rather than the
-// cell grid's, and antialiased over one pixel of the depth's change. Thin liquid is lighter than deep, and may be a little
-// see-through (blood isn't: lit floor showing through dark red turns it purple); the station lighting (StationFlatLighting.hlsl) shades it, and its highlights are cut
+// cell grid's, and antialiased over one pixel of the depth's change. Lumps are patches of noise, cut hard, that stand up out
+// of it. Blood hides the floor at any depth: lit floor showing through dark red turns it purple. The station lighting
+// (StationFlatLighting.hlsl) shades it, and its highlights are cut
 // hard, in each fixture's colour, the way the rest of the station is drawn: the mesh normals (the depth exaggerated)
 // put them on the rounded rim, and a view held mostly toward straight down (_ViewSteady) keeps them from swimming
 // across the pool as the camera turns. Where wind drives the liquid, the vertices carry how fast, and the depth is
@@ -10,12 +13,13 @@ Shader "SS3D/Station Liquid"
 {
     Properties
     {
-        [Header(Colour)][Space(5)]
-        _Color ("Deep Colour", Color) = (0.24, 0.012, 0.008, 1)
-        _ThinColor ("Thin Colour", Color) = (0.45, 0.028, 0.018, 1)
-        _FullDepth ("Full Depth (m)", Range(0.0005, 0.02)) = 0.0035
-        _Opacity ("Opacity", Range(0, 1)) = 1
-        _ThinOpacity ("Thin Opacity", Range(0, 1)) = 1
+        [Header(Depth)][Space(5)]
+        _FullDepth ("Full Depth (m): its deep colour from here", Range(0.0005, 0.02)) = 0.0035
+
+        [Header(Lumps)][Space(5)]
+        _LumpScale ("Scale (per metre)", Range(2, 60)) = 17
+        _LumpLight ("Lightness (times the liquid's)", Range(0.2, 3)) = 1.55
+        _LumpTilt ("Height", Range(0, 2)) = 0.6
 
         [Header(Edge)][Space(5)]
         _EdgeDepth ("Edge Depth (m)", Range(0.00005, 0.002)) = 0.001
@@ -32,7 +36,7 @@ Shader "SS3D/Station Liquid"
         [Header(Highlight)][Space(5)]
         _GlossPower ("Tightness", Range(4, 1024)) = 400
         _HighlightCut ("Cut", Range(0.01, 1)) = 0.6
-        _Gloss ("Strength", Range(0, 2)) = 0.3
+        _Gloss ("Strength (times the liquid's)", Range(0, 2)) = 1
         _ViewSteady ("Steady (view held toward straight down)", Range(0, 1)) = 0.8
     }
 
@@ -74,11 +78,10 @@ Shader "SS3D/Station Liquid"
             #include "StationFlatLighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float4 _Color;
-                float4 _ThinColor;
                 float _FullDepth;
-                float _Opacity;
-                float _ThinOpacity;
+                float _LumpScale;
+                float _LumpLight;
+                float _LumpTilt;
                 float _EdgeDepth;
                 float _EdgeNoise;
                 float _NoiseScale;
@@ -98,6 +101,9 @@ Shader "SS3D/Station Liquid"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float3 data : TEXCOORD0;
+                half4 deep : TEXCOORD1;
+                half4 thin : TEXCOORD2;
+                half4 surface : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -107,6 +113,10 @@ Shader "SS3D/Station Liquid"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float3 liquid : TEXCOORD2;
+                // Each times how much liquid lies here, which is in surface's w: divided by it per pixel.
+                float4 deep : TEXCOORD3;
+                float4 thin : TEXCOORD4;
+                float4 surface : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -123,6 +133,9 @@ Shader "SS3D/Station Liquid"
                 output.positionWS = position.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.liquid = input.data;
+                output.deep = input.deep;
+                output.thin = input.thin;
+                output.surface = input.surface;
                 return output;
             }
 
@@ -179,6 +192,25 @@ Shader "SS3D/Station Liquid"
                 return 1.0 - strength * (1.0 - lerp(a, b, abs(first * 2.0 - 1.0)));
             }
 
+            float Liquid_LumpHeight(float2 at)
+            {
+                return Liquid_Noise(at) * 0.65 + Liquid_Noise(at * 2.1 + 31.0) * 0.35;
+            }
+
+            // Where a lump stands (0 or 1, cut hard) and how the surface leans there, along world X and Z.
+            float Liquid_Lump(float2 at, float lumps, out float2 lean)
+            {
+                float2 p = at * _LumpScale;
+                float height = Liquid_LumpHeight(p);
+                float cut = lerp(0.95, 0.5, saturate(lumps));
+                float width = max(fwidth(height), 0.01);
+                float lump = saturate((height - cut) / width + 0.5);
+                const float stride = 0.15;
+                lean = float2(Liquid_LumpHeight(p + float2(stride, 0.0)), Liquid_LumpHeight(p + float2(0.0, stride))) - height;
+                lean *= -_LumpTilt * lump / stride;
+                return lump;
+            }
+
             half4 LiquidFrag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -192,13 +224,29 @@ Shader "SS3D/Station Liquid"
                 float coverage = saturate((depth - edge) / width + 0.5);
                 clip(coverage - 0.004);
 
+                // What lies here, and x: its shine, y: its lumps, z: its glow.
+                float amount = max(input.surface.w, 1e-4);
+                float4 deep = input.deep / amount;
+                float4 thin = input.thin / amount;
+                float3 look = input.surface.xyz / amount;
+
                 float thick = saturate(depth / _FullDepth);
+                float4 body = lerp(thin, deep, thick);
                 float3 normalWS = normalize(input.normalWS);
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
 
+                if (look.y > 0.01)
+                {
+                    float2 lean;
+                    float lump = Liquid_Lump(input.positionWS.xz, look.y, lean);
+                    body.rgb *= lerp(1.0, _LumpLight, lump);
+                    body.a = lerp(body.a, 1.0, lump);
+                    normalWS = normalize(normalWS + float3(lean.x, 0.0, lean.y));
+                }
+
                 StationSurface surface;
-                surface.albedo = lerp(_ThinColor.rgb, _Color.rgb, thick);
-                surface.emission = 0.0;
+                surface.albedo = body.rgb;
+                surface.emission = body.rgb * look.z;
                 surface.normalWS = normalWS;
                 surface.positionWS = input.positionWS;
                 // The highlight is taken as if seen from mostly straight above, so it stays on the pool's rim by the
@@ -212,9 +260,11 @@ Shader "SS3D/Station Liquid"
                 half3 colour = Station_ShadeSpecular(surface, _GlossPower, specular);
                 half level = max(specular.r, max(specular.g, specular.b));
                 half cut = smoothstep(_HighlightCut, _HighlightCut + max(fwidth(level), 0.01), level);
-                colour += specular / max(level, 0.001) * (cut * _Gloss);
+                half shine = saturate(look.x * _Gloss);
+                colour += specular / max(level, 0.001) * (cut * shine);
 
-                return half4(colour, coverage * lerp(_ThinOpacity, _Opacity, thick));
+                // A highlight lies on the surface, so it shows whole however see-through the liquid is.
+                return half4(colour, coverage * lerp(body.a, 1.0, cut * shine));
             }
             ENDHLSL
         }

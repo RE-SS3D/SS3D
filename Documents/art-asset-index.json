@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-14T23:22:05.816299+00:00",
+  "generated_at": "2026-12-14T23:22:18.819652+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5913
+      "file_count": 5914
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 5913,
+    "in_game_files": 5914,
     "ss3d_art_files": 2521,
-    "unique_assets": 8124,
+    "unique_assets": 8125,
     "imported": 310,
-    "in_game_only": 5613,
+    "in_game_only": 5614,
     "ss3d_art_only": 2201,
     "available_for_import": 1986,
     "artwork_only": 215
@@ -65,10 +65,10 @@
     },
     {
       "path": "Icons",
-      "in_game": 4819,
+      "in_game": 4820,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4819,
+      "in_game_only": 4820,
       "ss3d_art_only": 0
     },
     {
@@ -1107,10 +1107,10 @@
     },
     {
       "path": "Icons/map-editor",
-      "in_game": 42,
+      "in_game": 43,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 42,
+      "in_game_only": 43,
       "ss3d_art_only": 0
     },
     {
@@ -3435,7 +3435,7 @@
     }
   ],
   "extensions": {
-    "svg": 4257,
+    "svg": 4258,
     "png": 2172,
     "blend": 659,
     "fbx": 392,
@@ -69414,6 +69414,17 @@
       "extension": "svg",
       "category": "Icons/map-editor",
       "in_game_path": "Assets/Art/Icons/map-editor/dots9.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "drop.svg",
+      "stem": "drop",
+      "extension": "svg",
+      "category": "Icons/map-editor",
+      "in_game_path": "Assets/Art/Icons/map-editor/drop.svg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

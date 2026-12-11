@@ -3273,6 +3273,24 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Key: entities.fauna.space_carp.desc
+  - m_Id: 309135633359642624
+    m_Key: examine.liquid.splash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585664
+    m_Key: examine.liquid.puddle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585665
+    m_Key: examine.liquid.pool
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585666
+    m_Key: examine.liquid.dried
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585667
+    m_Key: examine.liquid.unknown
     m_Metadata:
       m_Items: []
   - m_Id: 309461836749840384

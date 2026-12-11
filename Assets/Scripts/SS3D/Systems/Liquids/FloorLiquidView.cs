@@ -13,8 +13,9 @@ namespace SS3D.Systems.Liquids
     /// a mound of liquid round where it came in, as wide as its litres cover at <see cref="FloorLiquidCatalog.Thickness"/>
     /// and lobed by the tile, and the mounds of tiles side by side run together into one pool. What is drawn eases toward
     /// what the server says, so a pool is seen to spread. In wind a mound slides downwind, drawn out along it, and its
-    /// surface breaks into streaks that run the same way. Each floor tile near liquid has a mesh of its own, rebuilt only
-    /// while the liquid on or beside it moves; one still costs one draw.
+    /// surface breaks into streaks that run the same way. Each mound has the look of the liquids mixed in it
+    /// (<see cref="FloorLiquidLook"/>), carried by the mesh, so every liquid is drawn with the one material. Each floor tile
+    /// near liquid has a mesh of its own, rebuilt only while the liquid on or beside it moves; one still costs one draw.
     /// </summary>
     public static class FloorLiquidView
     {
@@ -30,6 +31,9 @@ namespace SS3D.Systems.Liquids
         // Metres it must slide by, and metres per second its run must change by, for the same.
         private const float ShownSlide = 0.004f;
         private const float ShownRun = 0.02f;
+
+        // How much its look must change by, for the same.
+        private const float ShownLook = 0.004f;
 
         // Metres per second: liquid running this fast is drawn out as far as the catalog says.
         private const float FullRun = 0.8f;
@@ -57,6 +61,9 @@ namespace SS3D.Systems.Liquids
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 3),
+            new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4),
+            new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 4),
+            new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
         };
 
         private static readonly Dictionary<Vector2Int, Wet> Tiles = new();
@@ -93,8 +100,18 @@ namespace SS3D.Systems.Liquids
             public float FloorY;
             public byte Open;
 
+            // What the server says lies here, and how far it has dried; its look is worked out when it is next drawn.
+            public FloorLiquidMix Mix;
+            public float Dryness;
+            public bool IsLookStale;
+            public bool HasLook;
+            public FloorLiquidLook Look;
+            public FloorLiquidLook BuiltLook;
+            public FloorLiquidLook TargetLook;
+
             public bool HasMoved => (Entry - BuiltEntry).sqrMagnitude >= ShownSlide * ShownSlide
-                                    || (Run - BuiltRun).sqrMagnitude >= ShownRun * ShownRun || (Run == Vector2.zero && BuiltRun != Run);
+                                    || (Run - BuiltRun).sqrMagnitude >= ShownRun * ShownRun || (Run == Vector2.zero && BuiltRun != Run)
+                                    || FloorLiquidLook.Difference(Look, BuiltLook) >= ShownLook;
         }
 
         private sealed class Chunk
@@ -160,33 +177,60 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        /// <summary>Litres drawn now on the floor tile under <paramref name="foot"/>, 0 where its floor isn't at that height.</summary>
-        public static float LitresUnder(Vector3 foot)
+        /// <summary>
+        /// Litres of a reagent lying on the floor tile under <paramref name="foot"/>, less as they dry, and 0 where its floor
+        /// isn't at that height.
+        /// </summary>
+        public static float WetLitresUnder(Vector3 foot, string reagentId)
         {
-            return Tiles.TryGetValue(new Vector2Int(Mathf.RoundToInt(foot.x), Mathf.RoundToInt(foot.z)), out Wet wet) && Mathf.Abs(wet.FloorY - foot.y) < FootHeight ? wet.Litres : 0f;
+            return Tiles.TryGetValue(TileUnder(foot), out Wet wet) && Mathf.Abs(wet.FloorY - foot.y) < FootHeight
+                                                                   && FloorLiquidKinds.Current is { } kinds
+                                                                   && kinds.TryGetKind(reagentId, out byte kind)
+                ? wet.Mix.LitresOf(kind) * (1f - wet.Dryness)
+                : 0f;
         }
 
-        /// <summary>Takes the server's wet tiles: those missing dry up on screen.</summary>
-        public static void Sync(FloorLiquidTileSnapshot[] snapshot)
+        /// <summary>What lies on the floor tile under <paramref name="point"/>, and how far what stains there has dried. False if it is dry.</summary>
+        internal static bool TryGetAt(Vector3 point, out FloorLiquidMix mix, out float dryness)
         {
-            if (!IsSupported || !UnityEngine.Application.isPlaying)
+            bool isWet = Tiles.TryGetValue(TileUnder(point), out Wet wet) && wet.Target > 0f;
+            mix = isWet ? wet.Mix : default;
+            dryness = isWet ? wet.Dryness : 0f;
+            return isWet;
+        }
+
+        internal static Vector2Int TileUnder(Vector3 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
+
+        /// <summary>Every tile dries up on screen: the server cleared the floors, or is about to send all that is wet.</summary>
+        public static void Dry()
+        {
+            foreach (Wet wet in Tiles.Values)
+            {
+                wet.Target = 0f;
+            }
+        }
+
+        /// <summary>Takes the tiles that changed on the server; one with no litres dries up on screen.</summary>
+        public static void Sync(FloorLiquidTileSnapshot[] changes)
+        {
+            if (!IsSupported || !UnityEngine.Application.isPlaying || changes == null)
             {
                 return;
             }
 
             FloorLiquidRunner.Ensure();
-            foreach (Wet wet in Tiles.Values)
+            foreach (FloorLiquidTileSnapshot tile in changes)
             {
-                wet.Target = 0f;
-            }
+                if (tile.Litres <= 0f)
+                {
+                    if (Tiles.TryGetValue(tile.Tile, out Wet dried))
+                    {
+                        dried.Target = 0f;
+                    }
 
-            if (snapshot == null)
-            {
-                return;
-            }
+                    continue;
+                }
 
-            foreach (FloorLiquidTileSnapshot tile in snapshot)
-            {
                 Vector2 entry = new(tile.EntryX / 254f, tile.EntryZ / 254f);
                 Vector2 run = new Vector2(tile.RunX, tile.RunZ) * (FloorLiquidTiles.MostRun / 127f);
                 if (!Tiles.TryGetValue(tile.Tile, out Wet wet))
@@ -201,6 +245,9 @@ namespace SS3D.Systems.Liquids
                 wet.TargetRun = run;
                 wet.FloorY = tile.FloorY;
                 wet.Open = tile.Open;
+                wet.Mix = tile.GetMix();
+                wet.Dryness = tile.Dryness / 255f;
+                wet.IsLookStale = true;
             }
         }
 
@@ -232,7 +279,8 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null)
+            FloorLiquidKinds kinds = FloorLiquidKinds.Current;
+            if (catalog == null || kinds == null)
             {
                 return;
             }
@@ -248,6 +296,7 @@ namespace SS3D.Systems.Liquids
 
                 wet.Entry = Ease(wet.Entry, wet.TargetEntry, ease);
                 wet.Run = Ease(wet.Run, wet.TargetRun, ease);
+                EaseLook(kinds, wet, ease);
 
                 // Once eased, what is left of the change doesn't show, unless the tile has just dried.
                 if (wet.Changed || wet.HasMoved || Mathf.Abs(wet.Litres - wet.Built) >= ShownChange || (wet.Litres <= 0f && wet.Built > 0f))
@@ -255,6 +304,7 @@ namespace SS3D.Systems.Liquids
                     wet.Built = wet.Litres;
                     wet.BuiltEntry = wet.Entry;
                     wet.BuiltRun = wet.Run;
+                    wet.BuiltLook = wet.Look;
                     wet.Changed = false;
                     MarkAround(pair.Key, wet.FloorY);
                 }
@@ -287,12 +337,12 @@ namespace SS3D.Systems.Liquids
         internal static void Draw()
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || catalog.Blood == null)
+            if (catalog == null || catalog.Material == null)
             {
                 return;
             }
 
-            RenderParams render = new(catalog.Blood)
+            RenderParams render = new(catalog.Material)
             {
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
@@ -327,6 +377,30 @@ namespace SS3D.Systems.Liquids
 
         private static Vector2 Ease(Vector2 from, Vector2 to, float ease) =>
             (to - from).sqrMagnitude < 1e-6f ? to : from + (to - from) * ease;
+
+        // A tile's look follows what lies there as its litres do; one newly wet has it at once.
+        private static void EaseLook(FloorLiquidKinds kinds, Wet wet, float ease)
+        {
+            if (wet.IsLookStale)
+            {
+                wet.TargetLook = FloorLiquidLook.Of(kinds, wet.Mix, wet.Dryness);
+                wet.IsLookStale = false;
+            }
+
+            if (!wet.HasLook)
+            {
+                wet.Look = wet.TargetLook;
+                wet.HasLook = true;
+                return;
+            }
+
+            if (FloorLiquidLook.Difference(wet.Look, wet.TargetLook) > 0f)
+            {
+                wet.Look = FloorLiquidLook.Difference(wet.Look, wet.TargetLook) < ShownLook
+                    ? wet.TargetLook
+                    : FloorLiquidLook.Lerp(wet.Look, wet.TargetLook, ease);
+            }
+        }
 
         // The tile's own mesh and the eight round it show its liquid, and are built again.
         private static void MarkAround(Vector2Int tile, float floorY)
@@ -468,8 +542,8 @@ namespace SS3D.Systems.Liquids
                 NativeArrayOptions.UninitializedMemory);
             NativeArray<float3> extents = new(count, Allocator.TempJob);
 
-            float edgeDepth = catalog.Blood != null && catalog.Blood.HasProperty(EdgeDepthId)
-                ? catalog.Blood.GetFloat(EdgeDepthId)
+            float edgeDepth = catalog.Material != null && catalog.Material.HasProperty(EdgeDepthId)
+                ? catalog.Material.GetFloat(EdgeDepthId)
                 : DefaultEdgeDepth;
 
             // A lone mound's edge is cut where its depth falls to the edge depth: this share of its radius.
@@ -604,13 +678,13 @@ namespace SS3D.Systems.Liquids
 
         private static FloorLiquidBlob Blob(Vector2Int tile, Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
-            // As wide as its litres cover at the catalog's thickness, up to the most a tile's liquid reaches.
-            float covered = wet.Litres * 0.001f / Mathf.Max(catalog.Thickness, 0.0001f);
+            // As wide as its litres cover as thick as they lie, up to the most a tile's liquid reaches.
+            float covered = wet.Litres * 0.001f / Mathf.Max(catalog.Thickness * wet.Look.Thickness, 0.0001f);
             float reach = Mathf.Min(Mathf.Sqrt(covered / Mathf.PI), catalog.MostReach);
 
             // It lies where it came in, and drifts toward the tile's middle as the tile fills, unless wind drives it.
             float driven = Mathf.Clamp01(wet.Run.magnitude / FullRun);
-            float full = Mathf.Clamp01(wet.Litres / Mathf.Max(catalog.FilmLitres, 0.01f)) * (1f - driven);
+            float full = Mathf.Clamp01(wet.Litres / Mathf.Max(catalog.FilmLitres * wet.Look.Thickness, 0.01f)) * (1f - driven);
             Vector2 centre = wet.Entry * (1f - 0.5f * full);
             float longest = (FurthestReach - centre.magnitude) / Mathf.Max(reach, 0.01f);
 
@@ -623,6 +697,7 @@ namespace SS3D.Systems.Liquids
                 Stretch = Mathf.Max(Mathf.Min(1f + catalog.WindStretch * driven, longest), 1f),
                 Lobes = new float4(0.06f + 0.08f * Unit(hash, 0), 6.2832f * Unit(hash, 8), 0.03f + 0.05f * Unit(hash, 16),
                     6.2832f * Unit(hash, 24)),
+                Look = wet.Look,
             };
         }
 

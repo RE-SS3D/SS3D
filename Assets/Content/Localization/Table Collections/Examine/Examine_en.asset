@@ -3390,6 +3390,24 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
+  - m_Id: 309135633359642624
+    m_Localized: There's a splash of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585664
+    m_Localized: There's a puddle of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585665
+    m_Localized: There's a pool of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585666
+    m_Localized: There's dried {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585667
+    m_Localized: '{0} liquid'
     m_Metadata:
       m_Items: []
   - m_Id: 309461836749840384

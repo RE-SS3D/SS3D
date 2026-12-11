@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,7 +17,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             || MapEditorSpawnCatalog.IsSpawnKey(entry.AssetName)
             || MapEditorGasMarkerCatalog.TryDecode(entry.AssetName, out _)
             || MapEditorFloorPaintCatalog.TryDecode(entry.AssetName, out _)
-            || MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out _);
+            || MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out _)
+            || MapEditorLiquidCatalog.TryDecode(entry.AssetName, out _);
 
         public static string Tooltip(MapEditorCatalogEntry entry)
         {
@@ -32,6 +34,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             if (MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out WallPanelKind panel))
                 return MapEditorWallPanelCatalog.DisplayName(panel) + " panelling";
+
+            if (MapEditorLiquidCatalog.TryDecode(entry.AssetName, out string liquidId))
+                return MapEditorLiquidCatalog.DisplayName(liquidId);
 
             return entry.AssetName;
         }
@@ -73,6 +78,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             else if (MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out WallPanelKind panel))
             {
                 StylePanel(icon, panel);
+            }
+            else if (MapEditorLiquidCatalog.TryDecode(entry.AssetName, out string liquidId))
+            {
+                StyleBall(icon, MapEditorLiquidCatalog.ColorOf(liquidId));
             }
             else if (asset?.icon != null)
             {
@@ -126,6 +135,22 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 gap.style.left = Length.Percent(plank * 25f);
                 gap.style.width = 2f;
             }
+        }
+
+        /// <summary>A liquid's swatch: the ball a click places, with a rim that shows black oil on the dark cell.</summary>
+        private static void StyleBall(VisualElement icon, Color color)
+        {
+            icon.style.backgroundColor = color;
+            icon.AddToClassList("map-editor-slot__icon--liquid");
+            Color rim = Color.Lerp(color, Color.white, 0.35f);
+            icon.style.borderTopColor = rim;
+            icon.style.borderRightColor = rim;
+            icon.style.borderBottomColor = rim;
+            icon.style.borderLeftColor = rim;
+
+            VisualElement shine = new() { pickingMode = PickingMode.Ignore };
+            shine.AddToClassList("map-editor-slot__liquid-shine");
+            icon.Add(shine);
         }
 
         private static VisualElement Stripe(VisualElement icon, Color color)

@@ -46,6 +46,8 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>How much longer it is along its run than round, 1 or more.</summary>
         public float Stretch;
+
+        public FloorLiquidLook Look;
     }
 
     /// <summary>One corner of a chunk's surface mesh, as the liquid shader reads it.</summary>
@@ -57,6 +59,15 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>x: metres of liquid here; y, z: how fast the wind drives it along world X and Z, in metres per second.</summary>
         public float3 Data;
+
+        /// <summary>
+        /// The look of the mounds here (<see cref="FloorLiquidLook"/>), each times how much of it lies here: the sum of that is
+        /// in <see cref="Surface"/>'s w, and the shader divides by it, so a vertex past a pool's edge takes nothing off its
+        /// colour.
+        /// </summary>
+        public half4 Deep;
+        public half4 Thin;
+        public half4 Surface;
     }
 
     /// <summary>
@@ -65,7 +76,8 @@ namespace SS3D.Systems.Liquids
     /// pool. A wet tile's mound lies only on its own tile and the tiles it is open to (no wall or shut door between), so a
     /// pool stops straight along a wall. Vertices stand on the floor raised by the depth and carry it for the shader,
     /// which cuts the edge where it runs out; normals come from the surface with the depth exaggerated, so a pool's
-    /// rounded rim catches the light. Chunks meet without a seam: each has the row and column past its +X and +Z borders.
+    /// rounded rim catches the light. They carry the mounds' looks too, so one liquid fades into the next where pools of
+    /// both meet. Chunks meet without a seam: each has the row and column past its +X and +Z borders.
     /// </summary>
     [BurstCompile]
     internal struct FloorLiquidMeshJob : IJobParallelFor
@@ -107,10 +119,21 @@ namespace SS3D.Systems.Liquids
         public float Lift;
         public float NormalExaggeration;
 
+        private struct Cell
+        {
+            public float Ground;
+            public float Depth;
+            public float2 Run;
+
+            // The looks of the mounds here, each times how high it stands, and the sum of those heights in Surface's w.
+            public float4 Deep;
+            public float4 Thin;
+            public float4 Surface;
+        }
+
         public void Execute(int index)
         {
-            // Ground, depth, and the liquid's run along X and Z.
-            NativeArray<float4> cells = new(Padded * Padded, Allocator.Temp);
+            NativeArray<Cell> cells = new(Padded * Padded, Allocator.Temp);
             float fallback = BaseY[index];
 
             for (int pz = 0; pz < Padded; pz++)
@@ -120,7 +143,9 @@ namespace SS3D.Systems.Liquids
                     int x = px - 1;
                     int z = pz - 1;
                     float2 ground = GroundAt(index, x, z, fallback);
-                    cells[pz * Padded + px] = new float4(ground.x, ground.y > 0f ? Depth(index, x, z) : float3.zero);
+                    Cell cell = ground.y > 0f ? LiquidAt(index, x, z) : default;
+                    cell.Ground = ground.x;
+                    cells[pz * Padded + px] = cell;
                 }
             }
 
@@ -134,23 +159,26 @@ namespace SS3D.Systems.Liquids
             {
                 for (int vx = 0; vx < VertexSide; vx++)
                 {
-                    float4 here = cells[(vz + 1) * Padded + vx + 1];
+                    Cell here = cells[(vz + 1) * Padded + vx + 1];
                     float left = Surface(cells[(vz + 1) * Padded + vx]);
                     float right = Surface(cells[(vz + 1) * Padded + vx + 2]);
                     float back = Surface(cells[vz * Padded + vx + 1]);
                     float front = Surface(cells[(vz + 2) * Padded + vx + 1]);
                     float3 normal = math.normalize(new float3(-(right - left) / twoCells, 1f, -(front - back) / twoCells));
 
-                    float y = here.x + Lift + here.y;
+                    float y = here.Ground + Lift + here.Depth;
                     lowest = math.min(lowest, y);
                     highest = math.max(highest, y);
-                    deepest = math.max(deepest, here.y);
+                    deepest = math.max(deepest, here.Depth);
 
                     Vertices[first + vz * VertexSide + vx] = new FloorLiquidVertex
                     {
                         Position = new float3((vx + 0.5f) * CellSize, y, (vz + 0.5f) * CellSize),
                         Normal = normal,
-                        Data = here.yzw,
+                        Data = new float3(here.Depth, here.Run),
+                        Deep = new half4(here.Deep),
+                        Thin = new half4(here.Thin),
+                        Surface = new half4(here.Surface),
                     };
                 }
             }
@@ -159,21 +187,20 @@ namespace SS3D.Systems.Liquids
             cells.Dispose();
         }
 
-        // Metres of liquid at a cell counted from this chunk's corner, the mounds of the blobs allowed on its tile, and how
-        // fast it runs along X and Z.
-        private float3 Depth(int index, int x, int z)
+        // The liquid at a cell counted from this chunk's corner: the mounds of the blobs allowed on its tile.
+        private Cell LiquidAt(int index, int x, int z)
         {
             int tileX = x < 0 ? 0 : x >= Side ? 2 : 1;
             int tileZ = z < 0 ? 0 : z >= Side ? 2 : 1;
             int allowed = Allowed[index * FloorLiquidCells.CellTiles + tileZ * 3 + tileX];
+            Cell cell = default;
             if (allowed == 0)
             {
-                return float3.zero;
+                return cell;
             }
 
             float2 at = Origin[index] + new float2((x + 0.5f) * CellSize, (z + 0.5f) * CellSize);
             float sum = 0f;
-            float2 run = float2.zero;
             for (int b = 0; b < Sources; b++)
             {
                 if ((allowed & (1 << b)) == 0)
@@ -209,17 +236,22 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                float k = 1f - t;
-                sum += k * k;
-                run += blob.Run * (k * k);
+                float height = (1f - t) * (1f - t);
+                sum += height;
+                cell.Run += blob.Run * height;
+                cell.Deep += blob.Look.Deep * height;
+                cell.Thin += blob.Look.Thin * height;
+                cell.Surface += blob.Look.Surface * height;
             }
 
-            return new float3(sum * PeakDepth, run / math.max(sum, 1e-5f));
+            cell.Depth = sum * PeakDepth;
+            cell.Run /= math.max(sum, 1e-5f);
+            return cell;
         }
 
-        private float Surface(float4 cell)
+        private float Surface(in Cell cell)
         {
-            return cell.x + cell.y * NormalExaggeration;
+            return cell.Ground + cell.Depth * NormalExaggeration;
         }
 
         // (ground, 1 if there is floor) of a cell counted from this chunk's corner, reaching into the chunks round it.

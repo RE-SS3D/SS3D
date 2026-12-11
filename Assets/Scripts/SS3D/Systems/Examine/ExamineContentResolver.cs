@@ -12,6 +12,21 @@ namespace SS3D.Systems.Examine
     /// </summary>
     public class ExamineContentResolver
     {
+        // Asked about every object examined: for what lies on it or round it but is no object of its own, such as the
+        // liquid on a floor tile.
+        private static readonly List<IExamineContentProvider> Everywhere = new();
+
+        /// <summary>Asks <paramref name="provider"/> about every object examined from now on; it adds nothing where it has nothing to say.</summary>
+        public static void AddEverywhere(IExamineContentProvider provider)
+        {
+            if (!Everywhere.Contains(provider))
+            {
+                Everywhere.Add(provider);
+            }
+        }
+
+        public static void RemoveEverywhere(IExamineContentProvider provider) => Everywhere.Remove(provider);
+
         public ExamineContent Resolve(IExaminable examinable)
         {
             if (examinable is ItemFallbackExaminable fallback)
@@ -56,6 +71,7 @@ namespace SS3D.Systems.Examine
             if (examinable is Component component)
             {
                 AppendProviders(component.GetComponents<IExamineContentProvider>(), examinable, sections);
+                AppendProviders(Everywhere, examinable, sections);
                 return;
             }
 
@@ -65,9 +81,9 @@ namespace SS3D.Systems.Examine
             }
         }
 
-        private static void AppendProviders(IExamineContentProvider[] providers, IExaminable examinable, List<ExamineSection> sections)
+        private static void AppendProviders(IReadOnlyList<IExamineContentProvider> providers, IExaminable examinable, List<ExamineSection> sections)
         {
-            for (int i = 0; i < providers.Length; i++)
+            for (int i = 0; i < providers.Count; i++)
             {
                 providers[i].AppendSections(examinable, sections);
             }

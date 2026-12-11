@@ -12,6 +12,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
 using System;
@@ -798,7 +799,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         public ConstructionHologram CreateMarkerHologram(Vector3 position, bool addToActive = true)
         {
-            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName);
+            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName, _mapEditor.LiquidLitres);
             ConstructionHologram hologram = new(root, position, _lastRegisteredDirection, 0f);
             if (addToActive)
                 _holograms.Add(hologram);
@@ -973,6 +974,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
                             Position = position,
                             GasMarker = marker,
                         });
+                        return;
+                    }
+
+                    if (MapEditorLiquidCatalog.TryDecode(_selectedMarkerAssetName, out _))
+                    {
+                        commands.Add(MapEditorLiquidCatalog.Place(_selectedMarkerAssetName, position, _mapEditor.LiquidLitres));
                         return;
                     }
 
@@ -1153,6 +1160,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 });
                 return true;
             }
+
+            if (scope == MapEditorDeleteScope.Liquid)
+                return MapEditorLiquidCatalog.TryClear(position, into);
 
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
@@ -1338,20 +1348,21 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     hintAsset = "floor-decal";
                 }
             }
-            else if (map != null && scope == MapEditorDeleteScope.SpawnPoint)
+            else if (map != null && scope is MapEditorDeleteScope.SpawnPoint or MapEditorDeleteScope.GasMarker)
             {
-                if (tileSystem.SpawnPoints != null && tileSystem.SpawnPoints.HasAt(position))
+                if (scope == MapEditorDeleteScope.GasMarker ? tileSystem.GasMarkers?.HasAt(position) == true : tileSystem.SpawnPoints?.HasAt(position) == true)
                 {
                     _deleteTargets.Add(MapEditorDeleteTarget.SpawnPoint);
                     hintAsset = "spawn-point";
                 }
             }
-            else if (map != null && scope == MapEditorDeleteScope.GasMarker)
+            else if (map != null && scope == MapEditorDeleteScope.Liquid)
             {
-                if (tileSystem.GasMarkers != null && tileSystem.GasMarkers.HasAt(position))
+                // The flat marker a decal's delete shows, on the floor under the ball.
+                if (MapEditorLiquidCatalog.HasBallAt(position))
                 {
-                    _deleteTargets.Add(MapEditorDeleteTarget.SpawnPoint);
-                    hintAsset = "spawn-point";
+                    _deleteTargets.Add(MapEditorDeleteTarget.FloorDecal);
+                    hintAsset = "floor-decal";
                 }
             }
             else if (map != null && map.TryGetTileLocations(position, out ITileLocation[] locations))

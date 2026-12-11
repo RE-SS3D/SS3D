@@ -7,13 +7,15 @@
 
 ## Overview
 
-Volume-first liquid vessels with networked mixture entries, pour-triggered fixed-ratio reactions, and container temperature. Clean-slate rewrite per [substances-foundation](../../archive/architecture/2026-07_substances-foundation.md). Chemistry gameplay (analyzer knowledge, bloodstream, machines) is deferred to MVP2.
+Volume-first liquid vessels with networked mixture entries, pour-triggered fixed-ratio reactions, and container temperature. Clean-slate rewrite per [substances-foundation](../../archive/architecture/2026-07_substances-foundation.md). A reagent also says how it lies on a floor ([liquids](liquids.md)). Chemistry gameplay (analyzer knowledge, bloodstream, machines) is deferred to MVP2.
 
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry + resolver + temperature tick + hazard stub
 - `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentDefinition.cs` / `ReagentRegistry.cs` — shared reagent record (atmos §3 fields included)
+- `Assets/Scripts/SS3D/Systems/Substances/FloorLiquidTraits.cs` — a reagent's look and behaviour on a floor (`ReagentDefinition.Floor`); read by [liquids](liquids.md)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood)
 - `Assets/Scripts/SS3D/Systems/Substances/ReactionResolver.cs` — indexed recipe match / near-miss / incompatible
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/TransferSubstanceInteraction.cs` — Tier 2 armed transfer
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/PourSubstanceInteraction.cs` — Tier 3 Combine pour
@@ -23,7 +25,7 @@ Volume-first liquid vessels with networked mixture entries, pour-triggered fixed
 
 ## Extension points
 
-- Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; assign registry on hub `SubstancesSubSystem`.
+- Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; assign registry on hub `SubstancesSubSystem`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and leaves **Floor** alone.
 - Wire hazard consumers to the static `SubstanceContainer.HazardOccurred` (only `SubstancesSubSystem`'s logging stub listens today).
 - Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`.
 
@@ -40,7 +42,7 @@ Volume-first liquid vessels with networked mixture entries, pour-triggered fixed
 ## Depends on / Used by
 
 - **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md), [atmospherics](atmospherics.md) (ambient T sample), [examine](examine.md)
-- **Used by:** mug/soda/tank prefabs; chemistry gameplay (deferred MVP2). Health blood is `SystemicPools`, not this container. `GasDefinition.LinkedReagent` bridges atmos gases.
+- **Used by:** mug/soda/tank prefabs; [liquids](liquids.md) (floor traits, pouring a container out); chemistry gameplay (deferred MVP2). Health blood is `SystemicPools`, not this container. `GasDefinition.LinkedReagent` bridges atmos gases.
 
 ## Related docs
 

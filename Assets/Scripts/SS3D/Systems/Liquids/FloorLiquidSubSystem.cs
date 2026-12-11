@@ -1,32 +1,53 @@
+using System.Collections.Generic;
+using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Profiling;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Liquid on the station's floor tiles, owned by the server (<see cref="FloorLiquidTiles"/>): poured, stepped on the
-    /// <c>liquids</c> clock and sent to every client as the wet tiles whenever they change, the last of which a client that
-    /// joins later receives too. Clients draw it (<see cref="FloorLiquidView"/>).
+    /// Liquid on the station's floor tiles, owned by the server (<see cref="FloorLiquidTiles"/>): reagents poured onto it,
+    /// stepped and dried on the <c>liquids</c> clock. Every client is sent the tiles that changed, and one that joins all of
+    /// them. Clients draw it (<see cref="FloorLiquidView"/>) and examine it (<see cref="FloorLiquidExaminer"/>).
     /// </summary>
-    public sealed class FloorLiquidSubSystem : NetworkSubSystem
+    public sealed partial class FloorLiquidSubSystem : NetworkSubSystem
     {
         /// <summary>The marker on a server step, read by the performance run (Testing/performance/).</summary>
         internal const string StepMarkerName = "SS3D.Liquid.Step";
 
-        // Steps between looks at the wet tiles' floors and edges (doors, walls, torn-up floors).
+        // Steps between looks at the wet tiles' floors and edges (doors, walls, torn-up floors), and between their drying.
         private const int RecheckEvery = 5;
 
         private static readonly ProfilerMarker StepMarker = new(ProfilerCategory.Scripts, StepMarkerName);
 
+        private readonly List<FloorLiquidTileSnapshot> _changes = new();
+
         private FloorLiquidTiles _tiles;
-        private bool _dirty;
         private int _steps;
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+            MapEditorLiquids.Current = this;
+        }
+
+        public override void OnStopNetwork()
+        {
+            if (ReferenceEquals(MapEditorLiquids.Current, this))
+            {
+                MapEditorLiquids.Current = null;
+            }
+
+            base.OnStopNetwork();
+        }
 
         public override void OnStartServer()
         {
@@ -38,33 +59,70 @@ namespace SS3D.Systems.Liquids
         {
             Channel.Unsubscribe(TickServer);
             _tiles = null;
-            _dirty = false;
+            ForgetBalls();
             base.OnStopServer();
+        }
+
+        public override void OnSpawnServer(NetworkConnection connection)
+        {
+            base.OnSpawnServer(connection);
+
+            // What changes from here on reaches it as it does everyone; this is what lies there already.
+            if (_tiles != null && _tiles.Count > 0)
+            {
+                TargetSyncAll(connection, _tiles.Snapshot());
+            }
+
+            if (_balls.Count > 0)
+            {
+                TargetSyncBalls(connection, _balls.Snapshot());
+            }
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            FloorLiquidExaminer.Register();
         }
 
         public override void OnStopClient()
         {
+            FloorLiquidExaminer.Unregister();
             FloorLiquidView.Clear();
+            FloatingLiquidView.Clear();
             base.OnStopClient();
         }
 
         /// <summary>
-        /// Server: pours <paramref name="litres"/> on the floor tile under <paramref name="point"/>, lying round that point.
-        /// False off the server, before the map is up, or where there is no floor.
+        /// Server: pours <paramref name="litres"/> of a reagent (<see cref="ReagentDefinition.Id"/>) on the floor tile under
+        /// <paramref name="point"/>, lying round that point. False off the server, before the map is up, where there is no
+        /// floor, or for a reagent that isn't known or is a gas.
         /// </summary>
-        public bool ServerPour(Vector3 point, float litres)
+        public bool ServerPour(Vector3 point, string reagentId, float litres)
         {
-            if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
+            FloorLiquidKinds kinds = FloorLiquidKinds.Current;
+            return kinds != null && kinds.TryGetKind(reagentId, out byte kind) && ServerPour(point, new FloorLiquidMix(kind, litres));
+        }
+
+        /// <summary>Server: as <see cref="ServerPour(Vector3, string, float)"/>, for a container's contents: its gases are lost.</summary>
+        public bool ServerPour(Vector3 point, IReadOnlyList<MixtureEntry> contents)
+        {
+            FloorLiquidKinds kinds = FloorLiquidKinds.Current;
+            if (kinds == null)
             {
                 return false;
             }
 
-            TileCoord tile = tileSystem.QueryService.WorldToTile(point);
-            float floorY = FloorLiquidGround.TryFloorUnder(point, out float floor) ? floor : point.y;
-            Vector2 at = new(point.x - tile.Grid.x, point.z - tile.Grid.y);
-            bool poured = tiles.Pour(tile, at, floorY, litres);
-            _dirty |= poured;
-            return poured;
+            FloorLiquidMix mix = default;
+            foreach (MixtureEntry entry in contents)
+            {
+                if (kinds.TryGetKind(entry.ReagentId, out byte kind))
+                {
+                    mix.Add(kind, entry.VolumeMl * 0.001f);
+                }
+            }
+
+            return ServerPour(point, mix);
         }
 
         /// <summary>Server: litres on the floor tile under <paramref name="point"/>.</summary>
@@ -78,7 +136,7 @@ namespace SS3D.Systems.Liquids
             return tiles.LitresAt(tileSystem.QueryService.WorldToTile(point));
         }
 
-        /// <summary>Server: dries every floor (a round's end).</summary>
+        /// <summary>Server: dries every floor (a round's end). The map keeps the liquid placed on it: an autosave is still to come.</summary>
         public void ServerClear()
         {
             if (!IsServerInitialized)
@@ -87,31 +145,51 @@ namespace SS3D.Systems.Liquids
             }
 
             _tiles?.Clear();
-            _dirty = false;
-            ObserversSync(System.Array.Empty<FloorLiquidTileSnapshot>());
+            _falling.Clear();
+            ObserversClear();
+        }
+
+        private bool ServerPour(Vector3 point, in FloorLiquidMix mix)
+        {
+            if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
+            {
+                return false;
+            }
+
+            TileCoord tile = tileSystem.QueryService.WorldToTile(point);
+            float floorY = FloorLiquidGround.TryFloorUnder(point, out float floor) ? floor : point.y;
+            Vector2 at = new(point.x - tile.Grid.x, point.z - tile.Grid.y);
+            return tiles.Pour(tile, at, floorY, mix);
         }
 
         private void TickServer()
         {
-            if (!IsServerInitialized || _tiles == null)
+            if (!IsServerInitialized)
             {
                 return;
             }
 
             using ProfilerMarker.AutoScope scope = StepMarker.Auto();
-            if (++_steps % RecheckEvery == 0)
-            {
-                _dirty |= _tiles.Recheck();
-            }
 
-            _dirty |= _tiles.Step();
-            if (!_dirty)
+            // The first liquid of a session may be the map's, and pouring it is what makes the tiles.
+            SpillLoadedBalls();
+            LandBalls();
+            if (_tiles == null)
             {
                 return;
             }
 
-            _dirty = false;
-            ObserversSync(_tiles.Snapshot());
+            if (++_steps % RecheckEvery == 0)
+            {
+                _tiles.Recheck();
+                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
+            }
+
+            _tiles.Step();
+            if (_tiles.TakeChanges(_changes))
+            {
+                ObserversSync(_changes.ToArray());
+            }
         }
 
         private bool TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
@@ -125,17 +203,31 @@ namespace SS3D.Systems.Liquids
             if (_tiles == null)
             {
                 FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-                TileFloorLiquidTerrain terrain = new(tileSystem);
-                _tiles = catalog != null
-                    ? new FloorLiquidTiles(terrain, catalog.FilmLitres, catalog.Flow, catalog.WindFrom, catalog.WindPull)
-                    : new FloorLiquidTiles(terrain, 1.2f, 0.12f);
+                FloorLiquidKinds kinds = FloorLiquidKinds.Current;
+                if (catalog == null || kinds == null)
+                {
+                    return false;
+                }
+
+                _tiles = new FloorLiquidTiles(new TileFloorLiquidTerrain(tileSystem), kinds.Traits, catalog.FilmLitres, catalog.Flow,
+                    catalog.WindFrom, catalog.WindPull);
             }
 
             tiles = _tiles;
             return true;
         }
 
-        [ObserversRpc(BufferLast = true, RunLocally = true)]
+        [ObserversRpc]
         private void ObserversSync(FloorLiquidTileSnapshot[] tiles) => FloorLiquidView.Sync(tiles);
+
+        [ObserversRpc]
+        private void ObserversClear() => FloorLiquidView.Dry();
+
+        [TargetRpc]
+        private void TargetSyncAll(NetworkConnection connection, FloorLiquidTileSnapshot[] tiles)
+        {
+            FloorLiquidView.Dry();
+            FloorLiquidView.Sync(tiles);
+        }
     }
 }

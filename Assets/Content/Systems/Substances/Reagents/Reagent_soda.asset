@@ -23,3 +23,16 @@ MonoBehaviour:
   _flashPointKelvin: Infinity
   _metabolismRate: 1
   _overdoseThresholdMl: 50
+  _floor:
+    _hasColours: 1
+    _deep: {r: 0.28, g: 0.13, b: 0.05, a: 0.9}
+    _thin: {r: 0.5, g: 0.28, b: 0.12, a: 0.65}
+    _gloss: 0.7
+    _lumps: 0
+    _glow: 0
+    _thickness: 0.6
+    _flow: 1.2
+    _slip: 1
+    _drying: 1
+    _drySeconds: 240
+    _isKnownBySight: 0

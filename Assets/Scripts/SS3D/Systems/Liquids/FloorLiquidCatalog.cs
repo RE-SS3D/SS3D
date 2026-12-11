@@ -1,18 +1,24 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// How liquid on the floor tiles moves (the server's <see cref="FloorLiquidTiles"/>) and how it is drawn (every
-    /// client's <see cref="FloorLiquidView"/>). One kind today: blood. Loaded from <c>Resources/FloorLiquidCatalog</c>.
+    /// client's <see cref="FloorLiquidView"/>), for every kind alike: its numbers are blood's, and each kind's traits
+    /// (<see cref="SS3D.Systems.Substances.FloorLiquidTraits"/>) are in times them. Loaded from
+    /// <c>Resources/FloorLiquidCatalog</c>.
     /// </summary>
     public sealed class FloorLiquidCatalog : ScriptableObject
     {
-        [Tooltip("SS3D/Station Liquid material blood is drawn with.")]
-        [SerializeField] private Material _blood;
+        [Tooltip("SS3D/Station Liquid material every liquid is drawn with; what differs between them comes with the mesh.")]
+        [FormerlySerializedAs("_blood")] [SerializeField] private Material _material;
+
+        [Tooltip("SS3D/Station Liquid Ball material of the balls the map editor floats over the floor.")]
+        [SerializeField] private Material _ballMaterial;
 
         [Header("Flow (server)")]
-        [Tooltip("Litres a tile keeps as a film: what it holds over this runs on to the tiles beside it.")]
+        [Tooltip("Litres a tile keeps as a film, of a liquid one thick: what it holds over this runs on to the tiles beside it.")]
         public float FilmLitres = 1.2f;
 
         [Tooltip("Share of the difference between two tiles that runs through their edge in a step (0.2 s), before the "
@@ -45,7 +51,9 @@ namespace SS3D.Systems.Liquids
 
         private static FloorLiquidCatalog _instance;
 
-        public Material Blood => _blood;
+        public Material Material => _material;
+
+        public Material BallMaterial => _ballMaterial;
 
         public static FloorLiquidCatalog Instance
         {
