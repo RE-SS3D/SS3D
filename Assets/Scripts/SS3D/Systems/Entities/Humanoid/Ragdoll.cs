@@ -343,12 +343,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Timed knockdown that keeps the longer of the current and the new time instead of stacking,
-        /// so repeated hits keep a body down without chaining it there. An untimed collapse stays untimed.
+        /// so repeated hits keep a body down without chaining it there. An untimed collapse stays untimed, except the ragdoll fall
+        /// into Downed: a stun ends it with its own timed knockdown, as on a body already lying Downed.
         /// </summary>
         [Server]
         public void ServerKnockdownAtLeast(float seconds, Vector3? hitFrom = null)
         {
-            if (!IsKnockedDown)
+            if (!IsKnockedDown || IsRagdollingIntoDowned)
             {
                 _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
                 ServerKnockdown(seconds);
