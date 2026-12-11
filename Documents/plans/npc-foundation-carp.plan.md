@@ -76,14 +76,14 @@ todos:
 
 ## Owner questions
 
-None of these block the build except the gate edit in question 1. The build follows each recommendation, and the listed todos are where an override lands.
+All answered by the owner on 2026-12-11. Each went with the recommendation:
 
-1. **Which gate does hostile fauna belong to?** Recommendation: leave U39 Unscheduled and build now as owner-requested work, like U37. Adding it to a gate (the test-server enabler, say) is your call. **Blocking only for that edit.** Todos: none.
-2. **Should carp smash obstacles?** /tg/ carp break windows, airlocks, grilles, tables and lockers (`attack_obstructions`). Breaking a window breaches the room, which changes a round. Recommendation: not in this slice; it becomes the second follow-up after flee and regeneration. Low-confidence: it's /tg/-backed, and only scope says no. Todos: `npc-brain`, `npc-bite`.
-3. **Carp numbers.** 40 HP, 12 brute slash per bite every 1.5 s, chase speed 3.5 m/s. Recommendation: these (SS14 HP and speed, with the bite mapped like the kitchen knife). The test pins Downed after 4–9 bites; anything outside that range comes back to you rather than being silently retuned. Taste. Todos: `npc-core`, `combat-hook`, `editmode-tests`.
-4. **Fight or flee.** Combat-stance run (~2.5 m/s) is slower than a carp, while peaceful run (4 m/s) outruns one. Recommendation: keep it. Taste. Todos: `npc-core`.
-5. **Tasers stun carp.** A stun lasts the knockdown seconds and is followed by 3 s of immunity; a taser doesn't kill. Recommendation: keep it, since security spawns with tasers. Taste. Todos: `creature-health`, `combat-hook`.
-6. **Crit and move on.** A carp stops biting a Critical body and hunts the next person, so it doesn't finish anyone off. Recommendation: keep it (/tg/ only targets conscious people). Taste. Todos: `npc-brain`.
+1. **Gate:** U39 stays Unscheduled and is built as owner-requested work.
+2. **Obstacle smashing:** yes, as a follow-up after flee and regenerate. Not in this slice.
+3. **Carp numbers:** agreed. 40 HP, a 12-brute slash bite every 1.5 s, chase 3.5 m/s. If the measured bite count falls outside Downed in 4–9 bites, it goes back to the owner.
+4. **Fight or flee:** kept. Combat-stance run is slower than a carp, and peaceful run is faster.
+5. **Tasers:** kept. They stun carp, with 3 s of immunity after each stun.
+6. **Crit and move on:** kept.
 
 ## Design changes
 
@@ -110,7 +110,7 @@ None of these block the build except the gate edit in question 1. The build foll
 |---|---|---|---|
 | 1 | Done when: spawn, wander, notice, chase around walls and through open doors, bite on cooldown, killed by melee and guns, stunned by taser/baton, corpse stays until reset | taste | owner request 2026-12-11 |
 | 2 | Out: flee, regen, smashing, rifts, taming, eating, fisherman priority, migration event, thrown/napalm damage, onlooker lines, idle bloop, butchering, possession, tier-3 test, human death attribution | taste | tg `carp.dm`, `carp_controllers.dm` |
-| 3 | Obstacle smashing deferred to the owner | low-confidence | tg `code/datums/ai/generic_behaviors/attack_obstacles.dm` |
+| 3 | Obstacle smashing: follow-up after flee + regen (owner 2026-12-11) | low-confidence → owner | tg `code/datums/ai/generic_behaviors/attack_obstacles.dm` |
 | 4 | 40 HP; walk 2.5, chase 3.5 m/s | SS14 | `Entities/Mobs/NPCs/carp.yml` |
 | 5 | Bite 12 brute Slash, no structural force | SS14 + adaptation | `carp.yml` bite; `Combat/MeleeWeaponProfile.cs` KitchenKnife precedent |
 | 6 | Cooldown 1.5 s, windup 0.3 s, on NpcProfile | tg + taste | `carp.dm` `melee_attack_cooldown` |
@@ -147,7 +147,7 @@ None of these block the build except the gate edit in question 1. The build foll
 | 37 | Animation contract Speed / Bite / Dead + ProceduralSwim fallback | taste | owner is animating the carp |
 | 38 | Tests: EditMode + Combat scenarios + perf scenario; no tier 3 | SS3D + taste | testing philosophy D7/D8 |
 | 39 | Budgets: 30 NPCs, brain ≤0.05 ms, A* ≤1 ms, measured in the rig | taste | playtest 12-05 server ~27 fps |
-| 40 | Gate stays Unscheduled pending the owner | low-confidence | autoplan gate rule |
+| 40 | Gate stays Unscheduled (owner 2026-12-11) | owner | autoplan gate rule |
 
 ## Phases
 
@@ -157,7 +157,7 @@ None of these block the build except the gate edit in question 1. The build foll
 
 Follow-ups, not in this plan:
 1. Flee and regenerate.
-2. Obstacle smashing (owner question 2).
+2. Obstacle smashing (owner 2026-12-11: after flee and regenerate).
 3. Carp migration event, with the `round-config.md` §8 scheduler.
 4. Swap in the owner's animated carp.
 
