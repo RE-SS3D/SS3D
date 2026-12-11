@@ -87,7 +87,12 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator FootOnGuts_Squishes()
         {
+            // A burst body's blood and chunks squish too, and some of the last scenario's was still to pour when it ended.
+            yield return ReloadRoom();
             Vector3 start = Body.transform.position;
+            for (float ahead = 0f; ahead <= 2f; ahead += 0.1f)
+                Assert.IsFalse(GibAudio.IsUnderfoot(start + (Vector3.right * ahead)), "Nothing else to tread on lies in the way");
+
             Item gut = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.HumanIntestineSmall, start + Vector3.right + (Vector3.up * 0.2f), Quaternion.identity);
             yield return Hold(2f);
             Assert.IsFalse(Plays(GibAudio.Step), "Nobody has trodden on it yet");
