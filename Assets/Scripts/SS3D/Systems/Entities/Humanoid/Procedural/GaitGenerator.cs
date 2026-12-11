@@ -276,22 +276,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 SnapTurned = turned;
                 Quaternion round = Quaternion.Euler(0f, turned, 0f);
-                CarryRound(Left, input.RootPosition, round, turned);
-                CarryRound(Right, input.RootPosition, round, turned);
+                Left.CarryRound(input.RootPosition, round, turned);
+                Right.CarryRound(input.RootPosition, round, turned);
             }
-        }
-
-        private static void CarryRound(FootState foot, Vector3 pivot, Quaternion round, float degrees)
-        {
-            foot.PlantPoint = pivot + (round * (foot.PlantPoint - pivot));
-            foot.Point = pivot + (round * (foot.Point - pivot));
-            foot.TargetPoint = pivot + (round * (foot.TargetPoint - pivot));
-            foot.SwingFromPoint = pivot + (round * (foot.SwingFromPoint - pivot));
-            foot.SwingBulge = round * foot.SwingBulge;
-            foot.PlantYaw += degrees;
-            foot.Yaw += degrees;
-            foot.TargetYaw += degrees;
-            foot.SwingFromYaw += degrees;
         }
 
         /// <summary>0 travelling the way the body faces, 1 sideways or backward.</summary>
@@ -820,7 +807,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Vector3 stop = input.RootPosition + (_planarVelocity * Settings.IntentResponse);
                 yaw = input.RootYaw;
                 point = FootLanding.KeepFeetApart(Settings, foot, other, IdleRestSpot(foot, stop, yaw), stop, yaw, Settings.MaxSideStepPull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, Bulge(foot, other, point, stop, yaw, input), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.Bulge(Settings, foot, other, point, stop, yaw, input, RunBlend, _recentRun), maxMove);
             }
             else if (foot.IsGaitStep)
             {
@@ -839,7 +826,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float pull = Mathf.Lerp(Settings.MaxSideStepPull, Mathf.Max(Settings.MaxSideStepPull, Settings.StrafeSideStepPull), strafing);
                 pull = Mathf.Lerp(pull, Mathf.Max(Settings.MaxSideStepPull, Settings.TurningSideStepPull), _turningShare);
                 point = FootLanding.KeepFeetApart(Settings, foot, other, point, landingRoot, yaw, pull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, Bulge(foot, other, point, landingRoot, yaw, input), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.Bulge(Settings, foot, other, point, landingRoot, yaw, input, RunBlend, _recentRun), maxMove);
             }
             else
             {
@@ -861,30 +848,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.TargetPoint = Vector3.MoveTowards(foot.TargetPoint, point, maxMove);
             foot.TargetYaw = yaw;
             foot.TargetNormal = normal;
-        }
-
-        /// <summary>
-        /// How a swing bows on its way to <paramref name="target"/>: round the end of the other leg when its path would cross it,
-        /// otherwise round the other foot when it crosses over.
-        /// </summary>
-        private Vector3 Bulge(FootState foot, FootState other, Vector3 target, Vector3 landingRoot, float landingYaw, in GaitInput input)
-        {
-            Vector3 past = FootLanding.BulgePast(Settings, foot, other, target, landingRoot, landingYaw);
-            // The bow round the other leg is a running catch-up's (hard stops and 180s at a run, so from the recent run, not this
-            // tick's speed). Walking turns and strafes keep the crossing bulge: the bow's quick sideways start and finish brought
-            // their shins together (locomotion metrics).
-            float running = Mathf.InverseLerp(0.05f, 0.3f, _recentRun);
-            if (running <= 0f)
-            {
-                return past;
-            }
-
-            float halfWidth = Mathf.Lerp(Settings.WalkHalfWidth, Settings.RunHalfWidth, RunBlend);
-            Vector3 ownHip = FootLanding.RestSpot(foot, input.RootPosition, input.RootYaw, halfWidth);
-            Vector3 otherHip = FootLanding.RestSpot(other, input.RootPosition, input.RootYaw, halfWidth);
-            float t = Mathf.Clamp01(foot.SwingElapsed / Mathf.Max(0.05f, foot.SwingDuration));
-            Vector3 roundLeg = FootLanding.BulgeRoundLeg(Settings, foot, other, target, ownHip, otherHip, t * t * (3f - (2f * t)));
-            return roundLeg != Vector3.zero ? Vector3.Lerp(past, roundLeg, running) : past;
         }
 
         private void PlantAtRest(FootState foot, Vector3 rootPosition, float rootYaw, GroundProbe probe)
