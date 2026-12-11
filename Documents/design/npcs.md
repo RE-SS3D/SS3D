@@ -39,7 +39,7 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 - A carp **bites** a target within reach, with a short wind-up and a 1.5 s cooldown (/tg/ `carp.dm`, `melee_attack_cooldown`).
 - The bite is a **slashing wound** the same size as a kitchen knife's: it bleeds, armour reduces it, and it causes shock like any other hit (`combat.md`, `health.md`). It hits the chest, arms or legs, never the head. It does not knock down or drain stamina. Precedent: SS14 bite `Blunt 5 + Slash 7`, mapped the way SS3D maps SS14 weapon damage.
 - It can't bite through a window or a wall.
-- The bitten person hears and feels it as any hit and reads "The space carp bites you!".
+- The bitten person hears and feels it as any hit. No line of text: the lunge says it. A teeth chip pulses in the alert stack for a moment and fades (`main-hud.md` §9); hovering it in time reads "You were bitten by a space carp".
 
 ## 6. Killing a creature
 
@@ -51,6 +51,8 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 ## 7. Admin control
 
 Admins can spawn creatures in front of themselves, alive or as a ghost, and remove every creature at once (`admin-tools.md` §5, "spawn an item or creature"). Spawns are logged. A server caps how many living creatures exist at once.
+
+**On the map.** A map maker can place a creature in the map editor (`creative-mode.md` §2), as /tg/ maps do. It is there when the round starts, and doesn't come back that round once it is dead. Deleting the marker removes the creature. While an admin has the round paused in the editor, creatures hold still, so they can't attack whoever is building. Sandbox players can't place them (`sandbox-server.md` §5).
 
 ## Worked examples
 
@@ -65,7 +67,7 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 - `combat.md`: creatures are a second kind of target for the same weapons; a hit resolves to whatever the swing or shot reaches first.
 - `health.md`: a bite is an ordinary brute hit on a person. A creature's own health is a pool and is not part of the health model.
 - `observer.md` §9: ghost roles may later let a player control a creature. The rules above describe a server-controlled one.
-- `round-config.md` §8: a random event that brings in carp ("carp migration", /tg/ `code/modules/events/carp_migration.dm`) is later; for now only admins spawn creatures.
+- `round-config.md` §8: a random event that brings in carp ("carp migration", /tg/ `code/modules/events/carp_migration.dm`) is later; for now creatures come only from admins and the map.
 - `armor.md`: armour reduces a bite like any brute hit.
 
 ## Out of scope for this pass

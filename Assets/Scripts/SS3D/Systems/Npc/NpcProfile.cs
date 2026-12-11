@@ -27,6 +27,9 @@ namespace SS3D.Systems.Npc
         [Tooltip("Hover height while biting someone lying Downed.")]
         public float LowHoverHeight = 0.5f;
 
+        [Tooltip("Height (m) its corpse rests at, belly up, so its back fin doesn't sink into the floor.")]
+        public float CorpseHeight = 0.3f;
+
         public float BodyRadius = 0.4f;
 
         [Header("Senses (tiles)")]

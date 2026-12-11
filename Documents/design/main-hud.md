@@ -139,6 +139,8 @@ Top-right icon stack. Restyled only — same underlying set as SS13 (pressure, t
 
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything.
 
+**A bite is the exception.** It is something that happened, not something still true: a red teeth chip pulses, fades out within a few seconds, and makes no alert sound (`npcs.md` §5). Hovering it says what bit you.
+
 ## 10. Comms
 
 Comms grew into its own system — local speech bubbles, distance/occlusion, crowd handling, radio and other non-positional channels, whisper/shout/announcement behavior, message composition, and the history log. It's spun out into its own document: `comms.md`. This doc keeps only what the main HUD needs to know: the feed's corner in §4.

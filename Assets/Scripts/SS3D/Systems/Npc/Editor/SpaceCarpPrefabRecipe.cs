@@ -7,6 +7,7 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Vision;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.Localization;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -15,16 +16,17 @@ using UnityEngine.Localization.Tables;
 namespace SS3D.Systems.Npc.Editor
 {
     /// <summary>
-    /// Tier-B recipe (2026-07_editor-tooling-tiers.md): builds the space carp placeholder from primitives, its profile and
-    /// examine text, registers it with FishNet and the <see cref="NpcCatalog"/>. Safe to rerun; it rebuilds the prefab.
-    /// The owner's animated carp replaces the <c>Visual</c> child (npc-foundation-carp plan, animation contract).
+    /// Tier-B recipe (2026-07_editor-tooling-tiers.md): builds the space carp from its model, its animator controller, its
+    /// profile and examine text, registers it with FishNet and the <see cref="NpcCatalog"/>. Safe to rerun; it rebuilds the
+    /// prefab, and the controller only when that is missing.
     /// </summary>
     public static class SpaceCarpPrefabRecipe
     {
         public const string Folder = "Assets/Content/WorldObjects/Entities/Fauna/SpaceCarp";
         public const string PrefabPath = Folder + "/SpaceCarp.prefab";
         public const string ProfilePath = Folder + "/SpaceCarpProfile.asset";
-        public const string MaterialPath = Folder + "/SpaceCarpPlaceholder.mat";
+        public const string ModelPath = "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx";
+        public const string ControllerPath = Folder + "/SpaceCarpAnimator.controller";
         public const string ExaminePath = "Assets/Content/Data/Examine/String/Entities/Fauna/SpaceCarp.asset";
         public const string CatalogPath = "Assets/Resources/NpcCatalog.asset";
         private const string FishNetPrefabs = "Assets/DefaultPrefabObjects.asset";
@@ -32,24 +34,27 @@ namespace SS3D.Systems.Npc.Editor
         private const string NameKey = "entities.fauna.space_carp.name";
         private const string DescKey = "entities.fauna.space_carp.desc";
 
-        /// <summary>SS13's carp are purple.</summary>
-        private static readonly Color CarpColour = new(0.45f, 0.25f, 0.6f);
+        /// <summary>The model's pivot is behind its eyes; this brings its middle over the collider.</summary>
+        private const float ModelForwardOffset = 0.2f;
+
+        /// <summary>The bite's contact frame, 0.25 s into the clip, plays at the end of <see cref="NpcProfile.BiteWindup"/>.</summary>
+        private const float AttackContactSeconds = 0.25f;
 
         public static void SetupAll()
         {
             EnsureFolder(Folder);
             EnsureFolder("Assets/Content/Data/Examine/String/Entities/Fauna");
             NpcProfile profile = LoadOrCreate<NpcProfile>(ProfilePath);
-            Material material = EnsureMaterial();
+            AnimatorController controller = EnsureController(profile);
             ExamineData examine = EnsureExamine();
-            GameObject prefab = BuildPrefab(profile, material, examine);
+            GameObject prefab = BuildPrefab(profile, controller, examine);
             RegisterFishNet(prefab.GetComponent<NetworkObject>());
             RegisterCatalog(prefab.GetComponent<NpcActor>());
             AssetDatabase.SaveAssets();
             Debug.Log($"[SpaceCarpPrefabRecipe] Built {PrefabPath}");
         }
 
-        private static GameObject BuildPrefab(NpcProfile profile, Material material, ExamineData examine)
+        private static GameObject BuildPrefab(NpcProfile profile, RuntimeAnimatorController controller, ExamineData examine)
         {
             GameObject root = new("SpaceCarp") { layer = LayerMask.NameToLayer("Characters") };
             try
@@ -75,13 +80,18 @@ namespace SS3D.Systems.Npc.Editor
                 root.AddComponent<VisionCulledBody>();
                 root.AddComponent<AirlockDoorwayBlocker>();
 
-                GameObject visual = new("Visual");
-                visual.transform.SetParent(root.transform, false);
-                ProceduralSwim swim = visual.AddComponent<ProceduralSwim>();
-                BuildPlaceholderModel(visual.transform, material);
+                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+                GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
+                visual.name = "Visual";
+                visual.transform.localPosition = Vector3.forward * ModelForwardOffset;
+                SetLayer(visual.transform, root.layer);
+                Animator animator = visual.GetComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
                 NpcAnimationDriver driver = root.AddComponent<NpcAnimationDriver>();
-                SetField(driver, "_procedural", swim);
+                SetField(driver, "_animator", animator);
 
                 root.AddComponent<Selectable>();
                 SimpleExaminable examinable = root.AddComponent<SimpleExaminable>();
@@ -98,47 +108,97 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
-        /// <summary>A fish-ish shape: a long body, a tail fin, two side fins and a jaw, all one colour. No colliders.</summary>
-        private static void BuildPlaceholderModel(Transform visual, Material material)
+        /// <summary>
+        /// Swimming blends with speed; a bite and a flinch interrupt it, though a flinch never hides a bite; death stays.
+        /// The parameters are <see cref="NpcAnimationDriver"/>'s.
+        /// </summary>
+        private static AnimatorController EnsureController(NpcProfile profile)
         {
-            Part(visual, PrimitiveType.Capsule, "Body", new Vector3(0f, 0f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.45f, 0.4f, 0.32f), material);
-            Part(visual, PrimitiveType.Cube, "Tail", new Vector3(0f, 0f, -0.48f), new Vector3(0f, 0f, 0f), new Vector3(0.04f, 0.35f, 0.22f), material);
-            Part(visual, PrimitiveType.Cube, "FinLeft", new Vector3(-0.2f, -0.05f, 0.02f), new Vector3(0f, 0f, 30f), new Vector3(0.2f, 0.03f, 0.14f), material);
-            Part(visual, PrimitiveType.Cube, "FinRight", new Vector3(0.2f, -0.05f, 0.02f), new Vector3(0f, 0f, -30f), new Vector3(0.2f, 0.03f, 0.14f), material);
-            Part(visual, PrimitiveType.Cube, "DorsalFin", new Vector3(0f, 0.2f, -0.05f), new Vector3(-20f, 0f, 0f), new Vector3(0.03f, 0.15f, 0.22f), material);
-            Part(visual, PrimitiveType.Cube, "Jaw", new Vector3(0f, -0.07f, 0.36f), new Vector3(15f, 0f, 0f), new Vector3(0.22f, 0.05f, 0.14f), material);
-        }
-
-        private static void Part(Transform parent, PrimitiveType type, string name, Vector3 position, Vector3 euler, Vector3 scale,
-            Material material)
-        {
-            GameObject part = GameObject.CreatePrimitive(type);
-            part.name = name;
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localRotation = Quaternion.Euler(euler);
-            part.transform.localScale = scale;
-            part.layer = parent.gameObject.layer;
-            MeshRenderer renderer = part.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-        }
-
-        private static Material EnsureMaterial()
-        {
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (material == null)
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller != null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, MaterialPath);
+                return controller;
             }
 
-            material.SetColor("_BaseColor", CarpColour);
-            material.SetFloat("_Smoothness", 0.6f);
-            EditorUtility.SetDirty(material);
-            return material;
+            controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Bite", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Dead", AnimatorControllerParameterType.Bool);
+
+            AnimatorState swim = controller.CreateBlendTreeInController("Swim", out BlendTree tree);
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(Clip("Idle"), 0f);
+            tree.AddChild(Clip("Swim"), profile.CruiseSpeed);
+            tree.AddChild(Clip("Burst"), profile.ChaseSpeed);
+
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            machine.defaultState = swim;
+            AnimatorState attack = AddState(machine, "Attack", swim);
+            attack.speed = AttackContactSeconds / profile.BiteWindup;
+            AnimatorState hit = AddState(machine, "Hit", swim);
+            AnimatorState death = AddState(machine, "Death", null);
+
+            // Death first: a bite's trigger from the same frame must not win over it.
+            AnimatorStateTransition dies = FromAny(machine, death);
+            dies.AddCondition(AnimatorConditionMode.If, 0f, "Dead");
+            AnimatorStateTransition bites = FromAny(machine, attack);
+            bites.AddCondition(AnimatorConditionMode.If, 0f, "Bite");
+            bites.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            AnimatorStateTransition flinches = swim.AddTransition(hit);
+            flinches.hasExitTime = false;
+            flinches.duration = 0.05f;
+            flinches.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
+            flinches.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        private static AnimatorState AddState(AnimatorStateMachine machine, string clip, AnimatorState next)
+        {
+            AnimatorState state = machine.AddState(clip);
+            state.motion = Clip(clip);
+            if (next != null)
+            {
+                AnimatorStateTransition back = state.AddTransition(next);
+                back.hasExitTime = true;
+                back.exitTime = 0.9f;
+                back.duration = 0.1f;
+            }
+
+            return state;
+        }
+
+        private static AnimatorStateTransition FromAny(AnimatorStateMachine machine, AnimatorState to)
+        {
+            AnimatorStateTransition transition = machine.AddAnyStateTransition(to);
+            transition.hasExitTime = false;
+            transition.duration = 0.05f;
+            transition.canTransitionToSelf = false;
+            return transition;
+        }
+
+        private static AnimationClip Clip(string name)
+        {
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+            {
+                if (asset is AnimationClip clip && clip.name == name)
+                {
+                    return clip;
+                }
+            }
+
+            throw new System.InvalidOperationException($"{ModelPath} has no clip called {name}");
+        }
+
+        private static void SetLayer(Transform root, int layer)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                child.gameObject.layer = layer;
+            }
         }
 
         private static ExamineData EnsureExamine()

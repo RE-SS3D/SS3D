@@ -1,3 +1,4 @@
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -37,8 +38,14 @@ namespace SS3D.Systems.Npc
         /// <summary>Clients: a bite's lunge started.</summary>
         public event Action BiteStarted;
 
+        /// <summary>Clients: something hurt or stunned it, and it lived.</summary>
+        public event Action Flinched;
+
         /// <summary>Clients: it noticed someone and gnashes.</summary>
         public event Action Aggro;
+
+        /// <summary>Client: something bit this player, by its name. The HUD shows the bitten chip (npcs.md §5).</summary>
+        public static event Action<string> LocalPlayerBitten;
 
         public NpcProfile Profile => _profile;
 
@@ -125,7 +132,7 @@ namespace SS3D.Systems.Npc
             }
 
             bool lowHover = target != null && target.Snapshot.State == HealthState.Downed && _intent.WantsBite;
-            _mover.SetIntent(_intent, lowHover);
+            _mover.SetIntent(_intent, lowHover, target != null ? target.transform : null);
             if (_intent.Aggro)
             {
                 RpcAggro();
@@ -163,8 +170,15 @@ namespace SS3D.Systems.Npc
             }
         }
 
-        public void LogBite(HumanHealthController target)
+        /// <summary>Server: a bite landed. Logs it and tells the bitten player.</summary>
+        public void ServerNoteBite(HumanHealthController target)
         {
+            NetworkConnection bitten = target.NetworkObject.Owner;
+            if (bitten != null && bitten.IsValid)
+            {
+                TargetBitten(bitten);
+            }
+
             Log.Debug(this, "{npc} bites {target}", Logs.Generic, LogName, target.name);
         }
 
@@ -174,6 +188,10 @@ namespace SS3D.Systems.Npc
         {
             _wasHit = true;
             _hitFrom = hit.From;
+            if (!IsDead)
+            {
+                RpcFlinched();
+            }
         }
 
         private void HandleServerDied()
@@ -183,8 +201,14 @@ namespace SS3D.Systems.Npc
             Log.Information(this, "{npc} died at {position}", Logs.Generic, LogName, transform.position);
         }
 
+        [TargetRpc]
+        private void TargetBitten(NetworkConnection conn) => LocalPlayerBitten?.Invoke(DisplayName);
+
         [ObserversRpc(RunLocally = true)]
         private void RpcBiteStarted() => BiteStarted?.Invoke();
+
+        [ObserversRpc(RunLocally = true)]
+        private void RpcFlinched() => Flinched?.Invoke();
 
         [ObserversRpc(RunLocally = true)]
         private void RpcAggro() => Aggro?.Invoke();

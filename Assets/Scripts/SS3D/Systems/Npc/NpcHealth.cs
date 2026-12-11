@@ -28,9 +28,6 @@ namespace SS3D.Systems.Npc
 
         public event Action ServerDied;
 
-        /// <summary>Server and clients: raised when the creature dies, after its collider stopped blocking.</summary>
-        public event Action Died;
-
         public bool IsDead => (NpcHealthBand)_band.Value == NpcHealthBand.Dead;
 
         public NpcHealthBand Band => (NpcHealthBand)_band.Value;
@@ -86,7 +83,7 @@ namespace SS3D.Systems.Npc
                 return false;
             }
 
-            float now = Time.time;
+            float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
             _stun.ApplyHit(hit.StaminaDamage, hit.KnockdownSeconds, now);
             _health = Mathf.Max(0f, _health - hit.Brute - hit.Burn);
             _band.Value = (byte)NpcHealthBands.For(_health, Profile.MaxHealth);
@@ -130,8 +127,6 @@ namespace SS3D.Systems.Npc
             {
                 body.gameObject.layer = corpseLayer;
             }
-
-            Died?.Invoke();
         }
     }
 }

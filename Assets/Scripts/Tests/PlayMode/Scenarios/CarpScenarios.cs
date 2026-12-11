@@ -10,8 +10,15 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Npc;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Tile.MapEditor.SystemsView;
+using SS3D.Systems.Tile.SpawnPoints;
+using SS3D.UI.MainHud;
+using SS3D.UI.MainHud.Components;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
@@ -39,7 +46,11 @@ namespace SS3D.Tests
             HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
 
             NpcActor carp = SpawnCarp(new Vector3(doorway.x + (east * 2f), 0f, doorway.z));
+            bool lunged = false;
+            carp.BiteStarted += () => lunged = true;
             yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp sees someone through the doorway", 3f);
+            yield return WaitFor(() => lunged, "the carp reaches the dummy", 10f);
+            yield return WaitFor(() => Plays(carp, "Attack"), "its model lunges", 0.3f);
             yield return WaitFor(() => health.Snapshot.WorstZoneBrute > 0f, "the carp flies through the door and bites", 10f);
             Assert.Less((carp.transform.position.x - doorway.x) * east, 0.5f, "It came through the doorway to bite");
         }
@@ -82,6 +93,7 @@ namespace SS3D.Tests
                 Assert.IsTrue(MeleeHitInteraction.ServerApplyCreatureHit(MeleeWeaponProfile.KitchenKnife, carp.Health, from));
             }
 
+            yield return WaitFor(() => Plays(carp, "Hit"), "its model flinches", 0.3f);
             Assert.IsFalse(carp.IsDead, "Three stabs (36) leave a 40 HP carp alive");
             Assert.AreEqual(NpcHealthBand.BadlyHurt, carp.Health.Band);
             Assert.IsTrue(CombatInteractionNetwork.ServerApplyCreatureHit(RangedWeaponProfile.SecurityPistol, carp.Health, from));
@@ -93,6 +105,7 @@ namespace SS3D.Tests
                 "The corpse blocks no one, no shot and no sight");
             Assert.IsFalse(ZoneTargetResolver.TryResolveLivingTarget(new Ray(from, carp.transform.position - from), null, 3f, out _),
                 "A shot goes past a corpse");
+            yield return WaitFor(() => Plays(carp, "Death"), "its model rolls belly-up", 0.3f);
             yield return WaitFor(() => carp.transform.position.y < 0.4f, "the corpse sinks to the floor", 3f);
         }
 
@@ -122,6 +135,106 @@ namespace SS3D.Tests
             yield return WaitFor(() => NpcSubSystem.CountLiving() == 0, "every carp is gone");
         }
 
+        [UnityTest]
+        public IEnumerator CirclingAVictim_TheCarpTurnsSmoothly_AndStaysOutOfTheWalls()
+        {
+            Rect room = new(ScenarioAtmos.MainRoom.xMin, ScenarioAtmos.MainRoom.yMin, ScenarioAtmos.MainRoom.width, ScenarioAtmos.MainRoom.height);
+            Vector3 middle = new(room.center.x, Body.transform.position.y, room.center.y);
+            Teleport(Body, middle + (Vector3.forward * 1.5f));
+            NpcActor carp = SpawnCarp(middle);
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp goes for the host", 3f);
+            DrawnTurn drawn = carp.GetComponentInChildren<Animator>().gameObject.AddComponent<DrawnTurn>();
+            NpcNavigator navigator = SubSystems.Get<NpcSubSystem>().Navigator;
+
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                float angle = t * 1.2f;
+                Teleport(Body, middle + (new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * 1.5f));
+                yield return null;
+                Assert.IsTrue(navigator.IsPassableNow(carp.Profile.NavMode, navigator.ToCell(carp.transform.position)), "It's never in a wall");
+            }
+
+            Assert.Greater(drawn.Turned, 180f, "It follows its victim round");
+            Assert.Less(drawn.FastestTurn, 400f, $"It never snaps round ({drawn.Fastest})");
+        }
+
+        [UnityTest]
+        public IEnumerator ABite_ShowsTheBittenChip_ForAMoment()
+        {
+            VisualElement chip = SubSystems.Get<MainHudSubSystem>().GetComponent<UIDocument>().rootVisualElement.Q(BittenChip.ElementName);
+            Assert.IsNotNull(chip, "The HUD has the chip");
+            Assert.AreEqual(DisplayStyle.None, chip.resolvedStyle.display, "Hidden until a bite");
+
+            NpcActor carp = SpawnCarp(Body.transform.position + Vector3.right);
+            yield return WaitFor(() => chip.resolvedStyle.display == DisplayStyle.Flex, "a bite shows the chip", 8f);
+            Assert.AreEqual("You were bitten by a space carp", chip.Q<Label>().text);
+
+            FishNet.InstanceFinder.ServerManager.Despawn(carp.NetworkObject);
+            yield return WaitFor(() => chip.resolvedStyle.display == DisplayStyle.None, "then it fades out", 6f);
+        }
+
+        [UnityTest]
+        public IEnumerator MapEditorPause_HoldsTheCarp_AndResumeLetsItGo()
+        {
+            SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
+            Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
+            HumanHealthController health = Body.GetComponentInChildren<HumanHealthController>();
+            NpcActor carp = SpawnCarp(new Vector3(ScenarioAtmos.MainRoom.xMax - 1, 0f, ScenarioAtmos.MainRoom.yMin));
+            bool lunged = false;
+            carp.BiteStarted += () => lunged = true;
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp goes for the host", 3f);
+            try
+            {
+                Assert.AreEqual(SystemsViewSimulationResult.Paused, pause.Apply(0, true, SystemsViewSimulationAction.Pause));
+                yield return Hold(0.3f);
+                Vector3 held = carp.transform.position;
+                float clock = SubSystems.Get<NpcSubSystem>().Now;
+                Teleport(Body, new Vector3(held.x - 0.8f, Body.transform.position.y, held.z));
+                lunged = false;
+                yield return Hold(2.5f);
+                Assert.IsTrue(pause.IsPaused, "Nothing lifted the pause");
+                Assert.Less(Vector3.Distance(held, carp.transform.position), 0.01f, "Paused, it holds still");
+                Assert.IsFalse(lunged, "Paused, it doesn't bite someone right beside it");
+                Assert.AreEqual(0f, health.Snapshot.WorstZoneBrute, "Nobody was bitten");
+                Assert.AreEqual(clock, SubSystems.Get<NpcSubSystem>().Now, 0.01f, "Its clock stands still");
+            }
+            finally
+            {
+                pause.ResumeAll();
+            }
+
+            yield return WaitFor(() => lunged, "resumed, it bites", 5f);
+        }
+
+        [UnityTest]
+        public IEnumerator MapMarker_BringsACarp_OnceARound_AndTakesItAwayAgain()
+        {
+            SpawnPointRegistry markers = SubSystems.Get<TileSubSystem>().SpawnPoints;
+            Vector3 spot = new(0f, 0f, ScenarioAtmos.MainRoom.yMin + 1f);
+            Assert.IsFalse(markers.HasAt(spot), "The test needs a tile with no marker");
+            Teleport(Body, new Vector3(0f, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
+            try
+            {
+                markers.TryPlace(SpawnPointRecord.ForCreature("carp", spot, Direction.East));
+                yield return WaitFor(() => NpcSubSystem.CountLiving() == 1, "a marker placed mid-round brings a carp", 2f);
+
+                yield return Console.Expect("clearnpcs", "removed 1 NPC");
+                Vector3 other = spot + Vector3.right;
+                markers.TryPlace(SpawnPointRecord.ForCreature("carp", other, Direction.North));
+                yield return WaitFor(() => NpcSubSystem.CountLiving() == 1, "a second marker brings its own", 2f);
+                yield return Hold(0.5f);
+                Assert.AreEqual(1, NpcSubSystem.CountLiving(), "A cleared carp stays gone, however often the markers change");
+
+                markers.TryClearAt(other, out _);
+                yield return WaitFor(() => NpcSubSystem.CountLiving() == 0, "removing the marker removes its carp", 2f);
+            }
+            finally
+            {
+                markers.TryClearAt(spot, out _);
+                markers.TryClearAt(spot + Vector3.right, out _);
+            }
+        }
+
         private static AirLockOpener TheDoor()
         {
             AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).SingleOrDefault();
@@ -139,6 +252,9 @@ namespace SS3D.Tests
             return carp;
         }
 
+        private static bool Plays(NpcActor carp, string state) =>
+            carp.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName(state);
+
         private Entity SpawnDummy(Vector3 at) => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(at, Quaternion.identity);
 
         /// <summary>Takes off the dummy's security jumpsuit, which is armour.</summary>
@@ -153,6 +269,39 @@ namespace SS3D.Tests
             }
 
             yield return Hold(0.3f);
+        }
+
+        /// <summary>
+        /// How the model turns as drawn. A child moves with its parent in Update and is corrected in LateUpdate, so only a
+        /// read after that sees what reaches the screen.
+        /// </summary>
+        [DefaultExecutionOrder(10000)]
+        private sealed class DrawnTurn : MonoBehaviour
+        {
+            private float _lastYaw;
+            private bool _started;
+
+            public float Turned { get; private set; }
+
+            /// <summary>Degrees per second, over one frame.</summary>
+            public float FastestTurn { get; private set; }
+
+            public string Fastest { get; private set; } = "never turned";
+
+            private void LateUpdate()
+            {
+                float yaw = transform.eulerAngles.y;
+                float step = _started ? Mathf.Abs(Mathf.DeltaAngle(_lastYaw, yaw)) : 0f;
+                _lastYaw = yaw;
+                _started = true;
+                Turned += step;
+                float speed = Time.deltaTime > 0f ? step / Time.deltaTime : 0f;
+                if (speed > FastestTurn)
+                {
+                    FastestTurn = speed;
+                    Fastest = $"{step:F2} degrees in {Time.deltaTime * 1000f:F2} ms";
+                }
+            }
         }
     }
 }

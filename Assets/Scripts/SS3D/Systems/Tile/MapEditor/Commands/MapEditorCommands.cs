@@ -471,7 +471,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             new()
             {
                 Kind = MapEditorCommandKind.PlaceSpawnPoint,
-                AssetName = EncodeAssetName(_record),
+                AssetName = MapEditorSpawnCatalog.Encode(_record),
                 Position = _record.Position,
                 Direction = _record.Direction,
             };
@@ -500,11 +500,6 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (ctx.SpawnPoints.TryClearAt(_record.Position, out _))
                 ctx.NotifySpawnPointsChanged();
         }
-
-        private static string EncodeAssetName(SpawnPointRecord record) =>
-            record.Kind == SpawnPointKind.Job
-                ? MapEditorSpawnCatalog.EncodeJob(record.JobName)
-                : MapEditorSpawnCatalog.EncodeAntagonist(record.AntagonistCategory);
     }
 
     /// <summary>

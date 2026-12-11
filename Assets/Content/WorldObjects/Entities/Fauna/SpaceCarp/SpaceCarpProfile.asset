@@ -20,6 +20,7 @@ MonoBehaviour:
   ChaseSpeed: 3.5
   HoverHeight: 1.1
   LowHoverHeight: 0.5
+  CorpseHeight: 0.3
   BodyRadius: 0.4
   VisionRange: 7
   LeashRange: 14

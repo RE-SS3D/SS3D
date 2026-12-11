@@ -6,6 +6,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
+using SS3D.Systems.Tile.MapEditor;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,10 +30,20 @@ namespace SS3D.Systems.Npc
 
         private readonly NpcNavigator _navigator = new();
         private readonly List<NpcActor> _scratch = new();
+        private NpcMapMarkers _markers;
         private TimeManager _timeManager;
         private uint _tick;
+        private bool _paused;
+        private float _pausedAt;
+        private float _pausedSeconds;
 
         public NpcNavigator Navigator => _navigator;
+
+        /// <summary>
+        /// Server: the creatures' clock (s), which stands still while the map editor pauses the round, so a wind-up or a
+        /// stun doesn't run out meanwhile.
+        /// </summary>
+        public float Now => (_paused ? _pausedAt : Time.time) - _pausedSeconds;
 
         public static int CountLiving()
         {
@@ -52,6 +63,7 @@ namespace SS3D.Systems.Npc
         protected override void OnStart()
         {
             base.OnStart();
+            _markers = new NpcMapMarkers(this);
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
         }
 
@@ -119,6 +131,7 @@ namespace SS3D.Systems.Npc
 
         private void Unhook()
         {
+            _markers?.Unbind();
             if (_timeManager != null)
             {
                 _timeManager.OnTick -= HandleTick;
@@ -128,6 +141,14 @@ namespace SS3D.Systems.Npc
 
         private void HandleTick()
         {
+            // Markers stay live while paused: whoever is editing sees the creature they placed.
+            _markers.Tick();
+            TrackPause();
+            if (_paused)
+            {
+                return;
+            }
+
             IReadOnlyList<NpcActor> all = SceneRegistry<NpcActor>.All;
             if (all.Count == 0)
             {
@@ -136,7 +157,7 @@ namespace SS3D.Systems.Npc
 
             _tick++;
             _navigator.BeginTick();
-            float now = Time.time;
+            float now = Now;
             float tickDelta = (float)_timeManager.TickDelta;
             uint ticksPerThink = (uint)Mathf.Max(1, Mathf.RoundToInt(1f / (ThinksPerSecond * tickDelta)));
             float thinkDelta = ticksPerThink * tickDelta;
@@ -165,12 +186,38 @@ namespace SS3D.Systems.Npc
             }
         }
 
+        /// <summary>Follows the map editor's admin pause (atmos, power, round clock). Read, not pushed: Tile can't know of NPCs.</summary>
+        private void TrackPause()
+        {
+            bool paused = SubSystems.TryGet(out MapEditorSubSystem editor) && editor.SimulationPause.IsPaused;
+            if (paused == _paused)
+            {
+                return;
+            }
+
+            if (paused)
+            {
+                _pausedAt = Time.time;
+            }
+            else
+            {
+                _pausedSeconds += Time.time - _pausedAt;
+            }
+
+            _paused = paused;
+        }
+
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             // Back to the lobby: nothing from this round's station survives into the next (round-reset leak).
             if (e.RoundState == RoundState.Stopped)
             {
                 ServerClearAll();
+                _markers.StopRound();
+            }
+            else if (e.RoundState == RoundState.Ongoing)
+            {
+                _markers.StartRound();
             }
         }
     }

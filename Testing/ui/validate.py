@@ -84,6 +84,7 @@ MPPM_SCENARIOS = {
     "airlock-approach": ("airlock-approach-host", ["airlock-approach-client"]),
     "soot": ("soot-host", ["soot-client"]),
     "gib": ("gib-host", ["gib-client"]),
+    "carp": ("carp-host", ["carp-client"]),
     "client-stall": ("client-stall-host", ["client-stall-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.

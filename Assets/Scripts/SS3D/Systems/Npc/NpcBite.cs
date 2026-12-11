@@ -1,5 +1,3 @@
-using SS3D.Core;
-using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;
@@ -72,12 +70,7 @@ namespace SS3D.Systems.Npc
 
             target.ServerNoteHitFrom(_self.position);
             MeleeHitInteraction.ServerApplyLivingHit(MeleeWeaponProfile.CarpBite, target, NpcBiteZones.Pick(_random.NextDouble()));
-            if (SubSystems.TryGet(out ActionMessageSubSystem messages))
-            {
-                messages.Narrate(ActionMessageKeys.CarpBiteFelt, null, target.NetworkObject, null, ActionVisibility.TargetOnly);
-            }
-
-            self.LogBite(target);
+            self.ServerNoteBite(target);
             return true;
         }
 

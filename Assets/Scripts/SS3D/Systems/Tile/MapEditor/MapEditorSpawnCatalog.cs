@@ -5,12 +5,20 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
-    /// Stable catalog keys for spawn-point library entries (<c>spawn:job:…</c> / <c>spawn:antag:…</c>).
+    /// Stable catalog keys for spawn-point library entries (<c>spawn:job:…</c> / <c>spawn:antag:…</c> /
+    /// <c>spawn:creature:…</c>).
     /// </summary>
     public static class MapEditorSpawnCatalog
     {
         public const string JobPrefix = "spawn:job:";
         public const string AntagPrefix = "spawn:antag:";
+        public const string CreaturePrefix = "spawn:creature:";
+
+        /// <summary>
+        /// Creatures offered for authoring, as NPC catalog ids with their palette names. Tile can't see the NPC catalog,
+        /// which depends on it; <c>SpawnPointAuthoringTests</c> checks the two agree.
+        /// </summary>
+        public static readonly (string Id, string Name)[] Creatures = { ("carp", "Space Carp") };
 
         /// <summary>
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names
@@ -22,6 +30,33 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static string EncodeAntagonist(AntagonistSpawnCategory category) =>
             $"{AntagPrefix}{category}";
+
+        public static string EncodeCreature(string creatureId) => $"{CreaturePrefix}{creatureId}";
+
+        public static string Encode(SpawnPointRecord record) =>
+            record.Kind switch
+            {
+                SpawnPointKind.Job => EncodeJob(record.JobName),
+                SpawnPointKind.Creature => EncodeCreature(record.CreatureId),
+                _ => EncodeAntagonist(record.AntagonistCategory),
+            };
+
+        public static bool TryDecodeCreature(string assetName, out string creatureId)
+        {
+            creatureId = null;
+            if (string.IsNullOrEmpty(assetName) || !assetName.StartsWith(CreaturePrefix, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            string id = assetName.Substring(CreaturePrefix.Length);
+            creatureId = Array.Find(Creatures, creature => string.Equals(creature.Id, id, StringComparison.OrdinalIgnoreCase)).Id;
+            return creatureId != null;
+        }
+
+        public static string FormatCreature(string creatureId)
+        {
+            string name = Array.Find(Creatures, creature => creature.Id == creatureId).Name;
+            return name ?? creatureId;
+        }
 
         public static bool TryDecode(string assetName, out SpawnPointKind kind, out string jobName,
             out AntagonistSpawnCategory category)
@@ -53,6 +88,12 @@ namespace SS3D.Systems.Tile.MapEditor
                 return true;
             }
 
+            if (TryDecodeCreature(assetName, out _))
+            {
+                kind = SpawnPointKind.Creature;
+                return true;
+            }
+
             return false;
         }
 
@@ -61,6 +102,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static string DisplayName(string assetName)
         {
+            if (TryDecodeCreature(assetName, out string creatureId))
+                return FormatCreature(creatureId);
+
             if (!TryDecode(assetName, out SpawnPointKind kind, out string jobName,
                     out AntagonistSpawnCategory category))
                 return assetName;
@@ -87,6 +131,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static SpawnPointRecord ToRecord(string assetName, Vector3 position, Direction direction)
         {
+            if (TryDecodeCreature(assetName, out string creatureId))
+                return SpawnPointRecord.ForCreature(creatureId, position, direction);
+
             if (!TryDecode(assetName, out SpawnPointKind kind, out string jobName,
                     out AntagonistSpawnCategory category))
                 return default;

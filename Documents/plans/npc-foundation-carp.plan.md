@@ -159,7 +159,7 @@ Follow-ups, not in this plan:
 1. Flee and regenerate.
 2. Obstacle smashing (owner 2026-12-11: after flee and regenerate).
 3. Carp migration event, with the `round-config.md` §8 scheduler.
-4. Swap in the owner's animated carp.
+4. ~~Swap in the owner's animated carp.~~ Done 2026-12-11; `ProceduralSwim` and the primitives placeholder are gone.
 
 ## Done when
 
@@ -191,7 +191,7 @@ Follow-ups, not in this plan:
 - **The pathfinder cap is lower than planned.** A full 3000-tile search took 6.4 ms in the editor (`GridPathfinderTests`), so `MaxNodes` is 1500 and the navigator allows one search a tick instead of two. A carp's leash is 14 tiles, so 1500 is still well past what a chase needs. The rig-phase perf scenario still measures this on the real station.
 - **The bite outcome landed at the top of the agreed range.** Downed after 9 chest bites on a bare body (`CarpBiteOutcomeTests`), within the 4–9 agreed with the owner.
 - **The Harm HUD shows no zone over a carp.** `TryResolveHoverZone` returns false when a creature is the nearest thing on the ray, so the zone chip disappears. No separate outline work was done; the hand test checks it.
-- **The bite line is fixed text.** "The space carp bites you!" (`action.carp_bite_felt`, with no actor), so it never needs to resolve a non-Entity name. That closes the plan's open point about `Name(actor)`.
+- **The bite line is fixed text.** "The space carp bites you!" (`action.carp_bite_felt`, with no actor), so it never needs to resolve a non-Entity name. That closes the plan's open point about `Name(actor)`. Replaced 2026-12-11 by the HUD's bitten chip (owner).
 - **No locker rule.** Players can't hide in lockers in SS3D yet.
 - **The perf scenario wasn't written.** The 50 searches on the real station were not measured. `CarpScenarios` runs in the 5×5 test room, where a search is tiny. The EditMode worst case (1500 tiles) is the bound for now, and the measurement on the Metastation is still open.
 - **The rig-verify points.** Selection re-files any `Selectable` not under a `PlacedTileObject` (`CanMove`), so a moving carp stays pickable by code. That still needs seeing in the hand test. The bite line has no name to resolve (see above).
