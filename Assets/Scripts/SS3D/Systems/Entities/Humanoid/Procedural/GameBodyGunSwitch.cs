@@ -14,7 +14,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// item where it sat in its hand) is kept, and the difference from the new pose, measured when it changes, fades out over
     /// <see cref="ProceduralBodySettings.GunSwitchSeconds"/> on top of the live pose (the walk and the aim go on underneath).
     /// </summary>
-    public sealed partial class ProceduralGameBody
+    internal sealed class GameBodyGunSwitch
     {
         /// <summary>A held item's pose in the hand that holds it.</summary>
         private struct HandItemPose
@@ -25,40 +25,50 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             public Quaternion Rotation;
         }
 
-        private ProceduralRig _switchRig;
-        private Transform[] _switchBones;
-        private Quaternion[] _switchShown;
+        private readonly ProceduralHumanoidAnimator _procedural;
+        private readonly Hands _hands;
+        private readonly ProceduralAnimationSettings _settings;
+        private ProceduralRig _rig;
+        private Transform[] _bones;
+        private Quaternion[] _shown;
         /// <summary>Each bone's offset from the live pose when the change came, in its parent's space: the pose shown before it.</summary>
-        private Quaternion[] _switchDelta;
-        private readonly HandItemPose[] _switchShownItems = new HandItemPose[2];
+        private Quaternion[] _delta;
+        private readonly HandItemPose[] _shownItems = new HandItemPose[2];
         /// <summary>Each item's offset from the live pose when the change came, in its hand's space.</summary>
-        private readonly HandItemPose[] _switchDeltaItems = new HandItemPose[2];
-        private readonly HandItemPose[] _switchLivePose = new HandItemPose[2];
-        private readonly bool[] _switchLive = new bool[2];
-        private readonly Transform[] _switchMoved = new Transform[2];
-        private readonly Transform[] _switchMovedParent = new Transform[2];
-        private readonly Vector3[] _switchMovedPosition = new Vector3[2];
-        private readonly Quaternion[] _switchMovedRotation = new Quaternion[2];
-        private bool _hasSwitchShown;
-        private bool _switchShownRanged;
-        private bool _switchShownLeft;
-        private bool _switchShownDual;
+        private readonly HandItemPose[] _deltaItems = new HandItemPose[2];
+        private readonly HandItemPose[] _livePose = new HandItemPose[2];
+        private readonly bool[] _live = new bool[2];
+        private readonly Transform[] _moved = new Transform[2];
+        private readonly Transform[] _movedParent = new Transform[2];
+        private readonly Vector3[] _movedPosition = new Vector3[2];
+        private readonly Quaternion[] _movedRotation = new Quaternion[2];
+        private bool _hasShown;
+        private bool _shownRanged;
+        private bool _shownLeft;
+        private bool _shownDual;
         /// <summary>When the fade started (<see cref="Time.time"/>); negative while there is none.</summary>
-        private float _switchStart = -1f;
+        private float _start = -1f;
+
+        internal GameBodyGunSwitch(ProceduralHumanoidAnimator procedural, Hands hands, ProceduralAnimationSettings settings)
+        {
+            _procedural = procedural;
+            _hands = hands;
+            _settings = settings;
+        }
 
         /// <summary>
         /// The items the fade moved back where the inventory placed them. Before anything else reads or places an item this frame
         /// (the hold's own restore comes after, and puts back what it moved itself).
         /// </summary>
-        private void RestoreSwitchedItems()
+        internal void RestoreItems()
         {
-            for (int hand = 0; hand < _switchMoved.Length; hand++)
+            for (int hand = 0; hand < _moved.Length; hand++)
             {
-                Transform item = _switchMoved[hand];
-                _switchMoved[hand] = null;
-                if (item != null && item.parent == _switchMovedParent[hand])
+                Transform item = _moved[hand];
+                _moved[hand] = null;
+                if (item != null && item.parent == _movedParent[hand])
                 {
-                    item.SetLocalPositionAndRotation(_switchMovedPosition[hand], _switchMovedRotation[hand]);
+                    item.SetLocalPositionAndRotation(_movedPosition[hand], _movedRotation[hand]);
                 }
             }
         }
@@ -68,7 +78,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// after), eases the arms and items from the pose shown before it, and keeps this frame's pose to fade from next time.
         /// Returns whether it changed a bone.
         /// </summary>
-        private bool BlendGunSwitch()
+        internal bool Blend()
         {
             ProceduralRig rig = _procedural != null ? _procedural.Rig : null;
             if (rig == null || _hands == null)
@@ -76,14 +86,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return false;
             }
 
-            if (_switchRig != rig)
+            if (_rig != rig)
             {
-                _switchRig = rig;
-                _switchBones = rig.UpperBodyBones();
-                _switchShown = new Quaternion[_switchBones.Length];
-                _switchDelta = new Quaternion[_switchBones.Length];
-                _hasSwitchShown = false;
-                _switchStart = -1f;
+                _rig = rig;
+                _bones = rig.UpperBodyBones();
+                _shown = new Quaternion[_bones.Length];
+                _delta = new Quaternion[_bones.Length];
+                _hasShown = false;
+                _start = -1f;
             }
 
             ProceduralCombatState combat = _procedural.Combat;
@@ -91,24 +101,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool left = combat.WeaponInLeftHand;
             bool dual = combat.DualWield;
             float seconds = _settings.Body.GunSwitchSeconds;
-            if (_hasSwitchShown && ranged && _switchShownRanged && seconds > 0.01f && (left != _switchShownLeft || dual != _switchShownDual))
+            if (_hasShown && ranged && _shownRanged && seconds > 0.01f && (left != _shownLeft || dual != _shownDual))
             {
-                MeasureSwitchOffsets(rig);
-                _switchStart = Time.time;
+                MeasureOffsets(rig);
+                _start = Time.time;
             }
 
             bool blended = false;
-            if (_switchStart >= 0f)
+            if (_start >= 0f)
             {
-                float progress = (Time.time - _switchStart) / Mathf.Max(0.01f, seconds);
+                float progress = (Time.time - _start) / Mathf.Max(0.01f, seconds);
                 if (progress >= 1f || !ranged)
                 {
                     // Over, or the body left the aim (the stance's own blend takes it from there).
-                    _switchStart = -1f;
+                    _start = -1f;
                 }
                 else
                 {
-                    FadeSwitchOffsets(rig, 1f - ProceduralMath.SmoothStep(0f, 1f, progress));
+                    FadeOffsets(rig, 1f - ProceduralMath.SmoothStep(0f, 1f, progress));
                     blended = true;
                 }
             }
@@ -118,18 +128,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>How far the live pose is from the one shown last frame: each bone's and each item's offset to fade out.</summary>
-        private void MeasureSwitchOffsets(ProceduralRig rig)
+        private void MeasureOffsets(ProceduralRig rig)
         {
-            for (int bone = 0; bone < _switchBones.Length; bone++)
+            for (int bone = 0; bone < _bones.Length; bone++)
             {
-                _switchDelta[bone] = _switchShown[bone] * Quaternion.Inverse(_switchBones[bone].localRotation);
+                _delta[bone] = _shown[bone] * Quaternion.Inverse(_bones[bone].localRotation);
             }
 
-            for (int hand = 0; hand < _switchDeltaItems.Length; hand++)
+            for (int hand = 0; hand < _deltaItems.Length; hand++)
             {
-                HandItemPose shown = _switchShownItems[hand];
+                HandItemPose shown = _shownItems[hand];
                 Transform item = HeldItemTransform(hand);
-                _switchDeltaItems[hand] = default;
+                _deltaItems[hand] = default;
                 if (shown.Item == null || item != shown.Item || item.parent != shown.Parent)
                 {
                     continue;
@@ -137,7 +147,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 Transform handBone = hand == 0 ? rig.ArmLeft.End : rig.ArmRight.End;
                 Quaternion live = Quaternion.Inverse(handBone.rotation) * item.rotation;
-                _switchDeltaItems[hand] = new HandItemPose
+                _deltaItems[hand] = new HandItemPose
                 {
                     Item = item,
                     Parent = item.parent,
@@ -148,47 +158,47 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The offsets, <paramref name="remaining"/> of them left (1 when the change came, 0 when it is over), on the live pose.</summary>
-        private void FadeSwitchOffsets(ProceduralRig rig, float remaining)
+        private void FadeOffsets(ProceduralRig rig, float remaining)
         {
             // Each item in its hand's space first: it was placed on the hand as the live pose has it, and the bones are about to move.
-            for (int hand = 0; hand < _switchDeltaItems.Length; hand++)
+            for (int hand = 0; hand < _deltaItems.Length; hand++)
             {
-                HandItemPose delta = _switchDeltaItems[hand];
+                HandItemPose delta = _deltaItems[hand];
                 Transform item = HeldItemTransform(hand);
-                _switchLive[hand] = false;
+                _live[hand] = false;
                 if (delta.Item == null || item != delta.Item || item.parent != delta.Parent)
                 {
                     continue;
                 }
 
                 // Where the inventory placed it, to put back (before anything moved it again).
-                _switchMoved[hand] = item;
-                _switchMovedParent[hand] = item.parent;
-                item.GetLocalPositionAndRotation(out _switchMovedPosition[hand], out _switchMovedRotation[hand]);
+                _moved[hand] = item;
+                _movedParent[hand] = item.parent;
+                item.GetLocalPositionAndRotation(out _movedPosition[hand], out _movedRotation[hand]);
                 Transform handBone = hand == 0 ? rig.ArmLeft.End : rig.ArmRight.End;
-                _switchLivePose[hand] = new HandItemPose
+                _livePose[hand] = new HandItemPose
                 {
                     Item = item,
                     Position = handBone.InverseTransformPoint(item.position),
                     Rotation = Quaternion.Inverse(handBone.rotation) * item.rotation,
                 };
-                _switchLive[hand] = true;
+                _live[hand] = true;
             }
 
-            for (int bone = 0; bone < _switchBones.Length; bone++)
+            for (int bone = 0; bone < _bones.Length; bone++)
             {
-                _switchBones[bone].localRotation = Quaternion.Slerp(Quaternion.identity, _switchDelta[bone], remaining) * _switchBones[bone].localRotation;
+                _bones[bone].localRotation = Quaternion.Slerp(Quaternion.identity, _delta[bone], remaining) * _bones[bone].localRotation;
             }
 
-            for (int hand = 0; hand < _switchDeltaItems.Length; hand++)
+            for (int hand = 0; hand < _deltaItems.Length; hand++)
             {
-                if (!_switchLive[hand])
+                if (!_live[hand])
                 {
                     continue;
                 }
 
-                HandItemPose delta = _switchDeltaItems[hand];
-                HandItemPose live = _switchLivePose[hand];
+                HandItemPose delta = _deltaItems[hand];
+                HandItemPose live = _livePose[hand];
                 Transform handBone = hand == 0 ? rig.ArmLeft.End : rig.ArmRight.End;
                 Vector3 position = live.Position + (delta.Position * remaining);
                 Quaternion rotation = Quaternion.Slerp(Quaternion.identity, delta.Rotation, remaining) * live.Rotation;
@@ -199,22 +209,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>This frame's final pose, which a change next frame fades from.</summary>
         private void KeepShown(ProceduralRig rig, bool ranged, bool left, bool dual)
         {
-            for (int bone = 0; bone < _switchBones.Length; bone++)
+            for (int bone = 0; bone < _bones.Length; bone++)
             {
-                _switchShown[bone] = _switchBones[bone].localRotation;
+                _shown[bone] = _bones[bone].localRotation;
             }
 
-            for (int hand = 0; hand < _switchShownItems.Length; hand++)
+            for (int hand = 0; hand < _shownItems.Length; hand++)
             {
                 Transform item = HeldItemTransform(hand);
                 if (item == null)
                 {
-                    _switchShownItems[hand] = default;
+                    _shownItems[hand] = default;
                     continue;
                 }
 
                 Transform handBone = hand == 0 ? rig.ArmLeft.End : rig.ArmRight.End;
-                _switchShownItems[hand] = new HandItemPose
+                _shownItems[hand] = new HandItemPose
                 {
                     Item = item,
                     Parent = item.parent,
@@ -223,10 +233,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 };
             }
 
-            _switchShownRanged = ranged;
-            _switchShownLeft = left;
-            _switchShownDual = dual;
-            _hasSwitchShown = true;
+            _shownRanged = ranged;
+            _shownLeft = left;
+            _shownDual = dual;
+            _hasShown = true;
         }
 
         /// <summary>The item in the left (0) or right (1) hand.</summary>

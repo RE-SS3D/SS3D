@@ -14,32 +14,45 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// hangs from its own hand by its grip in the library, mirrored for the left hand, where the first may be placed from the chest.
     /// No chest placement while two guns are aimed: the hands hold them, nothing else does.
     /// </summary>
-    public sealed partial class ProceduralGameBody
+    internal sealed class GameBodyOffHandGun
     {
-        private GameObject _offItem;
-        private bool _offLeft;
+        private readonly ProceduralHumanoidAnimator _procedural;
+        private readonly Hands _hands;
+        private readonly ProceduralAnimationSettings _settings;
+        private GameObject _item;
+        private bool _left;
         /// <summary>The grip the second gun hangs by: its one-handed hold for a gun held from the hip, else its aim grip.</summary>
-        private HeldItemPose _offHold;
-        private Transform _offMuzzle;
+        private HeldItemPose _hold;
+        private Transform _muzzle;
         /// <summary>The muzzle marker made on a gun with none of its own (to destroy with it).</summary>
-        private Transform _offMuzzleMarker;
-        private Transform _offParent;
-        private Vector3 _offLocalPosition;
-        private Quaternion _offLocalRotation;
-        private bool _offMoved;
+        private Transform _muzzleMarker;
+        private Transform _parent;
+        private Vector3 _localPosition;
+        private Quaternion _localRotation;
+        private bool _moved;
+
+        internal GameBodyOffHandGun(ProceduralHumanoidAnimator procedural, Hands hands, ProceduralAnimationSettings settings)
+        {
+            _procedural = procedural;
+            _hands = hands;
+            _settings = settings;
+        }
+
+        /// <summary>Where the second gun's shots leave from (null with none): the aim turns its hand onto the aim point.</summary>
+        internal Transform Muzzle => _muzzle;
 
         /// <summary>
         /// Two guns are aimed at once in this snapshot: a gun is wielded with one hand (a pistol aimed with the other hand busy, or a
         /// gun from the hip) and the other hand holds a second one.
         /// </summary>
-        private bool DualWielding(BodyAnimationSnapshot snapshot)
+        internal bool IsAimed(BodyAnimationSnapshot snapshot)
         {
-            return snapshot.CombatMode == HumanoidCombatMode.Ranged && _offItem != null && _offMuzzle != null
+            return snapshot.CombatMode == HumanoidCombatMode.Ranged && _item != null && _muzzle != null
                 && (snapshot.OneHandedAim || (snapshot.PistolHold && snapshot.OffHandBusy));
         }
 
         /// <summary>Every frame: the gun in the other hand while the owner chose to aim two, followed as the first is (made again when it or its hand changes).</summary>
-        private void TrackOffHandGun()
+        internal void Track()
         {
             GameObject item = null;
             bool left = false;
@@ -50,50 +63,50 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 left = offHand.Side == HandSide.Left;
             }
 
-            if (item == _offItem && left == _offLeft)
+            if (item == _item && left == _left)
             {
                 return;
             }
 
-            ReleaseOffHandGun();
+            Release();
             if (item == null)
             {
                 return;
             }
 
-            _offItem = item;
-            _offLeft = left;
+            _item = item;
+            _left = left;
             HeldItemPoseLibrary library = _settings.HeldItemPoses;
             if (library != null)
             {
                 library.TryGetByName(item.name, out HeldItemPose aim);
                 library.TryGetOneHandedByName(item.name, out HeldItemPose oneHanded);
-                _offHold = oneHanded ?? aim;
+                _hold = oneHanded ?? aim;
             }
 
             Transform own = gun.Muzzle;
             if (own != null && own != gun.transform)
             {
-                _offMuzzle = own;
+                _muzzle = own;
                 return;
             }
 
             gun.GetMuzzleWorldPose(out Vector3 position, out Vector3 forward);
-            _offMuzzleMarker = new GameObject("Procedural Off-hand Muzzle").transform;
-            _offMuzzleMarker.SetParent(gun.transform, false);
-            _offMuzzleMarker.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
-            _offMuzzle = _offMuzzleMarker;
+            _muzzleMarker = new GameObject("Procedural Off-hand Muzzle").transform;
+            _muzzleMarker.SetParent(gun.transform, false);
+            _muzzleMarker.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
+            _muzzle = _muzzleMarker;
         }
 
         /// <summary>After the arms are posed: the second gun hangs from its hand by its grip, as the first does when it hangs from the hand.</summary>
-        private void HangOffHandGun()
+        internal void Hang()
         {
-            if (_offItem == null || _offHold == null || _procedural == null || _procedural.Rig == null || !_procedural.GunHold.DualWield)
+            if (_item == null || _hold == null || _procedural == null || _procedural.Rig == null || !_procedural.GunHold.DualWield)
             {
                 return;
             }
 
-            Transform item = _offItem.transform;
+            Transform item = _item.transform;
             float weight = _procedural.CombatBlend * _procedural.CoverWeight;
             if (weight <= 0f || item.parent == null)
             {
@@ -101,73 +114,60 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             // Where the inventory placed it, to put back.
-            _offParent = item.parent;
-            item.GetLocalPositionAndRotation(out _offLocalPosition, out _offLocalRotation);
-            Transform hand = _offLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
-            _offHold.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
-            if (_offLeft)
+            _parent = item.parent;
+            item.GetLocalPositionAndRotation(out _localPosition, out _localRotation);
+            Transform hand = _left ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
+            _hold.Primary.ItemInHand(out Vector3 position, out Quaternion rotation);
+            if (_left)
             {
                 _procedural.Rig.MirrorInBone(hand, ref position, ref rotation);
             }
 
             item.SetPositionAndRotation(Vector3.Lerp(item.position, hand.position + (hand.rotation * position), weight),
                 Quaternion.Slerp(item.rotation, hand.rotation * rotation, weight));
-            _offMoved = true;
+            _moved = true;
         }
 
         /// <summary>
-        /// After the guns hang from their hands and the hand poses' arm turns are on the arms: each hand that aims a gun alone (two
-        /// guns, or a pistol held out in one hand) turns until its gun's muzzle points at the aim, so a pose authored at another aim,
-        /// or for a gun held on its own, does not leave it aimed up or down.
+        /// Once it hangs from its hand and the hand poses' arm turns are on the arm: the hand turns until the second gun's muzzle
+        /// points at the aim, as the first gun's does (<see cref="GameBodyHeldItem.Reaim"/>).
         /// </summary>
-        private void ReaimHeldGuns()
+        internal void Reaim(float weight)
         {
-            ProceduralCombatState gun = _procedural != null ? _procedural.GunHold : default;
-            if (_procedural == null || _procedural.Rig == null || !(gun.DualWield || gun.PistolOneHanded))
+            if (_moved && _item != null)
             {
-                return;
-            }
-
-            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
-            if (_heldMoved && _gripItem != null)
-            {
-                _procedural.ReaimGunHand(_gripLeft, gun.Muzzle, _gripItem.transform, weight);
-            }
-
-            if (gun.DualWield && _offMoved && _offItem != null)
-            {
-                _procedural.ReaimGunHand(_offLeft, _offMuzzle, _offItem.transform, weight);
+                _procedural.ReaimGunHand(_left, _muzzle, _item.transform, weight);
             }
         }
 
         /// <summary>The second gun back where the inventory placed it, if it is still there.</summary>
-        private void RestoreOffHandGun()
+        internal void Restore()
         {
-            if (!_offMoved)
+            if (!_moved)
             {
                 return;
             }
 
-            _offMoved = false;
-            if (_offItem != null && _offItem.transform.parent == _offParent)
+            _moved = false;
+            if (_item != null && _item.transform.parent == _parent)
             {
-                _offItem.transform.SetLocalPositionAndRotation(_offLocalPosition, _offLocalRotation);
+                _item.transform.SetLocalPositionAndRotation(_localPosition, _localRotation);
             }
         }
 
-        private void ReleaseOffHandGun()
+        internal void Release()
         {
-            RestoreOffHandGun();
-            if (_offMuzzleMarker != null)
+            Restore();
+            if (_muzzleMarker != null)
             {
-                _offMuzzleMarker.gameObject.Dispose(true);
+                _muzzleMarker.gameObject.Dispose(true);
             }
 
-            _offMuzzleMarker = null;
-            _offMuzzle = null;
-            _offHold = null;
-            _offItem = null;
-            _offParent = null;
+            _muzzleMarker = null;
+            _muzzle = null;
+            _hold = null;
+            _item = null;
+            _parent = null;
         }
     }
 }

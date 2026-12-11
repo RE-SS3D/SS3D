@@ -73,7 +73,7 @@ Harm keeps the Peaceful pose unless a gun is aimed (`ShownStance`, `HarmStance`,
 ## Depends on / Used by
 
 - **Depends on:** the Animator twin for every capture. Removing the Animator (the effort's Phase 6) needs another way to sample a clip.
-- **Used by:** `ProceduralHumanoidAnimator`, `ProceduralGameBody`, `HumanoidHoldPoses`.
+- **Used by:** `ProceduralHumanoidAnimator`, `ProceduralGameBody` (its `GameBodyHeldItem`, `GameBodyHandPoses` and `GameBodyOffHandGun`), `HumanoidHoldPoses`.
 
 ## Related docs
 
