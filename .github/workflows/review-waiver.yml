@@ -4,7 +4,9 @@
 # The label is removed again, so a later push needs a review or a fresh waiver.
 #
 # Only someone with write access who isn't the PR's author counts; anyone else's label is removed with
-# a note. Branch protection pins "Independent review" to the ss3d-review app, so the status is posted
+# a note. It accepts only the waivable blockers (too large to review, stray files, named tech debt, a
+# hard-rule breach): while the last review's marker counts a blocker that needs a fix, the label is
+# refused (decision 39). Branch protection pins "Independent review" to the ss3d-review app, so the status is posted
 # with an app token minted from the SS3D_REVIEW_APP_KEY secret.
 #
 # pull_request_target so it works on fork PRs and can read that secret. It checks out nothing and runs
@@ -36,10 +38,20 @@ jobs:
           gh api -X DELETE "repos/$REPO/issues/$PR/labels/review-waived" > /dev/null || true
           # .permission is admin, write, read or none; maintain reports as write.
           permission=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
+          # The last review comment's marker (post_review.sh): "<head> <fix-required>", or " 0" for an older
+          # comment without one. The bot is matched by id, since its login follows the app's name.
+          last=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[]
+            | select(.user.id == 363516829 and (.body | startswith("### Independent review")))
+            | .body | (capture("<!-- independent-review head=(?<h>[0-9a-f]+) fix-required=(?<n>[0-9]+) -->") // {h: "", n: "0"})
+            | "\(.h) \(.n)"' | tail -n 1)
+          fix_required=${last##* }
           if [ "$SENDER" = "$AUTHOR" ]; then
             reason="authors can't waive the review of their own PR; run the review, or ask another maintainer"
           elif [ "$permission" != admin ] && [ "$permission" != write ]; then
             reason="the label needs write access, and \`$SENDER\` has \`$permission\`"
+          elif [ "${fix_required:-0}" -gt 0 ]; then
+            # A bug or an authority break is settled by its fix, not by a label (decision 39).
+            reason="the last review (at \`${last:0:9}\`) has $fix_required blocker(s) that need a fix: a defect, an authority break, a broken milestone gate or a test that can't fail. Fix them and re-run the review, or reply with why one is wrong so the re-run can drop it"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
             exit 0
