@@ -75,6 +75,7 @@ namespace EditorTests
             Assert.AreEqual(ActionMessageKeys.PointAtThing, ActionMessageKeys.PointKey(hasTarget: true, targetIsPerson: false));
             Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: false));
             Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: true), "no target, nobody to name");
+            Assert.AreEqual(ActionMessageKeys.PointAtSelf, ActionMessageKeys.PointKey(hasTarget: true, targetIsPerson: true, targetIsActor: true));
         }
 
         [Test]
@@ -89,10 +90,14 @@ namespace EditorTests
             Assert.AreEqual(
                 "<color=#FFC857>Marcus Voss</color> <i>is pointing over there</i>.",
                 ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtNothing, "Marcus Voss", null, null));
+            Assert.AreEqual(
+                "<color=#FFC857>Marcus Voss</color> <i>is pointing at themselves</i>.",
+                ActionMessageSubSystem.FormatColoured(ActionMessageKeys.PointAtSelf, "Marcus Voss", "Marcus Voss", null));
 
             foreach ((string key, _) in ActionMessageKeys.All)
             {
-                bool isPoint = key is ActionMessageKeys.PointAtPerson or ActionMessageKeys.PointAtThing or ActionMessageKeys.PointAtNothing;
+                bool isPoint = key is ActionMessageKeys.PointAtPerson or ActionMessageKeys.PointAtThing or ActionMessageKeys.PointAtNothing
+                    or ActionMessageKeys.PointAtSelf;
                 Assert.AreEqual(isPoint, ActionMessageKeys.IsGesture(key), key);
             }
         }
