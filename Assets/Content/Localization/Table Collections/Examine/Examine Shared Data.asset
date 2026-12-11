@@ -3111,6 +3111,22 @@ MonoBehaviour:
     m_Key: structures.wall_mounts.emergency_beacon.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 309057637499248640
+    m_Key: items.tools.fire_extinguisher.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637520220160
+    m_Key: items.tools.fire_extinguisher.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462656
+    m_Key: structures.wall_mounts.fire_extinguisher_cabinet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462657
+    m_Key: structures.wall_mounts.fire_extinguisher_cabinet.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

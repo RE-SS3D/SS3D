@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T09:38:55.313907+00:00",
+  "generated_at": "2026-12-11T10:10:43.864881+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5888
+      "file_count": 5892
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 5888,
+    "in_game_files": 5892,
     "ss3d_art_files": 2480,
-    "unique_assets": 8062,
-    "imported": 306,
-    "in_game_only": 5592,
-    "ss3d_art_only": 2164,
-    "available_for_import": 1949,
+    "unique_assets": 8065,
+    "imported": 307,
+    "in_game_only": 5595,
+    "ss3d_art_only": 2163,
+    "available_for_import": 1948,
     "artwork_only": 215
   },
   "categories": [
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 188,
+      "in_game": 190,
       "ss3d_art": 749,
-      "imported": 94,
-      "in_game_only": 94,
-      "ss3d_art_only": 655
+      "imported": 95,
+      "in_game_only": 95,
+      "ss3d_art_only": 654
     },
     {
       "path": "Sound",
-      "in_game": 389,
+      "in_game": 391,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 300,
+      "in_game_only": 302,
       "ss3d_art_only": 129
     },
     {
@@ -2115,11 +2115,11 @@
     },
     {
       "path": "Models/Structures/WallMounts",
-      "in_game": 8,
+      "in_game": 10,
       "ss3d_art": 25,
-      "imported": 6,
-      "in_game_only": 2,
-      "ss3d_art_only": 19
+      "imported": 7,
+      "in_game_only": 3,
+      "ss3d_art_only": 18
     },
     {
       "path": "Models/Structures/WallMounts/Signs",
@@ -2451,10 +2451,10 @@
     },
     {
       "path": "Sound/Items/Functional/TG",
-      "in_game": 2,
+      "in_game": 4,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 2,
+      "in_game_only": 4,
       "ss3d_art_only": 0
     },
     {
@@ -3373,9 +3373,9 @@
   "extensions": {
     "svg": 4256,
     "png": 2169,
-    "blend": 660,
-    "fbx": 382,
-    "ogg": 338,
+    "blend": 659,
+    "fbx": 384,
+    "ogg": 340,
     "wav": 162,
     "ttf": 31,
     "mp3": 18,
@@ -78497,15 +78497,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "FireExtinguisherCabinet.blend",
-      "stem": "fireextinguishercabinet",
-      "extension": "blend",
+      "name": "FireExtinguisher.fbx",
+      "stem": "fireextinguisher",
+      "extension": "fbx",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/FireExtinguisher.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FireExtinguisherCabinet.fbx",
+      "stem": "fireextinguishercabinet",
+      "extension": "fbx",
+      "category": "Models/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/FireExtinguisherCabinet.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/FireExtinguisherCabinet.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/FireExtinguisherCabinet.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/FireExtinguisherCabinet.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "FireExtinguisherCabinetMini.blend",
@@ -81379,6 +81390,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "Extinguish.ogg",
+      "stem": "extinguish",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/Extinguish.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "MagIn.ogg",
       "stem": "magin",
       "extension": "ogg",
@@ -81395,6 +81417,17 @@
       "extension": "ogg",
       "category": "Sound/Items/Functional/TG",
       "in_game_path": "Assets/Art/Sound/Items/Functional/TG/MagOut.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Refill.ogg",
+      "stem": "refill",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/Refill.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

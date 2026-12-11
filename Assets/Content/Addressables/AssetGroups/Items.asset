@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 06143e3e809ff19f1bab93a5832fd8a2
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/FireExtinguisherCabinet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06b6be83779804245b7f6411fe07b851
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanArmLeft.prefab
     m_ReadOnly: 0
@@ -1542,6 +1547,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: de6f06ad18d50134295959f438ba9c5d
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesSupply.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df393610fa27fdc1daf9004ae4d594c5
+    m_Address: FireExtinguisher
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

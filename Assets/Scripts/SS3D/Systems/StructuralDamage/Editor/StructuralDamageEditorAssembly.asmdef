@@ -14,7 +14,9 @@
         "Unity.Localization",
         "Unity.Localization.Editor",
         "SS3D.Interactions",
-        "Coimbra"
+        "Coimbra",
+        "ContainerEditorAssembly",
+        "CombatEditorAssembly"
     ],
     "includePlatforms": [
         "Editor"

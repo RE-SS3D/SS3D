@@ -841,7 +841,7 @@ namespace SS3D.Systems.Interactions
                     + string.Join(", ", viable.Select(e => e.Interaction.GetGenericName()));
             }
 
-            interactionEvent.Target = entry.Target;
+            interactionEvent.Target = entry.Target ?? interactionEvent.Target;
             if (!TryGetNetworkTarget(interactionEvent, out NetworkObject networkTarget))
             {
                 return $"'{genericName}' target on {target.name} has no NetworkObject";

@@ -3225,6 +3225,23 @@ MonoBehaviour:
       kill you.
     m_Metadata:
       m_Items: []
+  - m_Id: 309057637499248640
+    m_Localized: Fire Extinguisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637520220160
+    m_Localized: A steel bottle of water under pressure. Take the safety off, aim
+      at the fire and squeeze. Any water tank refills it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462656
+    m_Localized: Fire Extinguisher Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462657
+    m_Localized: A glass-fronted cabinet with room for one fire extinguisher.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

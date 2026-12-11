@@ -32,7 +32,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
         public const string FireAlarmPrefab = MountFolder + "FireAlarm.prefab";
         public const string BeaconPrefab = MountFolder + "EmergencyBeacon.prefab";
 
-        private const string MountFolder = "Assets/Content/WorldObjects/Structures/WallMounts/";
+        internal const string MountFolder = "Assets/Content/WorldObjects/Structures/WallMounts/";
         private const string DoorFolder = "Assets/Content/WorldObjects/Structures/Doors/";
         private const string TileFolder = "Assets/Content/Data/TileMap/Resources/Structures/";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Structures/";
@@ -85,12 +85,13 @@ namespace SS3D.Systems.StructuralDamage.Editor
             DB.SaveAssets();
         }
 
-        private static void RemapMaterials(string fbx)
+        internal static void RemapMaterials(string fbx)
         {
             ModelImporter importer = (ModelImporter)AssetImporter.GetAtPath(fbx);
             (string Name, string Asset)[] maps =
             {
                 ("Palette05", "Palette.mat"), ("Palette05 Emission", "PaletteEmission.mat"),
+                ("Palette05 Glass", "PaletteGlass.mat"),
             };
             foreach ((string name, string asset) in maps)
             {
@@ -248,7 +249,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
         }
 
         // The copied fire alarm's shell: what every map object needs, and none of what makes it an alarm.
-        private static void StripToFixture(GameObject root, bool keepStandoff = false)
+        internal static void StripToFixture(GameObject root, bool keepStandoff = false)
         {
             System.Type[] drop =
             {
@@ -265,7 +266,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 Object.DestroyImmediate(standoff);
         }
 
-        private static GameObject AddModel(GameObject root, string fbx)
+        internal static GameObject AddModel(GameObject root, string fbx)
         {
             Transform old = root.transform.Find(ModelChild);
             if (old != null)
@@ -280,14 +281,14 @@ namespace SS3D.Systems.StructuralDamage.Editor
             return model;
         }
 
-        private static void FitCollider(GameObject root, Bounds bounds)
+        internal static void FitCollider(GameObject root, Bounds bounds)
         {
             BoxCollider box = Ensure<BoxCollider>(root);
             box.center = bounds.center;
             box.size = bounds.size;
         }
 
-        private static void EnsureFrom(string source, string path, string name)
+        internal static void EnsureFrom(string source, string path, string name)
         {
             if (DB.LoadAssetAtPath<GameObject>(path) == null)
                 DB.CopyAsset(source, path);
@@ -295,7 +296,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             Edit(path, root => root.name = name);
         }
 
-        private static void Edit(string path, System.Action<GameObject> change)
+        internal static void Edit(string path, System.Action<GameObject> change)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -309,7 +310,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             }
         }
 
-        private static ExamineData WireExamine(string assetName, string key, string title, string description)
+        internal static ExamineData WireExamine(string assetName, string key, string title, string description)
         {
             StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
             StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
@@ -333,7 +334,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             return data;
         }
 
-        private static void RegisterTile(string assetName, string prefabPath, System.Action<TileObjectSo> setup)
+        internal static void RegisterTile(string assetName, string prefabPath, System.Action<TileObjectSo> setup)
         {
             string name = assetName.Substring(assetName.IndexOf('/') + 1);
             ObjectAssetReference reference = EnsureAsset<ObjectAssetReference>(ReferenceFolder + name + ".asset");
@@ -352,7 +353,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             EditorUtility.SetDirty(tile);
         }
 
-        private static T Ensure<T>(GameObject root)
+        internal static T Ensure<T>(GameObject root)
             where T : Component => root.TryGetComponent(out T component) ? component : root.AddComponent<T>();
 
         private static T EnsureAsset<T>(string path)
@@ -367,7 +368,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             return asset;
         }
 
-        private static void Set(Object target, params (string Field, Object Value)[] values)
+        internal static void Set(Object target, params (string Field, Object Value)[] values)
         {
             SerializedObject serialized = new(target);
             foreach ((string field, Object value) in values)
@@ -376,7 +377,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void SetArray(Object target, string field, params Object[] values)
+        internal static void SetArray(Object target, string field, params Object[] values)
         {
             SerializedObject serialized = new(target);
             SerializedProperty list = serialized.FindProperty(field);

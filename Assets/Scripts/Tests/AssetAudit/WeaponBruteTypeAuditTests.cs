@@ -20,6 +20,7 @@ namespace SS3D.Tests.AssetAudit
         private static readonly Dictionary<string, MeleeWeaponProfile> MeleeProfiles = new()
         {
             { "Crowbar", MeleeWeaponProfile.Crowbar },
+            { "FireExtinguisher", MeleeWeaponProfile.FireExtinguisher },
             { "Hatchet", MeleeWeaponProfile.Hatchet },
             { "KitchenKnife", MeleeWeaponProfile.KitchenKnife },
             { "StunBaton", MeleeWeaponProfile.StunBaton },
