@@ -322,6 +322,11 @@ Settled with the owner in a grilling session, 2026-11-17.
       `review-waiver.yml` refuses the label while the last review counts one. A wrong fix-required blocker is
       settled by the author's reply, checked on the scoped re-run. A missing `Protocol-Bump` or schema bump is
       a defect (item 4).
+    - **The route counts code, not lines.** Of the 193 PRs since 2026-11-20, five reached the risk route only on
+      non-code lines: #1584's UI bible HTML (16,033 lines, no code), #1730's 6,947 lines of licence notices, and
+      #1702/#1743/#1557's localization tables and data. #1610 counted 186,051 lines, 175,000 of them vendored
+      FishNet. Step 1's count now takes C#, shaders, UI markup and tooling scripts, and lists vendored, data,
+      generated and doc lines beside it.
 
 ## Phases
 

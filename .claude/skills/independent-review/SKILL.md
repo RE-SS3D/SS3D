@@ -95,7 +95,13 @@ An answer in the PR's comments settles a noted item, not a blocker.
    Run with auto-memory off, since the author's session notes would load into a fresh session and break the blind pass. If memory notes about this PR or its branch are in your context, say so in the header.
 
    **`--as-of <sha>`** replays a review against develop as it was then. That commit stands in for `develop` in every step: the merge base, map stamps, milestone focus, and the code and docs you read, which come through `git show <sha>:<path>`, not the working tree. That includes `AGENTS.md`: the PR is held to the rules of its own base, so a convention it followed then (a hand-edited protocol number before the trailer rule) is not a finding. The exception is what the run tests: this skill and the registers The bar cites (`TECH_DEBT.md`, the composition policy, the testing philosophy) come from the working tree. Skip CI conclusions, open nightly issues and the re-run check, and review the whole PR. Say "as of `<sha>`" in the header. **`--head <sha>`** reviews that commit of the PR (one its `pull/<n>/head` history contains) in place of the current head.
-4. **Size and route.** Count changed lines in the merge-base diff, excluding Unity serialized files (`*.unity`, `*.prefab`, `*.asset`, `*.mat`, `*.meta`, `*.controller`, `*.anim`):
+4. **Size and route.** Count the changed lines of **code a reviewer reads** in the merge-base diff (`git diff --numstat`): C# (runtime, tests, editor), shaders and UI markup (`*.shader`, `*.hlsl`, `*.compute`, `*.uss`, `*.uxml`), and scripts and workflows under `Tools/`, `Testing/` and `.github/`. Leave out, and list under the count with their line totals:
+   - Unity serialized files (`*.unity`, `*.prefab`, `*.asset`, `*.mat`, `*.meta`, `*.controller`, `*.anim`) and binaries;
+   - vendored code: `Assets/Scripts/External/**`, `Assets/FishNet/**`, `Packages/**`, any folder holding a third-party licence;
+   - data and generated files: localization tables, licence and notice texts, `*.json`/`*.csv`/`*.txt` data, `*.svg`, the bibles' HTML/JS/CSS, regenerated indexes;
+   - docs: `Documents/**`, `*.md`, `.claude/`. The readers still read the docs the PR touches; docs don't decide the route.
+
+   The left-out files still go through stray files and the hard rules (a vendored package without its README). "Counted lines" means this count everywhere in this skill. Then:
    - up to **300** → **inline route**: you run pass 1 yourself, with no sub-agents;
    - up to **3,000** → **agent route**;
    - over **3,000** → **risk route**: the agent route on a **review set** of the riskiest files, about 1,500 counted lines. Take whole files in this order until the next one would pass the budget; files in classes 1–3 join even past it:
