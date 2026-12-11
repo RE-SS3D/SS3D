@@ -151,6 +151,7 @@ namespace SS3D.Systems.Comms.UI
         /// <paramref name="gesture"/> is an action line that is body language (the point): it wears the speech chip's look
         /// rather than the quiet italic action look, and leads with <paramref name="gestureIcon"/> when there is one. It is
         /// drawn 30% smaller (<c>comms-subtitle--gesture</c>: a scale about the bottom centre, so the layout maths hold).
+        /// <paramref name="popped"/> is how far a line that took the place of the typing dots has popped in, 0 to 1.
         /// </summary>
         public void ShowBubble(
             int poolIndex,
@@ -165,10 +166,11 @@ namespace SS3D.Systems.Comms.UI
             Department speakerDepartment = Department.None,
             string actorName = null,
             bool gesture = false,
-            VectorImage gestureIcon = null)
+            VectorImage gestureIcon = null,
+            float popped = 1f)
         {
             GetOrCreateChip(poolIndex).Show(
-                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, actorName, gesture, gestureIcon);
+                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, actorName, gesture, gestureIcon, popped);
         }
 
         public void HideBubblesFrom(int fromIndex)

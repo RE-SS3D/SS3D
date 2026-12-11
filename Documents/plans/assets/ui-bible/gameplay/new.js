@@ -808,6 +808,38 @@
         ];
     });
 
+    // ══ New states of shipped surfaces ══════════════════════════════════════
+    // Someone else typing (the speech card; 2026-12-10, owner: "prototype a typing state for the chat bubbles"). It is
+    // the speech chip with three dots in it, over the head the line will come from. The line beside it is the captured
+    // one, copied, so it stays whatever the card draws.
+    const typingStates = () => {
+        const HEAD = { left: '965px', bottom: '625px' }; // just over the engineer in the world frame
+        const SLOT = 48; // LocalSpeechConfig.StackSpacingPixels: how far a line lifts for the one under it
+        const typing = (cls = '', ...kids) => dept('engineering', nd('VisualElement', 'comms-subtitle comms-subtitle--typing ' + cls,
+            [...kids, box('comms-subtitle__dot'), box('comms-subtitle__dot'), box('comms-subtitle__dot')], { i: HEAD }));
+        const said = (lift = 0, cls = '') => {
+            const line = shippedRoot('speech', 'chips').k.find(k => (k.k || []).some(l => l.x === 'MARIA SANTOS'));
+            Object.assign(line.i, HEAD, { bottom: 625 + lift + 'px' });
+            line.c = line.c.concat(cls || []);
+            return line;
+        };
+        const s = (id, label, kids, note) => ({ id, label, crop: [745, 340, 440, 220], world: 'world', img: null, note,
+            roots: [{ ...shippedRoot('speech', 'chips'), k: kids }] });
+        return [
+            s('typing', 'typing', [typing()],
+                'What everyone else sees while a player writes: the speech chip with three dots, where the line will appear. The edge is the speaker’s department, as on a line. No name: it comes with the words. Over your own head you see the compose box instead, as now.'),
+            s('typing-paused', 'typing: paused', [typing('comms-subtitle--paused')],
+                'The box is open but no key has been pressed for 5 s (/tg/’s time): the dots go small, dim and still. A key starts them again; sending or Esc takes the chip away.'),
+            s('typing-again', 'typing: next line', [said(SLOT), typing()],
+                'Their last line lifts one slot to make room, as yours does over the compose box. It keeps its name and strength until the new line lands.'),
+            s('typing-lands', 'typing: line lands', [typing('comms-subtitle--swapped'), said(0, 'comms-subtitle--landing')],
+                'The line pops out of the dots, in the same place. Replay shows it again.'),
+            s('typing-radio', 'typing: radio', [with_(typing('', ic('antenna')), { attr: { dept: 'engineering', speech: 'radio' } })],
+                'Writing to a radio channel: the line goes to the feed, not over the head, so the antenna says why no bubble follows. Writing in OOC, LOOC, dead chat or to the admins shows nothing.'),
+        ];
+    };
+
     // ══ Into the trees ══════════════════════════════════════════════════════
     Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
+    window.GP_TREES.speech.push(...typingStates());
 })();
