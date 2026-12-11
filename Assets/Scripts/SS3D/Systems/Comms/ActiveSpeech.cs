@@ -15,5 +15,8 @@ namespace SS3D.Systems.Comms
 
         /// <summary>An action line that is body language (the point): drawn as a speech chip with the gesture's icon.</summary>
         public bool Gesture;
+
+        /// <summary>The line took the place of its speaker's typing dots, so it pops out of them.</summary>
+        public bool FromDots;
     }
 }

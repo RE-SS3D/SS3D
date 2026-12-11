@@ -64,6 +64,7 @@ Testing/ui/validate.sh --steps mppm:drag-furniture   # a remote client sees a ca
 Testing/ui/validate.sh --steps mppm:bolt-furniture   # a vending machine is unbolted, dragged and bolted down on the server; a remote client's own map moves it to the new tile, and has it there after rejoining
 Testing/ui/validate.sh --steps mppm:locker       # a remote client takes each item of an open locker where its own heap shows it, sees a push shut the door and a drag spill the items; the host checks the map keeps what fell out
 Testing/ui/validate.sh --steps mppm:extinguisher   # a remote client takes the extinguisher out of a wall cabinet, takes its safety off and sprays a hot tile; the server cools it
+Testing/ui/validate.sh --steps mppm:typing-dots  # a remote client sees the host's typing dots (typing, radio, paused) give way to the line, sees them again when it joins mid-line, and leaves none behind when it drops out while writing
 Testing/ui/validate.sh --steps mppm:room-light   # a host room Lighting edit relights a remote client live, a rejoining client sees an edit made while away, undo restores it
 Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list
 Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1
@@ -110,6 +111,22 @@ with the full table. Exit status is nonzero on any failure. Rough warm timings o
 ~40 s, PlayMode ~6.5 min, visual ~2.5 min (lobby ~70 s, map editor systems ~80 s), lifecycle ~85 s, build ~30 s, remote ~50 s, smoke
 ~9 min; the sandbox pilot is ~4.5 min on demand. Agents run targeted steps, never `--nightly` or `--weekly` unless the owner
 asks; see [2026-11_testing-philosophy.md](../../Documents/architecture/2026-11_testing-philosophy.md).
+
+### Windows
+
+Run the same commands from Git Bash, the shell Claude Code uses on Windows (`Tools/platform.sh` picks the
+venv's `Scripts/` folder, the Hub path under `C:\Program Files\Unity\Hub` and a real Python 3.10+, not the
+Store's `python3` stub). `start-mcp.sh` builds the venv on first use; it needs `git` for the MCP server
+package. Open the editor with `open-unity.sh`, or open it from the Hub and pick **SS3D → Testing → Connect
+Unity MCP**; validate then reads the Hub's `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
+
+- Every step runs except `build`, `remote` and `smoke` (and so `--nightly` and `--weekly`): they need the
+  Linux players, and validate refuses them. Check a remote client with `mppm:<scenario>`.
+- The dialog watchdog lists the editor's other windows by title, without a capture.
+- With the editor closed, `Tools/run_editmode_tests.sh` and `Tools/run_playmode_tests.sh` run batchmode
+  (EditMode with graphics, PlayMode against Win64) and accept `--filter`.
+- A script that stops at `$'\r': command not found` was checked out with CRLF before `.gitattributes` kept
+  `*.sh` at LF. Check them out again: `git ls-files -z '*.sh' | xargs -0 rm -- && git checkout -- '*.sh'`.
 
 Both run unattended on the self-hosted runner. The nightly (`multiplayer-smoke-test.yml`) runs PlayMode in a
 batchmode editor (`Tools/run_playmode_tests.sh`, ~4–5 min) instead of through MCP, then builds and

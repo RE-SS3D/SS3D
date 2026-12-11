@@ -11,13 +11,16 @@
 #   artifacts/editmode.log
 #
 # Requires Unity 6000.3.28f1 (project version) on PATH via UNITY_EDITOR_PATH, or the
-# default Hub install under ~/Unity/Hub/Editor/6000.3.28f1/Editor/Unity.
+# default Hub install (~/Unity/Hub/Editor/<version>/Editor/Unity; on Windows, under
+# C:\Program Files\Unity\Hub). Runs in Git Bash on Windows too, with graphics there: tests that
+# open an EditorWindow fail under -nographics.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO_ROOT/Tools/platform.sh"
 UNITY_VERSION="${SS3D_UNITY_VERSION:-6000.3.28f1}"
-UNITY_EDITOR="${UNITY_EDITOR_PATH:-$HOME/Unity/Hub/Editor/${UNITY_VERSION}/Editor/Unity}"
+UNITY_EDITOR="${UNITY_EDITOR_PATH:-$(default_unity_editor "$UNITY_VERSION")}"
 
 FILTER=""
 ASSEMBLY=""
@@ -56,13 +59,13 @@ rm -f "$RESULTS"
 
 ARGS=(
     -batchmode
-    -nographics
-    -projectPath "$REPO_ROOT"
+    -projectPath "$(native_path "$REPO_ROOT")"
     -runTests
     -testPlatform EditMode
-    -testResults "$RESULTS"
-    -logFile "$LOG"
+    -testResults "$(native_path "$RESULTS")"
+    -logFile "$(native_path "$LOG")"
 )
+is_windows || ARGS+=(-nographics)
 
 if [[ -n "$ASSEMBLY" ]]; then
     ARGS+=(-assemblyNames "$ASSEMBLY")
@@ -88,8 +91,10 @@ if [[ ! -f "$RESULTS" ]]; then
     exit 1
 fi
 
-"$REPO_ROOT/Tools/summarize_editmode_results.py" "$RESULTS"
+set +e
+"$(host_python)" "$REPO_ROOT/Tools/summarize_editmode_results.py" "$RESULTS"
 SUMMARY_EXIT=$?
+set -e
 
 # Prefer the summarizer's pass/fail; Unity can also exit non-zero for compile errors.
 if (( SUMMARY_EXIT != 0 )); then

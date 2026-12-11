@@ -15,11 +15,11 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 - **People, items, wall mounts** (fov.md §4): `VisionEntityCuller` shows each whole or hides it whole (`forceRenderingOff`, so no shadow). Bodies and loose items show when the middle or either side across the line of sight is visible; held and worn items follow their holder; wall mounts follow the floor tile they face. Loose items are tested in turns, half of them each frame (`ItemTurns`), so one can show or hide a frame late. Every renderer it tracks carries rendering layer `VisionEntity` (bit 2), and the mask pass shows those pixels, so a shown person is never cut by the edge. Lights they carry are untouched.
 - **Render.** `VisionRendererFeature`: an R8 mask at full resolution (`VisionMaskRenderPass`), a separable blur at half resolution, and a composite of colour × mask × blur into a new camera colour target (`VisionCompositeRenderPass`). The edge fades inward only, over 0.5 % of screen height; hidden stays black (fov.md §3). The composite runs at `BeforeRenderingPostProcessing + 1`, before post so bloom from hidden lights can't leak into view. Anything drawn into the scene colour has to come before it: the atmos scatter, glow and distortion passes run at `BeforeRenderingPostProcessing`. Until 2026-12-01 they ran after post, and gas showed through the darkness.
 - **State.** `VisionSubSystem.State` is `Off` (no living body: lobby, ghost, server), `Suppressed` (map editor, via `SetSuppressed`) or `Active`. It alone publishes `VisionRenderContext.Enabled`. `IsVisible` answers true unless `Active`. Ghosts: `Entity.HasFieldOfView`.
-- **Gameplay** asks `IsVisible` (examine, public action lines) for what is on screen, or `VisionLineOfSight.HasSight(from, to)` (one linecast on the layer, works without rendering) for the rule itself. No server consumer yet.
+- **Gameplay** asks `IsVisible` (examine, public action lines) for what is on screen, `IsShown` for whether a whole person or item is drawn (typing dots), or `VisionLineOfSight.HasSight(from, to)` (one linecast on the layer, works without rendering) for the rule itself. No server consumer yet.
 
 ## Start here
 
-- `Systems/Vision/VisionSubSystem.cs` — state, cast scheduling, globals, `IsVisible`, `IsWithinDepths`, `IsPartOfSeenWall`, `HitTile`
+- `Systems/Vision/VisionSubSystem.cs` — state, cast scheduling, globals, `IsVisible`, `IsShown`, `IsWithinDepths`, `IsPartOfSeenWall`, `HitTile`
 - `Systems/Vision/VisionCastJobs.cs` — `VisionRayCommandsJob`, `VisionHitsJob`
 - `Systems/Vision/VisionEntityCuller.cs` — whole-or-nothing culling and the rendering-layer stamp
 - `Systems/Vision/VisionLineOfSight.cs` — `HasSight`
@@ -62,7 +62,7 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (wall/door prefabs, `TileAdjacencyView`, `TileObjectSo.blocksVision`), [entities](entities.md) (`Entity.ViewPoint`, `LocalPlayerObjectChanged`, `HasFieldOfView`), [inventory](inventory.md) (`SceneRegistry<Item>`, `ClothesDisplayer`), [rendering](rendering.md) (URP renderer, Decal feature's rendering-layers prepass)
-- **Used by:** [examine](examine.md) (`ExamineOverlaySubSystem` hides targets under the black), [action-messages](action-messages.md) (public lines need sight), map editor (`MapEditorLighting` → `SetSuppressed`)
+- **Used by:** [examine](examine.md) (`ExamineOverlaySubSystem` hides targets under the black), [action-messages](action-messages.md) (public lines need sight), [chat-audio-screens](chat-audio-screens.md) (typing dots need sight, `VisionSubSystem.IsShown`), map editor (`MapEditorLighting` → `SetSuppressed`)
 
 ## Related docs
 

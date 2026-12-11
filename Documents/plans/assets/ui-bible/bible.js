@@ -4895,6 +4895,7 @@
                 ['Modes', 'Whisper and emote italic, shout bold and larger, aged smaller', 'The same hierarchy on tokens; shout gains a warn outline'],
                 ['Radio, announce', 'Blue left edge; amber top edge', 'Info edge; warn top edge'],
                 ['Compose', 'Chip with channel chrome', 'A near-black field with a 3 px edge'],
+                ['Someone typing', 'Nothing shows until the line lands', 'Three dots in a small chip over the writer’s head (the typing states above)'],
             ],
             calls: [
                 'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (what ships), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. Only Liberation, Spessman and SquareDeal are in the project: Chakra Petch needs its TTF in `Assets/Art/Font/Fonts/` and a baked SDF asset (it is a Google Fonts face, OFL). The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
@@ -6464,6 +6465,9 @@
                 ['whisper', 'speech', 'chips', 'comms-subtitle comms-subtitle--whisper', { width: 'auto' }],
                 ['muffled', 'speech', 'chips', 'comms-subtitle comms-subtitle--muffled', { width: 'auto' }],
                 ['action', 'speech', 'chips', 'comms-subtitle comms-subtitle--action', { width: 'auto' }],
+                ['typing', 'speech', 'typing', 'comms-subtitle--typing', { width: 'auto' }],
+                ['typing, paused', 'speech', 'typing-paused', 'comms-subtitle--typing', { width: 'auto' }],
+                ['typing, radio', 'speech', 'typing-radio', 'comms-subtitle--typing', { width: 'auto' }],
                 ['more talking', 'speech', 'chips', 'comms-overflow-chip', { width: 'auto' }],
                 ['composing', 'speech', 'compose', 'comms-draft', { width: 'auto' }],
             ]],

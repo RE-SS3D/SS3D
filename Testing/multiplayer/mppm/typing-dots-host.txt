@@ -1,0 +1,25 @@
+# Guards: a remote client sees three dots over a player who is writing, then the radio and paused looks, then the line in their place; one that joins while someone writes sees the dots; and a writer whose connection drops leaves none behind (comms.md §5) · Not cheaper because: the state goes owner to server to everyone else, and a host is its own server, so only a second process shows what arrived
+# Main editor (host) side. Player2 runs scenarios/typing-dots-client.txt.
+# testroom: its middle room is empty, so the two players stand in plain sight of each other.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+typing_meet
+typing_show typing
+# Nobody sees their own: this box is still open.
+assert_dots none
+typing_show radio
+typing_show paused
+typing_say
+typing_until_answered
+# The client drops out with its box open.
+assert_dots none
+wait_seconds 2

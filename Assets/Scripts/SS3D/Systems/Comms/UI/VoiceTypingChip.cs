@@ -16,7 +16,10 @@ namespace SS3D.Systems.Comms.UI
         public const float Broken = -2f;
 
         private const int DotCount = 3;
-        private const float QuietScale = 0.55f;
+
+        /// <summary>A dot at its smallest, in this chip and in <see cref="TypingChip"/>.</summary>
+        internal const float QuietScale = 0.55f;
+
         private const float FollowSpeed = 14f;
         private const float RippleSpeed = 7f;
 
@@ -85,7 +88,7 @@ namespace SS3D.Systems.Comms.UI
             }
         }
 
-        private static float Ripple(int dot) => 0.5f + (0.5f * Mathf.Sin((Time.unscaledTime * RippleSpeed) - (dot * 1.1f)));
+        internal static float Ripple(int dot) => 0.5f + (0.5f * Mathf.Sin((Time.unscaledTime * RippleSpeed) - (dot * 1.1f)));
 
         /// <summary>The middle dot moves most, and the three never quite together.</summary>
         private static float Listen(int dot, float level) =>
