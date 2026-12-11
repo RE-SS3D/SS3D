@@ -4,7 +4,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// How one punch differs from the last (the owner, 2026-12-08: "randomize a bit the punch, how quick it punches and the
-    /// animation curve too"), picked from a number for the punch, so the same number always gives the same punch. The strike
+    /// animation curve too"), picked from a number for the punch, so the same number always gives the same punch. That number mixes the punch's
+    /// count with this peer's copy of the body, so peers may each show a different variation of the same punch. The strike
     /// still lands when the server resolves the hit: only how the take is played toward it and away from it changes.
     /// </summary>
     public readonly struct PunchVariation

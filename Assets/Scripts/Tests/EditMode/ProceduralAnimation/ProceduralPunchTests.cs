@@ -144,6 +144,47 @@ namespace EditorTests
             }
         }
 
+        /// <summary>
+        /// The aim ray passes through the swinger's own colliders (a hand out in front of the head) and stops on the first
+        /// thing that isn't the swinger: the case the floor test above can't show, its ray starting inside the body's capsule.
+        /// </summary>
+        [Test]
+        public void SwingTarget_LooksPastTheSwingersOwnColliders_NotPastAnotherBody()
+        {
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject body = new("Swinger");
+            GameObject other = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            try
+            {
+                floor.transform.SetPositionAndRotation(new Vector3(0f, -0.5f, 0f), Quaternion.identity);
+                floor.transform.localScale = new Vector3(20f, 1f, 20f);
+                Vector3 head = new(0f, 1.6f, 0f);
+                Vector3 aim = new(0f, 0f, 0.8f);
+                Vector3 onTheWay = Vector3.Lerp(head, aim, 0.4f);
+                GameObject hand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                hand.transform.SetParent(body.transform, false);
+                hand.transform.SetPositionAndRotation(onTheWay, Quaternion.identity);
+                hand.transform.localScale = Vector3.one * 0.2f;
+                other.transform.SetPositionAndRotation(onTheWay + (Vector3.right * 5f), Quaternion.identity);
+                other.transform.localScale = Vector3.one * 0.2f;
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out Vector3 target));
+                Assert.That(Vector3.Distance(target, aim), Is.LessThan(0.01f), "The swing stopped on the swinger's own hand.");
+
+                other.transform.position = onTheWay;
+                Physics.SyncTransforms();
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target));
+                Assert.That(Vector3.Distance(target, onTheWay), Is.LessThan(0.15f), "The swing went through what stood in front of it.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(other);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
         [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_PutsTheFistOnTheFloor")]
         [TestCase(0.1f, 1.25f, 0.6f, TestName = "Punch_PutsTheFistOnAChestInFront")]
         public void Punch_PutsTheFistOnWhatItStrikes(float x, float y, float z)

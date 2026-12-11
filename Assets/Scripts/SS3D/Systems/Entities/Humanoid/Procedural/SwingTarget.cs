@@ -1,3 +1,4 @@
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -12,8 +13,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         /// <summary>How far along the aim the ray looks, metres: past anything a swing could reach.</summary>
         private const float RayLength = 3f;
-
-        private static readonly RaycastHit[] Hits = new RaycastHit[16];
 
         /// <summary>Where a swing by <paramref name="body"/> strikes, from its head along its combat aim; false with no aim.</summary>
         public static bool TryFind(Transform body, ProceduralHumanoidAnimator procedural, HumanoidIkController ik, out Vector3 target)
@@ -37,20 +36,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return false;
             }
 
-            int count = Physics.RaycastNonAlloc(head, toAim / aimDistance, Hits, RayLength, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
-            float nearest = float.PositiveInfinity;
-            for (int i = 0; i < count; i++)
+            if (LineOfSight.TryGetFirstHitIgnoring(head, toAim, RayLength, Physics.DefaultRaycastLayers, body, out RaycastHit hit,
+                QueryTriggerInteraction.Ignore))
             {
-                RaycastHit hit = Hits[i];
-                if (hit.distance < nearest && !hit.collider.transform.IsChildOf(body))
-                {
-                    nearest = hit.distance;
-                    target = hit.point;
-                }
+                target = hit.point;
             }
-
-            if (float.IsPositiveInfinity(nearest))
+            else
             {
                 // Nothing in the way: the cursor's own point when it is that close (on a collider the ray does not see).
                 if (aimDistance > RayLength)
