@@ -7,7 +7,6 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Health;
-using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -18,7 +17,7 @@ namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// What a body puts on the floor of its own (cleaning.md §2): it throws up when toxins make it sick, as in /tg/, and
-    /// pees or poops when its player holds M and clicks the floor or an open container (<see cref="HandWasteExtension"/>).
+    /// pees or poops when its player presses M over the floor or an open container and picks it (<see cref="HandWasteExtension"/>).
     /// A bladder and a bowel fill up slowly and unseen; there's no meter, and nothing happens if they're left full.
     /// Everyone sees the liquid leave (<see cref="LiquidDrops"/>); the server pours it where it was aimed, or adds it to the
     /// container, and what the container can't take runs over onto the floor. On <c>Human.prefab</c>
@@ -64,9 +63,6 @@ namespace SS3D.Systems.Cleaning
         private float _bowel;
         private float _nextVomit;
 
-        // M held: on the owner, read from the key; on the server, as the owner last said.
-        private bool _aiming;
-
         // The stream: litres a second and where it goes (server), and where it leaves, how fast and for how long each drop
         // flies (every peer). Zero rate: none.
         private float _streamRate;
@@ -78,22 +74,6 @@ namespace SS3D.Systems.Cleaning
         private Color _streamColour;
         private float _streamUntil;
 
-        /// <summary>
-        /// The player holds M: a click with an empty hand is this body's own business. The owner reads the key here, when
-        /// the click's interactions are gathered, so the server hears of it before it hears of the click.
-        /// </summary>
-        internal bool IsAiming
-        {
-            get
-            {
-                if (IsOwner)
-                {
-                    PollAim();
-                }
-
-                return _aiming;
-            }
-        }
 
         protected override void OnAwake()
         {
@@ -194,11 +174,6 @@ namespace SS3D.Systems.Cleaning
 
         private void Update()
         {
-            if (IsOwner)
-            {
-                PollAim();
-            }
-
             if (IsServerInitialized)
             {
                 ServerTick();
@@ -214,22 +189,6 @@ namespace SS3D.Systems.Cleaning
                 }
             }
         }
-
-        // The owner tells the server when M goes down or up, so the server offers the same interactions the click asks for.
-        private void PollAim()
-        {
-            bool held = SubSystems.TryGet(out InputSubSystem input) && input.Metabolism != null && input.Metabolism.IsPressed();
-            if (held == _aiming)
-            {
-                return;
-            }
-
-            _aiming = held;
-            CmdAim(held);
-        }
-
-        [ServerRpc]
-        private void CmdAim(bool held) => _aiming = held;
 
         private void ServerTick()
         {

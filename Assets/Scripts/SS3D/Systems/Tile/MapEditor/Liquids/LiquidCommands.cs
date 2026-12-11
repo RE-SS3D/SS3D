@@ -43,20 +43,30 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
     {
         private readonly Vector3 _position;
         private MapEditorLiquidBall _removed;
+        private MapEditorLiquidBall _wiped;
+        private bool _hadBall;
+        private bool _hadFloor;
 
         public ClearLiquidCommand(Vector3 position) => _position = position;
 
-        public bool Changed { get; private set; }
+        public bool Changed => _hadBall || _hadFloor;
 
         public MapEditorCommandDto ToDto() => new() { Kind = MapEditorCommandKind.ClearLiquid, Position = _position };
 
-        public void Apply(MapEditorCommandContext ctx) =>
-            Changed = MapEditorLiquids.Current != null && MapEditorLiquids.Current.ServerRemoveBall(_position, out _removed);
+        // The ball over the tile, and whatever liquid lies on its floor, spilled from the ball or not.
+        public void Apply(MapEditorCommandContext ctx)
+        {
+            IMapEditorLiquids liquids = MapEditorLiquids.Current;
+            _hadBall = liquids != null && liquids.ServerRemoveBall(_position, out _removed);
+            _hadFloor = liquids != null && liquids.ServerWipeFloor(_position, out _wiped);
+        }
 
         public void Revert(MapEditorCommandContext ctx)
         {
-            if (Changed)
+            if (_hadBall)
                 MapEditorLiquids.Current?.ServerPutBall(_removed);
+            if (_hadFloor)
+                MapEditorLiquids.Current?.ServerRestoreFloor(_wiped);
         }
     }
 }

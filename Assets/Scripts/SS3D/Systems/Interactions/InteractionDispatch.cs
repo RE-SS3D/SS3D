@@ -141,8 +141,9 @@ namespace SS3D.Systems.Interactions
 
         public static List<InteractionEntry> FilterRadialInteractions(List<InteractionEntry> interactions)
         {
+            // The body's own business only shows in the menu M opens (InteractionController.OpenMetabolismMenu).
             return interactions
-                .Where(entry => entry.Interaction.GetGenericName() != ExamineInteractionName)
+                .Where(entry => entry.Interaction.GetGenericName() != ExamineInteractionName && entry.Interaction is not IMetabolismInteraction)
                 .ToList();
         }
 

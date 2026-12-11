@@ -1359,7 +1359,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             else if (map != null && scope == MapEditorDeleteScope.Liquid)
             {
                 // The flat marker a decal's delete shows, on the floor under the ball.
-                if (MapEditorLiquidCatalog.HasBallAt(position))
+                if (MapEditorLiquidCatalog.HasLiquidAt(position))
                 {
                     _deleteTargets.Add(MapEditorDeleteTarget.FloorDecal);
                     hintAsset = "floor-decal";

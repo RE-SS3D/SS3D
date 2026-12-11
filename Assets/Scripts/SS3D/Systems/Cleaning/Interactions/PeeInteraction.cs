@@ -5,11 +5,11 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// Pees at the floor or into an open container (cleaning.md §2): a click with M held. A stream for a couple of seconds;
-    /// moving breaks it off.
+    /// Pees at the floor or into an open container (cleaning.md §2), picked from the menu M opens. A stream for a couple of
+    /// seconds; moving breaks it off.
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-    public sealed class PeeInteraction : DelayedInteraction, IInteraction
+    public sealed class PeeInteraction : DelayedInteraction, IInteraction, IMetabolismInteraction
     {
         private readonly BodyWaste _body;
 
@@ -20,8 +20,7 @@ namespace SS3D.Systems.Cleaning
             CheckInterval = 0.1f;
         }
 
-        // Above everything an empty hand does, so a click with M held pees: it's only offered then.
-        public int Priority => 150;
+        public int Priority => 1;
 
         public override string GetName(InteractionEvent interactionEvent) => "Pee";
 

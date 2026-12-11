@@ -129,6 +129,37 @@ namespace SS3D.Systems.Liquids
             return tiles.LitresAt(tileSystem.QueryService.WorldToTile(point));
         }
 
+        /// <summary>
+        /// Server: takes up to <paramref name="litres"/> of what is still wet on the floor tile under <paramref name="point"/>,
+        /// in the share it's mixed, to go into a container: scooped up. What has dried there stays. Empty where nothing is wet.
+        /// </summary>
+        public FloorLiquidMix ServerScoop(Vector3 point, float litres)
+        {
+            return IsServerInitialized && TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
+                ? tiles.Scoop(tileSystem.QueryService.WorldToTile(point), litres)
+                : default;
+        }
+
+        /// <summary>
+        /// Litres still wet on the floor tile under <paramref name="point"/>, which could be scooped up: the server's own count,
+        /// or on a client what the server last sent.
+        /// </summary>
+        public float WetLitresAt(Vector3 point)
+        {
+            if (!IsServerInitialized)
+            {
+                return FloorLiquidView.TryGetAt(point, out FloorLiquidMix mix, out float dryness) ? mix.Total * (1f - dryness) : 0f;
+            }
+
+            if (!TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
+            {
+                return 0f;
+            }
+
+            TileCoord tile = tileSystem.QueryService.WorldToTile(point);
+            return tiles.LitresAt(tile) * (1f - tiles.DrynessAt(tile));
+        }
+
         /// <summary>Server: dries every floor (a round's end). The map keeps the liquid placed on it: an autosave is still to come.</summary>
         public void ServerClear()
         {

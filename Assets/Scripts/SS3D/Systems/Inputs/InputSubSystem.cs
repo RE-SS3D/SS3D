@@ -119,8 +119,8 @@ namespace SS3D.Systems.Inputs
         public InputAction AlternativeSnapRight => _alternativeSnapRight;
 
         /// <summary>
-        /// M, held: a click is the body's own business, peeing or pooping on the floor or into a container under the cursor
-        /// (cleaning.md §2). Bound in code, live in the Gameplay context only. <c>BodyWaste</c> polls it on the owner's body.
+        /// M: opens the menu of the body's own business at the cursor, peeing or pooping on the floor or into a container
+        /// (cleaning.md §2). Bound in code, live in the Gameplay context only. <c>InteractionController</c> opens it.
         /// </summary>
         public InputAction Metabolism => _metabolism;
 
@@ -271,8 +271,8 @@ namespace SS3D.Systems.Inputs
             // digits raw, and Camera is masked there; CameraFollow ignores these while the setting is off.
             _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, AlternativeSnapLeftKey);
             _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, AlternativeSnapRightKey);
-            // Hold M to aim a pee or a poop at the floor or into a container (owner, 2026-12-11: out of the ordinary, so a
-            // plain click on your own body never does it).
+            // M opens a menu to pee or poop on the floor or into a container under the cursor (owner, 2026-12-11: out of the
+            // ordinary, so no click or right-click menu ever offers it).
             _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
         }
 

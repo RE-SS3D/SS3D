@@ -5,11 +5,10 @@ using UnityEngine;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// Poops on the floor or into an open container (cleaning.md §2): from the radial menu with M held, never a plain click,
-    /// which pees.
+    /// Poops on the floor or into an open container (cleaning.md §2), picked from the menu M opens.
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-    public sealed class PoopInteraction : DelayedInteraction, IInteraction, IMenuOnlyInteraction
+    public sealed class PoopInteraction : DelayedInteraction, IInteraction, IMetabolismInteraction
     {
         private readonly BodyWaste _body;
 

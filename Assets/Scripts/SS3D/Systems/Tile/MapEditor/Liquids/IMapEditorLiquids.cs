@@ -76,6 +76,18 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         /// <summary>Server: puts a ball over a tile, in place of any other there.</summary>
         void ServerPutBall(in MapEditorLiquidBall ball);
 
+        /// <summary>Client: liquid lies on the floor of the tile under <paramref name="point"/>: a pool, prints, drips or a film.</summary>
+        bool HasFloorLiquidAt(Vector3 point);
+
+        /// <summary>
+        /// Server: wipes the floor of the tile under <paramref name="point"/> clean of liquid, as a mop does but leaving it dry.
+        /// <paramref name="pool"/> is what lay in its pool, for <see cref="ServerRestoreFloor"/>. False if it was clean.
+        /// </summary>
+        bool ServerWipeFloor(Vector3 point, out MapEditorLiquidBall pool);
+
+        /// <summary>Server: pours a wiped pool back where it lay. Its prints and drips don't come back.</summary>
+        void ServerRestoreFloor(in MapEditorLiquidBall pool);
+
         /// <summary>Server: every ball on the map, spilled or not.</summary>
         IReadOnlyList<MapEditorLiquidBall> ServerBalls();
 

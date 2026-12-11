@@ -19,7 +19,8 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSource.cs` — objects that offer interactions (hands, items); `CreateSourceInteractions(..., context)`
 - `Assets/Scripts/SS3D/Interactions/InteractionSource.cs` — base class of every source; `UpdateInteractions` runs the interactions in progress
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionTarget.cs` — objects that receive interactions
-- `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSourceExtension.cs` — source extensions; Discover contract in XML remarks
+- `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSourceExtension.cs` — source extensions; Discover contract in XML remarks. `IBodySourceExtension` marks one on a hand that is also asked while the hand holds an item, through the item (`InteractionSource.CreateSourceInteractions` walks up the `Source` chain)
+- `Assets/Scripts/SS3D/Interactions/Interfaces/IMenuOnlyInteraction.cs` — never a plain click; `IMetabolismInteraction` narrows it to the menu M opens alone ([interactions-runtime](interactions-runtime.md))
 - `Assets/Scripts/SS3D/Interactions/InteractionEntry.cs` — target + interaction + wire identifier; `IsSourceOnly` / `SourceOnly()`
 - `Assets/Scripts/SS3D/Interactions/InteractionIdentifier.cs` — stable RPC wire ID
 - `Assets/Scripts/SS3D/Interactions/InteractionPipeline.cs` — discover → filter → sort; `MatchesIntent`; `TryEvaluateOutlineInteractability`; `FilterForOutline`

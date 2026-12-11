@@ -245,6 +245,43 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
+        /// Takes up to <paramref name="litres"/> of what is still wet on a tile, in the share it's mixed (scooped up into a
+        /// container); what has dried stays. Nothing if the tile holds nothing wet.
+        /// </summary>
+        public FloorLiquidMix Scoop(TileCoord tile, float litres)
+        {
+            if (!_tiles.TryGetValue(tile, out Tile wet))
+            {
+                return default;
+            }
+
+            float dry = wet.Litres * wet.Dryness;
+            float taken = Mathf.Min(litres, wet.Litres - dry);
+            if (taken < DryLitres)
+            {
+                return default;
+            }
+
+            FloorLiquidMix scooped = wet.Mix.Share(taken);
+            float left = wet.Litres - taken;
+            if (left < DryLitres)
+            {
+                Remove(tile);
+            }
+            else
+            {
+                wet.Mix = wet.Mix.Share(left);
+                wet.Dryness = Mathf.Clamp01(dry / left);
+                Measure(ref wet);
+                wet.Quiet = 0;
+                Store(tile, wet);
+            }
+
+            WakeAround(tile);
+            return scooped;
+        }
+
+        /// <summary>
         /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
         /// the rest on downwind. True if any changed.
         /// </summary>

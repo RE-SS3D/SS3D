@@ -79,6 +79,36 @@ namespace EditorTests
             Assert.AreEqual(10f, ball.Mix.LitresOf(FakeLiquids.Blood), 0.001f);
         }
 
+        // Spilled in the round, poured out or left by a ball that fell: Delete on the Liquids tab takes it off the floor too.
+        [Test]
+        public void Erasing_WipesTheFloor_AndUndoPoursItBack()
+        {
+            _liquids.Floor[FakeLiquids.TileOf(Here)] = 3f;
+            Assert.IsTrue(MapEditorLiquidCatalog.HasLiquidAt(Here));
+
+            Assert.IsTrue(Run(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = Here }));
+            Assert.IsFalse(_liquids.Floor.ContainsKey(FakeLiquids.TileOf(Here)));
+            Assert.IsFalse(MapEditorLiquidCatalog.HasLiquidAt(Here));
+
+            _service.Undo();
+            Assert.AreEqual(3f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+        }
+
+        [Test]
+        public void ErasingABall_WipesTheFloorUnderIt_AndUndoBringsBackBoth()
+        {
+            Place("water", 5f);
+            _liquids.Floor[FakeLiquids.TileOf(Here)] = 2f;
+
+            Run(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = Here });
+            Assert.AreEqual(0, _liquids.Balls.Count);
+            Assert.IsFalse(_liquids.Floor.ContainsKey(FakeLiquids.TileOf(Here)));
+
+            _service.Undo();
+            Assert.AreEqual(5f, _liquids.LitresAt(Here), 0.001f);
+            Assert.AreEqual(2f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+        }
+
         [Test]
         public void ErasingWhereNothingFloats_IsNoUndoStep()
         {
@@ -293,6 +323,9 @@ namespace EditorTests
 
             public FloatingLiquids Balls { get; } = new();
 
+            /// <summary>Litres of water lying on each tile's floor.</summary>
+            public Dictionary<Vector2Int, float> Floor { get; } = new();
+
             public IReadOnlyList<MapEditorLiquid> Kinds { get; } = new MapEditorLiquid[]
             {
                 new("water", "Water", Color.blue),
@@ -348,6 +381,25 @@ namespace EditorTests
                 }
 
                 Balls.Put(put);
+            }
+
+            public bool HasFloorLiquidAt(Vector3 point) => Floor.ContainsKey(TileOf(point));
+
+            public bool ServerWipeFloor(Vector3 point, out MapEditorLiquidBall pool)
+            {
+                bool isWet = Floor.Remove(TileOf(point), out float litres);
+                pool = new MapEditorLiquidBall
+                {
+                    Position = point,
+                    Liquids = isWet ? new[] { new MapEditorLiquidPortion { LiquidId = "water", Litres = litres } } : Array.Empty<MapEditorLiquidPortion>(),
+                };
+                return isWet;
+            }
+
+            public void ServerRestoreFloor(in MapEditorLiquidBall pool)
+            {
+                foreach (MapEditorLiquidPortion portion in pool.Liquids)
+                    Floor[TileOf(pool.Position)] = portion.Litres;
             }
 
             public IReadOnlyList<MapEditorLiquidBall> ServerBalls() => Balls.All.Select(ToMap).ToArray();

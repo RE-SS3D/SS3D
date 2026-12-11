@@ -115,13 +115,26 @@ namespace SS3D.Interactions
         }
 
         /// <summary>
-        /// Creates the interactions from the source object
+        /// Creates the interactions from the source object, and those of the <see cref="IBodySourceExtension"/>s on the
+        /// sources holding it (the hand an item is in).
         /// </summary>
         public virtual void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> entries, InteractionEvent context)
         {
             foreach (IInteractionSourceExtension extension in GetComponents<IInteractionSourceExtension>())
             {
                 extension.GetSourceInteractions(targets, entries, context);
+            }
+
+            // A few levels at most: an item in a hand, or one inside something held.
+            IInteractionSource holder = Source;
+            for (int depth = 0; depth < 4 && holder is Component component && component != null && !ReferenceEquals(holder, this); depth++)
+            {
+                foreach (IBodySourceExtension extension in component.GetComponents<IBodySourceExtension>())
+                {
+                    extension.GetSourceInteractions(targets, entries, context);
+                }
+
+                holder = holder.Source;
             }
         }
 
