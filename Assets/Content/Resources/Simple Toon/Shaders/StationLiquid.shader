@@ -2,13 +2,13 @@
 // and what it looks like: its colours where deep and where thin, how it shines, how lumpy it is and how it glows
 // (FloorLiquidLook.cs). Every liquid is drawn with this one material, and one fades into the next where they meet.
 // The edge is cut where the depth runs out, wobbled by noise so a pool's outline is round and uneven rather than the
-// cell grid's, and antialiased over one pixel of the depth's change. Lumps are patches of noise, cut hard, that stand up out
-// of it. Blood hides the floor at any depth: lit floor showing through dark red turns it purple. The station lighting
-// (StationFlatLighting.hlsl) shades it, and its highlights are cut
-// hard, in each fixture's colour, the way the rest of the station is drawn: the mesh normals (the depth exaggerated)
-// put them on the rounded rim, and a view held mostly toward straight down (_ViewSteady) keeps them from swimming
-// across the pool as the camera turns. Where wind drives the liquid, the vertices carry how fast, and the depth is
-// thinned in streaks drawn out along that run and moving with it, so a pool is seen to stream away.
+// cell grid's, and antialiased over one pixel of the depth's change. Lumps are bits in it: uneven round chunks scattered
+// on a jittered grid, cut hard, lighter and domed so the light catches them. Blood hides the floor at any depth: lit
+// floor showing through dark red turns it purple. The station lighting (StationFlatLighting.hlsl) shades it, and its
+// highlights are cut hard, in each fixture's colour, the way the rest of the station is drawn: the mesh normals (the
+// depth exaggerated) put them on the rounded rim, and a view held mostly toward straight down (_ViewSteady) keeps them
+// from swimming across the pool as the camera turns. Where wind drives the liquid, the vertices carry how fast, and the
+// depth is thinned in streaks drawn out along that run and moving with it, so a pool is seen to stream away.
 Shader "SS3D/Station Liquid"
 {
     Properties
@@ -192,22 +192,53 @@ Shader "SS3D/Station Liquid"
                 return 1.0 - strength * (1.0 - lerp(a, b, abs(first * 2.0 - 1.0)));
             }
 
-            float Liquid_LumpHeight(float2 at)
+            // One size of bits, on a grid of cells _LumpScale * scale to the metre: a cell holds one by chance, more often
+            // the lumpier the liquid, somewhere in it. A bit is an uneven round chunk, domed. Keeps whichever bit stands
+            // highest here: how far inside it this is (above 0), which way its dome leans here, and its own shade.
+            void Liquid_Bits(float2 at, float scale, float size, float chance, inout float inside, inout float2 lean,
+                inout float shade)
             {
-                return Liquid_Noise(at) * 0.65 + Liquid_Noise(at * 2.1 + 31.0) * 0.35;
+                float2 p = at * (_LumpScale * scale);
+                float2 cell = floor(p);
+                for (int y = -1; y <= 1; y++)
+                {
+                    for (int x = -1; x <= 1; x++)
+                    {
+                        float2 c = cell + float2(x, y) + scale * 17.0;
+                        if (Liquid_Hash(c + 3.1) > chance)
+                        {
+                            continue;
+                        }
+
+                        float2 centre = c - scale * 17.0 + 0.2 + 0.6 * float2(Liquid_Hash(c), Liquid_Hash(c + 11.7));
+                        float2 off = p - centre;
+                        float spin = Liquid_Hash(c + 7.9) * 6.2832;
+                        float angle = atan2(off.y, off.x);
+                        float radius = size * (0.6 + 0.4 * Liquid_Hash(c + 5.3))
+                            * (1.0 + 0.22 * sin(angle * 3.0 + spin) + 0.1 * sin(angle * 5.0 - spin * 2.0));
+                        float into = 1.0 - length(off) / radius;
+                        if (into > inside)
+                        {
+                            inside = into;
+                            lean = off / radius;
+                            shade = 0.7 + 0.6 * Liquid_Hash(c + 9.4);
+                        }
+                    }
+                }
             }
 
-            // Where a lump stands (0 or 1, cut hard) and how the surface leans there, along world X and Z.
-            float Liquid_Lump(float2 at, float lumps, out float2 lean)
+            // Bits in the liquid (vomit's, feces'): where one lies (0 or 1, cut hard), how the surface leans there along
+            // world X and Z, and how light it is. Big chunks and small ones, the more and the bigger the lumpier it is.
+            float Liquid_Lump(float2 at, float lumps, out float2 lean, out float shade)
             {
-                float2 p = at * _LumpScale;
-                float height = Liquid_LumpHeight(p);
-                float cut = lerp(0.95, 0.5, saturate(lumps));
-                float width = max(fwidth(height), 0.01);
-                float lump = saturate((height - cut) / width + 0.5);
-                const float stride = 0.15;
-                lean = float2(Liquid_LumpHeight(p + float2(stride, 0.0)), Liquid_LumpHeight(p + float2(0.0, stride))) - height;
-                lean *= -_LumpTilt * lump / stride;
+                float inside = 0.0;
+                lean = 0.0;
+                shade = 1.0;
+                float amount = saturate(lumps);
+                Liquid_Bits(at, 0.4, lerp(0.28, 0.42, amount), amount * 0.6, inside, lean, shade);
+                Liquid_Bits(at, 1.1, 0.32, amount * 0.7, inside, lean, shade);
+                float lump = saturate(inside / max(fwidth(inside), 1e-4) + 0.5);
+                lean *= _LumpTilt * lump;
                 return lump;
             }
 
@@ -238,8 +269,9 @@ Shader "SS3D/Station Liquid"
                 if (look.y > 0.01)
                 {
                     float2 lean;
-                    float lump = Liquid_Lump(input.positionWS.xz, look.y, lean);
-                    body.rgb *= lerp(1.0, _LumpLight, lump);
+                    float shade;
+                    float lump = Liquid_Lump(input.positionWS.xz, look.y, lean, shade);
+                    body.rgb *= lerp(1.0, _LumpLight * shade, lump);
                     body.a = lerp(body.a, 1.0, lump);
                     normalWS = normalize(normalWS + float3(lean.x, 0.0, lean.y));
                 }

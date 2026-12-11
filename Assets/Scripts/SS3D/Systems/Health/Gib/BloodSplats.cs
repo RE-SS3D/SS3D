@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using SS3D.Systems.Liquids;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,6 +19,10 @@ namespace SS3D.Systems.Health
 
         // Metres a splat floats off its surface.
         private const float Lift = 0.004f;
+
+        // Metres out from a splat's surface to the tile it belongs to, and how high over its floor a tile's walls reach.
+        private const float OffWall = 0.1f;
+        private const float WallHeight = 3f;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SplatVertex
@@ -130,6 +135,38 @@ namespace SS3D.Systems.Health
             }
         }
 
+        /// <summary>
+        /// Takes away the splats over a floor tile, on its floor and on the walls that stand on it: it was mopped.
+        /// </summary>
+        private static void Wipe(Vector2Int tile, float floorY)
+        {
+            if (Vertices == null)
+            {
+                return;
+            }
+
+            for (int splat = 0; splat < MostSplats; splat++)
+            {
+                int v = splat * 4;
+                if (Vertices[v].Shape.w <= 0f)
+                {
+                    continue;
+                }
+
+                // Out from its surface: a splat on a wall belongs to the tile it faces.
+                float3 at = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f + Vertices[v].Normal * OffWall;
+                if ((int)math.round(at.x) != tile.x || (int)math.round(at.z) != tile.y
+                    || at.y < floorY - OffWall * 2f || at.y > floorY + WallHeight)
+                {
+                    continue;
+                }
+
+                System.Array.Clear(Vertices, v, 4);
+                DirtyFrom = Mathf.Min(DirtyFrom, splat);
+                DirtyTo = Mathf.Max(DirtyTo, splat);
+            }
+        }
+
         /// <summary>Takes every splat away (a round's end).</summary>
         public static void Clear()
         {
@@ -222,6 +259,8 @@ namespace SS3D.Systems.Health
             Next = 0;
             DirtyFrom = int.MaxValue;
             DirtyTo = -1;
+            FloorLiquidSubSystem.Mopped -= Wipe;
+            FloorLiquidSubSystem.Mopped += Wipe;
         }
     }
 }

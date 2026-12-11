@@ -20,6 +20,9 @@ namespace SS3D.Systems.Liquids
         [Tooltip("SS3D/Station Floor Mark material of every footprint and drip.")]
         [SerializeField] private Material _markMaterial;
 
+        [Tooltip("Particle material of the drops a spill throws (LiquidDrops): tinted by each drop's colour.")]
+        [SerializeField] private Material _dropMaterial;
+
         [Header("Flow (server)")]
         [Tooltip("Litres a tile keeps as a film, of a liquid one thick: what it holds over this runs on to the tiles beside it.")]
         public float FilmLitres = 1.2f;
@@ -63,6 +66,8 @@ namespace SS3D.Systems.Liquids
         public Material BallMaterial => _ballMaterial;
 
         public Material MarkMaterial => _markMaterial;
+
+        public Material DropMaterial => _dropMaterial;
 
         public static FloorLiquidCatalog Instance
         {

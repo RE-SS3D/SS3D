@@ -21,6 +21,20 @@ namespace SS3D.Systems.Examine
         public const string Drips = "examine.liquid.drips";
         public const string DripsFallback = "There are drips of {0} on it.";
 
+        /// <summary>A tile still wet from mopping, or a mop ready to do one.</summary>
+        public const string Wet = "examine.liquid.wet";
+        public const string WetFallback = "It's wet.";
+
+        /// <summary>A mop, dry or wet with something that isn't water.</summary>
+        public const string Dry = "examine.liquid.dry";
+        public const string DryFallback = "It's dry.";
+        public const string Soaked = "examine.liquid.soaked";
+        public const string SoakedFallback = "It's soaked in {0} liquid.";
+
+        /// <summary>A tile mopped with something else.</summary>
+        public const string Smeared = "examine.liquid.smeared";
+        public const string SmearedFallback = "It's smeared with {0}.";
+
         /// <summary>A liquid nobody knows by sight, by its colour.</summary>
         public const string Unknown = "examine.liquid.unknown";
         public const string UnknownFallback = "{0} liquid";
@@ -29,7 +43,8 @@ namespace SS3D.Systems.Examine
         public static readonly (string Key, string English)[] All =
         {
             (Splash, SplashFallback), (Puddle, PuddleFallback), (Pool, PoolFallback), (Dried, DriedFallback),
-            (Prints, PrintsFallback), (Drips, DripsFallback), (Unknown, UnknownFallback),
+            (Prints, PrintsFallback), (Drips, DripsFallback), (Wet, WetFallback), (Dry, DryFallback), (Soaked, SoakedFallback),
+            (Smeared, SmearedFallback), (Unknown, UnknownFallback),
         };
     }
 }

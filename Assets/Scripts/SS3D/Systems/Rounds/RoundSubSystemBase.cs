@@ -280,6 +280,7 @@ namespace SS3D.Systems.Rounds
                 Combat.BulletHoleDecalSpawner.Clear();
                 Health.GibRemains.ClearAll();
                 Health.BloodSplats.Clear();
+                Liquids.LiquidDrops.Clear();
                 if (asServer && SubSystems.TryGet(out Liquids.FloorLiquidSubSystem liquids))
                 {
                     Health.GibPools.Clear();

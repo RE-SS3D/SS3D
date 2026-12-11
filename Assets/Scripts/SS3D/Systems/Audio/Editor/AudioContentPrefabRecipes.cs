@@ -116,6 +116,8 @@ namespace SS3D.Systems.Audio.Editor
             { "LightTubeBroken", ItemCollisionMaterial.Glass },
             { "GlassSheet", ItemCollisionMaterial.Glass },
             { "Mug", ItemCollisionMaterial.Glass },
+            { "Mop", ItemCollisionMaterial.Plastic },
+            { "Bucket", ItemCollisionMaterial.Metal },
         };
 
         private static readonly HashSet<string> SilentItems = new()
@@ -129,6 +131,8 @@ namespace SS3D.Systems.Audio.Editor
             "ShoeSyndicateBoots", "ShoeWorkBoots",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
+            // Rubber (JanitorPrefabSetup).
+            "ShoeGaloshes",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()

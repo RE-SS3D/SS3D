@@ -21,6 +21,10 @@ namespace SS3D.Systems.Liquids
         private const float RayAbove = 0.35f;
         private const float RayLength = 0.9f;
 
+        // Degrees from flat a surface may lean, and metres it may stand over the floor (a grate, a mat), and still count as it.
+        private const float MostLean = 10f;
+        private const float OverFloor = 0.12f;
+
         // Times a cell's ray looks again past something on the floor (a vent, then a pipe under it, and so on).
         private const int MostLooks = 4;
 
@@ -83,6 +87,15 @@ namespace SS3D.Systems.Liquids
 
             floor = 0f;
             return false;
+        }
+
+        /// <summary>
+        /// Whether a place someone points at is the floor itself, not a table or a crate over it, and not a wall.
+        /// </summary>
+        public static bool IsFloorAt(Vector3 point, Vector3 normal)
+        {
+            return Vector3.Angle(normal, Vector3.up) <= MostLean
+                   && TryFloorUnder(point, out float floor) && Mathf.Abs(point.y - floor) <= OverFloor;
         }
 
         /// <summary>

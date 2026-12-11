@@ -231,6 +231,19 @@ namespace SS3D.Systems.Liquids
             return true;
         }
 
+        /// <summary>Takes all the liquid off a tile (it is mopped); a deeper pool beside it runs in again. False if it was dry.</summary>
+        public bool Take(TileCoord tile)
+        {
+            if (!_tiles.ContainsKey(tile))
+            {
+                return false;
+            }
+
+            Remove(tile);
+            WakeAround(tile);
+            return true;
+        }
+
         /// <summary>
         /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
         /// the rest on downwind. True if any changed.

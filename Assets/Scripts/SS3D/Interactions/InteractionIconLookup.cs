@@ -9,9 +9,11 @@ namespace SS3D.Interactions
     /// </summary>
     public static class InteractionIconLookup
     {
+        public static Sprite Clean => Get(InteractionIcons.Clean);
         public static Sprite Discard => Get(InteractionIcons.Discard);
         public static Sprite Dispose => Get(InteractionIcons.Dispose);
         public static Sprite Examine => Get(InteractionIcons.Examine);
+        public static Sprite Fill => Get(InteractionIcons.Fill);
         public static Sprite Honk => Get(InteractionIcons.Honk);
         public static Sprite MachineInterface => Get(InteractionIcons.Power);
         public static Sprite Music => Get(InteractionIcons.Honk);

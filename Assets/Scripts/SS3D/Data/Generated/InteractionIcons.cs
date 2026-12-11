@@ -4,6 +4,7 @@ namespace SS3D.Data.Generated
     public static class InteractionIcons
     {
         public const string Break = "7b1db10335dc63dec8d3cd4e6696ff76";
+        public const string Clean = "f540929e5975ae1438b6473291c30df1";
         public const string Climb = "e0614af4bf66dd7d28b54e4355c85394";
         public const string Close = "33b648f0933a2d2a4a1287f5321c2dd3";
         public const string Configure = "4a65655eebd2fa8de8423c6ba9aef36e";

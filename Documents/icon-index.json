@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T15:40:28.192046+00:00",
+  "generated_at": "2026-12-11T18:15:36.748950+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "source": "interaction-icons",
-      "count": 53,
+      "count": 54,
       "root": "Assets/Art/Graphics/UI/Interactions/InteractionIcons"
     },
     {
@@ -49,7 +49,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4871,
+    "total_icons": 4872,
     "source_count": 9,
     "pack_count": 37,
     "svg_count": 4228
@@ -54951,6 +54951,17 @@
       "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Break.png",
       "tags": [
         "break"
+      ]
+    },
+    {
+      "name": "Clean.png",
+      "stem": "Clean",
+      "extension": "png",
+      "source": "interaction-icons",
+      "pack": "InteractionIcons",
+      "path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Clean.png",
+      "tags": [
+        "clean"
       ]
     },
     {

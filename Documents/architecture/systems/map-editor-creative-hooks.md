@@ -1,7 +1,7 @@
 > Parent map: [tile.md](tile.md)
 > Code paths: Assets/Scripts/SS3D/Systems/Tile/MapEditor/, Assets/Scripts/SS3D/Systems/Tile/SpawnPoints/
 > Status: partial
-> Verified: 8124db067 — 2026-12-11
+> Verified: cf0add59d — 2026-12-11
 
 # Map Editor — creative mode extension hooks
 

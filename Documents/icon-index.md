@@ -8,7 +8,7 @@ Phase 1 consolidation moved Heroicons, Inventory, Rendered, and Alerts here;
 `interaction-icons` still lives under Graphics until Phase 2 (see
 [2026-07_asset-file-structure-taxonomy.md](architecture/2026-07_asset-file-structure-taxonomy.md)).
 
-**Generated:** 2026-12-11T15:40:28.192046+00:00
+**Generated:** 2026-12-11T18:15:36.748950+00:00
 
 ## When to use
 
@@ -51,7 +51,7 @@ grep -i "wrench" Documents/icon-index.json
 
 | Metric | Count |
 |--------|------:|
-| Total icons | 4871 |
+| Total icons | 4872 |
 | Sources | 9 |
 | Contributor packs (`external` source) | 37 |
 | SVG icons | 4228 |
@@ -63,7 +63,7 @@ grep -i "wrench" Documents/icon-index.json
 | external | 4186 | `Assets/Art/Icons/External` |
 | map-editor | 42 | `Assets/Art/Icons/map-editor` |
 | heroicons | 460 | `Assets/Art/Icons/Heroicons` |
-| interaction-icons | 53 | `Assets/Art/Graphics/UI/Interactions/InteractionIcons` |
+| interaction-icons | 54 | `Assets/Art/Graphics/UI/Interactions/InteractionIcons` |
 | inventory-icons | 19 | `Assets/Art/Icons/Inventory` |
 | rendered-icons | 13 | `Assets/Art/Icons/Rendered` |
 | alert-stack | 20 | `Assets/Art/Icons/Alerts` |

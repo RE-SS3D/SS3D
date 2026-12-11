@@ -27,6 +27,11 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private float _defaultVolumeMl = 100f;
 
+        [Tooltip("Pours into and out of other containers by hand: a mug, a bucket, a tank. Off for a mop, which holds liquid "
+                 + "but is wetted and used its own way.")]
+        [SerializeField]
+        private bool _poursByHand = true;
+
         private readonly SyncVar<float> _capacityMl = new();
 
         private readonly SyncVar<float> _currentVolumeMl = new();
@@ -48,6 +53,7 @@ namespace SS3D.Systems.Substances
         public float RemainingVolumeMl => Mathf.Max(0f, _capacityMl.Value - _currentVolumeMl.Value);
         public float TemperatureKelvin => _temperatureKelvin.Value;
         public bool Locked => _locked.Value;
+        public bool PoursByHand => _poursByHand;
         public bool CanTransfer => !_locked.Value;
         public bool IsEmpty => _currentVolumeMl.Value <= SubstanceConstants.VolumeEpsilonMl;
 
@@ -209,6 +215,18 @@ namespace SS3D.Systems.Substances
             OnContentsChanged();
         }
 
+        /// <summary>Server: takes out <paramref name="volumeMl"/> of the mixture, or all there is, as what it was made of.</summary>
+        [Server]
+        public List<MixtureEntry> Take(float volumeMl)
+        {
+            SyncWorkingFromNetworked();
+            List<MixtureEntry> taken = MixtureOperations.RemoveProportional(_working, Mathf.Min(volumeMl, CurrentVolumeMl));
+            PushWorkingToNetworked();
+            RecalculateVolume();
+            OnContentsChanged();
+            return taken;
+        }
+
         [Server]
         public void Empty()
         {
@@ -261,6 +279,11 @@ namespace SS3D.Systems.Substances
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
+            if (!_poursByHand)
+            {
+                return System.Array.Empty<IInteraction>();
+            }
+
             return new IInteraction[]
             {
                 new TransferSubstanceInteraction(),

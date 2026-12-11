@@ -74,6 +74,9 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="AlternativeSnapRight"/>. Ability 3, which had it, has no default key.</summary>
         public const string AlternativeSnapRightKey = "<Keyboard>/3";
 
+        /// <summary>Default key of <see cref="Metabolism"/>. The asset's Swap Minds had it, and is erased.</summary>
+        public const string MetabolismKey = "<Keyboard>/m";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
         /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
@@ -103,6 +106,12 @@ namespace SS3D.Systems.Inputs
         /// <summary>3: snaps the camera a quarter turn, the way Ctrl+Q does. See <see cref="AlternativeSnapLeft"/>.</summary>
         public InputAction AlternativeSnapRight => _alternativeSnapRight;
 
+        /// <summary>
+        /// M, held: a click is the body's own business, peeing or pooping on the floor or into a container under the cursor
+        /// (cleaning.md §2). Bound in code, live in the Gameplay context only. <c>BodyWaste</c> polls it on the owner's body.
+        /// </summary>
+        public InputAction Metabolism => _metabolism;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -119,6 +128,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _voiceType;
         private InputAction _alternativeSnapLeft;
         private InputAction _alternativeSnapRight;
+        private InputAction _metabolism;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -246,6 +256,9 @@ namespace SS3D.Systems.Inputs
             // digits raw, and Camera is masked there; CameraFollow ignores these while the setting is off.
             _alternativeSnapLeft = _systemMap.AddAction("AlternativeSnapLeft", InputActionType.Button, AlternativeSnapLeftKey);
             _alternativeSnapRight = _systemMap.AddAction("AlternativeSnapRight", InputActionType.Button, AlternativeSnapRightKey);
+            // Hold M to aim a pee or a poop at the floor or into a container (owner, 2026-12-11: out of the ordinary, so a
+            // plain click on your own body never does it).
+            _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
         }
 
         private List<InputAction> CollectAllActions()
@@ -295,7 +308,7 @@ namespace SS3D.Systems.Inputs
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
-                        _alternativeSnapLeft, _alternativeSnapRight,
+                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.

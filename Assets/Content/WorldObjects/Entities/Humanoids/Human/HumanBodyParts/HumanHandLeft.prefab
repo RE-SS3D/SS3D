@@ -323,6 +323,7 @@ GameObject:
   - component: {fileID: 9182736450123456804}
   - component: {fileID: 9182736450123456810}
   - component: {fileID: 1112542906498924879}
+  - component: {fileID: 1665700680591517313}
   m_Layer: 10
   m_Name: HumanHandLeft
   m_TagString: Untagged
@@ -781,6 +782,18 @@ MonoBehaviour:
   _replacedByStyles: []
   _cuts:
   - {x: 0.09492755, y: 0.028472977, z: 0.012347287}
+--- !u!114 &1665700680591517313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2207730063960764759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09e9802045b4ed44cb5b41dc68d217b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.HandWasteExtension
 --- !u!1 &2426478304780559457
 GameObject:
   m_ObjectHideFlags: 0

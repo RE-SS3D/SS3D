@@ -14,9 +14,6 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     public sealed class PourOutInteraction : IInteraction
     {
-        // Degrees from flat a surface may lean and still count as the floor.
-        private const float MostLean = 10f;
-
         public string GetName(InteractionEvent interactionEvent) => "Pour out";
 
         public string GetGenericName() => "PourOut";
@@ -29,8 +26,8 @@ namespace SS3D.Systems.Liquids
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetContainer(interactionEvent, out SubstanceContainer container)
                    && !container.Locked && HoldsLiquid(container)
-                   && Vector3.Angle(interactionEvent.Normal, Vector3.up) <= MostLean
-                   && InteractionExtensions.RangeCheck(interactionEvent);
+                   && InteractionExtensions.RangeCheck(interactionEvent)
+                   && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

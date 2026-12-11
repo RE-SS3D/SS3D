@@ -71,6 +71,21 @@ namespace SS3D.Systems.Liquids
             return !string.IsNullOrEmpty(reagentId) && _byId.TryGetValue(reagentId, out kind);
         }
 
+        /// <summary>What a container's contents make on a floor: their litres, without the gases.</summary>
+        public FloorLiquidMix MixOf(IReadOnlyList<MixtureEntry> contents)
+        {
+            FloorLiquidMix mix = default;
+            foreach (MixtureEntry entry in contents)
+            {
+                if (TryGetKind(entry.ReagentId, out byte kind))
+                {
+                    mix.Add(kind, entry.VolumeMl * 0.001f);
+                }
+            }
+
+            return mix;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {

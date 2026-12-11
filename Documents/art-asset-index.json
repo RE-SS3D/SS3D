@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T15:40:50.933924+00:00",
+  "generated_at": "2026-12-11T19:38:11.216792+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5890
+      "file_count": 5897
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 5890,
+    "in_game_files": 5897,
     "ss3d_art_files": 2480,
-    "unique_assets": 8065,
-    "imported": 305,
-    "in_game_only": 5595,
-    "ss3d_art_only": 2165,
-    "available_for_import": 1950,
+    "unique_assets": 8070,
+    "imported": 307,
+    "in_game_only": 5600,
+    "ss3d_art_only": 2163,
+    "available_for_import": 1948,
     "artwork_only": 215
   },
   "categories": [
@@ -57,10 +57,10 @@
     },
     {
       "path": "Graphics",
-      "in_game": 94,
+      "in_game": 95,
       "ss3d_art": 677,
       "imported": 23,
-      "in_game_only": 71,
+      "in_game_only": 72,
       "ss3d_art_only": 654
     },
     {
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 188,
+      "in_game": 190,
       "ss3d_art": 749,
-      "imported": 93,
+      "imported": 95,
       "in_game_only": 95,
-      "ss3d_art_only": 656
+      "ss3d_art_only": 654
     },
     {
       "path": "Sound",
-      "in_game": 390,
+      "in_game": 394,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 301,
+      "in_game_only": 305,
       "ss3d_art_only": 129
     },
     {
@@ -659,10 +659,10 @@
     },
     {
       "path": "Graphics/UI/Interactions/InteractionIcons",
-      "in_game": 53,
+      "in_game": 54,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 53,
+      "in_game_only": 54,
       "ss3d_art_only": 0
     },
     {
@@ -1835,11 +1835,11 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Substances",
-      "in_game": 1,
+      "in_game": 2,
       "ss3d_art": 18,
-      "imported": 1,
+      "imported": 2,
       "in_game_only": 0,
-      "ss3d_art_only": 17
+      "ss3d_art_only": 16
     },
     {
       "path": "Models/Items/Functional/Tools/Antagonist",
@@ -1859,11 +1859,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Custodial",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 10,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 10
+      "ss3d_art_only": 9
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
@@ -2771,10 +2771,10 @@
     },
     {
       "path": "Sound/World/Fluids",
-      "in_game": 2,
+      "in_game": 6,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 2,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -3372,10 +3372,10 @@
   ],
   "extensions": {
     "svg": 4257,
-    "png": 2169,
-    "blend": 661,
-    "fbx": 382,
-    "ogg": 340,
+    "png": 2170,
+    "blend": 659,
+    "fbx": 384,
+    "ogg": 344,
     "wav": 161,
     "ttf": 31,
     "mp3": 18,
@@ -10324,6 +10324,17 @@
       "extension": "png",
       "category": "Graphics/UI/Interactions/InteractionIcons",
       "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Break.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Clean.png",
+      "stem": "clean",
+      "extension": "png",
+      "category": "Graphics/UI/Interactions/InteractionIcons",
+      "in_game_path": "Assets/Art/Graphics/UI/Interactions/InteractionIcons/Clean.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -75417,15 +75428,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Bucket.blend",
+      "name": "Bucket.fbx",
       "stem": "bucket",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Substances",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/Bucket.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/Bucket.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/Bucket.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/Bucket.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "CocktailShaker.blend",
@@ -75780,15 +75791,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Mop.blend",
+      "name": "Mop.fbx",
       "stem": "mop",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Custodial",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Mop.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Mop.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Mop.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Mop.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "MouseTrap.blend",
@@ -84552,6 +84563,50 @@
       "extension": "ogg",
       "category": "Sound/World/Fluids",
       "in_game_path": "Assets/Art/Sound/World/Fluids/Blood1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Pour.ogg",
+      "stem": "pour",
+      "extension": "ogg",
+      "category": "Sound/World/Fluids",
+      "in_game_path": "Assets/Art/Sound/World/Fluids/Pour.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SinkFaucet.ogg",
+      "stem": "sinkfaucet",
+      "extension": "ogg",
+      "category": "Sound/World/Fluids",
+      "in_game_path": "Assets/Art/Sound/World/Fluids/SinkFaucet.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Slosh.ogg",
+      "stem": "slosh",
+      "extension": "ogg",
+      "category": "Sound/World/Fluids",
+      "in_game_path": "Assets/Art/Sound/World/Fluids/Slosh.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Splash.ogg",
+      "stem": "splash",
+      "extension": "ogg",
+      "category": "Sound/World/Fluids",
+      "in_game_path": "Assets/Art/Sound/World/Fluids/Splash.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

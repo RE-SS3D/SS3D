@@ -11,7 +11,7 @@ namespace SS3D.Tests.EditMode
     /// The floor liquid's tiles on a hand-made station, with no map or physics: liquid is never made or lost in a closed
     /// room, it spreads out and settles, a wall or shut door keeps it to one side, and space takes what runs into it. Wind
     /// drives it downwind, film and all. Liquids mix and carry each other along, spread as far as they are thin, dry up or
-    /// dry where they lie, and only the tiles that changed are sent.
+    /// dry where they lie, a mopped tile is bare until a pool beside it runs back in, and only the tiles that changed are sent.
     /// </summary>
     public sealed class FloorLiquidTests
     {
@@ -456,6 +456,25 @@ namespace SS3D.Tests.EditMode
             Assert.That(_tiles.TakeChanges(_changes), Is.True);
             Assert.That(_changes, Has.Count.EqualTo(1));
             Assert.That(_changes[0].Litres, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Take_LeavesTheTileBare_AndAPoolBesideItRunsBackIn()
+        {
+            _terrain.Floor(0, 0, 1, 0);
+            _terrain.WallRing(-1, -1, 2, 1);
+            Pour(Tile(0, 0), 8f);
+            Settle();
+            Assert.That(_tiles.LitresAt(Tile(1, 0)), Is.GreaterThan(Film), "deep enough to run");
+            float beside = _tiles.LitresAt(Tile(0, 0));
+
+            Assert.That(_tiles.Take(Tile(1, 0)), Is.True);
+            Assert.That(_tiles.LitresAt(Tile(1, 0)), Is.EqualTo(0f));
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(beside).Within(1e-4f), "only the mopped tile's liquid went");
+
+            Settle();
+            Assert.That(_tiles.LitresAt(Tile(1, 0)), Is.GreaterThan(0f));
+            Assert.That(_tiles.Take(Tile(1, 1)), Is.False, "nothing there to take");
         }
 
         [Test]

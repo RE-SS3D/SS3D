@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace EditorTests
 {
     /// <summary>
-    /// The keys <see cref="InputSubSystem"/> binds in code for play (Toggle Hints, Run, the alternative camera's snaps)
+    /// The keys <see cref="InputSubSystem"/> binds in code for play (Toggle Hints, Run, the alternative camera's snaps, Metabolism)
     /// are bound to nothing in the Controls asset that is live at the same time, so one press never does two things
     /// (keys 1 and 3 used to snap the camera and fire Ability 1 and 3 too).
     /// </summary>
@@ -18,6 +18,7 @@ namespace EditorTests
             InputSubSystem.RunKey,
             InputSubSystem.AlternativeSnapLeftKey,
             InputSubSystem.AlternativeSnapRightKey,
+            InputSubSystem.MetabolismKey,
         };
 
         [Test]

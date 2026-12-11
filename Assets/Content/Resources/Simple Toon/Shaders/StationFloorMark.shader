@@ -1,6 +1,6 @@
 // Footprints and drips of liquid on the station's floors (FloorMarkView.cs): one quad each, flat on the floor, thousands in
 // one mesh and one draw. The outline is drawn here, not from a texture: a shoe's sole with its treads, a bare foot with its
-// toes, or a drip with the drops flung past it. A weaker one is broken up more rather than fainter, so it stays crisp like
+// toes, a drip with the drops flung past it, or the wet film a mop leaves over a tile. A weaker one is broken up more rather than fainter, so it stays crisp like
 // the rest of the station. Each carries when it was laid: it turns from its wet colour to its dried one by itself, and one
 // that dries up shrinks to nothing. Lit like the station (StationFlatLighting.hlsl).
 Shader "SS3D/Station Floor Mark"
@@ -62,7 +62,7 @@ Shader "SS3D/Station Floor Mark"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                // xy: across and along the mark, -1 to 1; z: its outline (0 shoe, 1 bare foot, 2 drip); w: how strong it is.
+                // xy: across and along the mark, -1 to 1; z: its outline (0 shoe, 1 bare foot, 2 drip, 3 film); w: how strong it is.
                 float4 shape : TEXCOORD0;
                 // Linear colours; a is how much of the floor it hides.
                 float4 wet : TEXCOORD1;
@@ -80,6 +80,8 @@ Shader "SS3D/Station Floor Mark"
                 float4 colour : TEXCOORD2;
                 // x: how far it has dried; y: its seed; z: how it shines; w: 1 for one that dries up.
                 float4 life : TEXCOORD3;
+                // Seconds since it was laid.
+                float age : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -100,6 +102,7 @@ Shader "SS3D/Station Floor Mark"
                 output.positionWS = position.positionWS;
                 output.shape = input.shape;
                 output.colour = driesUp > 0.5 ? input.wet : lerp(input.wet, input.dry, dried);
+                output.age = _Now - input.life.x;
                 output.life = float4(dried, input.life.z, input.life.w * (1.0 - dried), driesUp);
                 return output;
             }
@@ -175,6 +178,23 @@ Shader "SS3D/Station Floor Mark"
                 return d;
             }
 
+            // A mopped tile: a square with a brushed edge. shown comes back as how much of the water still lies at a place: it
+            // goes on with the last of the stroke, lies in the arcs the mop left, and dries in patches.
+            float Mark_Film(float2 p, float seed, float dried, float age, out float shown)
+            {
+                // The arcs bow across the stroke.
+                float2 arc = float2(p.x * 3.0 + seed * 31.0, p.y * 9.0 + p.x * p.x * 2.6 + seed * 17.0);
+                float brushed = Mark_Noise(arc) * 0.65 + Mark_Noise(arc * float2(1.7, 2.3) + 5.0) * 0.35;
+                float patches = Mark_Noise(p * 2.1 + seed * 43.0) * 0.6 + Mark_Noise(p * 5.3 + seed * 13.0) * 0.4;
+                float2 q = abs(p) - 0.78;
+                float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.1;
+                float ragged = Mark_Noise(p * 3.1 + seed * 71.0) * 0.6 + brushed * 0.4;
+                float wiped = saturate(age / 0.25);
+                float gone = smoothstep(0.1, 1.0, dried) * 1.05;
+                shown = smoothstep(gone - 0.12, gone + 0.06, patches * 0.8 + brushed * 0.2 + 0.02) * lerp(0.3, 1.0, smoothstep(0.3, 0.7, brushed)) * wiped;
+                return edge + (ragged - 0.5) * 0.34;
+            }
+
             half4 MarkFrag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -183,9 +203,15 @@ Shader "SS3D/Station Floor Mark"
                 float seed = floor(input.life.y * 1024.0 + 0.5) / 1024.0;
                 float strength = input.shape.w;
                 float2 p = input.shape.xy;
-                bool isDrip = input.shape.z > 1.5;
+                bool isFilm = input.shape.z > 2.5;
+                bool isDrip = input.shape.z > 1.5 && !isFilm;
+                float film = 1.0;
                 float d;
-                if (isDrip)
+                if (isFilm)
+                {
+                    d = Mark_Film(p, seed, input.life.w > 0.5 ? input.life.x : 0.0, input.age, film);
+                }
+                else if (isDrip)
                 {
                     d = Mark_Drip(p, seed);
                 }
@@ -206,7 +232,7 @@ Shader "SS3D/Station Floor Mark"
                 float aa = max(fwidth(d), 1e-4);
                 float cover = 1.0 - smoothstep(-aa, aa, d + (grain - 0.5) * (isDrip ? 0.03 : 0.05));
                 float grainEdge = max(fwidth(grain), 0.02);
-                cover *= 1.0 - smoothstep(shown - grainEdge, shown + grainEdge, grain);
+                cover *= isFilm ? film : 1.0 - smoothstep(shown - grainEdge, shown + grainEdge, grain);
 
                 float alpha = cover * input.colour.a;
                 clip(alpha - 0.004);
@@ -225,7 +251,8 @@ Shader "SS3D/Station Floor Mark"
                 half level = max(specular.r, max(specular.g, specular.b));
                 half cut = smoothstep(_HighlightCut, _HighlightCut + max(fwidth(level), 0.01), level);
                 // A print is too thin a film to shine as a drop does: the highlight would bleach half of it.
-                colour += specular / max(level, 0.001) * (cut * _Gloss * input.life.z * (isDrip ? 1.0 : 0.15));
+                float shine = isDrip ? 1.0 : isFilm ? 0.8 * film : 0.15;
+                colour += specular / max(level, 0.001) * (cut * _Gloss * input.life.z * shine);
                 return half4(colour, alpha);
             }
             ENDHLSL
