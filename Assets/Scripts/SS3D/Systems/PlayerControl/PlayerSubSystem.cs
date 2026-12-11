@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
+using FishNet.Managing.Scened;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Data.Generated;
 using SS3D.Logging;
 using SS3D.Networking;
 using SS3D.Permissions;
@@ -55,6 +57,7 @@ namespace SS3D.Systems.PlayerControl
             ServerManager.RegisterBroadcast<ClientSystemReport>(ProcessClientSystemReport);
 
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
+            SceneManager.OnClientPresenceChangeEnd += HandleClientPresenceChanged;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
         }
 
@@ -73,6 +76,7 @@ namespace SS3D.Systems.PlayerControl
             if (SceneManager != null)
             {
                 SceneManager.OnClientLoadedStartScenes -= HandleClientLoadedStartScenes;
+                SceneManager.OnClientPresenceChangeEnd -= HandleClientPresenceChanged;
             }
 
             base.OnStopServer();
@@ -102,7 +106,23 @@ namespace SS3D.Systems.PlayerControl
                 return;
             }
 
-            ProcessPlayerJoin(conn);
+            // A client that connects while the server is still loading Game has no start scenes to load, so it gets
+            // here with the menu scene still active. What the login spawns would go into that scene and be destroyed
+            // with it. Such a client joins from HandleClientPresenceChanged instead, once both sides have Game.
+            if (conn.Scenes.Any(scene => scene.name == Scenes.Game))
+            {
+                ProcessPlayerJoin(conn);
+            }
+        }
+
+        private void HandleClientPresenceChanged(ClientPresenceChangeEventArgs args)
+        {
+            // In the usual order the client enters Game just before its start scenes count as loaded, and
+            // HandleClientLoadedStartScenes joins it.
+            if (args.Added && args.Scene.name == Scenes.Game && args.Connection.LoadedStartScenes(true))
+            {
+                ProcessPlayerJoin(args.Connection);
+            }
         }
 
         private void HandleSyncOnlinePlayers(SyncDictionaryOperation op, string key, Player value, bool asServer)

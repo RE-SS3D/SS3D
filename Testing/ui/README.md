@@ -60,6 +60,8 @@ Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its w
 Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
 Testing/ui/validate.sh --steps mppm:canister     # a remote client sees a shot plasma canister's three holes leak with a hiss and a jet each; rejoining after the host bursts it, it sees it burst, empty and silent
 Testing/ui/validate.sh --steps mppm:drag-furniture   # a remote client sees a canister and an office chair dragged on the server move along and rest where the server's copies do
+Testing/ui/validate.sh --steps mppm:bolt-furniture   # a vending machine is unbolted, dragged and bolted down on the server; a remote client's own map moves it to the new tile, and has it there after rejoining
+Testing/ui/validate.sh --steps mppm:locker       # a remote client takes each item of an open locker where its own heap shows it, sees a push shut the door and a drag spill the items; the host checks the map keeps what fell out
 Testing/ui/validate.sh --steps mppm:room-light   # a host room Lighting edit relights a remote client live, a rejoining client sees an edit made while away, undo restores it
 Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list
 Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1

@@ -21,6 +21,7 @@ namespace SS3D.Interactions
         public static Sprite Search => Get(InteractionIcons.Search);
         public static Sprite Take => Get(InteractionIcons.Take);
         public static Sprite Transfer => Get(InteractionIcons.Take);
+        public static Sprite Wrench => Get(InteractionIcons.Fix);
 
         public static Sprite Get(string iconId)
         {

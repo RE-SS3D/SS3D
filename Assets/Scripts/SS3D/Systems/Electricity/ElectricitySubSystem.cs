@@ -1,7 +1,5 @@
 using Cysharp.Threading.Tasks;
 using FishNet.Object;
-using QuikGraph;
-using QuikGraph.Algorithms;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
@@ -42,8 +40,6 @@ namespace SS3D.Systems.Electricity
 
         public bool IsReady { get; private set; }
 
-        private record VerticeCoordinates(short X, short Y, byte Layer, byte Direction);
-
         private bool _graphIsDirty;
         private bool _apcConsumerIndexDirty = true;
         private List<Circuit> _circuits;
@@ -58,7 +54,7 @@ namespace SS3D.Systems.Electricity
         private readonly List<IPowerConsumer> _areaActiveConsumersScratch = new();
         private readonly List<IPowerConsumer> _areaPoweredConsumersScratch = new();
         private readonly HashSet<IPowerConsumer> _areaPoweredSetScratch = new();
-        private UndirectedGraph<VerticeCoordinates, Edge<VerticeCoordinates>> _electricityGraph;
+        private ElectricGraph _electricityGraph;
         private CancellationTokenSource _readinessCts;
 
         [SerializeField]
@@ -515,6 +511,20 @@ namespace SS3D.Systems.Electricity
             PowerStateVersion.Bump();
         }
 
+        /// <summary>
+        /// Takes a live machine off the grid and switches it off: no tick reaches it any more to do that. A despawning one
+        /// needs only <see cref="RemoveElectricalElement"/>; its power handlers must not run.
+        /// </summary>
+        [Server]
+        public void DisconnectElectricalElement(IElectricDevice device)
+        {
+            RemoveElectricalElement(device);
+            if (device is IPowerConsumer consumer)
+            {
+                consumer.PowerStatus = PowerStatus.Inactive;
+            }
+        }
+
         [Server]
         private void RebuildElectricGraph()
         {
@@ -535,7 +545,7 @@ namespace SS3D.Systems.Electricity
                     continue;
                 }
 
-                AddDeviceEdgesToGraph(device, tileObject);
+                _electricityGraph.Add(tileObject);
             }
         }
 
@@ -568,43 +578,6 @@ namespace SS3D.Systems.Electricity
 
             Vector3 world = new(tileObject.WorldOrigin.x, 0f, tileObject.WorldOrigin.y);
             return map.GetChunk(world) == null;
-        }
-
-        [Server]
-        private void AddDeviceEdgesToGraph(IElectricDevice device, PlacedTileObject tileObject)
-        {
-            if (tileObject == null)
-                return;
-
-            VerticeCoordinates deviceCoordinates = ToCoordinates(tileObject);
-
-            if (!_electricityGraph.ContainsVertex(deviceCoordinates))
-            {
-                _electricityGraph.AddVertex(deviceCoordinates);
-            }
-
-            List<PlacedTileObject> neighbours = tileObject.Connector?.GetNeighbours();
-            if (neighbours == null)
-            {
-                return;
-            }
-
-            foreach (PlacedTileObject neighbour in neighbours)
-            {
-                if (neighbour == null)
-                    continue;
-
-                VerticeCoordinates neighbourCoordinates = ToCoordinates(neighbour);
-                if (!_electricityGraph.ContainsVertex(neighbourCoordinates))
-                {
-                    _electricityGraph.AddVertex(neighbourCoordinates);
-                }
-
-                if (!_electricityGraph.TryGetEdge(deviceCoordinates, neighbourCoordinates, out _))
-                {
-                    _electricityGraph.AddEdge(new(deviceCoordinates, neighbourCoordinates));
-                }
-            }
         }
 
         [Server]
@@ -661,37 +634,17 @@ namespace SS3D.Systems.Electricity
         [Server]
         private void UpdateAllCircuitsTopology()
         {
-            Dictionary<VerticeCoordinates, int> components = new();
-            _electricityGraph.ConnectedComponents(components);
             _circuits.Clear();
             _circuitByDevice.Clear();
-
-            Dictionary<int, List<VerticeCoordinates>> graphs = components.GroupBy(pair => pair.Value)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group.Select(item => item.Key).ToList());
 
             TileSubSystem tileSystem = SubSystems.Get<TileSubSystem>();
             TileMap map = tileSystem?.CurrentMap;
 
-            foreach (List<VerticeCoordinates> component in graphs.Values)
+            foreach (List<IElectricDevice> devices in _electricityGraph.JoinedDevices(map))
             {
                 Circuit circuit = new Circuit();
-                foreach (VerticeCoordinates coord in component)
+                foreach (IElectricDevice device in devices)
                 {
-                    if (map == null)
-                        continue;
-
-                    ITileLocation location = map.GetTileLocation(
-                        (TileLayer)coord.Layer,
-                        new(coord.X, 0f, coord.Y));
-
-                    if (!location.TryGetPlacedObject(out PlacedTileObject placedObject, (Direction)coord.Direction))
-                        continue;
-
-                    if (!placedObject.TryGetComponent(out IElectricDevice device))
-                        continue;
-
                     circuit.AddElectricDevice(device);
                     _circuitByDevice[device] = circuit;
                 }
@@ -720,9 +673,5 @@ namespace SS3D.Systems.Electricity
 
             return circuit.GetCircuitWideEnabledChannels();
         }
-
-        private static VerticeCoordinates ToCoordinates(PlacedTileObject tileObject) =>
-            new((short)tileObject.WorldOrigin.x, (short)tileObject.WorldOrigin.y,
-                (byte)tileObject.Layer, (byte)tileObject.Direction);
     }
 }

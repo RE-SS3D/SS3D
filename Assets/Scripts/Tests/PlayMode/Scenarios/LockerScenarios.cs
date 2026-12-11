@@ -16,10 +16,11 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: nothing comes out of a shut locker; an open one shows its items in a heap, all at once even when packed, what a hand puts in drops onto it and what it clicks comes out; a
-    // body walking into the open door shuts it and the items go out of sight; dragged open it loses its items, dragged shut
-    // it keeps them · Not cheaper because: the container's replicated callbacks, the interaction's server path, the body
-    // against the swinging door and the drag's furniture move only meet on spawned, networked objects
+    // Guards: nothing comes out of a shut locker; an open one shows its items in a heap, all at once even when packed, what a hand puts
+    // in drops onto it and what it clicks comes out; a body walking into the open door shuts it and the items go out of sight; dragged
+    // open it loses its items to the map, dragged shut it keeps them; what a packed one shows smaller falls out small and ends up at its
+    // own size, on the floor or in a hand · Not cheaper because: the container's replicated callbacks, the interaction's server path,
+    // the body against the swinging door and the drag's furniture move only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Drag)]
     public class LockerScenarios : ScenarioFixture
@@ -147,6 +148,50 @@ namespace SS3D.Tests
             Assert.IsNull(Run(_locker.gameObject, "Drag"), "The open locker can be dragged");
             yield return WalkTo(Body.transform.position + (Front * 2f));
             yield return WaitFor(() => _storage.ItemCount == 0, "dragged open, everything falls out");
+            yield return AssertSpilled(items);
+        }
+
+        [UnityTest]
+        public IEnumerator PackedLocker_DraggedOpen_LosesItsItemsAtTheirOwnSize()
+        {
+            yield return PlaceLocker(Enumerable.Repeat(new[] { Items.Medkit, Items.BikeHorn, Items.Crowbar, Items.Medkit }, 2)
+                .SelectMany(items => items).ToArray());
+            List<Item> items = _storage.Items.ToList();
+            StandInFront(1f);
+            yield return Open();
+            yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
+            Assert.IsTrue(items.All(IsSmall), "Packed this full, it shows everything smaller");
+            Assert.IsNull(Run(_locker.gameObject, "Drag"), "The open locker can be dragged");
+
+            // One is picked up while it is still small, with the hand that doesn't drag.
+            Hands hands = Body.GetComponent<Hands>();
+            Hand spare = hands.PlayerHands.First(hand => hand != hands.SelectedHand);
+            Item caught = null;
+            yield return WalkTo(Body.transform.position + (Front * 2f), () =>
+            {
+                Item falling = caught == null ? items.FirstOrDefault(item => !item.IsInContainer() && IsSmall(item)) : null;
+                if (falling != null)
+                {
+                    caught = falling;
+                    Assert.IsNotNull(OnMap(caught), "The map knows an item as soon as it falls out");
+                    Assert.IsTrue(spare.Container.AddItem(caught), "The spare hand takes it");
+                }
+            });
+            yield return WaitFor(() => _storage.ItemCount == 0, "dragged open, everything falls out");
+            Assert.IsNotNull(caught, "Items fall out as small as the heap showed them");
+            items.Remove(caught);
+            yield return AssertSpilled(items);
+
+            Assert.AreEqual(caught, spare.ItemInHand, "The one picked up stays in the hand");
+            Assert.That(caught.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "at its own size");
+            Assert.IsNull(OnMap(caught), "The map forgets it, so a save doesn't keep it on the floor too");
+        }
+
+        private static bool IsSmall(Item item) => item.transform.lossyScale.x < 0.97f;
+
+        /// <summary>What fell out lies loose on the floor outside the locker, at its own size, and the map has it there.</summary>
+        private IEnumerator AssertSpilled(List<Item> items)
+        {
             yield return Hold(2f);
             Bounds solid = _locker.GetComponent<Collider>().bounds;
             foreach (Item item in items)
@@ -155,8 +200,16 @@ namespace SS3D.Tests
                 Assert.IsTrue(Shows(item), $"{item.Name} can be seen");
                 Assert.IsFalse(solid.Contains(item.transform.position), $"{item.Name} is out of the locker");
                 Assert.That(item.transform.position.y, Is.LessThan(0.6f), $"{item.Name} fell to the floor");
+                Assert.That(item.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), $"{item.Name} is its own size");
+                Assert.IsNotNull(OnMap(item), $"The map knows {item.Name}, so a save keeps it");
             }
+
+            yield return WaitFor(() => items.All(item => Vector3.Distance(OnMap(item).Save().worldPosition, item.transform.position) < 0.05f),
+                "a save keeps each item where it lies");
         }
+
+        private static PlacedItemObject OnMap(Item item) =>
+            Tiles.CurrentMap.PlacedItems.FirstOrDefault(known => known != null && known.gameObject == item.gameObject);
 
         private IEnumerator PlaceLocker(params string[] contents)
         {
@@ -231,7 +284,7 @@ namespace SS3D.Tests
             Body.transform.rotation = Quaternion.LookRotation(-Front);
         }
 
-        private IEnumerator WalkTo(Vector3 to)
+        private IEnumerator WalkTo(Vector3 to, System.Action eachStep = null)
         {
             Vector3 from = Body.transform.position;
             to.y = from.y;
@@ -240,6 +293,7 @@ namespace SS3D.Tests
             {
                 Teleport(Body, Vector3.Lerp(from, to, walked / length));
                 yield return null;
+                eachStep?.Invoke();
             }
 
             Teleport(Body, to);

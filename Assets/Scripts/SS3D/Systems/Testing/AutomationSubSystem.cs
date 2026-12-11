@@ -549,7 +549,7 @@ namespace SS3D.Systems.Testing
                     yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Remote proofs: M14 pinpointer and ghost jump, gas canisters (mppm:pinpointer, mppm:ghost-jump, mppm:canister).
+                // Remote proofs: M14 pinpointer and ghost jump, gas canisters, lockers (mppm:pinpointer, mppm:ghost-jump, mppm:canister, mppm:locker).
                 case var step when RemoteProofAutomation.Handles(step):
                     yield return RemoteProofAutomation.Run(step, instruction.Args, _waitTimeoutSeconds);
                     break;

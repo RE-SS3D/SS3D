@@ -368,7 +368,7 @@ namespace SS3D.Systems.StructuralDamage
             public int Priority => 40;
             public override string GetName(InteractionEvent e) => _bomb.State.Anchored ? "Unbolt from floor" : "Bolt to floor";
             public override string GetGenericName() => "SyndicateBombWrench";
-            public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
+            public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Wrench;
             public override bool CanInteract(InteractionEvent e)
             {
                 if (_bomb == null || !IsTool(e, Items.Wrench) || !InteractionExtensions.RangeCheck(e))

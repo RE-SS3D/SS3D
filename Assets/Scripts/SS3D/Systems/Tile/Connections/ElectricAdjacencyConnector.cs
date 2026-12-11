@@ -70,7 +70,7 @@ namespace SS3D.Systems.Tile.Connections
             }
 
             neighbours.Remove(placedObject);
-            neighbours.RemoveWhere(x => x == null);
+            neighbours.RemoveWhere(x => x == null || FloorAnchor.IsLoose(x));
             return neighbours.ToList();
         }
 

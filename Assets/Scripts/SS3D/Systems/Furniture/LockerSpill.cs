@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -26,6 +28,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>An item still in the locker after this long is stored again, seconds.</summary>
         private const float StuckSeconds = 1.5f;
 
+        /// <summary>An item out of the locker that still moves after this long counts as lying where it is, seconds.</summary>
+        private const float RestSeconds = 3f;
+
         /// <summary>What falls out gains at least this on the locker until it is clear, so the locker can't roll over it, metres per second.</summary>
         private const float ClearingSpeed = 1.5f;
 
@@ -37,6 +42,11 @@ namespace SS3D.Systems.Furniture
         private struct Falling
         {
             public Item Item;
+
+            /// <summary>Out of the locker, on its way to rest on the floor.</summary>
+            public bool Clear;
+
+            /// <summary>When it left the heap, or the locker once it is clear.</summary>
             public float Since;
         }
 
@@ -102,18 +112,35 @@ namespace SS3D.Systems.Furniture
             }
 
             item.GiveOwnership(null);
+            PutOnMap(item);
             _contents.Jolt(JoltOnLoss);
             Ignore(item, true);
             _falling.Add(new Falling { Item = item, Since = Time.time });
             Guide(item, carried);
         }
 
-        /// <summary>Makes what fell out solid to the locker again once it is clear, and puts back what didn't make it.</summary>
+        /// <summary>
+        /// Puts the item on the map where it is now, as a drop from a hand does, so a save of the map keeps it there. Storing
+        /// it again takes it off.
+        /// </summary>
+        private static void PutOnMap(Item item)
+        {
+            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.GetAsset(item.Asset) is ItemObjectSo asset)
+            {
+                tiles.Construction.TryPlaceItem(asset, item.transform.position, item.transform.rotation, item.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// Makes what fell out solid to the locker again once it is clear, and puts back what didn't make it. The map then
+        /// keeps the place where it comes to rest.
+        /// </summary>
         private void WatchFalling(Vector3 carried)
         {
             for (int i = _falling.Count - 1; i >= 0; i--)
             {
-                Item item = _falling[i].Item;
+                Falling falling = _falling[i];
+                Item item = falling.Item;
                 if (item == null)
                 {
                     _falling.RemoveAt(i);
@@ -121,21 +148,43 @@ namespace SS3D.Systems.Furniture
                 }
 
                 bool taken = item.IsInContainer();
-                if (!taken && Touches(item))
+                if (falling.Clear)
                 {
-                    if (Time.time - _falling[i].Since < StuckSeconds || !_container.AddItem(item))
+                    bool moves = item.TryGetComponent(out Rigidbody loose) && !loose.IsSleeping();
+                    if (!taken && moves && Time.time - falling.Since < RestSeconds)
                     {
-                        Guide(item, carried);
                         continue;
                     }
+
+                    if (!taken)
+                    {
+                        PutOnMap(item);
+                    }
+
+                    _falling.RemoveAt(i);
+                    continue;
                 }
-                else if (!taken && item.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+
+                bool touches = !taken && Touches(item);
+                if (touches && (Time.time - falling.Since < StuckSeconds || !_container.AddItem(item)))
+                {
+                    Guide(item, carried);
+                    continue;
+                }
+
+                Ignore(item, false);
+                if (taken || touches)
+                {
+                    _falling.RemoveAt(i);
+                    continue;
+                }
+
+                if (item.TryGetComponent(out Rigidbody body) && !body.isKinematic)
                 {
                     body.angularVelocity = Random.insideUnitSphere * Tumble;
                 }
 
-                Ignore(item, false);
-                _falling.RemoveAt(i);
+                _falling[i] = new Falling { Item = item, Clear = true, Since = Time.time };
             }
         }
 
