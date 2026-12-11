@@ -211,7 +211,7 @@ namespace SS3D.Tests.EditMode
             {
                 MapEditorDeleteScope.FloorTurf => TurfIf(turfKind, TileObjectGenericType.Floor),
                 MapEditorDeleteScope.WallTurf => TurfIf(turfKind, TileObjectGenericType.Wall),
-                MapEditorDeleteScope.DoorTurf => TurfIf(turfKind, TileObjectGenericType.Door),
+                MapEditorDeleteScope.DoorTurf => TurfIf(turfKind, TileObjectGenericType.Door).Concat(Names(TileLayer.Firelock)).ToArray(),
                 MapEditorDeleteScope.WallMountFace => Names(TileLayer.WallMountLow, TileLayer.WallMountHigh),
                 MapEditorDeleteScope.FurnitureLayers => Names(TileLayer.FurnitureBase, TileLayer.FurnitureTop),
                 MapEditorDeleteScope.Plenum => Names(TileLayer.Plenum),

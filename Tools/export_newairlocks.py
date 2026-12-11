@@ -2,8 +2,6 @@
 
 Exports the skinned doors from the owner's newairlocks.blend, each with its rig and its one open action, to
 Assets/Art/Models/Structures/Doors/:
-- EmergencyAirlock.fbx: `emergency airlock` on `emergency airlock armature` (the external airlock: the door sinks
-  into the floor). Shape key MaintPanelOff opens its wire hatch.
 - SecureAirlock.fbx / SecureMaintAirlock.fbx: `Secure Airlock` / `Secure Maint Airlock` on Armature.001 / .002
   (four leaves fold into the frame). Shape keys On, Accepted, Denied (the indicator) and MaintPanelOff.
 
@@ -12,8 +10,8 @@ door's motion), and every shape key is set to 0 so the bind pose is the closed, 
 saved. The FBX also bakes flat shape-key curves into the clip; the Unity recipes drop them, or the animator would
 hold the indicator and hatch at 0 after the first open.
 
-Unity side: ExternalAirlockSetup (SS3D.Systems.StructuralDamage.Editor) builds the external airlock from
-EmergencyAirlock.fbx. The secure airlocks' prefabs were built once by hand from the external airlock's pattern.
+Unity side: the secure airlocks' prefabs were built once by hand; ExternalAirlockSetup
+(SS3D.Systems.StructuralDamage.Editor) copies the secure one for the external airlock.
 """
 import sys
 from pathlib import Path
@@ -24,7 +22,6 @@ root = Path(__file__).resolve().parents[1]
 doors = root / 'Assets/Art/Models/Structures/Doors'
 
 JOBS = [
-    ('emergency airlock', 'emergency airlock armature', 'EmergencyAirlock'),
     ('Secure Airlock', 'Armature.001', 'SecureAirlock'),
     ('Secure Maint Airlock', 'Armature.002', 'SecureMaintAirlock'),
 ]

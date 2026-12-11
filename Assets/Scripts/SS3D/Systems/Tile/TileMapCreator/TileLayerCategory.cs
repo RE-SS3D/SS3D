@@ -69,7 +69,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             category switch
             {
                 TileLayerCategory.Subfloor => new[] { TileLayer.Plenum },
-                TileLayerCategory.Turfs => new[] { TileLayer.Turf },
+                TileLayerCategory.Turfs => new[] { TileLayer.Turf, TileLayer.Firelock },
                 TileLayerCategory.Furniture => new[] { TileLayer.FurnitureBase, TileLayer.FurnitureTop },
                 TileLayerCategory.WallMounts => new[] { TileLayer.WallMountLow, TileLayer.WallMountHigh },
                 TileLayerCategory.Cables => new[] { TileLayer.Wire },

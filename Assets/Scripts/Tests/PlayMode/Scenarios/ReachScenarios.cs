@@ -1,10 +1,13 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
@@ -52,6 +55,40 @@ namespace SS3D.Tests
             Physics.SyncTransforms();
             Assert.IsFalse(InteractionExtensions.IsReachUnobstructed(hand.InteractionOrigin, beyond, null),
                 "A closed airlock blocks reach again");
+        }
+
+        // Owner, 2026-12-10: the shut airlock inside a firelock stood between it and the hand, so a crowbar did nothing.
+        [UnityTest]
+        public IEnumerator Firelock_AroundAShutAirlock_CanBeReachedAndPried()
+        {
+            AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
+            Vector3 doorPosition = door.transform.position;
+            float side = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
+
+            ChangesRoom = true;
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Firelock"), doorPosition,
+                door.GetComponent<PlacedTileObject>().Direction, replaceExisting: false);
+            Assert.IsTrue(placed.Success, "A firelock goes around the airlock");
+            Firelock firelock = placed.Instance.GetComponent<Firelock>();
+            yield return StandAt(doorPosition + (Vector3.right * (side * 1.1f)), Vector3.left * side);
+
+            SubSystems.Get<AtmosSubSystem>().Simulation.DebugAddMoles(
+                new TileCoord(firelock.Tile.MapId, firelock.Tile.Grid + new Vector2Int((int)side, 0)), AtmosConstants.Plasma, 50f);
+            // The body stands in the airlock's reach: with the firelock shut it must not open all the same.
+            yield return WaitFor(() => !firelock.IsOpen, "the plasma shuts the firelock", 20f);
+            yield return WaitFor(() => !door.IsOpen && !door.PanelsInMotion, "the airlock inside is shut", 20f);
+            Physics.SyncTransforms();
+
+            InteractionEvent pick = PickFrom(firelock.GetComponent<Selectable>(), firelock, Vector3.right * side, doorPosition + Vector3.up);
+            Assert.IsTrue(InteractionExtensions.RangeCheck(pick), "A shut firelock around a shut airlock can be reached");
+            Vector3 beyond = new(doorPosition.x - (side * 0.75f), SelectedHand.InteractionOrigin.y, doorPosition.z);
+            Assert.IsFalse(InteractionExtensions.IsReachUnobstructed(SelectedHand.InteractionOrigin, beyond, null),
+                "It still can't be reached through");
+
+            Assert.IsTrue(firelock.ServerPry(Body), "It can be pried");
+            Assert.IsTrue(firelock.IsOpen);
         }
 
         [UnityTest]

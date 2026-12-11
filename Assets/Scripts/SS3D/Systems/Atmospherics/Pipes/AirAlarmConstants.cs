@@ -19,5 +19,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>Alarm when sampled temperature exceeds this (Kelvin).</summary>
         public const float HighTemperatureKelvin = 323.15f;
+
+        /// <summary>Alarm when sampled temperature drops below this (Kelvin): where cold starts to hurt a body (health.md §2).</summary>
+        public const float LowTemperatureKelvin = 260f;
+
+        /// <summary>How far back inside its limits air must come before a shut firelock calls it safe.</summary>
+        public const float SafeMargin = 0.05f;
     }
 }

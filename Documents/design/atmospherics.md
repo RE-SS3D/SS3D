@@ -59,16 +59,18 @@ The response to a fire is to contain it, then take away what it needs: firelocks
 
 ### Fire alarms and firelocks
 
-**Firelocks** are emergency shutters that sit in doorways between areas, open and out of the way in normal running. They have no access lock: they aren't there to keep people out, only to hold air in.
+**Firelocks** are emergency shutters that sit in doorways between areas, open and out of the way in normal running. Open, the shutter's top shows as a low plate across the doorway, so you can see which doors have one. They have no access lock: they aren't there to keep people out, only to hold air in.
 
 **They close on their own** when the air beside them turns dangerous, on either side:
 
-- **Fire** — the air is hot enough to burn, or the area's **fire alarm** sounds. A fire alarm is a wall pull-handle in each area (`area.md` §5): anyone can pull it, it trips by itself when its area is burning, and while it sounds every firelock in the area closes.
-- **Cold** — the air is freezing. Space is cold as well as empty, so a room venting through a breach chills fast and its firelocks close this way, not on pressure.
+- **Fire** — the air is hot enough to burn, or the area's **fire alarm** sounds. A fire alarm is a wall pull-handle in each area (`area.md` §5), which needs power: anyone can pull it, it trips by itself when its area is burning, and while it sounds every firelock in the area closes. One that loses its power falls silent and lets its firelocks go, unless the air itself still holds them shut; it sounds again when the power returns. Resetting it silences it for 10 s even if the fire still burns.
+- **Any air that could hurt someone** — too thin, too dense, freezing (below 260 K), short of oxygen, or carrying plasma or too much carbon dioxide: the same limits that set off an air alarm (§4), so the panel on the wall and the doors always agree. A breached room's firelocks close as its pressure falls below 80 kPa, well before anyone beyond them has to run. This goes further than /tg/, whose firelocks answer only to heat and cold (owner, 2026-12-10): a venting room here empties long before it freezes.
 
 **A firelock contains a breach to its room.** A breach (§2) pulls the air of every tile connected to it toward space. When the firelocks around a breached room close, that room becomes the only thing venting: the rooms beyond them keep their air, and the wind stops at the shutter. This is what turns a hole in the hull from a station-wide decompression into one dead room that Engineering can seal and refill. It only holds where the shutters are: a blast that opens a wall between two rooms (`explosives-destruction.md` §4) joins their air beside the doorway, not through it, so both rooms vent until the wall is patched. A storage chamber opened to the station (§6) is contained the same way.
 
-**Getting through a closed firelock** takes a crowbar. Prying it open holds it open only while you stand in it; step through and it closes behind you. Bare hands can only knock. While it's held open, air rushes through it like any open door, so walking out of a breached room costs the next room a gust and some pressure. The firelocks open again by themselves once the air on both sides is safe and the fire alarm has been reset. Anyone can reset a fire alarm by hand, but a firelock whose own air is still bad stays shut.
+**An airlock inside a closed firelock won't open**, by hand or on approach, until the firelock does; one left open can still close. **Getting through a closed firelock** takes a crowbar. Prying it open holds it open only while you stand in it; step through and it closes behind you. Bare hands can only knock. While it's held open, air rushes through it like any open door, so walking out of a breached room costs the next room a gust and some pressure. The firelocks open again by themselves once the air on both sides is safe and the fire alarm has been reset. Anyone can reset a fire alarm by hand, but a firelock whose own air is still bad stays shut.
+
+**Emergency beacons** are the rotating red lights on the walls. They stick out from the wall and sweep the room with two beams while their area's fire alarm rings or bad air holds one of its firelocks shut, so anyone who walks in knows at a glance that something is wrong. While they turn, the area's ordinary lights drop to their dim red emergency glow, even with the power on, so a crisis looks like one. The two mean different things: dim red alone is a power cut (`electricity.md`), and a turning beacon is danger. A power cut by itself doesn't start the beacons, but they run on their own batteries, so danger in a blackout still does. A broken one stays dark.
 
 ### Fire extinguishers
 
@@ -187,7 +189,7 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 | Step | What happens | System state |
 |---|---|---|
 | 1 | A hole opens in a storeroom floor | The storeroom vents to space (§2); wind pulls toward the hole |
-| 2 | The storeroom's air thins and turns freezing | Its firelocks close on the cold; the corridor outside keeps its air |
+| 2 | The storeroom's air thins past 80 kPa | Its firelocks close and its emergency beacon turns; the corridor outside keeps its air |
 | 3 | An assistant caught inside pries a firelock to escape | The corridor takes a gust while it's held open, then the shutter closes behind them |
 | 4 | An engineer checks the corridor with a gas analyzer, suits up and patches the hole | The storeroom refills from its vents (§4); the firelocks open once both sides are safe |
 

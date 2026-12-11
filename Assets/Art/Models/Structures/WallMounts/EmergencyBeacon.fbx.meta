@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 092167020e550664f8ccfd892b9e9e01
+guid: 4a91859eb33237f3d974edc848777091
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
@@ -9,8 +9,18 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Palette05
     second: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Palette05 Emission
+    second: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Palette05 Glass
+    second: {fileID: 2100000, guid: 74425a37eae99c946a92da0339e05c48, type: 2}
   materials:
-    materialImportMode: 1
+    materialImportMode: 2
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -28,7 +38,7 @@ ModelImporter:
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
     importConstraints: 0
-    animationCompression: 0
+    animationCompression: 1
     animationRotationError: 0.5
     animationPositionError: 0.5
     animationScaleError: 0.5
@@ -47,8 +57,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 0
-    importLights: 0
+    importCameras: 1
+    importLights: 1
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

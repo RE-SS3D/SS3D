@@ -74,7 +74,8 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(10, (int)TileLayer.PipeLeft);
             Assert.AreEqual(11, (int)TileLayer.PipeRight);
             Assert.AreEqual(12, (int)TileLayer.PipeManifold);
-            Assert.AreEqual(13, TileHelper.GetTileLayers().Length);
+            Assert.AreEqual(13, (int)TileLayer.Firelock);
+            Assert.AreEqual(14, TileHelper.GetTileLayers().Length);
         }
     }
 }

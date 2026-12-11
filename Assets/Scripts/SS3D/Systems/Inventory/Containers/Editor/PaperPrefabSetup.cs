@@ -578,7 +578,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// A note mount on each face of a door (+Z and -Z in the door's space), riding what moves when it opens: an
         /// airlock's notes sit against the middle seam of the leaf on your left as you face it (the front's on its left
         /// leaf, the back's on its right, clear of the access panels), the
-        /// external airlock's on the bone its door sinks with. False when the door has neither.
+        /// external airlock's on one of its leaves. False when the door has neither.
         /// </summary>
         public static bool AddDoorMounts(GameObject root)
         {
@@ -610,7 +610,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     return false;
                 }
 
-                // The external airlock sinks into the floor: the notes ride the bone its door moves with.
+                // A skinned door (the external airlock): the notes ride a bone its leaves move with.
                 Vector3 centre = root.transform.InverseTransformPoint(blocker.TransformPoint(box.center));
                 float depth = Vector3.Scale(box.size, blocker.lossyScale).z * 0.5f;
                 front = EnsureMount(root.transform, "NoteFront", new Vector3(centre.x, centre.y, centre.z + depth + 0.002f), Quaternion.identity);
