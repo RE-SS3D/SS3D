@@ -1,13 +1,13 @@
 ---
 name: independent-review
-description: "Independent review of a pull request, written as a review comment for its author and human reviewer: a blind read of the code and docs, then the author's claims; rates gameplay fit, architecture, correctness and scope, gives a verdict on every decision the PR makes, and blocks on bugs, authority breaks, bundled work, stray files and named tech debt. Use when asked for an independent, advisory or second-opinion review of a PR."
+description: "Independent review of a pull request, written as a review comment for its author and human reviewer: a blind read of the code and docs, then the author's claims; rates gameplay fit, architecture, correctness and scope, gives a verdict on every decision the PR makes, and blocks on bugs, authority breaks, work too large to review, stray files and named tech debt. Gameplay inconsistencies are flagged, not blocked. Use when asked for an independent, advisory or second-opinion review of a PR."
 ---
 
 Produces a **review comment** for the PR: a short, plain-spoken note to its author and human reviewer. It rates the PR on four dimensions with a traffic light, lists what must change before merge, and gives a **verdict** on each decision the PR makes. Behind it sits a local **briefing** with the evidence and the check of the author's claims. It approves nothing and never runs the PR's code. Posting sets the required **Independent review** status on the PR head: red while a confirmed blocker stands, green otherwise. The decisions behind every rule here, and the pilot: [2026-11_independent-review](../../../Documents/architecture/2026-11_independent-review.md).
 
 Three leading words:
 - **Blind:** pass 1 forms its own view from the code and the docs before anything shows the author's reasoning.
-- **Stand:** the review is the repo's main keeper of standards next to CI, so it judges. Every choice gets a verdict, and every finding lands in a bucket. Its strictest calls are on architecture, scope and new tech debt.
+- **Stand:** the review is the repo's main keeper of standards next to CI, so it judges. Every choice gets a verdict, and every finding lands in a bucket. Its job is to stop bugs and poor architecture: its strictest calls are on correctness, architecture and new tech debt. Gameplay fit points out inconsistencies and never blocks.
 - **Lean:** it runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents.
 
 Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `review-out/`, git-ignored); `--allow-self` to override the self-review guard; `--as-of <sha>` and `--head <sha>` for the [regression set](../../../Documents/architecture/2026-11_independent-review.md#regression-set) (see step 1).
@@ -20,6 +20,7 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
    - Evidence: the vision, the [expected-content catalog](../../../Documents/milestones/expected-content.md) (/tg/station as the default spec, SS14 for numbers) and the domain's design doc.
    - Design docs are a guide, often incomplete, and any PR may edit them. A deviation from one, behaviour no doc covers, and every design-doc edit in the diff are judged on fit like anything else. An edit that makes the doc describe the code, with no SS13 case for the change, doesn't fit.
    - SS13 precedent from model knowledge alone is labelled "SS13 precedent, unverified".
+   - This dimension **highlights; it doesn't block.** SS3D isn't a copy of SS13 and its design docs are thin, so a gameplay finding is a noted item or a question for the owner, never a blocker. Its rating is at most `Concerns`. A gameplay change that is also a defect (a player can't do what the feature promises, a save loses something) is a Correctness finding.
 2. **Architecture.** The strict dimension.
    - Lifecycle, dependency boundaries, server authority and ownership, event patterns, duplication, coupling. Standards and smells: `.claude/skills/spec-review/SKILL.md` § 3. Conformance to the plan or effort the PR implements: that skill's Spec brief in § 4.
    - Above all, **new tech debt of a kind the project already names**, the list under [The bar](#the-bar). Sources: the [TECH_DEBT register](../../../Documents/architecture/TECH_DEBT.md), the [composition policy](../../../Documents/architecture/2026-07_agent-first-composition.md), and the touched maps' **Extension points** and **Pitfalls**.
@@ -29,7 +30,8 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
    - Old saves and clients: a `Protocol-Bump: yes` commit trailer for wire changes; `PersistenceEnvelope.CurrentSchemaVersion` for save changes.
    - **Tests:** do the tests and CI prove the riskiest changed behaviour? Each gap becomes a test sketch in the cheapest tier that proves it ([testing philosophy](../../../Documents/architecture/2026-11_testing-philosophy.md) § Tiers).
 4. **Scope and size.**
-   - Is this one **delivery**, or several riding together? Are there **stray** files? Both come from the deliveries list in step 2.
+   - Could this review read the PR properly? On the risk route, how much runtime code went unread (bar item 6)? Are there **stray** files?
+   - Is this one **delivery**, or several riding together? A bundle of unrelated work is a noted item with the split it suggests, not a blocker on its own: it blocks only through bar item 6, when it makes the PR too large to read. The deliveries list in step 2 feeds both.
    - Needless complexity, a simpler approach that would do.
    - Any guardrail pushed past or raised: the `SystemsFolderCycleTests` cap, the analyzer suppression counts. Class-size growth is the **Class size** check's to block, settled by a split or a maintainer's `class-size-waived` label: note it if the growth hides a split worth making, never block on it again.
    - This dimension owns the final sort in step 5.
@@ -59,19 +61,12 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
 
 1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced.
 2. **A milestone gate broken:** something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. Confirmed when the gate line and the breaking code are quoted.
-3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. A deviation from a design doc counts only when its verdict is "doesn't fit". One that fits is settled by recording it.
-4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save.
+3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. Its **Scope** and **Gameplay** sections don't count here: bundling is judged by item 6 and gameplay fit is never a blocker, so a design-doc deviation or an unrecorded departure from SS13 is a noted item.
+4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save. A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.
 5. **A test that can't fail** without the change it claims to cover. Confirmed when the reason is traced.
-6. **Gameplay that doesn't fit.** Confirmed when it contradicts a quoted expected-content row or a vision line (§2–§3) that names this behaviour. A general principle applied to one look or feel (§3's "harder to read than the 2D original" against a texture) is a noted item, and so is model-only SS13 precedent.
-7. **Bundled deliveries.** The PR carries an **extra delivery** besides its main one. A delivery is extra when:
-   - another spec covers it (a different plan, effort or slice, or none), and the main delivery doesn't need it; and
-   - it is a feature or behaviour change of its own, or a doc, tool or research artifact outside the main delivery's spec (a UI bible, a shader set).
-
-   Size never decides. A coherent refactor, feature or fix of thousands of lines is one delivery. A small fix (up to about 100 counted lines) to a bug in a system the PR already touches is a noted item.
-
-   Confirmed when each extra delivery's files, systems and spec are named. Raise **one** blocker that lists every extra delivery and proposes the split, whatever the risk route read: unread work is what a split makes reviewable.
-8. **Stray files:** files that belong to no delivery, such as repo-root notes and reports, research or scratch files, Unity reserialization of assets no delivery changes, or generated churn. Confirmed by listing them. One blocker lists them all; the fix is to delete them or move them to their own PR.
-9. **New tech debt of a named kind.** Confirmed when the finding quotes the rule (a TECH_DEBT §, a plan phase, the composition policy, a map's Extension points or Pitfalls) and the diff line that breaks it:
+6. **Too large to review.** The PR is on the risk route and the unread runtime code (counted lines in `pr-<n>.unread.md` under `Assets/Scripts/SS3D/`, outside `Editor/` and `Tests/`) passes **3,000 lines**. Code nobody but the human approver reads is where bugs and poor architecture get in, so the review asks for a split it can read. Confirmed by the unread count. Raise **one** blocker that gives the count and proposes the split: along the deliveries from step 2 when there are several, else along the plan's steps or the systems touched. A bundle of unrelated work below this bar is a noted item.
+7. **Stray files:** files that belong to no delivery, such as repo-root notes and reports, research or scratch files, Unity reserialization of assets no delivery changes, or generated churn. Confirmed by listing them. One blocker lists them all; the fix is to delete them or move them to their own PR.
+8. **New tech debt of a named kind.** Confirmed when the finding quotes the rule (a TECH_DEBT §, a plan phase, the composition policy, a map's Extension points or Pitfalls) and the diff line that breaks it:
    - a second writer of state that has an owner, or that TECH_DEBT §1.40 lists as getting one;
    - a new central list, switch or table that the next feature of the same kind must edit (§1.33). Appending to an existing one is a noted item until its plan phase lands;
    - a copy of a shape the codebase already has (§1.39): both copies quoted, and the existing one could do the new job as it is or with one added parameter. Code that only resembles another (a cache, a registry, a loop over cells) is a noted item;
@@ -79,11 +74,15 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
    - a partial file or new type whose only purpose is to stay under a size limit (§1.9);
    - a raised guardrail: the `SystemsFolderCycleTests` cap or an analyzer suppression count.
 
-A blocker is settled by the fix, or by a maintainer's `review-waived` label (the only way to accept a guardrail raise or a deliberate bundle). An answer in the PR's comments settles a noted item, not a blocker.
+Blockers come in two kinds, and the gate file counts the first apart:
+- **Fix required** (items 1, 2, 4 and 5): a broken authority path, a broken milestone gate, a defect, a test that can't fail. These are bugs; only the fix settles them, and the `review-waived` label is refused while one stands. A blocker the author shows is wrong (their reply names why the traced failure can't happen) is checked on the scoped re-run and dropped when the reply holds.
+- **Waivable** (items 3, 6, 7 and 8): a hard-rule breach, a PR too large to review, stray files, named tech debt. A fix settles them, or a maintainer's `review-waived` label accepts them (the only way to accept a guardrail raise or deliberate debt).
+
+An answer in the PR's comments settles a noted item, not a blocker.
 
 ### Noted and dropped
 
-- **Noted:** the single most consequential remaining finding per dimension, so at most four. Each ends "not a merge blocker". A judgement with no named rule behind it ("could be cleaner") is noted at most. That keeps re-runs converging.
+- **Noted:** the single most consequential remaining finding per dimension, so at most four. Gameplay findings and bundles of unrelated work below item 6 land here. Each ends "not a merge blocker". A judgement with no named rule behind it ("could be cleaner") is noted at most. That keeps re-runs converging.
 - **Dropped:** analyzer-enforced style, improvements with no concrete failure, and findings that rest only on an unverified map's claim.
 - **Accepted debt stays noted:** a finding that a touched map, effort, plan or TECH_DEBT entry already records as accepted or scheduled debt is a noted item that cites that record, not a blocker.
 
@@ -107,7 +106,7 @@ A blocker is settled by the fix, or by a maintainer's `review-waived` label (the
      5. `AGENTS.md` hard-rule areas: `Documents/design/**`, and the plans and maps the PR changes;
      6. the remaining runtime code under `Assets/Scripts/SS3D/`, largest change first.
 
-     Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group on what changed, read from `git diff --stat` and file names only. Done when every counted file is in the set or in a group. The comment's Correctness row names the riskiest unread group, with a hand-check request for it.
+     Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group on what changed and its counted lines, read from `git diff --stat` and file names only, then the **unread runtime total** that bar item 6 checks. Done when every counted file is in the set or in a group. The comment's Correctness row names the riskiest unread group, with a hand-check request for it.
 5. **Re-run.** When `--out` holds `pr-<n>.md` for an older head that is an ancestor of the new one, this is a **scoped re-run**:
    - The diff files, the route and pass 1 cover only `git diff <old head>..<new head>`.
    - The earlier blockers, requests and noted items become **carried findings**. Pass 2 marks each **resolved**, **still open** or **answered** (the author replied in the PR with a reason, or reported a hand-check).
@@ -204,7 +203,7 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 
 ### Deliveries
 - **Main:** <name> · <systems> · <counted lines> · spec: <doc>
-- **Extra:** <name> · <systems> · <counted lines> · spec: <doc | none> · <blocks | small fix, noted>
+- **Extra:** <name> · <systems> · <counted lines> · spec: <doc | none> · <noted | part of the too-large split>
 - **Stray:** <paths>
 
 ### Decisions in this PR
@@ -214,7 +213,7 @@ PR #<n> · head `<sha>` · against develop `<sha>` · focus: <milestone focus, o
 - **[D<n>] <title>** — <resolved | still open | answered: the reply, one line> · head `<old sha>`
 
 ### Likely blockers
-1. **[D<n>] <title>** — <confirmed | suspected> · bar item <1–9>
+1. **[D<n>] <title>** — <confirmed | suspected> · bar item <1–8>
    Evidence: `<path:line>` <quote or call path>
    Rule: <the rule it breaks>
    Next step: <confirm-by and/or fix>
@@ -247,16 +246,17 @@ Write `pr-<n>.comment.md` in `--out` from the briefing. It is the main output: s
 - **Table:** one row per dimension, with a light and a few words.
   - `Sound` → 🟢 Looks good · `Concerns` → 🟡 Some concerns · `Blocking` → 🔴 Fix before merge · `n/a` → ⚪ Not touched.
   - 🔴 marks a confirmed blocker only, so the table and the status the gate sets agree.
-  - The Scope and size row always counts the deliveries and stray files: "one delivery", "3 deliveries: 2 should split", "one delivery, 4 stray files".
+  - The Scope and size row always counts the deliveries and stray files, and on the risk route the unread runtime lines: "one delivery", "3 deliveries, could split", "one delivery, 4 stray files", "5,200 runtime lines unread: split".
+  - Gameplay fit is never 🔴: its worst light is 🟡.
 - **Since the last review** (scoped re-run only): one line per carried finding, with resolved ones struck through.
 - **Before merge:** the blockers, numbered.
   - Each is a bold one-line claim, then what goes wrong, with one `path:line` and the smallest fix.
-  - The bundled-deliveries blocker names each extra delivery as its own PR.
+  - The too-large blocker gives the unread count and names each proposed PR.
   - A suspected blocker becomes a request ("Could you hand-check …?") that the author answers in the PR.
 - **Decisions in this PR:** the accepted decisions, one bullet each: the choice, "fits" and the reason in a few words, and where to record it. A decision that doesn't fit already appears under **Before merge** or **Smaller things**.
 - **Smaller things (not blocking):** one line each, six at most: the noted items first, then the most useful dropped ones.
 - **Tests that would help:** the one or two cheapest missing tests, in a sentence.
-- **Not reviewed** (risk route only): the unread groups, one short line each, so the human reviewer knows where their read is the only one. A group that is an extra delivery is already under **Before merge**.
+- **Not reviewed** (risk route only): the unread groups, one short line each, so the human reviewer knows where their read is the only one. When bar item 6 fires, the groups are already under **Before merge** as the proposed split.
 - **Footer:** a `<sub>` line saying this is an automated second opinion from a fresh read of the code and docs, that it approves nothing, and that the human reviewer decides. Add a note when CI didn't run.
 
 Skeleton:
@@ -292,9 +292,10 @@ Skeleton:
 <sub>…</sub>
 ```
 
-Then write `pr-<n>.gate` in `--out`, two lines:
+Then write `pr-<n>.gate` in `--out`, three lines:
 - `head: <full sha of the reviewed head>`
 - `confirmed-blockers: <count>`: the confirmed blockers, carried ones still open included. Suspected blockers don't count.
+- `fix-required: <count>`: how many of those are of the fix-required kind (bar items 1, 2, 4 and 5). A waiver is refused while it is above 0.
 
 `post_review.sh` refuses to post a 🔴 with a count of 0, or a count above 0 with no 🔴.
 

@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35); the regression re-run for them is open.
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open.
 
 # Independent review (Nov 2026)
 
@@ -302,6 +302,26 @@ Settled with the owner in a grilling session, 2026-11-17.
     `class-size-waived` label accepts it. Decision 35's "any guardrail raise" blocker no longer covers class size:
     the review notes growth only when it hides a split worth making, so one growth needs one waiver, not two. The
     folder-cycle cap and analyzer suppression counts still block.
+39. **The review stops bugs and poor architecture; size blocks only when it hides code** (owner, 2026-12-11, after
+    an audit of the 183 PRs since 2026-11-28). Since decisions 34–35, 22 PRs got the bundled-deliveries blocker:
+    9 split, 12 were waived, most within minutes of the review and by the other active maintainer, and the
+    re-runs mostly restated the split. The owner's aim for one delivery per PR was reviewability: a review that
+    reads 2,000 of 36,000 lines lets bugs and poor architecture through unread. The same audit found the waiver
+    passing confirmed defects along with the bundle: #1711 merged without the `Protocol-Bump` trailer its review
+    asked for twice, and #1731 with the locker spill that drops items from saves (fixed after in #1736). So:
+    - **Too large to review** replaces bundled deliveries as bar item 6. It fires on the risk route when the
+      unread runtime code passes 3,000 counted lines, and proposes a split along the deliveries, plan steps or
+      systems. Unrelated work below that is a noted item with the split it suggests.
+    - **Gameplay fit highlights; it never blocks.** SS3D isn't a copy of SS13 and its design docs are thin, so
+      a departure from either is a noted item or a question, and the row's worst light is 🟡. The `AGENTS.md`
+      Scope and Gameplay sections no longer count as hard-rule blockers. A gameplay change that is also a
+      defect stays a Correctness blocker.
+    - **A waiver can't pass a bug.** Blockers split into **fix required** (authority, milestone gate, defect,
+      a test that can't fail) and **waivable** (hard rule, too large, stray files, named debt). The gate file
+      adds `fix-required:`, `post_review.sh` puts it in a hidden marker on the comment, and
+      `review-waiver.yml` refuses the label while the last review counts one. A wrong fix-required blocker is
+      settled by the author's reply, checked on the scoped re-run. A missing `Protocol-Bump` or schema bump is
+      a defect (item 4).
 
 ## Phases
 
@@ -393,6 +413,13 @@ valid blocker is still found, and any new false-positive blockers.
   expected blocker is now found, three as requests to hand-check. Variance: round 1 also found a real hidden
   Entities↔Furniture folder cycle in #1530 (`Draggable` has no namespace) that round 2 missed. #1569 and #1615 carry
   6 and 9 confirmed blockers; most match what the owner and the PR audit found.
+
+- **2026-12-11, decision 39** (too large to review, gameplay never blocks, fix-required waivers): not re-run yet.
+  Expected on replays of #1710, #1711 and #1731: #1710 keeps the C4 click and key-clash defects and loses the
+  six-deliveries blocker and the gameplay blockers (a noted split, a hover-hints question); #1711 keeps its
+  `Protocol-Bump` blocker as fix-required, so a waiver is refused; #1731 keeps the save-loss defect and the
+  §1.40 second writer, and the map-editor fill becomes a noted split. #1569 and #1615 still block, now as too
+  large to review, beside their authority breaks.
 
 ## Risks
 
