@@ -11,7 +11,7 @@ In-game comms hub, local-speech UI, non-diegetic radio/announcement feed, and ca
 controllers. Audio has its own map — [audio](audio.md). Camera pose is still multi-writer — see
 [camera ownership](../2026-07_camera-ownership.md).
 
-**Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md), `BugCommand`). A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
+**Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md)). `Comms/BugCommand` parses it and answers one with no note; the rest goes out through `BugReports/BugReportRequests`. Comms depends on BugReports and never the other way: a reference back fails `SystemsFolderCycleTests`. A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
 
 **Comms hub:** `CommsSubSystem` owns local speech (proximity ObserversRpc) and non-positional radio /
 announcements (`CommsMessage` broadcast; radio to all clients, announcements only to connections
@@ -139,11 +139,11 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout, radio and announcements in a host session. Remote clients and OOC are outside it.
-- `Testing/ui/validate.sh --steps mppm:typing-dots` (`TypingAutomation`): a remote client sees the host's typing dots live, replaced by the line, and again when it joins mid-line; the host sees the client's, and none once it drops out while writing. `TypingIndicatorTests` (EditMode) covers what a draft shows and who gets dots when the crowd cap is full.
+- `Testing/ui/validate.sh --steps mppm:typing-dots` (`TypingAutomation`): a remote client sees the host's typing dots live, replaced by the line, and again when it joins mid-line; the host sees the client's, and none once it drops out while writing. `TypingIndicatorTests` (EditMode) covers what a draft shows, who sees dots (`TypingBubbles.ShowsDots`) and who gets them when the crowd cap is full; `SpeechScenarios` (PlayMode) that a critical body has none.
 
 ## Depends on / Used by
 
-- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md)
+- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md), [fov](fov.md) (`VisionSubSystem.IsShown`: no typing dots over someone out of sight)
 - **Used by:** [rounds-lobby](rounds-lobby.md) (announcements), [gamemodes](gamemodes-roles-traits.md) (operative briefing), [tile](tile.md) (map editor camera),
   [interactions-runtime](interactions-runtime.md)
 

@@ -116,9 +116,6 @@ namespace SS3D.Systems.BugReports
         [Server]
         public string RecordBugReport(NetworkConnection conn, string ckey, string note)
         {
-            if (string.IsNullOrWhiteSpace(note))
-                return BugCommand.Usage;
-
             BugReportEntry entry = new() { note = note, source = "chat" };
             return RecordBugReport(conn, ckey, entry, null).Message;
         }

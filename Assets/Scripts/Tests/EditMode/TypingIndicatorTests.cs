@@ -70,6 +70,17 @@ namespace EditorTests
             Assert.AreEqual(TypingState.None, LocalSpeechEmitter.AcceptTyping((TypingState)200, canSpeak: true));
         }
 
+        [TestCase(TypingState.Typing, false, true, 9.9f, true, TestName = "Dots_InSightAndReach_Show")]
+        [TestCase(TypingState.RadioPaused, false, true, 9.9f, true, TestName = "Dots_OnTheRadioAndPaused_Show")]
+        [TestCase(TypingState.Typing, false, false, 2f, false, TestName = "Dots_BehindAWall_DontShow")]
+        [TestCase(TypingState.Typing, false, true, 10.1f, false, TestName = "Dots_PastTheReachOfSpeech_DontShow")]
+        [TestCase(TypingState.Typing, true, true, 0f, false, TestName = "Dots_OverYourOwnHead_DontShow")]
+        [TestCase(TypingState.None, false, true, 2f, false, TestName = "Dots_OfSomeoneNotWriting_DontShow")]
+        public void Dots_AreSeenNotHeard(TypingState typing, bool isViewer, bool inSight, float distance, bool shown)
+        {
+            Assert.AreEqual(shown, TypingBubbles.ShowsDots(typing, isViewer, inSight, distance, reach: 10f));
+        }
+
         [Test]
         public void Dots_TakeThePlacesTalkersLeave_NearestFirst()
         {

@@ -1,5 +1,4 @@
 using System;
-using SS3D.Systems.BugReports;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 

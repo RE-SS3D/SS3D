@@ -150,17 +150,24 @@ namespace SS3D.Systems.Comms
             }
         }
 
+        /// <summary>
+        /// Who has dots on this screen (comms.md §5): someone else who is writing, in sight, and within <paramref name="reach"/>,
+        /// the distance where speech stops being heard.
+        /// </summary>
+        internal static bool ShowsDots(TypingState typing, bool isViewer, bool inSight, float distance, float reach) =>
+            typing != TypingState.None && !isViewer && inSight && distance <= reach;
+
         private bool IsSeenWriting(LocalSpeechEmitter speaker, Entity viewer)
         {
-            if (speaker == null || viewer == null || viewer.ViewPoint == null || speaker.Typing == TypingState.None
-                || speaker.Speaker == null || speaker.Speaker == viewer || speaker.Speaker.ViewPoint == null)
+            if (speaker == null || viewer == null || viewer.ViewPoint == null || speaker.Speaker == null
+                || speaker.Speaker.ViewPoint == null)
             {
                 return false;
             }
 
-            Vector3 apart = speaker.Speaker.ViewPoint.transform.position - viewer.ViewPoint.transform.position;
-            return apart.sqrMagnitude <= _config.InaudibleDistance * _config.InaudibleDistance
-                && (_vision == null || _vision.IsShown(speaker.Speaker));
+            return ShowsDots(speaker.Typing, speaker.Speaker == viewer, _vision == null || _vision.IsShown(speaker.Speaker),
+                Vector3.Distance(speaker.Speaker.ViewPoint.transform.position, viewer.ViewPoint.transform.position),
+                _config.InaudibleDistance);
         }
 
         private TypingChip ChipOf(Entity speaker)
