@@ -186,14 +186,22 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool IsPointing => _active || _weight > 0f;
 
         /// <summary>
-        /// The body cannot point now: it is down, or something else has the arm (a reach, a drop's aim, a drag). Pointing that
-        /// is blocked draws nothing, and the owner's <c>PointAim</c> ends it.
+        /// The body cannot point now: it is down, or something else has the arm (a reach, a swing or a throw, a drop's aim, a
+        /// drag). Pointing that is blocked draws nothing, and the owner's <c>PointAim</c> ends it.
         /// </summary>
         public bool IsBlocked =>
             (_ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned))
             || (_reach != null && _reach.IsReaching)
             || (_drop != null && _drop.Weight > BlockedWeight)
-            || (_drag != null && _drag.Weight > BlockedWeight);
+            || (_drag != null && _drag.Weight > BlockedWeight)
+            || IsActionOnArms;
+
+        /// <summary>
+        /// The body plays an action with its arms: a swing, a throw readied or thrown, a reload. Looked up each time, for the
+        /// procedural body comes and goes after this starts; it is only asked while the body points.
+        /// </summary>
+        private bool IsActionOnArms =>
+            TryGetComponent(out ProceduralGameBody body) && body.Procedural != null && body.Procedural.ActionWeight > BlockedWeight;
 
         /// <summary>
         /// Points that side's hand at <paramref name="point"/> (world), for <see cref="PointRules.HoldSeconds"/> from now: a

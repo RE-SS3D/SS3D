@@ -9,6 +9,11 @@ namespace SS3D.Systems.Inventory.Containers
     /// Fire soot on a garment, one level per body zone, kept by the item so it stays when the garment comes off. The
     /// wearer's CharacterSoot (Health) builds it on the server and draws it on the worn meshes; this draws it on the
     /// folded garment lying in the world, as one level over the whole item.
+    /// <para>
+    /// The item also keeps the blood of any gib that sprayed it while worn (<see cref="Blood"/>), on this machine only
+    /// like the rest of a gib's look: the wearer's CharacterSootView writes it and draws it on whoever wears the garment
+    /// next, and this shows it on the folded garment as blotches all over (<see cref="ClientShowFoldedBlood"/>).
+    /// </para>
     /// </summary>
     public sealed class ClothSoot : NetworkBehaviour
     {
@@ -19,6 +24,7 @@ namespace SS3D.Systems.Inventory.Containers
         private static readonly int BonesId = Shader.PropertyToID("_SS3DSootBones");
         private static readonly int EndsId = Shader.PropertyToID("_SS3DSootBoneEnds");
         private static readonly int LevelsId = Shader.PropertyToID("_SS3DSootLevels");
+        private static readonly int BloodId = Shader.PropertyToID("_SS3DBlood");
 
         // The shader reads sixteen capsules; one at the item's origin covers all of it.
         private static readonly Matrix4x4[] Frames = new Matrix4x4[16];
@@ -31,6 +37,8 @@ namespace SS3D.Systems.Inventory.Containers
         private MaterialPropertyBlock _block;
         private float[] _serverLevels;
         private bool _drawn;
+        private Vector4[] _blood;
+        private float _foldedBlood;
 
         /// <summary>The synced levels, one byte per zone.</summary>
         public ulong Packed => _packed.Value;
@@ -43,6 +51,51 @@ namespace SS3D.Systems.Inventory.Containers
         {
             if (IsServerInitialized && _packed.Value != packed)
                 _packed.Value = packed;
+        }
+
+        /// <summary>
+        /// Client: the gib blood this garment caught while worn, for each of the wearer's bone capsules (bursts in the
+        /// capsule's bone frame, the layout of <c>_SS3DCharacterBlood</c>); null while it has none.
+        /// </summary>
+        public Vector4[] Blood => _blood;
+
+        /// <summary>Client: <see cref="Blood"/>, made with <paramref name="length"/> empty slots if the garment has none yet.</summary>
+        public Vector4[] ClientBloodSlots(int length) => _blood ??= new Vector4[length];
+
+        /// <summary>
+        /// Client: shows <paramref name="level"/> (0..1) of blood all over the folded garment, if that is more than it
+        /// shows. It goes through the station shader's part blood (<c>_SS3DBlood</c>), keeping any burst a gib sprayed on
+        /// the garment where it lay.
+        /// </summary>
+        public void ClientShowFoldedBlood(float level)
+        {
+            if (level <= _foldedBlood)
+                return;
+
+            _foldedBlood = level;
+            _block ??= new MaterialPropertyBlock();
+            if (_renderers.Count == 0)
+                GetComponentsInChildren(true, _renderers);
+
+            float seed = ObjectId % 97 * 1.37f;
+            foreach (Renderer renderer in _renderers)
+            {
+                if (renderer == null)
+                    continue;
+
+                renderer.GetSharedMaterials(_materials);
+                for (int slot = 0; slot < _materials.Count; slot++)
+                {
+                    renderer.GetPropertyBlock(_block, slot);
+                    Vector4 blood = _block.GetVector(BloodId);
+                    blood.x = Mathf.Max(blood.x, level);
+                    if (blood.y == 0f)
+                        blood.y = seed;
+
+                    _block.SetVector(BloodId, blood);
+                    renderer.SetPropertyBlock(_block, slot);
+                }
+            }
         }
 
         /// <summary>A zone's level from <paramref name="packed"/>, 0..1.</summary>

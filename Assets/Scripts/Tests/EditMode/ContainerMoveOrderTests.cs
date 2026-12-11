@@ -120,6 +120,32 @@ namespace EditorTests
             Assert.IsNull(mask.LocalHolder);
         }
 
+        // Guards: an item in someone's hand, whose colliders are off, can be pointed at by name, and one inside a bag
+        // can't, even when the bag itself is in a hand (the server names only what is in plain view).
+        [Test]
+        public void AStoredItem_IsInPlainView_InAHand_AndNotInABag()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            Item mask = CreateItem(out _, out _);
+            Assert.IsFalse(OpenStorage.IsStored(mask), "loose");
+            Assert.IsFalse(OpenStorage.IsStoredInPlainView(mask), "loose: its colliders are on");
+
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(mask, Vector2Int.zero));
+            Assert.IsTrue(OpenStorage.IsStored(mask));
+            Assert.IsTrue(OpenStorage.IsStoredInPlainView(mask), "held");
+            Sync(hand, SyncListOperation.RemoveAt, new StoredItem(mask, Vector2Int.zero), default);
+
+            Item bag = CreateItem(out _, out _);
+            AttachedContainer inside = CreateContainer("Inside", attachItems: true);
+            inside.transform.SetParent(bag.transform, false);
+            Sync(inside, SyncListOperation.Add, default, new StoredItem(mask, Vector2Int.zero));
+            Assert.IsFalse(OpenStorage.IsStoredInPlainView(mask), "in a bag on the floor");
+
+            Sync(hand, SyncListOperation.Add, default, new StoredItem(bag, Vector2Int.zero));
+            Assert.IsTrue(OpenStorage.IsStoredInPlainView(bag), "the held bag");
+            Assert.IsFalse(OpenStorage.IsStoredInPlainView(mask), "in a held bag");
+        }
+
         private static void Sync(AttachedContainer container, SyncListOperation op, StoredItem oldItem, StoredItem newItem)
         {
             MethodInfo handler = typeof(AttachedContainer).GetMethod("HandleStoredItemsChanged",

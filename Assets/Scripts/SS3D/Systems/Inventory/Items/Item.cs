@@ -300,10 +300,12 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnEnabled();
             SceneRegistry<Item>.Register(this);
+            Ticks = true;
         }
 
         protected override void OnDisabled()
         {
+            Ticks = false;
             SceneRegistry<Item>.Unregister(this);
             base.OnDisabled();
         }
@@ -373,22 +375,20 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopNetwork();
         }
 
-        private void FixedUpdate() => _drag.Pull(this, _rigidbody);
+        /// <summary>Enabled, so it ticks: a plain flag, false once destroyed too, as asking the engine costs more.</summary>
+        internal bool Ticks { get; private set; }
 
-        public override void Update()
+        /// <summary>Once a frame while enabled, in one loop (<see cref="ItemSubSystem"/>): an Update on each cost more.</summary>
+        internal virtual void Tick()
         {
-            base.Update();
+            UpdateInteractions();
 
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
             _drag.Tick(this, Time.deltaTime);
 
-            if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
-            {
-                return;
-            }
-
+            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
             float now = Time.time;
-            if (now < _nextSupportCheckTime)
+            if (now < _nextSupportCheckTime || !IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
                 return;
             }

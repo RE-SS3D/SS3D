@@ -1,4 +1,6 @@
-﻿using FishNet.Connection;
+﻿using System;
+using System.Collections.Generic;
+using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
@@ -15,10 +17,38 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Items
 {
     /// <summary>
-    /// System used to spawn items.
+    /// System used to spawn items. It also runs every item's per-frame work (<see cref="Item.Tick"/>) on each machine.
     /// </summary>
     public sealed class ItemSubSystem : NetworkSubSystem
     {
+        private readonly List<Item> _ticking = new();
+
+        private void Update()
+        {
+            // A copy: a tick can despawn or spawn items.
+            SceneRegistry<Item>.CopyTo(_ticking);
+            foreach (Item item in _ticking)
+            {
+                // An item an earlier one took away this frame.
+                if (!item.Ticks)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    item.Tick();
+                }
+                catch (Exception exception)
+                {
+                    // As if Unity had called it: one broken item must not stop the rest of the station's.
+                    Debug.LogException(exception, item);
+                }
+            }
+
+            _ticking.Clear();
+        }
+
         /// <summary>
         /// Requests to spawn an item. Administrators only; server code calls <see cref="SpawnItem"/>.
         /// </summary>
@@ -74,14 +104,20 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="position">The desired position to spawn.</param>
         /// <param name="rotation">The world rotation to apply.</param>
+        /// <param name="isLogged">False when the caller logs what it spawns itself, several items in one line: in a build too,
+        /// a line takes as long as the spawn.</param>
         [Server]
-        public Item SpawnItem(string id, Vector3 position, Quaternion rotation)
+        public Item SpawnItem(string id, Vector3 position, Quaternion rotation, bool isLogged = true)
         {
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
             Item itemInstance = Instantiate(itemPrefab, position, rotation);
             ServerManager.Spawn(itemInstance.GameObject);
 
-            Log.Information(this, "Item {itemInstance} spawned at {position}", Logs.ServerOnly, itemInstance.name, position);
+            if (isLogged)
+            {
+                Log.Information(this, "Item {itemInstance} spawned at {position}", Logs.ServerOnly, itemInstance.name, position);
+            }
+
             return itemInstance;
         }
 

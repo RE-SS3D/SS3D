@@ -13,7 +13,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <para>
     /// Two rules, as /tg/ has them: whether the body may point at all (<see cref="CanPoint"/>: the others are told at what),
     /// and whether the arm rises with it (<see cref="CanRaiseArm"/>). /tg/ lets a restrained or armless body point by
-    /// other means; here a hurt or busy arm stays down and the line still goes out.
+    /// other means; here a hurt or busy arm stays down and the line still goes out. Intent plays no part, as in /tg/ (the
+    /// owner, 2026-12-10: pointing works in Harm too).
     /// </para>
     /// </summary>
     public static class PointRules
@@ -122,17 +123,18 @@ namespace SS3D.Systems.Entities.Humanoid
         public static bool IsClick(float travelPixels) => travelPixels <= ClickSlopPixels;
 
         /// <summary>
-        /// Whether a body may point now, so the others are told at what: it has a hand selected, is in Help intent (Harm is
-        /// combat's), and is on its feet (not knocked down or Downed: /tg/'s incapacitated).
+        /// Whether a body may point now, so the others are told at what: it has a hand selected and is on its feet (not
+        /// knocked down or Downed: /tg/'s incapacitated).
         /// </summary>
-        public static bool CanPoint(bool hasHand, bool helpIntent, bool onFeet) => hasHand && helpIntent && onFeet;
+        public static bool CanPoint(bool hasHand, bool onFeet) => hasHand && onFeet;
 
         /// <summary>
         /// Whether the pointing hand's arm rises: the hand can act (a working arm, not getting up or staggered), the arm is
-        /// <paramref name="armFree"/> (no drag, reach, drop's aim or drag's hold has it), and the hand holds nothing that
-        /// takes both hands. When it can't, the point is told without the arm.
+        /// <paramref name="armFree"/> (no drag, reach, swing, throw, drop's aim or drag's hold has it), and no gun has it
+        /// (<paramref name="gunHasArm"/>: one aimed in Harm, or one that takes both hands). When it can't, the point is told
+        /// without the arm.
         /// </summary>
-        public static bool CanRaiseArm(bool handCanAct, bool armFree, bool holdsTwoHanded) => handCanAct && armFree && !holdsTwoHanded;
+        public static bool CanRaiseArm(bool handCanAct, bool armFree, bool gunHasArm) => handCanAct && armFree && !gunHasArm;
 
         /// <summary>
         /// Whether the server takes a point at <paramref name="now"/>: past the rate limit (<paramref name="nextAllowed"/>),

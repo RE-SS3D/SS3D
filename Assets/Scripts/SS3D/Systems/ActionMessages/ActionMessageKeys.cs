@@ -30,6 +30,7 @@ namespace SS3D.Systems.ActionMessages
         public const string PointAtPerson = "action.point_at_person";
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
+        public const string PointAtSelf = "action.point_at_self";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -54,20 +55,21 @@ namespace SS3D.Systems.ActionMessages
             { PointAtPerson, "{0} is pointing at {1}." },
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
+            { PointAtSelf, "{0} is pointing at themselves." },
         };
 
         /// <summary>
         /// The line for a point (the owner, 2026-12-05: "a chat bubble with X is pointing at Y"): a character is named bare,
-        /// a thing with "the", and a spot with nothing to name says "over there".
+        /// a thing with "the", the pointer's own body as "themselves", and a spot with nothing to name says "over there".
         /// </summary>
-        public static string PointKey(bool hasTarget, bool targetIsPerson) =>
-            !hasTarget ? PointAtNothing : targetIsPerson ? PointAtPerson : PointAtThing;
+        public static string PointKey(bool hasTarget, bool targetIsPerson, bool targetIsActor = false) =>
+            !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
         /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
         /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
         /// </summary>
-        public static bool IsGesture(string key) => key == PointAtPerson || key == PointAtThing || key == PointAtNothing;
+        public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) => key == PointAtPerson;

@@ -204,6 +204,12 @@ namespace SS3D.Systems.Vision
         }
 
         /// <summary>
+        /// Whether a person, item or wall mount is drawn, or hidden whole because it is out of sight. Always true with no
+        /// mask showing, as for <see cref="IsVisible"/>. For things drawn on top of it, such as the typing dots.
+        /// </summary>
+        public bool IsShown(Component owner) => !_culler.IsHidden(owner);
+
+        /// <summary>
         /// CPU side of the wall rule in <c>VisionIsVisibleWorld</c> (D1): a point above the floor inside a tile
         /// a ray hit, given the cast's seen-tile grid (<paramref name="size"/> square, <paramref name="origin"/>
         /// the world tile of entry 0).

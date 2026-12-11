@@ -16,8 +16,6 @@ namespace SS3D.Systems.Tile.MapEditor
     /// </summary>
     public sealed partial class MapEditorSubSystem
     {
-        private bool _invincibleSentForSession;
-
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -42,6 +40,7 @@ namespace SS3D.Systems.Tile.MapEditor
             base.OnStopClient();
             // A client that leaves must not carry its mirror into the next server it joins.
             EntityInvincibility.LocalPlayerInvincible = false;
+            EntityInvincibility.EditorSettingSent = false;
         }
 
         private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
@@ -58,10 +57,10 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Invincible defaults on; push it the first time the editor opens this session.</summary>
         private void ApplySessionSettingsOnOpen()
         {
-            if (_invincibleSentForSession)
+            if (EntityInvincibility.EditorSettingSent)
                 return;
 
-            _invincibleSentForSession = true;
+            EntityInvincibility.EditorSettingSent = true;
             RpcSetInvincible(_viewModel.Invincible, LocalConnection);
         }
 

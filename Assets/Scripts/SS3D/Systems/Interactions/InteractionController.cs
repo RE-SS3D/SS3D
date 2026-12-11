@@ -217,16 +217,16 @@ namespace SS3D.Systems.Interactions
 
         private void SubscribeToInput()
         {
+            // OnEnabled and OnOwnershipClient can both fire for an owner: once only, and never while off, as nothing would unbind it.
+            if (_gameplayHandle != null || !isActiveAndEnabled)
+            {
+                return;
+            }
+
             if (!_armedEvaluatorSubscribed && _armedSystem != null)
             {
                 _armedSystem.EvaluateTarget += EvaluateArmedTarget;
                 _armedEvaluatorSubscribed = true;
-            }
-
-            // OnEnabled and OnOwnershipClient can both fire for an owner; subscribe exactly once.
-            if (_gameplayHandle != null)
-            {
-                return;
             }
 
             _controls.RunPrimary.performed += HandleRunPrimary;

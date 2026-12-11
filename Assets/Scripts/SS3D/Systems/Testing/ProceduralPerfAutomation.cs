@@ -61,6 +61,8 @@ namespace SS3D.Systems.Testing
             Dead,
         }
 
+        public static bool Handles(string opcode) => opcode is "perf_output" or "perf_bodies" or "perf_churn";
+
         /// <summary>Runs one of the test script's performance opcodes, and signals a measurement done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
         {
@@ -85,6 +87,9 @@ namespace SS3D.Systems.Testing
                     break;
             }
         }
+
+        /// <summary>Every object of a type in memory, inactive and unreferenced ones too: what a leak leaves behind.</summary>
+        internal static int CountLoaded<T>() where T : UnityEngine.Object => Resources.FindObjectsOfTypeAll<T>().Length;
 
         private static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 

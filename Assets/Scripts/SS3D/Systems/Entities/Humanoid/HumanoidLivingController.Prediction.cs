@@ -48,8 +48,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The planar velocity of the last step, m/s, on the owner and on the server: what ranged spread reads.</summary>
         public Vector3 StepVelocity { get; private set; }
 
-        /// <summary>This peer steps the body: its owner, and the server for a body someone owns.</summary>
-        private bool StepsHere => IsOwner || (IsServerInitialized && Owner.IsValid);
+        /// <summary>This peer steps the body: its owner, and the server for a body someone owns. Not one a host despawned and still holds, off.</summary>
+        private bool StepsHere => gameObject.activeInHierarchy && (IsOwner || (IsServerInitialized && Owner.IsValid));
 
         private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
 

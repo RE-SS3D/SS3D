@@ -4,18 +4,25 @@ using SS3D.Data.Persistence;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// Puts new items straight into a placed locker, shut or open (click and hold a locker in the map editor). What the
-    /// locker holds is its saved setup, so undo and redo are the setup change it made (<see cref="SetObjectSetupCommand"/>).
+    /// Puts new items straight into a placed locker, shut or open (click and hold a locker in the map editor). What it has no
+    /// room for spills onto the floor in front of it. What the locker holds is its saved setup, so undo and redo are the
+    /// setup change it made (<see cref="SetObjectSetupCommand"/>) and the spilled items' placing.
     /// </summary>
     public sealed class StoreItemsCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
         /// <summary>The most one command adds; a locker holds fewer, but a client may ask for anything.</summary>
         public const int MaxAmount = 999;
+
+        /// <summary>The most one command spills: two layers of <see cref="SpillSpot"/>'s six places.</summary>
+        public const int MaxSpill = 12;
+
+        private const float SpillSpacing = 0.3f;
 
         private readonly string _itemName;
         private readonly string _lockerName;
@@ -25,7 +32,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly SavedSetupEntry[] _setup;
 
         // Set by the first Apply.
-        private SetObjectSetupCommand _change;
+        private CompoundCommand _change;
 
         /// <param name="position">The locker's tile, as its other commands name it (<see cref="For"/>).</param>
         /// <param name="setup">A Dropper copy's setup (a filled bag), which each added item carries; null for the default.</param>
@@ -85,12 +92,41 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             SavedSetupEntry[] before = ObjectSetup.Capture(locker);
             int added = ContainerFill.Add(storage, prefab, _amount, _setup);
-            Toast = added == _amount
-                ? $"Put {added} × {_itemName} in the locker"
-                : $"Only {added} of {_amount} × {_itemName} fit in the locker";
-            SetObjectSetupCommand.TryCreate(locker, before, ObjectSetup.Capture(locker), out _change);
+            Toast = added > 0 ? $"Put {added} × {_itemName} in the locker" : null;
+
+            List<IMapEditorCommand> changes = new();
+            if (SetObjectSetupCommand.TryCreate(locker, before, ObjectSetup.Capture(locker), out SetObjectSetupCommand stored))
+                changes.Add(stored);
+
+            Spill(ctx, locker.transform, Mathf.Min(_amount - added, MaxSpill), changes);
+            if (changes.Count > 0)
+                _change = new CompoundCommand(changes.ToArray());
         }
 
         public void Revert(MapEditorCommandContext ctx) => _change?.Revert(ctx);
+
+        private void Spill(MapEditorCommandContext ctx, Transform locker, int amount, List<IMapEditorCommand> changes)
+        {
+            // Another spot first each time, so one click after another doesn't drop everything in the same place.
+            int first = Random.Range(0, MaxSpill / 2);
+            for (int i = 0; i < amount; i++)
+            {
+                int spot = (first + i) % MaxSpill;
+                PlaceItemCommand place = new(_itemName, SpillSpot(locker, spot), _direction, _setup, Random.Range(0f, 360f));
+                place.Apply(ctx);
+                if (place.Changed)
+                    changes.Add(place);
+            }
+        }
+
+        // Three across and two deep in front of the door, then a layer above. Low, so each comes to rest near enough to its
+        // spot for undo to find it.
+        private static Vector3 SpillSpot(Transform locker, int index)
+        {
+            float across = ((index % 3) - 1) * SpillSpacing;
+            float ahead = 0.5f + (index / 3 % 2 * SpillSpacing);
+            float up = 0.05f + (index / 6 * SpillSpacing);
+            return locker.position + (locker.right * across) + (locker.forward * ahead) + (Vector3.up * up);
+        }
     }
 }

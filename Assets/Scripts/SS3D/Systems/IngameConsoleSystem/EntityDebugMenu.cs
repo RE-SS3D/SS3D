@@ -141,6 +141,12 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             _entries.Add(("Dead", "kill"));
+            if (hasHealth)
+            {
+                _entries.Add(("Gib", "gib"));
+                _entries.Add(("Explode", "explode"));
+            }
+
             _target = target;
 
             float height = (_entries.Count + 1) * RowHeight;

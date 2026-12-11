@@ -123,7 +123,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            Entity source = interactionEvent.Source?.GetComponentInParent<Entity>();
+            Entity source = interactionEvent.Source?.GetActorComponent<Entity>();
             bool draggedBySource = Dragged && source != null && _draggerObject == source.NetworkObject;
             if (DragRules.Offer(Dragged, draggedBySource, IsDraggableNow) == DragOffer.None)
             {
