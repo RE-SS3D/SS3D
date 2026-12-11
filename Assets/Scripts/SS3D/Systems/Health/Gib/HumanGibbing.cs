@@ -88,11 +88,20 @@ namespace SS3D.Systems.Health
                 health.ForceBrainDeath();
             }
 
+            // Dying hands the player to a ghost. Where that failed they are still in there, and bursting the body would leave
+            // them in one that is hidden and gone: it stays a plain corpse instead.
+            if (body.TryGetComponent(out Entity entity) && entity.Mind != null && entity.Mind != Mind.Empty)
+            {
+                Bursting.Remove(body);
+                refusal = "it died, but its player couldn't leave it for a ghost";
+                return false;
+            }
+
             HealthSnapshot snapshot = health.Snapshot;
             Still(health.gameObject);
             ThrowCarried(health.gameObject, whole, random);
             int pieces = ThrowPieces(health, zones, whole, snapshot, random);
-            PourPools(whole, random);
+            PourPools(whole, snapshot.Pools.BloodVolumeRatio, random);
 
             health.ServerManager.Broadcast(body, new GibBroadcast
             {
@@ -112,7 +121,7 @@ namespace SS3D.Systems.Health
         /// <summary>Server: whether <paramref name="body"/> has burst and is only waiting, hidden, to be taken away.</summary>
         public static bool HasBurst(NetworkObject body) => body != null && Bursting.Contains(body);
 
-        /// <summary>Server: takes a gibbed body away, unless a player is still in it (the ghost hand-off failed).</summary>
+        /// <summary>Server: takes a gibbed body away.</summary>
         internal static void ServerRemoveBody(NetworkObject body)
         {
             Bursting.Remove(body);
@@ -121,21 +130,15 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            if (body.TryGetComponent(out Entity entity) && entity.Mind != null && entity.Mind != Mind.Empty)
-            {
-                Log.Warning(body, "Gibbed {body} still has a mind; leaving it", Logs.ServerOnly, body.name);
-                return;
-            }
-
             // Despawn alone: the body destroys itself once despawned. On a host FishNet keeps it until the host's own
             // client has seen the despawn; destroying it here as well left every gibbed body in that list for good.
             body.ServerManager.Despawn(body);
         }
 
-        // Where each zone of the body is, and the whole of it, from the colliders combat aims at.
-        // The blood that was in it: three pools on the floor, the biggest where it stood and two thrown off roughly opposite
-        // ways, each stopped short of a wall in its way. The floor liquid spreads them from there.
-        private static void PourPools(Bounds whole, System.Random random)
+        // The blood left in it, of which bloodShare is how much of a whole body's: three pools on the floor, the biggest
+        // where it stood and two thrown off roughly opposite ways, each stopped short of a wall in its way. The floor liquid
+        // spreads them from there.
+        private static void PourPools(Bounds whole, float bloodShare, System.Random random)
         {
             GibVfxCatalog catalog = GibVfxCatalog.Instance;
             if (catalog == null || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
@@ -144,7 +147,7 @@ namespace SS3D.Systems.Health
             }
 
             Vector3 feet = new(whole.center.x, whole.min.y + 0.1f, whole.center.z);
-            liquids.ServerPour(feet, catalog.PoolLitres.x);
+            liquids.ServerPour(feet, catalog.PoolLitres.x * bloodShare);
 
             float turn = GibRemains.Range(random, 0f, 360f);
             for (int pool = 1; pool < 3; pool++)
@@ -158,10 +161,11 @@ namespace SS3D.Systems.Health
                     reach = Mathf.Max(wall.distance - 0.15f, 0f);
                 }
 
-                liquids.ServerPour(feet + way * reach, catalog.PoolLitres[pool]);
+                liquids.ServerPour(feet + way * reach, catalog.PoolLitres[pool] * bloodShare);
             }
         }
 
+        // Where each zone of the body is, and the whole of it, from the colliders combat aims at.
         private static Dictionary<BodyZone, Bounds> ZoneBounds(HumanHealthController health, out Bounds whole)
         {
             Dictionary<BodyZone, Bounds> zones = new();

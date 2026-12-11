@@ -87,7 +87,7 @@ Files are under `Assets/Scripts/SS3D/Systems/Health/`; prefabs under `Assets/Con
 | `WoundVfx.cs` | Bleed VFX: bone anchors; intensity/cadence from snapshot bleed rates |
 | `BodyPartBones.cs` | A loose part's baked bones: `FindBone`, `PoseLike` (bend as a body stood), `Refit` (joints take the bones as they are) |
 | `BodyPartLook.cs` | A loose part's look from its body (`ServerCopy`), synced; height scales about the first bone; a head's hair, beard and eyebrows; blood; drops the root's unbound mesh copy |
-| `Editor/BodyPartBakeRecipe.cs` | Bakes the part items from `Human.prefab` (meshes, bones, colliders, joints, combined items); `BodyPartCuts` finds where a piece was cut off, `BodyPartItemRegistry` registers the new items |
+| `Editor/BodyPartBakeRecipe.cs` | Bakes the part items from `Human.prefab` (meshes, bones, colliders, joints, combined items); `BodyPartCuts` finds where a piece was cut off, `BodyPartItemRegistry` registers the new items, and `HumanBodyPartsPrefabSetup` (also in Run All Human Prefab Recipes) sets the human prefabs after it |
 
 ## Extension points
 

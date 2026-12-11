@@ -187,7 +187,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private void SubscribeToInput()
         {
             EnsureInputReady();
-            if (_inputSystem == null || _inputSubscribed)
+
+            // A body that gets its owner while it is switched off would never unbind; OnEnabled binds it if it comes on.
+            if (_inputSystem == null || _inputSubscribed || !isActiveAndEnabled)
             {
                 return;
             }

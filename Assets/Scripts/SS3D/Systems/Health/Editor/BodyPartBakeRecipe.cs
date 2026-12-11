@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Entities.Editor;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
@@ -18,9 +19,9 @@ namespace SS3D.Systems.Health.Editor
     /// body it came off and flops at its joints (<see cref="BodyPartBones"/>). Each jointed segment of bones gets a
     /// collider fitted to its share of the mesh; every segment but the first is a rigidbody hung from the one above it.
     /// Also makes the arm-with-hand and leg-with-foot items a gib can throw (registered as items), gives the head the
-    /// body's head bone, gives every part <see cref="BodyPartLook"/> and takes that back off the parts nested in the human
-    /// prefabs. The unbound skinned mesh each part prefab keeps on its root for the living body is turned off in the part
-    /// prefabs, so they draw one copy, and kept on in the humans.
+    /// body's head bone and gives every part <see cref="BodyPartLook"/>. The unbound skinned mesh each part prefab keeps on
+    /// its root for the living body is turned off in the part prefabs, so they draw one copy.
+    /// <see cref="HumanBodyPartsPrefabSetup"/> then takes the look off, and turns that mesh on, in the human prefabs.
     /// </summary>
     public static class BodyPartBakeRecipe
     {
@@ -39,7 +40,7 @@ namespace SS3D.Systems.Health.Editor
 
         private const string HeadMesh = "01 Body/HumanHead";
 
-        private static readonly string[] Humans = { HumanFolder + "Human.prefab", HumanFolder + "TestHuman.prefab" };
+        private const string HumanPrefab = HumanFolder + "Human.prefab";
 
         // The head's default hair and eyebrows, drawn until the body's own styles replace them.
         private static readonly string[] DefaultStyles = { "Human Hair", "Human Eyebrows" };
@@ -92,15 +93,11 @@ namespace SS3D.Systems.Health.Editor
         /// <summary>Bakes every part; returns what it did.</summary>
         public static string BakeAll()
         {
-            GameObject human = DB.LoadAssetAtPath<GameObject>(Humans[0]);
+            GameObject human = DB.LoadAssetAtPath<GameObject>(HumanPrefab);
             Transform armature = human.transform.Find("HumanArmature");
             Dictionary<string, Transform> skeleton = armature.GetComponentsInChildren<Transform>(true)
                 .GroupBy(bone => bone.name).ToDictionary(group => group.Key, group => group.First());
             EnsureFolder(MeshFolder);
-
-            // The living body draws its parts with the renderers this bake turns off in the part prefabs: note which it
-            // shows now, to keep them so.
-            Dictionary<string, Dictionary<string, bool>> shown = Humans.ToDictionary(path => path, NestedPartRenderers);
 
             List<(string Name, string Id)> constants = new();
             List<string> done = new();
@@ -126,9 +123,9 @@ namespace SS3D.Systems.Health.Editor
             }
 
             BuildHead(PartsFolder + "HumanHead.prefab", human);
-            int removed = Humans.Sum(path => TidyHuman(path, shown[path]));
+            bool humansSet = HumanBodyPartsPrefabSetup.Wire();
             BodyPartItemRegistry.WriteConstants(constants);
-            return string.Join(", ", done) + $"; looks removed from the humans: {removed}";
+            return string.Join(", ", done) + $"; human prefabs {(humansSet ? "set again" : "unchanged")}";
         }
 
         private static IEnumerable<Part> Parts()
@@ -756,73 +753,6 @@ namespace SS3D.Systems.Health.Editor
                 {
                     PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
                 }
-            }
-        }
-
-        // Every skinned renderer a human prefab takes from a part prefab, by its path in the human, and whether it shows.
-        private static Dictionary<string, bool> NestedPartRenderers(string path)
-        {
-            GameObject human = DB.LoadAssetAtPath<GameObject>(path);
-            return human.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                .Where(FromPartPrefab)
-                .GroupBy(skin => PathIn(human.transform, skin.transform))
-                .ToDictionary(group => group.Key, group => group.First().enabled);
-        }
-
-        private static bool FromPartPrefab(Component component)
-        {
-            UnityEngine.Object source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(component);
-            return source != null && DB.GetAssetPath(source).StartsWith(PartsFolder, StringComparison.Ordinal);
-        }
-
-        private static string PathIn(Transform root, Transform target)
-        {
-            List<string> names = new();
-            for (Transform t = target; t != null && t != root; t = t.parent)
-            {
-                names.Add(t.name);
-            }
-
-            names.Reverse();
-            return string.Join("/", names);
-        }
-
-        // The living body draws its parts itself: the look comes off the parts nested in it, and the part renderers it
-        // showed before the bake show again. Returns how many looks came off.
-        private static int TidyHuman(string path, Dictionary<string, bool> shown)
-        {
-            GameObject root = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                BodyPartLook[] looks = root.GetComponentsInChildren<BodyPartLook>(true);
-                foreach (BodyPartLook look in looks)
-                {
-                    UnityEngine.Object.DestroyImmediate(look);
-                }
-
-                bool changed = looks.Length > 0;
-                foreach (SkinnedMeshRenderer skin in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                {
-                    if (!shown.TryGetValue(PathIn(root.transform, skin.transform), out bool enabled) || skin.enabled == enabled)
-                    {
-                        continue;
-                    }
-
-                    skin.enabled = enabled;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
-                    changed = true;
-                }
-
-                if (changed)
-                {
-                    PrefabUtility.SaveAsPrefabAsset(root, path);
-                }
-
-                return looks.Length;
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
             }
         }
 

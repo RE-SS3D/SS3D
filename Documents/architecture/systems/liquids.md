@@ -49,6 +49,9 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 - **Lit blood looked like grape juice:** thin blood let 18% of the floor through. The station's fixtures light a floor to about 2.6 times its albedo, so that share outweighed the dark red and turned it mauve. `BloodLiquid.mat` is opaque at every depth. Keep green above blue in a blood colour: the cool white fixtures lift blue, and a red with more blue than green goes purple under them.
 - **The floor cache held every gibbed part's collider:** `FloorLiquidGround.IsFloor` cached its answer for every collider a ray hit, bodies and items included, for the whole round. It keeps only tile colliders now, and drops destroyed ones past 8192.
 
+- **One map only on the client:** the server's tiles are `TileCoord`s, but the snapshot and `FloorLiquidView` key them by grid position alone ([TECH_DEBT](../TECH_DEBT.md) §1.39). A second map needs its id in the snapshot.
+- **Every change sends every wet tile:** about 20 bytes each, five times a second while any blood still runs, and nothing once it lies still. Pools never dry before the round ends, so it grows with each gib. Many more pools, or a second liquid, would need to send only the tiles that changed and the whole state to a joiner.
+
 ## Tests
 
 - EditMode `FloorLiquidTests` (fake terrain, no map). A closed room keeps its litres, and spreading settles and is uneven. A shut edge keeps liquid to one side, and an edge that opens lets it run. Space takes what runs into it, and a tile that loses its floor loses its liquid. Also covers the snapshot, and the wind: a pool driven out to space film and all, piled up against a wall with no litres lost, left alone by a breeze, and the wind's start and end sent on.
