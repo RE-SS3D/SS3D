@@ -10,6 +10,7 @@ using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Networking;
 using UnityEngine;
 
@@ -117,6 +118,13 @@ namespace SS3D.Systems.Entities
         {
             base.OnOwnershipClient(prevOwner);
 
+            // Whoever holds an item owns it (Hand gives ownership on pickup), and some entities are items: a severed
+            // head carries a Human. Picking one up or dropping it says nothing about whose body it is; its mind does.
+            if (IsItem)
+            {
+                return;
+            }
+
             // Reclaim restores ownership without changing Mind SyncVar — HUD listens to this
             // event, but lobby used to wait only on SpawnedPlayersUpdated (which does not re-fire).
             if (IsOwner)
@@ -133,18 +141,23 @@ namespace SS3D.Systems.Entities
         {
             base.OnDestroyed();
 
-            if (IsOwner)
+            if (IsLocalBody)
             {
                 LocalPlayerObjectChanged localPlayerObjectChanged = new(GameObject, false);
                 localPlayerObjectChanged.Invoke(this);
             }
         }
 
+        // An entity that is also an item (a severed head) is owned by whoever holds it.
+        private bool IsItem => TryGetComponent(out Item _);
+
+        // The local player's body: theirs to own, or their mind is in it. For an item only the mind counts.
+        private bool IsLocalBody => (IsOwner && !IsItem)
+            || (Mind?.player.Value != null && Mind.player.Value.IsLocalConnection);
+
         private void InvokeLocalPlayerObjectChanged()
         {
-            bool isLocal = IsOwner
-                || (Mind?.player.Value != null && Mind.player.Value.IsLocalConnection);
-            if (!isLocal)
+            if (!IsLocalBody)
             {
                 return;
             }

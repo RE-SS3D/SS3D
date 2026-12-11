@@ -17,6 +17,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteraction.cs` — core contract (`GetGenericName`, `Priority`, server-only `Start`)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSource.cs` — objects that offer interactions (hands, items); `CreateSourceInteractions(..., context)`
+- `Assets/Scripts/SS3D/Interactions/InteractionSource.cs` — base class of every source; `UpdateInteractions` runs the interactions in progress
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionTarget.cs` — objects that receive interactions
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSourceExtension.cs` — source extensions; Discover contract in XML remarks
 - `Assets/Scripts/SS3D/Interactions/InteractionEntry.cs` — target + interaction + wire identifier; `IsSourceOnly` / `SourceOnly()`
@@ -50,8 +51,11 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 
 ## Pitfalls
 
+- **A new source's interactions never start:** `InteractionSource.Interact` only queues, and the base class has no `Update`, so a new subclass must call `UpdateInteractions()` from its own, as `Hand` and `Nuke` do. Items get it from `ItemSubSystem`'s loop ([inventory](inventory.md)). Nothing warns when it's missing.
 - **The range check can refuse a held item:** a held item's colliders are off, so when the event point is out of reach `RangeCheck` has no target to fall back on. The client may offer the verb and the server then logs `Server refused inventory interaction … CannotInteract`. An in-hand verb that targets its own item (a `ToggleInteraction`, which range-checks by default) must allow the actor's hands itself, as `HandheldLight.CanSwitch` does.
 - **In-hand use needs the Hand as source:** `InteractInHand(target, sourceObject)` silently returns when `sourceObject` has no `IInteractionSource`, and the body root has none (only `Hand` and `Item` are sources). The Use key (E) passed the root, so it never activated a held item, only its firearm reload shortcut (fixed 2026-11-14: `InteractionController.UseHeldItem` passes the selected hand). Use runs the highest-priority viable in-hand interaction with no menu. The `showMenu` path of `InteractInHand` has no caller, and clicking a hand in the HUD only selects it, so an item with several in-hand actions offers only the top one. `SyndicateBombScenarios` drives the beacon through `UseHeldItem`.
+
+- **Find the person from the root source, not the held item:** a held item is the source, and it can carry an `Entity` of its own. A severed head is a `Human`, for its brain's mind, so `Source.GetComponentInParent<Entity>()` from a held head returned the head, which has no `Hands`. `ViewContainerInteraction` then threw, which emptied the whole menu on a locker, Store included. Use `Source.GetActorComponent<T>()` (`InteractionSourceExtension`), which looks up from the hand.
 
 - **Pickable ≠ rangeable** (shared with [selection](selection.md)): shader pick works without colliders, but range checks and drop need a point resolved from colliders. A `Selectable` wall mount without a collider silently gets `HasPoint == false` and falls back to its transform. Ship a `BoxCollider` for selection rays.
 - **Source-only vs outline:** Drop is `IsSourceOnly`. Outline LateUpdate must use `TryEvaluateOutlineInteractability` (skips source discovery) or `FilterForOutline` — never treat full Discover as “available on this hover.”

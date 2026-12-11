@@ -23,8 +23,8 @@ namespace SS3D.Systems.Inventory.Items
     /// <para>
     /// The <see cref="Item"/> stays the <see cref="IDragTarget"/>, since drag consumers find the target as a component, and
     /// holds the replicated dragger (<see cref="Item.DraggerObject"/>, <see cref="Item.DraggerHand"/>), since FishNet syncs
-    /// only a NetworkBehaviour's fields. Its drag members forward here; it calls <see cref="Tick"/> from its Update and
-    /// <see cref="Pull"/> from its FixedUpdate.
+    /// only a NetworkBehaviour's fields. Its drag members forward here; it calls <see cref="Tick"/> every frame while
+    /// <see cref="InProgress"/>, and <see cref="ItemDragPull"/> calls <see cref="Pull"/> every physics step.
     /// </para>
     /// </summary>
     public sealed class ItemDrag
@@ -40,6 +40,12 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>Another drag target (a <c>Draggable</c>) sits on this object and owns its dragging; unset until asked.</summary>
         private bool? _hasOtherDragTarget;
+
+        /// <summary>
+        /// Server: somebody took the item on a rope and it hasn't ended. A plain reference check: every loose item on the
+        /// station asks each frame.
+        /// </summary>
+        public bool InProgress => !ReferenceEquals(_dragger, null);
 
         /// <summary>In no hand, slot or container, as far as this peer knows.</summary>
         private static bool IsLoose(Item item) => item.Container == null && item.LocalHolder == null;
@@ -72,7 +78,7 @@ namespace SS3D.Systems.Inventory.Items
                 return null;
             }
 
-            Entity source = interactionEvent?.Source?.GetComponentInParent<Entity>();
+            Entity source = interactionEvent?.Source?.GetActorComponent<Entity>();
             bool draggedBySource = item.Dragged && source != null && item.DraggerObject == source.NetworkObject;
             if (DragRules.Offer(item.Dragged, draggedBySource, IsLoose(item)) == DragOffer.None)
             {
@@ -148,6 +154,7 @@ namespace SS3D.Systems.Inventory.Items
             _rope.Begin(item.transform, dragger);
             item.DraggerHand = hand;
             item.DraggerObject = dragger.GetComponent<NetworkObject>();
+            ItemDragPull.Begin(item, this, rigidbody);
         }
 
         /// <summary>
@@ -167,7 +174,7 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public void Tick(Item item, float seconds)
         {
-            if (!item.IsServerInitialized || !item.Dragged)
+            if (!InProgress || !item.IsServerInitialized || !item.Dragged)
             {
                 return;
             }

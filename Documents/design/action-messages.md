@@ -19,7 +19,7 @@ The test for any action: **could an onlooker tell from the animation and the wor
 - **Actions on another person** — always: treating, injecting, restraining, taking an item, attacking, examining them up close (`examine.md` §4).
 - **Actions on objects where the animation is ambiguous** — flicking a switch, using a console, prying a crate, tagging a package, arming a device.
 - **Not narrated** — actions the world already shows plainly: walking, picking an item off the floor in plain view, opening a door that visibly opens.
-- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It renders as a gesture chip: the speech chip's look, led by a hand icon, smaller than speech.
+- **Pointing** (`main-hud.md` §7, owner request 2026-12-05) — always, public: "Marcus Voss is pointing at Ana Ruiz", "… at the toolbox" (on the floor or in someone's hand), "… at themselves", or "… over there" for a spot with nothing named on it. An arm pointing across a room doesn't say what it means, which is the test above. SS13 draws an arrow over the target and a picture of it over the pointer; the line does that job here. Unlike other actions (§3), the pointer sees the line too. It renders as a gesture chip: the speech chip's look, led by a hand icon, smaller than speech.
 
 Each action's own design doc decides whether it's narrated, by this test, and at which visibility level (§4).
 

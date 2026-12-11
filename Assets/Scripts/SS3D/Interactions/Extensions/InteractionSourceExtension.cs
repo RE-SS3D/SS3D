@@ -28,6 +28,16 @@ namespace SS3D.Interactions.Extensions
 			return gameObject != null ? gameObject.GetComponentInParent<T>() : null;
 		}
 
+		/// <summary>
+		/// A component on whoever does the interaction, or above it: looked for from the root source (the hand), not
+		/// from what the hand holds, which can carry one of its own. A severed head is a <c>Human</c> (its brain keeps
+		/// the mind), so <c>GetComponentInParent&lt;Entity&gt;</c> from a held head finds the head.
+		/// </summary>
+		public static T GetActorComponent<T>(this IInteractionSource source) where T : class
+		{
+			return source != null ? source.GetRootSource().GetComponentInParent<T>() : null;
+		}
+
 		public static T GetComponentInTree<T>(this IInteractionSource source) where T: class
         {
             return GetComponentInTree<T>(source, out IGameObjectProvider _);

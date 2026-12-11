@@ -116,6 +116,29 @@ namespace SS3D.UI.Lobby
 
         public Color GetEyeColor(int index) => PaletteColor(_eyeColors, index, new Color(0.24f, 0.17f, 0.12f));
 
+        /// <summary>The look <paramref name="character"/> is: its morphs, style indices and palette colours.</summary>
+        public CharacterAppearance AppearanceOf(SavedCharacter character) => new()
+        {
+            Name = character.Name,
+            Female = character.GetMorph("female", 0f),
+            Breasts = character.GetMorph("breasts", 0f),
+            Fat = character.GetMorph("fat", 0f),
+            Muscle = character.GetMorph("muscle", 0f),
+            Jaw = character.GetMorph("jaw", 0.5f),
+            Height = character.GetMorph("height", 0.5f),
+            HairStyle = character.HairStyleIndex,
+            BeardStyle = character.BeardStyleIndex,
+            HairColor = GetHairColor(character.HairColorIndex),
+            BeardColor = GetHairColor(character.BeardColorIndex),
+            SkinColor = GetSkinColor(character.SkinColorIndex),
+            EyeColor = GetEyeColor(character.EyeColorIndex),
+            EyebrowColor = GetHairColor(character.EyebrowColorIndex),
+            EyebrowStyle = CharacterAppearance.NormalizeEyebrowStyle(character.Eyebrows),
+        };
+
+        public CharacterAppearance RandomAppearance(System.Random random) =>
+            AppearanceOf(RandomCharacter.Create(_characterNames, RandomCharacter.LookOptions.From(this), random));
+
         private static Color PaletteColor(List<Color> palette, int index, Color fallback) =>
             palette == null || palette.Count == 0 ? fallback : palette[Mathf.Clamp(index, 0, palette.Count - 1)];
 
