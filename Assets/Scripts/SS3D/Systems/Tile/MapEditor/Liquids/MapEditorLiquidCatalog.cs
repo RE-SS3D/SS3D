@@ -38,12 +38,20 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
             Litres = litres,
         };
 
-        public static bool HasBallAt(Vector3 position) => MapEditorLiquids.Current?.TryGetBall(position, out _, out _) == true;
+        /// <summary>A ball over <paramref name="position"/>'s tile, or liquid on its floor: something Delete takes away.</summary>
+        public static bool HasLiquidAt(Vector3 position)
+        {
+            IMapEditorLiquids liquids = MapEditorLiquids.Current;
+            return liquids != null && (liquids.TryGetBall(position, out _, out _) || liquids.HasFloorLiquidAt(position));
+        }
 
-        /// <summary>Adds the edit that takes away the ball over <paramref name="position"/>'s tile. False if there is none.</summary>
+        /// <summary>
+        /// Adds the edit that takes away the ball over <paramref name="position"/>'s tile and the liquid on its floor. False if
+        /// there is neither.
+        /// </summary>
         public static bool TryClear(Vector3 position, List<MapEditorCommandDto> into)
         {
-            if (!HasBallAt(position))
+            if (!HasLiquidAt(position))
                 return false;
 
             into.Add(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = position });

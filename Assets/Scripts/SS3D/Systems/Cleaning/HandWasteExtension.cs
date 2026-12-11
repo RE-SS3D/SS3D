@@ -1,18 +1,17 @@
 using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// While its player holds M (<see cref="BodyWaste.IsAiming"/>), offers an empty hand Pee and Poop aimed at the open
-    /// container clicked, or else at the floor (<see cref="WasteAim"/>). On <c>HumanHandLeft</c> and <c>HumanHandRight</c>
-    /// (<c>BodyWastePrefabSetup</c>).
+    /// Offers Pee and Poop aimed at the open container under the cursor, or else at the floor (<see cref="WasteAim"/>), held
+    /// item or not. Only the menu M opens shows them (<see cref="IMetabolismInteraction"/>). On <c>HumanHandLeft</c> and
+    /// <c>HumanHandRight</c> (<c>BodyWastePrefabSetup</c>).
     /// </summary>
-    public sealed class HandWasteExtension : MonoBehaviour, IInteractionSourceExtension
+    public sealed class HandWasteExtension : MonoBehaviour, IBodySourceExtension
     {
         private BodyWaste _body;
         private PeeInteraction _pee;
@@ -20,11 +19,6 @@ namespace SS3D.Systems.Cleaning
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
-            if (!TryGetComponent(out Hand hand) || !hand.IsEmpty())
-            {
-                return;
-            }
-
             if (_body == null)
             {
                 _body = GetComponentInParent<BodyWaste>();
@@ -35,11 +29,6 @@ namespace SS3D.Systems.Cleaning
 
                 _pee = new PeeInteraction(_body);
                 _poop = new PoopInteraction(_body);
-            }
-
-            if (!_body.IsAiming)
-            {
-                return;
             }
 
             // Into the container clicked on; with none, aimed at the floor, which is no interaction target.

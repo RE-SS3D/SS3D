@@ -478,6 +478,41 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Scoop_TakesWhatFits_InTheShareItsMixed_AndLeavesTheRest()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.WallRing(-1, -1, 1, 1);
+            Pour(Tile(0, 0), 3f);
+            Pour(Tile(0, 0), 1f, Water);
+
+            FloorLiquidMix scooped = _tiles.Scoop(Tile(0, 0), 2f);
+
+            Assert.That(scooped.Total, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(scooped.LitresOf(Blood), Is.EqualTo(1.5f).Within(1e-3f));
+            Assert.That(scooped.LitresOf(Water), Is.EqualTo(0.5f).Within(1e-3f));
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(_tiles.Scoop(Tile(0, 0), 10f).Total, Is.EqualTo(2f).Within(1e-4f), "a big enough scoop takes it all");
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(0f));
+        }
+
+        // As in /tg/: a dried stain "isn't thick enough to scoop up".
+        [Test]
+        public void Scoop_LeavesWhatHasDried()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.WallRing(-1, -1, 1, 1);
+            Pour(Tile(0, 0), 3f);
+
+            AgeBy(150f);
+            Assert.That(_tiles.Scoop(Tile(0, 0), 10f).Total, Is.EqualTo(1.5f).Within(0.1f), "half dried, half wet");
+            Assert.That(_tiles.DrynessAt(Tile(0, 0)), Is.EqualTo(1f).Within(0.05f), "the stain stays");
+
+            AgeBy(400f);
+            Assert.That(_tiles.Scoop(Tile(0, 0), 10f).Total, Is.EqualTo(0f));
+            Assert.That(_tiles.Scoop(Tile(3, 3), 10f).Total, Is.EqualTo(0f), "nothing there");
+        }
+
+        [Test]
         public void ASnapshot_CarriesTheMix()
         {
             FloorLiquidMix mix = new(Water, 3f);

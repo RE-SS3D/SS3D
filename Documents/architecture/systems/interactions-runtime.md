@@ -35,6 +35,7 @@ It is a **click menu** (owner request 2026-12-05): a right click opens it and it
 | Left click on a verb | Picks it. The whole slice of the band is the button, not the icon's box; `RadialInteractionMenuView` takes the pointer itself and the petals draw only |
 | Left click on the hub or off the wheel | Closes it |
 | Right button again | Cancels it: `RadialMenuFlow.TryCancel` (→ `RadialInteractionSubSystem.TryCancel`), called first in `InteractionController.HandleView` (before the over-the-interface check, since the open menu covers the screen) |
+| M (Metabolism) | Cancels it, as the right button does. With no wheel up, M opens one at the cursor with only the `IMetabolismInteraction`s there, Pee and Poop ([cleaning](cleaning.md)); `HandleMetabolism`. Every other menu and the plain click leave those out (`InteractionDispatch.FilterRadialInteractions`) |
 
 A right press held past `RadialWheelRules.ClickSeconds` (0.2 s, kept equal by hand to the head look's `HeadLookRules.HoldSeconds`) is the look, not a click: the menu still opens on the press and closes on the release, as the hold-to-peek menu did. With a wielded gun the tap opens it on the release, as before. While it is up the left button is suppressed (`SuppressBinding`, taken inside `ShowInteractionsMenu` so a menu that fails to open can't leave the button dead), so a pick or a dismissal never also clicks the world.
 

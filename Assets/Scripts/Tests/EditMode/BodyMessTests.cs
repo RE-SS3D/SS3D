@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using UnityEditor;
@@ -66,15 +68,23 @@ namespace SS3D.Tests.EditMode
             Assert.That(Load(Human + "HumanBodyParts/HumanHandRight.prefab").TryGetComponent(out HandWasteExtension _), Is.True);
         }
 
-        // Both are offered only while M is held, so there a plain click pees, over anything else an empty hand does there
-        // (a punch ranks 100); Poop is from the menu.
+        // Only the menu M opens shows them: never a plain click, never the right-click menu, and a hand holding something
+        // still offers them.
         [Test]
-        public void WithMHeld_AClickPees_AndPoopIsFromTheMenu()
+        public void PeeAndPoop_AreOnlyInTheMenuMOpens()
         {
             PeeInteraction pee = new(null);
-            Assert.That(pee, Is.Not.InstanceOf<IMenuOnlyInteraction>());
-            Assert.That(pee.Priority, Is.GreaterThan(100));
-            Assert.That(new PoopInteraction(null), Is.InstanceOf<IMenuOnlyInteraction>());
+            PoopInteraction poop = new(null);
+            Assert.That(pee, Is.InstanceOf<IMetabolismInteraction>());
+            Assert.That(poop, Is.InstanceOf<IMetabolismInteraction>());
+            Assert.That(pee, Is.InstanceOf<IMenuOnlyInteraction>());
+
+            List<InteractionEntry> rightClick = InteractionDispatch.FilterRadialInteractions(new List<InteractionEntry>
+            {
+                InteractionEntry.SourceOnly(pee), InteractionEntry.SourceOnly(poop),
+            });
+            Assert.That(rightClick, Is.Empty);
+            Assert.That(typeof(HandWasteExtension).GetInterfaces(), Does.Contain(typeof(IBodySourceExtension)));
         }
 
         [Test]

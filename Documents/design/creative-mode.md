@@ -56,7 +56,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 - **Areas** — painted onto tiles, each with a **name, department and access** (§7).
 - **Starting air** — enclosed rooms start the round full of breathable air; the author can mark a room as vacuum or as holding something else.
 
-**Liquid hangs in the air until the round runs.** A placed liquid floats over its tile as a ball, as big as the amount picked. When the author closes the editor, it falls and spreads as any spill would (`cleaning.md` §2). Placing on a ball that is already there adds to it, and the two mix. This way an author sets up a spill in peace and watches it happen.
+**Liquid hangs in the air until the round runs.** A placed liquid floats over its tile as a ball, as big as the amount picked. When the author closes the editor, it falls and spreads as any spill would (`cleaning.md` §2). Placing on a ball that is already there adds to it, and the two mix. This way an author sets up a spill in peace and watches it happen. **Delete** on the Liquids tab takes away the ball and any liquid lying on that floor, spilled in the round or not: the pool, footprints and drips. Drag it to clear a room (owner, 2026-12-11).
 
 **The spill belongs to the map.** It is saved, and every round on that map starts with it on the floor. The editor still shows where it was placed after it has fallen, so it can be erased or added to. The map keeps what the author placed, not what the playtest made of it: blood from a fight or a puddle that dried changes nothing in the file.
 

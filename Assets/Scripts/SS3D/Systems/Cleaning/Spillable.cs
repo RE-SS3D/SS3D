@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -12,8 +13,8 @@ namespace SS3D.Systems.Cleaning
     /// <summary>
     /// An open container that spills what's in it when it's knocked about (cleaning.md §3): thrown, it splashes all of it out
     /// where it hits, as an open cup does in /tg/; tipped over, it runs out; a hard knock slops some out; and a body that walks
-    /// into it pushes it, over if they ran. Everyone sees the liquid fly (<see cref="LiquidDrops"/>), and the server pours it
-    /// where it comes down. Only while it lies loose: held or stored, it is still.
+    /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down. Everyone sees the
+    /// liquid fly (<see cref="LiquidDrops"/>), and the server pours it where it comes down. Stored, it is still.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
     public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler
@@ -51,6 +52,11 @@ namespace SS3D.Systems.Cleaning
         private bool _thrown;
         private float _calmFrom;
 
+        // The hand it's in, its body, and whether that body was down at the last look.
+        private AttachedContainer _heldIn;
+        private Ragdoll _holder;
+        private bool _holderDown;
+
         bool IThrowReleaseHandler.UsesGrenadeThrow => false;
 
         private void Awake()
@@ -73,8 +79,11 @@ namespace SS3D.Systems.Cleaning
             {
                 _touching.Clear();
                 _thrown = false;
+                WatchHolder(_item.Container);
                 return;
             }
+
+            _heldIn = null;
 
             if (Vector3.Angle(transform.up, Vector3.up) > _tipAngle)
             {
@@ -104,6 +113,31 @@ namespace SS3D.Systems.Cleaning
                 Spill(Mathf.Clamp(0.15f + (speed - _sloshSpeed) / (_sloshSpeed * 3f), 0.15f, 0.6f));
             }
         }
+
+        // Held in a hand: all of it goes when the holder falls down (slipped, knocked down, collapsed), on the way they were
+        // going. Picked up by someone already down, it waits for the next fall.
+        private void WatchHolder(AttachedContainer container)
+        {
+            if (container != _heldIn)
+            {
+                _heldIn = container;
+                _holder = container.ContainerType == ContainerType.Hand ? container.GetComponentInParent<Ragdoll>() : null;
+                _holderDown = IsDown(_holder);
+                return;
+            }
+
+            bool down = IsDown(_holder);
+            if (down && !_holderDown)
+            {
+                Vector3 going = _holder.TryGetComponent(out HumanoidLivingController body) ? body.StepVelocity : Vector3.zero;
+                going.y = 0f;
+                Spill(1f, going.sqrMagnitude > 0.04f ? going : _holder.transform.forward * 0.8f);
+            }
+
+            _holderDown = down;
+        }
+
+        private static bool IsDown(Ragdoll body) => body != null && (body.IsKnockedDown || body.IsDowned);
 
         private void WalkedInto()
         {

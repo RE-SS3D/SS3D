@@ -231,6 +231,7 @@ namespace SS3D.Systems.Interactions
 
             _controls.RunPrimary.performed += HandleRunPrimary;
             _controls.ViewInteractions.performed += HandleView;
+            _inputSystem.Metabolism.performed += HandleMetabolism;
             _cancelInteractionAction.performed += HandleCancelInteraction;
             _hotkeysControls.Use.performed += HandleUse;
             _gameplayHandle = _inputSystem.PushContext(InputContext.Gameplay);
@@ -250,6 +251,7 @@ namespace SS3D.Systems.Interactions
 
             _controls.RunPrimary.performed -= HandleRunPrimary;
             _controls.ViewInteractions.performed -= HandleView;
+            _inputSystem.Metabolism.performed -= HandleMetabolism;
             _cancelInteractionAction.performed -= HandleCancelInteraction;
             _hotkeysControls.Use.performed -= HandleUse;
 
@@ -595,6 +597,24 @@ namespace SS3D.Systems.Interactions
         {
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
+            _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
+        }
+
+        /// <summary>
+        /// M: the menu of the body's own business at the cursor (<see cref="IMetabolismInteraction"/>, cleaning.md §2), which
+        /// no other menu shows. Pressed again while it's open, it closes.
+        /// </summary>
+        [Client]
+        private void HandleMetabolism(InputAction.CallbackContext callbackContext)
+        {
+            if (_armedSystem.IsArmed || _radialMenu.TryCancel() || InputInterface.IsPointerOverInterface())
+            {
+                return;
+            }
+
+            List<InteractionEntry> viableInteractions = GetViableInteractionsFromSelection(out InteractionEvent interactionEvent)
+                .Where(entry => entry.Interaction is IMetabolismInteraction)
+                .ToList();
             _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
         }
 
