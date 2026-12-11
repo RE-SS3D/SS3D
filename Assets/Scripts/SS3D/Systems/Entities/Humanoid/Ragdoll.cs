@@ -286,6 +286,12 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _presentation = state;
                 NotifyKnockdownIfChanged(state);
+                // A handler wrote a newer state, which applied itself (health lays a stunned Downed body back down).
+                if (_presentation != state)
+                {
+                    return;
+                }
+
                 _timeline.ServerPresentation(state, _knockdownPush);
             }
 
