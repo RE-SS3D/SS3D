@@ -137,6 +137,16 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>The hardest the rope pulls an item, m/s²: more than friction and a brush with a wall, and no shove.</summary>
         public const float ItemPullMaxAcceleration = 40f;
 
+        /// <summary>A floor this much higher than a dragged item's underside, m, is still level with it: tiles are, to the millimetre.</summary>
+        public const float LevelFloorTolerance = 0.01f;
+
+        /// <summary>
+        /// Whether a floor whose top is at <paramref name="floorTop"/> is one an item with its underside at
+        /// <paramref name="underside"/> slides onto, so its side face mustn't stop the item (<c>DragContacts</c>). A wall, a
+        /// crate or a real step is higher and does.
+        /// </summary>
+        public static bool IsLevelFloor(float floorTop, float underside) => floorTop <= underside + LevelFloorTolerance;
+
         /// <summary>The rope of an item dragged by hand after <paramref name="seconds"/>: it reels in to <see cref="ItemHoldDistance"/>.</summary>
         public static float ItemRestDistance(float current, float seconds) =>
             Mathf.MoveTowards(current, ItemHoldDistance, ItemReelSpeed * seconds);
