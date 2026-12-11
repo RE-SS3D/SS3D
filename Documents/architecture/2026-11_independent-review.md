@@ -327,6 +327,12 @@ Settled with the owner in a grilling session, 2026-11-17.
       #1702/#1743/#1557's localization tables and data. #1610 counted 186,051 lines, 175,000 of them vendored
       FishNet. Step 1's count now takes C#, shaders, UI markup and tooling scripts, and lists vendored, data,
       generated and doc lines beside it.
+    - **Big PRs get more readers before they get blocked.** Twelve PRs since 2026-11-20 carried over 4,500 lines
+      of runtime code, several of them one coherent feature (#1571 paper, #1742 gibbing, #1587 pose actions).
+      The risk route now spawns one Engineering reader per 1,500 runtime lines, up to three (~4,500 lines read),
+      and item 6 fires only on what stays unread past that: about 7,500 runtime lines, six PRs in that period
+      (#1553, #1569, #1586, #1587, #1615, #1626). Risk-route reviews cost about $5 (median) with one reader; the
+      cost with three is not measured yet.
 
 ## Phases
 
