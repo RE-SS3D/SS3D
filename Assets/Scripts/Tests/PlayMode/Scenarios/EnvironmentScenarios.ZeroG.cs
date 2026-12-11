@@ -1,5 +1,4 @@
 using System.Collections;
-using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -210,40 +209,10 @@ namespace SS3D.Tests
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
-        /// <summary>Puts back the invincibility <see cref="FloatAt"/> suspended.</summary>
-        private System.Action _invincibilityRestore;
-
-        [TearDown]
-        public void RestoreSuspendedInvincibility()
-        {
-            _invincibilityRestore?.Invoke();
-            _invincibilityRestore = null;
-        }
-
         /// <summary>Moves the body over <paramref name="position"/> (deck height kept) and waits for it to float there.</summary>
         private IEnumerator FloatAt(Vector3 position)
         {
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
-            // Invincible walkers never float. A map-editor scenario earlier in the category (GasMarker_…) leaves the
-            // builder's session invincibility on, and a later one counts on it, so suspend it here and restore it after.
-            if (_invincibilityRestore == null)
-            {
-                int clientId = Body.Owner.ClientId;
-                bool server = EntityInvincibility.IsInvincible(Body) && InstanceFinder.IsServerStarted;
-                bool local = EntityInvincibility.LocalPlayerInvincible;
-                _invincibilityRestore = () =>
-                {
-                    if (server)
-                    {
-                        EntityInvincibility.SetServer(clientId, true);
-                    }
-
-                    EntityInvincibility.LocalPlayerInvincible = local;
-                };
-            }
-
-            EntityInvincibility.ClearServer(Body.Owner.ClientId);
-            EntityInvincibility.LocalPlayerInvincible = false;
             Teleport(Body, new Vector3(position.x, Body.transform.position.y, position.z));
             for (float waited = 0f; !state.Snapshot.IsFloating && waited < 3f; waited += Time.deltaTime)
             {
