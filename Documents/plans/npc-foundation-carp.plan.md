@@ -4,40 +4,40 @@ overview: Server-run NPCs (tile-grid pathfinder, brain, mover, creature health, 
 todos:
   - id: nav-core
     content: "blind — Systems/Navigation/ (depends on Tile only): IWalkabilitySource (live TryGetOccupancy adapter + a synthetic one for tests), NavMode {Flyer, Walker}; Flyer passable = !HasWall && !(IsDoor && BlockedEdges != 0), no-plenum and missing cells passable within map bounds + 12-tile margin; Walker also needs HasPlenum. GridPathfinder: A*, 8-connected, no corner cutting (BlastResolutionService rule), node cap 3000, path cap 80, own binary heap; NavRequestQueue: max 2 searches per server tick"
-    status: pending
+    status: completed
   - id: creature-health
     content: "blind — Health/ICreatureHealth (ServerApplyDamage(brute, burn, BruteType, sourcePos, attackerName), ServerApplyStamina, ServerStun(seconds), IsDead). Npc/NpcHealth : NetworkBehaviour: HP pool from NpcProfile, stamina 100 regenerating 10/s after 3 s, NpcStunRules (pure: stun on knockdown or empty pool, knockdown seconds or 5 s, 3 s immunity), SyncVars life state + 4-band health byte; on death collider to Ignore Raycast, sink to floor if HasPlenum else stop"
-    status: pending
+    status: completed
   - id: combat-hook
     content: "blind — ZoneTargetResolver.TryResolveLivingTarget(Ray, exclude, maxDistance, out LivingTarget{Human, Creature, Zone, HitPoint}) = nearest Characters/BodyParts hit of either kind; old human-only method wraps it and returns false on a creature. Move melee TryResolveConnectHit, RangedHitscanResolver and the Harm hover/zone HUD to it (creature: outline, no zone chip). Creature hit = brute+burn, StaminaDamage, KnockdownSeconds→stun. StructuralDamageSubSystem blast creature pass (force as brute when on the blast tile). MeleeWeaponProfile.CarpBite (12 brute Slash, nothing else)"
-    status: pending
+    status: completed
   - id: npc-core
     content: "blind — Systems/Npc/: NpcActor (root, SceneRegistry, not an Entity), NpcProfile ScriptableObject (HP, speeds 2.5/3.5, hover 1.1, vision 7, leash 14, wander 6, bite cooldown 1.5, windup 0.3, reach 1.3), NpcCatalog (id→prefab+profile), NpcSubSystem (plain server SubSystem via SystemsBootstrap; brains at 5 Hz round-robin under a budget, movers on server TimeManager.OnTick; despawn all on round end/reset; logs spawn/death/despawn as 'space carp #ObjectId')"
-    status: pending
+    status: completed
   - id: npc-brain
     content: "blind — NpcBrain state machine (Idle/Wander, Chase, Attack, Search, Stunned, Dead) over an NpcBlackboard; NpcPerception: candidates from HumanHealthController.ServerInstances not Critical/Dead, within 7 tiles, VisionLineOfSight.HasSight, nearest then sticky, leash 14, last-seen search 3 s, unreachable list 10 s, retaliation when targetless and source ≤14 tiles; sleep when no living player within 24 tiles. Emits NpcMoveIntent (velocity, facing, attack request): the possession seam"
-    status: pending
+    status: completed
   - id: npc-mover
     content: "blind — NpcFlyerMover: kinematic Rigidbody + SphereCollider r 0.4 on Characters, MovePosition per server tick along the path, live re-check of the next 2 nodes, SphereCast guard, carp separation within 0.9 m, stuck (<0.2 m in 1.5 s) → repath, 3 stucks → wander; repath on target moved >2 tiles or every 1.5 s; no path → straight flight only within 3 tiles with clear LOS (Walls+Default, excluding self and target), else unreachable; hover 1.1 m, 0.5 m to bite a Downed target; stun sinks 0.3 m"
-    status: pending
+    status: completed
   - id: npc-bite
     content: "blind — NpcBite: windup 0.3 s (ObserversRpc lunge), then on the server: horizontal reach ≤1.3 m to health.transform.position, LineOfSight on Default+Walls ignoring self and target, ServerNoteHitFrom(carp) + ServerApplyLivingHit(CarpBite, zone from seeded chest 40 / arms 15+15 / legs 15+15), Narrate('npc.carp.bite', carp, target, null, TargetOnly); aggro cue ObserversRpc on acquiring a target"
-    status: pending
+    status: completed
   - id: consumer-markers
     content: "blind — Vision/VisionCulledBody marker + a third loop in VisionEntityCuller over SceneRegistry<VisionCulledBody> (RendererHiding only); Furniture/AirlockDoorwayBlocker marker + AirlockDoorway pass over SceneRegistry<AirlockDoorwayBlocker> (holds the door, no crush). Neither folder references Npc"
-    status: pending
+    status: completed
   - id: admin-commands
     content: "blind — SpawnNpcCommand `spawnnpc <type> [count=1]` (Administrator, Server; in front of the caller, body or ghost; TryFindFreeTile rejecting HasWall / closed door; off-map or space → 2 m forward at hover height; ≤10 per call, ≤30 living NPCs) and ClearNpcsCommand `clearnpcs` (corpses too); admin log line per spawn; CommandRegistry.Validate rules"
-    status: pending
+    status: completed
   - id: npc-presentation
     content: "blind — client-only NpcAnimationDriver (Animator Speed from transform velocity, Bite trigger from the RPC, Dead bool) and ProceduralSwim fallback when there's no Animator; examine text with the 4 health bands + hover name; carp bite and aggro sounds picked from existing audio content (audio-content map), placeholder until carp sounds exist"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind — EditMode: GridPathfinderTests (walls, door open/closed, diagonals without corner cutting, space cells, margin, caps, timing of a 3000-node search on a 200×200 synthetic map), NpcStunRulesTests, NpcHealthRulesTests (pool, bands), NpcPerceptionRulesTests (stat filter, nearest + sticky, leash, unreachable), NpcBrainTests with fake perception, CarpBiteOutcomeTests (chest only, unarmoured: Downed in 4–9 bites, through the ShockSimulation steps), bite zone weights with a seeded RNG; folder cycle test stays green"
-    status: pending
+    status: completed
   - id: docs-blind
     content: "blind — system map systems/npcs.md (stub → partial) incl. Pitfalls found; INDEX coverage row npcs (design npcs.md, this plan, map); combat, health, fov, furniture, ingame-console maps: the new extension points"
-    status: pending
+    status: completed
   - id: prefab-recipe
     content: "rig — tier-B NpcPrefabRecipe (static SetupAll on the entities Run All aggregator): Content/WorldObjects/Entities/Fauna/SpaceCarp/SpaceCarp.prefab from primitives (NetworkObject, NetworkTransform server-authoritative, NpcActor, NpcHealth, NpcBrain, NpcFlyerMover, NpcBite, VisionCulledBody, AirlockDoorwayBlocker, examine, Characters layer), NpcProfile + NpcCatalog assets, explicit DefaultPrefabObjects registration (DualGridWallPrefabRecipe precedent); selection always-scan registration for the moving mesh"
     status: pending
@@ -185,3 +185,13 @@ Follow-ups, not in this plan:
 3. **The kinematic carp collider fights the CharacterControllers of remote bodies the server steps.** It shows as players stuck on or pushed through carp in the hand test. Fallback: carp yield, through separation from bodies.
 4. **A moving non-skinned mesh isn't picked by selection.** It shows as no hover or outline in the rig check. Fix: register it as a mobile source.
 5. **Server cost with 30 carp at ~27 fps in-round.** It shows in the live-NPC count in perf telemetry against the tick time. Lower the cap or the brain rate.
+
+## Implementation notes
+
+- **The pathfinder cap is lower than planned.** A full 3000-tile search took 6.4 ms in the editor (`GridPathfinderTests`), so `MaxNodes` is 1500 and the navigator allows one search a tick instead of two. A carp's leash is 14 tiles, so 1500 is still well past what a chase needs. The rig-phase perf scenario still measures this on the real station.
+- **The bite outcome landed at the top of the agreed range.** Downed after 9 chest bites on a bare body (`CarpBiteOutcomeTests`), within the 4–9 agreed with the owner.
+- **The Harm HUD shows no zone over a carp.** `TryResolveHoverZone` returns false when a creature is the nearest thing on the ray, so the zone chip disappears. No separate outline work was done; the hand test checks it.
+- **The bite line is fixed text.** "The space carp bites you!" (`action.carp_bite_felt`, with no actor), so it never needs to resolve a non-Entity name. That closes the plan's open point about `Name(actor)`.
+- **No locker rule.** Players can't hide in lockers in SS3D yet.
+- **The mover stops mid-step only on the Walls layer.** Tables and other low furniture are on Default at the height the carp hangs, so the carp flies over them (npcs.md §4). Straight flight still needs a clear line on Default and Walls.
+

@@ -288,6 +288,7 @@ namespace SS3D.Systems.Combat
                 rng,
                 selfHealth,
                 out HumanHealthController health,
+                out ICreatureHealth creature,
                 out BodyZone zone,
                 out TileCoord structuralCoord,
                 out bool hitLiving,
@@ -311,7 +312,15 @@ namespace SS3D.Systems.Combat
             float structuralForce = weapon.Profile.ResolveStructuralForce();
 
             bool landed = false;
-            if (resolved && hitLiving && health != null)
+            if (resolved && hitLiving && creature != null)
+            {
+                RangedWeaponProfile profile = weapon.Profile;
+                creature.ServerApplyHit(new CreatureHit(profile.BruteDamage, profile.BurnDamage, profile.StaminaDamage,
+                    profile.KnockdownSeconds, firePosition));
+                PlaySurfaceHitSound(impactPoint, profile.VisualStyle, true);
+                landed = true;
+            }
+            else if (resolved && hitLiving && health != null)
             {
                 health.ServerNoteHitFrom(firePosition);
                 HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.

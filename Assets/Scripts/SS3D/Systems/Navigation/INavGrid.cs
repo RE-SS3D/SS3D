@@ -1,0 +1,13 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Navigation
+{
+    /// <summary>The tiles a search may use. The live one reads the tile map; tests use a synthetic one.</summary>
+    public interface INavGrid
+    {
+        /// <summary>Called once before each search, so a grid can drop what it remembered from the last one.</summary>
+        void BeginSearch();
+
+        bool IsPassable(Vector2Int cell);
+    }
+}
