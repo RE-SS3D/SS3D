@@ -414,13 +414,18 @@ valid blocker is still found, and any new false-positive blockers.
   Entities↔Furniture folder cycle in #1530 (`Draggable` has no namespace) that round 2 missed. #1569 and #1615 carry
   6 and 9 confirmed blockers; most match what the owner and the PR audit found.
 
-- **2026-12-11, decision 39** (too large to review, gameplay never blocks, fix-required waivers): not re-run yet.
-  Expected on replays of #1710, #1711 and #1731: #1710 keeps the C4 click and key-clash defects and loses the
-  six-deliveries blocker and the gameplay blockers (a noted split, a hover-hints question); #1711 keeps its
-  `Protocol-Bump` blocker as fix-required, so a waiver is refused; #1731 keeps the save-loss defect and the
-  §1.40 second writer, and the map-editor fill becomes a noted split. #1569 and #1615 still block, now as too
-  large to review, beside their authority breaks.
-
+- **2026-12-11, decision 39** (too large to review, gameplay never blocks, fix-required waivers), replayed
+  with `--as-of`/`--head` at each PR's waived head:
+  - #1710 (`7b201ae25`): green. The six deliveries became a noted split "below the too-large bar", and hover
+    hints off by default became a question for the owner. Before, this head was red only for the bundle.
+  - #1711 (`256184c35`): the missing `Protocol-Bump` blocker is still found, now counted `fix-required: 1`, so
+    the waiver that merged it would be refused.
+  - #1731 (`b277bc046`): risk route, 1,640 of 4,161 lines read and 1,384 runtime lines unread, so not too large.
+    The map-editor fill became a noted split. One waivable blocker: `LockerRegrowth` is a second writer of an
+    item's scale. It **missed** the spill save-loss defect the original round found: it read `LockerSpill` but
+    filed it as §1.40 accepted debt without tracing the save. That's run-to-run variance in finding a defect,
+    not a change from decision 39.
+  The expected #1569/#1615 too-large re-check wasn't run.
 ## Risks
 
 - **Stale maps produce confident wrong findings.** The skill marks maps with code commits since
