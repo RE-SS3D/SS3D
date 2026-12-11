@@ -73,5 +73,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>0..1 through the current swing; 0 while planted.</summary>
         public float SwingProgress { get; internal set; }
         public int StepCount { get; internal set; }
+
+        /// <summary>The foot taken round <paramref name="pivot"/> with the body, its plant and its swing too, by <paramref name="degrees"/> (<paramref name="round"/>).</summary>
+        internal void CarryRound(Vector3 pivot, Quaternion round, float degrees)
+        {
+            PlantPoint = pivot + (round * (PlantPoint - pivot));
+            Point = pivot + (round * (Point - pivot));
+            TargetPoint = pivot + (round * (TargetPoint - pivot));
+            SwingFromPoint = pivot + (round * (SwingFromPoint - pivot));
+            SwingBulge = round * SwingBulge;
+            PlantYaw += degrees;
+            Yaw += degrees;
+            TargetYaw += degrees;
+            SwingFromYaw += degrees;
+        }
     }
 }

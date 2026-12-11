@@ -122,6 +122,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// How a swing bows on its way to <paramref name="target"/>: round the end of the other leg when its path would cross it
+        /// (<see cref="BulgeRoundLeg"/>), otherwise round the other foot when it crosses over (<see cref="BulgePast"/>).
+        /// <paramref name="recentRun"/> is the recent top of <paramref name="runBlend"/>. World offset at mid-swing.
+        /// </summary>
+        public static Vector3 Bulge(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 landingRoot, float landingYaw,
+            in GaitInput input, float runBlend, float recentRun)
+        {
+            Vector3 past = BulgePast(settings, foot, other, target, landingRoot, landingYaw);
+            // The bow round the other leg is a running catch-up's (hard stops and 180s at a run, so from the recent run, not this
+            // tick's speed). Walking turns and strafes keep the crossing bulge: the bow's quick sideways start and finish brought
+            // their shins together (locomotion metrics).
+            float running = Mathf.InverseLerp(0.05f, 0.3f, recentRun);
+            if (running <= 0f)
+            {
+                return past;
+            }
+
+            float halfWidth = Mathf.Lerp(settings.WalkHalfWidth, settings.RunHalfWidth, runBlend);
+            Vector3 ownHip = RestSpot(foot, input.RootPosition, input.RootYaw, halfWidth);
+            Vector3 otherHip = RestSpot(other, input.RootPosition, input.RootYaw, halfWidth);
+            float t = Mathf.Clamp01(foot.SwingElapsed / Mathf.Max(0.05f, foot.SwingDuration));
+            Vector3 roundLeg = BulgeRoundLeg(settings, foot, other, target, ownHip, otherHip, t * t * (3f - (2f * t)));
+            return roundLeg != Vector3.zero ? Vector3.Lerp(past, roundLeg, running) : past;
+        }
+
+        /// <summary>
         /// A swing whose path would cross the other leg (along the floor, from under its hip out to its foot) bows round the end
         /// of it instead, <see cref="GaitSettings.SwingPassClearance"/> beyond the other foot: the outer arc a running foot
         /// takes catching up after a turn back, where a straight path sweeps one leg through the other (the owner,
@@ -130,7 +156,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// (<paramref name="travelled"/>, the share of it behind the foot) is that clearance past the leg. World offset at
         /// mid-swing.
         /// </summary>
-        public static Vector3 BulgeRoundLeg(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 ownHip,
+        private static Vector3 BulgeRoundLeg(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 ownHip,
             Vector3 otherHip, float travelled)
         {
             Vector3 start = Flat(foot.SwingFromPoint);
@@ -194,7 +220,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// A swing that passes the other foot (starts on one side of it and lands on the other) bows round it, in front or
         /// behind, whichever side its path already passes on, by as much as it needs to clear it. World offset at mid-swing.
         /// </summary>
-        public static Vector3 BulgePast(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 frameOrigin, float frameYaw)
+        private static Vector3 BulgePast(GaitSettings settings, FootState foot, FootState other, Vector3 target, Vector3 frameOrigin, float frameYaw)
         {
             Quaternion frame = Quaternion.Euler(0f, frameYaw, 0f);
             Quaternion inverse = Quaternion.Inverse(frame);
