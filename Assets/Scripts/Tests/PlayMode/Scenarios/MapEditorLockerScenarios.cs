@@ -19,7 +19,7 @@ namespace SS3D.Tests
 {
     // Guards: with an item picked in the map editor, holding the mouse on a locker and turning the wheel puts that many
     // inside, shut or open, without zooming or leaving one on the floor; undo takes them out, a right click cancels, the
-    // count stops at what fits, and stacks fill up · Not cheaper because: the press, the pick under the cursor, the
+    // count stops at what fits, a full locker spills instead, and stacks fill up · Not cheaper because: the press, the pick under the cursor, the
     // editor's RPC and the items' spawns only meet in a running session
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -79,11 +79,15 @@ namespace SS3D.Tests
                 yield return WaitFor(() => contents.ShownCount == 16, "they drop onto the heap of the open locker");
                 yield return WaitFor(() => !contents.IsMoving, "the heap comes to rest", 10f);
 
-                yield return HoldOnLocker(wheelNotches: 0);
+                yield return HoldOnLocker(wheelNotches: 2);
                 yield return Mouse(pressed: false);
-                yield return Hold(0.5f);
+                yield return WaitFor(() => LooseItems() == loose + 3, "a full locker spills the new ones on the floor");
                 Assert.AreEqual(16, _storage.ItemCount, "A full locker takes no more");
-                Assert.AreEqual(loose, LooseItems(), "and the item isn't put on the floor instead");
+                yield return Hold(1f);
+
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => LooseItems() == loose, "one undo takes the spilled ones away");
+                Assert.AreEqual(16, _storage.ItemCount, "and leaves the locker full");
             }
             finally
             {
