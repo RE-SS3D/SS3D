@@ -110,7 +110,7 @@ def import_target_path(ss3d_art_path: str) -> str | None:
         "ma": "fbx",
     }.get(path.suffix.lstrip(".").lower(), path.suffix.lstrip(".").lower())
 
-    return f"Assets/Art/{path.with_suffix(f'.{export_extension}')}"
+    return f"Assets/Art/{path.with_suffix(f'.{export_extension}').as_posix()}"
 
 
 def is_available_for_import(record: AssetRecord) -> bool:

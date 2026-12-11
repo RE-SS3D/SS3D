@@ -10,7 +10,7 @@
 #
 # Not -nographics: scenarios spawn rendered prefabs, and a null graphics device breaks
 # Shader.Find-based presentation code. Needs a display; on the runner that is the headless GPU
-# Xorg on :0 (DISPLAY defaults to it).
+# Xorg on :0 (DISPLAY defaults to it). Runs in Git Bash on Windows too, against Win64.
 #
 # Forces the Player subtarget: a server build leaves the Library's active subtarget on Server,
 # and every later editor then compiles its own assemblies with UNITY_SERVER (AudioSubSystem NRE,
@@ -19,9 +19,15 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO_ROOT/Tools/platform.sh"
 UNITY_VERSION="$(sed -n 's/^m_EditorVersion: //p' "$REPO_ROOT/ProjectSettings/ProjectVersion.txt")"
-UNITY_EDITOR="${UNITY_EDITOR_PATH:-$HOME/Unity/Hub/Editor/${UNITY_VERSION}/Editor/Unity}"
-export DISPLAY="${DISPLAY:-:0}"
+UNITY_EDITOR="${UNITY_EDITOR_PATH:-$(default_unity_editor "$UNITY_VERSION")}"
+BUILD_TARGET=Linux64
+if is_windows; then
+    BUILD_TARGET=Win64
+else
+    export DISPLAY="${DISPLAY:-:0}"
+fi
 
 CATEGORY=""
 FILTER=""
@@ -60,13 +66,13 @@ rm -f "$RESULTS"
 
 ARGS=(
     -batchmode
-    -projectPath "$REPO_ROOT"
-    -buildTarget Linux64
+    -projectPath "$(native_path "$REPO_ROOT")"
+    -buildTarget "$BUILD_TARGET"
     -standaloneBuildSubtarget Player
     -runTests
     -testPlatform PlayMode
-    -testResults "$RESULTS"
-    -logFile "$LOG"
+    -testResults "$(native_path "$RESULTS")"
+    -logFile "$(native_path "$LOG")"
 )
 
 if [[ -n "$CATEGORY" ]]; then
@@ -76,7 +82,7 @@ if [[ -n "$FILTER" ]]; then
     ARGS+=(-testFilter "$FILTER")
 fi
 
-echo "== PlayMode tests (Unity ${UNITY_VERSION}, DISPLAY=${DISPLAY}) =="
+echo "== PlayMode tests (Unity ${UNITY_VERSION}, ${BUILD_TARGET}, DISPLAY=${DISPLAY:-none}) =="
 [[ -n "$CATEGORY" ]] && echo "category: $CATEGORY"
 [[ -n "$FILTER" ]] && echo "filter: $FILTER"
 
@@ -92,7 +98,7 @@ if [[ ! -f "$RESULTS" ]]; then
 fi
 
 set +e
-"$REPO_ROOT/Tools/summarize_editmode_results.py" "$RESULTS" ./Tools/run_playmode_tests.sh
+"$(host_python)" "$REPO_ROOT/Tools/summarize_editmode_results.py" "$RESULTS" ./Tools/run_playmode_tests.sh
 SUMMARY_EXIT=$?
 set -e
 

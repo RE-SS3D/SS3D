@@ -17,6 +17,9 @@
 # Declare files that will always have CRLF line endings on checkout.
 *.sln text eol=crlf
 
+# Shell scripts keep LF on Windows too: Git Bash stops at a CR ("$'\r': command not found").
+*.sh text eol=lf
+
 # Denote all files that are truly binary and should not be modified.
 *.png binary
 *.jpg binary
