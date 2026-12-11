@@ -21,12 +21,12 @@ import procedural_perf as shared  # noqa: E402  (the build, the player's path an
 # Budgets. A gib is a one-off event, so its frame may cost more than a steady one, but not a visible stall.
 GIB_SCRIPTS_BUDGET_MS = 8.0     # server gib and client burst (spatter included) of one warm gib, all its frames
 GIB_HITCH_BUDGET_MS = 50.0      # the worst frame after a warm gib, over the frames before it
-STEADY_SCRIPTS_BUDGET_MS = 1.0  # splats, ropes, soot and liquid each frame, at the most gibs measured
+STEADY_SCRIPTS_BUDGET_MS = 1.0  # splats, chunks, ropes, soot and liquid each frame, at the most gibs measured
 STEADY_GROWTH_BUDGET_MS = 2.0   # what the most gibs' remains add to the mean frame
 CHURN_WARMUP_CYCLES = 3
 MEMORY_GROWTH_MB_PER_CYCLE = 0.25
 # Reported, summed, as the gib's own work each frame.
-STEADY_MARKERS = ["SS3D.Gib.Splats", "SS3D.Gib.Ropes", "SS3D.Soot.Draw", "SS3D.Liquid.Frame"]
+STEADY_MARKERS = ["SS3D.Gib.Splats", "SS3D.Gib.Chunks", "SS3D.Gib.Ropes", "SS3D.Soot.Draw", "SS3D.Liquid.Frame"]
 SPIKE_MARKERS = ["SS3D.Gib.ServerGib", "SS3D.Gib.Burst", "SS3D.Gib.Spatter"]
 BREAKDOWN_MARKERS = 45          # how many markers the breakdown lists
 BLAST_MARKERS = ["SS3D.Blast.Spread", "SS3D.Blast.Crew", "SS3D.Blast.Demolition"]
@@ -160,7 +160,7 @@ def report(data):
         if development:
             scripts = sum(marker(most["window"], name, "mean") for name in STEADY_MARKERS)
             checks.append((scripts <= STEADY_SCRIPTS_BUDGET_MS,
-                           f"with {most['gibs']} gibs, splats, ropes, soot and liquid take {scripts:.3f} ms a frame "
+                           f"with {most['gibs']} gibs, splats, chunks, ropes, soot and liquid take {scripts:.3f} ms a frame "
                            f"(budget {STEADY_SCRIPTS_BUDGET_MS} ms)"))
         if len(steady) > 1 and base.get("breakdown") and most.get("breakdown"):
             lines += ["", f"### What {most['gibs']} gibs add to the main thread", "",

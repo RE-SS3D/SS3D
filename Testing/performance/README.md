@@ -99,8 +99,9 @@ host, round its own body. Bodies are combat dummies, which all wear the same, so
   so it goes last. A development player then explodes one more and writes a Profiler capture of it, `explode.raw`.
 
 The gib's own time comes from its markers (`GibProfiling`): `SS3D.Gib.ServerGib`, `SS3D.Gib.Burst` (with
-`SS3D.Gib.Spatter` inside it), `SS3D.Gib.Splats`, `SS3D.Gib.Ropes` and `SS3D.Soot.Draw` (every body's soot and blood
-capsules), with the floor liquid's `SS3D.Liquid.Frame` and `SS3D.Liquid.Step` and the blast's `SS3D.Blast.*`.
+`SS3D.Gib.Spatter` inside it), `SS3D.Gib.Splats`, `SS3D.Gib.Chunks` (chunks and falling blood), `SS3D.Gib.Ropes` and
+`SS3D.Soot.Draw` (every body's soot and blood capsules), with the floor liquid's `SS3D.Liquid.Frame` and
+`SS3D.Liquid.Step` and the blast's `SS3D.Blast.*`.
 
 ### Checks
 
@@ -109,7 +110,7 @@ capsules), with the floor liquid's `SS3D.Liquid.Frame` and `SS3D.Liquid.Step` an
 | Server gib and client burst of one warm gib (the first warms caches and pools and isn't judged) | 8 ms in all |
 | A warm gib's worst frame, over the mean frame before it | 50 ms |
 | The spray reached the bystanders | at least one bloodied each time |
-| Splats, ropes, soot and liquid a frame, at 16 gibs | 1 ms |
+| Splats, chunks, ropes, soot and liquid a frame, at 16 gibs | 1 ms |
 | What 16 gibs' remains add to the mean frame | 2 ms |
 | GameObjects, meshes, gut ropes, remains, wet tiles and liquid meshes after the last cycle | none gained over cycle 1 |
 | Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
