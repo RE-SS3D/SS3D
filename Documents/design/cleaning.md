@@ -31,7 +31,9 @@ Two kinds of mess, cleaned two ways:
     | Vomit | Thick and lumpy. Barely spreads, and dries to a stain. |
 
     Where two meet they mix: water running through blood turns red and carries it along, and when the water has dried up the blood is still there. Any other reagent pools in its own colour and behaves like water until someone gives it a character of its own.
-  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). Blood, vomit, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out.
+  - **Feet carry it.** Step in anything wet and your shoes get dirty with it. Each foot then prints it on the floor for a dozen or so steps, fainter each time: shoe prints, or bare feet with toes. The prints lie where you walked, the same for everyone, so a trail leads away from a pool as well as to it. A dried stain no longer comes off on a foot. Water prints dry up and are gone within a minute; the rest stay until they're cleaned.
+  - **Dirty shoes stay dirty.** What you walked through shows on the soles and the sides of the shoes, in its colour, and stays on them when they come off: the boots by the body can still say who stood in it. Walking through water rinses them. Bare feet get dirty the same way, and a sealed suit's boots are the suit's.
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). It reads footprints and drips too. Blood, vomit, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out.
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
 **Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries up (§3).
@@ -42,12 +44,14 @@ Two kinds of mess, cleaned two ways:
 
 **The mop.** Dip a mop in a **bucket** of water to wet it, then use it on a dirty tile. After a moment's work, the tile's stains are gone. A wet mop cleans a handful of tiles before it needs dipping again, and the bucket's water runs out with use; refill it at a sink. Mopping takes stains only; debris stays for the bag.
 
-**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Blood, however much there is, doesn't slip.
+**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Oil and welding fuel slip like water. Blood and vomit, however much there is, don't slip, and neither does a dried stain or a trail of footprints.
 
 **The slip rule.** Moving onto a wet tile **faster than a walk** slips you:
 
 - **You fall.** A slip is a short knockdown (`combat.md` §5): you drop to the floor the same way a Downed body does (`health.md` §4), lie there a couple of seconds, and get up. It isn't Downed: no shock, no crawling, nothing a medic needs to fix.
-- **Walking is always safe.** Cross a wet floor at a walk and nothing happens.
+- **Walking is always safe.** Cross a wet floor at a walk and nothing happens. **Space lube is the exception**, as in /tg/: it slips a walker too, and always sends them flying. Only shuffling onto it is safe.
+- **You don't slip twice on one tile** until you've left it, so a body that gets up in a spill can walk out of it.
+- **Everyone sees and hears it**: the slip sound, and "*Name* slips on the wet floor!" (`action-messages.md`).
 - **Galoshes are always safe.** Worn in the shoes slot (`inventory-storage.md` §3), they stop wet-floor slips at any speed. They're the Janitor's shoes.
 - **Everyone else falls the same way.** Armor, magboots and job don't help; only walking and galoshes do.
 
@@ -113,7 +117,8 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 ## 8. Out of scope for this pass
 
-- **Soap, and slipping on lube** — the rest of the Clown's slipping kit. Banana peels are in §3; lube lies on a floor as in §2 but slips nobody yet.
+- **Soap** — the rest of the Clown's slipping kit. Banana peels and lube are in §3.
+- **Drag smears** — a body dragged through blood leaves no streak behind it yet.
 - **Eating a banana** to leave its peel — eating isn't built.
 - **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
 - **Holographic wet floor signs** — a projector that puts up signs from range.

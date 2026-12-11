@@ -75,7 +75,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
-| [cleaning](systems/cleaning.md) | stub | Slippery items (banana peel): stepping on, feet-first slip launch, squish |
+| [cleaning](systems/cleaning.md) | partial | Dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
@@ -99,7 +99,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [interactions-framework](systems/interactions-framework.md) | shipped | `IInteraction` contracts, Discover, pipeline |
 | [interactions-runtime](systems/interactions-runtime.md) | shipped | `InteractionController`, radial/armed menus, outlines |
 | [inventory](systems/inventory.md) | partial | Items, containers, hands, Main HUD, StoragePanel, garment body coverage, Syndicate hardsuit content |
-| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls) |
+| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints and drips |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
 | [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |

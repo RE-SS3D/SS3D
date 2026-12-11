@@ -278,7 +278,6 @@ namespace SS3D.Systems.Rounds
             if (newValue == RoundState.Stopped)
             {
                 Combat.BulletHoleDecalSpawner.Clear();
-                Health.BloodDecalSpawner.Clear();
                 Health.GibRemains.ClearAll();
                 Health.BloodSplats.Clear();
                 if (asServer && SubSystems.TryGet(out Liquids.FloorLiquidSubSystem liquids))

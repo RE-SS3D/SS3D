@@ -9,6 +9,8 @@ using SS3D.Rendering.URP;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using SS3D.Systems.ScreenEffects;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -106,10 +108,12 @@ namespace SS3D.Editor.Automation
             DecalProjector[] before = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None);
             Transform body = SubSystems.Get<EntitySubSystem>().GetSpawnedEntity(Local()).transform;
             BulletHoleDecalSpawner.Spawn(body.position, Vector3.up);
-            BloodDecalSpawner.SpawnAtAnchor(body, 1f);
             RoundDecals = Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None)
                 .Except(before).Select(projector => projector.gameObject).ToArray();
-            Require(RoundDecals.Length == 2, "Blood and bullet-hole surface decals exist before reset");
+            Require(RoundDecals.Length == 1, "A bullet-hole surface decal exists before reset");
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            liquids.ServerDrip(body.position + Vector3.up, ReagentIds.Blood, 0.02f);
+            Require(liquids.ServerMarkCount > 0, "A blood drip lies on the floor before reset");
         }
 
         private static Human Corpse;
@@ -181,7 +185,11 @@ namespace SS3D.Editor.Automation
                         Rounds().ChangeRoundStateMessageStubBroadcast(new SS3D.Systems.Rounds.Messages.ChangeRoundStateMessage(false));
                     },
                     Until = () => Rounds().CurrentRoundState == RoundState.Stopped && StationEmpty() && ResetLogged(),
-                    Verify = () => Require(RoundDecals.All(decal => decal == null), "Both surface decals are destroyed on Stop"),
+                    Verify = () =>
+                    {
+                        Require(RoundDecals.All(decal => decal == null), "The bullet-hole decal is destroyed on Stop");
+                        Require(SubSystems.Get<FloorLiquidSubSystem>().ServerMarkCount == 0, "The floor's blood is gone on Stop");
+                    },
                 },
                 new Step
                 {

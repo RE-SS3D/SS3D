@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.FloorLiquidCatalog
   _material: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
   _ballMaterial: {fileID: 2100000, guid: 6127fe35356c1b44986dd038c5b81584, type: 2}
+  _markMaterial: {fileID: 2100000, guid: a50dec5ac8a1fcc449751876b44ff6b9, type: 2}
   FilmLitres: 1.2
   Flow: 0.12
   WindFrom: 0.4
@@ -23,3 +24,4 @@ MonoBehaviour:
   MostReach: 0.9
   Ease: 0.35
   WindStretch: 0.7
+  DripSpread: 1.9

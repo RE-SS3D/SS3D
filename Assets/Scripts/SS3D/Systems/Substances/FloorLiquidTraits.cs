@@ -85,13 +85,19 @@ namespace SS3D.Systems.Substances
         {
         }
 
-        /// <summary>For tests: how it moves and dries.</summary>
-        public FloorLiquidTraits(float thickness, float flow, FloorLiquidDrying drying = FloorLiquidDrying.Stays, float drySeconds = 120f)
+        /// <summary>For tests: how it moves and dries, and whether it slips.</summary>
+        public FloorLiquidTraits(
+            float thickness,
+            float flow,
+            FloorLiquidDrying drying = FloorLiquidDrying.Stays,
+            float drySeconds = 120f,
+            FloorLiquidSlip slip = FloorLiquidSlip.None)
         {
             _thickness = thickness;
             _flow = flow;
             _drying = drying;
             _drySeconds = drySeconds;
+            _slip = slip;
         }
 
         /// <summary>Someone gave it colours for a floor; one without lies in the reagent's own.</summary>

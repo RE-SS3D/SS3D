@@ -182,6 +182,16 @@ namespace SS3D.Systems.Liquids
             return _tiles.TryGetValue(tile, out Tile wet) ? wet.Mix : default;
         }
 
+        /// <summary>How the liquid on a tile lies (<see cref="FloorLiquidMound"/>). False if the tile is dry.</summary>
+        public bool TryGetPool(TileCoord tile, out FloorLiquidPool pool)
+        {
+            bool isWet = _tiles.TryGetValue(tile, out Tile wet);
+            pool = isWet
+                ? new FloorLiquidPool(wet.Mix, wet.Litres, wet.Film / _filmLitres, wet.Entry, wet.FloorY, wet.Dryness, wet.Floors)
+                : default;
+            return isWet;
+        }
+
         /// <summary>How far what stains on a tile has dried: 0 wet, 1 dry.</summary>
         public float DrynessAt(TileCoord tile)
         {

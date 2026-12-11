@@ -17,6 +17,9 @@ namespace SS3D.Systems.Liquids
         [Tooltip("SS3D/Station Liquid Ball material of the balls the map editor floats over the floor.")]
         [SerializeField] private Material _ballMaterial;
 
+        [Tooltip("SS3D/Station Floor Mark material of every footprint and drip.")]
+        [SerializeField] private Material _markMaterial;
+
         [Header("Flow (server)")]
         [Tooltip("Litres a tile keeps as a film, of a liquid one thick: what it holds over this runs on to the tiles beside it.")]
         public float FilmLitres = 1.2f;
@@ -49,11 +52,17 @@ namespace SS3D.Systems.Liquids
         [Tooltip("How much longer a tile's liquid is drawn along a strong wind (0: as round as in still air).")]
         public float WindStretch = 0.7f;
 
+        [Header("Drips")]
+        [Tooltip("How wide a drip is drawn, in times the width its litres cover: the drops flung past its rim are in it.")]
+        public float DripSpread = 1.9f;
+
         private static FloorLiquidCatalog _instance;
 
         public Material Material => _material;
 
         public Material BallMaterial => _ballMaterial;
+
+        public Material MarkMaterial => _markMaterial;
 
         public static FloorLiquidCatalog Instance
         {

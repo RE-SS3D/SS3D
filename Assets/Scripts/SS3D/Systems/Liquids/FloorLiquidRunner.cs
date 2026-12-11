@@ -34,6 +34,7 @@ namespace SS3D.Systems.Liquids
             using ProfilerMarker.AutoScope scope = FrameMarker.Auto();
             FloorLiquidView.Tick(Time.deltaTime);
             FloorLiquidView.Draw();
+            FloorMarkView.Draw();
         }
 
         private void OnDestroy()
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidView.Dispose();
+            FloorMarkView.Dispose();
         }
     }
 }
