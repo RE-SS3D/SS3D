@@ -7,9 +7,11 @@ using UnityEngine;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// What a gibbed body leaves on each machine (<see cref="HumanGibbing"/>): the body hidden at once, a spray of
-    /// drops that splat where they land, and blood on what stands round it (<see cref="GibSpatter"/>). The organs, intestines, limbs and pools of blood are the server's (networked
-    /// items and floor liquid); this is only the look, so a player who joins later sees none of it. The newest
+    /// What a gibbed body leaves on each machine (<see cref="HumanGibbing"/>): the body hidden at once, its blood standing
+    /// in its shape and coming down (<see cref="BloodFall"/>), chunks of it that stick where they hit
+    /// (<see cref="GibChunks"/>), a spray of drops that splat where they land, and blood on what stands round it
+    /// (<see cref="GibSpatter"/>). The organs, intestines, limbs and pools of blood are the server's (networked items and
+    /// floor liquid); this is only the look, so a player who joins later sees none of it. The newest
     /// <see cref="MostLying"/> stay; older ones are cleared.
     /// </summary>
     [AddComponentMenu("")]
@@ -20,20 +22,28 @@ namespace SS3D.Systems.Health
         private static readonly List<GibRemains> Lying = new();
 
         /// <summary>
-        /// Bursts the body: hides it (its items aside), and throws its blood from inside the box at
-        /// <paramref name="centre"/>, <paramref name="extents"/> to each side. <paramref name="seed"/> makes the burst
+        /// Bursts the body: hides it (its items aside), stands its blood in its place, and throws its chunks and drops from
+        /// inside the box at <paramref name="centre"/>, <paramref name="extents"/> to each side. <paramref name="seed"/> makes the burst
         /// the same on every machine, as far as physics lets it.
         /// </summary>
         public static void Burst(GameObject body, Vector3 centre, Vector3 extents, int seed)
         {
             using ProfilerMarker.AutoScope scope = GibProfiling.Burst.Auto();
+            GibVfxCatalog catalog = GibVfxCatalog.Instance;
+            bool shown = catalog != null && UnityEngine.Application.isPlaying;
+            Bounds whole = new(centre, extents * 2f);
             if (body != null)
             {
+                if (shown)
+                {
+                    float share = body.TryGetComponent(out HumanHealthController health) ? health.Snapshot.Pools.BloodVolumeRatio : 1f;
+                    BloodFall.Add(catalog, body, whole, share, Mathf.Repeat(seed * 0.137f, 61f));
+                }
+
                 Hide(body);
             }
 
-            GibVfxCatalog catalog = GibVfxCatalog.Instance;
-            if (catalog == null || !UnityEngine.Application.isPlaying)
+            if (!shown)
             {
                 return;
             }
@@ -51,7 +61,9 @@ namespace SS3D.Systems.Health
             GameObject root = new("Gib Remains");
             GibRemains remains = root.AddComponent<GibRemains>();
             Lying.Add(remains);
-            Throw(catalog, new Bounds(centre, extents * 2f), new System.Random(seed));
+            System.Random random = new(seed);
+            Throw(catalog, whole, random);
+            GibChunks.Burst(catalog, whole, random);
             GibSpatter.Spray(centre, catalog, body);
         }
 
@@ -68,7 +80,9 @@ namespace SS3D.Systems.Health
             }
 
             Lying.Clear();
+            BloodFall.Clear();
             BloodDrops.Clear();
+            GibChunks.Clear();
             GibSpatter.Clear();
         }
 

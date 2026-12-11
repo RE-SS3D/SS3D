@@ -10,9 +10,10 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Keeps the gib look running on every machine: listens for <see cref="GibBroadcast"/> on whichever client is
-    /// connected, draws the blood splats each frame, settles guts and body parts (<see cref="GibSettle"/>), and on the
-    /// server throws the organs out (<see cref="GibOrgans"/>) and takes a gibbed body away a moment after it burst
-    /// (<see cref="HumanGibbing"/>). Made by itself when play starts, and kept across scenes.
+    /// connected, draws the falling blood, the chunks and the blood splats each frame, settles guts and body parts
+    /// (<see cref="GibSettle"/>), and on the server throws the organs out (<see cref="GibOrgans"/>), pours the blood
+    /// (<see cref="GibPools"/>) and takes a gibbed body away a moment after it burst (<see cref="HumanGibbing"/>). Made by
+    /// itself when play starts, and kept across scenes.
     /// </summary>
     [AddComponentMenu("")]
     public sealed class GibRunner : MonoBehaviour
@@ -48,12 +49,20 @@ namespace SS3D.Systems.Health
         {
             BindClient();
             GibOrgans.Tick();
+            GibPools.Tick();
         }
 
         private void FixedUpdate() => GibSettle.Tick();
 
         private void LateUpdate()
         {
+            // Before the splats: a chunk leaves one where it sticks.
+            using (GibProfiling.Chunks.Auto())
+            {
+                BloodFall.Tick();
+                GibChunks.Tick();
+            }
+
             using (GibProfiling.Splats.Auto())
             {
                 BloodSplats.Tick();

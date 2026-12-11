@@ -60,7 +60,7 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (`TileCoord`, occupancy, blocked edges), [atmospherics](atmospherics.md) (`AtmosWind`), the networking hub, `SimulationClock`, Unity physics (batched raycasts), Burst, Collections, Mathematics; [rounds-lobby](rounds-lobby.md) (round-end clear)
-- **Used by:** [health-gib](health-gib.md) (the three blood pools)
+- **Used by:** [health-gib](health-gib.md) (the three blood pools, poured by `GibPools` as the blood comes down)
 
 ## Related docs
 
