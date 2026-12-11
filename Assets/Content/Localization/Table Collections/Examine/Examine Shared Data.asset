@@ -3159,6 +3159,14 @@ MonoBehaviour:
     m_Key: action.point_at_self
     m_Metadata:
       m_Items: []
+  - m_Id: 309124356744966144
+    m_Key: structures.doors.firelock_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309124356786909184
+    m_Key: structures.doors.firelock_glass.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

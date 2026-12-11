@@ -171,26 +171,28 @@ namespace EditorTests
             Assert.That(MapEditorCatalogHeuristics.ClassifyTile(TileLayer.Firelock, TileObjectGenericType.Door), Is.EqualTo(MapEditorSubcategory.Doors));
         }
 
-        [Test]
-        public void FirelockAsset_IsASightBlockingDoorOnItsOwnLayer()
+        [TestCase("Firelock", true)]
+        [TestCase("FirelockGlass", false)]
+        public void FirelockAsset_IsADoorOnItsOwnLayer_SightThroughOnlyTheWindow(string name, bool blocksVision)
         {
-            TileObjectSo tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(Tiles + "Doors/Firelock.asset");
+            TileObjectSo tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(Tiles + "Doors/FirelockVariants/" + name + ".asset");
             Assert.That(tile.layer, Is.EqualTo(TileLayer.Firelock));
             Assert.That(tile.genericType, Is.EqualTo(TileObjectGenericType.Door));
-            Assert.That(tile.blocksVision, Is.True);
+            Assert.That(tile.blocksVision, Is.EqualTo(blocksVision));
 
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Structures + "Doors/Firelock.prefab");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Structures + "Doors/" + name + ".prefab");
             SerializedObject firelock = new(prefab.GetComponent<Firelock>());
             BoxCollider blocker = (BoxCollider)firelock.FindProperty("_blocker").objectReferenceValue;
             Assert.That(blocker.gameObject.activeSelf, Is.False, "a firelock spawns open");
             Assert.That(firelock.FindProperty("_animator").objectReferenceValue, Is.Not.Null);
         }
 
-        [Test]
-        public void Firelock_OpenPose_IsALowSillInTheDoorway()
+        [TestCase("Firelock")]
+        [TestCase("FirelockGlass")]
+        public void Firelock_OpenPose_IsALowSillInTheDoorway(string name)
         {
-            AnimationClip opening = AssetDatabase.LoadAssetAtPath<AnimationClip>(Structures + "Doors/FirelockOpening.anim");
-            GameObject door = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Structures + "Doors/Firelock.prefab"));
+            AnimationClip opening = AssetDatabase.LoadAssetAtPath<AnimationClip>(Structures + "Doors/" + name + "Opening.anim");
+            GameObject door = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Structures + "Doors/" + name + ".prefab"));
             _objects.Add(door);
             opening.SampleAnimation(door, 0f);
             Assert.That(Highest(door), Is.GreaterThan(1.9f), "shut, it fills the doorway");

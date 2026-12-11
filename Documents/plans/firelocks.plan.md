@@ -23,6 +23,9 @@ todos:
   - id: checks
     content: "EditMode tests, mppm:firelock, owner hand test"
     status: completed
+  - id: own-model
+    content: "Firelocks draw their own model (SS3D-Art#226), solid and with a window as the Glass variant"
+    status: completed
 isProject: false
 ---
 
@@ -42,7 +45,7 @@ The first of five deliveries against plasma fires (the others: extinguisher and 
 | An airlock can't open inside a shut firelock (neither /tg/ nor SS14 stops it) | owner, 2026-12-10 |
 | No access and no power needed on a firelock; a crowbar pries it while the holder stands in it; a body in the doorway stops it shutting | `atmospherics.md` §5 |
 | A fire alarm needs power and stays on until reset, then ignores a fire for 10 s so it can be silenced | proposed |
-| The shutter is solid steel and blocks sight | the model has no real window |
+| The solid firelock blocks sight. The windowed one from SS3D-Art#226 is the Glass variant in the Map Editor's Firelock family and lets sight through, like glass airlocks; the shipped maps keep the solid one | owner asked for the new models; variant split proposed |
 
 ## Placement rule
 
@@ -50,4 +53,4 @@ Firelocks go on interior doors. Leave them off doors to air that is meant to be 
 
 ## Later
 
-- **Tell the firelock and the external airlock apart** (owner, 2026-12-10; John is making the model). `Firelock.blend` turns out to be both: in SS13 and SS14 the two sprites are nearly identical, which is why its shutter is lettered "AIRLOCK". The idea: make the firelock a copy of that model with the lettering changed to "FIRE" or similar and its look changed slightly. That would free the original for the external airlock again, which draws the secure airlock's model until then.
+- **External airlock back on its own model.** SS3D-Art#226 gave the firelock its own model (done above). The same `Firelock.blend` keeps the original, lettered "AIRLOCK", as the object `Airlock`, unchanged. The external airlock could draw it again instead of the secure airlock's model; not done yet.
