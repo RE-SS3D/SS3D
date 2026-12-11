@@ -19,6 +19,8 @@ It splits by weapon class, deliberately:
 
 **Windup and recovery.** Each melee weapon has a telegraphed windup (visible wind-back before the swing lands) and a recovery window (brief vulnerability after). This is the pacing lever that keeps melee from being pure instant-spam-click — and it's a physical, visible mechanism (you can see the swing coming) rather than an invisible cooldown gate.
 
+**The swing is the warning, not the stance** (owner, 2026-12-08). Turning on Harm raises no guard and no weapon: the body keeps its everyday stance, and its head and torso turn to the cursor. SS13's combat mode doesn't change the sprite either. A swing moves only the arm that makes it, and a punch puts the fist on what it strikes, the floor included, so onlookers can see what was hit.
+
 **Blocking.** Not in this pass. A timed block that the server must judge against a swing the attacker's client already saw is fragile under real latency, and the windup-and-miss rule above already rewards reading the swing and stepping back. Equipment blocking (a riot shield) returns in a later pass — see §11.
 
 **Improvised weapons.** Worth explicitly preserving, not just tolerating — hitting someone with a fire extinguisher or a toolbox is exactly the kind of thing that passes this project's recurring "keep what's good regardless of engine" test, not a legacy artifact. Any held item can function as an improvised weapon at low base damage; dedicated tools (crowbar, wrench) sit a step above; purpose-built weapons above that.
