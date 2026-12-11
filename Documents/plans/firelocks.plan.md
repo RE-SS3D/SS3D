@@ -26,6 +26,9 @@ todos:
   - id: own-model
     content: "Firelocks draw their own model (SS3D-Art#226), solid and with a window as the Glass variant"
     status: completed
+  - id: external-airlock-back
+    content: "External airlock back on its emergency airlock model (EmergencyAirlock.fbx), undoing the borrow"
+    status: completed
 isProject: false
 ---
 
@@ -38,7 +41,7 @@ The first of five deliveries against plasma fires (the others: extinguisher and 
 | Decision | By |
 |---|---|
 | A firelock wraps the airlock on the same tile (new `TileLayer.Firelock`); it may also stand alone in an open doorway | owner |
-| It looks as SS3D-Art's `Firelock.blend` does; external airlocks, which had borrowed that model, use the secure airlock's | owner |
+| It looks as SS3D-Art's `Firelock.blend` does. External airlocks drew the secure airlock's model while the firelock had none of its own; since SS3D-Art#226 they are back on the emergency airlock model | owner |
 | It shuts on any dangerous air, below 80 kPa included; /tg/ uses heat and cold only. Simulated breaches emptied a room long before it froze | owner |
 | Rotating emergency beacons, kept apart from the lights' own blackout glow. They turn on the area's fire alarm or a needed firelock. /tg/ only reddens the room's lights; SS14's turn on blackout or alert level, which can be added later | owner asked; trigger proposed |
 | While beacons turn, the area's ordinary lights drop to their emergency glow; a plain power cut doesn't start the beacons | owner, 2026-12-10 |
@@ -53,4 +56,4 @@ Firelocks go on interior doors. Leave them off doors to air that is meant to be 
 
 ## Later
 
-- **External airlock back on its own model.** SS3D-Art#226 gave the firelock its own model (done above). The same `Firelock.blend` keeps the original, lettered "AIRLOCK", as the object `Airlock`, unchanged. The external airlock could draw it again instead of the secure airlock's model; not done yet.
+- **External airlock back on its own model** (done, owner 2026-12-11). It draws `EmergencyAirlock.fbx` again, from the owner's `newairlocks.blend`, as before 2026-12-10. That is the richer form of `Firelock.blend`'s `Airlock` object (same door, plus the wire hatch shape key and the power light), so the `Airlock` object is not exported.

@@ -7,8 +7,8 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// The external airlock (<c>ExternalAirlockSetup</c>, the secure airlock's model): it seals like any door, opens only by
-    /// hand, and its solid colliders ride its leaves, blocking the doorway shut and leaving it walkable open.
+    /// The external airlock (<c>ExternalAirlockSetup</c>, from <c>EmergencyAirlock.fbx</c>): it seals like any door, opens only
+    /// by hand, and its solid collider rides the sinking door, blocking the doorway shut and leaving it walkable open.
     /// </summary>
     public sealed class ExternalAirlockTests
     {
@@ -34,35 +34,36 @@ namespace EditorTests
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             SerializedObject opener = new(prefab.GetComponent<AirLockOpener>());
             Assert.That(opener.FindProperty("_opensOnApproach").boolValue, Is.False, "walking up must not open it");
-            Assert.That(opener.FindProperty("_autoCloseDelay").floatValue, Is.GreaterThan(2f), "it outlasts its own opening");
+            Assert.That(opener.FindProperty("_autoCloseDelay").floatValue, Is.GreaterThan(2f), "it outlasts its own 2 s opening");
             Assert.That(opener.FindProperty("_openSoundId").stringValue, Is.Empty, "opens with the normal airlock pair, as /tg/'s does");
             Assert.That(opener.FindProperty("_closeSoundId").stringValue, Is.Empty, "closes with the normal airlock pair");
 
             Animator animator = prefab.GetComponent<Animator>();
-            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + "SecureAirlockOpening.anim");
-            Assert.That(AirLockOpener.PanelMotionTimeFor(animator.runtimeAnimatorController), Is.GreaterThan(clip.length),
-                "an off-camera door keeps animating until its leaves are folded");
+            Assert.That(AirLockOpener.PanelMotionTimeFor(animator.runtimeAnimatorController), Is.GreaterThan(2f),
+                "an off-camera door keeps animating until the sinking door is down");
         }
 
         [Test]
-        public void Leaves_BlockTheDoorwayShutAndLeaveItOpen()
+        public void Blocker_ShutsTheDoorwayClosedAndSinksOutOfItOpen()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            AnimationClip opening = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + "SecureAirlockOpening.anim");
-            AnimationClip closing = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + "SecureAirlockClosing.anim");
+            AnimationClip opening = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + "ExternalAirlockOpening.anim");
+            AnimationClip closing = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + "ExternalAirlockClosing.anim");
             GameObject door = Object.Instantiate(prefab);
             try
             {
+                BoxCollider blocker = door.transform.Find("Model/emergency airlock armature/bottom segment2/bottom segment/top segment/Blocker").GetComponent<BoxCollider>();
+                Assert.That(blocker.isTrigger, Is.False);
+
                 opening.SampleAnimation(door, 0f);
-                Assert.That(Blocks(door, 0.4f), Is.True, "shut, the lower leaves fill the doorway");
-                Assert.That(Blocks(door, 1.5f), Is.True, "shut, the upper leaves fill the doorway");
+                Assert.That(Bottom(blocker), Is.LessThan(0.05f), "closed, it reaches the floor");
+                Assert.That(Top(blocker), Is.GreaterThan(1.9f), "closed, it fills the door height");
 
                 opening.SampleAnimation(door, opening.length);
-                Assert.That(Blocks(door, 0.4f), Is.False, "open, the legs pass");
-                Assert.That(Blocks(door, 1.5f), Is.False, "open, the head passes");
+                Assert.That(Top(blocker), Is.LessThan(0.15f), "open, only a low lip is left to step over");
 
                 closing.SampleAnimation(door, closing.length);
-                Assert.That(Blocks(door, 1f), Is.True, "closing ends shut");
+                Assert.That(Top(blocker), Is.GreaterThan(1.9f), "closing ends shut");
             }
             finally
             {
@@ -70,23 +71,8 @@ namespace EditorTests
             }
         }
 
-        /// <summary>Whether a solid leaf box holds any point across the doorway's middle at this height.</summary>
-        private static bool Blocks(GameObject door, float height)
-        {
-            foreach (BoxCollider box in door.GetComponentsInChildren<BoxCollider>())
-            {
-                if (box.isTrigger || box.name != "Blocker")
-                    continue;
+        private static float Top(BoxCollider box) => box.transform.TransformPoint(box.center + 0.5f * box.size.y * Vector3.up).y;
 
-                for (float x = -0.2f; x <= 0.2f; x += 0.05f)
-                {
-                    Vector3 local = box.transform.InverseTransformPoint(door.transform.position + new Vector3(x, height, 0f)) - box.center;
-                    if (Mathf.Abs(local.x) <= box.size.x * 0.5f && Mathf.Abs(local.y) <= box.size.y * 0.5f && Mathf.Abs(local.z) <= box.size.z * 0.5f)
-                        return true;
-                }
-            }
-
-            return false;
-        }
+        private static float Bottom(BoxCollider box) => box.transform.TransformPoint(box.center - 0.5f * box.size.y * Vector3.up).y;
     }
 }
