@@ -658,7 +658,7 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdatePendingValidation();
 
             if (_session.IsActive)
-                _session.Update(updateEvent.DeltaTime, wheelZooms: !_hologramManager.IsFillingLocker);
+                _session.Update(updateEvent.DeltaTime, wheelZooms: !LiquidTab.Scroll(_mouseOverUI) && !_hologramManager.IsFillingLocker);
 
             // While orbiting, skip UI hover / tool clicks — placement picks are frozen too.
             if (!_session.IsOrbiting)
@@ -866,7 +866,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 label = _hologramManager.WithDragReadout(label);
 
             if (!_viewModel.HideUI && !_mouseOverUI)
-                label = MapEditorSystemsViewClient.CursorLabel(label, SystemsViewHoverLabel());
+                label = MapEditorSystemsViewClient.CursorLabel(LiquidTab.WithTile(label), SystemsViewHoverLabel());
 
             _examine.SetCursorLabelOverride(label);
         }

@@ -54,8 +54,8 @@ namespace EditorTests
         [Test]
         public void AFullBall_TakesNoMore_AndThatIsNoUndoStep()
         {
-            Place("water", 40f);
-            Place("water", 40f);
+            Place("water", 600f);
+            Place("water", 600f);
             Assert.AreEqual(MapEditorLiquids.MostLitres, _liquids.LitresAt(Here), 0.001f);
 
             Assert.IsFalse(Place("water", 5f));
@@ -107,6 +107,62 @@ namespace EditorTests
             _service.Undo();
             Assert.AreEqual(5f, _liquids.LitresAt(Here), 0.001f);
             Assert.AreEqual(2f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+        }
+
+        [Test]
+        public void ErasingAnAmount_TakesThatManyLitresOutOfTheBall_AndUndoPutsThemBack()
+        {
+            Place("water", 40f);
+            Place("blood", 10f);
+
+            Assert.IsTrue(Clear(10f));
+            FloatingLiquids.Ball ball = _liquids.Balls.All.Single();
+            Assert.AreEqual(32f, ball.Mix.LitresOf(FakeLiquids.Water), 0.001f, "it keeps its shares");
+            Assert.AreEqual(8f, ball.Mix.LitresOf(FakeLiquids.Blood), 0.001f);
+
+            _service.Undo();
+            Assert.AreEqual(50f, _liquids.LitresAt(Here), 0.001f);
+        }
+
+        [Test]
+        public void ErasingMoreThanTheBallHolds_TakesTheRestOffTheFloor()
+        {
+            Place("water", 5f);
+            _liquids.Floor[FakeLiquids.TileOf(Here)] = 20f;
+
+            Clear(10f);
+            Assert.AreEqual(0, _liquids.Balls.Count);
+            Assert.AreEqual(15f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+
+            _service.Undo();
+            Assert.AreEqual(5f, _liquids.LitresAt(Here), 0.001f);
+            Assert.AreEqual(20f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+        }
+
+        // What a fallen ball spilled is what lies on its floor: an amount comes off both, and the ball doesn't spill again.
+        [Test]
+        public void ErasingAnAmountFromABallThatFell_TakesItOffItsFloorToo()
+        {
+            Place("water", 50f);
+            _liquids.SimulationPaused = false;
+            _liquids.Floor[FakeLiquids.TileOf(Here)] = 50f;
+
+            Clear(10f);
+            Assert.AreEqual(40f, _liquids.LitresAt(Here), 0.001f);
+            Assert.IsTrue(_liquids.Balls.All.Single().IsSpilled);
+            Assert.AreEqual(40f, _liquids.Floor[FakeLiquids.TileOf(Here)], 0.001f);
+        }
+
+        [Test]
+        public void TheWheel_StepsTheAmountBySize_AndShiftByTenSteps()
+        {
+            Assert.AreEqual(19f, MapEditorLiquids.Scrolled(20f, -1, false));
+            Assert.AreEqual(25f, MapEditorLiquids.Scrolled(20f, 1, false));
+            Assert.AreEqual(95f, MapEditorLiquids.Scrolled(100f, -1, false));
+            Assert.AreEqual(11f, MapEditorLiquids.Scrolled(1f, 1, true));
+            Assert.AreEqual(3f, MapEditorLiquids.Scrolled(1f, 2, false));
+            Assert.AreEqual(MapEditorLiquids.LeastLitres, MapEditorLiquids.Scrolled(1f, -3, false));
+            Assert.AreEqual(MapEditorLiquids.MostLitres, MapEditorLiquids.Scrolled(MapEditorLiquids.MostLitres, 4, true));
         }
 
         [Test]
@@ -248,7 +304,19 @@ namespace EditorTests
         {
             Assert.Less(MapEditorLiquids.BallRadius(1f), MapEditorLiquids.BallRadius(5f));
             Assert.Less(MapEditorLiquids.BallRadius(5f), MapEditorLiquids.BallRadius(MapEditorLiquids.MostLitres));
+            Assert.Less(MapEditorLiquids.BallRadius(50f), MapEditorLiquids.BallRadius(200f));
             Assert.LessOrEqual(MapEditorLiquids.BallRadius(MapEditorLiquids.MostLitres), 0.5f);
+        }
+
+        [Test]
+        public void TheAmountSlider_RoundsToAStepThatSuitsTheSize()
+        {
+            Assert.AreEqual(7f, MapEditorLiquids.Round(7.4f));
+            Assert.AreEqual(45f, MapEditorLiquids.Round(43f));
+            Assert.AreEqual(230f, MapEditorLiquids.Round(233f));
+            Assert.AreEqual(750f, MapEditorLiquids.Round(740f));
+            Assert.AreEqual(MapEditorLiquids.MostLitres, MapEditorLiquids.Round(5000f));
+            Assert.AreEqual(MapEditorLiquids.LeastLitres, MapEditorLiquids.Round(0.2f));
         }
 
         [Test]
@@ -301,6 +369,9 @@ namespace EditorTests
             Assert.AreEqual(0f, balls.Add(Vector2Int.zero, 0f, FloorLiquidMix.Slots + 1, 1f));
             Assert.AreEqual(1f, balls.Add(Vector2Int.zero, 0f, 1, 1f), 0.001f);
         }
+
+        private bool Clear(float litres) =>
+            Run(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = Here, Litres = litres });
 
         private bool Place(string liquidId, float litres) =>
             Run(MapEditorLiquidCatalog.Place(MapEditorLiquidCatalog.Encode(liquidId), Here, litres));
@@ -385,6 +456,8 @@ namespace EditorTests
 
             public bool HasFloorLiquidAt(Vector3 point) => Floor.ContainsKey(TileOf(point));
 
+            public string DescribeTile(Vector3 point) => string.Empty;
+
             public bool ServerWipeFloor(Vector3 point, out MapEditorLiquidBall pool)
             {
                 bool isWet = Floor.Remove(TileOf(point), out float litres);
@@ -396,10 +469,25 @@ namespace EditorTests
                 return isWet;
             }
 
+            public bool ServerTakeFromFloor(Vector3 point, float litres, out MapEditorLiquidBall taken)
+            {
+                Vector2Int tile = TileOf(point);
+                if (!Floor.TryGetValue(tile, out float lying) || litres >= lying)
+                    return ServerWipeFloor(point, out taken);
+
+                Floor[tile] = lying - litres;
+                taken = new MapEditorLiquidBall
+                {
+                    Position = point, Liquids = new[] { new MapEditorLiquidPortion { LiquidId = "water", Litres = litres } },
+                };
+                return true;
+            }
+
             public void ServerRestoreFloor(in MapEditorLiquidBall pool)
             {
+                Vector2Int tile = TileOf(pool.Position);
                 foreach (MapEditorLiquidPortion portion in pool.Liquids)
-                    Floor[TileOf(pool.Position)] = portion.Litres;
+                    Floor[tile] = (Floor.TryGetValue(tile, out float lying) ? lying : 0f) + portion.Litres;
             }
 
             public IReadOnlyList<MapEditorLiquidBall> ServerBalls() => Balls.All.Select(ToMap).ToArray();

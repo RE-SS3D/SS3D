@@ -46,15 +46,15 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         }
 
         /// <summary>
-        /// Adds the edit that takes away the ball over <paramref name="position"/>'s tile and the liquid on its floor. False if
-        /// there is neither.
+        /// Adds the edit that takes <paramref name="litres"/> away from <paramref name="position"/>'s tile, out of its ball and off
+        /// its floor (<see cref="ClearLiquidCommand"/>). False if there is neither.
         /// </summary>
-        public static bool TryClear(Vector3 position, List<MapEditorCommandDto> into)
+        public static bool TryClear(Vector3 position, float litres, List<MapEditorCommandDto> into)
         {
             if (!HasLiquidAt(position))
                 return false;
 
-            into.Add(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = position });
+            into.Add(new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearLiquid, Position = position, Litres = litres });
             return true;
         }
 

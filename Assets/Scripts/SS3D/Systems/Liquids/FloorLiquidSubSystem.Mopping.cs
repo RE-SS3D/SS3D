@@ -63,26 +63,42 @@ namespace SS3D.Systems.Liquids
         public bool ServerWipeFloor(Vector3 point, out MapEditorLiquidBall pool)
         {
             pool = default;
-            FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (kinds == null || !TryWipe(point, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet))
+            if (FloorLiquidKinds.Current == null
+                || !TryWipe(point, out TileCoord tile, out float floorY, out FloorLiquidMix mix, out bool wasWet))
             {
                 return false;
             }
 
-            List<MapEditorLiquidPortion> portions = new();
-            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-            {
-                ReagentDefinition reagent = kinds.Reagent(mix.Kinds[slot]);
-                if (reagent != null && mix.Litres[slot] > 0f)
-                {
-                    portions.Add(new MapEditorLiquidPortion { LiquidId = reagent.Id, Litres = mix.Litres[slot] });
-                }
-            }
-
-            pool = new MapEditorLiquidBall { Position = new Vector3(tile.Grid.x, floorY, tile.Grid.y), Liquids = portions.ToArray() };
+            pool = FloatingLiquids.ToMap(new Vector3(tile.Grid.x, floorY, tile.Grid.y), mix, default);
             ObserversMopped(tile.Grid, floorY);
             SyncTilesNow();
             return wasWet;
+        }
+
+        /// <summary>
+        /// Server: the map editor's Delete with an amount. Takes up to <paramref name="litres"/> off the floor tile under
+        /// <paramref name="point"/>, in the shares it's mixed; litres enough for all that is wet there wipe it as
+        /// <see cref="ServerWipeFloor"/> does, marks and all. <paramref name="taken"/> is what went, for
+        /// <see cref="ServerRestoreFloor"/>. False if nothing did.
+        /// </summary>
+        public bool ServerTakeFromFloor(Vector3 point, float litres, out MapEditorLiquidBall taken)
+        {
+            taken = default;
+            if (litres >= WetLitresAt(point) - FloorLiquidTiles.DryLitres)
+            {
+                return ServerWipeFloor(point, out taken);
+            }
+
+            if (!FloorLiquidGround.TryFloorUnder(point, out float floorY))
+            {
+                return false;
+            }
+
+            FloorLiquidMix mix = ServerScoop(point, litres);
+            Vector2Int tile = FloorLiquidView.TileUnder(point);
+            taken = FloatingLiquids.ToMap(new Vector3(tile.x, floorY, tile.y), mix, default);
+            SyncTilesNow();
+            return mix.Total > 0f;
         }
 
         public void ServerRestoreFloor(in MapEditorLiquidBall pool)

@@ -44,6 +44,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
         /// <summary>An item is being counted into a locker with the wheel.</summary>
         public bool IsFillingLocker => _fill.IsHeld;
 
+        /// <summary>A press that places or deletes is held down, and began off the editor's UI.</summary>
+        public bool IsPressHeld => _placePressActive && !_pressStartedOverUi;
+
         /// <summary>Item cursor is over a wall/door (items may sit on tables, never on walls).</summary>
         private bool _itemPointBlocked;
         private bool _lastItemPointBlocked;
@@ -1162,7 +1165,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
 
             if (scope == MapEditorDeleteScope.Liquid)
-                return MapEditorLiquidCatalog.TryClear(position, into);
+                return MapEditorLiquidCatalog.TryClear(position, _mapEditor.LiquidLitres, into);
 
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;

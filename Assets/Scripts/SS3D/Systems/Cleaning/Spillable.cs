@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -13,14 +15,30 @@ namespace SS3D.Systems.Cleaning
     /// <summary>
     /// An open container that spills what's in it when it's knocked about (cleaning.md §3): thrown, it splashes all of it out
     /// where it hits, as an open cup does in /tg/; tipped over, it runs out; a hard knock slops some out; and a body that walks
-    /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down. Everyone sees the
-    /// liquid fly (<see cref="LiquidDrops"/>), and the server pours it where it comes down. Stored, it is still.
+    /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down, and its holder can
+    /// throw out what's in it (<see cref="ThrowOutInteraction"/>). Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
+    /// and the server pours it where it comes down. Stored, it is still.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
-    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler
+    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
     {
         // Seconds between two spills, so one knock that touches twice spills once.
         private const float Settle = 0.3f;
+
+        // Seconds a throw's liquid flies to where it was aimed: from up close, to as far as FarThrow metres off.
+        private const float NearFlight = 0.3f;
+        private const float FarFlight = 0.55f;
+        private const float FarThrow = 3f;
+
+        // A throw comes down as a short, a middle and a long share, at these times the aim's distance; how much of it each is.
+        private static readonly float[] ThrowReach = { 0.75f, 1f, 1.2f };
+        private static readonly float[] ThrowShare = { 0.3f, 0.45f, 0.25f };
+
+        // Metres a share is pulled back toward the thrower from where its arc met something, so one that hits a wall lies at
+        // its foot rather than in it.
+        private const float OffTheWall = 0.15f;
+
+        private static readonly ThrowOutInteraction ThrowOut = new();
 
         [Tooltip("Where its mouth is, in its own space: where the liquid leaves it.")]
         [SerializeField] private Vector3 _mouth = new(0f, 0.25f, 0f);
@@ -67,6 +85,58 @@ namespace SS3D.Systems.Cleaning
         }
 
         void IThrowReleaseHandler.ServerOnThrown(string throwerCkey) => _thrown = true;
+
+        void IInteractionSourceExtension.GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions,
+            InteractionEvent context) => interactions.Add(InteractionEntry.SourceOnly(ThrowOut));
+
+        /// <summary>Whether there is anything in it to throw out.</summary>
+        internal bool CanThrowOut => !_container.IsEmpty && !_container.Locked;
+
+        /// <summary>
+        /// Server: throws all that's in it at <paramref name="aim"/>, in an arc from its mouth, as a bucket of water is flung.
+        /// It comes down spread along the way it went, a share short of the aim and a share past it, each where its arc meets
+        /// something solid, so none lands past a wall. Into a <paramref name="sink"/>, it goes down the drain.
+        /// </summary>
+        internal void ServerThrowOut(Vector3 aim, Sink sink)
+        {
+            if (!IsServerInitialized || !CanThrowOut || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            {
+                return;
+            }
+
+            _calmFrom = Time.time + Settle;
+            Vector3 mouth = transform.TransformPoint(_mouth);
+            Vector3 across = aim - mouth;
+            across.y = 0f;
+            float seconds = Mathf.Lerp(NearFlight, FarFlight, across.magnitude / FarThrow);
+            Vector3 velocity = (aim - mouth) / seconds - Physics.gravity * (0.5f * seconds);
+            Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, _container.Entries);
+            float litres = _container.CurrentVolumeMl * 0.001f;
+            float spread = velocity.magnitude * 0.12f;
+
+            if (sink != null)
+            {
+                _container.Empty();
+                ObserversSpill(mouth, velocity, colour, litres, spread, seconds);
+                CleaningSounds.ServerPlay(CleaningSounds.Slosh, sink.transform.position, sink.NetworkObject, 0.6f, 0.85f);
+                return;
+            }
+
+            float total = _container.CurrentVolumeMl;
+            Vector3 back = across.sqrMagnitude > 1e-4f ? -across.normalized * OffTheWall : Vector3.zero;
+            for (int i = 0; i < ThrowReach.Length; i++)
+            {
+                List<MixtureEntry> share = _container.Take(i == ThrowReach.Length - 1 ? _container.CurrentVolumeMl : total * ThrowShare[i]);
+                Vector3 going = new(velocity.x * ThrowReach[i], velocity.y, velocity.z * ThrowReach[i]);
+                if (LiquidDrops.Land(mouth, going, out Vector3 landed, out _))
+                {
+                    liquids.ServerPour(landed + back, share);
+                }
+            }
+
+            ObserversSpill(mouth, velocity, colour, litres, spread, 0f);
+            CleaningSounds.ServerPlay(CleaningSounds.Splash, aim, NetworkObject, Mathf.Lerp(0.5f, 0.9f, Mathf.Clamp01(litres / 5f)));
+        }
 
         private void Update()
         {
@@ -214,12 +284,13 @@ namespace SS3D.Systems.Cleaning
                 liquids.ServerPour(landed, spilled);
             }
 
-            ObserversSpill(mouth, velocity, LiquidDrops.ColourOf(FloorLiquidKinds.Current, spilled), litres);
+            ObserversSpill(mouth, velocity, LiquidDrops.ColourOf(FloorLiquidKinds.Current, spilled), litres, 0.9f, 0f);
             CleaningSounds.ServerPlay(CleaningSounds.Splash, mouth, NetworkObject, Mathf.Lerp(0.35f, 0.8f, Mathf.Clamp01(litres / 3f)));
         }
 
+        // Each drop flies the given seconds, or until it lands when none are given.
         [ObserversRpc]
-        private void ObserversSpill(Vector3 from, Vector3 velocity, Color colour, float litres) =>
-            LiquidDrops.Splash(from, velocity, 0.9f, colour, litres);
+        private void ObserversSpill(Vector3 from, Vector3 velocity, Color colour, float litres, float spread, float seconds) =>
+            LiquidDrops.Splash(from, velocity, spread, colour, litres, seconds);
     }
 }

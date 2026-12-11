@@ -7,12 +7,13 @@ using Unity.Mathematics;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// The grid a floor tile's liquid is drawn on: 16 × 16 cells, a vertex at each cell's middle, the tile's own mesh
-    /// (a chunk) running from its −X−Z corner.
+    /// The grid a floor tile's liquid is drawn on: 11 × 11 cells, a vertex at each cell's middle, the tile's own mesh
+    /// (a chunk) running from its −X−Z corner. 242 triangles a tile, half of 16 × 16's (owner, 2026-12-11): the edge is
+    /// cut per pixel, so it stays round on the coarser grid.
     /// </summary>
     internal static class FloorLiquidCells
     {
-        public const int Side = 16;
+        public const int Side = 11;
         public const int CellCount = Side * Side;
         public const float CellSize = 1f / Side;
 
@@ -47,6 +48,21 @@ namespace SS3D.Systems.Liquids
         /// <summary>How much longer it is along its run than round, 1 or more.</summary>
         public float Stretch;
 
+        /// <summary>Metres it stands over its mound, flat, for what it holds over its film (<see cref="FloorLiquidMound.Level"/>).</summary>
+        public float Level;
+
+        /// <summary>Its tile's sides liquid runs through, as in <see cref="FloorLiquidMound.Reaches"/>: the others hold it in.</summary>
+        public byte Open;
+
+        /// <summary>Its tile's sides it runs off into space over, and on past out over the void (<see cref="FloorLiquidOutflow"/>).</summary>
+        public byte Spill;
+
+        /// <summary>
+        /// Its tile's sides shut by a wall or a shut door, which its level is drawn on into, out of sight; the other shut sides
+        /// are edges with floor beyond, which it stops just past.
+        /// </summary>
+        public byte Solid;
+
         public FloorLiquidLook Look;
     }
 
@@ -74,10 +90,13 @@ namespace SS3D.Systems.Liquids
     /// A chunk's surface, one job index each: the depth at every cell is the sum of the mounds of the wet tiles round it,
     /// each mound <c>(1 − (d / r)²)²</c> of the peak depth, so the mounds of tiles side by side run together into one
     /// pool. A wet tile's mound lies only on its own tile and the tiles it is open to (no wall or shut door between), so a
-    /// pool stops straight along a wall. Vertices stand on the floor raised by the depth and carry it for the shader,
-    /// which cuts the edge where it runs out; normals come from the surface with the depth exaggerated, so a pool's
-    /// rounded rim catches the light. They carry the mounds' looks too, so one liquid fades into the next where pools of
-    /// both meet. Chunks meet without a seam: each has the row and column past its +X and +Z borders.
+    /// pool stops straight along a wall: a little way inside it, so no edge stands short of a wall or a shut door's
+    /// panel. Vertices stand on the floor raised by the depth and carry it for the shader, which cuts the edge where it
+    /// runs out; normals come from the surface with the depth exaggerated, so a pool's rounded rim catches the light.
+    /// They carry the mounds' looks too, so one liquid fades into the next where pools of both meet. Where there is no
+    /// floor, a pool that spills into space over a side runs on out over the void as a thinning sheet of itself
+    /// (<see cref="FloorLiquidOutflow"/>). Chunks meet without a seam: each has the row and column past its +X and +Z
+    /// borders.
     /// </summary>
     [BurstCompile]
     internal struct FloorLiquidMeshJob : IJobParallelFor
@@ -90,7 +109,8 @@ namespace SS3D.Systems.Liquids
         private const float CellSize = FloorLiquidCells.CellSize;
         private const int Sources = FloorLiquidCells.Sources;
 
-        // The cells read: the chunk's own (0 … 15), the +X/+Z row (16) and one more all round for the normals (−1, 17).
+        // The cells read: the chunk's own (0 … Side − 1), the +X/+Z row (Side) and one more all round for the normals (−1,
+        // Side + 1).
         private const int Padded = Side + 3;
 
         /// <summary>Per chunk: the ground slots of the 3 × 3 chunks round it, row by row from −X−Z, −1 where unsampled.</summary>
@@ -119,10 +139,32 @@ namespace SS3D.Systems.Liquids
         public float Lift;
         public float NormalExaggeration;
 
+        /// <summary>The sum of mound heights inside which no edge is cut: a pool's level rises from there, over <see cref="LevelBank"/>.</summary>
+        public float LevelFrom;
+
+        // How far over the cut the summed mounds run before a pool stands at its full level: its rounded bank.
+        private const float LevelBank = 0.15f;
+
+        // Metres a tile's level runs on past a side shut by a wall or a shut door, so it ends out of sight inside it rather than
+        // standing short of what is seen: an airlock's panel stands a third of a metre into its tile, and is thickest at the
+        // tile's middle, which this stops just short of. A thin wall's middle hides it the same way.
+        private const float SolidPast = 0.41f;
+
+        // Metres it runs on past a side shut by an edge with floor beyond (a window on the edge): just into it, so none shows
+        // on the other side.
+        private const float EdgePast = 0.05f;
+
+        // Metres from an open side over which a level held in by the other sides lets go, so it runs on smoothly into the
+        // tile beside rather than stepping down at the side.
+        private const float HeldFade = 0.5f;
+
         private struct Cell
         {
             public float Ground;
             public float Depth;
+
+            // Metres of the depth that are the pools' flat level, not their thin mounds.
+            public float Level;
             public float2 Run;
 
             // The looks of the mounds here, each times how high it stands, and the sum of those heights in Surface's w.
@@ -143,8 +185,17 @@ namespace SS3D.Systems.Liquids
                     int x = px - 1;
                     int z = pz - 1;
                     float2 ground = GroundAt(index, x, z, fallback);
-                    Cell cell = ground.y > 0f ? LiquidAt(index, x, z) : default;
-                    cell.Ground = ground.x;
+                    Cell cell;
+                    if (ground.y > 0f)
+                    {
+                        cell = LiquidAt(index, x, z);
+                        cell.Ground = ground.x;
+                    }
+                    else
+                    {
+                        cell = OffTheEdge(index, x, z, ground.x, fallback);
+                    }
+
                     cells[pz * Padded + px] = cell;
                 }
             }
@@ -194,21 +245,37 @@ namespace SS3D.Systems.Liquids
             int tileZ = z < 0 ? 0 : z >= Side ? 2 : 1;
             int allowed = Allowed[index * FloorLiquidCells.CellTiles + tileZ * 3 + tileX];
             Cell cell = default;
-            if (allowed == 0)
-            {
-                return cell;
-            }
-
             float2 at = Origin[index] + new float2((x + 0.5f) * CellSize, (z + 0.5f) * CellSize);
             float sum = 0f;
+
+            float levelWeight = 0f;
             for (int b = 0; b < Sources; b++)
             {
-                if ((allowed & (1 << b)) == 0)
+                // A blob lies on its own tile and on past its sides (SolidPast, EdgePast), and on the tiles it is allowed.
+                FloorLiquidBlob blob = Blobs[index * Sources + b];
+                if (blob.Radius <= 0f)
                 {
                     continue;
                 }
 
-                FloorLiquidBlob blob = Blobs[index * Sources + b];
+                float2 middle = Origin[index] + new float2(b % 5 - 1.5f, b / 5 - 1.5f);
+                float2 from = at - middle;
+                bool onOwn = from.x <= 0.5f + Past(blob, 2) && -from.x <= 0.5f + Past(blob, 8)
+                             && from.y <= 0.5f + Past(blob, 1) && -from.y <= 0.5f + Past(blob, 4);
+                if (!onOwn && (allowed & (1 << b)) == 0)
+                {
+                    continue;
+                }
+
+                // Drawn down toward a side it runs off into space over, where it leaves the floor as a sheet (OffTheEdge).
+                float level = blob.Spill != 0 ? blob.Level * FloorLiquidOutflow.DrawnDown(blob.Spill, at - middle) : blob.Level;
+                if (onOwn && blob.Level > 0f)
+                {
+                    float held = HeldIn(blob, middle, at);
+                    levelWeight += held;
+                    cell.Level += level * held;
+                }
+
                 float2 offset = at - blob.Centre;
                 float distanceSq = math.lengthsq(offset);
                 float most = blob.Radius * (1f + blob.Lobes.x + blob.Lobes.z) * blob.Stretch;
@@ -238,20 +305,158 @@ namespace SS3D.Systems.Liquids
 
                 float height = (1f - t) * (1f - t);
                 sum += height;
+                levelWeight += height;
+                cell.Level += level * height;
                 cell.Run += blob.Run * height;
                 cell.Deep += blob.Look.Deep * height;
                 cell.Thin += blob.Look.Thin * height;
                 cell.Surface += blob.Look.Surface * height;
             }
 
-            cell.Depth = sum * PeakDepth;
+            // The pools' levels, each as much as it lies here, standing inside the cut edge so a deep pool is no wider and its
+            // outline is cut on the thin mounds, smooth: cut on a steep bank it would follow the cells.
+            cell.Level = cell.Level / math.max(levelWeight, 1e-5f) * math.smoothstep(LevelFrom, LevelFrom + LevelBank, levelWeight);
+            cell.Depth = sum * PeakDepth + cell.Level;
             cell.Run /= math.max(sum, 1e-5f);
             return cell;
         }
 
+        // Metres a blob's tile is drawn on past one side (a bit of Open's).
+        private static float Past(in FloorLiquidBlob blob, int side) => (blob.Solid & side) != 0 ? SolidPast : EdgePast;
+
+        // A deep pool shut in by its tile's sides stands against them: its mound mirrored across the closed side nearest on
+        // each axis, and across the corner between two, so its level reaches the walls and corners rather than sinking where
+        // its own mound runs out, and on past them (SolidPast, EdgePast). The hold lets go toward the tile's open sides
+        // (HeldFade), where the tile beside, held or not, takes the level on without a step.
+        private static float HeldIn(in FloorLiquidBlob blob, float2 middle, float2 at)
+        {
+            bool towardX = at.x > middle.x;
+            bool towardZ = at.y > middle.y;
+            bool shutX = (blob.Open & (towardX ? 2 : 8)) == 0;
+            bool shutZ = (blob.Open & (towardZ ? 1 : 4)) == 0;
+            if (!shutX && !shutZ)
+            {
+                return 0f;
+            }
+
+            float2 from = at - middle;
+            float fade = 1f;
+            fade *= (blob.Open & 2) != 0 ? math.smoothstep(0f, HeldFade, 0.5f - from.x) : 1f;
+            fade *= (blob.Open & 8) != 0 ? math.smoothstep(0f, HeldFade, 0.5f + from.x) : 1f;
+            fade *= (blob.Open & 1) != 0 ? math.smoothstep(0f, HeldFade, 0.5f - from.y) : 1f;
+            fade *= (blob.Open & 4) != 0 ? math.smoothstep(0f, HeldFade, 0.5f + from.y) : 1f;
+            if (fade <= 0f)
+            {
+                return 0f;
+            }
+
+            float2 wall = middle + new float2(towardX ? 0.5f : -0.5f, towardZ ? 0.5f : -0.5f);
+            float2 mirrored = 2f * wall - blob.Centre;
+            float held = 0f;
+            if (shutX)
+            {
+                held += Mound(at, new float2(mirrored.x, blob.Centre.y), blob.Radius);
+            }
+
+            if (shutZ)
+            {
+                held += Mound(at, new float2(blob.Centre.x, mirrored.y), blob.Radius);
+            }
+
+            if (shutX && shutZ)
+            {
+                held += Mound(at, mirrored, blob.Radius);
+            }
+
+            return held * fade;
+        }
+
+        // A cell with no floor under it: the sheets of the pools that spill over a side toward it, run on out over the void.
+        // Each is the pool where it leaves the floor, straight back from here on its tile's edge row, so it goes on from
+        // there without a step, thinning outward in tongues (FloorLiquidOutflow) and running outward for its streaks; the
+        // deepest where two meet. Its ground is that floor, sunk the further out it lies.
+        private Cell OffTheEdge(int index, int x, int z, float ground, float fallback)
+        {
+            Cell best = default;
+            best.Ground = ground;
+            bool grounded = false;
+            float2 corner = Origin[index];
+            float2 at = corner + new float2((x + 0.5f) * CellSize, (z + 0.5f) * CellSize);
+            float edgeCut = LevelFrom * PeakDepth;
+            const float inset = 0.5f - 0.5f * CellSize;
+            for (int b = 0; b < Sources; b++)
+            {
+                FloorLiquidBlob blob = Blobs[index * Sources + b];
+                if (blob.Spill == 0 || blob.Radius <= 0f)
+                {
+                    continue;
+                }
+
+                float2 middle = corner + new float2(b % 5 - 1.5f, b / 5 - 1.5f);
+                for (int side = 0; side < 4; side++)
+                {
+                    float2 toward = FloorLiquidOutflow.Toward(side);
+                    float2 across = new(toward.y, -toward.x);
+                    float past = math.dot(at - middle, toward) - 0.5f;
+                    float along = math.dot(at - middle, across);
+                    float beyond = math.abs(along) - 0.5f;
+                    if ((blob.Spill & (1 << side)) == 0 || past <= 0f || past >= FloorLiquidOutflow.Reach
+                        || beyond >= FloorLiquidOutflow.Taper)
+                    {
+                        continue;
+                    }
+
+                    float2 brinkAt = middle + toward * inset + across * math.clamp(along, -inset, inset);
+                    int brinkX = (int)math.floor((brinkAt.x - corner.x) / CellSize);
+                    int brinkZ = (int)math.floor((brinkAt.y - corner.y) / CellSize);
+                    if (brinkX < -Side || brinkX >= 2 * Side || brinkZ < -Side || brinkZ >= 2 * Side)
+                    {
+                        continue;
+                    }
+
+                    float2 brinkGround = GroundAt(index, brinkX, brinkZ, fallback);
+                    if (brinkGround.y <= 0f)
+                    {
+                        continue;
+                    }
+
+                    float share = math.saturate(past / FloorLiquidOutflow.TongueReach(math.dot(at, across), math.dot(middle, toward)));
+                    float sunk = brinkGround.x - FloorLiquidOutflow.Sunk(share);
+                    if (!grounded)
+                    {
+                        best.Ground = sunk;
+                        grounded = true;
+                    }
+
+                    Cell brink = share < 1f ? LiquidAt(index, brinkX, brinkZ) : default;
+                    float taper = math.smoothstep(FloorLiquidOutflow.Taper, 0f, beyond);
+                    float depth = brink.Depth > 0f ? FloorLiquidOutflow.Depth(brink.Depth, share, edgeCut) * taper : 0f;
+                    if (depth <= best.Depth)
+                    {
+                        continue;
+                    }
+
+                    best = brink;
+                    best.Ground = sunk;
+                    best.Depth = depth;
+                    best.Level = brink.Level * (1f - share) * (1f - share) * taper;
+                    best.Run = brink.Run + toward * FloorLiquidOutflow.Outward(share);
+                }
+            }
+
+            return best;
+        }
+
+        private static float Mound(float2 at, float2 centre, float radius)
+        {
+            float t = math.lengthsq(at - centre) / (radius * radius);
+            return t < 1f ? (1f - t) * (1f - t) : 0f;
+        }
+
+        // Only the thin mounds are exaggerated for the light: a level's bank is steep enough.
         private float Surface(in Cell cell)
         {
-            return cell.Ground + cell.Depth * NormalExaggeration;
+            return cell.Ground + (cell.Depth - cell.Level) * NormalExaggeration + cell.Level;
         }
 
         // (ground, 1 if there is floor) of a cell counted from this chunk's corner, reaching into the chunks round it.

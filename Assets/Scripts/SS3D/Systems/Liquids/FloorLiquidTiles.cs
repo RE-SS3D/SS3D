@@ -90,6 +90,9 @@ namespace SS3D.Systems.Liquids
             // Bit per side: an open edge to a floor (liquid lies there), or to space (liquid falls away).
             public byte Floors;
             public byte Spills;
+
+            // Bit per side: shut by a whole tile, a wall or a shut door, rather than by an edge with floor beyond.
+            public byte Solids;
             public byte Quiet;
 
             // Metres per second the wind drives it at.
@@ -396,14 +399,15 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                (byte floors, byte spills) = Edges(coord);
-                if (floors == tile.Floors && spills == tile.Spills)
+                (byte floors, byte spills, byte solids) = Edges(coord);
+                if (floors == tile.Floors && spills == tile.Spills && solids == tile.Solids)
                 {
                     continue;
                 }
 
                 tile.Floors = floors;
                 tile.Spills = spills;
+                tile.Solids = solids;
                 tile.Quiet = 0;
                 Store(coord, tile);
                 WakeAround(coord);
@@ -479,6 +483,8 @@ namespace SS3D.Systems.Liquids
                 EntryX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.x * 2f, -1f, 1f) * 127f),
                 EntryZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.y * 2f, -1f, 1f) * 127f),
                 Open = tile.Floors,
+                Spill = tile.Spills,
+                Solid = tile.Solids,
                 RunX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.x / MostRun, -1f, 1f) * 127f),
                 RunZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.y / MostRun, -1f, 1f) * 127f),
             };
@@ -501,8 +507,8 @@ namespace SS3D.Systems.Liquids
 
         private Tile NewTile(TileCoord coord, float floorY, Vector2 entry)
         {
-            (byte floors, byte spills) = Edges(coord);
-            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills };
+            (byte floors, byte spills, byte solids) = Edges(coord);
+            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills, Solids = solids };
         }
 
         // Works out what a tile's mix makes of it, after the mix changed.
@@ -765,29 +771,47 @@ namespace SS3D.Systems.Liquids
             return changed;
         }
 
-        private (byte Floors, byte Spills) Edges(TileCoord coord)
+        // The sides open to a floor and to space, and the sides shut by a whole tile: a wall or window, or a floor tile shut on
+        // every side, which is a shut door. A pool is drawn on into those, out of sight (FloorLiquidBlob.Solid); a side shut
+        // by an edge, with floor beyond it, isn't one.
+        private (byte Floors, byte Spills, byte Solids) Edges(TileCoord coord)
         {
             byte floors = 0;
             byte spills = 0;
+            byte solids = 0;
             for (int side = 0; side < 4; side++)
             {
-                if (!_terrain.IsOpen(coord, side))
-                {
-                    continue;
-                }
-
-                FloorLiquidTileKind next = _terrain.KindAt(Beside(coord, side));
-                if (next == FloorLiquidTileKind.Floor)
+                TileCoord beside = Beside(coord, side);
+                FloorLiquidTileKind next = _terrain.KindAt(beside);
+                bool open = _terrain.IsOpen(coord, side);
+                if (open && next == FloorLiquidTileKind.Floor)
                 {
                     floors |= (byte)(1 << side);
                 }
-                else if (next == FloorLiquidTileKind.Space)
+                else if (open && next == FloorLiquidTileKind.Space)
                 {
                     spills |= (byte)(1 << side);
                 }
+                else if (next == FloorLiquidTileKind.Wall || (next == FloorLiquidTileKind.Floor && IsShutAllRound(beside)))
+                {
+                    solids |= (byte)(1 << side);
+                }
             }
 
-            return (floors, spills);
+            return (floors, spills, solids);
+        }
+
+        private bool IsShutAllRound(TileCoord tile)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                if (_terrain.IsOpen(tile, side))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void WakeAround(TileCoord coord)

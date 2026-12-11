@@ -1,3 +1,4 @@
+using System;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using UnityEngine;
 
@@ -38,27 +39,70 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         }
     }
 
-    /// <summary>Takes the ball over a tile away; undo puts what was in it back.</summary>
+    /// <summary>
+    /// Takes litres of liquid away from a tile, in the shares they're mixed: out of the ball over it what still floats first,
+    /// and the rest off its floor. A ball that fell gives up litres along with its floor, since what it spilled is what lies
+    /// there. Taking all a floor holds wipes it dry, prints, drips and film too. Undo puts back what it took.
+    /// </summary>
     public sealed class ClearLiquidCommand : IMapEditorCommand, IReportsChange
     {
         private readonly Vector3 _position;
+        private readonly float _litres;
         private MapEditorLiquidBall _removed;
         private MapEditorLiquidBall _wiped;
         private bool _hadBall;
         private bool _hadFloor;
 
-        public ClearLiquidCommand(Vector3 position) => _position = position;
+        public ClearLiquidCommand(Vector3 position, float litres)
+        {
+            _position = position;
+            _litres = MapEditorLiquids.Removing(litres);
+        }
 
         public bool Changed => _hadBall || _hadFloor;
 
-        public MapEditorCommandDto ToDto() => new() { Kind = MapEditorCommandKind.ClearLiquid, Position = _position };
+        public MapEditorCommandDto ToDto() => new() { Kind = MapEditorCommandKind.ClearLiquid, Position = _position, Litres = _litres };
 
-        // The ball over the tile, and whatever liquid lies on its floor, spilled from the ball or not.
         public void Apply(MapEditorCommandContext ctx)
         {
             IMapEditorLiquids liquids = MapEditorLiquids.Current;
+            float offTheFloor = _litres;
             _hadBall = liquids != null && liquids.ServerRemoveBall(_position, out _removed);
-            _hadFloor = liquids != null && liquids.ServerWipeFloor(_position, out _wiped);
+            if (_hadBall)
+            {
+                Sum(_removed, out float total, out float spilled);
+                float keep = total - Mathf.Min(_litres, total);
+                if (keep > 0f)
+                    liquids.ServerPutBall(Scaled(_removed, keep / total));
+
+                offTheFloor -= Mathf.Min(_litres, total - spilled);
+            }
+
+            _hadFloor = liquids != null && offTheFloor > 0f && liquids.ServerTakeFromFloor(_position, offTheFloor, out _wiped);
+        }
+
+        private static void Sum(in MapEditorLiquidBall ball, out float total, out float spilled)
+        {
+            total = 0f;
+            spilled = 0f;
+            foreach (MapEditorLiquidPortion portion in ball.Liquids ?? Array.Empty<MapEditorLiquidPortion>())
+            {
+                total += portion.Litres;
+                spilled += portion.Spilled;
+            }
+        }
+
+        // What floats and what has spilled both shrink by the share, so a fallen ball doesn't spill again.
+        private static MapEditorLiquidBall Scaled(in MapEditorLiquidBall ball, float share)
+        {
+            MapEditorLiquidPortion[] portions = (MapEditorLiquidPortion[])ball.Liquids.Clone();
+            for (int i = 0; i < portions.Length; i++)
+            {
+                portions[i].Litres *= share;
+                portions[i].Spilled *= share;
+            }
+
+            return new MapEditorLiquidBall { Position = ball.Position, Liquids = portions };
         }
 
         public void Revert(MapEditorCommandContext ctx)

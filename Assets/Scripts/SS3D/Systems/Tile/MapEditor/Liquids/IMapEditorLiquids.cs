@@ -80,10 +80,23 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         bool HasFloorLiquidAt(Vector3 point);
 
         /// <summary>
+        /// Client: what the tile under <paramref name="point"/> holds, in words, one line each: the ball over it, the pool on its
+        /// floor with each liquid's litres and its depth, its prints, drips and film. Empty where there is nothing.
+        /// </summary>
+        string DescribeTile(Vector3 point);
+
+        /// <summary>
         /// Server: wipes the floor of the tile under <paramref name="point"/> clean of liquid, as a mop does but leaving it dry.
         /// <paramref name="pool"/> is what lay in its pool, for <see cref="ServerRestoreFloor"/>. False if it was clean.
         /// </summary>
         bool ServerWipeFloor(Vector3 point, out MapEditorLiquidBall pool);
+
+        /// <summary>
+        /// Server: takes up to <paramref name="litres"/> off the floor of the tile under <paramref name="point"/>, in the shares
+        /// it's mixed. Litres enough for all its pool wipe it as <see cref="ServerWipeFloor"/> does, prints, drips and film too.
+        /// <paramref name="taken"/> is what went, for <see cref="ServerRestoreFloor"/>. False if nothing did.
+        /// </summary>
+        bool ServerTakeFromFloor(Vector3 point, float litres, out MapEditorLiquidBall taken);
 
         /// <summary>Server: pours a wiped pool back where it lay. Its prints and drips don't come back.</summary>
         void ServerRestoreFloor(in MapEditorLiquidBall pool);
@@ -108,8 +121,8 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
     public static class MapEditorLiquids
     {
         public const float LeastLitres = 1f;
-        public const float MostLitres = 50f;
-        public const float DefaultLitres = 5f;
+        public const float MostLitres = 1000f;
+        public const float DefaultLitres = 10f;
 
         // Metres between a ball and the floor under it.
         private const float Clearance = 0.35f;
@@ -117,12 +130,54 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         // A ball is drawn this many times as wide as its litres are, so a litre is seen from the editor's camera.
         private const float Oversize = 2f;
 
+        // Metres: past this radius, about 25 L, a ball grows ever more slowly toward its tile's half-width, so a flood's ball
+        // stays over its tile and still looks bigger than a bucket's; its label gives the litres.
+        private const float SlowingRadius = 0.36f;
+        private const float WidestRadius = 0.5f;
+
         /// <summary>Set by the floor liquid subsystem while it is on the network; null otherwise.</summary>
         public static IMapEditorLiquids Current { get; set; }
 
         /// <summary>Metres: the radius a ball of <paramref name="litres"/> is drawn at.</summary>
-        public static float BallRadius(float litres) =>
-            Oversize * Mathf.Pow(Mathf.Max(litres, 0f) * 0.001f * 3f / (4f * Mathf.PI), 1f / 3f);
+        public static float BallRadius(float litres)
+        {
+            float radius = Oversize * Mathf.Pow(Mathf.Max(litres, 0f) * 0.001f * 3f / (4f * Mathf.PI), 1f / 3f);
+            float room = WidestRadius - SlowingRadius;
+            return radius <= SlowingRadius ? radius : SlowingRadius + room * (1f - Mathf.Exp((SlowingRadius - radius) / room));
+        }
+
+        /// <summary>
+        /// <paramref name="litres"/> to a step that suits their size, for the amount slider: whole litres under 20, then 5 L
+        /// under 100, 10 L under 500, and 50 L.
+        /// </summary>
+        public static float Round(float litres)
+        {
+            float step = StepAt(litres);
+            return Mathf.Clamp(Mathf.Round(litres / step) * step, LeastLitres, MostLitres);
+        }
+
+        /// <summary>
+        /// <paramref name="litres"/> turned <paramref name="notches"/> of the wheel: a notch is a step of <see cref="Round"/>'s
+        /// at that amount, and ten of them with <paramref name="fast"/> (Shift).
+        /// </summary>
+        public static float Scrolled(float litres, int notches, bool fast)
+        {
+            for (int notch = 0; notch < Mathf.Abs(notches); notch++)
+            {
+                // Down from 20 L is to 19 L, not 15 L: the step below the amount.
+                float step = StepAt(notches > 0 ? litres : litres - 0.5f) * (fast ? 10f : 1f);
+                litres = Round(litres + (notches > 0 ? step : -step));
+            }
+
+            return litres;
+        }
+
+        private static float StepAt(float litres) => litres < 20f ? 1f : litres < 100f ? 5f : litres < 500f ? 10f : 50f;
+
+        /// <summary>
+        /// Litres a client asks to take away, as the server takes them: an amount a ball can be given, or else all of it.
+        /// </summary>
+        public static float Removing(float litres) => litres is >= LeastLitres and <= MostLitres ? litres : MostLitres;
 
         /// <summary>Metres from the floor to the middle of a floating ball.</summary>
         public static float BallHeight(float litres) => Clearance + BallRadius(litres);
