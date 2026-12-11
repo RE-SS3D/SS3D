@@ -355,9 +355,8 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            // Menu-only interactions (crumpling paper) never run on a plain click, nor does anything on an item just out
-            // of pickup reach (a C4's Arm, a flashlight's switch).
-            int defaultIndex = InteractionPipeline.PlainClickIndex(viableInteractions, interactionEvent);
+            // Menu-only interactions (crumpling paper) never run on a plain click.
+            int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
             if (defaultIndex >= 0)
             {
                 TryRunEntry(viableInteractions[defaultIndex], interactionEvent);

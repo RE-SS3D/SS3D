@@ -35,8 +35,8 @@ namespace SS3D.Systems.Inventory.Containers
         /// Horizontal and vertical max distance to interact with stuff, from the shoulder: 1.5 m out, 2 m up or down. This is
         /// the one reach of every hand interaction (owner, 2026-12-05, who wanted them uniform; 1 m was tried and read too
         /// short): <c>RangeCheck</c>, <see cref="CanInteract(GameObject)"/>, melee, the construction cells and the wire panel
-        /// all read it through <see cref="GetInteractionRange"/>, so nothing carries a reach of its own. A grab reaches its
-        /// share of it (<c>PickupInteraction.ReachScale</c>, half).
+        /// all read it through <see cref="GetInteractionRange"/>, so nothing carries a reach of its own. Picking up
+        /// reached half as far until 2026-12-10, when the owner unified it with the rest.
         /// </summary>
         [SerializeField] private RangeLimit _range = new(1.5f, 2);
 
