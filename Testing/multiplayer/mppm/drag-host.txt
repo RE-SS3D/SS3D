@@ -10,6 +10,7 @@ embark
 assert_embarked
 wait_players 2
 wait_seconds 5
+place_client_by_airlock
 down_client
 drag_client_through_airlock
 wait_seconds 2
