@@ -87,6 +87,21 @@ namespace SS3D.Systems.Health
             return (stuck, flying);
         }
 
+        /// <summary>Whether a chunk lies on the floor within <paramref name="reach"/> metres of <paramref name="foot"/>.</summary>
+        internal static bool LiesNear(Vector3 foot, float reach)
+        {
+            for (int i = 0; i < Chunks.Length; i++)
+            {
+                if (Chunks[i].Phase == Phase.Stuck && Chunks[i].Normal.y > 0.7f
+                    && (Chunks[i].At - foot).sqrMagnitude < reach * reach)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Flings a body's chunks out of the box it filled.</summary>
         internal static void Burst(GibVfxCatalog catalog, Bounds inside, System.Random random)
         {

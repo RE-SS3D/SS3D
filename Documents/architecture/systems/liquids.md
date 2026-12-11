@@ -24,7 +24,7 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 - `FloorLiquidSubSystem.cs`: `ServerPour(point, litres)`, `ServerLitresAt`, `ServerClear`; the tick and the sync RPC. On `NetworkSystemsHub.prefab`.
 - `FloorLiquidTiles.cs`: the server simulation, `Pour`, `Step` (`FeelWind`, then flow and `Blow`), `Recheck`, `Snapshot`, `Pace`, `Beside`; `FloorLiquidTileSnapshot`
 - `FloorLiquidTerrain.cs`: `IFloorLiquidTerrain` (floor, wall or space; is an edge open; the wind), read from the tile map's occupancy and the atmos simulation by `TileFloorLiquidTerrain`
-- `FloorLiquidView.cs`: the client side. It takes snapshots, eases litres, samples floors, builds (30 times a second at most, `BuildSeconds`) and draws meshes.
+- `FloorLiquidView.cs`: the client side. It takes snapshots, eases litres, samples floors, builds (30 times a second at most, `BuildSeconds`) and draws meshes. `LitresUnder` gives what is drawn under a foot, for the squish of a step in it (`GibAudio`).
 - `FloorLiquidJobs.cs`: `FloorLiquidMeshJob` (mounds to a tile's surface mesh), `FloorLiquidCells` (grid constants), `FloorLiquidBlob`
 - `FloorLiquidGround.cs`: ground sampling; `TryFloorUnder` and `Sample` (floor only, `IsFloor`), `IsLoose(collider)` (any rigidbody under an `Item`, a body part's bones included) and `RaycastSolid`, which the gib's drops and splats use to land on anything solid but loose items
 - `FloorLiquidCatalog.cs` + `Assets/Resources/FloorLiquidCatalog.asset`: material, film, flow, thickness, depth, reach, easing

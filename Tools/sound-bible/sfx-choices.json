@@ -3,8 +3,8 @@
   "version": 1,
   "updated": "2026-12-07T15:08:22.378Z",
   "summary": {
-    "events": 136,
-    "decided": 85
+    "events": 301,
+    "decided": 87
   },
   "roots": {
     "ss3d": "Assets/Art/Sound/",
@@ -708,6 +708,40 @@
       ],
       "note": "",
       "tg_ref": "/tg/ splat.ogg for reference"
+    },
+    "melee-bodies/body-bursts-gib": {
+      "category": "Melee & bodies",
+      "event": "Body bursts (gib)",
+      "status": "same",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoid/TG/BlobAttack.ogg",
+          "side": "ss3d",
+          "path": "Entities/Humanoid/TG/BlobAttack.ogg",
+          "source": "Assets/Art/Sound/Entities/Humanoid/TG/BlobAttack.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "gibspawner.dm: sound_to_play, 50 for a human"
+    },
+    "melee-bodies/step-on-gibs": {
+      "category": "Melee & bodies",
+      "event": "Step on gibs",
+      "status": "same",
+      "choice": "clips",
+      "clips": [
+        {
+          "key": "ss3d/Entities/Humanoid/TG/GibStep.ogg",
+          "side": "ss3d",
+          "path": "Entities/Humanoid/TG/GibStep.ogg",
+          "source": "Assets/Art/Sound/Entities/Humanoid/TG/GibStep.ogg",
+          "current": true
+        }
+      ],
+      "note": "",
+      "tg_ref": "/datum/element/squish_sound on /obj/effect/decal/cleanable/blood/gibs"
     },
     "melee-bodies/crit-heartbeat": {
       "category": "Melee & bodies",
