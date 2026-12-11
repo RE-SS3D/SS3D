@@ -43,6 +43,8 @@
     --dept-name: var(--ui-text-dim);
     --dept-who: var(--ui-text);
     translate: -50% 0;
+    /* A line that takes the place of the typing dots grows out of them (LocalSpeechBubbleChip). */
+    transform-origin: 50% 100%;
     max-width: 420px;
     flex-grow: 0;
     flex-shrink: 0;
@@ -284,6 +286,49 @@
 
 .comms-subtitle--announce .comms-subtitle__line {
     letter-spacing: 1px;
+}
+
+/* Someone typing: the speech chip with three dots for words, where the line will appear; the antenna leads them when the
+   line goes to the radio. No name: it comes with the words. TypingChip ripples the dots and sets the classes. The hidden
+   state carries the time out, the shown state the time in. */
+.comms-subtitle--typing {
+    position: absolute;
+    flex-direction: row;
+    justify-content: center;
+    padding: 6px 9px;
+    opacity: 0;
+    scale: 0.9;
+    transition-property: opacity, scale;
+    transition-duration: 0.06s;
+    transition-timing-function: ease-out;
+}
+
+.comms-subtitle--typing-shown {
+    opacity: 1;
+    scale: 1;
+    transition-duration: 0.12s;
+}
+
+.comms-subtitle--typing .comms-subtitle__icon { margin: -3px 4px -3px 0; }
+
+.comms-subtitle__dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin: 0 2px;
+    border-radius: 3px;
+    background-color: var(--ui-text);
+}
+
+/* Nothing typed for a while: the quieter plate, and the dots small, dim and still. The chip keeps its size. */
+.comms-subtitle--paused { background-color: var(--ui-hud-well); }
+
+.comms-subtitle--paused .comms-subtitle__dot {
+    width: 4px;
+    height: 4px;
+    margin: 1px 3px;
+    border-radius: 2px;
+    background-color: var(--ui-text-dim);
 }
 
 /* ── The overflow chip ─────────────────────────────────────────────────────────────────────────────────────────── */

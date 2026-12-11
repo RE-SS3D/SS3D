@@ -1,6 +1,5 @@
 using System;
 using FishNet.Connection;
-using SS3D.Systems.Comms;
 
 namespace SS3D.Systems.BugReports
 {
@@ -22,25 +21,5 @@ namespace SS3D.Systems.BugReports
         /// <summary>Server: files a <c>/bug &lt;note&gt;</c> from chat; returns the confirmation for the player.</summary>
         public static string FileChatNote(NetworkConnection conn, string ckey, string note) =>
             ChatNoteHandler != null ? ChatNoteHandler(conn, ckey, note) : "Bug reports are not available on this server.";
-    }
-
-    /// <summary>Parses the <c>/bug &lt;note&gt;</c> chat command.</summary>
-    public static class BugCommand
-    {
-        public const string Usage = "Usage: /bug <what happened>";
-        public const int MaxNoteLength = 500;
-
-        /// <summary>True for any <c>/bug</c> message; <paramref name="note"/> is empty when none was given.</summary>
-        public static bool TryParse(string text, out string note)
-        {
-            note = null;
-            if (!CommsComposePrefix.TrySplit(text, out string token, out string body) || token != "bug")
-                return false;
-
-            note = body.Trim();
-            if (note.Length > MaxNoteLength)
-                note = note.Substring(0, MaxNoteLength);
-            return true;
-        }
     }
 }
