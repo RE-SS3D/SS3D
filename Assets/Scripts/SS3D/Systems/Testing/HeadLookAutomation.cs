@@ -22,7 +22,7 @@ namespace SS3D.Systems.Testing
     /// head, one further round turns the whole body after it, letting go brings the head back, and a body that kneels at its
     /// work stays on it however far round the cursor is. Run once with the client looking and once with the host.
     /// </summary>
-    public static class HeadLookAutomation
+    public sealed class HeadLookAutomation : IRemoteProofSteps
     {
         private const string Host = "host";
         private const string Client = "client";
@@ -61,9 +61,9 @@ namespace SS3D.Systems.Testing
         private static readonly Vector3 LookerSpot = new(0f, 0f, -1f);
         private static readonly Vector3 WatcherSpot = new(-1.9f, 0f, 0.9f);
 
-        public static bool Handles(string opcode) => opcode is "look_meet" or "look_around" or "assert_look_seen";
+        public bool Handles(string opcode) => opcode is "look_meet" or "look_around" or "assert_look_seen";
 
-        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "look_meet" => Meet(args[0]),
             "look_around" => LookAround(timeoutSeconds),

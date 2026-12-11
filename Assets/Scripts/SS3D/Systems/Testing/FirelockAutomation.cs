@@ -20,7 +20,7 @@ namespace SS3D.Systems.Testing
     /// beacons turn and a firelock shut; the reset opens it; and a client that joins while bad air holds one shut sees it
     /// shut from the spawn copy alone.
     /// </summary>
-    public static class FirelockAutomation
+    public sealed class FirelockAutomation : IRemoteProofSteps
     {
         /// <summary>How long a client gives what it should see to arrive: longer than the reset's whole way back to open (seconds).</summary>
         private const float SettleSeconds = 25f;
@@ -30,9 +30,9 @@ namespace SS3D.Systems.Testing
 
         private const float FoulPlasmaMoles = 100f;
 
-        public static bool Handles(string opcode) => opcode is "run_fire_drill" or "foul_firelock_for_late_join" or "assert_firelock";
+        public bool Handles(string opcode) => opcode is "run_fire_drill" or "foul_firelock_for_late_join" or "assert_firelock";
 
-        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
             return opcode switch
             {

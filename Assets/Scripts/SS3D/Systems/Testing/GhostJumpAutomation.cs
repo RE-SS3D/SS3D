@@ -16,15 +16,15 @@ namespace SS3D.Systems.Testing
     /// remote player; its client, now a ghost, asks for the list three times, jumps to the host's living body and checks
     /// it stays there for 2 s; the server checks the same on its copy; the host's (living) client never got a list.
     /// </summary>
-    public static class GhostJumpAutomation
+    public sealed class GhostJumpAutomation : IRemoteProofSteps
     {
         private const float HoldSeconds = 2f;
         private const float LandedMetres = 1.5f;
 
-        public static bool Handles(string opcode) => opcode is "ghostjump_kill_client" or "ghostjump_to_host"
+        public bool Handles(string opcode) => opcode is "ghostjump_kill_client" or "ghostjump_to_host"
             or "assert_client_ghost_near_host" or "assert_no_roster";
 
-        public static IEnumerator Run(string opcode, float timeoutSeconds)
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
             switch (opcode)
             {

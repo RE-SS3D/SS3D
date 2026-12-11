@@ -15,7 +15,7 @@ namespace SS3D.Systems.Testing
     /// the floor and the body parts as bloody, live and again after reconnecting, and that a breach's wind then drives the
     /// floor blood away.
     /// </summary>
-    public static class GibAutomation
+    public sealed class GibAutomation : IRemoteProofSteps
     {
         private const float BesideMetres = 1.6f;
 
@@ -28,9 +28,9 @@ namespace SS3D.Systems.Testing
         private static readonly int BloodId = Shader.PropertyToID("_SS3DBlood");
         private static readonly int ColorId = Shader.PropertyToID("_BaseColor");
 
-        public static bool Handles(string opcode) => opcode is "gib_beside_client" or "assert_gib_seen" or "assert_blood_blown";
+        public bool Handles(string opcode) => opcode is "gib_beside_client" or "assert_gib_seen" or "assert_blood_blown";
 
-        public static IEnumerator Run(string opcode, float timeoutSeconds)
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
             switch (opcode)
             {

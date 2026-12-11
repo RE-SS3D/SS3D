@@ -23,7 +23,7 @@ namespace SS3D.Systems.Testing
     /// differently; both are logged, not compared, since they may also lie alike. The host runs the steps in the test room,
     /// whose middle room has the space.
     /// </summary>
-    public static class LockerAutomation
+    public sealed class LockerAutomation : IRemoteProofSteps
     {
         private const string LockerAsset = "Locker";
 
@@ -54,10 +54,10 @@ namespace SS3D.Systems.Testing
 
         private static LockerDoor Door => Subject.GetComponent<LockerDoor>();
 
-        public static bool Handles(string opcode) => opcode is "place_locker" or "push_locker_shut" or "spill_locker"
+        public bool Handles(string opcode) => opcode is "place_locker" or "push_locker_shut" or "spill_locker"
             or "take_from_locker" or "assert_locker_pushed_shut" or "assert_locker_spilled";
 
-        public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "place_locker" => Place(),
             "push_locker_shut" => PushShut(timeoutSeconds),
