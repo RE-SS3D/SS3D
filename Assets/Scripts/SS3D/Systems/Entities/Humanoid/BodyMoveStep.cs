@@ -56,7 +56,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The throw turn's rate, degrees per second (<see cref="BodyFacing.Throw"/>).</summary>
         public float ThrowTurnRate;
 
-        /// <summary>The look turn's rate, degrees per second (<see cref="BodyFacing.Look"/>).</summary>
+        /// <summary>The look turn's rate, degrees per second (<see cref="BodyFacing.Look"/>); 0 after a step that faces anything else.</summary>
         public float LookTurnRate;
 
         /// <summary>The body floats: no floor under it on the server's map (P4.4). Only the server's step decides it.</summary>
@@ -143,6 +143,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Turns the body as <paramref name="input"/> asks.</summary>
         public static void Turn(ref BodyMoveState state, in BodyMoveInput input, MovementFeel feel, float combatTurnRate, float deltaTime)
         {
+            if (input.Facing != BodyFacing.Look)
+            {
+                // Each look starts from rest. The step says so, not the owner, or the server would turn the next one from the
+                // speed the last was cut off at and correct the owner.
+                state.LookTurnRate = 0f;
+            }
+
             switch (input.Facing)
             {
                 case BodyFacing.Movement:

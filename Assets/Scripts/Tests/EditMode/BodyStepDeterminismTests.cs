@@ -1,3 +1,5 @@
+using System;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
@@ -31,7 +33,7 @@ namespace SS3D.Tests.EditMode
 
         private static BodyMoveInput Heading(Vector3 intent) => new() { Intent = intent, TurnsWithHeading = true, Facing = BodyFacing.Movement };
 
-        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a held facing and a stop: 170 ticks.</summary>
+        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a look's, a held facing and a stop: 170 ticks.</summary>
         private static BodyMoveInput InputAt(int tick)
         {
             Vector3 walk = Vector3.forward * MovementInertia.WalkGait;
@@ -95,12 +97,68 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void AReplayFromASavedState_LandsWhereTheUnbrokenWalkDid([Values(1, 30, 50, 72, 95, 120, 135)] int savedAt)
+        public void AReplayFromASavedState_LandsWhereTheUnbrokenWalkDid([Values(1, 30, 50, 72, 95, 120, 130, 135)] int savedAt)
         {
             BodyMoveState unbroken = RunFrom(Start, 0, Ticks);
             BodyMoveState saved = RunFrom(Start, 0, savedAt);
             BodyMoveState replayed = RunFrom(saved, savedAt, Ticks);
             AssertSame(unbroken, replayed, $"The state saved at tick {savedAt} holds everything the step carries.");
+        }
+
+        /// <summary>
+        /// The server saves its step in a <see cref="BodyMoveReconcile"/> and the owner replays from that, so a field the pair
+        /// leaves out replays from the owner's own guess. A new step field fails here until it has a value below and a line in
+        /// both <see cref="BodyMoveReconcile.FromMove"/> and <see cref="BodyMoveReconcile.RestoreMove"/>.
+        /// </summary>
+        [Test]
+        public void AReconcile_CarriesEveryFieldOfTheStep()
+        {
+            BodyMoveState saved = new()
+            {
+                Position = Vector3.one,
+                Rotation = Quaternion.Euler(0f, 30f, 0f),
+                Movement = new Vector3(0.3f, 0f, 0.1f),
+                Inertia = new MovementInertia.State { Rate = Vector3.right, SpeedRate = 2f, TurnSign = -1f, YawRate = 40f },
+                ThrowTurnRate = 50f,
+                LookTurnRate = 60f,
+                Floating = true,
+                CoastVelocity = new Vector3(0f, 0f, 1.5f),
+                Wind = new Vector3(0.5f, 0f, 0f),
+                Shove = new Vector3(0f, 0f, 2.5f),
+                MovedShare = 0.7f,
+            };
+
+            BodyMoveState restored = default;
+            BodyMoveReconcile.FromMove(saved).RestoreMove(ref restored);
+            foreach (FieldInfo field in typeof(BodyMoveState).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                object value = field.GetValue(saved);
+                Assert.AreNotEqual(Activator.CreateInstance(field.FieldType), value, field.Name + " needs a value above, or this proves nothing");
+                if (field.Name is nameof(BodyMoveState.Position) or nameof(BodyMoveState.Rotation))
+                {
+                    continue; // The controller puts the root's own pose in the reconcile, and back on the root.
+                }
+
+                Assert.AreEqual(value, field.GetValue(restored), field.Name + " is lost between the server's step and the owner's replay");
+            }
+        }
+
+        [Test]
+        public void ALookCutOffMidTurn_LeavesNoSpeedForTheNextOne()
+        {
+            BodyMoveInput look = new() { Facing = BodyFacing.Look, FacingYaw = 170f };
+            foreach (BodyMoveInput between in new[] { Heading(Vector3.forward * MovementInertia.WalkGait), new BodyMoveInput() })
+            {
+                BodyMoveState state = Start;
+                for (int i = 0; i < 5; i++)
+                {
+                    state = Step(state, look);
+                }
+
+                Assert.Greater(Mathf.Abs(state.LookTurnRate), 10f, "It is turning when it is cut off.");
+                state = Step(state, between);
+                Assert.AreEqual(0f, state.LookTurnRate, $"{between.Facing}: the server never hears the owner's look start over, so the step itself forgets the speed.");
+            }
         }
 
         [Test]

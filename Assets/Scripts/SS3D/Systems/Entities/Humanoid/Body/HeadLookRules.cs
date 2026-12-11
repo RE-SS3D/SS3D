@@ -18,12 +18,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public const float HoldSeconds = 0.2f;
 
-        /// <summary>The owner tells the others where it looks at most this often, seconds, and only once it has moved.</summary>
-        public const float SendSeconds = 0.1f;
-
-        /// <summary>A spot closer than this to the last one sent is not sent again, metres.</summary>
-        public const float SendMoved = 0.1f;
-
         /// <summary>The server takes a body's look this often at most, seconds.</summary>
         public const float MinRepeatSeconds = 0.05f;
 
@@ -81,9 +75,11 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Whether the body may turn on the spot for the look: it is not walking (the walk's own facing has it, and the head
-        /// and torso look to the side of it) and no stance or throw faces its aim already.
+        /// and torso look to the side of it), no stance or throw faces its aim already, and no interaction has it
+        /// (<paramref name="held"/>: turned to its target, or a whole-body action such as the kneel), which a turn would swing
+        /// off its work.
         /// </summary>
-        public static bool CanTurnBody(bool moving, bool facesAim) => !moving && !facesAim;
+        public static bool CanTurnBody(bool moving, bool facesAim, bool held) => !moving && !facesAim && !held;
 
         /// <summary>
         /// <paramref name="yaw"/> (degrees from the body's facing, positive to the right, -180 to 180), with the side the head
@@ -126,29 +122,6 @@ namespace SS3D.Systems.Entities.Humanoid
         public static bool IsHold(float heldSeconds) => heldSeconds >= HoldSeconds;
 
         /// <summary>
-        /// Whether the owner sends <paramref name="point"/> now: the first one at once, then only after
-        /// <see cref="SendSeconds"/> and a move of <see cref="SendMoved"/>.
-        /// </summary>
-        public static bool ShouldSend(bool sentBefore, float now, float nextSend, Vector3 point, Vector3 sentPoint) =>
-            !sentBefore || (now >= nextSend && (point - sentPoint).sqrMagnitude > SendMoved * SendMoved);
-
-        /// <summary>
-        /// The spot to look at for a cursor <paramref name="ray"/> that first hit <paramref name="hit"/>: the hit itself, unless
-        /// it is higher than <see cref="MaxHeightAboveFeet"/> above <paramref name="feetY"/>, where the ray's crossing of the
-        /// floor stands in (and the hit, if the ray never reaches the floor).
-        /// </summary>
-        public static Vector3 ReadPoint(Ray ray, Vector3 hit, float feetY)
-        {
-            if (hit.y <= feetY + MaxHeightAboveFeet)
-            {
-                return hit;
-            }
-
-            Plane floor = new(Vector3.up, new Vector3(0f, feetY, 0f));
-            return floor.Raycast(ray, out float distance) ? ray.GetPoint(distance) : hit;
-        }
-
-        /// <summary>
         /// How far the forearm turns, of an aim that needs the barrel turned <paramref name="totalDegrees"/>: its
         /// <paramref name="share"/>, no more than <paramref name="maxDegrees"/>. The wrist takes the rest, so the arm itself
         /// hardly moves (the owner, same day: "focus on the wrist rotating and the forearm a bit too").
@@ -168,18 +141,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
             float limit = Mathf.Max(0f, maxDegrees);
             return Mathf.Abs(angle) <= limit || axis.sqrMagnitude < 1e-8f ? turn : Quaternion.AngleAxis(Mathf.Sign(angle) * limit, axis);
-        }
-
-        /// <summary>
-        /// The way a held light points while its holder looks at <paramref name="point"/>: from <paramref name="from"/> to it,
-        /// turned no further than <paramref name="maxYaw"/> either side of the body's <paramref name="forward"/> (the arm
-        /// does not reach back round the body) and kept between <paramref name="maxDown"/> and <paramref name="maxUp"/>
-        /// degrees of pitch. Unit; <paramref name="forward"/> when the spot is right at the light.
-        /// </summary>
-        public static Vector3 LightDirection(Vector3 from, Vector3 point, Vector3 forward, float maxYaw, float maxDown, float maxUp)
-        {
-            LightAngles(from, point, forward, out float yaw, out float pitch);
-            return DirectionAt(forward, Mathf.Clamp(yaw, -maxYaw, maxYaw), Mathf.Clamp(pitch, -maxDown, maxUp));
         }
 
         /// <summary>

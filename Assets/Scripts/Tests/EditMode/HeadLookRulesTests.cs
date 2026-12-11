@@ -8,8 +8,8 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// The head following the mouse (owner's request 2026-12-05: hold the right button in Help intent and the head, and a lit
-    /// flashlight, turn toward the cursor): when a press becomes a look, when the body may look, what the cursor reads as, and
-    /// which way a held light points.
+    /// flashlight, turn toward the cursor): when a press becomes a look, when the body may look and turn after it, and which way
+    /// a held light points. What the cursor reads as is <see cref="CursorSpotTests"/>.
     /// </summary>
     public sealed class HeadLookRulesTests
     {
@@ -57,86 +57,6 @@ namespace SS3D.Tests.EditMode
             aim.Press(0f);
             Assert.AreEqual(AimHoldEvent.None, aim.Tick(true, false, held * 0.5f));
             Assert.IsTrue(HeadLookRules.CanLook(true, true, aim.HoldsButton), "the gun left the hand while it waited: a hold may look");
-        }
-
-        [Test]
-        public void ShouldSend_FirstAtOnce_ThenOnlyAfterTheIntervalAndAMove()
-        {
-            Vector3 sent = new(2f, 0f, 3f);
-            Assert.IsTrue(HeadLookRules.ShouldSend(false, 0f, 10f, sent, sent), "the first is sent at once");
-            Assert.IsFalse(HeadLookRules.ShouldSend(true, 1f, 1.5f, sent + Vector3.right, sent), "too soon");
-            Assert.IsFalse(HeadLookRules.ShouldSend(true, 2f, 1.5f, sent + (Vector3.right * 0.01f), sent), "not moved");
-            Assert.IsTrue(HeadLookRules.ShouldSend(true, 2f, 1.5f, sent + Vector3.right, sent));
-        }
-
-        [Test]
-        public void ReadPoint_KeepsAHitAtFaceHeight_AndReadsAWallTopOnTheFloor()
-        {
-            Ray down = new(new Vector3(0f, 6f, -6f), new Vector3(0f, -1f, 1f).normalized);
-
-            Vector3 face = new(0f, 1.5f, 0f);
-            Assert.AreEqual(face, HeadLookRules.ReadPoint(down, face, 0f), "a head or a wall face stays");
-
-            Vector3 top = new(0f, 3f, -3f);
-            Vector3 read = HeadLookRules.ReadPoint(down, top, 0f);
-            Assert.AreEqual(0f, read.y, 1e-4f, "a wall top reads as the floor behind it");
-            Assert.AreEqual(0f, read.z, 1e-3f);
-        }
-
-        [Test]
-        public void ReadPoint_FollowsTheBodysFeet_NotTheWorldOrigin()
-        {
-            Ray down = new(new Vector3(0f, 9f, -6f), new Vector3(0f, -1f, 1f).normalized);
-            Vector3 read = HeadLookRules.ReadPoint(down, new Vector3(0f, 6f, 0f), 3f);
-            Assert.AreEqual(3f, read.y, 1e-4f, "a body on an upper deck looks along its own floor");
-        }
-
-        [Test]
-        public void ReadPoint_KeepsTheHit_WhenTheRayNeverReachesTheFloor()
-        {
-            Ray up = new(Vector3.zero, Vector3.up);
-            Vector3 hit = new(0f, 5f, 0f);
-            Assert.AreEqual(hit, HeadLookRules.ReadPoint(up, hit, 0f));
-        }
-
-        [Test]
-        public void LightDirection_PointsAtTheSpot_WhenItIsInFront()
-        {
-            Vector3 direction = HeadLookRules.LightDirection(new Vector3(0f, 1f, 0f), new Vector3(0f, 1f, 4f), Vector3.forward, 100f, 80f, 60f);
-            Assert.That(Vector3.Distance(direction, Vector3.forward), Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void LightDirection_TipsDownToAFloorSpot()
-        {
-            Vector3 direction = HeadLookRules.LightDirection(new Vector3(0f, 1f, 0f), new Vector3(0f, 0f, 1f), Vector3.forward, 100f, 80f, 60f);
-            Assert.AreEqual(-45f, Mathf.Asin(direction.y) * Mathf.Rad2Deg, 0.01f);
-            Assert.Greater(direction.z, 0f);
-        }
-
-        [Test]
-        public void LightDirection_TurnsToASpotBesideTheBody()
-        {
-            Vector3 direction = HeadLookRules.LightDirection(Vector3.zero, new Vector3(5f, 0f, 0f), Vector3.forward, 100f, 80f, 60f);
-            Assert.That(Vector3.Distance(direction, Vector3.right), Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void LightDirection_StopsTurningPastTheLimit_BehindTheBody()
-        {
-            Vector3 direction = HeadLookRules.LightDirection(Vector3.zero, new Vector3(0f, 0f, -5f), Vector3.forward, 100f, 80f, 60f);
-            float yaw = Vector3.SignedAngle(Vector3.forward, new Vector3(direction.x, 0f, direction.z), Vector3.up);
-            Assert.AreEqual(100f, Mathf.Abs(yaw), 0.01f, "the arm does not reach back round the body");
-        }
-
-        [Test]
-        public void LightDirection_KeepsWithinThePitchLimits()
-        {
-            Vector3 steepDown = HeadLookRules.LightDirection(new Vector3(0f, 1f, 0f), new Vector3(0f, 0f, 0.01f), Vector3.forward, 100f, 80f, 60f);
-            Assert.AreEqual(-80f, Mathf.Asin(steepDown.y) * Mathf.Rad2Deg, 0.01f);
-
-            Vector3 steepUp = HeadLookRules.LightDirection(Vector3.zero, new Vector3(0f, 9f, 0.01f), Vector3.forward, 100f, 80f, 60f);
-            Assert.AreEqual(60f, Mathf.Asin(steepUp.y) * Mathf.Rad2Deg, 0.01f);
         }
 
         [Test]
@@ -311,11 +231,12 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void CanTurnBody_OnlyStandingStill_AndNotFacingItsAim()
+        public void CanTurnBody_OnlyStandingStill_WithNothingElseTurningOrHoldingIt()
         {
-            Assert.IsTrue(HeadLookRules.CanTurnBody(false, false));
-            Assert.IsFalse(HeadLookRules.CanTurnBody(true, false), "a walking body faces where it goes");
-            Assert.IsFalse(HeadLookRules.CanTurnBody(false, true), "a stance or a throw has the facing");
+            Assert.IsTrue(HeadLookRules.CanTurnBody(false, false, false));
+            Assert.IsFalse(HeadLookRules.CanTurnBody(true, false, false), "a walking body faces where it goes");
+            Assert.IsFalse(HeadLookRules.CanTurnBody(false, true, false), "a stance or a throw has the facing");
+            Assert.IsFalse(HeadLookRules.CanTurnBody(false, false, true), "a kneeling body stays on its work");
         }
 
         [Test]
@@ -377,10 +298,29 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void LightAimFollower_FirstFollowIsTheSpotsOwnDirection()
         {
-            LightAimFollower follower = new();
-            Vector3 direction = follower.Follow(new Vector3(0f, 1f, 0f), new Vector3(0f, 1f, 4f), Vector3.forward, 100f, 80f, 60f, 10f, 220f, 1f / 60f);
-            Assert.That(Vector3.Distance(direction, Vector3.forward), Is.LessThan(1e-4f));
+            Vector3 lamp = new(0f, 1f, 0f);
+            Assert.That(Vector3.Distance(FirstAim(lamp, new Vector3(0f, 1f, 4f)), Vector3.forward), Is.LessThan(1e-4f), "ahead");
+            Assert.That(Vector3.Distance(FirstAim(lamp, new Vector3(5f, 1f, 0f)), Vector3.right), Is.LessThan(1e-4f), "beside the body");
+            Assert.That(Vector3.Distance(FirstAim(lamp, lamp), Vector3.forward), Is.LessThan(1e-4f), "right at the light: forward");
+
+            Vector3 floor = FirstAim(lamp, new Vector3(0f, 0f, 1f));
+            Assert.AreEqual(-45f, Mathf.Asin(floor.y) * Mathf.Rad2Deg, 0.01f, "down to the floor");
+            Assert.Greater(floor.z, 0f);
         }
+
+        [Test]
+        public void LightAimFollower_KeepsWithinThePitchLimits()
+        {
+            Vector3 steepDown = FirstAim(new Vector3(0f, 1f, 0f), new Vector3(0f, 0f, 0.01f));
+            Assert.AreEqual(-80f, Mathf.Asin(steepDown.y) * Mathf.Rad2Deg, 0.01f);
+
+            Vector3 steepUp = FirstAim(Vector3.zero, new Vector3(0f, 9f, 0.01f));
+            Assert.AreEqual(60f, Mathf.Asin(steepUp.y) * Mathf.Rad2Deg, 0.01f);
+        }
+
+        /// <summary>Where a light that was not aiming yet points: the spot's own direction, within the limits.</summary>
+        private static Vector3 FirstAim(Vector3 lamp, Vector3 spot) =>
+            new LightAimFollower().Follow(lamp, spot, Vector3.forward, 100f, 80f, 60f, 10f, 220f, 1f / 60f);
 
         [Test]
         public void LightAimFollower_ASpotGoingRoundTheBack_IsNeverASnap()
@@ -444,13 +384,6 @@ namespace SS3D.Tests.EditMode
             follower.Reset();
             Vector3 direction = follower.Follow(from, new Vector3(-4f, 0f, 0f), Vector3.forward, 100f, 80f, 60f, 10f, 220f, 1f / 60f);
             Assert.That(Vector3.Distance(direction, Vector3.left), Is.LessThan(1e-4f), "no sweep from the old spot");
-        }
-
-        [Test]
-        public void LightDirection_AtTheLightItself_FacesForward()
-        {
-            Vector3 direction = HeadLookRules.LightDirection(Vector3.zero, Vector3.zero, Vector3.forward, 100f, 80f, 60f);
-            Assert.That(Vector3.Distance(direction, Vector3.forward), Is.LessThan(1e-4f));
         }
     }
 }

@@ -19,6 +19,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   both step them once per tick through `BodyMoveStep`; the server's `BodyMoveReconcile` corrects the owner. Floating,
   coast, wind, blast shoves, throw recoil, the Downed fall's root motion and a body dragged on its controller are all
   in the server's step. `BodyRootSmoother` draws the owner's root eased between steps.
+  How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
+  `Aim` (a combat stance), `Throw`, `Held`, and `Look`, a standing body easing round after the cursor it looks at
+  ([inventory](inventory.md) Looking).
 - **Ragdolls (server-simulated).** `Ragdoll.IsRagdollPhysicsAuthority()` is the server for every body, living or dead.
   Every client's bones stay kinematic and show `RagdollPoseSnapshot`s at the render tick. The get-up's root and
   zero-G coast reach the owner in the next reconcile.
@@ -61,6 +64,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 ## Extension points
 
 - **New body state:** a timeline event (discrete) or a field in the motion sample (continuous), stamped with its tick. Never a SyncVar.
+  What a hand or the head aims at is the exception: `Hands` keeps `_dropAimState` and `_headLookState` as server-written SyncVars.
+  Each is a spot for a local overlay to turn toward, which the step never reads and no other value has to line up with, and a late
+  joiner gets the current one. Anything that moves or turns the root (the look's own body turn included) goes through the step.
+- **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
+  to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
@@ -68,6 +76,10 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 ## Pitfalls
 
 - **The owner's root between ticks is the drawn pose:** read it on the tick (`TimeManager.OnTick`), or with `WaitForEndOfFrame` for what was drawn. In `Update` a ticked frame shows the stepped pose.
+- **Step state the owner resets by itself corrects the owner:** the server steps from its own copy and only hears the input. A look cut
+  off by a walk used to keep its turn speed on the server, so the next look started at that speed there and from rest on the owner.
+  Reset it inside `BodyMoveStep`, from the input. A new `BodyMoveState` field also needs a line in `BodyMoveReconcile.FromMove` and
+  `RestoreMove` (`BodyStepDeterminismTests` fails without one).
 - **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
 - **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
 - **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.

@@ -122,8 +122,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         protected override void OnThrowFacingStarted() => _move.ThrowTurnRate = 0f;
 
-        protected override void OnLookFacingStarted() => _move.LookTurnRate = 0f;
-
         public override void OnStartServer()
         {
             base.OnStartServer();

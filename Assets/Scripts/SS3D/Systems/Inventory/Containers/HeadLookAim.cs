@@ -32,12 +32,10 @@ namespace SS3D.Systems.Inventory.Containers
         private bool _pressed;
         private float _pressedAt;
         private bool _looking;
-        private bool _sent;
+        private CursorSpotSends _sends;
         /// <summary>The side the body turns to while the cursor is behind it (+1 right, -1 left, 0 none yet).</summary>
         private float _bodySide;
         private Vector3 _point;
-        private Vector3 _sentPoint;
-        private float _nextSend;
 
         public HeadLookAim(Hands hands, InputAction key)
         {
@@ -62,7 +60,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // A disabled action (typing, a menu) and a lost focus both read as a released button.
-            bool down = _key.enabled && _key.IsPressed() && IsFocused();
+            bool down = _key.enabled && _key.IsPressed() && CursorSpot.HasInputFocus;
             if (!down)
             {
                 _pressed = false;
@@ -88,7 +86,8 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // The server refuses the same cases (Hands.MayLook); asking here keeps the button quiet.
-            if (!_hands.MayLook() || !_hands.TryGetComponent(out HumanoidController controller) || !TryGetPoint(controller, out Vector3 point))
+            if (!_hands.MayLook() || !_hands.TryGetComponent(out HumanoidController controller)
+                || !CursorSpot.TryRead(controller, HeadLookRules.MaxHeightAboveFeet, out Vector3 point))
             {
                 Cancel();
                 return;
@@ -97,12 +96,9 @@ namespace SS3D.Systems.Inventory.Containers
             _point = point;
             _looking = true;
             TurnBody(controller, point);
-            if (HeadLookRules.ShouldSend(_sent, Time.time, _nextSend, point, _sentPoint))
+            if (_sends.TrySend(point, Time.time))
             {
                 _hands.CmdLook(point);
-                _sent = true;
-                _sentPoint = point;
-                _nextSend = Time.time + HeadLookRules.SendSeconds;
             }
         }
 
@@ -111,12 +107,12 @@ namespace SS3D.Systems.Inventory.Containers
         {
             _looking = false;
             _bodySide = 0f;
-            if (!_sent)
+            if (!_sends.HasSent)
             {
                 return;
             }
 
-            _sent = false;
+            _sends.Reset();
             if (_hands.IsOwner)
             {
                 _hands.CmdStopLooking();
@@ -126,14 +122,16 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// A cursor further round than the torso and head do (<see cref="HeadLookRules.BodyTurnBearing"/>) turns the whole
         /// body after it, easing round (<see cref="HumanoidController.FaceLook"/>), until the cursor is back inside the
-        /// limit. Only a body standing still and not facing its aim already turns: a walking body faces where it goes, with
-        /// the head and torso looking to the side of it. The turn is the owner's; every client sees the body's own turn.
+        /// limit. Only a body standing still that nothing else turns or holds (<see cref="HeadLookRules.CanTurnBody"/>): a
+        /// walking body faces where it goes, with the head and torso looking to the side of it, and one at work faces its
+        /// work. The turn is the owner's; every client sees the body's own turn.
         /// </summary>
         private void TurnBody(HumanoidController controller, Vector3 point)
         {
-            if (!HeadLookRules.CanTurnBody(controller.HasMovementInput, controller.IsFacingAim))
+            if (!HeadLookRules.CanTurnBody(controller.HasMovementInput, controller.IsFacingAim, IsBodyHeld(controller)))
             {
                 _bodySide = 0f;
+                controller.EndLookFacing();
                 return;
             }
 
@@ -155,20 +153,11 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        /// <summary>The spot under the cursor: what the camera ray hits first, or the floor where that is a wall top.</summary>
-        private bool TryGetPoint(HumanoidController controller, out Vector3 point)
-        {
-            point = default;
-            if (!controller.TryGetCombatAimRay(out Ray ray, out Vector3 hit))
-            {
-                return false;
-            }
-
-            point = HeadLookRules.ReadPoint(ray, hit, _hands.transform.position.y);
-            return true;
-        }
-
-        private static bool IsFocused() =>
-            UnityEngine.Application.isFocused || InputSystem.settings.backgroundBehavior == InputSettings.BackgroundBehavior.IgnoreFocus;
+        /// <summary>
+        /// An interaction has the body: it keeps the body facing its target, or plays over the whole of it (a floor bend, the
+        /// kneel, wall work).
+        /// </summary>
+        private bool IsBodyHeld(HumanoidController controller) => controller.IsFacingHeld
+            || (_hands.TryGetComponent(out AnimationOrchestrator orchestrator) && orchestrator.IsFullBodyInteractionPlaying);
     }
 }

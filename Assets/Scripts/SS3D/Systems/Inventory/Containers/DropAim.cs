@@ -21,10 +21,6 @@ namespace SS3D.Systems.Inventory.Containers
     /// </summary>
     public sealed class DropAim
     {
-        /// <summary>The other clients hear where it points at most this often, seconds, and only when it has moved.</summary>
-        private const float SendSeconds = 0.1f;
-        private const float SendMoved = 0.1f;
-
         private static DropAim Current;
 
         private readonly Hands _hands;
@@ -33,10 +29,9 @@ namespace SS3D.Systems.Inventory.Containers
         private Item _item;
         private float _pressedAt;
         private bool _aiming;
-        private bool _hasPoint;
         private Vector3 _point;
-        private Vector3 _sentPoint;
-        private float _nextSend;
+        /// <summary>When the other clients hear where it points; once they have, letting go drops toward the point.</summary>
+        private CursorSpotSends _sends;
 
         public DropAim(Hands hands, InputAction key)
         {
@@ -67,7 +62,7 @@ namespace SS3D.Systems.Inventory.Containers
             _item = hand.ItemInHand;
             _pressedAt = Time.time;
             _aiming = false;
-            _hasPoint = false;
+            _sends.Reset();
         }
 
         /// <summary>Every frame while the key is held: aims, lets go, or gives up.</summary>
@@ -80,9 +75,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             // A disabled action (typing, a menu) and a lost focus both read as a released key: neither is a drop.
             bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-            bool unfocused = !UnityEngine.Application.isFocused
-                && InputSystem.settings.backgroundBehavior != InputSettings.BackgroundBehavior.IgnoreFocus;
-            if (escape || unfocused || !_key.enabled || _hands.SelectedHand != _hand || _hand.ItemInHand != _item || !CanDrop(_hand))
+            if (escape || !CursorSpot.HasInputFocus || !_key.enabled || _hands.SelectedHand != _hand || _hand.ItemInHand != _item || !CanDrop(_hand))
             {
                 Cancel();
                 return;
@@ -110,7 +103,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (_hasPoint)
+            if (_sends.HasSent)
             {
                 if (_hands.TryGetComponent(out HumanoidDropPoint pose))
                 {
@@ -133,21 +126,17 @@ namespace SS3D.Systems.Inventory.Containers
                 pose.Aim(_hand.Side, point);
             }
 
-            if (!_hasPoint || (Time.time >= _nextSend && (point - _sentPoint).sqrMagnitude > SendMoved * SendMoved))
+            if (_sends.TrySend(point, Time.time))
             {
                 _hands.CmdAimDrop(_hand.Side, point);
-                _sentPoint = point;
-                _nextSend = Time.time + SendSeconds;
             }
-
-            _hasPoint = true;
         }
 
         /// <summary>The key came up: toward the point if it was aiming, else out to the side.</summary>
         private void Release()
         {
             Hand hand = _hand;
-            bool aimed = _aiming && _hasPoint;
+            bool aimed = _aiming && _sends.HasSent;
             _hand = null;
             _hands.TryGetComponent(out HumanoidHandRelease release);
             if (!aimed)
@@ -189,24 +178,12 @@ namespace SS3D.Systems.Inventory.Containers
             return _hands.IsOwner && _hands.enabled && hand.CanDropHeldItem();
         }
 
-        /// <summary>The spot under the cursor.</summary>
+        /// <summary>The spot under the cursor, read on the floor where it is higher than a drop reaches (a wall's top).</summary>
         private bool TryGetPoint(out Vector3 point)
         {
             point = default;
-            if (!_hands.TryGetComponent(out HumanoidController controller) || !controller.TryGetCombatAimRay(out Ray ray, out point))
-            {
-                return false;
-            }
-
-            // A wall's top or a lintel under the cursor says little about where to: read the cursor on the floor instead.
-            float feet = _hands.transform.position.y;
-            if (point.y > feet + DropRules.MaxHeightOffset
-                && new Plane(Vector3.up, new Vector3(0f, feet, 0f)).Raycast(ray, out float distance))
-            {
-                point = ray.GetPoint(distance);
-            }
-
-            return true;
+            return _hands.TryGetComponent(out HumanoidController controller)
+                && CursorSpot.TryRead(controller, DropRules.MaxHeightOffset, out point);
         }
     }
 }

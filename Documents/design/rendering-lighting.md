@@ -38,6 +38,8 @@ Reframes the four tiers already established in the light-budget manager (Hero / 
 
 **Hero tier's priority just went up.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It should keep the "never culled" treatment the light-budget system already gives it, and this doc treats that as a real gameplay necessity, not just a rendering nicety. Its shadow slot is on hold while real-time shadows are off (§7).
 
+**A flashlight shines where its holder looks** (owner request 2026-12-05). A lit flashlight in hand points ahead of the body, as /tg/'s lights the way its holder faces. While its holder looks at a spot (`main-hud.md` §7), it points there instead: the hand turns, not just the beam, and it never reaches back round the body. In the dark that makes the beam two kinds of information: the holder picks what to light without walking toward it, and everyone else sees what the holder is looking at.
+
 **Effect tier is often the only light in the room, deliberately.** A fire in a room whose APC was cut on purpose, with no other light source active, is a genuinely strong SS13 moment — worth protecting rather than accidentally flattening with ambient fill that would have washed it out anyway.
 
 ## 4. Area lighting states

@@ -367,6 +367,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             _heldFacingYaw = yaw;
             _heldFacingUntilTick = TickAfter(seconds);
+            _lookFacingUntilTick = 0;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
@@ -397,26 +398,19 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Turns the standing body toward <paramref name="yaw"/> for <paramref name="seconds"/>, easing round (the head and
         /// torso looking at the cursor, <c>HeadLookAim</c>: past what they do, the body follows; <see cref="BodyFacing.Look"/>).
-        /// Unlike <see cref="FaceThrow"/> it does not make the body a strafing one, and walking ends it: the walk faces where
-        /// it goes. Owner only.
+        /// Unlike <see cref="FaceThrow"/> it does not make the body a strafing one, and walking ends it (the walk faces where
+        /// it goes), as a held facing does (<see cref="HoldFacing"/>). Owner only.
         /// </summary>
         public void FaceLook(float yaw, float seconds)
         {
-            if (!IsFacingLook)
-            {
-                OnLookFacingStarted();
-            }
-
             _lookFacingYaw = yaw;
             _lookFacingUntilTick = TickAfter(seconds);
         }
 
         public bool IsFacingLook => NowTick < _lookFacingUntilTick;
 
-        /// <summary>A look facing starts afresh: its turn starts from rest.</summary>
-        protected virtual void OnLookFacingStarted()
-        {
-        }
+        /// <summary>Stops a look's turn where it is, instead of letting it settle: something else has the body now. Owner only.</summary>
+        public void EndLookFacing() => _lookFacingUntilTick = 0;
 
         /// <summary>The body faces where it aims (a combat stance, or a throw), not where it moves.</summary>
         protected bool FacesAim => IsCombatMode() || IsFacingThrow;
