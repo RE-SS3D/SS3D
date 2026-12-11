@@ -110,6 +110,7 @@ namespace SS3D.Systems.Health
         {
             GameObject body = gib.Body != null ? gib.Body.gameObject : null;
             GibRemains.Burst(body, gib.Centre, gib.Extents, gib.Seed);
+            GibAudio.PlayBurst(gib.Centre);
         }
 
         private IEnumerator Despawn(NetworkObject body, float seconds)

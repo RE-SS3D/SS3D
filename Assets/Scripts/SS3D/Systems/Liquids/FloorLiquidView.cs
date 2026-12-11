@@ -40,6 +40,9 @@ namespace SS3D.Systems.Liquids
         // Seconds between mesh builds: a pool spreads slowly enough that building faster than this doesn't show.
         private const float BuildSeconds = 1f / 30f;
 
+        // Metres off a tile's floor that a foot still treads on it.
+        private const float FootHeight = 0.3f;
+
         // Metres the surface floats over the floor, and how much steeper than it is its normals are taken.
         private const float Lift = 0.0025f;
         private const float NormalExaggeration = 10f;
@@ -155,6 +158,12 @@ namespace SS3D.Systems.Liquids
 
                 return drawn;
             }
+        }
+
+        /// <summary>Litres drawn now on the floor tile under <paramref name="foot"/>, 0 where its floor isn't at that height.</summary>
+        public static float LitresUnder(Vector3 foot)
+        {
+            return Tiles.TryGetValue(new Vector2Int(Mathf.RoundToInt(foot.x), Mathf.RoundToInt(foot.z)), out Wet wet) && Mathf.Abs(wet.FloorY - foot.y) < FootHeight ? wet.Litres : 0f;
         }
 
         /// <summary>Takes the server's wet tiles: those missing dry up on screen.</summary>

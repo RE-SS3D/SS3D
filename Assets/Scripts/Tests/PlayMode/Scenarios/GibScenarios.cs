@@ -1,6 +1,9 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data;
+using SS3D.Data.Generated;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -11,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: gibbing a player hands them to a ghost, throws the body out as parts and takes it away; a body whose player can't be handed over stays a corpse, visible and whole (health.md §4, HumanGibbing) · Not cheaper because: needs a live round, the ghost swap and the spawn path on a networked host
+    // Guards: gibbing a player hands them to a ghost, throws the body out as parts and takes it away; a body whose player can't be handed over stays a corpse, visible and whole (health.md §4, HumanGibbing); a burst is heard, and a foot on guts squishes (GibAudio) · Not cheaper because: needs a live round, the ghost swap and the spawn path on a networked host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Respawn)]
     public class GibScenarios : ScenarioFixture
@@ -69,6 +72,50 @@ namespace SS3D.Tests
             // Back into their own body, for the next scenario.
             minds.SwapMinds(dummy, body);
             yield return WaitFor(() => HostEntity == body && body.IsOwner, "the host has its own body again");
+        }
+
+        [UnityTest]
+        public IEnumerator BurstBody_IsHeard()
+        {
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                Body.transform.position + (Vector3.right * 2f), Quaternion.identity);
+            yield return WaitFor(() => dummy.NetworkObject.IsClientInitialized && !Plays(GibAudio.Burst), "a whole dummy, in silence");
+            Assert.IsTrue(HumanGibbing.TryServerGib(dummy.GetComponent<HumanHealthController>(), out string refusal), refusal);
+            yield return WaitFor(() => Plays(GibAudio.Burst), "the burst is heard", 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator FootOnGuts_Squishes()
+        {
+            Vector3 start = Body.transform.position;
+            Item gut = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.HumanIntestineSmall, start + Vector3.right + (Vector3.up * 0.2f), Quaternion.identity);
+            yield return Hold(2f);
+            Assert.IsFalse(Plays(GibAudio.Step), "Nobody has trodden on it yet");
+
+            // Over it and on past it at a walk, until a foot comes down on it. The body may push it along.
+            bool squished = false;
+            for (int pass = 0; pass < 8 && !squished; pass++)
+            {
+                Vector3 from = Body.transform.position;
+                Vector3 to = gut.transform.position;
+                to += Vector3.ProjectOnPlane(to - from, Vector3.up).normalized * 0.8f;
+                to.y = from.y;
+                float length = Vector3.Distance(from, to);
+                for (float walked = 0f; walked < length && !squished; walked += 1.4f * Time.deltaTime)
+                {
+                    Teleport(Body, Vector3.Lerp(from, to, walked / length));
+                    yield return null;
+                    squished = Plays(GibAudio.Step);
+                }
+            }
+
+            Assert.IsTrue(squished, "A foot on the gut squishes");
+        }
+
+        private static bool Plays(string clipId)
+        {
+            AudioClip clip = Assets.Get<AudioClip>(AssetDatabases.Sounds, clipId);
+            return Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(source => source.clip == clip && source.isPlaying);
         }
 
         private static int LooseParts()
