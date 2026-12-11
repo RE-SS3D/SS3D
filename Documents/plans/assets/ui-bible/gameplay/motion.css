@@ -33,6 +33,8 @@
 @keyframes gp-sweep { from { stroke-dashoffset: 230; } to { stroke-dashoffset: -770; } }
 @keyframes gp-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 @keyframes gp-beat { 0%, 40%, 100% { transform: scale(1); } 8% { transform: scale(1.32); } 18% { transform: scale(0.95); } 26% { transform: scale(1.16); } }
+@keyframes gp-dot { 0%, 100% { transform: scale(0.55); } 50% { transform: scale(1); } }
+@keyframes gp-gone { to { opacity: 0; } }
 @keyframes gp-drip { 0% { opacity: 0; transform: translateY(-5px); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes gp-segment { from { fill: rgba(255, 255, 255, 0.09); } }
 @keyframes gp-organ { from { stroke-dasharray: 0 100; } }
@@ -168,6 +170,14 @@
 .gp .gp-ring--cancelled { animation: gp-shake 520ms ease-in-out both; }
 .gp .comms-subtitle { animation: gp-pop 200ms ease-out calc(var(--i, 0) * 110ms) both; }
 .gp .comms-subtitle--shout { animation: gp-shake 520ms ease-in-out 250ms both; }
+/* Someone typing: the voice typing chip's ripple (VoiceTypingChip: 0.55 to 1, 7 rad/s, 1.1 rad apart). When the line
+   lands, the dots go and the chip grows out of the same spot. */
+.gp .comms-subtitle--typing { animation: gp-pop 120ms ease-out both; transform-origin: 50% 100%; }
+.gp .comms-subtitle--typing:not(.comms-subtitle--paused) .comms-subtitle__dot { animation: gp-dot 900ms ease-in-out infinite; }
+.gp .comms-subtitle--typing .comms-subtitle__dot:nth-last-child(2) { animation-delay: -743ms; }
+.gp .comms-subtitle--typing .comms-subtitle__dot:last-child { animation-delay: -586ms; }
+.gp .comms-subtitle--swapped { animation: gp-pop 120ms ease-out both, gp-gone 60ms linear 1900ms forwards; }
+.gp .comms-subtitle--landing { animation: gp-pop 140ms ease-out 1900ms both; transform-origin: 50% 100%; }
 .gp .comms-draft .comms-draft__measure::after,
 .gp .comms-draft .unity-text-element:last-child .u-text__run::after { content: "▌"; animation: gp-blink 800ms steps(1) infinite; }
 .gp .comms-feed__radio-card { animation: gp-from-left 260ms ease-out calc(var(--i, 0) * 130ms) both; }
@@ -205,3 +215,6 @@
     animation: none !important;
     transition: none !important;
 }
+/* With no motion the dots have already given way to the line. */
+:root[data-motion="off"] .gp .gn.comms-subtitle--swapped,
+.gp.gp-still .gn.comms-subtitle--swapped { display: none; }

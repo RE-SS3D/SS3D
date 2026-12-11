@@ -23,8 +23,6 @@ namespace SS3D.Systems.Comms
     /// </summary>
     public sealed class LocalSpeechBubbleController : Actor
     {
-        private const float BubbleWorldHeightOffset = 0.15f;
-
         [SerializeField] private StyleSheet _bubbleStyleSheet;
         [SerializeField] private LocalSpeechConfig _config;
 
@@ -51,6 +49,8 @@ namespace SS3D.Systems.Comms
         private bool _tabHeld;
         private readonly ComposeTargets _composeTargets = new();
         private readonly LocalSpeechSpeakerLooks _speakerLooks = new();
+        private readonly TypingReporter _typingReporter = new();
+        private TypingBubbles _typingBubbles;
         private Func<string, CommsChannel> _radioWord;
 
         /// <summary>Set while voice typing: how loud the voice is, or <see cref="VoiceTypingChip.Thinking"/>.</summary>
@@ -66,6 +66,7 @@ namespace SS3D.Systems.Comms
 
             _listener = new LocalSpeechListener(_config);
             _ranker = new CrowdCapRanker();
+            _typingBubbles = new TypingBubbles(_config, _speakerLooks);
             _radioWord = ResolveRadioWord;
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
@@ -436,6 +437,11 @@ namespace SS3D.Systems.Comms
 
             float now = Time.time;
             float duration = _config.GetFadeDuration(speechEvent.Text.Length);
+            bool landed = _typingBubbles.Land(speaker);
+            if (landed)
+            {
+                _nextRerankTime = 0f; // Show the line at once, where the dots were.
+            }
 
             if (!_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
             {
@@ -451,6 +457,7 @@ namespace SS3D.Systems.Comms
                 ExpiryTime = now + duration,
                 GarbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode(),
                 CurrentTier = AudibilityTier.Inaudible,
+                FromDots = landed,
             });
 
             int maxStack = Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker);
@@ -519,6 +526,14 @@ namespace SS3D.Systems.Comms
             if (_isComposing)
             {
                 _composeMode = ComposeKeys.Mode();
+            }
+
+            _typingReporter.Update(_localViewer, _isComposing ? _view?.DraftField?.value ?? string.Empty : null, VoiceLevel,
+                _composeTargets, _radioWord, Time.time);
+            if (_activeSpeeches.Count == 0)
+            {
+                _shownSpeakers.Clear();
+                _overflowCount = 0;
             }
 
             // The chips are laid out later in the frame, by BubbleLayout.
@@ -697,39 +712,18 @@ namespace SS3D.Systems.Comms
             Camera camera = Camera.main;
             int shownCount = 0;
             float now = Time.time;
-            Vector3? localDraftScreen = null;
-
-            if (camera != null && _localViewer != null && _localViewer.ViewPoint != null)
-            {
-                Vector3 localAnchor = _localViewer.ViewPoint.transform.position + Vector3.up * BubbleWorldHeightOffset;
-                Vector3 localScreen = camera.WorldToScreenPoint(localAnchor);
-                bool localOnScreen = localScreen.z > 0f
-                    && localScreen.x >= 0f && localScreen.x <= Screen.width
-                    && localScreen.y >= 0f && localScreen.y <= Screen.height;
-                if (localOnScreen)
-                {
-                    localDraftScreen = localScreen;
-                }
-            }
+            Vector3? localDraftScreen = LocalSpeechAnchor.TryGetScreenPoint(camera, _localViewer, out Vector3 localScreen)
+                ? localScreen
+                : null;
+            _typingBubbles.Render(_layerHost, camera, _localViewer, _shownSpeakers, now);
 
             if (camera != null)
             {
                 for (int i = 0; i < _shownSpeakers.Count; i++)
                 {
                     Entity speaker = _shownSpeakers[i];
-                    if (speaker == null || speaker.ViewPoint == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
-                    {
-                        continue;
-                    }
-
-                    Vector3 anchor = speaker.ViewPoint.transform.position + Vector3.up * BubbleWorldHeightOffset;
-                    Vector3 screenPoint = camera.WorldToScreenPoint(anchor);
-
-                    bool onScreen = screenPoint.z > 0f
-                        && screenPoint.x >= 0f && screenPoint.x <= Screen.width
-                        && screenPoint.y >= 0f && screenPoint.y <= Screen.height;
-
-                    if (!onScreen)
+                    if (speaker == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
+                        || !LocalSpeechAnchor.TryGetScreenPoint(camera, speaker, out Vector3 screenPoint))
                     {
                         continue;
                     }
@@ -743,6 +737,9 @@ namespace SS3D.Systems.Comms
                     // lines lift the same way they will after commit — nothing jumps.
                     int stackBias = (_isComposing || VoiceLevel.HasValue) && speaker == _localViewer ? 1 : 0;
 
+                    // Someone else's lines lift above their typing dots, but keep their name and strength.
+                    float dotsLift = _typingBubbles.LiftOf(speaker);
+
                     // Newest nearest the head; older lines stack upward with per-line drift.
                     for (int fromNewest = 0; fromNewest < stack.Count; fromNewest++)
                     {
@@ -754,7 +751,7 @@ namespace SS3D.Systems.Comms
                         string displayText = LocalSpeechChipText.FormatDisplayText(entry.Text, entry.Mode, entry.GarbleSeed, entry.CurrentTier, speakerName, isNewest);
                         float age = now - entry.StartTime;
                         float drift = age * _config.DriftPixelsPerSecond;
-                        float stackLift = visualAge * _config.StackSpacingPixels;
+                        float stackLift = (visualAge + dotsLift) * _config.StackSpacingPixels;
                         float opacity = LocalSpeechChipText.ComputeFadeOpacity(entry.ExpiryTime) * LocalSpeechChipText.StackOpacity(visualAge);
                         string nameForChip = LocalSpeechChipText.ResolveNameLabel(entry.Mode, speakerName, isNewest);
 
@@ -771,7 +768,8 @@ namespace SS3D.Systems.Comms
                             speakerDepartment,
                             actorName,
                             entry.Gesture,
-                            entry.Gesture && _config != null ? _config.PointIcon : null);
+                            entry.Gesture && _config != null ? _config.PointIcon : null,
+                            entry.FromDots ? TypingBubbles.Landed(age) : 1f);
                         shownCount++;
                     }
                 }

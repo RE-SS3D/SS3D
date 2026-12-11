@@ -776,3 +776,12 @@
 .gp .gn.n-role { column-gap: 8px; min-height: 28px; padding: 0 6px; border-radius: var(--ui-cell-radius); background-color: var(--ui-editor-field); }
 .gp .gn.n-role > .gp-icon { color: var(--ui-cat-access); }
 .gp .gn.n-role__who { --gp-fs: 11px; }
+
+/* ══ Someone typing: a new state of the shipped speech chip ══════════════════════════════════════════════════════ */
+/* The chip's plate, corner and department edge are the line's (skin.css, layout.css, dress.css). 6 px dots, as the voice
+   typing chip's. Ports to LocalSpeechBubble.uss. */
+.gp .gn.comms-subtitle--typing { position: absolute; flex-direction: row; justify-content: center; padding: 6px 9px !important; }
+.gp .gn.comms-subtitle__dot { width: 6px; height: 6px; flex: 0 0 auto; margin: 0 2px; border-radius: 3px; background-color: var(--ui-text); }
+.gp .gn.comms-subtitle--typing > .gp-icon { width: 12px; height: 12px; margin: -3px 4px -3px 0; }
+.gp .gn.comms-subtitle--paused { background-color: var(--ui-hud-well); }
+.gp .gn.comms-subtitle--paused .comms-subtitle__dot { width: 4px; height: 4px; margin: 1px 3px; border-radius: 2px; background-color: var(--ui-text-dim); }

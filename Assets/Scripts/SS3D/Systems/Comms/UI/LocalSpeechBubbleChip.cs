@@ -27,6 +27,9 @@ namespace SS3D.Systems.Comms.UI
         private const float IconGap = 4f;
         private const float WhoGap = 4f;
 
+        /// <summary>A line that pops out of the typing dots starts at this size (the dots' own, LocalSpeechBubble.uss).</summary>
+        private const float PopFromScale = 0.9f;
+
         private const string IconClassPrefix = "comms-subtitle__icon--";
 
         // A gesture's icon kind: its picture is the one the line brings (LocalSpeechConfig.PointIcon), not a class's.
@@ -91,6 +94,7 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>
         /// Fills and places the chip. Screen coords are bottom-left origin; <paramref name="stackAge"/> is 0 for the newest line.
         /// A <paramref name="gesture"/> line wears the speech look and leads with <paramref name="gestureIcon"/> when there is one.
+        /// <paramref name="popped"/> is how far the chip has popped in, 0 to 1.
         /// </summary>
         internal void Show(
             float left,
@@ -104,12 +108,17 @@ namespace SS3D.Systems.Comms.UI
             Department department,
             string actorName,
             bool gesture = false,
-            VectorImage gestureIcon = null)
+            VectorImage gestureIcon = null,
+            float popped = 1f)
         {
             Root.style.display = DisplayStyle.Flex;
             Root.style.left = left;
             Root.style.bottom = bottom;
-            Root.style.opacity = opacity;
+            Root.style.opacity = opacity * popped;
+
+            // Null hands the scale back to the sheet (a gesture's is its own).
+            float popScale = Mathf.Lerp(PopFromScale, 1f, popped);
+            Root.style.scale = popped < 1f ? new Scale(new Vector2(popScale, popScale)) : StyleKeyword.Null;
 
             // The chip is drawn as speech; the mode itself stays Action for everything that decides who sees it and in what order.
             SpeechMode look = gesture ? SpeechMode.Speak : mode;

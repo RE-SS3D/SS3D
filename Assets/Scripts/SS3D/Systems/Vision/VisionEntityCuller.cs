@@ -101,6 +101,9 @@ namespace SS3D.Systems.Vision
             ForgetGone();
         }
 
+        /// <summary>Whether <paramref name="owner"/> is out of sight as of the last <see cref="Cull"/>.</summary>
+        public bool IsHidden(Component owner) => _targets.TryGetValue(owner, out Target target) && target.Hidden;
+
         /// <summary>Shows everything this culler hid, when the field of view turns off.</summary>
         public void ShowAll()
         {
