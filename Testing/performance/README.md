@@ -112,7 +112,7 @@ The gib's own time comes from its markers (`GibProfiling`): `SS3D.Gib.ServerGib`
 | The spray reached the bystanders | at least one bloodied each time |
 | Splats, chunks, ropes, soot and liquid a frame, at 16 gibs | 1 ms |
 | What 16 gibs' remains add to the mean frame | 2 ms |
-| GameObjects, meshes, gut ropes, remains, wet tiles and liquid meshes after the last cycle | none gained over cycle 1 |
+| GameObjects, meshes, gut ropes, remains, wet tiles and liquid meshes after the last cycle | none gained over cycle 1 (liquid meshes swing between 76 and 89, so this can fail by a few: look at the table for growth) |
 | Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
 | Errors | none, in any part |
 

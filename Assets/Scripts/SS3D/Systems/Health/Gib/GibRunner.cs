@@ -18,6 +18,11 @@ namespace SS3D.Systems.Health
     [AddComponentMenu("")]
     public sealed class GibRunner : MonoBehaviour
     {
+#if !UNITY_EDITOR
+        // Far under any station, where no camera looks and nothing lies.
+        private static readonly Vector3 OutOfSight = new(0f, -5000f, 0f);
+#endif
+
         private static GibRunner Running;
 
         private ClientManager _clientManager;
@@ -44,6 +49,26 @@ namespace SS3D.Systems.Health
                 Running.StartCoroutine(Running.Despawn(body, seconds));
             }
         }
+
+#if !UNITY_EDITOR
+        /// <summary>
+        /// Players: plays one burst out of sight as the game starts, and clears it a frame later. A round's first gib
+        /// otherwise loads the look, and compiles what it calls in the engine, in the middle of play: 13 ms of a 36 ms frame.
+        /// <c>CodeWarmup</c> compiles our own methods, and can't know those.
+        /// </summary>
+        private IEnumerator Start()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                yield break;
+            }
+
+            GibRemains.Burst(null, OutOfSight, Vector3.one * 0.5f, 0);
+            // The chunks fly and are drawn for a frame, which is as much again to compile.
+            yield return null;
+            GibRemains.ClearAll();
+        }
+#endif
 
         private void Update()
         {
