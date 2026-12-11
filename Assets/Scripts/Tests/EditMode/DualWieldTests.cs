@@ -13,7 +13,7 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// A gun in each hand can be aimed together (F twice: "use the other hand too", as for a two-hand grip). These cover the rules the body,
-    /// the input and the firing read (<see cref="DualWieldRules"/>, <see cref="Hands.NextOtherHandAction"/>) on real hands and containers;
+    /// the input and the firing read (<see cref="DualWieldRules"/>, <see cref="OtherHandRules.Next"/>) on real hands and containers;
     /// the networked round (the RPC, the replicated flag) and the second gun's shot are the PlayMode scenarios.
     /// </summary>
     public class DualWieldTests
@@ -146,7 +146,7 @@ namespace SS3D.Tests.EditMode
         {
             _right.Container.AddItem(CreateGun(RangedWeaponProfile.Stechkin));
 
-            Assert.AreEqual(Hands.OtherHandAction.GripGun, _hands.NextOtherHandAction());
+            Assert.AreEqual(OtherHandAction.GripGun, OtherHandRules.Next(_hands));
         }
 
         [Test]
@@ -155,7 +155,7 @@ namespace SS3D.Tests.EditMode
             _right.Container.AddItem(CreateGun(RangedWeaponProfile.Stechkin));
             _left.Container.AddItem(CreateGun(RangedWeaponProfile.Stechkin));
 
-            Assert.AreEqual(Hands.OtherHandAction.DualWield, _hands.NextOtherHandAction());
+            Assert.AreEqual(OtherHandAction.DualWield, OtherHandRules.Next(_hands));
         }
 
         [Test]
@@ -165,7 +165,7 @@ namespace SS3D.Tests.EditMode
             _left.Container.AddItem(CreateGun(RangedWeaponProfile.Stechkin));
             SetDualWield(true);
 
-            Assert.AreEqual(Hands.OtherHandAction.LetGoOfDualWield, _hands.NextOtherHandAction());
+            Assert.AreEqual(OtherHandAction.LetGoOfDualWield, OtherHandRules.Next(_hands));
         }
 
         [Test]
@@ -174,18 +174,18 @@ namespace SS3D.Tests.EditMode
             _right.Container.AddItem(CreateGun(RangedWeaponProfile.M4));
             SetGrip(true);
 
-            Assert.AreEqual(Hands.OtherHandAction.LetGoOfGrip, _hands.NextOtherHandAction());
+            Assert.AreEqual(OtherHandAction.LetGoOfGrip, OtherHandRules.Next(_hands));
         }
 
         [Test]
         public void TheOtherHand_HasNothingToDo_WithNoGunOrOnlyAGunNextToAnItem()
         {
-            Assert.AreEqual(Hands.OtherHandAction.None, _hands.NextOtherHandAction(), "empty hands");
+            Assert.AreEqual(OtherHandAction.None, OtherHandRules.Next(_hands), "empty hands");
 
             _right.Container.AddItem(CreateGun(RangedWeaponProfile.Stechkin));
             _left.Container.AddItem(CreateItem());
 
-            Assert.AreEqual(Hands.OtherHandAction.None, _hands.NextOtherHandAction(), "the other hand is full of something that is not a gun");
+            Assert.AreEqual(OtherHandAction.None, OtherHandRules.Next(_hands), "the other hand is full of something that is not a gun");
         }
 
         private void SetDualWield(bool dual)

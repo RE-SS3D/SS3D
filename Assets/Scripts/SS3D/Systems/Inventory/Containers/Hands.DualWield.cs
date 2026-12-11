@@ -8,19 +8,10 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// The other hand, as one gesture (F twice, <c>HumanoidCombatController</c>): onto the gun in one hand (a two-hand grip,
     /// <see cref="TwoHandedWeaponRules"/>), or, with a gun in each hand, onto aiming both (<see cref="DualWieldRules"/>).
+    /// <see cref="OtherHandRules"/> picks which.
     /// </summary>
     public partial class Hands
     {
-        /// <summary>What "use the other hand too" does now.</summary>
-        public enum OtherHandAction
-        {
-            None,
-            GripGun,
-            LetGoOfGrip,
-            DualWield,
-            LetGoOfDualWield,
-        }
-
         /// <summary>Both guns, one in each hand, are meant to be aimed together. Read it through <see cref="DualWieldRules.TryGet"/>, which also checks the hands.</summary>
         private readonly SyncVar<bool> _dualWield = new();
 
@@ -30,27 +21,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Raised on the server and on every client when <see cref="DualWield"/> changes.</summary>
         public event Action DualWieldChanged;
 
-        /// <summary>What the other hand would do now: let go of what it is on, or take hold of the gun or the second gun. Pure of ownership.</summary>
-        public OtherHandAction NextOtherHandAction()
-        {
-            if (TwoHandedWeaponRules.TryGetGrippedWeapon(this, out _, out _))
-            {
-                return OtherHandAction.LetGoOfGrip;
-            }
-
-            if (DualWieldRules.TryGet(this, out _, out _, out _, out _))
-            {
-                return OtherHandAction.LetGoOfDualWield;
-            }
-
-            if (TwoHandedWeaponRules.TryFindGripCandidate(this, out _, out _, out _))
-            {
-                return OtherHandAction.GripGun;
-            }
-
-            return DualWieldRules.TryFindCandidate(this) ? OtherHandAction.DualWield : OtherHandAction.None;
-        }
-
         /// <summary>Owner: the other hand goes onto the gun (or the second gun), or comes off it. False when there is nothing for it to do.</summary>
         public bool RequestToggleOtherHand()
         {
@@ -59,7 +29,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return false;
             }
 
-            OtherHandAction action = NextOtherHandAction();
+            OtherHandAction action = OtherHandRules.Next(this);
             switch (action)
             {
                 case OtherHandAction.GripGun:

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Coimbra;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
@@ -102,39 +103,20 @@ namespace SS3D.Systems.Inventory.Containers
         {
             base.OnStartClient();
             // Every client shows a hand opening as it lets go (a drop, a throw, a put-down).
-            if (!TryGetComponent(out HumanoidHandRelease _))
-            {
-                gameObject.AddComponent<HumanoidHandRelease>();
-            }
-
+            gameObject.GetOrAddComponent<HumanoidHandRelease>();
             // And a dragging hand holding on to the body it drags.
-            if (!TryGetComponent(out HumanoidDragHold _))
-            {
-                gameObject.AddComponent<HumanoidDragHold>();
-            }
-
-            if (!TryGetComponent(out HumanoidDropPoint pose))
-            {
-                pose = gameObject.AddComponent<HumanoidDropPoint>();
-            }
-
+            gameObject.GetOrAddComponent<HumanoidDragHold>();
             // A body already aiming a drop when this client first sees it.
+            HumanoidDropPoint pose = gameObject.GetOrAddComponent<HumanoidDropPoint>();
             if (_dropAimState.Value.Active && !IsOwner)
             {
                 pose.Aim(_dropAimState.Value.Side, _dropAimState.Value.Point);
             }
 
             // And a hand pointing where the owner middle-clicked (told through CmdPoint; a point is too short to store for late joiners).
-            if (!TryGetComponent(out HumanoidPointGesture _))
-            {
-                gameObject.AddComponent<HumanoidPointGesture>();
-            }
-
+            gameObject.GetOrAddComponent<HumanoidPointGesture>();
             // And a lit flashlight aimed with the arm where the owner looks (the right button held; told through CmdLook).
-            if (!TryGetComponent(out HumanoidLightAim _))
-            {
-                gameObject.AddComponent<HumanoidLightAim>();
-            }
+            gameObject.GetOrAddComponent<HumanoidLightAim>();
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
