@@ -1,20 +1,25 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace EditorTests
 {
     /// <summary>
-    /// The arm of a hold other than carrying (the upper arm, forearm and wrist are turns on top of what the body does,
-    /// <see cref="HoldGuide.ApplySituation"/> and <see cref="HoldGuide.TurnMemory"/>).
+    /// An item's own carry bones over its hold style's pose (<see cref="HumanoidHoldPoses.FindOwnCarry"/>,
+    /// <see cref="HumanoidHoldPoses.LayCarry"/>), and the arm of a hold other than carrying (the upper arm, forearm and wrist are
+    /// turns on top of what the body does, <see cref="HoldGuide.ApplySituation"/> and <see cref="HoldGuide.TurnMemory"/>).
     /// </summary>
     public class HoldWristAndArmTests
     {
         private const float Tolerance = 1e-3f;
 
         private readonly List<GameObject> _spawned = new();
+        private readonly List<Object> _assets = new();
 
         [TearDown]
         public void TearDown()
@@ -24,7 +29,13 @@ namespace EditorTests
                 Object.DestroyImmediate(go);
             }
 
+            foreach (Object asset in _assets)
+            {
+                Object.DestroyImmediate(asset);
+            }
+
             _spawned.Clear();
+            _assets.Clear();
         }
 
         private Transform Bone(string name, Transform parent, Vector3 localPosition)
@@ -58,8 +69,7 @@ namespace EditorTests
             HoldGuide.Pose preset = PoseOf("upper_arm_r", Quaternion.Euler(10f, 0f, 0f), ("forearm_r", Quaternion.Euler(20f, 0f, 0f)), (HoldGuide.WristBone, Quaternion.Euler(0f, 30f, 0f)));
             HoldGuide.Pose own = PoseOf("forearm_r", Quaternion.Euler(0f, 0f, 55f));
 
-            HoldGuide.Apply(preset, bones, false, 1f);
-            HoldGuide.Apply(own, bones, false, 1f);
+            HumanoidHoldPoses.LayCarry(preset, HoldGuide.Resolve(preset, bones), own, HoldGuide.Resolve(own, bones), false, 1f);
 
             Assert.That(Quaternion.Angle(upper.localRotation, Quaternion.Euler(10f, 0f, 0f)), Is.LessThan(Tolerance), "not set by the item: the preset's");
             Assert.That(Quaternion.Angle(fore.localRotation, Quaternion.Euler(0f, 0f, 55f)), Is.LessThan(Tolerance), "set by the item: the item's, not a turn on the preset's");
@@ -72,10 +82,46 @@ namespace EditorTests
             Transform fore = Bone("forearm_r", null, Vector3.zero);
             Dictionary<string, Transform> bones = new() { ["forearm_r"] = fore };
             Quaternion right = Quaternion.Euler(20f, 40f, 60f);
+            HoldGuide.Pose preset = PoseOf("forearm_r", Quaternion.Euler(5f, 0f, 0f));
+            HoldGuide.Pose own = PoseOf("forearm_r", right);
 
-            HoldGuide.Apply(PoseOf("forearm_r", right), bones, true, 1f);
+            HumanoidHoldPoses.LayCarry(preset, HoldGuide.Resolve(preset, bones), own, HoldGuide.Resolve(own, bones), true, 1f);
 
             Assert.That(Quaternion.Angle(fore.localRotation, HoldGuide.MirrorRotation(right)), Is.LessThan(Tolerance));
+        }
+
+        [Test]
+        public void AnItemWithoutCarryBonesKeepsThePreset()
+        {
+            Transform fore = Bone("forearm_r", null, Vector3.zero);
+            Dictionary<string, Transform> bones = new() { ["forearm_r"] = fore };
+            HoldGuide.Pose preset = PoseOf("forearm_r", Quaternion.Euler(20f, 0f, 0f));
+
+            HumanoidHoldPoses.LayCarry(preset, HoldGuide.Resolve(preset, bones), null, null, false, 1f);
+
+            Assert.That(Quaternion.Angle(fore.localRotation, Quaternion.Euler(20f, 0f, 0f)), Is.LessThan(Tolerance));
+        }
+
+        [Test]
+        public void ASpawnedItemFindsItsPrefabsCarryBones_NotThoseOfAnotherHold()
+        {
+            HeldItemPoseLibrary library = ScriptableObject.CreateInstance<HeldItemPoseLibrary>();
+            _assets.Add(library);
+            GameObject prefab = new("SecurityPistol");
+            _spawned.Add(prefab);
+            prefab.AddComponent<Item>().Init("SecurityPistol", 1f, new List<Trait>());
+            library.SetHandPose(prefab, HeldItemSituation.Aim, false, PoseOf("forearm_r", Quaternion.Euler(0f, 0f, 30f)));
+
+            Assert.That(HumanoidHoldPoses.FindOwnCarry(library, "SecurityPistol(Clone)"), Is.Null, "an aimed pose is not a carry pose");
+            Assert.That(HumanoidHoldPoses.FindOwnCarry(null, "SecurityPistol(Clone)"), Is.Null, "no library");
+
+            library.SetHandPose(prefab, HeldItemSituation.Carry, false, PoseOf("forearm_r", Quaternion.Euler(0f, 0f, 55f)));
+            HoldGuide.Pose own = HumanoidHoldPoses.FindOwnCarry(library, "SecurityPistol(Clone)");
+
+            Assert.That(own, Is.Not.Null);
+            Assert.That(own.Bones, Is.EqualTo(new[] { "forearm_r" }));
+            Assert.That(Quaternion.Angle(own.Rotations[0], Quaternion.Euler(0f, 0f, 55f)), Is.LessThan(Tolerance));
+            Assert.That(HumanoidHoldPoses.FindOwnCarry(library, "Stechkin(Clone)"), Is.Null, "another item's");
         }
 
         [Test]
@@ -275,20 +321,6 @@ namespace EditorTests
                 Object.DestroyImmediate(weapon);
                 Object.DestroyImmediate(ranged);
             }
-        }
-
-        [Test]
-        public void ABareHandOrAnItemInAMeleeStanceGuardsWithBothFists_AWeaponDoesNot()
-        {
-            SS3D.Systems.Entities.Humanoid.Procedural.ProceduralCombatState item = new() { Mode = HumanoidCombatMode.Melee, ArmHold = ArmHoldPose.Item };
-            SS3D.Systems.Entities.Humanoid.Procedural.ProceduralCombatState bare = new() { Mode = HumanoidCombatMode.Melee, ArmHold = ArmHoldPose.Default };
-            SS3D.Systems.Entities.Humanoid.Procedural.ProceduralCombatState weapon = new() { Mode = HumanoidCombatMode.Melee, ArmHold = ArmHoldPose.Weapon };
-            SS3D.Systems.Entities.Humanoid.Procedural.ProceduralCombatState gun = new() { Mode = HumanoidCombatMode.Ranged, ArmHold = ArmHoldPose.Item };
-
-            Assert.That(item.GuardsBothFists, Is.True);
-            Assert.That(bare.GuardsBothFists, Is.True);
-            Assert.That(weapon.GuardsBothFists, Is.False);
-            Assert.That(gun.GuardsBothFists, Is.False, "only a melee stance guards");
         }
     }
 }

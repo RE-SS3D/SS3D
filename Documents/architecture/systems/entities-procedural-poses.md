@@ -14,7 +14,7 @@ Three libraries next to `Human.prefab` hold the baked data, referenced from `Ass
 
 - `HumanKeyPoses.asset` (`HumanoidKeyPoseLibrary`): stance poses. An armed or injured stance has a standing pose, and a walking and a running pose for each of eight directions (`.Moving…`, `.Running…`), each averaged over a cycle.
 - `HumanActions.asset` (`HumanoidActionLibrary`): one-shots and loops as timed keys, picked to stay within 2 cm of the clip.
-- `HeldItemPoses.asset` (`HeldItemPoseLibrary`): how each gun and weapon sits in the hands in a combat stance, with both hands' grips and finger shapes.
+- `HeldItemPoses.asset` (`HeldItemPoseLibrary`): how each gun and weapon sits in the hands in a combat stance, with both hands' grips and finger shapes; and any item's own grip when thrown or pointed with, and its own hand poses per `HeldItemSituation`. Those hand poses are sparse right-hand bones: carry's are absolute over the hold style's pose (the preset), the others turns on top of what the body shows ([entities](entities.md) Pitfalls).
 
 Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnimator.controller`) playing the game's clips in `ProceduralAnimationViewer.unity`. Clip paths are under `Assets/Art/Animations/`; the clip tables named in the last column are the source of truth.
 

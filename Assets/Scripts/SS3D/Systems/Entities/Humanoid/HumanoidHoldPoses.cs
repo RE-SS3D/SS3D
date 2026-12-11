@@ -68,9 +68,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private HeldItemPoseLibrary _itemPoses;
         private bool _itemPosesFound;
 
-        /// <summary>Eiko's hold guide data (HoldGuidePoses.json), which the procedural animation viewer's Item holds mode reads to pose the arms.</summary>
-        public TextAsset Guide => _guide;
-
         /// <summary>Raised once the arms and grip sockets are posed for the frame: what places a held item can follow.</summary>
         public event System.Action OnPosed;
 
@@ -186,14 +183,8 @@ namespace SS3D.Systems.Entities.Humanoid
                         arm.PoseBones[pose] = bones = HoldGuide.Resolve(pose, arm.Bones);
                     }
 
-                    HoldGuide.Apply(pose, bones, arm.Left, arm.Shown);
-
-                    // What the item sets over the preset: the same rotations, by the same weight, so the arm lands there.
-                    if (arm.Own != null && arm.OwnStyle == arm.Playing)
-                    {
-                        HoldGuide.Apply(arm.Own, arm.OwnBones, arm.Left, arm.Shown);
-                    }
-
+                    bool ownHere = arm.Own != null && arm.OwnStyle == arm.Playing;
+                    LayCarry(pose, bones, ownHere ? arm.Own : null, arm.OwnBones, arm.Left, arm.Shown);
                     posed = true;
                 }
 
@@ -233,11 +224,34 @@ namespace SS3D.Systems.Entities.Humanoid
                 _itemPoses = settings != null ? settings.HeldItemPoses : null;
             }
 
-            HeldItemHandPose own = _itemPoses != null ? _itemPoses.GetHandPoseByName(held.name, HeldItemSituation.Carry, false) : null;
-            if (own != null && own.Bones != null && own.Bones.Length > 0)
+            arm.Own = FindOwnCarry(_itemPoses, held.name);
+            if (arm.Own != null)
             {
-                arm.Own = own.AsPose();
                 arm.OwnBones = HoldGuide.Resolve(arm.Own, arm.Bones);
+            }
+        }
+
+        /// <summary>
+        /// The held item's own carry bones in <paramref name="library"/>, found by the item's name (a spawned copy's too): its
+        /// <see cref="HeldItemSituation.Carry"/> pose, which both hands take (the left mirrored), or null when it sets none.
+        /// </summary>
+        public static HoldGuide.Pose FindOwnCarry(HeldItemPoseLibrary library, string itemName)
+        {
+            HeldItemHandPose own = library != null ? library.GetHandPoseByName(itemName, HeldItemSituation.Carry, false) : null;
+            return own != null && own.Bones != null && own.Bones.Length > 0 ? own.AsPose() : null;
+        }
+
+        /// <summary>
+        /// Lays a carry hold on one arm: the hold style's pose (the preset), then the item's own bones over it by the same
+        /// weight, so the bones the item sets land where it set them and the rest keep the preset. <paramref name="own"/> is null
+        /// for an item that sets none.
+        /// </summary>
+        public static void LayCarry(HoldGuide.Pose preset, Transform[] presetBones, HoldGuide.Pose own, Transform[] ownBones, bool left, float weight)
+        {
+            HoldGuide.Apply(preset, presetBones, left, weight);
+            if (own != null)
+            {
+                HoldGuide.Apply(own, ownBones, left, weight);
             }
         }
 

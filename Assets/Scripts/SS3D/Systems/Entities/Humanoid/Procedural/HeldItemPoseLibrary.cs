@@ -120,29 +120,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     }
 
     /// <summary>
-    /// Where a hand holds an item while it is thrown, when that is not where it carries it: the hold socket's pose in the
+    /// Where a hand holds an item in one situation, when that is not where it carries it: the hold socket's pose in the
     /// item's frame, as the item's <c>AttachmentPoint</c> measures a carry grip (right-handed; the left hand takes it mirrored).
     /// </summary>
     [Serializable]
-    public sealed class HeldItemThrowGrip
+    public abstract class HeldItemGrip
     {
-        [Tooltip("The item prefab this throw grip is for.")]
+        [Tooltip("The item prefab this grip is for.")]
         public GameObject Item;
         [Tooltip("The hold socket on the item, in the item's own units and axes (the same measure as its AttachmentPoint).")]
         public HandGrip Grip;
     }
 
-    /// <summary>
-    /// Where a hand holds an item while its arm points, when that is not where it carries it: the hold socket's pose in the
-    /// item's frame, as the item's <c>AttachmentPoint</c> measures a carry grip (right-handed; the left hand takes it mirrored).
-    /// </summary>
+    /// <summary>Where a hand holds an item while it is thrown (<see cref="HeldItemGrip"/>).</summary>
     [Serializable]
-    public sealed class HeldItemPointGrip
+    public sealed class HeldItemThrowGrip : HeldItemGrip
     {
-        [Tooltip("The item prefab this point grip is for.")]
-        public GameObject Item;
-        [Tooltip("The hold socket on the item, in the item's own units and axes (the same measure as its AttachmentPoint).")]
-        public HandGrip Grip;
+    }
+
+    /// <summary>Where a hand holds an item while its arm points (<see cref="HeldItemGrip"/>).</summary>
+    [Serializable]
+    public sealed class HeldItemPointGrip : HeldItemGrip
+    {
     }
 
     /// <summary>
@@ -245,135 +244,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public IReadOnlyList<HeldItemPointGrip> PointGrips => _pointGrips;
 
         /// <summary>The throw grip set for an item prefab, or false when it is thrown from its carry grip.</summary>
-        public bool TryGetThrowGrip(GameObject item, out HandGrip grip)
-        {
-            foreach (HeldItemThrowGrip candidate in _throwGrips)
-            {
-                if (candidate != null && candidate.Item == item)
-                {
-                    grip = candidate.Grip;
-                    return true;
-                }
-            }
-
-            grip = default;
-            return false;
-        }
+        public bool TryGetThrowGrip(GameObject item, out HandGrip grip) => Found(Find(_throwGrips, item), out grip);
 
         /// <summary>The throw grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
-        public bool TryGetThrowGripByName(string itemName, out HandGrip grip)
-        {
-            string name = StripClone(itemName);
-            foreach (HeldItemThrowGrip candidate in _throwGrips)
-            {
-                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
-                {
-                    grip = candidate.Grip;
-                    return true;
-                }
-            }
-
-            grip = default;
-            return false;
-        }
+        public bool TryGetThrowGripByName(string itemName, out HandGrip grip) => Found(FindByName(_throwGrips, itemName), out grip);
 
         /// <summary>Sets the item's throw grip, adding it when it has none.</summary>
-        public void SetThrowGrip(GameObject item, HandGrip grip)
-        {
-            foreach (HeldItemThrowGrip candidate in _throwGrips)
-            {
-                if (candidate != null && candidate.Item == item)
-                {
-                    candidate.Grip = grip;
-                    return;
-                }
-            }
-
-            _throwGrips.Add(new HeldItemThrowGrip { Item = item, Grip = grip });
-        }
+        public void SetThrowGrip(GameObject item, HandGrip grip) => Set(_throwGrips, item, grip);
 
         /// <summary>The item is thrown from its carry grip again; false when it had no throw grip.</summary>
-        public bool RemoveThrowGrip(GameObject item)
-        {
-            for (int i = 0; i < _throwGrips.Count; i++)
-            {
-                if (_throwGrips[i] != null && _throwGrips[i].Item == item)
-                {
-                    _throwGrips.RemoveAt(i);
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        public bool RemoveThrowGrip(GameObject item) => Remove(_throwGrips, item);
 
         /// <summary>The below-the-waist throw grip set for an item prefab, or false when it has none (it is thrown by its throw grip, else its carry grip).</summary>
-        public bool TryGetThrowUnderGrip(GameObject item, out HandGrip grip)
-        {
-            foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
-            {
-                if (candidate != null && candidate.Item == item)
-                {
-                    grip = candidate.Grip;
-                    return true;
-                }
-            }
-
-            grip = default;
-            return false;
-        }
+        public bool TryGetThrowUnderGrip(GameObject item, out HandGrip grip) => Found(Find(_throwUnderGrips, item), out grip);
 
         /// <summary>
         /// The grip for a throw of an item in the game, matched by its prefab's name: from below the waist the underhand grip
         /// when the item has one, else the throw grip (from above the head and the fallback); false when it has neither.
         /// </summary>
-        public bool TryGetThrowGripByName(string itemName, bool under, out HandGrip grip)
-        {
-            if (under)
-            {
-                string name = StripClone(itemName);
-                foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
-                {
-                    if (candidate != null && candidate.Item != null && candidate.Item.name == name)
-                    {
-                        grip = candidate.Grip;
-                        return true;
-                    }
-                }
-            }
-
-            return TryGetThrowGripByName(itemName, out grip);
-        }
+        public bool TryGetThrowGripByName(string itemName, bool under, out HandGrip grip) =>
+            (under && Found(FindByName(_throwUnderGrips, itemName), out grip)) || TryGetThrowGripByName(itemName, out grip);
 
         /// <summary>Sets the item's below-the-waist throw grip, adding it when it has none.</summary>
-        public void SetThrowUnderGrip(GameObject item, HandGrip grip)
-        {
-            foreach (HeldItemThrowGrip candidate in _throwUnderGrips)
-            {
-                if (candidate != null && candidate.Item == item)
-                {
-                    candidate.Grip = grip;
-                    return;
-                }
-            }
-
-            _throwUnderGrips.Add(new HeldItemThrowGrip { Item = item, Grip = grip });
-        }
+        public void SetThrowUnderGrip(GameObject item, HandGrip grip) => Set(_throwUnderGrips, item, grip);
 
         /// <summary>The item is thrown from below by its throw grip again; false when it had no grip of its own for it.</summary>
-        public bool RemoveThrowUnderGrip(GameObject item)
-        {
-            for (int i = 0; i < _throwUnderGrips.Count; i++)
-            {
-                if (_throwUnderGrips[i] != null && _throwUnderGrips[i].Item == item)
-                {
-                    _throwUnderGrips.RemoveAt(i);
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        public bool RemoveThrowUnderGrip(GameObject item) => Remove(_throwUnderGrips, item);
 
         /// <summary>The hand pose set for an item prefab in a situation, or null when the carry hold's fingers are left as they are.</summary>
         public HeldItemHandPose GetHandPose(GameObject item, HeldItemSituation situation, bool secondary)
@@ -425,66 +321,67 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The point grip set for an item prefab, or false when it is held by its carry grip while the arm points.</summary>
-        public bool TryGetPointGrip(GameObject item, out HandGrip grip)
+        public bool TryGetPointGrip(GameObject item, out HandGrip grip) => Found(Find(_pointGrips, item), out grip);
+
+        /// <summary>The point grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
+        public bool TryGetPointGripByName(string itemName, out HandGrip grip) => Found(FindByName(_pointGrips, itemName), out grip);
+
+        /// <summary>Sets the item's point grip, adding it when it has none.</summary>
+        public void SetPointGrip(GameObject item, HandGrip grip) => Set(_pointGrips, item, grip);
+
+        /// <summary>The item is held by its carry grip while the arm points again; false when it had no point grip.</summary>
+        public bool RemovePointGrip(GameObject item) => Remove(_pointGrips, item);
+
+        // One situation's grips (throw, throw from below, point) are one list each, found and edited the same way.
+        private static T Find<T>(List<T> grips, GameObject item) where T : HeldItemGrip
         {
-            foreach (HeldItemPointGrip candidate in _pointGrips)
+            foreach (T candidate in grips)
             {
                 if (candidate != null && candidate.Item == item)
                 {
-                    grip = candidate.Grip;
-                    return true;
+                    return candidate;
                 }
             }
 
-            grip = default;
-            return false;
+            return null;
         }
 
-        /// <summary>The point grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
-        public bool TryGetPointGripByName(string itemName, out HandGrip grip)
+        private static T FindByName<T>(List<T> grips, string itemName) where T : HeldItemGrip
         {
             string name = StripClone(itemName);
-            foreach (HeldItemPointGrip candidate in _pointGrips)
+            foreach (T candidate in grips)
             {
                 if (candidate != null && candidate.Item != null && candidate.Item.name == name)
                 {
-                    grip = candidate.Grip;
-                    return true;
+                    return candidate;
                 }
             }
 
-            grip = default;
-            return false;
+            return null;
         }
 
-        /// <summary>Sets the item's point grip, adding it when it has none.</summary>
-        public void SetPointGrip(GameObject item, HandGrip grip)
+        private static bool Found(HeldItemGrip entry, out HandGrip grip)
         {
-            foreach (HeldItemPointGrip candidate in _pointGrips)
-            {
-                if (candidate != null && candidate.Item == item)
-                {
-                    candidate.Grip = grip;
-                    return;
-                }
-            }
-
-            _pointGrips.Add(new HeldItemPointGrip { Item = item, Grip = grip });
+            grip = entry != null ? entry.Grip : default;
+            return entry != null;
         }
 
-        /// <summary>The item is held by its carry grip while the arm points again; false when it had no point grip.</summary>
-        public bool RemovePointGrip(GameObject item)
+        private static void Set<T>(List<T> grips, GameObject item, HandGrip grip) where T : HeldItemGrip, new()
         {
-            for (int i = 0; i < _pointGrips.Count; i++)
+            T existing = Find(grips, item);
+            if (existing == null)
             {
-                if (_pointGrips[i] != null && _pointGrips[i].Item == item)
-                {
-                    _pointGrips.RemoveAt(i);
-                    return true;
-                }
+                existing = new T { Item = item };
+                grips.Add(existing);
             }
 
-            return false;
+            existing.Grip = grip;
+        }
+
+        private static bool Remove<T>(List<T> grips, GameObject item) where T : HeldItemGrip
+        {
+            T existing = Find(grips, item);
+            return existing != null && grips.Remove(existing);
         }
 
         private static string StripClone(string itemName)

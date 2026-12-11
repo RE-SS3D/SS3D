@@ -11,11 +11,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         None = 1,
         /// <summary>Hangs at the side from a top grab point (toolboxes, medkits, gas tanks, sheets, tiles, backpacks, vests, and anything small with no business end).</summary>
         Briefcase = 2,
-        /// <summary>A briefcase hold whose weight sits forward of the handle. No item uses it yet.</summary>
+        /// <summary>A briefcase hold whose weight sits forward of the handle: the pistols, by the grip.</summary>
         BriefcaseFrontHeavy = 3,
         /// <summary>A briefcase hold whose weight sits behind the handle. No item uses it yet.</summary>
         BriefcaseBackHeavy = 4,
-        /// <summary>Upright in the fist, forearm raised: things with a business end (pistols, tools, knives, batons) or holding a fluid (cans, mugs, the emergency oxygen tank).</summary>
+        /// <summary>Upright in the fist, forearm raised: things with a business end (tools, knives, batons, the taser) or holding a fluid (cans, mugs, the emergency oxygen tank).</summary>
         Soda = 5,
         /// <summary>Flat on the palm (trays, pizza boxes). No item uses it yet.</summary>
         Platter = 6,

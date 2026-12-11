@@ -108,9 +108,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             bool posed = PoseHand(_poses[(int)situation * 2], _left, weight, which);
 
-            // The other hand only has a pose of its own while it holds the item too, or guards beside it (a melee item that is not
-            // held as a weapon is held in the unarmed guard, both fists up).
-            if ((_grip != null && _grip.HasSecondary) || (situation == HeldItemSituation.Aim && _procedural.Combat.GuardsBothFists))
+            // The other hand only has a pose of its own while it holds the item too.
+            if (_grip != null && _grip.HasSecondary)
             {
                 posed |= PoseHand(_poses[((int)situation * 2) + 1], !_left, weight, which);
             }

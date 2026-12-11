@@ -16,6 +16,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class GameBodyHeldItem
     {
+        /// <summary>A hand this close to its grip on a placed item holds it there (the item is at its place); further and the item stays in the hand.</summary>
+        private const float HandReachedMetres = 0.03f;
+
+        /// <summary>A hand this far from its grip on a placed item has the item hang from it.</summary>
+        private const float HandFarMetres = 0.2f;
+
         private readonly ProceduralHumanoidAnimator _procedural;
         private readonly Hands _hands;
         private readonly ProceduralAnimationSettings _settings;
@@ -44,7 +50,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Transform _primaryGrip;
         /// <summary>The gun's muzzle as a marker in <see cref="_placedFrame"/>: the item itself is placed after the pose, the aim needs the muzzle in it.</summary>
         private Transform _placedMuzzle;
-        private Vector3 _muzzleInItemPosition;
+        /// <summary>The muzzle's place in the item, in the item's own units: a drawn item grows into the hand, so metres measured as it arrives would be short.</summary>
+        private Vector3 _muzzleInItemLocal;
         private Quaternion _muzzleInItemRotation;
         private Transform _heldParent;
         private Vector3 _heldLocalPosition;
@@ -156,11 +163,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Transform realMuzzle = _gameMuzzle != null ? _gameMuzzle : _muzzle;
                 if (_placedFrame != null && realMuzzle != null)
                 {
-                    // The muzzle's pose in the item, in metres: it moves with the item wherever the item is placed.
+                    // The muzzle's pose in the item: it moves with the item wherever the item is placed.
                     Transform itemTransform = itemObject.transform;
-                    Quaternion inverse = Quaternion.Inverse(itemTransform.rotation);
-                    _muzzleInItemPosition = inverse * (realMuzzle.position - itemTransform.position);
-                    _muzzleInItemRotation = inverse * realMuzzle.rotation;
+                    _muzzleInItemLocal = itemTransform.InverseTransformPoint(realMuzzle.position);
+                    _muzzleInItemRotation = Quaternion.Inverse(itemTransform.rotation) * realMuzzle.rotation;
                     _placedMuzzle = new GameObject("Procedural Placed Muzzle").transform;
                     _placedMuzzle.SetParent(_placedFrame, false);
                 }
@@ -236,8 +242,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 // Placed from the body: the item sits at its placement in the chest's (or the root's) frame and both hands reach it.
                 HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);
-                item.SetPositionAndRotation(Vector3.Lerp(item.position, _placedFrame.position + (_placedFrame.rotation * placedPosition), weight),
-                    Quaternion.Slerp(item.rotation, _placedFrame.rotation * placedRotation, weight));
+                Vector3 placed = _placedFrame.position + (_placedFrame.rotation * placedPosition);
+                Quaternion placedTurn = _placedFrame.rotation * placedRotation;
+                // The hand eases onto its grip (a hold that just changed has it far off, an action such as a reload takes it away):
+                // until it is there the item stays in the hand, or it would float at its place and the hand would chase it. On the
+                // grip the two are the same pose.
+                Transform gripHand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
+                float reached = _primaryGrip != null
+                    ? 1f - ProceduralMath.SmoothStep(HandReachedMetres, HandFarMetres, Vector3.Distance(gripHand.position, _primaryGrip.position))
+                    : 1f;
+                if (reached < 1f)
+                {
+                    HandHangTarget(_gripPose, gripHand, out Vector3 handPlace, out Quaternion handTurn);
+                    placed = Vector3.Lerp(handPlace, placed, reached);
+                    placedTurn = Quaternion.Slerp(handTurn, placedTurn, reached);
+                }
+
+                item.SetPositionAndRotation(Vector3.Lerp(item.position, placed, weight), Quaternion.Slerp(item.rotation, placedTurn, weight));
             }
             else if (weight > 0f)
             {
@@ -389,7 +410,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (_placedMuzzle != null)
             {
-                HeldItemPlacement.OnItemInFrame(itemPosition, itemRotation, _muzzleInItemPosition, _muzzleInItemRotation, out Vector3 muzzlePosition, out Quaternion muzzleRotation);
+                // In metres at the item's size this frame, as the item it sits on is.
+                Vector3 muzzleInItem = Vector3.Scale(_muzzleInItemLocal, _gripItem.transform.lossyScale);
+                HeldItemPlacement.OnItemInFrame(itemPosition, itemRotation, muzzleInItem, _muzzleInItemRotation, out Vector3 muzzlePosition, out Quaternion muzzleRotation);
                 HeldItemPlacement.SetLocalPose(_placedMuzzle, _placedFrame, muzzlePosition, muzzleRotation);
             }
         }
