@@ -114,6 +114,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator SpawnNpcAndClearNpcs_Commands()
         {
+            Assert.AreEqual(0, NpcSubSystem.CountLiving(), "No carp left over from another scenario");
             yield return Console.Expect("spawnnpc carp 2", "spawned 2 space carp");
             Assert.AreEqual(2, NpcSubSystem.CountLiving());
             yield return Console.Expect("spawnnpc nothing", "no NPC called");
