@@ -7,13 +7,13 @@ namespace SS3D.Systems.Firefighting
 {
     /// <summary>
     /// Where a fire extinguisher's spray lands and what it does to the air (design/atmospherics.md §5). /tg/'s
-    /// <c>/obj/item/extinguisher</c> throws five droplets up to five tiles, at the aimed tile and its two neighbours; SS3D
-    /// covers the same wedge at once.
+    /// <c>/obj/item/extinguisher</c> throws five droplets at the aimed tile and its two neighbours; SS3D covers a wedge that
+    /// wide at once.
     /// </summary>
     public static class ExtinguisherSpray
     {
-        /// <summary>/tg/ <c>power</c>: how many tiles the water flies.</summary>
-        public const float Range = 5f;
+        /// <summary>How far the water flies (m): three tiles, from anywhere on your own (owner, 2026-12-11; /tg/'s <c>power</c> is five).</summary>
+        public const float Range = 3.5f;
 
         /// <summary>/tg/'s <c>last_use + 12</c> deciseconds between sprays.</summary>
         public const float CooldownSeconds = 1.2f;
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Firefighting
         /// </summary>
         public const float HeatLeft = 0.25f;
 
-        /// <summary>Half the wedge's width at the nozzle (m), and how much it widens per metre: three tiles wide at full range.</summary>
+        /// <summary>Half the wedge's width at the nozzle (m), and how much it widens per metre: three tiles wide at the end.</summary>
         private const float HalfWidth = 0.5f;
 
         private const float WidthPerMetre = 0.2f;

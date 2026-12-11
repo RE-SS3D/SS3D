@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
@@ -14,7 +13,7 @@ namespace SS3D.Systems.Firefighting
 {
     /// <summary>
     /// Client: the hose of a <see cref="FireExtinguisher"/>. With the safety off, the holder's other hand takes the horn
-    /// off the bottle and points it ahead, or where a spray goes; a busy hand leaves it pointing ahead beside the bottle.
+    /// off the bottle and points it ahead, or where a spray goes; a hurt or busy arm leaves it pointing ahead beside the bottle.
     /// With the safety on, or in a combat stance (a club), it hangs on the bottle. Sprays come out of it. Looks only, from
     /// what every peer already knows. Runs after the holds, the reach, the drag and the pointing.
     /// </summary>
@@ -81,7 +80,6 @@ namespace SS3D.Systems.Firefighting
         private Hands _holder;
         private Hand _otherHand;
         private Ragdoll _ragdoll;
-        private HumanoidReachIk _reach;
         private HumanoidPointGesture _pointing;
         private HumanoidBodyStateMachine _state;
         private TwoBoneChain _arm;
@@ -203,17 +201,16 @@ namespace SS3D.Systems.Firefighting
                 return;
 
             _ragdoll = hands.GetComponent<Ragdoll>();
-            _reach = hands.GetComponent<HumanoidReachIk>();
             _pointing = hands.GetComponent<HumanoidPointGesture>();
             _state = hands.GetComponent<HumanoidBodyStateMachine>();
         }
 
         private bool HandIsFree()
         {
-            if (_otherHand == null || !_otherHand.IsEmpty() || !_otherHand.CanUseHand || DragHands.IsDraggingHand(_otherHand)
+            // What keeps a body from pointing keeps it off the horn: a reach, a throw, a swing.
+            if (_otherHand == null || !_otherHand.IsEmpty() || !_otherHand.CanUseHand
                 || (_ragdoll != null && _ragdoll.Presentation != BodyPresentationState.Locomotion)
-                || (_reach != null && _reach.IsReaching)
-                || (_pointing != null && _pointing.IsPointing && _holder.SelectedHand == _otherHand))
+                || (_pointing != null && _pointing.IsBlocked))
             {
                 return false;
             }

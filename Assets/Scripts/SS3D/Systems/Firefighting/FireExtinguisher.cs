@@ -5,14 +5,18 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Utils;
@@ -23,11 +27,11 @@ namespace SS3D.Systems.Firefighting
 {
     /// <summary>
     /// A handheld fire extinguisher (design/atmospherics.md §5, /tg/ <c>/obj/item/extinguisher</c>). Use (E) takes its safety
-    /// off and puts it back on; with it off, a click in Help sprays toward the cursor and a click on a water tank refills it.
+    /// off, which takes the other hand for the horn, and puts it back on; with it off, a click in Help sprays toward the cursor and a click on a water tank refills it.
     /// In Harm it's a club. The server owns the water, the safety and the pace.
     /// </summary>
     public sealed class FireExtinguisher : InteractionTargetNetworkBehaviour, IToggleable, IInteractionSourceExtension,
-        IOpenSpaceSource, IExamineContentProvider
+        IOpenSpaceSource, IExamineContentProvider, IOccupiesBothHands
     {
         /// <summary>The reagent a tank must hold to refill it.</summary>
         public const string WaterId = "water";
@@ -58,15 +62,26 @@ namespace SS3D.Systems.Firefighting
 
         private readonly List<Vector2Int> _tiles = new();
 
+        private Item _item;
         private IInteraction[] _interactions;
         private ExtinguisherSprayInteraction _spray;
         private float _nextSprayAt;
 
         public bool SafetyOff => _safetyOff.Value;
 
+        /// <summary>The other hand holds the horn.</summary>
+        public bool OccupiesBothHands => _safetyOff.Value;
+
         public int Water => _water.Value;
 
         public bool GetState() => _safetyOff.Value;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _item = GetComponent<Item>();
+            _safetyOff.OnChange += (_, _, _) => TwoHandedWeaponRules.NotifyReservationChanged();
+        }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             _interactions ??= new IInteraction[]
@@ -104,6 +119,9 @@ namespace SS3D.Systems.Firefighting
         [Server]
         public void Toggle()
         {
+            if (!_safetyOff.Value && !ServerTakeBothHands())
+                return;
+
             _safetyOff.Value = !_safetyOff.Value;
             ServerPlay(FirefightingAudioTrackIds.Click, 0.4f, 8f);
         }
@@ -171,6 +189,42 @@ namespace SS3D.Systems.Firefighting
             PlacedTileObject placed = provider.GameObject.GetComponentInParent<PlacedTileObject>();
             tank = placed != null ? placed.GetComponentInChildren<SubstanceContainer>() : null;
             return tank != null && tank.GetVolume(WaterId) > 0f;
+        }
+
+        private bool TryFindHolder(out Hands hands, out Hand hand)
+        {
+            AttachedContainer container = _item.Container;
+            hands = container != null ? container.GetComponentInParent<Hands>() : null;
+            hand = TwoHandedWeaponRules.FindHandForContainer(hands, container);
+            return hand != null;
+        }
+
+        /// <summary>The holder's other hand must be free for the horn; they're told if it isn't.</summary>
+        private bool ServerTakeBothHands()
+        {
+            if (!TryFindHolder(out Hands hands, out Hand holding))
+                return false;
+
+            Hand other = TwoHandedWeaponRules.FindOtherHand(hands, holding);
+            if (other == null || !other.IsEmpty() || DragHands.IsDraggingHand(other))
+            {
+                Entity user = hands.GetComponentInParent<Entity>();
+                if (user != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+                    messages.Narrate(ActionMessageKeys.OtherHandBusy, null, user.NetworkObject, NetworkObject, ActionVisibility.TargetOnly);
+
+                return false;
+            }
+
+            // The hand on the horn can't be the active one.
+            hands.ServerSelectHand(holding);
+            return true;
+        }
+
+        /// <summary>Server: out of the hand, the safety goes back on, so whoever picks it up has their other hand.</summary>
+        private void Update()
+        {
+            if (IsServerInitialized && _safetyOff.Value && !TryFindHolder(out _, out _))
+                _safetyOff.Value = false;
         }
 
         private static bool IsSheltered(Vector3 origin, Vector3 point, LayerMask cover) =>

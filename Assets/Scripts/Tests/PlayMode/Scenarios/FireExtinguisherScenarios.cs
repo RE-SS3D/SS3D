@@ -2,10 +2,13 @@ using System.Collections;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Data.Generated;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Firefighting;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -13,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a cabinet spawns with its extinguisher, gives it to an empty hand and takes it back through an open door; the safety stops the spray, and off puts the horn in the other hand; a spray cools the tiles ahead and not those behind, costs water, and a water tank refills it (atmospherics.md §5) · Not cheaper because: the cabinet fills itself after spawning on a live server, and take, safety, spray and refill run through the server interaction pipeline with the held item as their source
+    // Guards: a cabinet spawns with its extinguisher, gives it to an empty hand and takes it back through an open door; the safety stops the spray, won't come off with the other hand full, and off takes that hand for the horn until the bottle leaves the hands; a spray cools the tiles ahead and not those behind, costs water, and a water tank refills it (atmospherics.md §5) · Not cheaper because: the cabinet fills itself after spawning on a live server, and take, safety, spray and refill run through the server interaction pipeline with the held item as their source
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Reach)]
     public class FireExtinguisherScenarios : ScenarioFixture
@@ -65,8 +68,21 @@ namespace SS3D.Tests
             Vector3 aim = new(1f, 0f, -2f);
             Assert.IsNotNull(Spray(aim), "The safety is on");
 
+            Hands hands = Body.GetComponent<Hands>();
+            Hand other = TwoHandedWeaponRules.FindOtherHand(hands, Hand);
+            Item loose = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Crowbar, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(other.Container.AddItem(loose), "A crowbar goes in the other hand");
+            yield return Hold(0.3f);
+            Body.GetComponent<InteractionController>().UseHeldItem();
+            yield return Hold(0.5f);
+            Assert.IsFalse(extinguisher.SafetyOff, "The other hand is full");
+
+            other.Container.Dump();
+            yield return Hold(0.3f);
             Body.GetComponent<InteractionController>().UseHeldItem();
             yield return WaitFor(() => extinguisher.SafetyOff, "Use takes the safety off", 2f);
+            Assert.IsFalse(hands.CanSelectHand(other), "The other hand holds the horn");
+            Assert.IsFalse(TwoHandedWeaponRules.CanPlaceInHand(loose, other, hands), "and takes nothing else");
             yield return Hold(0.5f);
             ExtinguisherHose hose = extinguisher.GetComponent<ExtinguisherHose>();
             yield return WaitFor(() => hose.Grip >= 1f, "the other hand takes the horn", 2f);
@@ -106,6 +122,12 @@ namespace SS3D.Tests
             Body.GetComponent<InteractionController>().UseHeldItem();
             yield return WaitFor(() => hose.Grip <= 0f && (hose.Nozzle.localPosition - ExtinguisherHose.RestMouth).sqrMagnitude < 0.0001f,
                 "the safety on, the horn hangs on the bottle again", 2f);
+            Assert.IsTrue(hands.CanSelectHand(other), "and the hand is free");
+
+            Body.GetComponent<InteractionController>().UseHeldItem();
+            yield return WaitFor(() => extinguisher.SafetyOff, "the safety comes off again", 2f);
+            Hand.Container.Dump();
+            yield return WaitFor(() => !extinguisher.SafetyOff && hands.CanSelectHand(other), "out of the hands the safety goes on", 2f);
         }
 
         private static GameObject Place(string tile, Vector3 position, Direction direction)

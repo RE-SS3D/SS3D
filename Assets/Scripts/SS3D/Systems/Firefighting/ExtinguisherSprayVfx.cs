@@ -10,13 +10,13 @@ namespace SS3D.Systems.Firefighting
     /// </summary>
     public static class ExtinguisherSprayVfx
     {
-        public const float SpraySeconds = 0.55f;
+        public const float SpraySeconds = 0.5f;
 
         /// <summary>How long after a spray everything is gone.</summary>
-        private const float WholeSeconds = 3f;
+        private const float WholeSeconds = 3.2f;
 
-        /// <summary>Half of how wide the wedge opens, degrees (<see cref="ExtinguisherSpray"/>'s three tiles at five).</summary>
-        private const float HalfAngle = 11f;
+        /// <summary>Half of how wide the wedge opens, degrees (<see cref="ExtinguisherSpray"/>'s three tiles at three).</summary>
+        private const float HalfAngle = 20f;
 
         private static readonly List<ParticleSystemVertexStream> Streams = new()
         {
@@ -86,18 +86,19 @@ namespace SS3D.Systems.Firefighting
 
         private static void BuildMist(Transform root)
         {
-            ParticleSystem mist = Create(root, "Mist", MistMaterial, 200f, 160, HalfAngle);
+            ParticleSystem mist = Create(root, "Mist", MistMaterial, 240f, 160, HalfAngle);
             ParticleSystem.MainModule main = mist.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
-            // Over the drag, how far each puff gets: from just past the nozzle to the end of the wedge.
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 15f);
-            main.startSize = new ParticleSystem.MinMaxCurve(1.1f, 1.9f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+            // With the drag, each puff stops somewhere between the nozzle and the end of the wedge (speed² / 2 drag).
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.8f, 9.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.2f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(1f, 1f, 1f, 0.24f);
+            main.startColor = new Color(1f, 1f, 1f, 0.5f);
             main.gravityModifier = -0.015f;
-            Slow(mist, 5f);
-            Grow(mist, new AnimationCurve(new Keyframe(0f, 0.1f, 0f, 5f), new Keyframe(0.35f, 0.8f), new Keyframe(1f, 1.25f)));
-            Fade(mist, 0.06f, 0.45f);
+            Slow(mist, 16f);
+            Grow(mist, new AnimationCurve(new Keyframe(0f, 0.1f, 0f, 13f), new Keyframe(0.13f, 0.8f), new Keyframe(1f, 1.3f)));
+            // Thick out of the horn, thin by the end of the wedge, and hanging there a while.
+            Fade(mist, 0.01f, 0.2f, 0.5f);
 
             ParticleSystem.NoiseModule noise = mist.noise;
             noise.enabled = true;
@@ -109,15 +110,15 @@ namespace SS3D.Systems.Firefighting
 
         private static void BuildJet(Transform root)
         {
-            ParticleSystem jet = Create(root, "Jet", DropMaterial, 150f, 110, HalfAngle * 0.45f);
+            ParticleSystem jet = Create(root, "Jet", DropMaterial, 150f, 110, HalfAngle * 0.4f);
             ParticleSystem.MainModule main = jet.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.4f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(9f, 14f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.09f, 0.17f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(10f, 14f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.026f);
             main.startColor = new Color(0.93f, 0.98f, 1f, 0.6f);
             main.gravityModifier = 0.3f;
             Fade(jet, 0.02f, 0.5f);
-            Stretch(jet, 13f);
+            Stretch(jet, 9f);
             Collide(jet, 0.8f);
         }
 
@@ -125,8 +126,8 @@ namespace SS3D.Systems.Firefighting
         {
             ParticleSystem drops = Create(root, "Drops", DropMaterial, 130f, 96, HalfAngle);
             ParticleSystem.MainModule main = drops.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 9f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.5f, 7f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.016f, 0.034f);
             main.startColor = new Color(0.85f, 0.94f, 1f, 0.75f);
             main.gravityModifier = 1f;
@@ -183,14 +184,14 @@ namespace SS3D.Systems.Firefighting
             size.size = new ParticleSystem.MinMaxCurve(1f, curve);
         }
 
-        private static void Fade(ParticleSystem particles, float inBy, float outFrom)
+        private static void Fade(ParticleSystem particles, float inBy, float outFrom, float left = 0.85f)
         {
             var gradient = new Gradient();
             gradient.SetKeys(
                 new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[]
                 {
-                    new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, inBy), new GradientAlphaKey(0.85f, outFrom),
+                    new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, inBy), new GradientAlphaKey(left, outFrom),
                     new GradientAlphaKey(0f, 1f),
                 });
             ParticleSystem.ColorOverLifetimeModule color = particles.colorOverLifetime;

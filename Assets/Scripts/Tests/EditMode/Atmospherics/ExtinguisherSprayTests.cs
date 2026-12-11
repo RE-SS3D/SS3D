@@ -29,13 +29,13 @@ namespace EditorTests.Atmospherics
         }
 
         [TestCase(0f, 1f, true)]
-        [TestCase(0f, 5f, true)]
-        [TestCase(0f, 6f, false)]
+        [TestCase(0f, 3f, true)]
+        [TestCase(0f, 4f, false)]
         [TestCase(0f, -1f, false)]
-        [TestCase(1f, 5f, true)]
-        [TestCase(2f, 5f, false)]
+        [TestCase(1f, 3f, true)]
+        [TestCase(2f, 3f, false)]
         [TestCase(1f, 1f, false)]
-        public void Reaches_FiveTilesAhead_ThreeWideAtTheEnd(float x, float z, bool expected)
+        public void Reaches_ThreeTilesAhead_ThreeWideAtTheEnd(float x, float z, bool expected)
         {
             Assert.AreEqual(expected, ExtinguisherSpray.Reaches(Vector3.up, Vector3.forward, new Vector3(x, 0f, z)));
         }
@@ -50,10 +50,10 @@ namespace EditorTests.Atmospherics
             var tiles = new List<Vector2Int>();
             ExtinguisherSpray.CollectTiles(new Vector3(10f, 1f, 10f), Vector3.right, tiles);
 
-            CollectionAssert.Contains(tiles, new Vector2Int(15, 10));
-            CollectionAssert.Contains(tiles, new Vector2Int(15, 11));
+            CollectionAssert.Contains(tiles, new Vector2Int(13, 10));
+            CollectionAssert.Contains(tiles, new Vector2Int(13, 11));
             CollectionAssert.DoesNotContain(tiles, new Vector2Int(9, 10));
-            CollectionAssert.DoesNotContain(tiles, new Vector2Int(16, 10));
+            CollectionAssert.DoesNotContain(tiles, new Vector2Int(14, 10));
         }
 
         [TestCase(200f, 200f)]
