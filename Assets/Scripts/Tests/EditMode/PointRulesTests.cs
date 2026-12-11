@@ -78,21 +78,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void CanPoint_NeedsAHand_HelpIntent_AndABodyOnItsFeet()
+        public void CanPoint_NeedsAHand_AndABodyOnItsFeet()
         {
-            Assert.IsTrue(PointRules.CanPoint(true, true, true));
-            Assert.IsFalse(PointRules.CanPoint(false, true, true), "no hand selected");
-            Assert.IsFalse(PointRules.CanPoint(true, false, true), "Harm intent is combat's");
-            Assert.IsFalse(PointRules.CanPoint(true, true, false), "knocked down or Downed");
+            Assert.IsTrue(PointRules.CanPoint(true, true));
+            Assert.IsFalse(PointRules.CanPoint(false, true), "no hand selected");
+            Assert.IsFalse(PointRules.CanPoint(true, false), "knocked down or Downed");
         }
 
         [Test]
-        public void TheArmRises_OnlyForAHandThatCanAct_WithTheArmFree_AndNoTwoHandedWeapon()
+        public void TheArmRises_OnlyForAHandThatCanAct_WithTheArmFree_AndNoGunOnIt()
         {
             Assert.IsTrue(PointRules.CanRaiseArm(true, true, false));
             Assert.IsFalse(PointRules.CanRaiseArm(false, true, false), "a hurt arm, getting up or staggered");
-            Assert.IsFalse(PointRules.CanRaiseArm(true, false, false), "dragging, reaching, aiming a drop or holding a drag");
-            Assert.IsFalse(PointRules.CanRaiseArm(true, true, true), "a rifle takes both hands");
+            Assert.IsFalse(PointRules.CanRaiseArm(true, false, false), "dragging, reaching, swinging, throwing, aiming a drop or holding a drag");
+            Assert.IsFalse(PointRules.CanRaiseArm(true, true, true), "a rifle takes both hands, and a gun aimed in Harm its own");
         }
 
         [Test]
