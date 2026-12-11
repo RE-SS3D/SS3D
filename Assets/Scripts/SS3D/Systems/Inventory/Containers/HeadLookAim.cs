@@ -87,8 +87,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            // The server refuses the same cases (Hands.MayLook); asking here keeps the button quiet.
-            if (!_hands.MayLook() || !_hands.TryGetComponent(out HumanoidController controller) || !TryGetPoint(controller, out Vector3 point))
+            // The server refuses the same cases (BodyAttention.MayLook); asking here keeps the button quiet.
+            if (!BodyAttention.MayLook(_hands) || !_hands.TryGetComponent(out HumanoidController controller) || !TryGetPoint(controller, out Vector3 point))
             {
                 Cancel();
                 return;
