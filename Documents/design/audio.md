@@ -141,6 +141,12 @@ makes our walk the equivalent of /tg/'s default "run" intent, which is audible. 
 steps, and nothing is silent the way /tg/'s walk intent is. A quiet way to move would be a stealth
 mechanic (§10).
 
+**A body bursting is heard, and so is stepping in it.** A gib (`health.md` §4) makes one wet burst
+where the body was. A foot that lands on guts, an organ, a chunk of meat or a pool of blood squishes,
+over the sound of the floor and about as loud as a step on plating. Both are /tg/'s sounds. In /tg/
+only the gibs squish. Here a pool does too, because the pools are most of what is left where the body
+stood.
+
 **Thrown and dropped items sound like their material too,** with restraint: a breach blowing a room's
 loose items around should rattle, not become a wall of clatter.
 
