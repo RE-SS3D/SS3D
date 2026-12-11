@@ -63,6 +63,7 @@ namespace SS3D.Systems.Interactions
         private readonly DelayedInteractionTracker _delayedTracker = new();
 
         public IntentType CurrentIntent => IsOwner ? _ownerIntent.Value : _currentIntent.Value;
+
         /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
         public bool IsAimingGun => _ownerIntent.IsAiming;
 
@@ -898,7 +899,7 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = GetViableInteractionsFromTarget(targetGameObject, point, out InteractionEvent interactionEvent);
             InteractionIdentifier id = new(genericName, targetComponentIndex);
 
-            if (!TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
+            if (!InteractionDispatch.TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
             {
                 LogRevalidationFailure(targetGameObject, point, id, clientEye);
                 TargetRejectInteraction(Owner);
@@ -950,7 +951,7 @@ namespace SS3D.Systems.Interactions
                 List<InteractionEntry> viableInteractions = GetViableInteractionsFromTarget(targetGameObject, point, out InteractionEvent interactionEvent);
                 InteractionIdentifier id = new(genericName, targetComponentIndex);
 
-                if (!TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
+                if (!InteractionDispatch.TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
                 {
                     Log.Warning(this, "Observer failed to resolve interaction {genericName} at target index {targetIndex}",
                         Logs.Generic, genericName, targetComponentIndex);
@@ -1027,14 +1028,6 @@ namespace SS3D.Systems.Interactions
             }
 
             InteractionRefusalLog.Write(this, Owner, targetGameObject, point, id, reason, EyePosition(), clientEye);
-        }
-
-        private static bool TryResolveDispatchedInteraction(
-            List<InteractionEntry> viableInteractions,
-            InteractionIdentifier id,
-            out InteractionEntry interaction)
-        {
-            return InteractionDispatch.TryResolveDispatchedInteraction(viableInteractions, id, out interaction);
         }
 
         /// <summary>

@@ -9,7 +9,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
-using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Events;
@@ -305,7 +304,7 @@ namespace SS3D.UI.MainHud
                         zoneLabel = ZoneTargetResolver.GetReticleLabel(zone);
                     }
 
-                    inRange = IsHoveredZoneInRange(zoneCollider);
+                    inRange = ReticleReadout.IsZoneInRange(_hands, zoneCollider);
                 }
             }
 
@@ -314,8 +313,8 @@ namespace SS3D.UI.MainHud
             float bloom01 = 0f;
             if (visible && harm)
             {
-                TryGetSelectedHandRecovery(out lockReadyProgress01, out recharging);
-                bloom01 = GetSelectedRangedBloom01();
+                ReticleReadout.GetRecovery(_hands, out lockReadyProgress01, out recharging);
+                bloom01 = ReticleReadout.Bloom01(_localPlayer, _hands, _stamina);
             }
 
             _view.ApplyZoneReticle(
@@ -326,7 +325,7 @@ namespace SS3D.UI.MainHud
                 lockReadyProgress01,
                 recharging,
                 bloom01,
-                ZoneReticleMode.ResolveLook(harm, AimingGun),
+                ZoneReticleMode.ResolveLook(harm, ReticleReadout.AimingGun),
                 inRound);
         }
 
@@ -339,110 +338,6 @@ namespace SS3D.UI.MainHud
         private void HandleMeleeConnectHitLanded()
         {
             _view?.NotifyZoneReticleConnectHit();
-        }
-
-        /// <summary>A gun is aimed (the right button held): the reticle reads the gun; lowered, Harm swings it and the reticle reads the swing.</summary>
-        private static bool AimingGun => InteractionController.Local != null && InteractionController.Local.IsAimingGun;
-
-        private bool TryGetSelectedHandRecovery(out float readyProgress01, out bool recharging)
-        {
-            readyProgress01 = 1f;
-            recharging = false;
-
-            // Read-only (ICombatReadout): the weapon completes its own reloads; the HUD must not (tech-debt P2.1).
-            if (AimingGun && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
-            {
-                ICombatReadout readout = ranged;
-                recharging = readout.IsBusy;
-                readyProgress01 = readout.ReadyProgress01;
-                return true;
-            }
-
-            Hand hand = _hands?.SelectedHand;
-            if (hand == null)
-            {
-                return false;
-            }
-
-            if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-            {
-                return false;
-            }
-
-            recharging = tracker.IsRecovering;
-            readyProgress01 = tracker.ReadyProgress01;
-            return true;
-        }
-
-        private float GetSelectedRangedBloom01()
-        {
-            if (!AimingGun || !TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
-            {
-                return 0f;
-            }
-
-            float horizontalSpeed = 0f;
-            if (_localPlayer != null && _localPlayer.TryGetComponent(out CharacterController character))
-            {
-                Vector3 v = character.velocity;
-                v.y = 0f;
-                horizontalSpeed = v.magnitude;
-            }
-
-            float maxRange = Mathf.Max(1f, ranged.Profile.MaxRangeMeters);
-            float aimDistance = EstimateRangedAimDistance(maxRange);
-            float exertionPenalty = _stamina != null ? _stamina.ExertionPenalty : 0f;
-            float spread = ((ICombatReadout)ranged).CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty);
-            if (_localPlayer != null && _localPlayer.TryGetComponent(out HumanHealthController health))
-            {
-                spread *= DownedFireRules.SpreadMultiplier(health.Snapshot);
-            }
-            // Map current cone into 0–1 using a readable reference (~still + light move at mid range).
-            float bloomRef = Mathf.Max(
-                2.5f,
-                ranged.Profile.BaseSpreadDegrees
-                + (ranged.Profile.MovementBloomPerSpeed * 2f)
-                + (ranged.Profile.FalloffExtraSpreadDegrees * 0.5f));
-            return Mathf.Clamp01(spread / bloomRef);
-        }
-
-        private float EstimateRangedAimDistance(float maxRange)
-        {
-            if (!SubSystems.TryGet(out CameraSubSystem cameras)
-                || cameras.PlayerCamera == null
-                || !cameras.PlayerCamera.TryGetComponent(out Camera camera))
-            {
-                return maxRange * 0.35f;
-            }
-
-            Vector2 screenPosition = InputInterface.GetPointerScreenPosition();
-            Ray ray = camera.ScreenPointToRay(screenPosition);
-            if (Physics.Raycast(ray, out RaycastHit hit, maxRange, StationBounds.WithoutCeiling(~0), QueryTriggerInteraction.Collide))
-            {
-                return hit.distance;
-            }
-
-            return maxRange * 0.35f;
-        }
-
-        private bool IsHoveredZoneInRange(Collider zoneCollider)
-        {
-            Hand hand = _hands?.SelectedHand;
-            if (hand == null)
-            {
-                return false;
-            }
-
-            if (AimingGun && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _))
-            {
-                // Ranged: any resolved zone under the reticle is "in range" for the chip.
-                return zoneCollider != null;
-            }
-
-            return ZoneTargetResolver.IsMeleeZoneReachInRange(
-                hand.ReachOrigin,
-                hand.GetInteractionRange(),
-                zoneCollider);
         }
 
         private void BuildView()
