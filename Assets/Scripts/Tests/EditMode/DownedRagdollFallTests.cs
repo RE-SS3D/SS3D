@@ -73,6 +73,13 @@ namespace EditorTests
             Assert.IsFalse(fall.Falling, "Healing during the fall left it falling.");
             Assert.IsFalse(fall.Settle(0f, MaxSeconds), "An ended fall lay down.");
 
+            state = BodyPresentationState.Downed;
+            fall.Redirect(ref state, standing: true);
+            BodyPresentationState collapsed = BodyPresentationState.Collapsed;
+            Assert.IsTrue(fall.Redirect(ref collapsed, standing: false));
+            Assert.AreEqual(BodyPresentationState.Collapsed, collapsed);
+            Assert.IsFalse(fall.Settle(0f, MaxSeconds), "A body that turned Critical during the fall lay down Downed.");
+
             BodyPresentationState fromTheFloor = BodyPresentationState.Downed;
             Assert.IsTrue(fall.Redirect(ref fromTheFloor, standing: false));
             Assert.AreEqual(BodyPresentationState.Downed, fromTheFloor, "A body already on the floor ragdolled.");

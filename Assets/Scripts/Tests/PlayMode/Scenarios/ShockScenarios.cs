@@ -80,6 +80,10 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.Snapshot.State == HealthState.Critical, "a further burst makes it critical", SettleSeconds);
             Assert.IsTrue((health.Snapshot.CriticalFlags & HealthCriticalFlags.HighShock) != 0, "Shock is why");
             Assert.IsTrue(ragdoll.IsKnockedDown, "Critical collapses into the ragdoll");
+            // Shock passes the Downed line on its way to Critical, so this body was still falling to Downed.
+            yield return Hold(RagdollFallSeconds);
+            Assert.AreEqual(HealthState.Critical, health.Snapshot.State);
+            Assert.IsTrue(ragdoll.IsKnockedDown, "The end of the fall did not lay a Critical body down Downed");
         }
 
         [UnityTest]

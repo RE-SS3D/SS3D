@@ -38,7 +38,8 @@ namespace SS3D.Systems.Health
             // Collapsed, Downed or Locomotion — never fight Kill()'s Dead write.
             if (intent == BodyPresentationState.Collapsed)
             {
-                if (_ragdoll.Presentation != BodyPresentationState.Collapsed)
+                // A body still falling to Downed is Collapsed already; the write keeps it there, or it would lie down Downed.
+                if (_ragdoll.Presentation != BodyPresentationState.Collapsed || _ragdoll.IsRagdollingIntoDowned)
                 {
                     _ragdoll.ServerSetPresentation(BodyPresentationState.Collapsed);
                 }

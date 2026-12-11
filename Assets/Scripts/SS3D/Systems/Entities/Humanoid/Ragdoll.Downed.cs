@@ -32,6 +32,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The fall clip plays: its root motion moves the body (on the server, for a body an owner steps).</summary>
         public bool IsPlayingDownedFall => _downedFalling && _currentState == RagdollState.Walking;
 
+        /// <summary>Server: ragdolling on the way to Downed. It reads Collapsed, but lies down Downed unless another state is written.</summary>
+        public bool IsRagdollingIntoDowned => _downedFall.Falling;
+
         private void EnterDowned(bool snap)
         {
             switch (_currentState)
