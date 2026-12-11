@@ -806,6 +806,23 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: FireExtinguisher
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: FireExtinguisherCabinet
+    Mode: 0
+    Subcategory: 103
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: Firelock
     Mode: 0
     Subcategory: 102

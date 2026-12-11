@@ -65,44 +65,18 @@ WEEKLY = ["preflight", "compile", "visual", "lifecycle", "build", "remote"]
 LINUX_ONLY = {"build", "remote", "smoke"}  # Linux client and server players (AutomationBuild, run_smoketest.sh)
 SCENARIOS = "scenarios:"  # scenarios:<NUnit category>
 MPPM = "mppm:"  # mppm:<scenario>, host + virtual players inside Multiplayer Play Mode
-# Scenario -> (host script for the main editor, client scripts for Player2..4). Scripts live in
-# Testing/multiplayer/mppm/ (MPPM-specific) or Testing/multiplayer/scenarios/ (shared with smoke).
-MPPM_SCENARIOS = {
-    "late-join": ("late-join-host", ["late-join-client-1"]),
-    "reconnect": ("reconnect-host", ["reconnect-client"]),
-    "breach": ("breach-host", ["breach-client"]),
-    "breach-budget": ("breach-budget-host", ["breach-budget-client"]),
-    "blast": ("blast-host", ["blast-client"]),
-    "downed": ("downed-host", ["downed-client"]),
-    "action-line": ("action-line-host", ["action-line-client"]),
-    "systems-view": ("systems-view-host", ["systems-view-client"]),
-    "open-storage": ("open-storage-host", ["open-storage-client"]),
-    "drag": ("drag-host", ["drag-client"]),
-    "drag-furniture": ("drag-furniture-host", ["drag-furniture-client"]),
-    "bolt-furniture": ("bolt-furniture-host", ["bolt-furniture-client"]),
-    "float": ("float-host", ["float-client"]),
-    "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
-    "canister": ("canister-host", ["canister-client"]),
-    "firelock": ("firelock-host", ["firelock-client"]),
-    "locker": ("locker-host", ["locker-client"]),
-    "typing-dots": ("typing-dots-host", ["typing-dots-client"]),
-    "ghost-jump": ("ghost-jump-host", ["ghost-jump-client"]),
-    "bloodloss": ("bloodloss-host", ["bloodloss-client"]),
-    "oneshots": ("oneshots-host", ["oneshots-client"]),
-    "ragdoll-observer": ("ragdoll-observer-host", ["ragdoll-observer-victim", "ragdoll-observer-watcher"]),
-    "body-timeline": ("body-timeline-host", ["body-timeline-walker", "body-timeline-watcher"]),
-    "running-fall": ("running-fall-host", ["running-fall-walker", "running-fall-watcher"]),
-    "late-join-poses": ("late-join-poses-host", ["late-join-poses-client"]),
-    "server-walking": ("server-walking-host", ["server-walking-client"]),
-    "room-light": ("room-light-host", ["room-light-client"]),
-    "airlock-approach": ("airlock-approach-host", ["airlock-approach-client"]),
-    "soot": ("soot-host", ["soot-client"]),
-    "gib": ("gib-host", ["gib-client"]),
-    "client-stall": ("client-stall-host", ["client-stall-client"]),
+# A scenario is two files, found by name: the host script <scenario>-host.txt here, for the main editor, and the client
+# script <scenario>-client.txt for Player2, here or in Testing/multiplayer/scenarios/ (shared with smoke).
+MPPM_SCRIPTS = ROOT / "Testing/multiplayer/mppm"
+MPPM_SCENARIOS = sorted(path.name.removesuffix("-host.txt") for path in MPPM_SCRIPTS.glob("*-host.txt"))
+# Only for other client scripts than that one: those of Player2..4.
+MPPM_CLIENTS = {
+    "body-timeline": ["body-timeline-walker", "body-timeline-watcher"],
+    "late-join": ["late-join-client-1"],
+    "ragdoll-observer": ["ragdoll-observer-victim", "ragdoll-observer-watcher"],
+    "running-fall": ["running-fall-walker", "running-fall-watcher"],
 }
-# Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
-MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json", "locker": "testroom.json",
-                 "typing-dots": "testroom.json"}
+STATION_FIXTURES = ROOT / "Testing/fixtures/stations"
 STATION_TEMPLATES = ROOT / "Builds/Game/Data/StationTemplates"
 MPPM_RESULTS = ROOT / "Temp/mppm-automation"
 KNOWN_ISSUE_DIR = ROOT / "Assets/Scripts/Tests/KnownIssueReproduction"
@@ -662,12 +636,19 @@ async def stop_play(editor):
     await wait_for(stopped, 20, 120, "Play Mode to stop")
 
 
+def mppm_station(scenario):
+    """The fixture map the host script loads with use_station, or None when it loads a shipped map or none."""
+    script = (MPPM_SCRIPTS / f"{scenario}-host.txt").read_text(encoding="utf-8")
+    station = re.search(r"^use_station (\S+)", script, re.MULTILINE)
+    return f"{station[1]}.json" if station and (STATION_FIXTURES / f"{station[1]}.json").exists() else None
+
+
 async def step_mppm(editor, ctx, scenario):
     """Host + virtual players in one editor process group (Multiplayer Play Mode), each running
     the script its smoke: tag names. The main editor hosts; Player2..4 join as clients. Each
     player writes its result under Temp/mppm-automation; any logged error fails the run."""
     await editor.wait_ready()
-    host, clients = MPPM_SCENARIOS[scenario]
+    host, clients = f"{scenario}-host", MPPM_CLIENTS.get(scenario, [f"{scenario}-client"])
 
     # Start from stopped clones: a clone reads its smoke: tag at boot, so a reused clone would run
     # the previous scenario's script. Stopping also makes "the expected players are up" mean the
@@ -680,9 +661,9 @@ async def step_mppm(editor, ctx, scenario):
         raise StepFailed(f"MPPM prepare: {error}")
 
     expected = len(clients) + 1
-    station = MPPM_STATIONS.get(scenario)
+    station = mppm_station(scenario)  # copied in for the run: rounds read Data/StationTemplates
     if station:
-        shutil.copy(ROOT / "Testing/fixtures/stations" / station, STATION_TEMPLATES / station)
+        shutil.copy(STATION_FIXTURES / station, STATION_TEMPLATES / station)
     try:
         async def launched():
             # PlayerState sticks at 'Launching' on Linux even for a healthy clone (MPPM 2.0.2),
@@ -790,7 +771,7 @@ async def main():
     unknown = [s for s in steps if step_for(s) is None]
     if unknown:
         parser.error(f"unknown steps {unknown}; choose from {sorted(STEPS)}, {SCENARIOS}<category> "
-                     f"or {MPPM}<scenario> ({', '.join(sorted(MPPM_SCENARIOS))})")
+                     f"or {MPPM}<scenario> ({', '.join(MPPM_SCENARIOS)})")
     linux_only = sorted(LINUX_ONLY.intersection(steps)) if WINDOWS else []
     if linux_only:
         parser.error(f"{', '.join(linux_only)} need the Linux client and server players, so they don't run on Windows. "

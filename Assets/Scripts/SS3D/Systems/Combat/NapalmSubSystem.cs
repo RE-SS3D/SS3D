@@ -122,6 +122,25 @@ namespace SS3D.Systems.Combat
             ObserversSyncPatches(System.Array.Empty<NapalmPatchSnapshot>());
         }
 
+        /// <summary>Puts out the burning fuel and people where <paramref name="reached"/> says the water lands. Scorches stay.</summary>
+        [Server]
+        public void ServerDouse(System.Predicate<Vector3> reached)
+        {
+            foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
+            {
+                // Off the surface, so fuel on a wall's face counts as in the room.
+                if (patch.Remaining <= 0f || patch.Surface == null || !reached(patch.Point + (patch.Normal * 0.3f))) continue;
+                patch.Remaining = 0f;
+                _dirty = true;
+            }
+            for (int i = _burning.Count - 1; i >= 0; i--)
+            {
+                if (_burning[i].Health == null || !reached(_burning[i].Health.transform.position)) continue;
+                _burning.RemoveAt(i);
+                _dirty = true;
+            }
+        }
+
         private void TickServer()
         {
             if (!IsServerInitialized) return;

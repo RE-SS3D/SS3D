@@ -3225,6 +3225,55 @@ MonoBehaviour:
       kill you.
     m_Metadata:
       m_Items: []
+  - m_Id: 309057637499248640
+    m_Localized: Fire Extinguisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637520220160
+    m_Localized: A steel bottle of water under pressure. Take the safety off, aim
+      at the fire and squeeze. Any water tank refills it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462656
+    m_Localized: Fire Extinguisher Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462657
+    m_Localized: A glass-fronted cabinet with room for one fire extinguisher.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546532257792
+    m_Localized: '{0} knocks on the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423616
+    m_Localized: '{0} pulls the fire alarm!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423617
+    m_Localized: '{0} resets the fire alarm.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423618
+    m_Localized: Your other hand needs to be free.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423619
+    m_Localized: '{0} is pointing at {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423620
+    m_Localized: '{0} is pointing at the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423621
+    m_Localized: '{0} is pointing over there.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423622
+    m_Localized: '{0} is pointing at themselves.'
+    m_Metadata:
+      m_Items: []
   - m_Id: 309124356744966144
     m_Localized: Glass Firelock
     m_Metadata:

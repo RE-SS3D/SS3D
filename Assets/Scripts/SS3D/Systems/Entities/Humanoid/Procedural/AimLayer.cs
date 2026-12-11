@@ -26,6 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public float Error => _aimError;
 
+        /// <summary>How far into the aim the body is, 0 to 1: the head follows the aim point then, not a look at the cursor.</summary>
+        public float Blend => _aimBlend;
+
         /// <summary>
         /// Eases the guard, the pistol grip and the item's grips in or out for the combat state, at the stance's rate.
         /// <paramref name="pistolCaptured"/>: the stance pose holds the pistol itself.

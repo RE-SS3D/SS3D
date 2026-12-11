@@ -1,0 +1,21 @@
+# Guards: a head look (right button held in Help) shows on the other player's screen: a spot aside turns only the head, one far round turns the body after it, letting go brings the head back, and a kneeling body never turns off its work; the owner's predicted turn and the server's agree at 100 ms round trip (main-hud.md §7) · Not cheaper because: the look goes owner to server to everyone else and the turn is predicted, and a host is its own server, so only a second process shows what arrived
+# Main editor (host) side. Player2 runs scenarios/head-look-client.txt. The client looks first, then the host.
+# testroom: its main room is empty, so every spot the cursor takes is open floor.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+walking_latency 50
+look_meet client
+assert_look_seen
+wait_seconds 2
+look_meet host
+look_around
+wait_seconds 4

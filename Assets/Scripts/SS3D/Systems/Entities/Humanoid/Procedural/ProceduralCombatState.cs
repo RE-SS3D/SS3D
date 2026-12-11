@@ -99,6 +99,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>
+        /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
+        /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.
+        /// </summary>
+        public bool HasLookPoint;
+        /// <summary>World point the head looks at.</summary>
+        public Vector3 LookPoint;
         /// <summary>The held gun's muzzle, if any: the rifle aim turns the torso until it points at <see cref="AimPoint"/>.</summary>
         public Transform Muzzle;
         /// <summary>

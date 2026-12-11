@@ -189,6 +189,14 @@ MonoBehaviour:
     HeadLookWeight: 0.65
     MaxHeadLookYaw: 70
     MaxHeadLookPitch: 45
+    LookPointWeight: 0.9
+    LookPointSmoothing: 12
+    LookPointTurnRate: 240
+    LookPointBlendRate: 6
+    LookTorsoShare: 0.4
+    MaxLookTorsoTwist: 28
+    LookTorsoSmoothing: 5
+    LookTorsoTurnRate: 120
     MeleePitchShare: 0.4
     PistolReach: 0.5
     PistolDrop: 0.12

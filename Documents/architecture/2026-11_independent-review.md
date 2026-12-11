@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35); the regression re-run for them is open.
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open.
 
 # Independent review (Nov 2026)
 
@@ -302,6 +302,37 @@ Settled with the owner in a grilling session, 2026-11-17.
     `class-size-waived` label accepts it. Decision 35's "any guardrail raise" blocker no longer covers class size:
     the review notes growth only when it hides a split worth making, so one growth needs one waiver, not two. The
     folder-cycle cap and analyzer suppression counts still block.
+39. **The review stops bugs and poor architecture; size blocks only when it hides code** (owner, 2026-12-11, after
+    an audit of the 183 PRs since 2026-11-28). Since decisions 34–35, 22 PRs got the bundled-deliveries blocker:
+    9 split, 12 were waived, most within minutes of the review and by the other active maintainer, and the
+    re-runs mostly restated the split. The owner's aim for one delivery per PR was reviewability: a review that
+    reads 2,000 of 36,000 lines lets bugs and poor architecture through unread. The same audit found the waiver
+    passing confirmed defects along with the bundle: #1711 merged without the `Protocol-Bump` trailer its review
+    asked for twice, and #1731 with the locker spill that drops items from saves (fixed after in #1736). So:
+    - **Too large to review** replaces bundled deliveries as bar item 6. It fires on the risk route when the
+      unread runtime code passes 3,000 counted lines, and proposes a split along the deliveries, plan steps or
+      systems. Unrelated work below that is a noted item with the split it suggests.
+    - **Gameplay fit highlights; it never blocks.** SS3D isn't a copy of SS13 and its design docs are thin, so
+      a departure from either is a noted item or a question, and the row's worst light is 🟡. The `AGENTS.md`
+      Scope and Gameplay sections no longer count as hard-rule blockers. A gameplay change that is also a
+      defect stays a Correctness blocker.
+    - **A waiver can't pass a bug.** Blockers split into **fix required** (authority, milestone gate, defect,
+      a test that can't fail) and **waivable** (hard rule, too large, stray files, named debt). The gate file
+      adds `fix-required:`, `post_review.sh` puts it in a hidden marker on the comment, and
+      `review-waiver.yml` refuses the label while the last review counts one. A wrong fix-required blocker is
+      settled by the author's reply, checked on the scoped re-run. A missing `Protocol-Bump` or schema bump is
+      a defect (item 4).
+    - **The route counts code, not lines.** Of the 193 PRs since 2026-11-20, five reached the risk route only on
+      non-code lines: #1584's UI bible HTML (16,033 lines, no code), #1730's 6,947 lines of licence notices, and
+      #1702/#1743/#1557's localization tables and data. #1610 counted 186,051 lines, 175,000 of them vendored
+      FishNet. Step 1's count now takes C#, shaders, UI markup and tooling scripts, and lists vendored, data,
+      generated and doc lines beside it.
+    - **Big PRs get more readers before they get blocked.** Twelve PRs since 2026-11-20 carried over 4,500 lines
+      of runtime code, several of them one coherent feature (#1571 paper, #1742 gibbing, #1587 pose actions).
+      The risk route now spawns one Engineering reader per 1,500 runtime lines, up to three (~4,500 lines read),
+      and item 6 fires only on what stays unread past that: about 7,500 runtime lines, six PRs in that period
+      (#1553, #1569, #1586, #1587, #1615, #1626). Risk-route reviews cost about $5 (median) with one reader; the
+      cost with three is not measured yet.
 
 ## Phases
 
@@ -394,6 +425,25 @@ valid blocker is still found, and any new false-positive blockers.
   Entities↔Furniture folder cycle in #1530 (`Draggable` has no namespace) that round 2 missed. #1569 and #1615 carry
   6 and 9 confirmed blockers; most match what the owner and the PR audit found.
 
+- **2026-12-11, decision 39** (too large to review, gameplay never blocks, fix-required waivers), replayed
+  with `--as-of`/`--head` at each PR's waived head:
+  - #1710 (`7b201ae25`): green. The six deliveries became a noted split "below the too-large bar", and hover
+    hints off by default became a question for the owner. Before, this head was red only for the bundle.
+  - #1711 (`256184c35`): the missing `Protocol-Bump` blocker is still found, now counted `fix-required: 1`, so
+    the waiver that merged it would be refused.
+  - #1731 (`b277bc046`): risk route, 1,640 of 4,161 lines read and 1,384 runtime lines unread, so not too large.
+    The map-editor fill became a noted split. One waivable blocker: `LockerRegrowth` is a second writer of an
+    item's scale. It **missed** the spill save-loss defect the original round found: it read `LockerSpill` but
+    filed it as §1.40 accepted debt without tracing the save. That's run-to-run variance in finding a defect,
+    not a change from decision 39.
+  The expected #1569/#1615 too-large re-check wasn't run.
+- **2026-12-11, three risk-route readers** replayed on #1742 (`a6f4f039b`, ~9,900 code lines): three readers read
+  4,232 lines for about $9.50 (API list-price equivalent), against $5–6 for one-reader reviews of PRs that size
+  (#1569, #1586, #1709) and $8.62 for #1615. It left 3,251 runtime lines unread, 1,057 of them in
+  `Systems/Testing/`, so item 6 fired 251 lines over the bar. The runtime count now leaves `Systems/Testing/` out,
+  as the gameplay diff already did, which puts #1742 at about 2,200 unread: no split blocker. Its other blockers
+  were waivable: the stray `NukeCart.prefab` collider change and the gib writing `Renderer.enabled` past
+  `RendererHiding` (§1.40). It also asked for a hand-check of `CodeWarmup`'s background-thread JIT.
 ## Risks
 
 - **Stale maps produce confident wrong findings.** The skill marks maps with code commits since

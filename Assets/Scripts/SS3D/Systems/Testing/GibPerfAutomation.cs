@@ -49,7 +49,7 @@ namespace SS3D.Systems.Testing
 
         private static readonly string[] MarkerNames =
         {
-            GibProfiling.ServerGibName, GibProfiling.BurstName, GibProfiling.SpatterName, GibProfiling.SplatsName,
+            GibProfiling.ServerGibName, GibProfiling.BurstName, GibProfiling.SpatterName, GibProfiling.SplatsName, GibProfiling.ChunksName,
             GibProfiling.RopesName, GibProfiling.SootName, FloorLiquidRunner.FrameMarkerName, FloorLiquidSubSystem.StepMarkerName,
             "FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes", "SS3D.Blast.Spread", "SS3D.Blast.Crew", "SS3D.Blast.Demolition",
         };

@@ -283,6 +283,7 @@ namespace SS3D.Systems.Rounds
                 Health.BloodSplats.Clear();
                 if (asServer && SubSystems.TryGet(out Liquids.FloorLiquidSubSystem liquids))
                 {
+                    Health.GibPools.Clear();
                     liquids.ServerClear();
                 }
                 StructuralDamage.BlastScorchSpawner.Clear();

@@ -48,6 +48,12 @@ namespace SS3D.Systems.Interactions
         /// <summary>The button went down with a gun in hand and has not yet decided between a click and a hold.</summary>
         public readonly bool IsPending => _phase == Phase.Pending;
 
+        /// <summary>
+        /// The press is this hold's, pending or aiming. Held long enough it takes Harm intent, on the frame the head look's
+        /// own wait ends too, so the look leaves such a press alone (<c>HeadLookRules.CanLook</c>).
+        /// </summary>
+        public readonly bool HoldsButton => _phase != Phase.Idle;
+
         public void Press(float now)
         {
             _phase = Phase.Pending;

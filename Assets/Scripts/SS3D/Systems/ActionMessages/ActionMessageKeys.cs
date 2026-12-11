@@ -30,6 +30,7 @@ namespace SS3D.Systems.ActionMessages
         public const string SlippedOn = "action.slipped_on";
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
+        public const string OtherHandBusy = "action.other_hand_busy";
         public const string PointAtPerson = "action.point_at_person";
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
@@ -58,6 +59,7 @@ namespace SS3D.Systems.ActionMessages
             { SlippedOn, "{0} slips on the {1}!" },
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
+            { OtherHandBusy, "Your other hand needs to be free." },
             { PointAtPerson, "{0} is pointing at {1}." },
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },

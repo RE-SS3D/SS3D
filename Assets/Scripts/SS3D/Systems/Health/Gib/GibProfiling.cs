@@ -13,6 +13,7 @@ namespace SS3D.Systems.Health
         public const string BurstName = "SS3D.Gib.Burst";
         public const string SpatterName = "SS3D.Gib.Spatter";
         public const string SplatsName = "SS3D.Gib.Splats";
+        public const string ChunksName = "SS3D.Gib.Chunks";
         public const string RopesName = "SS3D.Gib.Ropes";
         public const string SootName = "SS3D.Soot.Draw";
 
@@ -22,7 +23,7 @@ namespace SS3D.Systems.Health
         /// </summary>
         public static readonly ProfilerMarker ServerGib = new(ProfilerCategory.Scripts, ServerGibName);
 
-        /// <summary>Client: <see cref="GibRemains.Burst"/>, the body hidden, the drops thrown, the spatter.</summary>
+        /// <summary>Client: <see cref="GibRemains.Burst"/>, the body copied in blood and hidden, the drops and chunks thrown, the spatter.</summary>
         public static readonly ProfilerMarker Burst = new(ProfilerCategory.Scripts, BurstName);
 
         /// <summary>Client: <see cref="GibSpatter.Spray"/>, inside <see cref="Burst"/>.</summary>
@@ -30,6 +31,9 @@ namespace SS3D.Systems.Health
 
         /// <summary>Client, each frame: <see cref="BloodSplats"/> brought up to date and drawn.</summary>
         public static readonly ProfilerMarker Splats = new(ProfilerCategory.Scripts, SplatsName);
+
+        /// <summary>Client, each frame: the blood falling in a body's shape (<see cref="BloodFall"/>) and the chunks (<see cref="GibChunks"/>), moved and drawn.</summary>
+        public static readonly ProfilerMarker Chunks = new(ProfilerCategory.Scripts, ChunksName);
 
         /// <summary>Client, each frame: every gut rope's tube, rebuilt while its links move.</summary>
         public static readonly ProfilerMarker Ropes = new(ProfilerCategory.Scripts, RopesName);

@@ -18,7 +18,7 @@ namespace SS3D.Systems.Testing
     /// Automation steps for mppm:canister (gas-canisters.plan.md): a remote client sees a shot canister's holes, leak,
     /// hiss and jets as they happen, and a client that joins after the burst sees it burst from the spawn copy alone.
     /// </summary>
-    public static class CanisterAutomation
+    public sealed class CanisterAutomation : IRemoteProofSteps
     {
         private const string CanisterAsset = "CanisterPlasma";
 
@@ -31,10 +31,10 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: the canister <c>place_canister</c> put down.</summary>
         private static GasCanister Placed;
 
-        public static bool Handles(string opcode) => opcode is "place_canister" or "shoot_canister"
+        public bool Handles(string opcode) => opcode is "place_canister" or "shoot_canister"
             or "burst_canister_for_late_join" or "assert_canister";
 
-        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
             return opcode switch
             {

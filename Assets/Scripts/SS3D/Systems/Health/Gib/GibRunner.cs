@@ -10,13 +10,19 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Keeps the gib look running on every machine: listens for <see cref="GibBroadcast"/> on whichever client is
-    /// connected, draws the blood splats each frame, settles guts and body parts (<see cref="GibSettle"/>), and on the
-    /// server throws the organs out (<see cref="GibOrgans"/>) and takes a gibbed body away a moment after it burst
-    /// (<see cref="HumanGibbing"/>). Made by itself when play starts, and kept across scenes.
+    /// connected, draws the falling blood, the chunks and the blood splats each frame, settles guts and body parts
+    /// (<see cref="GibSettle"/>), and on the server throws the organs out (<see cref="GibOrgans"/>), pours the blood
+    /// (<see cref="GibPools"/>) and takes a gibbed body away a moment after it burst (<see cref="HumanGibbing"/>). Made by
+    /// itself when play starts, and kept across scenes.
     /// </summary>
     [AddComponentMenu("")]
     public sealed class GibRunner : MonoBehaviour
     {
+#if !UNITY_EDITOR
+        // Far under any station, where no camera looks and nothing lies.
+        private static readonly Vector3 OutOfSight = new(0f, -5000f, 0f);
+#endif
+
         private static GibRunner Running;
 
         private ClientManager _clientManager;
@@ -44,16 +50,44 @@ namespace SS3D.Systems.Health
             }
         }
 
+#if !UNITY_EDITOR
+        /// <summary>
+        /// Players: plays one burst out of sight as the game starts, and clears it a frame later. A round's first gib
+        /// otherwise loads the look, and compiles what it calls in the engine, in the middle of play: 13 ms of a 36 ms frame.
+        /// <c>CodeWarmup</c> compiles our own methods, and can't know those.
+        /// </summary>
+        private IEnumerator Start()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                yield break;
+            }
+
+            GibRemains.Burst(null, OutOfSight, Vector3.one * 0.5f, 0);
+            // The chunks fly and are drawn for a frame, which is as much again to compile.
+            yield return null;
+            GibRemains.ClearAll();
+        }
+#endif
+
         private void Update()
         {
             BindClient();
             GibOrgans.Tick();
+            GibPools.Tick();
         }
 
         private void FixedUpdate() => GibSettle.Tick();
 
         private void LateUpdate()
         {
+            // Before the splats: a chunk leaves one where it sticks.
+            using (GibProfiling.Chunks.Auto())
+            {
+                BloodFall.Tick();
+                GibChunks.Tick();
+            }
+
             using (GibProfiling.Splats.Auto())
             {
                 BloodSplats.Tick();
@@ -101,6 +135,7 @@ namespace SS3D.Systems.Health
         {
             GameObject body = gib.Body != null ? gib.Body.gameObject : null;
             GibRemains.Burst(body, gib.Centre, gib.Extents, gib.Seed);
+            GibAudio.PlayBurst(gib.Centre);
         }
 
         private IEnumerator Despawn(NetworkObject body, float seconds)
