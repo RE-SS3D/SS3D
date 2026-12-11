@@ -49,11 +49,23 @@ namespace SS3D.Systems.Liquids
         [Tooltip("Metres across the liquid on one tile can lie at the most, however much it holds.")]
         public float MostReach = 0.9f;
 
+        [Tooltip("Metres a tile's liquid stands higher for each litre it holds over its film (Film Litres): a spill stands "
+                 + "tall until it runs out, and a closed room fills up.")]
+        public float LevelPerLitre = 0.04f;
+
+        [Tooltip("Metres high the liquid on one tile can stand at the most, however much it holds: 0.9 is belly deep.")]
+        public float MostLevel = 0.9f;
+
         [Tooltip("Seconds the drawn liquid takes to catch up with the server's: how fast a pool spreads on screen.")]
         public float Ease = 0.35f;
 
         [Tooltip("How much longer a tile's liquid is drawn along a strong wind (0: as round as in still air).")]
         public float WindStretch = 0.7f;
+
+        [Header("Wading (clients)")]
+        [Tooltip("Share of its speed a body keeps wading through liquid as deep as Most Level; shallower slows it less, "
+                 + "and a film not at all.")]
+        [Range(0.05f, 1f)] public float DeepestWadeSpeed = 0.4f;
 
         [Header("Drips")]
         [Tooltip("How wide a drip is drawn, in times the width its litres cover: the drops flung past its rim are in it.")]

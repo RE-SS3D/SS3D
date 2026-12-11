@@ -29,6 +29,15 @@ namespace SS3D.Systems.Liquids
         /// <summary>Bit per side (0 +Z, 1 +X, 2 −Z, 3 −X): liquid here may reach the floor tile that way.</summary>
         public byte Open;
 
+        /// <summary>Bit per side, as <see cref="Open"/>: liquid here runs off into space that way.</summary>
+        public byte Spill;
+
+        /// <summary>
+        /// Bit per side, as <see cref="Open"/>: shut by a whole tile, a wall or a shut door, which a deep pool is drawn on into,
+        /// out of sight, rather than standing short of what is seen of it.
+        /// </summary>
+        public byte Solid;
+
         /// <summary>How fast the wind drives the liquid here, in 127ths of <see cref="FloorLiquidTiles.MostRun"/>.</summary>
         public sbyte RunX;
         public sbyte RunZ;
@@ -52,7 +61,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>Whether this differs from what was <paramref name="sent"/> of the tile before by enough to be seen.</summary>
         public readonly bool IsNews(in FloorLiquidTileSnapshot sent)
         {
-            if (Open != sent.Open || Kinds != sent.Kinds || FloorY != sent.FloorY
+            if (Open != sent.Open || Spill != sent.Spill || Solid != sent.Solid || Kinds != sent.Kinds || FloorY != sent.FloorY
                 || math.abs(Litres - sent.Litres) >= math.max(LeastLitres, sent.Litres * LeastShare))
             {
                 return true;

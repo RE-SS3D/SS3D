@@ -19,10 +19,14 @@ namespace SS3D.Systems.Liquids
         public static int Count => Balls.Count;
 
         /// <summary>What is in the ball over a tile, spilled or not. False if there is none.</summary>
-        public static bool TryGetAt(Vector2Int tile, out FloorLiquidMix mix)
+        public static bool TryGetAt(Vector2Int tile, out FloorLiquidMix mix) => TryGetAt(tile, out mix, out _);
+
+        /// <summary>As <see cref="TryGetAt(Vector2Int, out FloorLiquidMix)"/>, and whether it has fallen on the floor already.</summary>
+        public static bool TryGetAt(Vector2Int tile, out FloorLiquidMix mix, out bool isSpilled)
         {
             bool isThere = Known.TryGetValue(tile, out FloatingLiquidSnapshot known);
             mix = known.Ball.GetMix();
+            isSpilled = known.IsSpilled;
             return isThere;
         }
 

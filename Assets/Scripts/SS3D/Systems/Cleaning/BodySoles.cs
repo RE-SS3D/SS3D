@@ -65,7 +65,14 @@ namespace SS3D.Systems.Cleaning
             _view = new SoleDirtView(transform);
         }
 
-        private void OnDisable() => Follow(null);
+        // Every client stirs the floor liquid round the body as it wades.
+        private void OnEnable() => FloorLiquidStir.Add(transform);
+
+        private void OnDisable()
+        {
+            Follow(null);
+            FloorLiquidStir.Remove(transform);
+        }
 
         private void Update()
         {

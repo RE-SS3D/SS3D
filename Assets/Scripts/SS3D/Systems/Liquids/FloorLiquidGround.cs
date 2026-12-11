@@ -208,7 +208,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Fills the ground of a floor tile's 16 × 16 drawn cells, its floor expected near <paramref name="floorY"/>:
+        /// Fills the ground of a floor tile's drawn cells (FloorLiquidCells.Side square), its floor expected near <paramref name="floorY"/>:
         /// <see cref="FloorLiquidCells.NoGround"/> where there is none. A ray that meets something on the floor looks
         /// again from just under where it met it, all such rays in one batch, so a vent or a cart costs a batch or two.
         /// </summary>

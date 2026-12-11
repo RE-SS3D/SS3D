@@ -49,6 +49,28 @@ namespace SS3D.Systems.Liquids
 
         public int Count => _balls.Count;
 
+        /// <summary>
+        /// A mix lying or floating at <paramref name="under"/> as the map editor keeps it: each liquid's id and litres, and how
+        /// many of them have <paramref name="spilled"/>.
+        /// </summary>
+        public static MapEditorLiquidBall ToMap(Vector3 under, in FloorLiquidMix mix, in FloorLiquidMix spilled)
+        {
+            List<MapEditorLiquidPortion> portions = new();
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                byte kind = (byte)mix.Kinds[slot];
+                if (mix.Litres[slot] > 0f && FloorLiquidKinds.Current?.Reagent(kind) is { } reagent)
+                {
+                    portions.Add(new MapEditorLiquidPortion
+                    {
+                        LiquidId = reagent.Id, Litres = mix.Litres[slot], Spilled = spilled.LitresOf(kind),
+                    });
+                }
+            }
+
+            return new MapEditorLiquidBall { Position = under, Liquids = portions.ToArray() };
+        }
+
         public IReadOnlyCollection<Ball> All => _balls.Values;
 
         public float LitresAt(Vector2Int tile) => _balls.TryGetValue(tile, out Ball ball) ? ball.Mix.Total : 0f;

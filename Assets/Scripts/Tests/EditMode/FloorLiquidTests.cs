@@ -150,6 +150,24 @@ namespace SS3D.Tests.EditMode
             Assert.That(_tiles.LitresAt(Tile(2, 0)), Is.LessThanOrEqualTo(Film + 0.01f));
         }
 
+        // Owner, 2026-12-11: liquid running out into space should be seen going, so clients are told which way it runs off.
+        [Test]
+        public void ATileOpenToSpace_TellsClientsWhichWayItRunsOff()
+        {
+            _terrain.Floor(0, 0, 1, 0);
+            _terrain.Kinds[new Vector2Int(0, 1)] = FloorLiquidTileKind.Wall;
+            _terrain.Kinds[new Vector2Int(1, 1)] = FloorLiquidTileKind.Wall;
+            _terrain.Kinds[new Vector2Int(0, -1)] = FloorLiquidTileKind.Wall;
+            _terrain.Kinds[new Vector2Int(1, -1)] = FloorLiquidTileKind.Wall;
+            _terrain.Kinds[new Vector2Int(-1, 0)] = FloorLiquidTileKind.Wall;
+            Pour(Tile(1, 0), 0.5f);
+
+            Assert.That(_tiles.TakeChanges(_changes), Is.True);
+            FloorLiquidTileSnapshot edge = _changes.Find(change => change.Tile == new Vector2Int(1, 0));
+            Assert.That(edge.Spill, Is.EqualTo(2), "off its +X side, into space");
+            Assert.That(edge.Open, Is.EqualTo(8), "and on along the floor at −X");
+        }
+
         [Test]
         public void Recheck_ATileThatLosesItsFloor_LosesItsLiquid()
         {

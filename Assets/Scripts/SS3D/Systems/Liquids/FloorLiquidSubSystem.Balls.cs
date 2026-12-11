@@ -84,6 +84,8 @@ namespace SS3D.Systems.Liquids
             return most != null;
         }
 
+        public string DescribeTile(Vector3 point) => FloorLiquidReadout.Describe(point);
+
         public float ServerAddToBall(Vector3 point, string liquidId, float litres)
         {
             if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
@@ -188,23 +190,7 @@ namespace SS3D.Systems.Liquids
                 .ToArray();
         }
 
-        private static MapEditorLiquidBall ToMap(FloatingLiquids.Ball ball)
-        {
-            List<MapEditorLiquidPortion> portions = new();
-            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-            {
-                byte kind = (byte)ball.Mix.Kinds[slot];
-                if (FloorLiquidKinds.Current?.Reagent(kind) is { } reagent)
-                {
-                    portions.Add(new MapEditorLiquidPortion
-                    {
-                        LiquidId = reagent.Id, Litres = ball.Mix.Litres[slot], Spilled = ball.Spilled.LitresOf(kind),
-                    });
-                }
-            }
-
-            return new MapEditorLiquidBall { Position = ball.Under, Liquids = portions.ToArray() };
-        }
+        private static MapEditorLiquidBall ToMap(FloatingLiquids.Ball ball) => FloatingLiquids.ToMap(ball.Under, ball.Mix, ball.Spilled);
 
         // A map file can hold anything: litres that aren't an amount and liquids this build lacks are left out.
         private void PutBall(in MapEditorLiquidBall ball, List<string> unknown)

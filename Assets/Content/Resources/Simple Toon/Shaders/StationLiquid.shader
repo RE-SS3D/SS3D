@@ -9,6 +9,11 @@
 // depth exaggerated) put them on the rounded rim, and a view held mostly toward straight down (_ViewSteady) keeps them
 // from swimming across the pool as the camera turns. Where wind drives the liquid, the vertices carry how fast, and the
 // depth is thinned in streaks drawn out along that run and moving with it, so a pool is seen to stream away.
+// Liquid deeper than a film (_DeepFrom: a pool standing tall, a flooded room) reads the scene's depth under it: the more
+// of it the eye looks through, the more it darkens and hides what is under it (murk), a hard foam line lies where
+// something stands up through it (walls, legs, furniture: closer under it than its floor), and slow ripples break its
+// highlights up. Bodies wading through it stir it (FloorLiquidStir.cs, globals): a bow wave rises ahead of each and a
+// trough sinks behind, and the rings each leaves behind it spread, catch the light and fade.
 Shader "SS3D/Station Liquid"
 {
     Properties
@@ -32,6 +37,24 @@ Shader "SS3D/Station Liquid"
         _StreakLength ("Streak Length (m)", Range(0.02, 0.6)) = 0.3
         _StreakSpeed ("Streak Speed (times the liquid's)", Range(0, 6)) = 2
         _StreakFull ("Full At (m/s)", Range(0.05, 2)) = 0.5
+
+        [Header(Deep)][Space(5)]
+        _DeepFrom ("Deep From (m): murk, foam and ripples over this", Range(0.005, 0.2)) = 0.03
+        _Murk ("Murk (per metre looked through)", Range(0, 20)) = 4
+        _MurkShade ("Murk Shade (times the deep colour)", Range(0, 1.5)) = 0.55
+        _FoamWidth ("Foam Width (m)", Range(0, 0.2)) = 0.05
+        _FoamLight ("Foam Lightness", Range(0, 1)) = 0.7
+        _RippleStrength ("Ripples", Range(0, 1)) = 0.2
+        _RippleScale ("Ripple Scale (per metre)", Range(0.2, 10)) = 2.2
+        _RippleSpeed ("Ripple Speed (m/s)", Range(0, 2)) = 0.2
+
+        [Header(Stir)][Space(5)]
+        _StirHeight ("Bow Wave (m): ahead of a body wading at 2 m/s", Range(0, 0.1)) = 0.05
+        _StirReach ("Bow Wave Reach (m)", Range(0.1, 1)) = 0.35
+        _RingHeight ("Rings (m)", Range(0, 0.05)) = 0.015
+        _RingLight ("Ring Lightness", Range(0, 1)) = 0.2
+        _RingSpeed ("Ring Speed (m/s)", Range(0.1, 3)) = 0.8
+        _RingLife ("Ring Life (s)", Range(0.2, 3.5)) = 1.6
 
         [Header(Highlight)][Space(5)]
         _GlossPower ("Tightness", Range(4, 1024)) = 400
@@ -75,6 +98,7 @@ Shader "SS3D/Station Liquid"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "StationFlatLighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -90,11 +114,31 @@ Shader "SS3D/Station Liquid"
                 float _StreakLength;
                 float _StreakSpeed;
                 float _StreakFull;
+                float _DeepFrom;
+                float _Murk;
+                float _MurkShade;
+                float _FoamWidth;
+                float _FoamLight;
+                float _RippleStrength;
+                float _RippleScale;
+                float _RippleSpeed;
+                float _StirHeight;
+                float _StirReach;
+                float _RingHeight;
+                float _RingLight;
+                float _RingSpeed;
+                float _RingLife;
                 float _GlossPower;
                 float _HighlightCut;
                 float _Gloss;
                 float _ViewSteady;
             CBUFFER_END
+
+            // Bodies wading (FloorLiquidStir.cs): x, z where one stands; y, w how fast it goes along X and Z.
+            float4 _LiquidStirBodies[8];
+
+            // The rings they left: x, y where one began; z when, as _Time.y; w how strong.
+            float4 _LiquidStirRings[24];
 
             struct Attributes
             {
@@ -121,6 +165,58 @@ Shader "SS3D/Station Liquid"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            // How high bodies wading push the surface here: up ahead of each, the more the faster it goes, and down behind.
+            float Liquid_BowWaves(float2 positionXZ)
+            {
+                float height = 0.0;
+                for (int i = 0; i < 8; i++)
+                {
+                    float4 body = _LiquidStirBodies[i];
+                    float speed = length(body.yw);
+                    if (speed < 0.05)
+                    {
+                        continue;
+                    }
+
+                    float2 offset = positionXZ - body.xz;
+                    float away = max(length(offset), 1e-3);
+                    float around = (away - _StirReach) / (_StirReach * 0.6);
+                    float ahead = dot(offset / away, body.yw / speed);
+                    height += exp(-around * around) * (ahead + 0.3) * saturate(speed * 0.5);
+                }
+
+                return height * _StirHeight;
+            }
+
+            // The rings spreading from where bodies waded, here: xy how they tilt the surface along X and Z, z how much
+            // crest lies here.
+            float3 Liquid_Rings(float2 positionXZ)
+            {
+                const float width = 0.08;
+                float3 sum = 0.0;
+                for (int i = 0; i < 24; i++)
+                {
+                    float4 ring = _LiquidStirRings[i];
+                    float age = _Time.y - ring.z;
+                    if (ring.w <= 0.0 || age <= 0.0 || age >= _RingLife)
+                    {
+                        continue;
+                    }
+
+                    float2 offset = positionXZ - ring.xy;
+                    float away = max(length(offset), 1e-3);
+                    float radius = 0.2 + age * _RingSpeed;
+                    float across = (away - radius) / width;
+                    float life = 1.0 - age / _RingLife;
+                    float strength = ring.w * life * life / (1.0 + radius * 1.5);
+                    float crest = exp(-across * across) * strength;
+                    sum.xy += offset / away * (-2.0 * across * crest / width);
+                    sum.z += crest;
+                }
+
+                return float3(sum.xy * _RingHeight, saturate(sum.z));
+            }
+
             Varyings LiquidVert(Attributes input)
             {
                 Varyings output = (Varyings)0;
@@ -129,9 +225,24 @@ Shader "SS3D/Station Liquid"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS = position.positionCS;
-                output.positionWS = position.positionWS;
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float3 positionWS = position.positionWS;
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+
+                // Bodies wading push deep liquid up ahead of them and down behind; a film isn't stirred.
+                float stirred = saturate((input.data.x - _DeepFrom) / _DeepFrom);
+                if (stirred > 0.0)
+                {
+                    const float delta = 0.05;
+                    float here = Liquid_BowWaves(positionWS.xz);
+                    float alongX = Liquid_BowWaves(positionWS.xz + float2(delta, 0.0));
+                    float alongZ = Liquid_BowWaves(positionWS.xz + float2(0.0, delta));
+                    positionWS.y += here * stirred;
+                    normalWS = normalize(normalWS - float3(alongX - here, 0.0, alongZ - here) / delta * stirred);
+                }
+
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
+                output.normalWS = normalWS;
                 output.liquid = input.data;
                 output.deep = input.deep;
                 output.thin = input.thin;
@@ -242,6 +353,38 @@ Shader "SS3D/Station Liquid"
                 return lump;
             }
 
+            // Metres from the camera to what the scene drew opaque under this pixel, along its view.
+            float Liquid_SceneEyeDepth(float2 screenUV)
+            {
+                float raw = SampleSceneDepth(screenUV);
+                if (unity_OrthoParams.w == 0.0)
+                {
+                    return LinearEyeDepth(raw, _ZBufferParams);
+                }
+
+                #if UNITY_REVERSED_Z
+                raw = 1.0 - raw;
+                #endif
+                return lerp(_ProjectionParams.y, _ProjectionParams.z, raw);
+            }
+
+            float Liquid_Ripple(float2 at, float2 flow)
+            {
+                return Liquid_Noise(at + flow) + Liquid_Noise(at * 1.7 - flow * 1.3 + 5.1);
+            }
+
+            // Which way slow ripples tilt the surface here, along world X and Z.
+            float2 Liquid_Ripples(float2 positionXZ)
+            {
+                float2 at = positionXZ * _RippleScale;
+                float2 flow = _Time.y * (_RippleSpeed * _RippleScale) * float2(0.7, 0.4);
+                const float delta = 0.15;
+                float here = Liquid_Ripple(at, flow);
+                float x = Liquid_Ripple(at + float2(delta, 0.0), flow);
+                float z = Liquid_Ripple(at + float2(0.0, delta), flow);
+                return float2(x - here, z - here) / delta;
+            }
+
             half4 LiquidFrag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -265,6 +408,39 @@ Shader "SS3D/Station Liquid"
                 float4 body = lerp(thin, deep, thick);
                 float3 normalWS = normalize(input.normalWS);
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+
+                // Deep liquid: what the eye looks through to what lies under it, and what pokes up close under it. All
+                // of it fades out to a film's depth, worked out everywhere so the edges' derivatives hold.
+                float deepness = saturate((input.liquid.x - _DeepFrom) / _DeepFrom);
+                float surfaceEye = -TransformWorldToView(input.positionWS).z;
+                float below = max(Liquid_SceneEyeDepth(GetNormalizedScreenSpaceUV(input.positionCS)) - surfaceEye, 0.0);
+
+                float murk = (1.0 - exp(-below * _Murk)) * deepness;
+                body.rgb = lerp(body.rgb, deep.rgb * _MurkShade, murk);
+                body.a = lerp(body.a, 1.0, murk);
+
+                float foamWobble = Liquid_Noise(input.positionWS.xz * 7.0 + _Time.y * float2(0.13, -0.09));
+                float reach = _FoamWidth * (0.55 + 0.9 * foamWobble);
+                float gate = saturate((input.liquid.x - _DeepFrom) / max(fwidth(input.liquid.x), 1e-5) + 0.5);
+                // Only what stands up through it, closer under it than its own floor seen along this view: shallow
+                // liquid doesn't foam all over where its floor is near.
+                float floorBelow = input.liquid.x / max(viewDirWS.y, 0.2);
+                float raised = saturate((floorBelow * 0.7 - below) / max(fwidth(below), 1e-4) + 0.5);
+                float foam = saturate((reach - below) / max(fwidth(below), 1e-4) + 0.5) * gate * raised
+                    * (_FoamWidth > 0.0 ? 1.0 : 0.0);
+                body.rgb = lerp(body.rgb, lerp(body.rgb, 1.0, _FoamLight), foam);
+                body.a = lerp(body.a, 1.0, foam);
+
+                float2 tilt = Liquid_Ripples(input.positionWS.xz) * (_RippleStrength * deepness);
+                normalWS = normalize(normalWS - float3(tilt.x, 0.0, tilt.y));
+
+                // Rings spreading from where bodies waded catch the light, a little lighter on their crests.
+                [branch] if (deepness > 0.0)
+                {
+                    float3 rings = Liquid_Rings(input.positionWS.xz);
+                    normalWS = normalize(normalWS - float3(rings.x, 0.0, rings.y) * deepness);
+                    body.rgb = lerp(body.rgb, 1.0, rings.z * _RingLight * deepness);
+                }
 
                 if (look.y > 0.01)
                 {

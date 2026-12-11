@@ -57,7 +57,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorCommandKind.PlaceLiquid =>
                     new PlaceLiquidCommand(dto.Position, MapEditorLiquidCatalog.TryDecode(dto.AssetName, out string liquidId) ? liquidId : null, dto.Litres),
                 MapEditorCommandKind.ClearLiquid =>
-                    new ClearLiquidCommand(dto.Position),
+                    new ClearLiquidCommand(dto.Position, dto.Litres),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }

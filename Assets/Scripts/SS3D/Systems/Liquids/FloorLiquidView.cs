@@ -53,8 +53,10 @@ namespace SS3D.Systems.Liquids
 
         // The depth the material cuts the edge at, if it doesn't say.
         private const float DefaultEdgeDepth = 0.001f;
+        private const float DefaultEdgeNoise = 0.5f;
 
         private static readonly int EdgeDepthId = Shader.PropertyToID("_EdgeDepth");
+        private static readonly int EdgeNoiseId = Shader.PropertyToID("_EdgeNoise");
 
         private static readonly VertexAttributeDescriptor[] Layout =
         {
@@ -102,6 +104,8 @@ namespace SS3D.Systems.Liquids
             public Vector2 TargetRun;
             public float FloorY;
             public byte Open;
+            public byte Spill;
+            public byte Solid;
             public bool IsWiped;
 
             // What the server says lies here, and how far it has dried; its look is worked out when it is next drawn.
@@ -205,6 +209,13 @@ namespace SS3D.Systems.Liquids
 
         internal static Vector2Int TileUnder(Vector3 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
 
+        /// <summary>Any floor tile is drawn wet.</summary>
+        internal static bool HasAny => Tiles.Count > 0;
+
+        /// <summary>Metres the liquid drawn on the tile under <paramref name="point"/> stands over its film (<see cref="FloorLiquidMound.Level"/>).</summary>
+        internal static float LevelAt(Vector3 point, FloorLiquidCatalog catalog) =>
+            Tiles.TryGetValue(TileUnder(point), out Wet wet) ? FloorLiquidMound.Level(catalog, wet.Litres, wet.Look.Thickness) : 0f;
+
         /// <summary>Every tile dries up on screen: the server cleared the floors, or is about to send all that is wet.</summary>
         public static void Dry()
         {
@@ -253,13 +264,15 @@ namespace SS3D.Systems.Liquids
                     Tiles[tile.Tile] = wet;
                 }
 
-                wet.Changed |= tile.Open != wet.Open;
+                wet.Changed |= tile.Open != wet.Open || tile.Spill != wet.Spill || tile.Solid != wet.Solid;
                 wet.Target = tile.Litres;
                 wet.IsWiped = false;
                 wet.TargetEntry = entry;
                 wet.TargetRun = run;
                 wet.FloorY = tile.FloorY;
                 wet.Open = tile.Open;
+                wet.Spill = tile.Spill;
+                wet.Solid = tile.Solid;
                 wet.Mix = tile.GetMix();
                 wet.Dryness = tile.Dryness / 255f;
                 wet.IsLookStale = true;
@@ -562,6 +575,9 @@ namespace SS3D.Systems.Liquids
             float edgeDepth = catalog.Material != null && catalog.Material.HasProperty(EdgeDepthId)
                 ? catalog.Material.GetFloat(EdgeDepthId)
                 : DefaultEdgeDepth;
+            float edgeNoise = catalog.Material != null && catalog.Material.HasProperty(EdgeNoiseId)
+                ? catalog.Material.GetFloat(EdgeNoiseId)
+                : DefaultEdgeNoise;
 
             // A lone mound's edge is cut where its depth falls to the edge depth: this share of its radius.
             float peak = Mathf.Max(catalog.PeakDepth, edgeDepth * 1.5f);
@@ -597,6 +613,8 @@ namespace SS3D.Systems.Liquids
                 Vertices = vertices,
                 Extents = extents,
                 PeakDepth = peak,
+                // Past where the wobbled edge may be cut, so the outline is the thin mounds' and a level never floats.
+                LevelFrom = edgeDepth * (1f + edgeNoise) / peak,
                 Lift = Lift,
                 NormalExaggeration = NormalExaggeration,
             }.Schedule(count, 1).Complete();
@@ -626,8 +644,10 @@ namespace SS3D.Systems.Liquids
 
                 chunk.Mesh.SetVertexBufferData(vertices, i * FloorLiquidMeshJob.VertexCount, 0, FloorLiquidMeshJob.VertexCount,
                     0, flags);
-                float height = Mathf.Max(extent.y - extent.x, 0.01f);
-                Bounds bounds = new(new Vector3(0.53125f, (extent.x + extent.y) * 0.5f, 0.53125f), new Vector3(1.0625f, height, 1.0625f));
+                // Bodies wading stir the surface over and under the mesh (FloorLiquidStir).
+                float height = Mathf.Max(extent.y - extent.x, 0.01f) + 2f * FloorLiquidStir.MostRise;
+                const float across = FloorLiquidMeshJob.VertexSide * FloorLiquidCells.CellSize;
+                Bounds bounds = new(new Vector3(across * 0.5f, (extent.x + extent.y) * 0.5f, across * 0.5f), new Vector3(across, height, across));
                 chunk.Mesh.bounds = bounds;
                 Vector3 corner = new(chunk.Tile.x - 0.5f, 0f, chunk.Tile.y - 0.5f);
                 bounds.center += corner;
@@ -645,8 +665,8 @@ namespace SS3D.Systems.Liquids
         }
 
         // The wet tiles in the 5 × 5 round a chunk as mounds, and which of them may lie on each of the 3 × 3 tiles its
-        // cells cover: a mound lies on its own tile, the tiles beside it it is open to, and the corner tiles between two
-        // of those.
+        // cells cover: a mound lies on its own tile, the tiles beside it it is open to, and the corner tiles it reaches
+        // round one of those.
         private static void FillBlobs(int index, Vector2Int tile, FloorLiquidCatalog catalog, float cutAt,
             NativeArray<FloorLiquidBlob> blobs, NativeArray<int> allowed)
         {
@@ -669,7 +689,8 @@ namespace SS3D.Systems.Liquids
                     {
                         for (int vx = -1; vx <= 1; vx++)
                         {
-                            if (FloorLiquidMound.Reaches(wet.Open, vx - sx, vz - sz))
+                            if (FloorLiquidMound.Reaches(wet.Open, OpenAt(source.x + vx - sx, source.y),
+                                    OpenAt(source.x, source.y + vz - sz), vx - sx, vz - sz))
                             {
                                 allowed[firstTile + (vz + 1) * 3 + vx + 1] |= 1 << b;
                             }
@@ -678,6 +699,9 @@ namespace SS3D.Systems.Liquids
                 }
             }
         }
+
+        // A tile's open sides, none if it is dry.
+        private static byte OpenAt(int x, int z) => Tiles.TryGetValue(new Vector2Int(x, z), out Wet wet) ? wet.Open : (byte)0;
 
         private static FloorLiquidBlob Blob(Vector2Int tile, Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
@@ -691,8 +715,12 @@ namespace SS3D.Systems.Liquids
             {
                 Centre = new float2(tile.x + centre.x, tile.y + centre.y),
                 Radius = reach / Mathf.Max(cutAt, 0.2f),
-                Run = wet.Run,
+                Run = wet.Run + FloorLiquidOutflow.Pull(catalog, wet.Spill, wet.Litres, wet.Look.Thickness),
                 Stretch = Mathf.Max(Mathf.Min(1f + catalog.WindStretch * driven, longest), 1f),
+                Level = FloorLiquidMound.Level(catalog, wet.Litres, wet.Look.Thickness),
+                Open = wet.Open,
+                Spill = wet.Spill,
+                Solid = wet.Solid,
                 Lobes = new float4(0.06f + 0.08f * Unit(hash, 0), 6.2832f * Unit(hash, 8), 0.03f + 0.05f * Unit(hash, 16),
                     6.2832f * Unit(hash, 24)),
                 Look = wet.Look,
