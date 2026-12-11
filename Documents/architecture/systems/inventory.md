@@ -93,6 +93,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 - `Assets/Scripts/SS3D/Systems/Inventory/Interactions/SearchInteraction.cs` — Search → character examine paperdoll
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/ContainerViewer.cs` — server-authoritative open/close
 - `Assets/Scripts/SS3D/UI/MainHud/MainHudSubSystem.cs` — HUD bind + equip/gear/hands + intent poll + zone reticle + health alert bind + `StoragePanelHost` viewer bind
+- `Assets/Scripts/SS3D/UI/MainHud/ReticleReadout.cs` — what the zone reticle reads from the selected hand: recovery, the aimed gun's bloom, zone in reach
 - `Assets/Scripts/SS3D/UI/MainHud/PinpointerHud.cs` + `Components/PinpointerChip.cs` — disk pinpointer chip above the hands (M14)
 - `Assets/Scripts/SS3D/UI/MainHud/Components/ZoneReticleDriver.cs` — composes `ZoneReticleFrame` (aim + recovery + flash + bloom + look)
 - `Assets/Scripts/SS3D/UI/MainHud/Components/ZoneReticleMode.cs` — intent + held item → reticle visible / label shown (Harm: no label; Help + treatment: label), and `ResolveLook` (Harm: red crosshair, light with an aimed gun; Help: brackets)
