@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-10T03:23:01.818339+00:00",
+  "generated_at": "2026-12-11T09:11:18.073770+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5763
+      "file_count": 5887
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 5763,
+    "in_game_files": 5887,
     "ss3d_art_files": 2480,
-    "unique_assets": 7938,
-    "imported": 305,
-    "in_game_only": 5468,
-    "ss3d_art_only": 2165,
-    "available_for_import": 1950,
+    "unique_assets": 8061,
+    "imported": 306,
+    "in_game_only": 5591,
+    "ss3d_art_only": 2164,
+    "available_for_import": 1949,
     "artwork_only": 215
   },
   "categories": [
@@ -65,26 +65,26 @@
     },
     {
       "path": "Icons",
-      "in_game": 4805,
+      "in_game": 4817,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4805,
+      "in_game_only": 4817,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 186,
+      "in_game": 188,
       "ss3d_art": 749,
-      "imported": 93,
-      "in_game_only": 93,
-      "ss3d_art_only": 656
+      "imported": 94,
+      "in_game_only": 94,
+      "ss3d_art_only": 655
     },
     {
       "path": "Sound",
-      "in_game": 278,
+      "in_game": 388,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 189,
+      "in_game_only": 299,
       "ss3d_art_only": 129
     },
     {
@@ -751,6 +751,22 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 20,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Icons/Cursors",
+      "in_game": 6,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 6,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game": 6,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -2061,9 +2077,9 @@
       "path": "Models/Structures/Doors",
       "in_game": 4,
       "ss3d_art": 9,
-      "imported": 2,
-      "in_game_only": 2,
-      "ss3d_art_only": 7
+      "imported": 3,
+      "in_game_only": 1,
+      "ss3d_art_only": 6
     },
     {
       "path": "Models/Structures/Floors",
@@ -2099,10 +2115,10 @@
     },
     {
       "path": "Models/Structures/WallMounts",
-      "in_game": 7,
+      "in_game": 8,
       "ss3d_art": 25,
       "imported": 6,
-      "in_game_only": 1,
+      "in_game_only": 2,
       "ss3d_art_only": 19
     },
     {
@@ -2123,10 +2139,10 @@
     },
     {
       "path": "Models/Structures/Walls",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 6,
       "imported": 1,
-      "in_game_only": 3,
+      "in_game_only": 4,
       "ss3d_art_only": 5
     },
     {
@@ -2162,6 +2178,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game": 11,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 11,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Entities/Humanoid/Footsteps",
       "in_game": 55,
       "ss3d_art": 0,
@@ -2171,6 +2195,22 @@
     },
     {
       "path": "Sound/Entities/Humanoid/Personal",
+      "in_game": 4,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 4,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Entities/Humanoid/Personal/TG",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Entities/Humanoid/TG",
       "in_game": 4,
       "ss3d_art": 0,
       "imported": 0,
@@ -2242,6 +2282,14 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game": 5,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 5,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Entities/Humanoids/Human/Vocal/Sneeze&Sniff",
       "in_game": 0,
       "ss3d_art": 8,
@@ -2264,6 +2312,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 1
+    },
+    {
+      "path": "Sound/Furniture/Disposal/TG",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Furniture/Machines",
@@ -2290,6 +2346,14 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game": 5,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 5,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Furniture/Machines/Interacting Sounds",
       "in_game": 0,
       "ss3d_art": 5,
@@ -2314,11 +2378,27 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Sound/Furniture/Machines/TG",
+      "in_game": 15,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 15,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Furniture/Machines/Vendors",
       "in_game": 1,
       "ss3d_art": 1,
       "imported": 1,
       "in_game_only": 0,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Furniture/Storage/TG",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -2370,12 +2450,44 @@
       "ss3d_art_only": 7
     },
     {
+      "path": "Sound/Items/Functional/TG",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Items/Functional/Tools",
       "in_game": 0,
       "ss3d_art": 4,
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 4
+    },
+    {
+      "path": "Sound/Items/Medical/TG",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Items/Storage/TG",
+      "in_game": 5,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 5,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Items/Tools/TG",
+      "in_game": 5,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 5,
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Weapons",
@@ -2394,11 +2506,27 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/Items/Weapons/Energy/TG",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Items/Weapons/Explosive/SS14",
       "in_game": 14,
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 14,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Items/Weapons/Explosive/TG",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
       "ss3d_art_only": 0
     },
     {
@@ -2434,11 +2562,27 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/Items/Weapons/Firearms/TG",
+      "in_game": 21,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 21,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Items/Weapons/Flamethrower",
       "in_game": 1,
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Items/Weapons/Flamethrower/TG",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
       "ss3d_art_only": 0
     },
     {
@@ -2455,6 +2599,14 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 4,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/UI/Comms/TG",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -2475,10 +2627,10 @@
     },
     {
       "path": "Sound/World/Ambience/Air",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 5,
       "imported": 4,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 1
     },
     {
@@ -2491,10 +2643,10 @@
     },
     {
       "path": "Sound/World/Ambience/Engineering",
-      "in_game": 5,
+      "in_game": 9,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 5,
+      "in_game_only": 9,
       "ss3d_art_only": 0
     },
     {
@@ -2515,10 +2667,10 @@
     },
     {
       "path": "Sound/World/Ambience/Morgue",
-      "in_game": 2,
+      "in_game": 6,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 2,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -2531,10 +2683,10 @@
     },
     {
       "path": "Sound/World/Ambience/Space",
-      "in_game": 3,
+      "in_game": 5,
       "ss3d_art": 3,
       "imported": 3,
-      "in_game_only": 0,
+      "in_game_only": 2,
       "ss3d_art_only": 0
     },
     {
@@ -2599,6 +2751,14 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 38,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/World/Destruction/TG",
+      "in_game": 11,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 11,
       "ss3d_art_only": 0
     },
     {
@@ -3211,11 +3371,11 @@
     }
   ],
   "extensions": {
-    "svg": 4250,
-    "png": 2163,
-    "blend": 661,
-    "fbx": 380,
-    "ogg": 228,
+    "svg": 4256,
+    "png": 2169,
+    "blend": 660,
+    "fbx": 382,
+    "ogg": 338,
     "wav": 161,
     "ttf": 31,
     "mp3": 18,
@@ -16731,6 +16891,138 @@
       "extension": "png",
       "category": "Icons/Alerts",
       "in_game_path": "Assets/Art/Icons/Alerts/thirst-droplet.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_small_point_n.png",
+      "stem": "hand_small_point_n",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/hand_small_point_n.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_closed.png",
+      "stem": "hand_thin_closed",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/hand_thin_closed.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_open.png",
+      "stem": "hand_thin_open",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/hand_thin_open.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_point.png",
+      "stem": "hand_thin_point",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/hand_thin_point.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "resize_d_cross_diagonal.png",
+      "stem": "resize_d_cross_diagonal",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/resize_d_cross_diagonal.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "tool_wrench.png",
+      "stem": "tool_wrench",
+      "extension": "png",
+      "category": "Icons/Cursors",
+      "in_game_path": "Assets/Art/Icons/Cursors/tool_wrench.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_small_point_n.svg",
+      "stem": "hand_small_point_n",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_small_point_n.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_closed.svg",
+      "stem": "hand_thin_closed",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_closed.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_open.svg",
+      "stem": "hand_thin_open",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_open.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "hand_thin_point.svg",
+      "stem": "hand_thin_point",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_point.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "resize_d_cross_diagonal.svg",
+      "stem": "resize_d_cross_diagonal",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/resize_d_cross_diagonal.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "tool_wrench.svg",
+      "stem": "tool_wrench",
+      "extension": "svg",
+      "category": "Icons/External/Kenney_CursorPack/Vector/Outline",
+      "in_game_path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/tool_wrench.svg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -77787,17 +78079,6 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "EmergencyAirlock.fbx",
-      "stem": "emergencyairlock",
-      "extension": "fbx",
-      "category": "Models/Structures/Doors",
-      "in_game_path": "Assets/Art/Models/Structures/Doors/EmergencyAirlock.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "Emergencylock.blend",
       "stem": "emergencylock",
       "extension": "blend",
@@ -77809,15 +78090,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Firelock.blend",
+      "name": "Firelock.fbx",
       "stem": "firelock",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/Doors",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/Doors/Firelock.fbx",
       "ss3d_art_path": "Assets/Models/Structures/Doors/Firelock.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Firelock.blend",
       "import_target_path": "Assets/Art/Models/Structures/Doors/Firelock.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SecureAirlock.fbx",
@@ -78183,6 +78464,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "EmergencyBeacon.fbx",
+      "stem": "emergencybeacon",
+      "extension": "fbx",
+      "category": "Models/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/EmergencyBeacon.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "FireAlarm.fbx",
       "stem": "firealarm",
       "extension": "fbx",
@@ -78546,6 +78838,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "SteelDamagePieces.fbx",
+      "stem": "steeldamagepieces",
+      "extension": "fbx",
+      "category": "Models/Structures/Walls",
+      "in_game_path": "Assets/Art/Models/Structures/Walls/SteelDamagePieces.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SteelWalls.fbx",
       "stem": "steelwalls",
       "extension": "fbx",
@@ -78683,6 +78986,127 @@
       "extension": "ogg",
       "category": "Sound/Entities/Humanoid/Combat",
       "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/WeakHit1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BladeSlice.ogg",
+      "stem": "bladeslice",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/BladeSlice.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "EGloves.ogg",
+      "stem": "egloves",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/EGloves.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GenHit1.ogg",
+      "stem": "genhit1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/GenHit1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GenHit2.ogg",
+      "stem": "genhit2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/GenHit2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GenHit3.ogg",
+      "stem": "genhit3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/GenHit3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Punch1.ogg",
+      "stem": "punch1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/Punch1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Punch2.ogg",
+      "stem": "punch2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/Punch2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Punch3.ogg",
+      "stem": "punch3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/Punch3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Punch4.ogg",
+      "stem": "punch4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/Punch4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PunchMiss.ogg",
+      "stem": "punchmiss",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/PunchMiss.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ThudSwoosh.ogg",
+      "stem": "thudswoosh",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Combat/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Combat/TG/ThudSwoosh.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -79332,6 +79756,72 @@
       "extension": "ogg",
       "category": "Sound/Entities/Humanoid/Personal",
       "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Personal/Internals.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FastBeat.ogg",
+      "stem": "fastbeat",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Personal/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Personal/TG/FastBeat.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlowBeat.ogg",
+      "stem": "slowbeat",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Personal/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Personal/TG/SlowBeat.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BodyFall1.ogg",
+      "stem": "bodyfall1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BodyFall1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BodyFall2.ogg",
+      "stem": "bodyfall2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BodyFall2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BodyFall3.ogg",
+      "stem": "bodyfall3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BodyFall3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BodyFall4.ogg",
+      "stem": "bodyfall4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BodyFall4.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -80020,6 +80510,61 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "MaleScream1.ogg",
+      "stem": "malescream1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/TG/MaleScream1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MaleScream2.ogg",
+      "stem": "malescream2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/TG/MaleScream2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MaleScream3.ogg",
+      "stem": "malescream3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/TG/MaleScream3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MaleScream4.ogg",
+      "stem": "malescream4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/TG/MaleScream4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MaleScream5.ogg",
+      "stem": "malescream5",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoids/Human/Vocal/Scream/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Scream/TG/MaleScream5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "MaleSneeze1.mp3",
       "stem": "malesneeze1",
       "extension": "mp3",
@@ -80152,6 +80697,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "DisposalFlush.ogg",
+      "stem": "disposalflush",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalFlush.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "LightSwitch.ogg",
       "stem": "lightswitch",
       "extension": "ogg",
@@ -80227,6 +80783,61 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Furniture/Machines/Engineering/Machinery2.wav",
       "import_target_path": "Assets/Art/Sound/Furniture/Machines/Engineering/Machinery2.wav",
       "status": "imported"
+    },
+    {
+      "name": "GeneratorEnd.ogg",
+      "stem": "generatorend",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Engineering/TG/GeneratorEnd.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeneratorMid1.ogg",
+      "stem": "generatormid1",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Engineering/TG/GeneratorMid1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeneratorMid2.ogg",
+      "stem": "generatormid2",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Engineering/TG/GeneratorMid2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeneratorMid3.ogg",
+      "stem": "generatormid3",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Engineering/TG/GeneratorMid3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeneratorStart.ogg",
+      "stem": "generatorstart",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Engineering/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Engineering/TG/GeneratorStart.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Knob Clicks.wav",
@@ -80339,6 +80950,171 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "BuzzSigh.ogg",
+      "stem": "buzzsigh",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/BuzzSigh.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Click.ogg",
+      "stem": "click",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/Click.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DeniedBeep.ogg",
+      "stem": "deniedbeep",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/DeniedBeep.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Ping.ogg",
+      "stem": "ping",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/Ping.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SynthYes.ogg",
+      "stem": "synthyes",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/SynthYes.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton01.ogg",
+      "stem": "terminalbutton01",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton01.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton02.ogg",
+      "stem": "terminalbutton02",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton02.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton03.ogg",
+      "stem": "terminalbutton03",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton03.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton04.ogg",
+      "stem": "terminalbutton04",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton04.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton05.ogg",
+      "stem": "terminalbutton05",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton05.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton06.ogg",
+      "stem": "terminalbutton06",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton06.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton07.ogg",
+      "stem": "terminalbutton07",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton07.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalButton08.ogg",
+      "stem": "terminalbutton08",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalButton08.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalOff.ogg",
+      "stem": "terminaloff",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalOff.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalOn.ogg",
+      "stem": "terminalon",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/TG/TerminalOn.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "VendingMachine.wav",
       "stem": "vendingmachine",
       "extension": "wav",
@@ -80348,6 +81124,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Furniture/Machines/Vendors/VendingMachine.wav",
       "import_target_path": "Assets/Art/Sound/Furniture/Machines/Vendors/VendingMachine.wav",
       "status": "imported"
+    },
+    {
+      "name": "LockToggle.ogg",
+      "stem": "locktoggle",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Storage/TG/LockToggle.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "CanOpen.wav",
@@ -80592,6 +81379,28 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "MagIn.ogg",
+      "stem": "magin",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/MagIn.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagOut.ogg",
+      "stem": "magout",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/MagOut.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Wire Cutter.wav",
       "stem": "wire cutter",
       "extension": "wav",
@@ -80634,6 +81443,149 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Zippo Strike.wav",
       "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Zippo Strike.wav",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "DefibFailed.ogg",
+      "stem": "defibfailed",
+      "extension": "ogg",
+      "category": "Sound/Items/Medical/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Medical/TG/DefibFailed.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DefibSuccess.ogg",
+      "stem": "defibsuccess",
+      "extension": "ogg",
+      "category": "Sound/Items/Medical/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Medical/TG/DefibSuccess.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DefibZap.ogg",
+      "stem": "defibzap",
+      "extension": "ogg",
+      "category": "Sound/Items/Medical/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Medical/TG/DefibZap.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rustle1.ogg",
+      "stem": "rustle1",
+      "extension": "ogg",
+      "category": "Sound/Items/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rustle2.ogg",
+      "stem": "rustle2",
+      "extension": "ogg",
+      "category": "Sound/Items/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rustle3.ogg",
+      "stem": "rustle3",
+      "extension": "ogg",
+      "category": "Sound/Items/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rustle4.ogg",
+      "stem": "rustle4",
+      "extension": "ogg",
+      "category": "Sound/Items/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rustle5.ogg",
+      "stem": "rustle5",
+      "extension": "ogg",
+      "category": "Sound/Items/Storage/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Crowbar.ogg",
+      "stem": "crowbar",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Crowbar.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Deconstruct.ogg",
+      "stem": "deconstruct",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Deconstruct.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Ratchet.ogg",
+      "stem": "ratchet",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Ratchet.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Welder.ogg",
+      "stem": "welder",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Welder.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Welder2.ogg",
+      "stem": "welder2",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Welder2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "EnergySwordOff.ogg",
@@ -80740,6 +81692,39 @@
       "extension": "ogg",
       "category": "Sound/Items/Weapons/Energy/SS14",
       "in_game_path": "Assets/Art/Sound/Items/Weapons/Energy/SS14/TaserFire.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Empty.ogg",
+      "stem": "empty",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Energy/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Energy/TG/Empty.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "IonRifle.ogg",
+      "stem": "ionrifle",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Energy/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Energy/TG/IonRifle.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Laser.ogg",
+      "stem": "laser",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Energy/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Energy/TG/Laser.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -80894,6 +81879,28 @@
       "extension": "ogg",
       "category": "Sound/Items/Weapons/Explosive/SS14",
       "in_game_path": "Assets/Art/Sound/Items/Weapons/Explosive/SS14/WrenchRatchet.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TerminalInsertDisc.ogg",
+      "stem": "terminalinsertdisc",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Explosive/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Explosive/TG/TerminalInsertDisc.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Timer.ogg",
+      "stem": "timer",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Explosive/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Explosive/TG/Timer.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -81252,11 +82259,264 @@
       "status": "in_game_only"
     },
     {
+      "name": "ChamberRound.ogg",
+      "stem": "chamberround",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/ChamberRound.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Gunshot.ogg",
+      "stem": "gunshot",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/Gunshot.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Gunshot2.ogg",
+      "stem": "gunshot2",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/Gunshot2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Gunshot3.ogg",
+      "stem": "gunshot3",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/Gunshot3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Gunshot4.ogg",
+      "stem": "gunshot4",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/Gunshot4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineInsertFull1.ogg",
+      "stem": "magazineinsertfull1",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineInsertFull1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineInsertFull2.ogg",
+      "stem": "magazineinsertfull2",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineInsertFull2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineInsertFull3.ogg",
+      "stem": "magazineinsertfull3",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineInsertFull3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineInsertFull4.ogg",
+      "stem": "magazineinsertfull4",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineInsertFull4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineInsertFull5.ogg",
+      "stem": "magazineinsertfull5",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineInsertFull5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineRemoveEmpty1.ogg",
+      "stem": "magazineremoveempty1",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineRemoveEmpty1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineRemoveEmpty2.ogg",
+      "stem": "magazineremoveempty2",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineRemoveEmpty2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineRemoveEmpty3.ogg",
+      "stem": "magazineremoveempty3",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineRemoveEmpty3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineRemoveEmpty4.ogg",
+      "stem": "magazineremoveempty4",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineRemoveEmpty4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MagazineRemoveFull.ogg",
+      "stem": "magazineremovefull",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/MagazineRemoveFull.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Pierce.ogg",
+      "stem": "pierce",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/Pierce.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlideLock1.ogg",
+      "stem": "slidelock1",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/SlideLock1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlideLock2.ogg",
+      "stem": "slidelock2",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/SlideLock2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlideLock3.ogg",
+      "stem": "slidelock3",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/SlideLock3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlideLock4.ogg",
+      "stem": "slidelock4",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/SlideLock4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SlideLock5.ogg",
+      "stem": "slidelock5",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/SlideLock5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "FlameJet.ogg",
       "stem": "flamejet",
       "extension": "ogg",
       "category": "Sound/Items/Weapons/Flamethrower",
       "in_game_path": "Assets/Art/Sound/Items/Weapons/Flamethrower/FlameJet.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WelderActivate.ogg",
+      "stem": "welderactivate",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Flamethrower/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Flamethrower/TG/WelderActivate.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WelderDeactivate.ogg",
+      "stem": "welderdeactivate",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Flamethrower/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Flamethrower/TG/WelderDeactivate.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -81345,6 +82605,17 @@
       "extension": "ogg",
       "category": "Sound/UI/Comms",
       "in_game_path": "Assets/Art/Sound/UI/Comms/Welcome.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Announce.ogg",
+      "stem": "announce",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/Announce.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -81472,6 +82743,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "SpaceWind.ogg",
+      "stem": "spacewind",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Air",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Air/SpaceWind.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "WindHeavy.wav",
       "stem": "windheavy",
       "extension": "wav",
@@ -81543,6 +82825,50 @@
       "extension": "ogg",
       "category": "Sound/World/Ambience/Engineering",
       "in_game_path": "Assets/Art/Sound/World/Ambience/Engineering/AmbiAtmos2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiSin1.ogg",
+      "stem": "ambisin1",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Engineering",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Engineering/AmbiSin1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiSin2.ogg",
+      "stem": "ambisin2",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Engineering",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Engineering/AmbiSin2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiSin3.ogg",
+      "stem": "ambisin3",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Engineering",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Engineering/AmbiSin3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiSin4.ogg",
+      "stem": "ambisin4",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Engineering",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Engineering/AmbiSin4.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -81681,6 +83007,50 @@
       "status": "in_game_only"
     },
     {
+      "name": "AmbiMystery.ogg",
+      "stem": "ambimystery",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Morgue",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Morgue/AmbiMystery.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiOdd.ogg",
+      "stem": "ambiodd",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Morgue",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Morgue/AmbiOdd.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiRuin6.ogg",
+      "stem": "ambiruin6",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Morgue",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Morgue/AmbiRuin6.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiRuin7.ogg",
+      "stem": "ambiruin7",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Morgue",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Morgue/AmbiRuin7.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "PowerHum.wav",
       "stem": "powerhum",
       "extension": "wav",
@@ -81690,6 +83060,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Power/PowerHum.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Power/PowerHum.wav",
       "status": "imported"
+    },
+    {
+      "name": "AmbiSpace1.ogg",
+      "stem": "ambispace1",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Space",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Space/AmbiSpace1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AmbiSpace2.ogg",
+      "stem": "ambispace2",
+      "extension": "ogg",
+      "category": "Sound/World/Ambience/Space",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Space/AmbiSpace2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "SpaceAmbience1.ogg",
@@ -82940,6 +84332,127 @@
       "extension": "ogg",
       "category": "Sound/World/Destruction",
       "in_game_path": "Assets/Art/Sound/World/Destruction/WoodDestroyHeavy1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Explosion1.ogg",
+      "stem": "explosion1",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/Explosion1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Explosion2.ogg",
+      "stem": "explosion2",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/Explosion2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Explosion3.ogg",
+      "stem": "explosion3",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/Explosion3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExplosionDistant.ogg",
+      "stem": "explosiondistant",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/ExplosionDistant.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ExplosionFar.ogg",
+      "stem": "explosionfar",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/ExplosionFar.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GlassBr1.ogg",
+      "stem": "glassbr1",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/GlassBr1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GlassBr2.ogg",
+      "stem": "glassbr2",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/GlassBr2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GlassBr3.ogg",
+      "stem": "glassbr3",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/GlassBr3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GlassHit.ogg",
+      "stem": "glasshit",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/GlassHit.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GlassKnock.ogg",
+      "stem": "glassknock",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/GlassKnock.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MeteorImpact.ogg",
+      "stem": "meteorimpact",
+      "extension": "ogg",
+      "category": "Sound/World/Destruction/TG",
+      "in_game_path": "Assets/Art/Sound/World/Destruction/TG/MeteorImpact.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

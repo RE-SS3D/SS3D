@@ -18,7 +18,7 @@ namespace SS3D.Systems.Furniture.FireSafety
     /// <summary>
     /// The wall fire alarm (design/atmospherics.md §5): anyone can pull or reset it, and it trips by itself when its area is
     /// burning. All of an area's alarms ring and reset together; while they ring, the area's firelocks shut and its
-    /// emergency beacons turn. An alarm with no power can't be worked and doesn't sound.
+    /// emergency beacons turn. An alarm with no power can't be worked and doesn't ring.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
     [RequireComponent(typeof(BasicPowerConsumer))]
@@ -55,10 +55,13 @@ namespace SS3D.Systems.Furniture.FireSafety
         private int _checks;
         private float _quietUntil;
 
-        public bool IsRinging => _ringing.Value;
+        /// <summary>
+        /// Set off and powered. Without power it falls silent, or nobody could reset it and its firelocks would stay shut;
+        /// it rings again when the power comes back.
+        /// </summary>
+        public bool IsRinging => _ringing.Value && IsPowered();
 
-        /// <summary>The siren sounds while it rings and has power.</summary>
-        public bool IsLoopRunning => _ringing.Value && IsPowered();
+        public bool IsLoopRunning => IsRinging;
 
         public bool GetState() => _ringing.Value;
 

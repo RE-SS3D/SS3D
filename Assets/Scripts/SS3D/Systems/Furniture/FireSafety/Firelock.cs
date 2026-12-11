@@ -171,10 +171,16 @@ namespace SS3D.Systems.Furniture.FireSafety
                 return false;
 
             Vector2Int origin = TileCoord.At(airlock.transform.position).Grid;
+            // Built on every read, and this runs while hovering and reaching: only once, and only if any firelock is shut.
+            List<Vector2Int> doorTiles = null;
             IReadOnlyList<Firelock> firelocks = SceneRegistry<Firelock>.All;
             for (int i = 0; i < firelocks.Count; i++)
             {
-                if (!firelocks[i].IsOpen && door.GridOffsetList.Contains(firelocks[i].Tile.Grid - origin))
+                if (firelocks[i].IsOpen)
+                    continue;
+
+                doorTiles ??= door.GridOffsetList;
+                if (doorTiles.Contains(firelocks[i].Tile.Grid - origin))
                     return true;
             }
 

@@ -165,7 +165,7 @@ namespace SS3D.Systems.Tile
         public bool BlocksReach =>
             _tileObjectSo != null &&
             _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door &&
-            !(TryGetComponent(out Furniture.AirLockOpener airlock) && airlock.IsSealed);
+            !(TryGetComponent(out ISealableDoor door) && door.IsSealed);
 
         /// <summary>
         /// A wall mount shares its wall's tile, so its colliders sit inside the wall's solid and its

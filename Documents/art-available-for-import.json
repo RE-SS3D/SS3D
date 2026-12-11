@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-08T22:32:05.987375+00:00",
+  "generated_at": "2026-12-11T09:11:18.073770+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1950,
+  "count": 1949,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -11594,15 +11594,6 @@
       "ss3d_art_path": "Assets/Models/Structures/Doors/Emergencylock.blend",
       "import_target_path": "Assets/Art/Models/Structures/Doors/Emergencylock.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Emergencylock.blend"
-    },
-    {
-      "name": "Firelock.blend",
-      "stem": "firelock",
-      "extension": "blend",
-      "category": "Models/Structures/Doors",
-      "ss3d_art_path": "Assets/Models/Structures/Doors/Firelock.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Doors/Firelock.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Firelock.blend"
     },
     {
       "name": "SecureAirlockMaint.blend",
