@@ -101,10 +101,7 @@ namespace SS3D.Systems.Liquids
             }
 
             PlacedTileObject placed = collider.GetComponentInParent<PlacedTileObject>();
-            floor = placed != null
-                    && (placed.Layer == TileLayer.Plenum
-                        || (placed.Layer == TileLayer.Turf && placed.GenericType != TileObjectGenericType.Wall
-                            && placed.GenericType != TileObjectGenericType.Door));
+            floor = placed != null && IsFloor(placed);
 
             // Only the map's colliders are kept: bodies, parts and items come and go, and keeping theirs held every
             // gibbed part's collider for the round.
@@ -119,6 +116,14 @@ namespace SS3D.Systems.Liquids
             }
 
             return floor;
+        }
+
+        /// <summary>As <see cref="IsFloor(Collider)"/>, of a tile object.</summary>
+        public static bool IsFloor(PlacedTileObject placed)
+        {
+            return placed.Layer == TileLayer.Plenum
+                   || (placed.Layer == TileLayer.Turf && placed.GenericType != TileObjectGenericType.Wall
+                       && placed.GenericType != TileObjectGenericType.Door);
         }
 
         private static void ForgetDestroyed()

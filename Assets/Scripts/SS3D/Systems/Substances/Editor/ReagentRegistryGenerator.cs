@@ -6,7 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Substances.Editor
 {
     /// <summary>
-    /// Generates core <see cref="ReagentDefinition"/> assets and <see cref="ReagentRegistry"/>.
+    /// Generates core <see cref="ReagentDefinition"/> assets and <see cref="ReagentRegistry"/>. How a reagent lies on a floor
+    /// (<see cref="FloorLiquidTraits"/>) is tuned on its asset, and kept as it is there.
     /// Tier B — no MenuItem; call from batch or substances content recipes.
     /// BatchMode: <c>-executeMethod SS3D.Systems.Substances.Editor.ReagentRegistryGenerator.CreateCoreRegistry</c>
     /// </summary>
@@ -58,7 +59,7 @@ namespace SS3D.Systems.Substances.Editor
             new("plasma", "Plasma", ReagentCategory.Element, new Color(0.85f, 0.2f, 0.85f, 0.4f), 40f, 22.4f, 400f, 100f, 350f),
             new("water", "Water", ReagentCategory.Drink, new Color(0.4f, 0.6f, 0.9f, 0.35f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             new("blood", "Blood", ReagentCategory.Organic, new Color(0.45f, 0.05f, 0.08f, 0.9f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
-            new("diesel", "Diesel", ReagentCategory.Fuel, new Color(0.35f, 0.3f, 0.1f, 0.85f), 200f, 1f, 520f, 230f, 330f),
+            new("welding_fuel", "Welding Fuel", ReagentCategory.Fuel, new Color(0.35f, 0.3f, 0.1f, 0.85f), 200f, 1f, 520f, 230f, 330f),
             new("soda", "Soda", ReagentCategory.Drink, new Color(0.6f, 0.35f, 0.15f, 0.7f), 20f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             new("precursor_a", "Precursor A", ReagentCategory.Precursor, new Color(0.7f, 0.85f, 0.3f, 0.5f), 30f, 20f, 400f, 250f, float.PositiveInfinity),
             new("precursor_b", "Precursor B", ReagentCategory.Precursor, new Color(0.3f, 0.5f, 0.9f, 0.5f), 30f, 20f, 400f, 250f, float.PositiveInfinity),
@@ -67,6 +68,9 @@ namespace SS3D.Systems.Substances.Editor
             new("heat_product", "Heat Product", ReagentCategory.Industrial, new Color(0.95f, 0.7f, 0.2f, 0.55f), 40f, 20f, 400f, 250f, 360f),
             new("volatile_x", "Volatile X", ReagentCategory.Toxic, new Color(0.9f, 0.1f, 0.1f, 0.6f), 25f, 20f, 350f, 200f, 300f),
             new("volatile_y", "Volatile Y", ReagentCategory.Toxic, new Color(0.1f, 0.9f, 0.2f, 0.6f), 25f, 20f, 350f, 200f, 300f),
+            new("oil", "Oil", ReagentCategory.Industrial, new Color(0.08f, 0.07f, 0.05f, 0.95f), 250f, 280f, 620f, 250f, 480f),
+            new("lube", "Space Lube", ReagentCategory.Industrial, new Color(0f, 0.61f, 0.66f, 0.6f), 90f, 72f, 560f, 255f, float.PositiveInfinity),
+            new("vomit", "Vomit", ReagentCategory.Organic, new Color(0.5f, 0.45f, 0.12f, 0.95f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
 
         public static void CreateCoreRegistry()

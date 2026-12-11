@@ -32,6 +32,8 @@ namespace SS3D.Systems.Tile.MapEditor
         FloorPaint,
         /// <summary>Wall faces' panelling, cleared by the wall panel painter rather than the tile delete path.</summary>
         WallPanel,
+        /// <summary>The ball of liquid over the tile (<see cref="Liquids.IMapEditorLiquids"/>).</summary>
+        Liquid,
     }
 
     [Flags]
@@ -86,6 +88,7 @@ namespace SS3D.Systems.Tile.MapEditor
             Row(MapEditorSubcategory.Machines, MapEditorMode.Upper, 6, "Machines", "settings", MapEditorDeleteScope.FurnitureLayers),
             Row(MapEditorSubcategory.Decals, MapEditorMode.Upper, 7, "Decals", "layers", MapEditorDeleteScope.FloorDecal),
             Row(MapEditorSubcategory.FloorPaint, MapEditorMode.Upper, 8, "Floor Paint", "grid", MapEditorDeleteScope.FloorPaint),
+            Row(MapEditorSubcategory.Liquids, MapEditorMode.Upper, 9, "Liquids", "drop", MapEditorDeleteScope.Liquid),
 
             Row(MapEditorSubcategory.Subfloor, MapEditorMode.Lower, 0, "Subfloor", "dots9", MapEditorDeleteScope.Plenum),
             Row(MapEditorSubcategory.Cables, MapEditorMode.Lower, 1, "Cables", "bolt", MapEditorDeleteScope.Wire),

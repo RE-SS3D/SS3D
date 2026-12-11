@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-20T23:45:30.557793+00:00",
+  "generated_at": "2026-12-11T15:40:28.192046+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
       "source": "external",
-      "count": 4180,
+      "count": 4186,
       "root": "Assets/Art/Icons/External"
     },
     {
       "source": "map-editor",
-      "count": 41,
+      "count": 42,
       "root": "Assets/Art/Icons/map-editor"
     },
     {
@@ -41,13 +41,18 @@
       "source": "lobby-icons",
       "count": 72,
       "root": "Assets/Art/Icons/Lobby"
+    },
+    {
+      "source": "game-cursors",
+      "count": 6,
+      "root": "Assets/Art/Icons/Cursors"
     }
   ],
   "summary": {
-    "total_icons": 4858,
-    "source_count": 8,
-    "pack_count": 36,
-    "svg_count": 4221
+    "total_icons": 4871,
+    "source_count": 9,
+    "pack_count": 37,
+    "svg_count": 4228
   },
   "packs": [
     {
@@ -105,6 +110,10 @@
     {
       "pack": "willdabeast",
       "count": 7
+    },
+    {
+      "pack": "Outline",
+      "count": 6
     },
     {
       "pack": "carl-olsen",
@@ -27256,6 +27265,72 @@
       ]
     },
     {
+      "name": "hand_small_point_n.svg",
+      "stem": "hand_small_point_n",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_small_point_n.svg",
+      "tags": [
+        "hand_small_point_n"
+      ]
+    },
+    {
+      "name": "hand_thin_closed.svg",
+      "stem": "hand_thin_closed",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_closed.svg",
+      "tags": [
+        "hand_thin_closed"
+      ]
+    },
+    {
+      "name": "hand_thin_open.svg",
+      "stem": "hand_thin_open",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_open.svg",
+      "tags": [
+        "hand_thin_open"
+      ]
+    },
+    {
+      "name": "hand_thin_point.svg",
+      "stem": "hand_thin_point",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_point.svg",
+      "tags": [
+        "hand_thin_point"
+      ]
+    },
+    {
+      "name": "resize_d_cross_diagonal.svg",
+      "stem": "resize_d_cross_diagonal",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/resize_d_cross_diagonal.svg",
+      "tags": [
+        "resize_d_cross_diagonal"
+      ]
+    },
+    {
+      "name": "tool_wrench.svg",
+      "stem": "tool_wrench",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/tool_wrench.svg",
+      "tags": [
+        "tool_wrench"
+      ]
+    },
+    {
       "name": "dwarf-helmet.svg",
       "stem": "dwarf-helmet",
       "extension": "svg",
@@ -49478,6 +49553,17 @@
       ]
     },
     {
+      "name": "drop.svg",
+      "stem": "drop",
+      "extension": "svg",
+      "source": "map-editor",
+      "pack": "map-editor",
+      "path": "Assets/Art/Icons/map-editor/drop.svg",
+      "tags": [
+        "drop"
+      ]
+    },
+    {
       "name": "dropper.svg",
       "stem": "dropper",
       "extension": "svg",
@@ -56872,6 +56958,72 @@
       "tags": [
         "hair",
         "none"
+      ]
+    },
+    {
+      "name": "hand_small_point_n.png",
+      "stem": "hand_small_point_n",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/hand_small_point_n.png",
+      "tags": [
+        "hand_small_point_n"
+      ]
+    },
+    {
+      "name": "hand_thin_closed.png",
+      "stem": "hand_thin_closed",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/hand_thin_closed.png",
+      "tags": [
+        "hand_thin_closed"
+      ]
+    },
+    {
+      "name": "hand_thin_open.png",
+      "stem": "hand_thin_open",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/hand_thin_open.png",
+      "tags": [
+        "hand_thin_open"
+      ]
+    },
+    {
+      "name": "hand_thin_point.png",
+      "stem": "hand_thin_point",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/hand_thin_point.png",
+      "tags": [
+        "hand_thin_point"
+      ]
+    },
+    {
+      "name": "resize_d_cross_diagonal.png",
+      "stem": "resize_d_cross_diagonal",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/resize_d_cross_diagonal.png",
+      "tags": [
+        "resize_d_cross_diagonal"
+      ]
+    },
+    {
+      "name": "tool_wrench.png",
+      "stem": "tool_wrench",
+      "extension": "png",
+      "source": "game-cursors",
+      "pack": "Cursors",
+      "path": "Assets/Art/Icons/Cursors/tool_wrench.png",
+      "tags": [
+        "tool_wrench"
       ]
     }
   ]

@@ -519,7 +519,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
 
             // Keep unsaved room fields intact when toasts/undo state refresh the chrome.
-            if (_vm.OpenPopover is not ("area" or GasMarkerPopover) || _activePopover == null)
+            if (_vm.OpenPopover is not ("area" or GasMarkerPopover or MapEditorLiquidForm.PopoverKey) || _activePopover == null)
                 RefreshPopover();
         }
 
@@ -651,6 +651,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             {
                 "area" => "Room properties",
                 GasMarkerPopover => "Gas marker",
+                MapEditorLiquidForm.PopoverKey => "Liquid",
                 "maps" => "Map Selection",
                 "saveMenu" => "Save Map",
                 "layers" => "Layer View Mode",
@@ -669,6 +670,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 case GasMarkerPopover:
                     BuildGasMarkerPopover(container);
                     break;
+                case MapEditorLiquidForm.PopoverKey:
+                    MapEditorLiquidForm.Build(container, _vm);
+                    break;
                 case "maps":
                     BuildMapsPopover(container);
                     break;
@@ -686,17 +690,17 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
                     break;
                 case "camera":
-                    AddSliderRow(container, "Field of View", _vm.CameraFov, 50f, 110f, "°", v =>
+                    MapEditorSliderRow.Add(container, "Field of View", _vm.CameraFov, 50f, 110f, "°", v =>
                     {
                         _vm.CameraFov = v;
                         RaiseCameraSettingsChanged();
                     });
-                    AddSliderRow(container, "Zoom Speed", _vm.CameraZoomSpeed, 1f, 10f, string.Empty, v =>
+                    MapEditorSliderRow.Add(container, "Zoom Speed", _vm.CameraZoomSpeed, 1f, 10f, string.Empty, v =>
                     {
                         _vm.CameraZoomSpeed = v;
                         RaiseCameraSettingsChanged();
                     });
-                    AddSliderRow(container, "Rotation Speed", _vm.CameraRotationSpeed, 1f, 10f, string.Empty, v =>
+                    MapEditorSliderRow.Add(container, "Rotation Speed", _vm.CameraRotationSpeed, 1f, 10f, string.Empty, v =>
                     {
                         _vm.CameraRotationSpeed = v;
                         RaiseCameraSettingsChanged();
@@ -1055,38 +1059,5 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         private void RaiseCameraSettingsChanged() =>
             CameraSettingsChanged?.Invoke(_vm.CameraFov, _vm.CameraZoomSpeed, _vm.CameraRotationSpeed);
-
-        private static void AddSliderRow(VisualElement parent, string label, float value, float min, float max,
-            string unit, Action<float> onChanged)
-        {
-            VisualElement row = new();
-            row.AddToClassList("map-editor-slider-row");
-
-            VisualElement header = new();
-            header.style.flexDirection = FlexDirection.Row;
-            header.style.justifyContent = Justify.SpaceBetween;
-
-            Label labelElement = new(label);
-            labelElement.AddToClassList("map-editor-slider-row__label");
-            Label valueElement = new(FormatSliderValue(value, unit));
-            valueElement.AddToClassList("map-editor-slider-row__value");
-
-            header.Add(labelElement);
-            header.Add(valueElement);
-
-            Slider slider = new(min, max) { value = value };
-            slider.AddToClassList("map-editor-slider-row__slider");
-            slider.RegisterValueChangedCallback(evt =>
-            {
-                valueElement.text = FormatSliderValue(evt.newValue, unit);
-                onChanged(evt.newValue);
-            });
-
-            row.Add(header);
-            row.Add(slider);
-            parent.Add(row);
-        }
-
-        private static string FormatSliderValue(float value, string unit) => $"{Mathf.RoundToInt(value)}{unit}";
     }
 }

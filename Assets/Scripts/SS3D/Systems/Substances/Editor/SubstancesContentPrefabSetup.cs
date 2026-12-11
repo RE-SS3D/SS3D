@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using SS3D.Systems.Liquids;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,8 +18,12 @@ namespace SS3D.Systems.Substances.Editor
             public readonly string ReagentId;
             public readonly float InitialVolumeMl;
 
-            public Target(string prefabPath, float capacityMl, string reagentId, float initialVolumeMl)
+            /// <summary>Open enough to be poured out on the floor (<see cref="PourOutExtension"/>).</summary>
+            public readonly bool PoursOut;
+
+            public Target(string prefabPath, float capacityMl, string reagentId, float initialVolumeMl, bool poursOut = false)
             {
+                PoursOut = poursOut;
                 PrefabPath = prefabPath;
                 CapacityMl = capacityMl;
                 ReagentId = reagentId;
@@ -28,12 +33,12 @@ namespace SS3D.Systems.Substances.Editor
 
         private static readonly Target[] Targets =
         {
-            new("Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab", 100f, null, 0f),
-            new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab", 330f, "soda", 330f),
+            new("Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab", 100f, null, 0f, true),
+            new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab", 330f, "soda", 330f, true),
             new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCannedAir.prefab", 330f, "oxygen", 330f),
             new("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab", 1000f, "oxygen", 1000f),
             new("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab", 1000f, "plasma", 1000f),
-            new("Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab", 5000f, "diesel", 5000f),
+            new("Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab", 5000f, "welding_fuel", 5000f),
         };
 
         public static int SetupAll()
@@ -92,6 +97,11 @@ namespace SS3D.Systems.Substances.Editor
                 var examinableSerialized = new SerializedObject(examinable);
                 examinableSerialized.FindProperty("_container").objectReferenceValue = container;
                 examinableSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+                if (target.PoursOut && container.GetComponent<PourOutExtension>() == null)
+                {
+                    container.gameObject.AddComponent<PourOutExtension>();
+                }
 
                 PrefabUtility.SaveAsPrefabAsset(root, target.PrefabPath);
                 return true;

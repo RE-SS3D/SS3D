@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0c9680e3dc422341989a4b792362103, type: 3}
   m_Name: FloorLiquidCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.FloorLiquidCatalog
-  _blood: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
+  _material: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
+  _ballMaterial: {fileID: 2100000, guid: 6127fe35356c1b44986dd038c5b81584, type: 2}
   FilmLitres: 1.2
   Flow: 0.12
   WindFrom: 0.4

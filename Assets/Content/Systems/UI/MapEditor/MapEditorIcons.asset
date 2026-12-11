@@ -52,6 +52,8 @@ MonoBehaviour:
     Image: {fileID: 7388822144124034973, guid: 265b46093e309c4c8a8b3dd727e22dc5, type: 3}
   - Path: Assets/Art/Icons/map-editor/settings.svg
     Image: {fileID: 7388822144124034973, guid: 1aeda4b24f664d348af21d625225f576, type: 3}
+  - Path: Assets/Art/Icons/map-editor/drop.svg
+    Image: {fileID: 7388822144124034973, guid: 2c72e5b424ac4d0a99b75fc8064aa2af, type: 3}
   - Path: Assets/Art/Icons/map-editor/layers.svg
     Image: {fileID: 7388822144124034973, guid: 6b1afc38e37a4ad4781a0ac10cb5ab74, type: 3}
   - Path: Assets/Art/Icons/map-editor/dots9.svg

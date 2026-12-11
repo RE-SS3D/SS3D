@@ -25,6 +25,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor.Persistence;
 using SS3D.Systems.Tile.MapEditor.UI;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
@@ -141,6 +142,10 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private MapEditorPaintTabs _paintTabsInstance;
         private MapEditorPaintTabs PaintTabs => _paintTabsInstance ??= new MapEditorPaintTabs(this, _viewModel);
+
+        private MapEditorLiquidTab _liquidTabInstance;
+        private MapEditorLiquidTab LiquidTab => _liquidTabInstance ??= new MapEditorLiquidTab(_viewModel, _hologramManager, key => _view.OpenPopover(key));
+        public float LiquidLitres => _viewModel.LiquidLitres;
 
         /// <summary>Dropper on a paint tab: hold the picked swatch (<see cref="MapEditorPaintTabs"/>) and go back to painting.</summary>
         public void PickPaint(string assetName, string noneToast)
@@ -623,6 +628,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
+            if (LiquidTab.TrySelect(entry.AssetName))
+                return;
+
             if (asset != null && _viewModel.CurrentTool == MapEditorTool.Edit)
                 _hologramManager.SetSelectedObject(asset);
         }
@@ -758,7 +766,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         private void HandleDropperClick()
         {
-            if (TryPickGasMarker(MapEditorTool.Dropper))
+            if (TryPickGasMarker(MapEditorTool.Dropper) || LiquidTab.TryCopy(_catalog, _hologramManager.GetPlacementPoint(forceTileSnap: true)))
                 return;
 
             if (!MapEditorCursorPick.TryPick(PickCamera, _tileSystem.CurrentMap, _viewModel,
@@ -869,6 +877,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private string PlacingLabel(MapEditorCatalogEntry entry)
         {
+            if (LiquidTab.Label(entry) is { } liquid)
+                return liquid;
+
             if (!ReferenceEquals(entry, _placingLabelEntry))
             {
                 _placingLabelEntry = entry;

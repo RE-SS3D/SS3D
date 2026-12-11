@@ -18,10 +18,23 @@ Two kinds of mess, cleaned two ways:
 
 - **Stains** lie on a tile's floor: **blood** and **puddles**. They're mopped (§3).
   - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. Blood from a wound under an intact sealed suit never reaches the floor (`armor.md` §3). More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
-  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
+  - **Liquids behave as what they are.** They run, mix and dry in plain, cartoon ways rather than accurately:
+
+    | Liquid | On the floor |
+    |---|---|
+    | Water | Thin and see-through. Spreads wide, then dries up and is gone in a couple of minutes. |
+    | Blood | Opaque. Dries where it lies in about five minutes: darker, dull, and no longer runs. |
+    | Oil | Near black and shiny. Spreads slowly and stays wet. |
+    | Welding fuel | Amber and thin. Spreads wide and stays wet. |
+    | Soda | Brown. Dries to a stain. |
+    | Space lube | Pale cyan and shiny. Stays wet. |
+    | Vomit | Thick and lumpy. Barely spreads, and dries to a stain. |
+
+    Where two meet they mix: water running through blood turns red and carries it along, and when the water has dried up the blood is still there. Any other reagent pools in its own colour and behaves like water until someone gives it a character of its own.
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). Blood, vomit, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out.
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
-**Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries (§3).
+**Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries up (§3).
 
 **Mess isn't hidden information.** A bloody floor tells everyone that something happened here. It doesn't say who bled; working that out from a trail is the players' job.
 
@@ -100,12 +113,12 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 ## 8. Out of scope for this pass
 
-- **Soap and lube** — the rest of the Clown's slipping kit. Banana peels are in §3.
+- **Soap, and slipping on lube** — the rest of the Clown's slipping kit. Banana peels are in §3; lube lies on a floor as in §2 but slips nobody yet.
 - **Eating a banana** to leave its peel — eating isn't built.
 - **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
 - **Holographic wet floor signs** — a projector that puts up signs from range.
 - **Shards that cut** someone who steps on them barefoot.
-- **Vomit, gibs, food waste and litter** — nothing produces them yet; they'd be stains or debris under §2 when something does.
+- **What makes someone vomit**, food waste and litter — nothing produces them yet. Vomit as a liquid is in §2; only an admin can spill it for now.
 - **Bullet holes and scorch marks on walls** — wall damage (`explosives-destruction.md` §3), not mess, so a mop doesn't take them.
 - **Floor drains**, and emptying a bucket anywhere but a sink.
 - **Mess that outlives the round** — every round starts from a clean station.

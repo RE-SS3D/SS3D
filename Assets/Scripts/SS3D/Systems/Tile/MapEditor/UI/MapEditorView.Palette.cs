@@ -50,7 +50,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             _grid.Clear();
 
-            if (_vm.OpenPopover == GasMarkerPopover && _vm.CurrentSubcategory != MapEditorSubcategory.StartingAir)
+            if ((_vm.OpenPopover == GasMarkerPopover && _vm.CurrentSubcategory != MapEditorSubcategory.StartingAir)
+                || (_vm.OpenPopover == MapEditorLiquidForm.PopoverKey && _vm.CurrentSubcategory != MapEditorSubcategory.Liquids))
                 ClosePopover();
 
             int columns = GridColumns();

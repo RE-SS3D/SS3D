@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Systems.Tile.MapEditor.SystemsView;
+using UnityEngine;
+
+namespace SS3D.Systems.Tile.MapEditor.Liquids
+{
+    /// <summary>A liquid the Liquids tab offers: its reagent id, its name, and its colour on a floor.</summary>
+    public readonly struct MapEditorLiquid
+    {
+        public MapEditorLiquid(string id, string name, Color color)
+        {
+            Id = id;
+            Name = name;
+            Color = color;
+        }
+
+        public string Id { get; }
+        public string Name { get; }
+        public Color Color { get; }
+    }
+
+    /// <summary>Litres of one liquid in a ball, as the map file keeps them.</summary>
+    [Serializable]
+    public struct MapEditorLiquidPortion
+    {
+        public string LiquidId;
+        public float Litres;
+
+        /// <summary>How many of them have spilled on the floor already, this round.</summary>
+        [NonSerialized]
+        public float Spilled;
+    }
+
+    /// <summary>A ball of liquid somebody placed: the floor under its middle and what is in it, as the map file keeps it.</summary>
+    [Serializable]
+    public struct MapEditorLiquidBall
+    {
+        public Vector3 Position;
+        public MapEditorLiquidPortion[] Liquids;
+    }
+
+    /// <summary>The balls in a station file.</summary>
+    [Serializable]
+    public sealed class SavedLiquidChunkPayload
+    {
+        public MapEditorLiquidBall[] balls;
+    }
+
+    /// <summary>
+    /// What the map editor asks of the station's floor liquid (<c>SS3D.Systems.Liquids</c>, which depends on this folder, so
+    /// the editor knows it only by this): balls of liquid that float over a floor tile, one a tile, and fall on it as a spill
+    /// once the round runs again. A ball that fell stays part of the map, and is saved with it, until it is erased. It is one
+    /// of the simulations the editor's pause holds.
+    /// </summary>
+    public interface IMapEditorLiquids : ISystemsViewSimulation
+    {
+        /// <summary>What can be placed. Empty until the reagents are loaded.</summary>
+        IReadOnlyList<MapEditorLiquid> Kinds { get; }
+
+        /// <summary>Client: the ball over the tile under <paramref name="point"/>: what there is most of in it, and its litres.</summary>
+        bool TryGetBall(Vector3 point, out string liquidId, out float litres);
+
+        /// <summary>
+        /// Server: adds liquid to the ball over the tile under <paramref name="point"/>, making it if there is none. Returns
+        /// the litres that went in: 0 where there is no open floor or the ball is full.
+        /// </summary>
+        float ServerAddToBall(Vector3 point, string liquidId, float litres);
+
+        /// <summary>Server: takes liquid back out of the ball there. What has spilled stays on the floor.</summary>
+        void ServerTakeFromBall(Vector3 point, string liquidId, float litres);
+
+        /// <summary>Server: takes the whole ball over a point away. False if there is none.</summary>
+        bool ServerRemoveBall(Vector3 point, out MapEditorLiquidBall ball);
+
+        /// <summary>Server: puts a ball over a tile, in place of any other there.</summary>
+        void ServerPutBall(in MapEditorLiquidBall ball);
+
+        /// <summary>Server: every ball on the map, spilled or not.</summary>
+        IReadOnlyList<MapEditorLiquidBall> ServerBalls();
+
+        /// <summary>
+        /// Server: the balls of a map that was just loaded. They float if someone has the editor open; otherwise they spill as
+        /// soon as the station runs. Returns the ids of liquids this build doesn't have, one for each place they were in.
+        /// </summary>
+        IReadOnlyList<string> ServerLoadBalls(IReadOnlyList<MapEditorLiquidBall> balls);
+
+        /// <summary>Server: the map is cleared or replaced: its balls go, and what lies on its floors.</summary>
+        void ServerMapCleared();
+
+        /// <summary>Server: someone closed the editor. The balls fall, unless the round is still paused.</summary>
+        void ServerEditorClosed();
+    }
+
+    /// <summary>The running station's <see cref="IMapEditorLiquids"/>, and how big a ball is.</summary>
+    public static class MapEditorLiquids
+    {
+        public const float LeastLitres = 1f;
+        public const float MostLitres = 50f;
+        public const float DefaultLitres = 5f;
+
+        // Metres between a ball and the floor under it.
+        private const float Clearance = 0.35f;
+
+        // A ball is drawn this many times as wide as its litres are, so a litre is seen from the editor's camera.
+        private const float Oversize = 2f;
+
+        /// <summary>Set by the floor liquid subsystem while it is on the network; null otherwise.</summary>
+        public static IMapEditorLiquids Current { get; set; }
+
+        /// <summary>Metres: the radius a ball of <paramref name="litres"/> is drawn at.</summary>
+        public static float BallRadius(float litres) =>
+            Oversize * Mathf.Pow(Mathf.Max(litres, 0f) * 0.001f * 3f / (4f * Mathf.PI), 1f / 3f);
+
+        /// <summary>Metres from the floor to the middle of a floating ball.</summary>
+        public static float BallHeight(float litres) => Clearance + BallRadius(litres);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Current = null;
+    }
+}
