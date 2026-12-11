@@ -58,8 +58,8 @@ namespace SS3D.Systems.Audio
         public const string Machinery = "d343550d1c1c4dd28149bc530f85407f";
         /// <summary>SS14 Machines/alarm.ogg, the atmos alarm SS14 itself uses.</summary>
         public const string Alarm = "9073a7ffe5ff49cbbb8a0abc29503e17";
-        /// <summary>Alarm 1.wav: the fire alarm's siren.</summary>
-        public const string FireAlarm = "89185afdd1154c6aa893b8f814af572c";
+        /// <summary>FireAlarmSiren.wav: the fire alarm's siren.</summary>
+        public const string FireAlarm = "e24bac98f81a45bfa4d2a0442cd9058c";
         /// <summary>SS14 Ambience/Objects/gas_hiss.ogg: gas escaping a canister's valve or holes (gas-canisters.plan.md).</summary>
         public const string GasHiss = "9e20dd86d8d44470aa52099283e79620";
 

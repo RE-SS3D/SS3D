@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T09:11:18.073770+00:00",
+  "generated_at": "2026-12-11T09:38:55.313907+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5887
+      "file_count": 5888
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 5887,
+    "in_game_files": 5888,
     "ss3d_art_files": 2480,
-    "unique_assets": 8061,
+    "unique_assets": 8062,
     "imported": 306,
-    "in_game_only": 5591,
+    "in_game_only": 5592,
     "ss3d_art_only": 2164,
     "available_for_import": 1949,
     "artwork_only": 215
@@ -81,10 +81,10 @@
     },
     {
       "path": "Sound",
-      "in_game": 388,
+      "in_game": 389,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 299,
+      "in_game_only": 300,
       "ss3d_art_only": 129
     },
     {
@@ -2635,10 +2635,10 @@
     },
     {
       "path": "Sound/World/Ambience/Alarms",
-      "in_game": 2,
+      "in_game": 3,
       "ss3d_art": 1,
       "imported": 1,
-      "in_game_only": 1,
+      "in_game_only": 2,
       "ss3d_art_only": 0
     },
     {
@@ -3376,7 +3376,7 @@
     "blend": 660,
     "fbx": 382,
     "ogg": 338,
-    "wav": 161,
+    "wav": 162,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -82807,6 +82807,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
+    },
+    {
+      "name": "FireAlarmSiren.wav",
+      "stem": "firealarmsiren",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": "Assets/Art/Sound/World/Ambience/Alarms/FireAlarmSiren.wav",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "AmbiAtmos1.ogg",
