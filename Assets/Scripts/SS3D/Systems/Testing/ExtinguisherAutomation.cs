@@ -20,7 +20,7 @@ namespace SS3D.Systems.Testing
     /// Automation steps for mppm:extinguisher: a remote client takes the extinguisher out of a cabinet, takes its safety off
     /// and sprays a hot tile, and the server cools it. The host runs them in the test room.
     /// </summary>
-    public static class ExtinguisherAutomation
+    public sealed class ExtinguisherAutomation : IRemoteProofSteps
     {
         private const string CabinetAsset = "FireExtinguisherCabinet";
         private const float SettleSeconds = 8f;
@@ -36,9 +36,9 @@ namespace SS3D.Systems.Testing
 
         private static ExtinguisherCabinet Subject;
 
-        public static bool Handles(string opcode) => opcode is "place_extinguisher" or "assert_extinguisher_used" or "use_extinguisher";
+        public bool Handles(string opcode) => opcode is "place_extinguisher" or "assert_extinguisher_used" or "use_extinguisher";
 
-        public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "place_extinguisher" => Place(),
             "assert_extinguisher_used" => AssertUsed(timeoutSeconds),

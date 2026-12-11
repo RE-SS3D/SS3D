@@ -21,7 +21,7 @@ namespace SS3D.Systems.Testing
     /// has the server unbolt a machine, drag it and bolt it down on another tile (<see cref="FloorBolts"/>): the client's map,
     /// live and after rejoining, must hold it on that tile and no longer on the old one.
     /// </summary>
-    public static class FurnitureDragAutomation
+    public sealed class FurnitureDragAutomation : IRemoteProofSteps
     {
         /// <summary>How far the dummy walks (metres).</summary>
         private const float WalkMetres = 3f;
@@ -43,10 +43,10 @@ namespace SS3D.Systems.Testing
         /// <summary>The furniture the last <c>drag_furniture</c> pulled.</summary>
         private static PlacedTileObject Dragged;
 
-        public static bool Handles(string opcode) => opcode is "drag_furniture" or "assert_furniture_dragged"
+        public bool Handles(string opcode) => opcode is "drag_furniture" or "assert_furniture_dragged"
             or "move_bolted_furniture" or "assert_furniture_bolted";
 
-        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
             string asset = args.Length == 1 ? args[0] : throw new InvalidOperationException($"{opcode} takes one tile object name");
             return opcode switch

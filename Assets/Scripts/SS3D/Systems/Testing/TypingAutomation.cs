@@ -17,7 +17,7 @@ namespace SS3D.Systems.Testing
     /// compose boxes; each step reads the dots the other one's screen really shows. Covers the states live, a line taking the
     /// dots' place, a client that joins while someone writes, and a writer whose connection drops.
     /// </summary>
-    public static class TypingAutomation
+    public sealed class TypingAutomation : IRemoteProofSteps
     {
         private const string Typing = "typing";
         private const string Radio = "radio";
@@ -47,10 +47,10 @@ namespace SS3D.Systems.Testing
                 ? layer.Q("local-speech-overlay")
                 : null;
 
-        public static bool Handles(string opcode) => opcode is "typing_meet" or "typing_show" or "typing_say"
+        public bool Handles(string opcode) => opcode is "typing_meet" or "typing_show" or "typing_say"
             or "typing_until_answered" or "assert_dots" or "assert_dots_give_way";
 
-        public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "typing_meet" => Meet(),
             "typing_show" => Show(args[0], timeoutSeconds),

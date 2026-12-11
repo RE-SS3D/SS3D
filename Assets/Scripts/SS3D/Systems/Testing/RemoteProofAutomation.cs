@@ -1,44 +1,39 @@
 using System;
 using System.Collections;
+using System.Linq;
 
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Routes the small remote-proof step sets (pinpointer, ghost jump, gas canister, dragged furniture, firelock, locker,
-    /// fire extinguisher, gib, typing dots, head look) from one case in <see cref="AutomationSubSystem"/>, which is over the
-    /// class-size cap and can't take a case per set.
+    /// Routes an opcode to the <see cref="IRemoteProofSteps"/> that runs it, from one case in <see cref="AutomationSubSystem"/>,
+    /// which is over the class-size cap and can't take a case per set. The sets are found by type, not listed, so that two
+    /// branches that each add one don't conflict.
     /// </summary>
     public static class RemoteProofAutomation
     {
-        public static bool Handles(string opcode) => PinpointerAutomation.Handles(opcode) || GhostJumpAutomation.Handles(opcode)
-            || CanisterAutomation.Handles(opcode) || FurnitureDragAutomation.Handles(opcode) || FirelockAutomation.Handles(opcode)
-            || LockerAutomation.Handles(opcode) || ExtinguisherAutomation.Handles(opcode) || GibAutomation.Handles(opcode)
-            || TypingAutomation.Handles(opcode) || HeadLookAutomation.Handles(opcode);
+        private static readonly IRemoteProofSteps[] StepSets = typeof(IRemoteProofSteps).Assembly.GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(IRemoteProofSteps).IsAssignableFrom(type))
+            .Select(type => (IRemoteProofSteps)Activator.CreateInstance(type))
+            .ToArray();
+
+        public static bool Handles(string opcode) => Find(opcode) != null;
 
         public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
-            if (PinpointerAutomation.Handles(opcode))
-                return PinpointerAutomation.Run(opcode, timeoutSeconds);
-            if (GhostJumpAutomation.Handles(opcode))
-                return GhostJumpAutomation.Run(opcode, timeoutSeconds);
-            if (CanisterAutomation.Handles(opcode))
-                return CanisterAutomation.Run(opcode, args, timeoutSeconds);
-            if (FurnitureDragAutomation.Handles(opcode))
-                return FurnitureDragAutomation.Run(opcode, args, timeoutSeconds);
-            if (FirelockAutomation.Handles(opcode))
-                return FirelockAutomation.Run(opcode, args, timeoutSeconds);
-            if (LockerAutomation.Handles(opcode))
-                return LockerAutomation.Run(opcode, timeoutSeconds);
-            if (ExtinguisherAutomation.Handles(opcode))
-                return ExtinguisherAutomation.Run(opcode, timeoutSeconds);
-            if (GibAutomation.Handles(opcode))
-                return GibAutomation.Run(opcode, timeoutSeconds);
-            if (TypingAutomation.Handles(opcode))
-                return TypingAutomation.Run(opcode, args, timeoutSeconds);
-            if (HeadLookAutomation.Handles(opcode))
-                return HeadLookAutomation.Run(opcode, args, timeoutSeconds);
+            IRemoteProofSteps steps = Find(opcode)
+                ?? throw new InvalidOperationException($"RemoteProofAutomation has no step {opcode}");
+            return steps.Run(opcode, args, timeoutSeconds);
+        }
 
-            throw new InvalidOperationException($"RemoteProofAutomation has no step {opcode}");
+        private static IRemoteProofSteps Find(string opcode)
+        {
+            IRemoteProofSteps[] found = Array.FindAll(StepSets, steps => steps.Handles(opcode));
+
+            // Two branches can each add a set with the same opcode and still merge cleanly.
+            if (found.Length > 1)
+                throw new InvalidOperationException($"{opcode} is a step of both {found[0].GetType().Name} and {found[1].GetType().Name}");
+
+            return found.FirstOrDefault();
         }
     }
 }
