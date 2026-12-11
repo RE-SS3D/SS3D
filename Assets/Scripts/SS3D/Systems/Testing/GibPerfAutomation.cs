@@ -498,7 +498,6 @@ namespace SS3D.Systems.Testing
 
             GibRemains.ClearAll();
             BloodSplats.Clear();
-            BloodDecalSpawner.Clear();
             SubSystems.Get<FloorLiquidSubSystem>().ServerClear();
 
             float asked = Time.realtimeSinceStartup;

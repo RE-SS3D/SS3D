@@ -8,7 +8,7 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// Adds what lies on a floor tile to its examine text: how much, and the liquid there is most of, by name if anyone
-    /// would know it by sight and by its colour if not (cleaning.md §2).
+    /// would know it by sight and by its colour if not (cleaning.md §2). Where nothing has pooled, the footprints or drips.
     /// </summary>
     internal sealed class FloorLiquidExaminer : IExamineContentProvider
     {
@@ -28,22 +28,31 @@ namespace SS3D.Systems.Liquids
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             if (examinable is not Component component || !component.TryGetComponent(out PlacedTileObject placed)
-                || !FloorLiquidGround.IsFloor(placed)
-                || !FloorLiquidView.TryGetAt(component.transform.position, out FloorLiquidMix mix, out float dryness))
+                || !FloorLiquidGround.IsFloor(placed))
             {
                 return;
             }
 
+            Vector3 at = component.transform.position;
+            if (FloorLiquidView.TryGetAt(at, out FloorLiquidMix mix, out float dryness))
+            {
+                Append(sections, mix, dryness >= Dry ? (ExamineLiquidKeys.Dried, ExamineLiquidKeys.DriedFallback) : Amount(mix.Total));
+            }
+            else if (FloorMarkView.TryGetAt(at, out FloorMark mark))
+            {
+                Append(sections, FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f), mark.IsPrint
+                    ? (ExamineLiquidKeys.Prints, ExamineLiquidKeys.PrintsFallback)
+                    : (ExamineLiquidKeys.Drips, ExamineLiquidKeys.DripsFallback));
+            }
+        }
+
+        private static void Append(List<ExamineSection> sections, in FloorLiquidMix mix, (string Key, string Fallback) line)
+        {
             ReagentDefinition reagent = FloorLiquidKinds.Current?.Reagent(mix.Main);
-            if (reagent == null)
+            if (reagent != null)
             {
-                return;
+                sections.Add(new ExamineSection(ExamineText.Get(line.Key, line.Fallback, Name(reagent))));
             }
-
-            (string key, string fallback) = dryness >= Dry
-                ? (ExamineLiquidKeys.Dried, ExamineLiquidKeys.DriedFallback)
-                : Amount(mix.Total);
-            sections.Add(new ExamineSection(ExamineText.Get(key, fallback, Name(reagent))));
         }
 
         private static (string Key, string Fallback) Amount(float litres)

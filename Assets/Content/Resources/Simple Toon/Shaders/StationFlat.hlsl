@@ -126,6 +126,7 @@ StationVaryings StationForwardVertex(StationAttributes input)
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 #include "StationFlatLighting.hlsl"
 #include "StationScorch.hlsl"
+#include "StationSoles.hlsl"
 
 // Tangent frame from screen-space derivatives: many station meshes (floor tiles)
 // ship without usable tangents. Clamped so palette meshes whose UVs are all one
@@ -188,6 +189,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
 
     albedo = Station_ScorchAlbedo(albedo, soot);
     albedo = Station_BloodAlbedo(albedo, blood);
+    albedo = Station_SoleAlbedo(albedo, input.positionWS);
 
     StationSurface surface;
     surface.albedo = albedo;

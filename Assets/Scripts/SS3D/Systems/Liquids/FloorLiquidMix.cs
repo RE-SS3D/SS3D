@@ -106,6 +106,39 @@ namespace SS3D.Systems.Liquids
             return share;
         }
 
+        /// <summary>
+        /// The kinds and, in the same order, the share of each in 255ths, for the wire: a byte each, the first lowest. The
+        /// litres aren't in it.
+        /// </summary>
+        public readonly void Pack(out uint kinds, out uint shares)
+        {
+            kinds = 0;
+            shares = 0;
+            float total = math.csum(Litres);
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                if (Kinds[slot] == 0 || total <= 0f)
+                {
+                    continue;
+                }
+
+                uint share = (uint)math.clamp((int)math.round(Litres[slot] / total * 255f), 1, 255);
+                kinds |= (uint)Kinds[slot] << (slot * 8);
+                shares |= share << (slot * 8);
+            }
+        }
+
+        /// <summary>The mix <see cref="Pack"/> packed, <paramref name="litres"/> of it.</summary>
+        public static FloorLiquidMix Unpack(uint kinds, uint shares, float litres)
+        {
+            float4 parts = new(shares & 255u, (shares >> 8) & 255u, (shares >> 16) & 255u, shares >> 24);
+            return new FloorLiquidMix
+            {
+                Kinds = new int4((int)(kinds & 255u), (int)((kinds >> 8) & 255u), (int)((kinds >> 16) & 255u), (int)(kinds >> 24)),
+                Litres = parts * (litres / math.max(math.csum(parts), 1f)),
+            };
+        }
+
         /// <summary>Counts traces as more of the main kind, so they don't keep a place from another.</summary>
         public void Tidy()
         {

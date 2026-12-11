@@ -14,6 +14,10 @@ namespace SS3D.Systems.Inventory.Containers
     /// like the rest of a gib's look: the wearer's CharacterSootView writes it and draws it on whoever wears the garment
     /// next, and this shows it on the folded garment as blotches all over (<see cref="ClientShowFoldedBlood"/>).
     /// </para>
+    /// <para>
+    /// What its wearer trod in is synced the same way (<see cref="Soles"/>, from BodySoles in Cleaning) and stays on the
+    /// shoes when they come off.
+    /// </para>
     /// </summary>
     public sealed class ClothSoot : NetworkBehaviour
     {
@@ -25,13 +29,19 @@ namespace SS3D.Systems.Inventory.Containers
         private static readonly int EndsId = Shader.PropertyToID("_SS3DSootBoneEnds");
         private static readonly int LevelsId = Shader.PropertyToID("_SS3DSootLevels");
         private static readonly int BloodId = Shader.PropertyToID("_SS3DBlood");
+        private static readonly int SoleCountId = Shader.PropertyToID("_SS3DSoleCount");
+        private static readonly int SoleFramesId = Shader.PropertyToID("_SS3DSoleFrames");
+        private static readonly int SoleDirtId = Shader.PropertyToID("_SS3DSoleDirt");
 
         // The shader reads sixteen capsules; one at the item's origin covers all of it.
         private static readonly Matrix4x4[] Frames = new Matrix4x4[16];
         private static readonly Vector4[] Ends = new Vector4[16];
         private static readonly Vector4[] Levels = new Vector4[2];
+        private static readonly Matrix4x4[] SoleFrames = new Matrix4x4[2];
+        private static readonly Vector4[] SoleDirt = new Vector4[2];
 
         private readonly SyncVar<ulong> _packed = new(new SyncTypeSettings(0.5f));
+        private readonly SyncVar<ulong> _soles = new(new SyncTypeSettings(0.2f));
         private readonly List<Renderer> _renderers = new();
         private readonly List<Material> _materials = new();
         private MaterialPropertyBlock _block;
@@ -42,6 +52,27 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>The synced levels, one byte per zone.</summary>
         public ulong Packed => _packed.Value;
+
+        /// <summary>
+        /// The synced dirt on the soles: the left one's in the low half, the right one's in the high, each an sRGB colour with
+        /// how dirty it is in alpha (<see cref="SoleColour"/>).
+        /// </summary>
+        public ulong Soles => _soles.Value;
+
+        /// <summary>Server: publishes the dirt on the soles.</summary>
+        public void ServerPublishSoles(ulong soles)
+        {
+            if (IsServerInitialized && _soles.Value != soles)
+                _soles.Value = soles;
+        }
+
+        /// <summary>One sole's dirt out of <paramref name="soles"/>: a linear colour, and how dirty it is (0..1) in w.</summary>
+        public static Vector4 SoleColour(ulong soles, bool isLeft)
+        {
+            uint dirt = (uint)(isLeft ? soles : soles >> 32);
+            Color colour = new Color32((byte)dirt, (byte)(dirt >> 8), (byte)(dirt >> 16), (byte)(dirt >> 24));
+            return colour.linear;
+        }
 
         /// <summary>Server: the unrounded levels the wearer adds to (a slow char adds less than a byte step at a time).</summary>
         public float[] ServerLevels => _serverLevels ??= new float[MaxZones];
@@ -104,6 +135,9 @@ namespace SS3D.Systems.Inventory.Containers
         // Late in the frame so a thrown or carried garment's pattern stays on it; only while sooted.
         private void LateUpdate()
         {
+            if (_soles.Value != 0UL)
+                DrawFoldedSoles();
+
             ulong packed = _packed.Value;
             if (packed == 0UL)
             {
@@ -125,6 +159,37 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             DrawFolded(zones > 0 ? sum / zones : 0f);
+        }
+
+        // Shoes lying about: their soles are the bottom of their mesh, and both show the dirtier one's dirt.
+        private void DrawFoldedSoles()
+        {
+            _block ??= new MaterialPropertyBlock();
+            if (_renderers.Count == 0)
+                GetComponentsInChildren(true, _renderers);
+
+            Vector4 left = SoleColour(_soles.Value, true);
+            Vector4 right = SoleColour(_soles.Value, false);
+            SoleDirt[0] = left.w >= right.w ? left : right;
+            foreach (Renderer renderer in _renderers)
+            {
+                if (renderer == null || !renderer.isVisible)
+                    continue;
+
+                Transform part = renderer.transform;
+                Vector3 bottom = renderer.localBounds.center;
+                bottom.y = renderer.localBounds.min.y;
+                SoleFrames[0] = Matrix4x4.TRS(part.TransformPoint(bottom), part.rotation, Vector3.one).inverse;
+                renderer.GetSharedMaterials(_materials);
+                for (int slot = 0; slot < _materials.Count; slot++)
+                {
+                    renderer.GetPropertyBlock(_block, slot);
+                    _block.SetFloat(SoleCountId, 1f);
+                    _block.SetMatrixArray(SoleFramesId, SoleFrames);
+                    _block.SetVectorArray(SoleDirtId, SoleDirt);
+                    renderer.SetPropertyBlock(_block, slot);
+                }
+            }
         }
 
         private void DrawFolded(float level)

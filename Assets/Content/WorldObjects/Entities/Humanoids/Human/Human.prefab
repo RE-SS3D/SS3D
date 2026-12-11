@@ -7355,6 +7355,7 @@ GameObject:
   - component: {fileID: 8274663554973818138}
   - component: {fileID: 8832273843761386658}
   - component: {fileID: 6856016578994995}
+  - component: {fileID: 6490054982335700285}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -8059,6 +8060,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.CharacterSoot
   _health: {fileID: 5857269694861021747}
   _clothes: {fileID: 6258404136566216916}
+--- !u!114 &6490054982335700285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7faa6af70846a9459fa5fa08f42f5e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodySoles
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
+  _soleAhead: 0.03
+  _shoeLength: 0.3
+  _footLength: 0.25
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0

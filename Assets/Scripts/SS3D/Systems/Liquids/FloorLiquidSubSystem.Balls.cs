@@ -235,6 +235,7 @@ namespace SS3D.Systems.Liquids
         private void LateUpdate()
         {
             SendBallChanges();
+            SendMarks();
             if (IsClientInitialized)
             {
                 bool isEditing = (_editor != null || SubSystems.TryGet(out _editor)) && _editor.IsActive;

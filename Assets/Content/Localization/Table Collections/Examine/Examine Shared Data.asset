@@ -3355,6 +3355,16 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Key: entities.fauna.hostile_rat.desc
+  - m_Id: 309152950315458560
+    m_Key: examine.liquid.prints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059840
+    m_Key: examine.liquid.drips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059841
+    m_Key: action.slipped_on_floor
     m_Metadata:
       m_Items: []
   - m_Id: 310230122977726464

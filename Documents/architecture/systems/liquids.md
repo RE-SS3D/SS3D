@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Liquids/
 > Entry points: FloorLiquidSubSystem, FloorLiquidView
 > Status: partial
-> Verified: 8124db067 — 2026-12-11
+> Verified: 527b0e9ab — 2026-12-11
 
 # Liquids
 
 ## Overview
 
-Liquid lying on the station's floor tiles. The server owns it and every client sees the same pools, including a player who joins later. Any reagent that is liquid at room temperature can lie there ([substances](substances.md)). It comes from a gib's blood ([health-gib](health-gib.md)), a mug or can poured out, the map editor's Liquids tab, and the admin command `spill`. Feet don't slip on it or carry it yet, and nothing cleans it up.
+Liquid lying on the station's floor tiles. The server owns it and every client sees the same pools, including a player who joins later. Any reagent that is liquid at room temperature can lie there ([substances](substances.md)). It comes from a gib's blood ([health-gib](health-gib.md)), open wounds ([health](health.md)), a mug or can poured out, the map editor's Liquids tab, and the admin command `spill`. Feet carry it off and slip on it ([cleaning](cleaning.md)). Nothing cleans it up yet.
 
 **A tile holds a mix.** `FloorLiquidMix` is up to 4 kinds and the litres of each. A kind is a byte: the reagent's place in the registry plus one (`FloorLiquidKinds`). A fifth kind counts as the main one, so no litres are lost. What each kind does is on its reagent (`FloorLiquidTraits`): its colours deep and thin, shine, lumps, glow, how thick it lies, how fast it runs, how slippery it is, whether it dries up, stains or stays, how long that takes, and whether examine names it. A reagent nobody has tuned pools in its own colour and behaves like water.
 
@@ -18,6 +18,8 @@ Liquid lying on the station's floor tiles. The server owns it and every client s
 **Left lying, it dries** (`Age`, once a second). Water dries up and is gone. Blood, vomit and soda stain: they dry where they lie (`Dryness`, 0 to 1), get darker and duller, and what has dried neither runs nor blows. Wetting a dried stain loosens it in proportion. Oil, welding fuel and lube stay wet.
 
 `FloorLiquidSubSystem` steps it on the `liquids` clock (0.2 s). Every 5 steps it looks again at the wet tiles' floors and edges (`Recheck`): a door that opens lets a pool run on, a floor torn up loses its liquid. It sends only the tiles that changed enough to show since they were last sent (`TakeChanges`, `FloorLiquidTileSnapshot.IsNews`). One with no litres has dried. A player who joins is sent every wet tile (`OnSpawnServer`). Round end clears it (`ServerClear` from `RoundSubSystemBase`).
+
+**Marks: too little to pool.** A footprint or a drip is a `FloorMark`: a shape, a place, a turn, a size, a strength and a mix. `FloorMarks` keeps them on the server in 4096 slots, 24 to a tile, and a new one takes the oldest's place. They don't run. Water's dry up; the others dry and stay. `ServerMark` lays one. `ServerDrip` drips a reagent: a mark on a dry floor, but on a pool, or where 5 drips lie on the tile already, it pours, so blood dripping on one spot becomes a pool. Changes go out once a frame, and a player who joins gets them all. `FloorMarkView` draws every mark in one mesh of 4096 quads, and `SS3D/Station Floor Mark` cuts the outlines, breaks a weak print up and dries it by its age.
 
 **Client: one mound a tile, run together.** `FloorLiquidView` draws each wet tile as a mound round where its liquid came in. The mound is as wide as its litres cover at `Thickness` (1 mm) times its mix's, up to `MostReach`, and drifts toward the tile's middle as the tile fills. Each tile's outline is lobed by a three- and a five-lobed wobble hashed from the tile, so no two pools look alike. Depth is the sum of the mounds `(1 − (d/r)²)²`, so mounds side by side run into one pool. A mound lies only on its own tile and the tiles it is open to, so a pool ends straight along a wall. Shown litres ease toward the server's (`Ease`, 0.35 s), so a pool is seen to spread rather than jump, and so do where a mound lies and how fast it runs. In wind a mound isn't pulled to the tile's middle and is drawn out along its run (`WindStretch`), no further than the tiles beside it. Each vertex carries the run, and `SS3D/Station Liquid` thins the depth in streaks that lie along it and move with it.
 
@@ -31,12 +33,14 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 
 - `FloorLiquidSubSystem.cs`: `ServerPour(point, reagentId, litres)` or `(point, container.Entries)`, `ServerLitresAt`, `ServerClear`; the tick and the sync RPCs. On `NetworkSystemsHub.prefab`.
 - `FloorLiquidTiles.cs`: the server simulation, `Pour`, `Step` (`FeelWind`, then flow and `Blow`), `Age`, `Recheck`, `TakeChanges`, `Snapshot`
+- `FloorLiquidSubSystem.Marks.cs`: `ServerTryUnderfoot` (the pool a foot lands in, as far as it is drawn to reach), `ServerMark`, `ServerDrip`, and the marks' RPCs; `FloorMarks.cs` the store, `FloorMark.cs` one on the wire, `FloorMarkView.cs` the client
+- `FloorLiquidMound.cs`: where a tile's pool lies and how far it reaches, the same for the server's feet and the client's mesh
 - `FloorLiquidMix.cs`, `FloorLiquidKinds.cs`: what lies on a tile, and which reagent each byte is
 - `FloorLiquidTileSnapshot.cs`: one tile on the wire, and how much must change before it is sent again
 - `Substances/FloorLiquidTraits.cs`: what a reagent does on a floor; tuned on `Reagent_*.asset` under **Floor**
 - `FloorLiquidLook.cs`: a mix's colours, shine, lumps and glow
 - `Interactions/PourOutInteraction.cs` + `PourOutExtension.cs`: **Pour out**, on containers open enough for it (mug, soda can). It empties the whole container where you clicked. It sits under Drop, so a plain click still drops the item.
-- `FloorLiquidExaminer.cs`: the line examine adds to a wet floor tile
+- `FloorLiquidExaminer.cs`: the line examine adds to a wet floor tile, or to one with footprints or drips
 - `SpillCommand.cs`: `spill <liquid> [litres]`, to see a liquid in play
 - `FloorLiquidTerrain.cs`: `IFloorLiquidTerrain` (floor, wall or space; is an edge open; the wind), read from the tile map's occupancy and the atmos simulation by `TileFloorLiquidTerrain`
 - `FloorLiquidView.cs`: the client side. It takes snapshots, eases litres, samples floors, builds (30 times a second at most, `BuildSeconds`) and draws meshes. `WetLitresUnder` gives what is drawn under a foot of one reagent and not dried, for the squish of a step in blood (`GibAudio`); `TryGetAt` gives a tile's mix.
@@ -54,7 +58,8 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 - **Pour liquid:** `SubSystems.Get<FloorLiquidSubSystem>().ServerPour(point, reagentId, litres)` on the server. The point picks the tile and where in it the pool lies. It returns false where there is no floor, or the reagent is a gas.
 - **Another liquid:** add a reagent ([substances](substances.md)) and set **Floor** on its asset. No code, no material. `spill` finds it by id.
 - **A container to pour from:** add `PourOutExtension` beside its `SubstanceContainer` (`SubstancesContentPrefabSetup`, `poursOut`).
-- **Slipperiness** (`FloorLiquidTraits.Slip`: none, water, lube, ice) is set on every reagent, but nothing reads it until slipping is built ([cleaning.md](../../design/cleaning.md) §3).
+- **A drop or a print:** `ServerDrip(point, reagentId, litres)` and `ServerMark(point, yaw, shape, metres, strength, mix)`, on the server. Another outline needs a `FloorMarkShape` and its case in `StationFloorMark.shader`.
+- **Slipperiness** (`FloorLiquidTraits.Slip`: none, water, lube, ice) is set on the reagent; [cleaning](cleaning.md) says who slips. A reagent nobody has tuned slips like water.
 - **Tuning all liquids:** `FloorLiquidCatalog.asset`. Its numbers are for a liquid of thickness and flow 1, which is blood. `FilmLitres` and `Flow` shape the spreading and `WindFrom` and `WindPull` the wind's pull (server); `Thickness`, `PeakDepth`, `MostReach`, `Ease` and `WindStretch` the look (client). The streaks and lumps are on `FloorLiquid.mat` (`_Streak…`, `_Lump…`).
 
 ## Pitfalls
@@ -76,13 +81,14 @@ Each floor tile near liquid has its own mesh of 16 × 16 cells. Its floor height
 ## Tests
 
 - EditMode `FloorLiquidTests` (fake terrain, no map). A closed room keeps its litres, and spreading settles and is uneven. A shut edge keeps liquid to one side, and an edge that opens lets it run. Space takes what runs into it, and a tile that loses its floor loses its liquid. Water carries blood along, a thin liquid covers more floor than a thick one, water dries up, and blood dries where it lies. Only changed tiles are sent, and a client that only gets those stays close to the server. Also covers the snapshot, and the wind: a pool driven out to space film and all, piled up against a wall with no litres lost, left alone by a breeze, and the wind's start and end sent on.
+- EditMode `FloorMarksTests`: the marks' slots and shares, drying, a floor torn up, and what is sent.
 - EditMode `MapEditorLiquidTests`: the floating balls and the editor's commands on them. Nothing checks a ball on a remote client.
 - `mppm:gib`: a remote client draws a gib's floor blood, live and after reconnecting, then sees a breach's wind drive it away (`GibAutomation`). Nothing checks a mix on a remote client.
 
 ## Depends on / Used by
 
 - **Depends on:** [substances](substances.md) (reagents and their floor traits), [examine](examine.md) (the floor line), [tile](tile.md) (`TileCoord`, occupancy, blocked edges), [atmospherics](atmospherics.md) (`AtmosWind`), the networking hub, `SimulationClock`, Unity physics (batched raycasts), Burst, Collections, Mathematics; [rounds-lobby](rounds-lobby.md) (round-end clear)
-- **Used by:** [health-gib](health-gib.md) (the three blood pools, poured by `GibPools` as the blood comes down), mugs and soda cans (Pour out), [map-editor-creative-hooks](map-editor-creative-hooks.md) (the Liquids tab), [ingame-console](ingame-console.md) (`spill`)
+- **Used by:** [health-gib](health-gib.md) (the three blood pools, poured by `GibPools` as the blood comes down), mugs and soda cans (Pour out), [cleaning](cleaning.md) (soles, prints, slipping), [health](health.md) (wounds drip, `WoundVfx`), [map-editor-creative-hooks](map-editor-creative-hooks.md) (the Liquids tab), [ingame-console](ingame-console.md) (`spill`)
 
 ## Related docs
 

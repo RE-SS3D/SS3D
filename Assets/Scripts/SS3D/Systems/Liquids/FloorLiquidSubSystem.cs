@@ -59,6 +59,7 @@ namespace SS3D.Systems.Liquids
         {
             Channel.Unsubscribe(TickServer);
             _tiles = null;
+            _marks = null;
             ForgetBalls();
             base.OnStopServer();
         }
@@ -77,6 +78,11 @@ namespace SS3D.Systems.Liquids
             {
                 TargetSyncBalls(connection, _balls.Snapshot());
             }
+
+            if (_marks != null && _marks.Count > 0)
+            {
+                TargetSyncMarks(connection, _marks.Snapshot(Time.time));
+            }
         }
 
         public override void OnStartClient()
@@ -89,6 +95,7 @@ namespace SS3D.Systems.Liquids
         {
             FloorLiquidExaminer.Unregister();
             FloorLiquidView.Clear();
+            FloorMarkView.Clear();
             FloatingLiquidView.Clear();
             base.OnStopClient();
         }
@@ -146,6 +153,7 @@ namespace SS3D.Systems.Liquids
 
             _tiles?.Clear();
             _falling.Clear();
+            ClearMarks();
             ObserversClear();
         }
 
@@ -182,6 +190,7 @@ namespace SS3D.Systems.Liquids
             if (++_steps % RecheckEvery == 0)
             {
                 _tiles.Recheck();
+                RecheckMarks();
                 _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
             }
 

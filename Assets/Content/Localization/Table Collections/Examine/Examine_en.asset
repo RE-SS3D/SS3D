@@ -3473,6 +3473,16 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+  - m_Id: 309152950315458560
+    m_Localized: There are footprints in {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059840
+    m_Localized: There are drips of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059841
+    m_Localized: '{0} slips on the wet floor!'
     m_Metadata:
       m_Items: []
   - m_Id: 310230122977726464

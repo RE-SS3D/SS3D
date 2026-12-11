@@ -28,6 +28,7 @@ namespace SS3D.Systems.ActionMessages
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
         public const string SlippedOn = "action.slipped_on";
+        public const string SlippedOnFloor = "action.slipped_on_floor";
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
         public const string OtherHandBusy = "action.other_hand_busy";
@@ -63,6 +64,7 @@ namespace SS3D.Systems.ActionMessages
             { ShockedBy, "{0} was shocked by the {1}!" },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
+            { SlippedOnFloor, "{0} slips on the wet floor!" },
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
             { OtherHandBusy, "Your other hand needs to be free." },

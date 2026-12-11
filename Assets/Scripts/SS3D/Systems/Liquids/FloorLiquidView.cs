@@ -652,7 +652,7 @@ namespace SS3D.Systems.Liquids
                     {
                         for (int vx = -1; vx <= 1; vx++)
                         {
-                            if (Reaches(wet.Open, vx - sx, vz - sz))
+                            if (FloorLiquidMound.Reaches(wet.Open, vx - sx, vz - sz))
                             {
                                 allowed[firstTile + (vz + 1) * 3 + vx + 1] |= 1 << b;
                             }
@@ -662,30 +662,11 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        // Whether liquid on a tile may lie on the tile (dx, dz) from it: itself, a side it is open to, or a corner
-        // between two such sides.
-        private static bool Reaches(byte open, int dx, int dz)
-        {
-            if (dx < -1 || dx > 1 || dz < -1 || dz > 1)
-            {
-                return false;
-            }
-
-            bool alongX = dx == 0 || (open & (dx > 0 ? 2 : 8)) != 0;
-            bool alongZ = dz == 0 || (open & (dz > 0 ? 1 : 4)) != 0;
-            return alongX && alongZ;
-        }
-
         private static FloorLiquidBlob Blob(Vector2Int tile, Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
-            // As wide as its litres cover as thick as they lie, up to the most a tile's liquid reaches.
-            float covered = wet.Litres * 0.001f / Mathf.Max(catalog.Thickness * wet.Look.Thickness, 0.0001f);
-            float reach = Mathf.Min(Mathf.Sqrt(covered / Mathf.PI), catalog.MostReach);
-
-            // It lies where it came in, and drifts toward the tile's middle as the tile fills, unless wind drives it.
+            float reach = FloorLiquidMound.Reach(catalog, wet.Litres, wet.Look.Thickness);
             float driven = Mathf.Clamp01(wet.Run.magnitude / FullRun);
-            float full = Mathf.Clamp01(wet.Litres / Mathf.Max(catalog.FilmLitres * wet.Look.Thickness, 0.01f)) * (1f - driven);
-            Vector2 centre = wet.Entry * (1f - 0.5f * full);
+            Vector2 centre = FloorLiquidMound.Centre(catalog, wet.Entry, wet.Litres, wet.Look.Thickness, driven);
             float longest = (FurthestReach - centre.magnitude) / Mathf.Max(reach, 0.01f);
 
             uint hash = Hash(tile);

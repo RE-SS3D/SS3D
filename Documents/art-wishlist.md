@@ -86,9 +86,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `AtmosphericHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
 | `EngineerHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
-| `FootprintBoot` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
-| `FootprintHuman` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
-| `FootprintShoe` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
 | `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |

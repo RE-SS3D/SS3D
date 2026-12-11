@@ -12,7 +12,7 @@ namespace SS3D.Systems.Liquids
         public Vector2Int Tile;
         public float Litres;
 
-        /// <summary>The kinds in the mix and, in the same order, the share of each in 255ths: a byte each, the first lowest.</summary>
+        /// <summary>The kinds in the mix and the share of each (<see cref="FloorLiquidMix.Pack"/>).</summary>
         public uint Kinds;
         public uint Shares;
 
@@ -44,29 +44,10 @@ namespace SS3D.Systems.Liquids
         public void SetMix(in FloorLiquidMix mix)
         {
             Litres = mix.Total;
-            Kinds = 0;
-            Shares = 0;
-            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-            {
-                if (mix.Kinds[slot] == 0 || Litres <= 0f)
-                {
-                    continue;
-                }
-
-                uint share = (uint)math.clamp((int)math.round(mix.Litres[slot] / Litres * 255f), 1, 255);
-                Kinds |= (uint)mix.Kinds[slot] << (slot * 8);
-                Shares |= share << (slot * 8);
-            }
+            mix.Pack(out Kinds, out Shares);
         }
 
-        public readonly FloorLiquidMix GetMix()
-        {
-            FloorLiquidMix mix = default;
-            float4 shares = new(Shares & 255u, (Shares >> 8) & 255u, (Shares >> 16) & 255u, Shares >> 24);
-            mix.Kinds = new int4((int)(Kinds & 255u), (int)((Kinds >> 8) & 255u), (int)((Kinds >> 16) & 255u), (int)(Kinds >> 24));
-            mix.Litres = shares * (Litres / math.max(math.csum(shares), 1f));
-            return mix;
-        }
+        public readonly FloorLiquidMix GetMix() => FloorLiquidMix.Unpack(Kinds, Shares, Litres);
 
         /// <summary>Whether this differs from what was <paramref name="sent"/> of the tile before by enough to be seen.</summary>
         public readonly bool IsNews(in FloorLiquidTileSnapshot sent)
