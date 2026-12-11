@@ -9,7 +9,6 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Liquids;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -18,8 +17,9 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// Server: bursts a human body into pieces. It dies first (brain death, the one death trigger), whatever it carried
     /// is thrown loose, its body parts are spawned as items and thrown out, its organs after them over the next few frames
-    /// (<see cref="GibOrgans"/>), every client that sees it bursts it (<see cref="GibBroadcast"/>, <see cref="GibRemains"/>:
-    /// splats and rope guts, only a look), and the body is taken away a moment later. Each body part starts where its own
+    /// (<see cref="GibOrgans"/>), its blood is poured on the floor as it comes down (<see cref="GibPools"/>), every client
+    /// that sees it bursts it (<see cref="GibBroadcast"/>, <see cref="GibRemains"/>: blood in the body's shape, chunks and
+    /// splats, only a look), and the body is taken away a moment later. Each body part starts where its own
     /// bone was on the body and takes the body's look (<see cref="BodyPartLook"/>); an arm comes off with its hand or apart
     /// from it, a leg with its foot or apart, by chance. A part already cut off stays where it lies and is not spawned again.
     /// </summary>
@@ -101,7 +101,7 @@ namespace SS3D.Systems.Health
             Still(health.gameObject);
             ThrowCarried(health.gameObject, whole, random);
             int pieces = ThrowPieces(health, zones, whole, snapshot, random);
-            PourPools(whole, snapshot.Pools.BloodVolumeRatio, random);
+            GibPools.Add(whole, snapshot.Pools.BloodVolumeRatio, random);
 
             health.ServerManager.Broadcast(body, new GibBroadcast
             {
@@ -133,36 +133,6 @@ namespace SS3D.Systems.Health
             // Despawn alone: the body destroys itself once despawned. On a host FishNet keeps it until the host's own
             // client has seen the despawn; destroying it here as well left every gibbed body in that list for good.
             body.ServerManager.Despawn(body);
-        }
-
-        // The blood left in it, of which bloodShare is how much of a whole body's: three pools on the floor, the biggest
-        // where it stood and two thrown off roughly opposite ways, each stopped short of a wall in its way. The floor liquid
-        // spreads them from there.
-        private static void PourPools(Bounds whole, float bloodShare, System.Random random)
-        {
-            GibVfxCatalog catalog = GibVfxCatalog.Instance;
-            if (catalog == null || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
-            {
-                return;
-            }
-
-            Vector3 feet = new(whole.center.x, whole.min.y + 0.1f, whole.center.z);
-            liquids.ServerPour(feet, catalog.PoolLitres.x * bloodShare);
-
-            float turn = GibRemains.Range(random, 0f, 360f);
-            for (int pool = 1; pool < 3; pool++)
-            {
-                float angle = (turn + pool * 180f + GibRemains.Range(random, -50f, 50f)) * Mathf.Deg2Rad;
-                Vector3 way = new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                float reach = GibRemains.Range(random, catalog.PoolReach.x, catalog.PoolReach.y);
-                Vector3 low = feet + Vector3.up * 0.2f;
-                if (FloorLiquidGround.RaycastSolid(low, way, reach, out RaycastHit wall))
-                {
-                    reach = Mathf.Max(wall.distance - 0.15f, 0f);
-                }
-
-                liquids.ServerPour(feet + way * reach, catalog.PoolLitres[pool] * bloodShare);
-            }
         }
 
         // Where each zone of the body is, and the whole of it, from the colliders combat aims at.

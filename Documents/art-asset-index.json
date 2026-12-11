@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T10:10:43.864881+00:00",
+  "generated_at": "2026-12-11T16:54:30.375132+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5892
+      "file_count": 5896
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 5892,
+    "in_game_files": 5896,
     "ss3d_art_files": 2480,
-    "unique_assets": 8065,
+    "unique_assets": 8069,
     "imported": 307,
-    "in_game_only": 5595,
+    "in_game_only": 5599,
     "ss3d_art_only": 2163,
     "available_for_import": 1948,
     "artwork_only": 215
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 190,
+      "in_game": 192,
       "ss3d_art": 749,
       "imported": 95,
-      "in_game_only": 95,
+      "in_game_only": 97,
       "ss3d_art_only": 654
     },
     {
       "path": "Sound",
-      "in_game": 391,
+      "in_game": 393,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 302,
+      "in_game_only": 304,
       "ss3d_art_only": 129
     },
     {
@@ -1227,10 +1227,10 @@
     },
     {
       "path": "Models/Entities/Humanoids/Human",
-      "in_game": 2,
+      "in_game": 3,
       "ss3d_art": 2,
       "imported": 0,
-      "in_game_only": 2,
+      "in_game_only": 3,
       "ss3d_art_only": 2
     },
     {
@@ -2075,10 +2075,10 @@
     },
     {
       "path": "Models/Structures/Doors",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 9,
       "imported": 3,
-      "in_game_only": 1,
+      "in_game_only": 2,
       "ss3d_art_only": 6
     },
     {
@@ -2211,10 +2211,10 @@
     },
     {
       "path": "Sound/Entities/Humanoid/TG",
-      "in_game": 4,
+      "in_game": 6,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -3374,8 +3374,8 @@
     "svg": 4256,
     "png": 2169,
     "blend": 659,
-    "fbx": 384,
-    "ogg": 340,
+    "fbx": 386,
+    "ogg": 342,
     "wav": 162,
     "ttf": 31,
     "mp3": 18,
@@ -70192,6 +70192,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "GibChunks.fbx",
+      "stem": "gibchunks",
+      "extension": "fbx",
+      "category": "Models/Entities/Humanoids/Human",
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/GibChunks.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Human.fbx",
       "stem": "human",
       "extension": "fbx",
@@ -78101,6 +78112,17 @@
       "status": "imported"
     },
     {
+      "name": "FirelockGlass.fbx",
+      "stem": "firelockglass",
+      "extension": "fbx",
+      "category": "Models/Structures/Doors",
+      "in_game_path": "Assets/Art/Models/Structures/Doors/FirelockGlass.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SecureAirlock.fbx",
       "stem": "secureairlock",
       "extension": "fbx",
@@ -79795,6 +79817,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "BlobAttack.ogg",
+      "stem": "blobattack",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BlobAttack.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "BodyFall1.ogg",
       "stem": "bodyfall1",
       "extension": "ogg",
@@ -79833,6 +79866,17 @@
       "extension": "ogg",
       "category": "Sound/Entities/Humanoid/TG",
       "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/BodyFall4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GibStep.ogg",
+      "stem": "gibstep",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/TG",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/TG/GibStep.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
