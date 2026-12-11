@@ -3961,6 +3961,76 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Localized: A cabinet for storing equipment.
+  - m_Id: 309177131715338240
+    m_Localized: Mop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177131723726848
+    m_Localized: A mop. Wet it first; it leaves behind whatever it was wetted with.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198016
+    m_Localized: Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198017
+    m_Localized: It's a bucket.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857088
+    m_Localized: Galoshes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857089
+    m_Localized: A pair of yellow rubber boots. They don't slip on wet floors.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287382736896
+    m_Localized: It's wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097024
+    m_Localized: It's dry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097025
+    m_Localized: It's soaked in {0} liquid.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097026
+    m_Localized: It's smeared with {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291328
+    m_Localized: Your mop is dry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291329
+    m_Localized: The {2} is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388722405376
+    m_Localized: '{0} throws up!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154112
+    m_Localized: '{0} pees on the floor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154113
+    m_Localized: '{0} poops on the floor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154114
+    m_Localized: You don't need to go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928385171456
+    m_Localized: '{0} pees in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928418725888
+    m_Localized: '{0} poops in the {2}.'
     m_Metadata:
       m_Items: []
   references:

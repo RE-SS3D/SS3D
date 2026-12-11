@@ -10,10 +10,13 @@ namespace SS3D.Systems.Liquids
         FootLeft = 2,
         FootRight = 3,
         Drip = 4,
+
+        /// <summary>The wet film a mop leaves over a whole tile.</summary>
+        Film = 5,
     }
 
     /// <summary>
-    /// One mark of liquid on a floor, a footprint or a drip, as the server keeps it (<see cref="FloorMarks"/>) and sends it.
+    /// One mark of liquid on a floor, a footprint, a drip or a mopped tile's film, as the server keeps it (<see cref="FloorMarks"/>) and sends it.
     /// Its slot is its name: a new mark in a slot takes the old one's place. Only fields go over the wire.
     /// </summary>
     public struct FloorMark
@@ -50,7 +53,9 @@ namespace SS3D.Systems.Liquids
 
         public readonly Vector2Int Tile => FloorLiquidView.TileUnder(Position);
 
-        public readonly bool IsPrint => Shape != FloorMarkShape.Drip;
+        public readonly bool IsPrint => Shape < FloorMarkShape.Drip;
+
+        public readonly bool IsFilm => Shape == FloorMarkShape.Film;
 
         public static FloorMark At(Vector3 point, float yaw, FloorMarkShape shape, float metres, float strength, in FloorLiquidMix mix)
         {

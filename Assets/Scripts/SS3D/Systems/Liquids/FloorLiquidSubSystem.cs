@@ -115,21 +115,7 @@ namespace SS3D.Systems.Liquids
         public bool ServerPour(Vector3 point, IReadOnlyList<MixtureEntry> contents)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (kinds == null)
-            {
-                return false;
-            }
-
-            FloorLiquidMix mix = default;
-            foreach (MixtureEntry entry in contents)
-            {
-                if (kinds.TryGetKind(entry.ReagentId, out byte kind))
-                {
-                    mix.Add(kind, entry.VolumeMl * 0.001f);
-                }
-            }
-
-            return ServerPour(point, mix);
+            return kinds != null && ServerPour(point, kinds.MixOf(contents));
         }
 
         /// <summary>Server: litres on the floor tile under <paramref name="point"/>.</summary>

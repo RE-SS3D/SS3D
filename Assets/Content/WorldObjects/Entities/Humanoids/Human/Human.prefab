@@ -7356,6 +7356,7 @@ GameObject:
   - component: {fileID: 8832273843761386658}
   - component: {fileID: 6856016578994995}
   - component: {fileID: 6490054982335700285}
+  - component: {fileID: 8987133010405415791}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -8078,6 +8079,21 @@ MonoBehaviour:
   _soleAhead: 0.03
   _shoeLength: 0.3
   _footLength: 0.25
+--- !u!114 &8987133010405415791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1123dacbf2bc8f349bdf44f18d2b9455, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodyWaste
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0
@@ -11361,6 +11377,10 @@ PrefabInstance:
       propertyPath: m_ConnectedBody
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 7438491346658350432, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 7596600830642500397, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
       propertyPath: m_RootOrder
       value: 6
@@ -11592,6 +11612,10 @@ PrefabInstance:
     - target: {fileID: 5082936104091796996, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _clothType
       value: 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 5260619841205801659, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 5289709911286111683, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: m_RootOrder
@@ -13010,6 +13034,10 @@ PrefabInstance:
       propertyPath: 'm_Bones.Array.data[48]'
       value: 
       objectReference: {fileID: 6355804955344212816}
+    - target: {fileID: 3066140831184571870, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 3470038122221450171, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
       propertyPath: m_Name
       value: HumanLegLeft
@@ -13115,6 +13143,10 @@ PrefabInstance:
       value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 4141506556262511318, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 4347275628929078854, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
       propertyPath: m_ConnectedBody
       value: 
       objectReference: {fileID: 0}
@@ -15606,6 +15638,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2379423896538955832, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 2440940330444308523, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
       propertyPath: m_ConnectedBody
       value: 
       objectReference: {fileID: 0}

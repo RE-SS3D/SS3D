@@ -71,6 +71,8 @@ namespace SS3D.Systems.Substances.Editor
             new("oil", "Oil", ReagentCategory.Industrial, new Color(0.08f, 0.07f, 0.05f, 0.95f), 250f, 280f, 620f, 250f, 480f),
             new("lube", "Space Lube", ReagentCategory.Industrial, new Color(0f, 0.61f, 0.66f, 0.6f), 90f, 72f, 560f, 255f, float.PositiveInfinity),
             new("vomit", "Vomit", ReagentCategory.Organic, new Color(0.5f, 0.45f, 0.12f, 0.95f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            new("urine", "Urine", ReagentCategory.Organic, new Color(0.9f, 0.78f, 0.2f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            new("feces", "Feces", ReagentCategory.Organic, new Color(0.3f, 0.19f, 0.08f, 1f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
 
         public static void CreateCoreRegistry()

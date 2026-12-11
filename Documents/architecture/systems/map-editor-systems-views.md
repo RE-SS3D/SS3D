@@ -1,6 +1,6 @@
 > Parent map: [map-editor-creative-hooks.md](map-editor-creative-hooks.md)
 > Status: shipped
-> Verified: 8124db067 — 2026-12-11
+> Verified: cf0add59d — 2026-12-11
 
 # Map Editor — systems views (Atmos and Power)
 

@@ -92,6 +92,7 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ToggleInternals, "Toggle Internals");
             Plain("Hotkeys", hotkeys.ToggleMagboots, "Toggle Magboots");
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
+            Plain("Hotkeys", _metabolism, "Metabolism", hint: "Hold, then click the floor or a container");
 
             IReadOnlyList<InputAction> abilities = AbilityActions;
             for (int i = 0; i < abilities.Count; i++)

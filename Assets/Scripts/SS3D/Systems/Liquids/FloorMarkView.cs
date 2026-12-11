@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Client: the footprints and drips the server sends (<see cref="FloorMarks"/>). Each is a quad flat on the floor in one
+    /// Client: the footprints, drips and mopped films the server sends (<see cref="FloorMarks"/>). Each is a quad flat on the floor in one
     /// mesh, its slot its place there, uploaded only where marks changed and drawn in one call with the runner's frame
     /// (<see cref="FloorLiquidRunner"/>). <c>SS3D/Station Floor Mark</c> draws the outline and dries each mark by its age, so
     /// one that lies there costs nothing more on the CPU.
@@ -100,25 +100,36 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        /// <summary>The strongest mark on the floor tile under <paramref name="point"/>. False if none shows there.</summary>
-        internal static bool TryGetAt(Vector3 point, out FloorMark strongest)
+        /// <summary>
+        /// What marks the floor tile under <paramref name="point"/>: its strongest footprint or drip, and the film on it if it
+        /// was mopped, each with no strength if there is none.
+        /// </summary>
+        internal static void GetAt(Vector3 point, out FloorMark strongest, out FloorMark film)
         {
             strongest = default;
+            film = default;
             if (Count == 0)
             {
-                return false;
+                return;
             }
 
             Vector2Int tile = FloorLiquidView.TileUnder(point);
             foreach (FloorMark mark in Marks)
             {
-                if (mark.Strength > strongest.Strength && mark.Tile == tile)
+                if (mark.Strength == 0 || mark.Tile != tile)
+                {
+                    continue;
+                }
+
+                if (mark.IsFilm)
+                {
+                    film = mark;
+                }
+                else if (mark.Strength > strongest.Strength)
                 {
                     strongest = mark;
                 }
             }
-
-            return strongest.Strength > 0;
         }
 
         internal static void Draw()
@@ -200,14 +211,16 @@ namespace SS3D.Systems.Liquids
             float length = mark.Size * 0.01f;
             Vector3 along = turn * Vector3.forward * (length * 0.5f);
             Vector3 across = turn * Vector3.right * (length * 0.5f * Width(mark.Shape));
-            Vector3 middle = mark.Position + Vector3.up * Lift;
+            // A film lies under the prints and drips left on it.
+            Vector3 middle = mark.Position + Vector3.up * (mark.IsFilm ? Lift * 0.8f : Lift);
             // A left foot is a right one mirrored.
             float side = mark.Shape is FloorMarkShape.ShoeLeft or FloorMarkShape.FootLeft ? -1f : 1f;
             float outline = mark.Shape switch
             {
                 FloorMarkShape.ShoeLeft or FloorMarkShape.ShoeRight => 0f,
                 FloorMarkShape.FootLeft or FloorMarkShape.FootRight => 1f,
-                _ => 2f,
+                FloorMarkShape.Drip => 2f,
+                _ => 3f,
             };
             for (int i = 0; i < 4; i++)
             {

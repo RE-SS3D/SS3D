@@ -3837,6 +3837,76 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Key: furniture.storage.lockers.lockerfreezerreinforced.desc
+  - m_Id: 309177131715338240
+    m_Key: items.tools.mop.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177131723726848
+    m_Key: items.tools.mop.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198016
+    m_Key: items.storage.bucket.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198017
+    m_Key: items.storage.bucket.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857088
+    m_Key: items.clothing.galoshes.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857089
+    m_Key: items.clothing.galoshes.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287382736896
+    m_Key: examine.liquid.wet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097024
+    m_Key: examine.liquid.dry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097025
+    m_Key: examine.liquid.soaked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097026
+    m_Key: examine.liquid.smeared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291328
+    m_Key: action.mop_is_dry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291329
+    m_Key: action.is_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388722405376
+    m_Key: action.throws_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154112
+    m_Key: action.pees
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154113
+    m_Key: action.poops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154114
+    m_Key: action.no_need_to_go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928385171456
+    m_Key: action.pees_into
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928418725888
+    m_Key: action.poops_into
     m_Metadata:
       m_Items: []
   m_Metadata:

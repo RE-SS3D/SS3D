@@ -8,7 +8,7 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// Adds what lies on a floor tile to its examine text: how much, and the liquid there is most of, by name if anyone
-    /// would know it by sight and by its colour if not (cleaning.md §2). Where nothing has pooled, the footprints or drips.
+    /// would know it by sight and by its colour if not (cleaning.md §2). Where nothing has pooled, the footprints or drips, and the film a mop left.
     /// </summary>
     internal sealed class FloorLiquidExaminer : IExamineContentProvider
     {
@@ -37,12 +37,32 @@ namespace SS3D.Systems.Liquids
             if (FloorLiquidView.TryGetAt(at, out FloorLiquidMix mix, out float dryness))
             {
                 Append(sections, mix, dryness >= Dry ? (ExamineLiquidKeys.Dried, ExamineLiquidKeys.DriedFallback) : Amount(mix.Total));
+                return;
             }
-            else if (FloorMarkView.TryGetAt(at, out FloorMark mark))
+
+            FloorMarkView.GetAt(at, out FloorMark mark, out FloorMark film);
+            if (mark.Strength > 0)
             {
                 Append(sections, FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f), mark.IsPrint
                     ? (ExamineLiquidKeys.Prints, ExamineLiquidKeys.PrintsFallback)
                     : (ExamineLiquidKeys.Drips, ExamineLiquidKeys.DripsFallback));
+            }
+
+            if (film.Strength > 0)
+            {
+                AppendFilm(sections, FloorLiquidMix.Unpack(film.Kinds, film.Shares, 1f));
+            }
+        }
+
+        private static void AppendFilm(List<ExamineSection> sections, in FloorLiquidMix mix)
+        {
+            if (FloorLiquidKinds.Current?.Reagent(mix.Main)?.Id == ReagentIds.Water)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineLiquidKeys.Wet, ExamineLiquidKeys.WetFallback)));
+            }
+            else
+            {
+                Append(sections, mix, (ExamineLiquidKeys.Smeared, ExamineLiquidKeys.SmearedFallback));
             }
         }
 

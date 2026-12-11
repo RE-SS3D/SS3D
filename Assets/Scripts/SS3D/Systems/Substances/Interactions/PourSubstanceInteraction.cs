@@ -41,13 +41,13 @@ namespace SS3D.Systems.Substances
             }
 
             SubstanceContainer source = provider.GameObject.GetComponent<SubstanceContainer>();
-            if (source == null || source.Locked || source.IsEmpty)
+            if (source == null || source.Locked || source.IsEmpty || !source.PoursByHand)
             {
                 return false;
             }
 
             SubstanceContainer target = interactionEvent.Target.GetComponent<SubstanceContainer>();
-            if (target == null || target == source || target.Locked || target.RemainingVolumeMl <= SubstanceConstants.VolumeEpsilonMl)
+            if (target == null || target == source || target.Locked || !target.PoursByHand || target.RemainingVolumeMl <= SubstanceConstants.VolumeEpsilonMl)
             {
                 return false;
             }

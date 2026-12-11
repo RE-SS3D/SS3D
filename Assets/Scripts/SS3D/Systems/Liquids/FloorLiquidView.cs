@@ -66,6 +66,9 @@ namespace SS3D.Systems.Liquids
             new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
         };
 
+        // As the catalog's ease, under a mop: what it wiped is gone with the stroke, not shrinking away after it.
+        private const float WipedEase = 0.06f;
+
         private static readonly Dictionary<Vector2Int, Wet> Tiles = new();
         private static readonly Dictionary<Vector2Int, Chunk> Chunks = new();
 
@@ -99,6 +102,7 @@ namespace SS3D.Systems.Liquids
             public Vector2 TargetRun;
             public float FloorY;
             public byte Open;
+            public bool IsWiped;
 
             // What the server says lies here, and how far it has dried; its look is worked out when it is next drawn.
             public FloorLiquidMix Mix;
@@ -210,6 +214,16 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>A mop went over a tile: what lies there goes at once.</summary>
+        internal static void Wipe(Vector2Int tile)
+        {
+            if (Tiles.TryGetValue(tile, out Wet wet))
+            {
+                wet.Target = 0f;
+                wet.IsWiped = true;
+            }
+        }
+
         /// <summary>Takes the tiles that changed on the server; one with no litres dries up on screen.</summary>
         public static void Sync(FloorLiquidTileSnapshot[] changes)
         {
@@ -241,6 +255,7 @@ namespace SS3D.Systems.Liquids
 
                 wet.Changed |= tile.Open != wet.Open;
                 wet.Target = tile.Litres;
+                wet.IsWiped = false;
                 wet.TargetEntry = entry;
                 wet.TargetRun = run;
                 wet.FloorY = tile.FloorY;
@@ -285,11 +300,13 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            float ease = 1f - Mathf.Exp(-deltaTime / Mathf.Max(catalog.Ease, 0.01f));
+            float usual = 1f - Mathf.Exp(-deltaTime / Mathf.Max(catalog.Ease, 0.01f));
+            float wiped = 1f - Mathf.Exp(-deltaTime / WipedEase);
             Dried.Clear();
             foreach (KeyValuePair<Vector2Int, Wet> pair in Tiles)
             {
                 Wet wet = pair.Value;
+                float ease = wet.IsWiped ? wiped : usual;
                 wet.Litres = Mathf.Abs(wet.Target - wet.Litres) < ShownChange
                     ? wet.Target
                     : wet.Litres + (wet.Target - wet.Litres) * ease;

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// The footprints and drips on the station's floors, as the server keeps them: too little liquid to pool, so they lie
+    /// The footprints, drips and mopped films on the station's floors, as the server keeps them: too little liquid to pool, so they lie
     /// where they were left rather than running (<see cref="FloorLiquidTiles"/>). The newest <see cref="Most"/> are kept,
     /// and the newest <see cref="MostOnTile"/> on any one tile, so a busy doorway doesn't use up the rest of the station's.
     /// Those of a liquid that dries up are gone once they have; the others stay.
@@ -72,11 +72,55 @@ namespace SS3D.Systems.Liquids
             {
                 foreach (ushort slot in here)
                 {
-                    drips += _marks[slot].IsPrint ? 0 : 1;
+                    drips += _marks[slot].Shape == FloorMarkShape.Drip ? 1 : 0;
                 }
             }
 
             return drips;
+        }
+
+        /// <summary>
+        /// The film a mop left on a tile, and how far it has dried by <paramref name="now"/>, 0 to 1. False if there is none.
+        /// </summary>
+        public bool TryGetFilm(Vector2Int tile, float now, out FloorLiquidMix mix, out float dryness)
+        {
+            mix = default;
+            dryness = 0f;
+            if (!_tiles.TryGetValue(tile, out List<ushort> here))
+            {
+                return false;
+            }
+
+            foreach (ushort slot in here)
+            {
+                FloorMark mark = _marks[slot];
+                if (mark.IsFilm)
+                {
+                    mix = FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f);
+                    dryness = Mathf.Clamp01((now - _laid[slot]) / Drying(_kinds, mix).Seconds);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Takes every mark off a tile (it is mopped). True if there were any.</summary>
+        public bool Wipe(Vector2Int tile)
+        {
+            if (!_tiles.TryGetValue(tile, out List<ushort> here))
+            {
+                return false;
+            }
+
+            _leaving.Clear();
+            _leaving.AddRange(here);
+            foreach (ushort slot in _leaving)
+            {
+                Remove(slot);
+            }
+
+            return true;
         }
 
         /// <summary>Lays a mark at <paramref name="now"/> seconds, in the place of the tile's or the station's oldest if it has to.</summary>

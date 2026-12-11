@@ -325,6 +325,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 272761994100f184eb067d772998f502
+    m_Address: Bucket
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2767aeb6e6fd53b43a1cb305789834d4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/WoodLog.prefab
     m_ReadOnly: 0
@@ -407,6 +412,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2e9ff944342c3694287104c9480b98a2
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelGrille.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f836c58fdaef8b4093a6e0e3b68838e
+    m_Address: Mop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2082,6 +2092,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fdaaabc96a55d824a86a3636906240c1
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterHorizontal.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fe6ca9a708a379d4ebfbd117f2a40468
+    m_Address: ShoeGaloshes
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

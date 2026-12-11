@@ -209,14 +209,19 @@ namespace SS3D.Systems.Cleaning
 
             // Too slow for the slipperiest there is: no need to look at the floor.
             if (kinds == null || !WetFloor.Slips(FloorLiquidSlip.Ice, speed, _body.WalkSpeed)
-                || !SubSystems.TryGet(out FloorLiquidSubSystem liquids)
-                || !liquids.ServerTryUnderfoot(feet, out FloorLiquidMix pool, out float dryness))
+                || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 return;
             }
 
-            FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, pool, dryness);
-            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
+            // A pool underfoot, or the film a mop left on the tile.
+            if (!liquids.ServerTryUnderfoot(feet, out FloorLiquidMix wet, out float dryness) && !liquids.ServerTryFilm(feet, out wet))
+            {
+                return;
+            }
+
+            FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness);
+            if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || (slip == FloorLiquidSlip.Water && WearsGaloshes()) || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
             {
                 return;
             }
@@ -227,6 +232,13 @@ namespace SS3D.Systems.Cleaning
             {
                 messages.Narrate(ActionMessageKeys.SlippedOnFloor, NetworkObject, null, null, ActionVisibility.Public);
             }
+        }
+
+        /// <summary>Galoshes hold on water and what slips like it, not on lube (cleaning.md §3).</summary>
+        private bool WearsGaloshes()
+        {
+            ClothSoot shoe = ServerFootwear(true);
+            return shoe != null && shoe.TryGetComponent(out Galoshes _);
         }
 
         /// <summary>Lube always sends the body flying.</summary>

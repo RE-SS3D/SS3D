@@ -36,7 +36,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
   `VoiceType` (*Voice Typing*: V, held; Gameplay only, polled by `VoiceTypingSubSystem`, which suppresses `ToggleRoundSummary` meanwhile because Tab picks the channel) /
-  `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
+  `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) / `Metabolism` (M, held; Gameplay only, a rebindable Hotkeys row; `BodyWaste` polls it on the owner's body, and while it's held an empty hand's click pees or poops, [cleaning](cleaning.md). The asset's debug Swap Minds had M; it is erased at boot) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
 - `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Abilities 2 and 3: 2 is the intent toggle and 1 and 3 the camera snaps), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
@@ -118,7 +118,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   [machine-interface](machine-interface.md), [chat-audio-screens](chat-audio-screens.md),
   [tile](tile.md), [examine](examine.md), [ingame-console](ingame-console.md), [inventory](inventory.md),
   [entities](entities.md) (intent toggle), [rounds-lobby](rounds-lobby.md) (Escape menu, `Menu` context;
-  round summary Tab), [ui-shell](ui-shell.md) (bug report F8, `Dialog` context)
+  round summary Tab), [ui-shell](ui-shell.md) (bug report F8, `Dialog` context), [cleaning](cleaning.md) (Metabolism, M held)
 
 ## Related docs
 
