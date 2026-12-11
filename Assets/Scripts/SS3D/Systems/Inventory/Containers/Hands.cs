@@ -130,13 +130,20 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 gameObject.AddComponent<HumanoidPointGesture>();
             }
+
+            // And a lit flashlight aimed with the arm where the owner looks (the right button held; told through CmdLook).
+            if (!TryGetComponent(out HumanoidLightAim _))
+            {
+                gameObject.AddComponent<HumanoidLightAim>();
+            }
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
             base.OnOwnershipServer(prevOwner);
-            // Whoever had the body is not aiming with it any more.
+            // Whoever had the body is not aiming or looking with it any more.
             _dropAimState.Value = default;
+            _headLookState.Value = default;
         }
 
         /// <summary>
@@ -216,6 +223,7 @@ namespace SS3D.Systems.Inventory.Containers
             _controls = input.Inputs.Hotkeys;
             _controls.SwapHands.performed += HandleSwapHands;
             _pointAim = new PointAim(this, input.Point);
+            _headLook = new HeadLookAim(this, input.Inputs.Interactions.ViewInteractions);
             _drop = new DropAim(this, _controls.Drop);
             _controls.Drop.performed += HandleDropPressed;
             _controls.ToggleInternalClothing.performed += HandleTogglePockets;
@@ -324,6 +332,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             _drop?.Tick();
             _pointAim?.Tick();
+            _headLook?.Tick();
         }
 
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>

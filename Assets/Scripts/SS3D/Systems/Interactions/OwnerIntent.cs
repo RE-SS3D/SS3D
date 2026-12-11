@@ -43,6 +43,13 @@ namespace SS3D.Systems.Interactions
             _sendToServer = sendToServer;
             _openInteractionMenu = openInteractionMenu;
             _combatNetwork = combatNetwork;
+
+            // The head look (HeadLookAim) asks whether the aim holds the press, on whichever side of the aim's own tick it
+            // runs. The aim is private to this class, so the body's hands are given the question.
+            if (controller.TryGetComponent(out Hands hands))
+            {
+                hands.AimHoldsRightButton = () => _aimHold.HoldsButton;
+            }
         }
 
         public IntentType Value { get; private set; } = IntentType.Help;
