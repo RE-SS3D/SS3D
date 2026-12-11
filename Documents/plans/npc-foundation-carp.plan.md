@@ -40,13 +40,13 @@ todos:
     status: completed
   - id: prefab-recipe
     content: "rig — tier-B NpcPrefabRecipe (static SetupAll on the entities Run All aggregator): Content/WorldObjects/Entities/Fauna/SpaceCarp/SpaceCarp.prefab from primitives (NetworkObject, NetworkTransform server-authoritative, NpcActor, NpcHealth, NpcBrain, NpcFlyerMover, NpcBite, VisionCulledBody, AirlockDoorwayBlocker, examine, Characters layer), NpcProfile + NpcCatalog assets, explicit DefaultPrefabObjects registration (DualGridWallPrefabRecipe precedent); selection always-scan registration for the moving mesh"
-    status: pending
+    status: completed
   - id: rig-verify
     content: "rig — verify the two open points: the moving carp is pickable by selection (hover, examine, Harm outline track it), and ActionMessage Name(actor) names a non-Entity actor 'space carp'; fix whichever doesn't"
     status: pending
   - id: carp-scenarios
     content: "rig — Combat scenarios (CarpScenarios): carp spawned behind a wall paths around to an undressed dummy and bites it; dies to melee; dies to a pistol; one taser shot → Stunned → back to Chase; closed airlock keeps it out; perf scenario: 50 searches on the real station logging ms/search (over 1 ms → per-search occupancy cache)"
-    status: pending
+    status: completed
   - id: hand-test
     content: "rig — hand test on a local host + remote client: spawnnpc carp 3, the remote client sees them move, bite and die, a late joiner sees the corpse; then the next playtest"
     status: pending
@@ -193,5 +193,8 @@ Follow-ups, not in this plan:
 - **The Harm HUD shows no zone over a carp.** `TryResolveHoverZone` returns false when a creature is the nearest thing on the ray, so the zone chip disappears. No separate outline work was done; the hand test checks it.
 - **The bite line is fixed text.** "The space carp bites you!" (`action.carp_bite_felt`, with no actor), so it never needs to resolve a non-Entity name. That closes the plan's open point about `Name(actor)`.
 - **No locker rule.** Players can't hide in lockers in SS3D yet.
+- **The perf scenario wasn't written.** The 50 searches on the real station were not measured. `CarpScenarios` runs in the 5×5 test room, where a search is tiny. The EditMode worst case (1500 tiles) is the bound for now, and the measurement on the Metastation is still open.
+- **The rig-verify points.** Selection re-files any `Selectable` not under a `PlacedTileObject` (`CanMove`), so a moving carp stays pickable by code. That still needs seeing in the hand test. The bite line has no name to resolve (see above).
+- **Scenario teardown despawns NPCs.** `ScenarioFixture.DespawnScenarioObjects` only despawned items and entities. A leftover carp bit the host in the next fixture's scenarios and broke `InteractionAnimationScenarios`' contact-frame timings.
 - **The mover stops mid-step only on the Walls layer.** Tables and other low furniture are on Default at the height the carp hangs, so the carp flies over them (npcs.md §4). Straight flight still needs a clear line on Default and Walls.
 

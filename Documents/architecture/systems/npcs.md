@@ -75,7 +75,19 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing.
   - `NpcBrainTests`.
   - `NpcRulesTests`: stun, bands, target validity, bite zones.
-  - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner.
+  - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner (measured: 9).
+- Scenarios (`validate.sh --steps scenarios:Combat`, `CarpScenarios`):
+  - chase through the test room's open airlock and bite an undressed dummy;
+  - a shut airlock keeps the carp out;
+  - knife and pistol kill it, and the corpse blocks nothing;
+  - a taser stuns it, then it chases again;
+  - `spawnnpc` / `clearnpcs`.
+
+## Pitfalls
+
+- **Scenario teardown despawns NPCs.** A carp left alive hunts the next scenario's host and throws off timing tests: `ScenarioFixture.DespawnScenarioObjects` handles `NpcActor`. Hit 2026-12-11.
+- **Hover height is absolute.** The floor is at y = 0 (`TileQueryService.TileToWorld`), and the profile's heights are measured from it. A map with floors at other heights needs the mover to read the floor's height.
+- **Don't stop the mover on Default.** Tables sit on Default at about a hovering carp's height, so a mid-step sphere cast on Default gets it stuck over every table. The cast uses Walls only, and the path keeps it out of walls and shut doors.
 
 ## Depends on / Used by
 
