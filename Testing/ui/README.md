@@ -65,6 +65,7 @@ Testing/ui/validate.sh --steps mppm:bolt-furniture   # a vending machine is unbo
 Testing/ui/validate.sh --steps mppm:locker       # a remote client takes each item of an open locker where its own heap shows it, sees a push shut the door and a drag spill the items; the host checks the map keeps what fell out
 Testing/ui/validate.sh --steps mppm:extinguisher   # a remote client takes the extinguisher out of a wall cabinet, takes its safety off and sprays a hot tile; the server cools it
 Testing/ui/validate.sh --steps mppm:typing-dots  # a remote client sees the host's typing dots (typing, radio, paused) give way to the line, sees them again when it joins mid-line, and leaves none behind when it drops out while writing
+Testing/ui/validate.sh --steps mppm:head-look    # a player looks round with the right button held: the other sees the head, then the body, follow the cursor and come back, and a kneeling body stay on its work; once with each looking
 Testing/ui/validate.sh --steps mppm:room-light   # a host room Lighting edit relights a remote client live, a rejoining client sees an edit made while away, undo restores it
 Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list
 Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1

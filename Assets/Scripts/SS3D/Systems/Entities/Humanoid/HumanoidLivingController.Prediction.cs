@@ -554,22 +554,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public override void CreateReconcile()
         {
-            ReconcileMove(new BodyMoveReconcile
-            {
-                Position = transform.position,
-                Rotation = transform.rotation,
-                Movement = _move.Movement,
-                Inertia = _move.Inertia,
-                ThrowTurnRate = _move.ThrowTurnRate,
-                MovedShare = _move.MovedShare,
-                Floating = _move.Floating,
-                CoastVelocity = _move.CoastVelocity,
-                Wind = _move.Wind,
-                Shove = _move.Shove,
-                Exertion = BodyExertion.Save(_staminaController),
-                Teleports = _teleports,
-                Down = BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled(),
-            });
+            BodyMoveReconcile data = BodyMoveReconcile.FromMove(_move);
+            data.Position = transform.position;
+            data.Rotation = transform.rotation;
+            data.Exertion = BodyExertion.Save(_staminaController);
+            data.Teleports = _teleports;
+            data.Down = BodyRagdoll != null && BodyRagdoll.Presentation.IsRagdolled();
+            ReconcileMove(data);
         }
 
         /// <summary>
@@ -592,14 +583,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _move.Movement = data.Movement;
-            _move.Inertia = data.Inertia;
-            _move.ThrowTurnRate = data.ThrowTurnRate;
-            _move.MovedShare = data.MovedShare;
-            _move.Floating = data.Floating;
-            _move.CoastVelocity = data.CoastVelocity;
-            _move.Wind = data.Wind;
-            _move.Shove = data.Shove;
+            data.RestoreMove(ref _move);
             BodyExertion.Load(_staminaController, data.Exertion);
             transform.SetPositionAndRotation(data.Position, data.Rotation);
             Physics.SyncTransforms();

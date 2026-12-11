@@ -271,6 +271,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.AimPoint = aim;
             }
 
+            if (_hands != null && _hands.TryGetLookPoint(out Vector3 look))
+            {
+                state.HasLookPoint = true;
+                state.LookPoint = look;
+            }
+
             return state;
         }
 
