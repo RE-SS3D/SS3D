@@ -95,9 +95,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How much of the body the floor pose holds (1 from the fall until the get-up hands back).</summary>
         public float FloorWeight => _floor.Timeline.Weight;
 
-        /// <summary>Lying (or last lay) face up.</summary>
-        public bool FloorFaceUp => _floor.Timeline.FaceUp;
-
         /// <summary>The playing fall or get-up and its clock, seconds (null outside them).</summary>
         public string FloorOneShotName => _floor.Timeline.OneShot?.Source.Name;
 

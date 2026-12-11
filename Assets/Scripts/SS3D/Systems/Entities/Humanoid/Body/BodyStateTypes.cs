@@ -41,6 +41,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     {
         public static bool IsCombat(this HumanoidCombatMode mode) =>
             mode == HumanoidCombatMode.Melee || mode == HumanoidCombatMode.Ranged;
+
+        /// <summary>
+        /// The stance a body in <paramref name="mode"/> stands in: a gun is raised, but Harm without one keeps the Peaceful
+        /// pose (the owner, 2026-12-08). Only the pose: in Melee the body still faces its aim and swings.
+        /// </summary>
+        public static HumanoidCombatMode ShownStance(this HumanoidCombatMode mode) =>
+            mode == HumanoidCombatMode.Melee ? HumanoidCombatMode.Peaceful : mode;
     }
 
     public enum ArmHoldPose : byte

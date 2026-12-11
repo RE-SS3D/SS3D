@@ -36,7 +36,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>
         /// Standing in Peaceful: each fall as a whole-body action on Full Body Override with its root path (the clip's root motion,
         /// stepped through), the belly-down still pose and the crawl at full crawl speed (the Crawl tree at Speed 0 and at the walk
-        /// value) and the face-up pose as loops, and both get-ups on the Base Layer as the controller plays them (2.5×), leaving at
+        /// value) as loops, and both get-ups on the Base Layer as the controller plays them (2.5×), leaving at
         /// 80% over the rest. Saves the action library.
         /// </summary>
         private IEnumerator CaptureDowned()
@@ -78,7 +78,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 {
                     (FloorTimeline.DownedStillActionName, DownedAnimation.CrawlState, 0f),
                     (FloorTimeline.DownedCrawlActionName, DownedAnimation.CrawlState, ViewerLocomotionDriver.WalkGait),
-                    (FloorTimeline.DownedFaceUpActionName, DownedAnimation.FaceUpState, 0f),
                 };
                 foreach ((string loopName, string state, float speed) in loops)
                 {

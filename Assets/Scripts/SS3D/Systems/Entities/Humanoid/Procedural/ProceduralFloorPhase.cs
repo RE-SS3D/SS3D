@@ -7,12 +7,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         None,
         /// <summary>Playing the fall for its gait; the fall's travel moves the root.</summary>
         Falling,
-        /// <summary>The 0.5 s bone blend from the fall's (or a get-up's) last pose into the lying pose.</summary>
+        /// <summary>The 0.5 s bone blend from the fall's (a ragdoll's, a get-up's) last pose into the lying pose.</summary>
         BlendingDown,
-        /// <summary>Lying face down (still or crawling) or face up.</summary>
+        /// <summary>Lying on the belly, still or crawling.</summary>
         Lying,
-        /// <summary>A face-up body rolling onto its belly to crawl (the same 0.5 s bone blend).</summary>
-        Rolling,
         /// <summary>The 0.5 s bone blend from the lying pose into the get-up's first frame.</summary>
         BlendingUp,
         /// <summary>Playing the get-up; control comes back at 80% and the stance takes over over the rest.</summary>

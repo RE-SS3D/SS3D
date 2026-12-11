@@ -499,6 +499,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 TurnsWithHeading = !facesAim && !IsDragging,
                 Facing = input.Facing,
                 FacingYaw = input.FacingYaw,
+                Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,
             };
 
             float worldSpeedPerGait = WorldSpeedPerGaitFor(facesAim, running);

@@ -66,6 +66,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 "Mix_SwordShieldSlashBackhand", 9, 50, 24),
         };
 
+        /// <summary>
+        /// The unarmed punch (the owner, 2026-12-08): SS3D's hand-keyed Punch take (Probably Not, Maya), a right jab, cocked back
+        /// by frame 5 and out at 7 (strike). The procedural body plays it, mirrored for the left hand, for every swing of an empty
+        /// hand whatever the variant (<see cref="PunchRestFrame"/> ends it); the Animator body keeps the swings above.
+        /// </summary>
+        public static readonly Swing Punch = new("Punch", "Probably Not/HumanActionSetDEF.fbx", "Punch", 0, 30, 7);
+
+        /// <summary>Source frame of <see cref="Punch"/> where the arm is back at the side: the action blends out from here.</summary>
+        public const int PunchRestFrame = 20;
+
         public static bool TryGetSwing(int variant, out Swing swing)
         {
             if (variant >= 0 && variant < Variants.Length)

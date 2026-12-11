@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The twin's copy of <c>Ragdoll</c>'s timeline, Downed and ragdolled: the fall's cross-fade on Full Body Override with its
-    /// root motion applied, the game's own bone blend (<see cref="RagdollPoseBlend"/>) into lying, the roll and the get-up, and
+    /// root motion applied, the game's own bone blend (<see cref="RagdollPoseBlend"/>) into lying on the belly and the get-up, and
     /// control back at 80%. Its root keeps its own offset from the driver while the two differ.
     /// </summary>
     public sealed class ViewerTwinFloor
@@ -40,11 +40,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool _twinFalling;
         private bool _twinWasFalling;
         private bool _twinInDownedPose;
-        private bool _twinDownedFaceUp;
         private bool _twinBlendIntoDowned;
         private bool _twinControllerOn = true;
         private bool _twinDriversOn = true;
-        private string _twinDownedTarget = DownedAnimation.CrawlState;
         private int _twinFallHash;
         private int _twinFallFrame;
         private int _twinStandUpFrame;
@@ -108,7 +106,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinFalling = false;
             _twinWasFalling = false;
             _twinInDownedPose = false;
-            _twinDownedFaceUp = false;
             _twinBlendIntoDowned = false;
             _twinControllerOn = true;
             _twinDriversOn = true;
@@ -201,7 +198,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     {
                         if (_twinBlendIntoDowned)
                         {
-                            TwinPlayDownedPose(_twinDownedTarget);
+                            TwinPlayDownedPose(DownedAnimation.CrawlState);
                         }
                         else
                         {
@@ -332,15 +329,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     TwinFreezePose();
                     TwinBonesReset(true);
                 }
-
-                return;
-            }
-
-            bool wantsToCrawl = (_twinControllerOn && _viewer.Driver.HasMovementInput) || _viewer.Twin.Animator.GetFloat(Animations.Humanoid.MovementSpeed) > 0.05f;
-            if (_twinInDownedPose && _twinDownedFaceUp && wantsToCrawl)
-            {
-                TwinFreezePose();
-                TwinBonesReset(true);
             }
         }
 
@@ -360,10 +348,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             string target = _twinGetUp.StateName;
             if (intoDowned)
             {
-                bool rollToBelly = _twinInDownedPose && _twinDownedFaceUp;
-                _twinDownedTarget = rollToBelly || facingDown ? DownedAnimation.CrawlState : DownedAnimation.FaceUpState;
+                // On the belly, whichever way it landed (as Ragdoll.ChooseDownedTarget).
                 _twinInDownedPose = false;
-                target = _twinDownedTarget;
+                target = DownedAnimation.CrawlState;
             }
 
             Vector3 rootBefore = _viewer.Twin.Body.transform.position;
@@ -380,7 +367,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinBlendIntoDowned = false;
             _twinRagdoll = TwinRagdollState.Walking;
             _twinInDownedPose = true;
-            _twinDownedFaceUp = stateName == DownedAnimation.FaceUpState;
             _viewer.Twin.Animator.enabled = true;
             _viewer.Twin.Animator.SetLayerWeight(FullBodyOverrideLayer, 1f);
             _viewer.Twin.Animator.Play(stateName, FullBodyOverrideLayer, 0f);
@@ -424,9 +410,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal string Status()
         {
             string where = _twinFalling ? "falling"
-                : _twinRagdoll == TwinRagdollState.BonesReset ? (_twinBlendIntoDowned ? $"blending into {_twinDownedTarget}" : $"blending into {_twinGetUp.StateName}")
+                : _twinRagdoll == TwinRagdollState.BonesReset ? (_twinBlendIntoDowned ? $"blending into {DownedAnimation.CrawlState}" : $"blending into {_twinGetUp.StateName}")
                 : _twinRagdoll == TwinRagdollState.StandingUp ? _twinGetUp.StateName
-                : _twinInDownedPose ? (_twinDownedFaceUp ? "lying face up" : "lying face down")
+                : _twinInDownedPose ? "lying"
                 : "standing";
             return where;
         }

@@ -237,8 +237,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 TwinFloor.ApplyRootMotion();
                 // A staggered or Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
-                // movement multiplier); the controller is off while the body falls, blends, rolls or gets up; a prone aim holds still.
+                // movement multiplier) and turns at the crawl's rate; the controller is off while the body falls, blends or gets up; a
+                // prone aim holds still.
                 _driver.SpeedMultiplier = Downed.MovementMultiplier;
+                _driver.Crawls = CurrentPresentation == ProceduralPresentation.Downed;
                 _driver.Frozen = !_proceduralAnimator.BodyCanMove;
                 Vector2 input = Downed.ProneAiming ? Vector2.zero : Controls.ReadManualInput();
                 _driver.Tick(Downed.ProneAiming ? ViewerProgram.Manual : _program, input,

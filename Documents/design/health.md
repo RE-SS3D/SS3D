@@ -75,9 +75,9 @@ Shock never kills on its own. Its last threshold hands off to Critical, below, a
 
 ### Downed
 
-When shock crosses its first threshold, or both legs are disabled (§5), the body goes **Downed**: it falls to the floor, still conscious.
+When shock crosses its first threshold, or both legs are disabled (§5), the body goes **Downed**: it falls to the floor, still conscious. It drops limp and ends on its belly, ready to crawl, whichever way it fell (owner, 2026-12-08).
 
-- **What you can still do:** crawl slowly, talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon. Others can drag you.
+- **What you can still do:** crawl slowly, and turn slowly too, at most 200° a second (owner, 2026-12-08), talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon. Others can drag you.
 - **What it is for:** the downed crew member crawling into cover, calling for a medic, or taking a last shot, and the attacker's choice to finish them, drag them off, or leave them for later.
 - **It is not knockdown.** A knockdown (`combat.md` §5) is a fixed couple of seconds on the floor; Downed lasts as long as the shock does.
 - **There is no finishing move.** You finish a downed body by doing what put it down: more damage builds more shock, toward Critical.

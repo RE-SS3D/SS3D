@@ -55,6 +55,10 @@ namespace EditorTests
             public Func<float, Vector2> Input = _ => Vector2.zero;
             public bool Run;
             public ProceduralCombatState Combat;
+            /// <summary>The combat state at a time, when it changes over the run (an action started part way); else <see cref="Combat"/>.</summary>
+            public Func<float, ProceduralCombatState> CombatAt;
+            /// <summary>Looks at the body after each frame's tick.</summary>
+            public Action<float, ProceduralHumanoidAnimator> Observe;
         }
 
         public struct Frame
@@ -340,8 +344,9 @@ namespace EditorTests
                     HasIntent = hasIntent,
                     IntendedVelocity = intent,
                 };
-                body.Combat = script.Combat;
+                body.Combat = script.CombatAt != null ? script.CombatAt(time) : script.Combat;
                 body.Tick(dt);
+                script.Observe?.Invoke(time, body);
 
                 if (i == 0)
                 {

@@ -58,6 +58,7 @@ MonoBehaviour:
     HurriedLanding: 0.07
     SwingClearance: 0.2
     SwingClearanceRate: 1.2
+    SwingPassClearance: 0.15
     SnapTurnDegrees: 45
     CrossedTolerance: 0.03
     IntentResponse: 0.15
@@ -99,6 +100,11 @@ MonoBehaviour:
     SquareUpWhileMoving: 1
     WalkArmHang: -5
     RunArmHang: -20
+    WalkCycleAction: Walk Cycle
+    WalkCycleWeight: 0.35
+    RunCycleAction: Run Cycle
+    RunCycleWeight: 0.5
+    CycleTakesOver: 1
     WalkHeelStrike: 14
     RunHeelStrike: 6
     HeelStrikeSettle: 0.12
@@ -198,13 +204,20 @@ MonoBehaviour:
     LookTorsoSmoothing: 5
     LookTorsoTurnRate: 120
     MeleePitchShare: 0.4
+    HarmPitchShare: 0.7
+    HarmHeadLookWeight: 0.9
     PistolReach: 0.5
     PistolDrop: 0.12
     PistolPitchShare: 0.4
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
     SwingAimStepAsideRate: 6
+    PunchFollowThroughRate: 1.6
     MaxStrikePull: 0.25
     StrikePullRecoverySeconds: 0.4
+    SwingTargetReach: 1.1
+    MaxPunchLean: 75
+    MaxPunchCrouch: 0.6
+    PunchVariety: 1
     ThrowMaxTwist: 70
     ThrowTwistSpineShare: 0.4
     ThrowTwistBlendRate: 8
@@ -263,9 +276,14 @@ MonoBehaviour:
     LimpHipsSeeSaw: 0.035
     LimpLean: 20
     HurtingOverlayRate: 8
+    FallBlendInSeconds: 0.3
+    FloorCarryHalfLife: 0.05
     CrawlSpeed: 0.375
     CrawlTurnRadius: 0.4
-    CrawlBlendSeconds: 0.1
+    CrawlMaxPlayRate: 1.5
+    CrawlStartSeconds: 0.45
+    LyingTurnFollowSeconds: 0.3
+    LyingMaxTurnLag: 60
     FloorFollowRate: 10
     FloorProbeHeight: 0.6
     MaxFloorTilt: 30

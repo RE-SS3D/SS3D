@@ -178,7 +178,6 @@ namespace EditorTests
             }
 
             Assert.AreEqual(ProceduralFloorPhase.Lying, body.FloorPhase);
-            Assert.IsFalse(body.FloorFaceUp, "A body on its belly lay down face up.");
         }
     }
 }

@@ -9,7 +9,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     public sealed class ReachSolver
     {
         /// <summary>The share of its length a reaching arm straightens to before the torso leans for more.</summary>
-        private const float ReachArmExtension = 0.97f;
+        internal const float ReachArmExtension = 0.97f;
 
         private Vector3 _reachHandRoot;
         private bool _hasReachHand;
@@ -142,7 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             LeanUntilReachable(rig, arm, goal, armReach, leanLeft);
             if (action.WholeBody)
             {
-                CrouchToward(frame, arm, goal, armReach);
+                CrouchToward(frame, arm, goal, armReach, body.MaxReachCrouch);
             }
 
             arm.Solve(goal, arm.Lower.position - arm.Upper.position);
@@ -233,12 +233,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// For a whole-body action whose goal is still out of reach: moves the hips toward it by what is missing (up to
-        /// <see cref="ProceduralBodySettings.MaxReachCrouch"/>) and bends the legs so the feet stay where they were.
+        /// For a goal still out of reach (a whole-body action's, a punch's): moves the hips toward it by what is missing (up to
+        /// <paramref name="maxCrouch"/>) and bends the legs so the feet stay where they were.
         /// </summary>
-        private static void CrouchToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach)
+        internal static void CrouchToward(ProceduralFrame frame, TwoBoneChain arm, Vector3 goal, float armReach, float maxCrouch)
         {
-            float maxCrouch = frame.Body.MaxReachCrouch;
             Vector3 toGoal = goal - arm.Upper.position;
             float beyond = toGoal.magnitude - armReach;
             if (beyond <= 0.002f || maxCrouch <= 0f)

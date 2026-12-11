@@ -90,8 +90,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far the body is into a combat stance, 0 to 1.</summary>
         public float CombatBlend => _stances.CombatBlend;
 
-        /// <summary>How far an action, a readied throw or a held loop has the arms, 0 to 1.</summary>
-        public float ArmsTaken => Mathf.Max(_actions.Ownership, _actions.Loop.Weight);
+        /// <summary>How far an action, a readied throw or a held loop has this arm, 0 to 1: a swing takes only the arm that swings.</summary>
+        public float ArmTaken(bool left) => Mathf.Max(left ? _actions.LeftArmOwnership : _actions.RightArmOwnership, _actions.Loop.Weight);
 
         public bool DebugDraw
         {
@@ -497,7 +497,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             RaiseLanding(_frame.Gait.Left);
             RaiseLanding(_frame.Gait.Right);
-            _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt);
+            _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt, _stances.CycleShare);
             _frame.Blends.TrackFloor(_frame, dt);
         }
 
@@ -518,13 +518,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Throw.ShiftPelvis(_frame);
             _reactions.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
-            // A throw, or its ready, aims the torso itself: no turn toward the walk then.
-            _torso.UpdateTurnLead(_frame, Mathf.Max(_stances.CombatBlend, _actions.Throw.Weight), dt);
+            // A throw, or its ready, aims the torso itself, as an aim does (Harm without a gun too): no turn toward the walk then.
+            _torso.UpdateTurnLead(_frame, Mathf.Max(Mathf.Max(_stances.CombatBlend, _aim.Blend), _actions.Throw.Weight), dt);
             _torso.BendSpine(_frame, _limp, pelvisYaw);
             Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
             _legs.Nudge(leftSteps, step);
             _legs.Solve(_frame);
-            _arms.Pose(_frame, _stances, _actions.Ownership, dt);
+            _arms.Pose(_frame, _stances, _actions.LeftArmOwnership, _actions.RightArmOwnership, dt);
         }
 
         /// <summary>
@@ -541,7 +541,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actions.Reach.Apply(_frame, _actions);
             // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.
             _look.Track(_frame, _aim.Blend, _actions.WholeBodyWeight, dt);
-            _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, _stances.CombatBlend);
+            _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, Mathf.Max(_stances.CombatBlend, _aim.Blend));
             _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
             _look.TurnHead(_frame);
             _actions.Throw.LookAtTarget(_frame);
