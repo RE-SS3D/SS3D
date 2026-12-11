@@ -21,6 +21,8 @@
 // reuse the vertex and depth passes (StationUnlit.shader).
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+// Blood on body parts: the forward vertex picks where it is laid out.
+#include "StationBlood.hlsl"
 
 #if !defined(STATION_CUSTOM_INPUT)
 
@@ -84,6 +86,8 @@ struct StationAttributes
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float2 uv : TEXCOORD0;
+    // A baked body part's rest pose (BodyPartBakeRecipe), for its blood; zero on every other mesh.
+    float4 restPosition : TEXCOORD3;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -96,6 +100,7 @@ struct StationVaryings
     float2 uv : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
     float3 positionWS : TEXCOORD2;
+    float3 bloodPosition : TEXCOORD3;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -112,6 +117,7 @@ StationVaryings StationForwardVertex(StationAttributes input)
     output.positionWS = positionInputs.positionWS;
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
     output.uv = input.uv;
+    output.bloodPosition = Station_BloodPosition(input.positionOS.xyz, input.restPosition);
     return output;
 }
 
@@ -170,8 +176,18 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     ApplyDecalToBaseColor(input.positionCS, albedo);
 #endif
     float3 sootNormalWS = normalize(input.normalWS);
-    float soot = max(Station_Soot(input.positionWS, sootNormalWS), Station_CharacterSoot(input.positionWS, sootNormalWS));
+    float soot = Station_Soot(input.positionWS, sootNormalWS);
+    float2 blood = max(Station_Blood(input.bloodPosition), Station_Spatter(input.positionWS, sootNormalWS));
+    // A sooted or bloodied person (CharacterSootView): one capsule search for both.
+    if (_SS3DSootCount > 0.5)
+    {
+        StationCapsule capsule = Station_NearestCapsule(input.positionWS);
+        soot = max(soot, Station_CharacterSoot(capsule, sootNormalWS));
+        blood = max(blood, Station_CharacterBlood(capsule, sootNormalWS));
+    }
+
     albedo = Station_ScorchAlbedo(albedo, soot);
+    albedo = Station_BloodAlbedo(albedo, blood);
 
     StationSurface surface;
     surface.albedo = albedo;

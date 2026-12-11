@@ -5,7 +5,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
-    /// <summary>Spawns a mindless Human with frozen controls, wearing JumpsuitSecurity, for melee, armor and interaction tests.</summary>
+    /// <summary>
+    /// Spawns a mindless Human with frozen controls that looks like a random crew member (a random look, a random job's
+    /// clothes), for melee, armor, gib and interaction tests.
+    /// </summary>
     public class SpawnDummyCommand : Command
     {
         private const float SpawnDistance = 2f;
@@ -29,13 +32,13 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             Vector3 spawnPosition = transform.position + transform.forward * SpawnDistance;
             Quaternion spawnRotation = Quaternion.LookRotation(-transform.forward, Vector3.up);
 
-            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(spawnPosition, spawnRotation);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnRandomDummy(spawnPosition, spawnRotation, out string job);
             if (dummy == null)
             {
                 return CommandResult.Error("failed to spawn combat dummy (no human prefab configured)");
             }
 
-            return CommandResult.Success($"Combat dummy spawned at {spawnPosition} (wearing JumpsuitSecurity)");
+            return CommandResult.Success($"Combat dummy spawned at {spawnPosition}, dressed as {job ?? "nothing"}");
         }
     }
 }

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Furniture
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
+            Entity entity = interactionEvent.Source.GetActorComponent<Entity>();
             HumanInventory inventory = entity != null ? entity.GetComponent<HumanInventory>() : null;
 
             // An electrified door shocks the hand that works it (/tg/ airlock shock on touch); insulated gloves don't.

@@ -54,28 +54,28 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            var containerViewer = interactionEvent.Source.GetComponentInParent<ContainerViewer>();
+            var containerViewer = interactionEvent.Source.GetActorComponent<ContainerViewer>();
 
             if (containerViewer == null)
             {
                 return false;
             }
 
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
+            Entity entity = interactionEvent.Source.GetActorComponent<Entity>();
 
-            if (entity == null)
+            if (entity == null || !entity.TryGetComponent(out Hands hands) || hands.SelectedHand == null)
             {
                 return false;
             }
 
-            if (!AttachedContainer.IsAccessibleBy(interactionEvent.Source.GetComponentInParent<HumanInventory>()))
+            if (!AttachedContainer.IsAccessibleBy(interactionEvent.Source.GetActorComponent<HumanInventory>()))
             {
                 return false;
             }
 
             // No "already viewing" check: the viewed list lives only on the server, so the client always offers View
             // and the server refused a re-click on an open panel. ShowContainerUI is idempotent and re-sends the open.
-            return entity.GetComponent<Hands>().SelectedHand.CanInteract(AttachedContainer.gameObject);
+            return hands.SelectedHand.CanInteract(AttachedContainer.gameObject);
         }
 
         private static bool AllowsStorageAccess(AttachedContainer container)
@@ -86,7 +86,7 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            var containerViewer = interactionEvent.Source.GetComponentInParent<ContainerViewer>();
+            var containerViewer = interactionEvent.Source.GetActorComponent<ContainerViewer>();
 
             containerViewer.ShowContainerUI(AttachedContainer);
 

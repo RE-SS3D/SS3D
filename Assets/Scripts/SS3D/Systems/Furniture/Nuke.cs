@@ -96,9 +96,9 @@ namespace SS3D.Systems.Furniture
             base.OnStopServer();
         }
 
-        public override void Update()
+        private void Update()
         {
-            base.Update();
+            UpdateInteractions();
             if (!IsSpawned)
             {
                 return;

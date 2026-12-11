@@ -29,9 +29,9 @@ namespace SS3D.Systems.Inventory.Items.Generic
             base.OnStopServer();
         }
 
-        public override void Update()
+        internal override void Tick()
         {
-            base.Update();
+            base.Tick();
             if (IsServerInitialized && Container != _lastContainer)
             {
                 _lastContainer = Container;

@@ -15,6 +15,7 @@ namespace SS3D.Systems.Selection
         static MaterialPropertyBlock MaterialBlockScratch;
 
         Color32 _selectionColor;
+        private bool _registered;
         readonly List<MeshFilter> _meshFilters = new();
         readonly List<MeshRenderer> _meshRenderers = new();
         readonly List<SkinnedMeshRenderer> _skinnedRenderers = new();
@@ -51,6 +52,7 @@ namespace SS3D.Systems.Selection
         {
             base.OnStart();
             _selectionColor = SubSystems.Get<SelectionSubSystem>().RegisterSelectable(this);
+            _registered = true;
             EnsurePickCache();
             _canMove = GetComponentInParent<PlacedTileObject>(true) == null;
             SelectionPickContext.RegisterSource(this);
@@ -59,6 +61,11 @@ namespace SS3D.Systems.Selection
         protected override void OnDestroyed()
         {
             SelectionPickContext.UnregisterSource(this);
+            if (_registered && SubSystems.TryGet(out SelectionSubSystem selection))
+            {
+                selection.UnregisterSelectable(_selectionColor, this);
+            }
+
             base.OnDestroyed();
         }
 
@@ -73,17 +80,17 @@ namespace SS3D.Systems.Selection
             {
                 MeshRenderer renderer = _meshRenderers[i];
                 MeshFilter filter = _meshFilters[i];
-                if (renderer == null || filter == null || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)
-                    continue;
-
-                if (IsExcludedFromPick(renderer))
+                if (renderer == null || filter == null)
                     continue;
 
                 // DrawMesh bypasses Unity's MeshRenderer frustum cull — AOI only disables
                 // off-observer tiles. Only draw selectables whose bounds the cursor ray hits.
+                // First, because nearly every renderer fails it: the other tests are each a call into the engine.
                 Bounds bounds = renderer.bounds;
-                if (!SelectionPickContext.IsInPickFrustum(bounds)
-                    || !SelectionPickContext.IsNearPickCursor(bounds))
+                if (!SelectionPickContext.IsNearPickCursor(bounds) || !SelectionPickContext.IsInPickFrustum(bounds))
+                    continue;
+
+                if (!renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy || IsExcludedFromPick(renderer))
                     continue;
 
                 Mesh mesh = filter.sharedMesh;
@@ -120,15 +127,14 @@ namespace SS3D.Systems.Selection
             for (int i = 0; i < _skinnedRenderers.Count; i++)
             {
                 SkinnedMeshRenderer renderer = _skinnedRenderers[i];
-                if (renderer == null || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)
-                    continue;
-
-                if (IsExcludedFromPick(renderer))
+                if (renderer == null)
                     continue;
 
                 Bounds bounds = renderer.bounds;
-                if (!SelectionPickContext.IsInPickFrustum(bounds)
-                    || !SelectionPickContext.IsNearPickCursor(bounds))
+                if (!SelectionPickContext.IsNearPickCursor(bounds) || !SelectionPickContext.IsInPickFrustum(bounds))
+                    continue;
+
+                if (!renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy || IsExcludedFromPick(renderer))
                     continue;
 
                 Material[] materials = renderer.sharedMaterials;

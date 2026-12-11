@@ -178,13 +178,13 @@ namespace SS3D.Systems.Health
             Item dropPrefab = root.ResolveSeveredDropPrefab();
             if (dropPrefab != null && dropPrefab.Asset)
             {
-                itemSystem.SpawnItem(dropPrefab.Asset.Id, position, rotation);
+                BodyPartLook.ServerCopy(itemSystem.SpawnItem(dropPrefab.Asset.Id, position, rotation), _health.gameObject);
                 return;
             }
 
             if (DefaultSeveredItemIds.TryGetValue(zone, out string itemId))
             {
-                itemSystem.SpawnItem(itemId, position, rotation);
+                BodyPartLook.ServerCopy(itemSystem.SpawnItem(itemId, position, rotation), _health.gameObject);
             }
         }
 
@@ -214,6 +214,7 @@ namespace SS3D.Systems.Health
             }
 
             _health.ServerManager.Spawn(spawnedHead.GameObject);
+            BodyPartLook.ServerCopy(spawnedHead, _health.gameObject);
 
             MindSubSystem mindSystem = SubSystems.Get<MindSubSystem>();
             mindSystem.SwapMinds(_entity, headEntity);

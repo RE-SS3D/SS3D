@@ -10,7 +10,8 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// Fire soot on a person (<see cref="CharacterSootRules"/>). The server builds each worn garment's soot from the air
     /// around the wearer and napalm on their zones, and stores it on the garment (<see cref="ClothSoot"/>); the body's
-    /// soot comes from the synced per-zone burn. Every client draws both (<see cref="CharacterSootView"/>).
+    /// soot comes from the synced per-zone burn. Every client draws both (<see cref="CharacterSootView"/>), and with them
+    /// the blood of any gib that went off near the person (<see cref="AddBlood"/>).
     /// </summary>
     public sealed class CharacterSoot : MonoBehaviour
     {
@@ -35,6 +36,20 @@ namespace SS3D.Systems.Health
                 return;
 
             soot._napalmSeconds[index] += seconds;
+        }
+
+        /// <summary>Client: whether a gib has sprayed this body (the performance run counts them).</summary>
+        public bool Bloodied => _view != null && _view.Bloodied;
+
+        /// <summary>
+        /// Client: a gib at <paramref name="centre"/> sprayed this person (<see cref="GibSpatter"/>). The blood stays on
+        /// the side of each limb that faced it: on the body until it goes, and on each garment it wears, which keeps it
+        /// (<see cref="ClothSoot.Blood"/>). Only the look: nothing is synced.
+        /// </summary>
+        public void AddBlood(Vector3 centre, float reach)
+        {
+            _view ??= new CharacterSootView(transform);
+            _view.AddBurst(centre, reach, _clothes);
         }
 
         private void Awake() => PlayerLoopHelper.AddAction(PlayerLoopTiming.PostLateUpdate, new SootDraw(this));
@@ -64,7 +79,10 @@ namespace SS3D.Systems.Health
                 return;
 
             _view ??= new CharacterSootView(transform);
-            _view.Draw(_health.Snapshot, _clothes);
+            using (GibProfiling.Soot.Auto())
+            {
+                _view.Draw(_health.Snapshot, _clothes);
+            }
         }
 
         private void ServerTick(float seconds)

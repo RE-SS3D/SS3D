@@ -75,6 +75,7 @@ Testing/ui/validate.sh --steps mppm:late-join-poses    # the host kneels, then l
 Testing/ui/validate.sh --steps mppm:server-walking     # a client at 150 ms walks a path; the server checks its copy follows and rests where the owner did, that a 1.5 m root cheat is taken (P4.0) or held back (P4.2 on), and that a running client's pickup at the edge of reach is granted (P4.8)
 Testing/ui/validate.sh --steps mppm:airlock-approach   # a client at 150 ms runs at a closed airlock: the door opens on its screen before it reaches the leaves (AirlockApproachLead); a second run with the lead off must bump them
 Testing/ui/validate.sh --steps mppm:soot   # the host chars the floor round a remote client and soots its clothes: the client draws both, live and again after reconnecting
+Testing/ui/validate.sh --steps mppm:gib   # the host gibs a dummy beside a remote client: the client draws the floor blood, live and again after reconnecting, then sees a breach's wind drive it away
 Testing/ui/validate.sh --steps mppm:systems-view   # a remote client in the map editor gets the Atmos view, traces a valve and sees its pressures meet once it opens; it is refused the pause, and sees the host admin's pause, steps and resume in its trace
 Testing/ui/validate.sh --steps mppm:breach-budget   # atmos tick cost and traffic during a hull breach with loose items, logged as [atmos-budget]
 Testing/ui/compile.sh             # = --steps compile

@@ -12,10 +12,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
     /// <summary>
     /// With an item in hand, a press on a locker puts it inside instead of on the floor: one for a click, and while the
     /// button is held the wheel changes how many (Shift: ten at a time). Letting go adds them, wherever the cursor is by then.
+    /// The count stops at what fits; with a full locker it counts what spills out in front of it instead.
     /// </summary>
     internal sealed class ConstructionLockerFill
     {
         private const string HoverReadout = "into the locker";
+        private const string SpillReadout = "in front of the locker";
         private const string HoverHint = "Click to put it in the locker · hold and scroll to add more";
         private const int FastStep = 10;
 
@@ -24,6 +26,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private ItemObjectSo _asset;
         private Item _item;
         private int _room;
+        private bool _spills;
         private float _wheel;
 
         private bool _shown;
@@ -68,20 +71,22 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
         }
 
-        /// <summary>The button went down: true when it was on a locker, so the press places nothing. Starts the count if it has room.</summary>
+        /// <summary>The button went down: true when it was on a locker, so the press places nothing else. Starts the count.</summary>
         public bool Press(MapEditorSubSystem editor)
         {
             if (_locker == null)
                 return false;
 
             _room = Mathf.Min(ContainerFill.Room(_storage, _item), StoreItemsCommand.MaxAmount);
-            if (_room == 0)
+            _spills = _room == 0;
+            if (_spills && ContainerFill.FreeSlots(_storage) > 0)
             {
-                editor.ShowLocalToast(ContainerFill.FreeSlots(_storage) == 0
-                    ? "That locker is full"
-                    : $"{_asset.NameString} doesn't fit in a locker");
+                editor.ShowLocalToast($"{_asset.NameString} doesn't fit in a locker");
                 return true;
             }
+
+            if (_spills)
+                _room = StoreItemsCommand.MaxSpill;
 
             IsHeld = true;
             Amount = 1;
@@ -154,7 +159,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             int each = ContainerFill.UnitsEach(_item);
             string units = each > 1 ? $" ({Amount * each})" : string.Empty;
-            _readout = $"× {Amount}{units} {HoverReadout}";
+            _readout = $"× {Amount}{units} {(_spills ? SpillReadout : HoverReadout)}";
             _hint = $"{Amount} of up to {_room} · scroll to change, Shift: by {FastStep} · let go to add · right-click cancels";
         }
     }

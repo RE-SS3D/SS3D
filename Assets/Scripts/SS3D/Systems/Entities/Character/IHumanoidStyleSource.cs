@@ -15,6 +15,9 @@ namespace SS3D.Systems.Entities.Character
         GameObject GetBeardStyle(int index);
 
         GameObject GetEyebrowStyle(string id);
+
+        /// <returns>A random character's look from the source's styles and palettes, as the lobby makes one (a dummy's).</returns>
+        CharacterAppearance RandomAppearance(System.Random random);
     }
 
     public static class HumanoidStyleSource
