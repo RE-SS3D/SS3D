@@ -1225,6 +1225,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a9ff569b31f555573ae2a038e2f46294
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/FirelockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abcc60752234e584d8d98c9dec03e7cc
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab
     m_ReadOnly: 0

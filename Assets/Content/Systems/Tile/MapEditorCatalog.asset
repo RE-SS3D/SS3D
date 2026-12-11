@@ -810,8 +810,16 @@ MonoBehaviour:
     Mode: 0
     Subcategory: 102
     Heading: 
-    Family: 
-    VariantLabel: 
+    Family: Firelock
+    VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: FirelockGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Firelock
+    VariantLabel: Glass
     SearchTags:
     - doors
   - AssetName: Flamethrower

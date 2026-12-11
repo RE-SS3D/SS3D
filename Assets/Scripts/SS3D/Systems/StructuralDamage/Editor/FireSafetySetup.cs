@@ -21,14 +21,16 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// Builds the fire-safety fixtures (design/atmospherics.md §5): the firelock and the emergency beacon from scratch, and
-    /// the working parts of the fire alarm on its existing prefab. The firelock is SS3D-Art's <c>Firelock.blend</c>: two
-    /// shutters around the airlock that sink into the floor. Rerunning rebuilds them in place. Tier B recipe, no MenuItem:
-    /// call <see cref="Run"/>.
+    /// Builds the fire-safety fixtures (design/atmospherics.md §5): the firelocks and the emergency beacon from scratch, and
+    /// the working parts of the fire alarm on its existing prefab. The firelocks are SS3D-Art's <c>Firelock.blend</c>
+    /// (exported by <c>Tools/export_firelock.py</c>): two shutters around the airlock that sink into the floor, solid or
+    /// with a window. The windowed one lets sight through and is the Glass variant beside the Standard one in the Map
+    /// Editor's Firelock family. Rerunning rebuilds them in place. Tier B recipe, no MenuItem: call <see cref="Run"/>.
     /// </summary>
     public static class FireSafetySetup
     {
-        public const string FirelockPrefab = "Assets/Content/WorldObjects/Structures/Doors/Firelock.prefab";
+        public const string FirelockPrefab = DoorFolder + "Firelock.prefab";
+        public const string FirelockGlassPrefab = DoorFolder + "FirelockGlass.prefab";
         public const string FireAlarmPrefab = MountFolder + "FireAlarm.prefab";
         public const string BeaconPrefab = MountFolder + "EmergencyBeacon.prefab";
 
@@ -41,6 +43,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
         private const string ItemsDatabaseGuid = "c2644d7b34e956743a0bc485e7ca5e37";
         private const string MaterialFolder = "Assets/Content/WorldObjects/World/Materials/";
         private const string FirelockFbx = "Assets/Art/Models/Structures/Doors/Firelock.fbx";
+        private const string FirelockGlassFbx = "Assets/Art/Models/Structures/Doors/FirelockGlass.fbx";
+        private const string FirelockTiles = "Doors/FirelockVariants/";
         private const string BeaconFbx = "Assets/Art/Models/Structures/WallMounts/EmergencyBeacon.fbx";
         private const string ModelChild = "Model";
         private const string BlockerChild = "Blocker";
@@ -64,20 +68,19 @@ namespace SS3D.Systems.StructuralDamage.Editor
         public static void Run()
         {
             RemapMaterials(FirelockFbx);
+            RemapMaterials(FirelockGlassFbx);
             RemapMaterials(BeaconFbx);
-            AnimatorController controller = BuildFirelockController();
-            BuildFirelock(controller, WireExamine("Doors/Firelock", "structures.doors.firelock", "Firelock",
+            BuildFirelock("Firelock", FirelockFbx, FirelockPrefab, WireExamine("Doors/Firelock", "structures.doors.firelock", "Firelock",
                 "An emergency shutter that rises out of the floor when the air beside it turns dangerous, and holds it there."));
+            BuildFirelock("FirelockGlass", FirelockGlassFbx, FirelockGlassPrefab, WireExamine("Doors/FirelockGlass",
+                "structures.doors.firelock_glass", "Glass Firelock",
+                "An emergency shutter with a window. It rises out of the floor when the air beside it turns dangerous, and holds it there."));
             BuildFireAlarm();
             BuildBeacon(WireExamine("WallMounts/EmergencyBeacon", "structures.wall_mounts.emergency_beacon", "Emergency Beacon",
                 "A rotating red light. It turns while something in the room could kill you."));
 
-            RegisterTile("Doors/Firelock", FirelockPrefab, tile =>
-            {
-                tile.layer = TileLayer.Firelock;
-                tile.genericType = TileObjectGenericType.Door;
-                tile.blocksVision = true;
-            });
+            RegisterTile(FirelockTiles + "Firelock", FirelockPrefab, tile => SetUpFirelockTile(tile, blocksVision: true));
+            RegisterTile(FirelockTiles + "FirelockGlass", FirelockGlassPrefab, tile => SetUpFirelockTile(tile, blocksVision: false));
             RegisterTile("WallMounts/EmergencyBeacon", BeaconPrefab, tile => tile.layer = TileLayer.WallMountHigh);
             SS3D.Systems.Tile.Editor.VisionOccluderRecipe.SetupAll();
             // The shutter is drawn only above the floor it sinks into.
@@ -85,12 +88,19 @@ namespace SS3D.Systems.StructuralDamage.Editor
             DB.SaveAssets();
         }
 
+        private static void SetUpFirelockTile(TileObjectSo tile, bool blocksVision)
+        {
+            tile.layer = TileLayer.Firelock;
+            tile.genericType = TileObjectGenericType.Door;
+            tile.blocksVision = blocksVision;
+        }
+
         private static void RemapMaterials(string fbx)
         {
             ModelImporter importer = (ModelImporter)AssetImporter.GetAtPath(fbx);
             (string Name, string Asset)[] maps =
             {
-                ("Palette05", "Palette.mat"), ("Palette05 Emission", "PaletteEmission.mat"),
+                ("Palette05", "Palette.mat"), ("Palette05 Emission", "PaletteEmission.mat"), ("Palette05 Glass", "PaletteGlass.mat"),
             };
             foreach ((string name, string asset) in maps)
             {
@@ -101,16 +111,19 @@ namespace SS3D.Systems.StructuralDamage.Editor
             importer.SaveAndReimport();
         }
 
-        /// <summary>Two states, entered by name from <see cref="Firelock"/>: each plays its motion once and holds its end.</summary>
-        private static AnimatorController BuildFirelockController()
+        /// <summary>
+        /// Two states, entered by name from <see cref="Firelock"/>: each plays its motion once and holds its end. One per
+        /// model: the clips are bound by the path to the model's rig.
+        /// </summary>
+        private static AnimatorController BuildFirelockController(string name, string fbx)
         {
-            AnimationClip source = DB.LoadAllAssetsAtPath(FirelockFbx).OfType<AnimationClip>().Single(clip => !clip.name.StartsWith("__preview"));
-            AnimationClip opening = SkinnedDoorClips.WriteClip(source, DoorFolder + "FirelockOpening.anim", ModelChild, reverse: false, ClipSpeed);
-            AnimationClip closing = SkinnedDoorClips.WriteClip(source, DoorFolder + "FirelockClosing.anim", ModelChild, reverse: true, ClipSpeed);
+            AnimationClip source = DB.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().Single(clip => !clip.name.StartsWith("__preview"));
+            AnimationClip opening = SkinnedDoorClips.WriteClip(source, DoorFolder + name + "Opening.anim", ModelChild, reverse: false, ClipSpeed);
+            AnimationClip closing = SkinnedDoorClips.WriteClip(source, DoorFolder + name + "Closing.anim", ModelChild, reverse: true, ClipSpeed);
             SinkModel(opening, 0f, -OpenDrop);
             SinkModel(closing, -OpenDrop, 0f);
 
-            const string path = DoorFolder + "FirelockAnimator.controller";
+            string path = DoorFolder + name + "Animator.controller";
             AnimatorController controller = DB.LoadAssetAtPath<AnimatorController>(path);
             if (controller != null)
                 return controller;
@@ -133,13 +146,14 @@ namespace SS3D.Systems.StructuralDamage.Editor
             EditorUtility.SetDirty(clip);
         }
 
-        private static void BuildFirelock(RuntimeAnimatorController controller, ExamineData examine)
+        private static void BuildFirelock(string name, string fbx, string prefab, ExamineData examine)
         {
-            EnsureFrom(FireAlarmPrefab, FirelockPrefab, "Firelock");
-            Edit(FirelockPrefab, root =>
+            RuntimeAnimatorController controller = BuildFirelockController(name, fbx);
+            EnsureFrom(FireAlarmPrefab, prefab, name);
+            Edit(prefab, root =>
             {
                 StripToFixture(root);
-                GameObject model = AddModel(root, FirelockFbx);
+                GameObject model = AddModel(root, fbx);
                 foreach (SkinnedMeshRenderer skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     skin.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
@@ -150,7 +164,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 if (old != null)
                     Object.DestroyImmediate(old.gameObject);
 
-                // Its name is what the sight-occluder recipe looks for: the shutter is solid steel, so it blocks sight too.
+                // Its name is what the sight-occluder recipe looks for on a door that blocks sight (the solid shutter); the
+                // recipe leaves the windowed one's alone.
                 GameObject blocker = new(BlockerChild);
                 blocker.transform.SetParent(root.transform, false);
                 BoxCollider solid = blocker.AddComponent<BoxCollider>();
@@ -335,7 +350,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         private static void RegisterTile(string assetName, string prefabPath, System.Action<TileObjectSo> setup)
         {
-            string name = assetName.Substring(assetName.IndexOf('/') + 1);
+            string name = assetName.Substring(assetName.LastIndexOf('/') + 1);
             ObjectAssetReference reference = EnsureAsset<ObjectAssetReference>(ReferenceFolder + name + ".asset");
             reference.Id = DB.AssetPathToGUID(prefabPath);
             reference.Database = ItemsDatabaseGuid;

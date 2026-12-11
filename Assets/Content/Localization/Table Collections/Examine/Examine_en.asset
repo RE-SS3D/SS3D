@@ -3225,6 +3225,15 @@ MonoBehaviour:
       kill you.
     m_Metadata:
       m_Items: []
+  - m_Id: 309124356744966144
+    m_Localized: Glass Firelock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309124356786909184
+    m_Localized: An emergency shutter with a window. It rises out of the floor when
+      the air beside it turns dangerous, and holds it there.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -74,6 +74,7 @@ namespace SS3D.Data.Generated
         public const string FancyCarpetRed = "9b8a1328991fc2846bc55a3d9a82e5c0";
         public const string FireAlarm = "50dd6be959d44844ab1abf8a3f2adb01";
         public const string Firelock = "47670bc1b0905db93ae1b295fb27cd33";
+        public const string FirelockGlass = "a9ff569b31f555573ae2a038e2f46294";
         public const string FlashlightBlue = "781dd9024aaa53444bc3deeaa9708fbb";
         public const string FloorTile = "404443f7c306fc8469698745624fa3bf";
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
