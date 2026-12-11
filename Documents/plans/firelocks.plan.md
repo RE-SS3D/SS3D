@@ -56,4 +56,5 @@ Firelocks go on interior doors. Leave them off doors to air that is meant to be 
 
 ## Later
 
-- **External airlock back on its own model** (done, owner 2026-12-11). It draws `EmergencyAirlock.fbx` again, from the owner's `newairlocks.blend`, as before 2026-12-10. That is the richer form of `Firelock.blend`'s `Airlock` object (same door, plus the wire hatch shape key and the power light), so the `Airlock` object is not exported.
+- **External airlock back on its own model** (done, owner 2026-12-11). It draws `EmergencyAirlock.fbx` again, from the owner's `newairlocks.blend`, as before 2026-12-10. That is `Firelock.blend`'s `Airlock` object plus the wire hatch shape key, so the `Airlock` object is not exported. `newairlocks.blend` is not in SS3D-Art; its `Emergencylock.blend` is an unrelated static door from 2023.
+- **External airlock door lights.** It has none: on the secure model it showed power, denial and bolts on that door's panel, and /tg/'s external airlock shows the usual airlock lights (unverified). `EmergencyAirlock.fbx` carries an `Emissive Green (Power On)` material, but nothing draws it as a light yet.
