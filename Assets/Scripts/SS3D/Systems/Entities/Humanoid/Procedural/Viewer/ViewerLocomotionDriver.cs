@@ -55,14 +55,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Health's movement multiplier (an injured leg, shock): scales the world speed, not the gait units.</summary>
         [NonSerialized] public float SpeedMultiplier = 1f;
 
-        /// <summary>The controller is off (a Downed body falling, blending, rolling or getting up): no movement, no turning.</summary>
+        /// <summary>The controller is off (a Downed body falling, blending or getting up): no movement, no turning.</summary>
         [NonSerialized] public bool Frozen;
+
+        /// <summary>Downed, lying: it turns no faster than the game's <see cref="MovementFeel.CrawlTurnRate"/>, every way.</summary>
+        [NonSerialized] public bool Crawls;
 
         private float _programTime;
         private int _waypoint;
         private float _turnTarget;
         private float _heldFacingYaw;
         private float _heldFacingSeconds;
+        private float _heldTurnRate;
 
         /// <summary>Root position relative to the lane origin.</summary>
         public Vector3 Position { get; set; } = new(0f, 0f, 2f);
@@ -91,14 +95,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// As <c>HumanoidController.HoldFacing</c>: snaps the body to <paramref name="yaw"/> and keeps it there for
-        /// <paramref name="seconds"/> while it stands or strafes; walking in Peaceful ends the hold.
+        /// As <c>HumanoidController.HoldFacing</c>: turns the body to <paramref name="yaw"/>, quickly but eased
+        /// (<see cref="BodyMoveStep.HeldTurnSeconds"/>), and keeps it there for <paramref name="seconds"/> while it stands or
+        /// strafes; walking in Peaceful ends the hold.
         /// </summary>
         public void HoldFacing(float yaw, float seconds)
         {
+            if (_heldFacingSeconds <= 0f)
+            {
+                _heldTurnRate = 0f;
+            }
+
             _heldFacingYaw = yaw;
             _heldFacingSeconds = Mathf.Max(0f, seconds);
-            Yaw = yaw;
         }
 
         /// <summary>
@@ -210,7 +219,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // As HumanoidLivingController: facing where it goes, the movement turns with its heading; strafing, it does not.
             bool turnsWithHeading = !strafe && !turnInPlace && _heldFacingSeconds <= 0f;
             TargetMovement = turnsWithHeading
-                ? MovementInertia.StepTurning(TargetMovement, newTarget, Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward, ref _movementState, dt, Feel)
+                ? MovementInertia.StepTurning(TargetMovement, newTarget, Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward, ref _movementState, dt, Feel,
+                    Crawls ? Feel.CrawlTurnRate : float.PositiveInfinity)
                 : MovementInertia.Step(TargetMovement, newTarget, ref _movementState, dt, Feel);
 
             float factor = strafe ? (run ? CombatRunFactor : CombatWalkFactor) : (run ? PeacefulRunFactor : 1f);
@@ -229,7 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (_heldFacingSeconds > 0f)
             {
                 _heldFacingSeconds -= dt;
-                Yaw = _heldFacingYaw;
+                Yaw = Mathf.SmoothDampAngle(Yaw, _heldFacingYaw, ref _heldTurnRate, BodyMoveStep.HeldTurnSeconds, BodyMoveStep.HeldTurnRate, dt);
             }
             else if (strafe)
             {
@@ -242,6 +252,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             else if (TargetMovement.sqrMagnitude > 0.0001f)
             {
                 Yaw = Quaternion.RotateTowards(current, Quaternion.LookRotation(TargetMovement), Feel.FacingTurnRate * dt).eulerAngles.y;
+            }
+
+            if (Crawls)
+            {
+                Yaw = Quaternion.RotateTowards(current, Quaternion.Euler(0f, Yaw, 0f), Feel.CrawlTurnRate * dt).eulerAngles.y;
             }
 
             float magnitude = TargetMovement.magnitude;

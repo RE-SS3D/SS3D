@@ -1,4 +1,5 @@
 using Coimbra;
+using SS3D.Systems.Combat.Interactions;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -8,7 +9,8 @@ namespace SS3D.Systems.Combat
     /// <summary>
     /// Procedural muzzle flash — short point light + particle burst at the firearm muzzle socket.
     /// Client-local presentation; prefer parenting to the live <c>Muzzle</c> transform so the light
-    /// stays on the barrel tip rather than a stale server-sampled world point.
+    /// stays on the barrel tip rather than a stale server-sampled world point. The light is the gun's
+    /// <see cref="ShotEffects"/>, or a small one at the tip on a gun without.
     /// </summary>
     public static class MuzzleFlashVfx
     {
@@ -16,6 +18,9 @@ namespace SS3D.Systems.Combat
         private const float LightIntensity = 6.5f;
         /// <summary>Tight range so the flash reads at the tip, not as a body wash.</summary>
         private const float LightRange = 1.1f;
+        /// <summary>A gun's own, wider light sits this far past the muzzle, so it lights the room more than the shooter.</summary>
+        private const float LightAheadMetres = 0.2f;
+        private static readonly Color LightColor = new(1f, 0.82f, 0.45f, 1f);
         private static Material ParticleMaterial;
 
         /// <summary>False without a graphics device (dedicated server): its build strips shaders.</summary>
@@ -25,7 +30,7 @@ namespace SS3D.Systems.Combat
         /// Spawn flash parented to <paramref name="muzzle"/> (local origin). Light and particles
         /// share that transform, so both are exactly at the socket.
         /// </summary>
-        public static void Play(Transform muzzle)
+        public static void Play(Transform muzzle, ShotEffects effects = null)
         {
             if (muzzle == null || !IsSupported)
             {
@@ -39,7 +44,7 @@ namespace SS3D.Systems.Combat
             root.transform.localRotation = Quaternion.identity;
 
             MuzzleFlashEffect effect = root.AddComponent<MuzzleFlashEffect>();
-            effect.Play(LifetimeSeconds, LightIntensity, LightRange);
+            effect.Play(effects);
         }
 
         /// <summary>Fallback when no muzzle socket is wired — world-space one-shot.</summary>
@@ -61,7 +66,7 @@ namespace SS3D.Systems.Combat
                 Quaternion.LookRotation(worldForward.normalized));
 
             MuzzleFlashEffect effect = root.AddComponent<MuzzleFlashEffect>();
-            effect.Play(LifetimeSeconds, LightIntensity, LightRange);
+            effect.Play(null);
         }
 
         private sealed class MuzzleFlashEffect : MonoBehaviour
@@ -69,14 +74,18 @@ namespace SS3D.Systems.Combat
             private Light _light;
             private ParticleSystem _burst;
 
-            public void Play(float lifetime, float intensity, float range)
+            public void Play(ShotEffects effects)
             {
                 EnsureConfigured();
+                bool own = effects != null;
+                float intensity = own ? effects.LightIntensity : LightIntensity;
                 if (_light != null)
                 {
-                    _light.enabled = true;
+                    _light.color = own ? effects.LightColor : LightColor;
                     _light.intensity = intensity;
-                    _light.range = range;
+                    _light.range = own ? effects.LightRange : LightRange;
+                    _light.transform.position = transform.position + (transform.forward * (own ? LightAheadMetres : 0f));
+                    _light.enabled = intensity > 0f;
                 }
 
                 if (_burst != null)
@@ -84,7 +93,7 @@ namespace SS3D.Systems.Combat
                     _burst.Play(true);
                 }
 
-                StartCoroutine(Run(lifetime, intensity));
+                StartCoroutine(Run(own ? effects.LightSeconds : LifetimeSeconds, intensity));
             }
 
             private IEnumerator Run(float lifetime, float startIntensity)
@@ -109,11 +118,11 @@ namespace SS3D.Systems.Combat
 
             private void EnsureConfigured()
             {
-                // Light lives on this root — same world position as the muzzle socket when parented.
-                _light = gameObject.AddComponent<Light>();
+                GameObject lightHost = new("Light");
+                lightHost.transform.SetParent(transform, false);
+                _light = lightHost.AddComponent<Light>();
                 _light.type = LightType.Point;
                 _light.shadows = LightShadows.None;
-                _light.color = new Color(1f, 0.82f, 0.45f, 1f);
                 _light.enabled = false;
 
                 GameObject burstHost = new("Burst");

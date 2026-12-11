@@ -42,8 +42,22 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public bool MirrorUpperBody;
         /// <summary>True when the wielded gun uses the pistol hold (Pistol Aim Idle and the pistol leg tree).</summary>
         public bool PistolHold;
-        /// <summary>With <see cref="PistolHold"/>: the other hand holds an item, so its arm leaves the grip.</summary>
+        /// <summary>
+        /// The other hand is not on the gun: with <see cref="PistolHold"/> it holds an item, so its arm leaves the grip; without
+        /// it, the gun is aimed with one hand from the hip (<see cref="OneHandedAim"/>).
+        /// </summary>
         public bool OffHandBusy;
+        /// <summary>
+        /// A gun that is not a pistol is aimed with one hand from the hip: carried as <see cref="OffHandBusy"/> without
+        /// <see cref="PistolHold"/> (the combination a pistol never has), so it costs the replicated state no bit.
+        /// </summary>
+        public readonly bool OneHandedAim => OffHandBusy && !PistolHold;
+
+        /// <summary>
+        /// The off-hand flag a gun's hold is published with: a pistol's other hand holding an item, or the one-handed aim of a gun
+        /// that is not a pistol (<see cref="OneHandedAim"/>). A gun that is not a pistol has no other use for it.
+        /// </summary>
+        public static bool OffHandFlag(bool pistolHold, bool offHandBusy, bool oneHanded) => oneHanded || (pistolHold && offHandBusy);
         /// <summary>The body kneels for a delayed interaction (defuse, CPR) while this is set (server).</summary>
         public bool InteractKneel;
         /// <summary>The body works at a wall for a construction step while this is set (server).</summary>

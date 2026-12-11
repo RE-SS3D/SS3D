@@ -15,10 +15,16 @@ namespace SS3D.Systems.Examine
         public const string Fuel = "examine.weapon.fuel";
         public const string FuelFallback = "Fuel: {0} pulses.";
 
+        public const string FireSemi = "examine.weapon.fire_semi";
+        public const string FireSemiFallback = "Set to semi-auto.";
+        public const string FireAuto = "examine.weapon.fire_auto";
+        public const string FireAutoFallback = "Set to auto.";
+
         public static readonly (string Key, string English)[] All =
         {
             (Rounds, RoundsFallback), (RoundsEmpty, RoundsEmptyFallback),
             (Charge, ChargeFallback), (ChargeEmpty, ChargeEmptyFallback), (Fuel, FuelFallback),
+            (FireSemi, FireSemiFallback), (FireAuto, FireAutoFallback),
         };
     }
 }

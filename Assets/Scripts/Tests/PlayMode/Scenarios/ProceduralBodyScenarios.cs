@@ -234,7 +234,7 @@ namespace SS3D.Tests
             aiming = false;
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editor;
-            Assert.Less(gripGap, 0.15f, "Both hands hold the grip (the item's second-hand grip)");
+            Assert.Greater(gripGap, 0.25f, "A pistol is held with one hand: the free other hand is not on the grip");
             EmptyHands(Body);
         }
 

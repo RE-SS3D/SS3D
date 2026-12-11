@@ -70,8 +70,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool CanThrow => _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.Rig != null && !_viewer.ActionCapture.IsCapturing && !_viewer.Interactions.FullBodyInteractionPlaying
             && !_viewer.Hits.Staggered;
 
-        /// <summary>What a throw throws now: the held item, else the viewer's throwable.</summary>
-        public GameObject ThrownItemPrefab => _viewer.Loadout.Weapon != null ? _viewer.Loadout.Weapon : _viewer.Throwable;
+        /// <summary>The item a Peaceful throw lets go of instead of the viewer's throwable: what the Item holds mode has in the hands.</summary>
+        internal GameObject HeldInHands { get; set; }
+
+        /// <summary>What a throw throws now: the held item, else what the Item holds mode holds, else the viewer's throwable.</summary>
+        public GameObject ThrownItemPrefab => _viewer.Loadout.Weapon != null ? _viewer.Loadout.Weapon : HeldInHands != null ? HeldInHands : _viewer.Throwable;
+
+        /// <summary>The hand that threw last (or throws next) is the left.</summary>
+        internal bool ThrowingLeft => _throwLeftHand;
 
         /// <summary>
         /// Where the procedural hand let go of the last throw, relative to its feet along the throw: x to the right, y up,
@@ -187,7 +193,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Transform proceduralHold = _throwLeftHand ? rig.HoldLeft : rig.HoldRight;
             if (proceduralHold != null)
             {
-                _proceduralThrown = ViewerHeldItem.Attach(item, proceduralHold, _throwLeftHand, out _);
+                // An item with a throw grip of its own leaves the hand from it, as the Item holds mode shows it.
+                _proceduralThrown = ViewerHeldItem.Attach(item, proceduralHold, _throwLeftHand, _viewer.HoldSetup.Posing.ThrowGripFor(item, _throwLeftHand), out _, out _);
             }
 
             Transform twinHold = ViewerScene.FindDeep(_viewer.Twin.Body.transform, _throwLeftHand ? HumanoidBoneNames.HoldLeft : HumanoidBoneNames.HoldRight);

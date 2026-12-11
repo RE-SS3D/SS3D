@@ -36,6 +36,30 @@
     height: 78%;
 }
 
+/* Dual wield: a clip across the gap between the hand wells, on both of them. The gap (one well margin, 8 px) is
+   centred 4 px right of the group's middle, so the clip sits at 50% less half its width plus 4 px. */
+.hands-gear-strip__dual-link {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 12px;
+    translate: -8px -50%;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--ss3d-accent-rust);
+    background-color: var(--ss3d-surface-hud);
+    opacity: 0;
+    scale: 0.3 1;
+    transition-property: opacity, scale;
+    transition-duration: var(--ss3d-duration-fast), var(--ss3d-duration-fast);
+}
+
+.hands-gear-strip__hands--dual-wield .hands-gear-strip__dual-link {
+    opacity: 1;
+    scale: 1 1;
+}
+
 /* EVA switches: wells to the right of the hands, out of the zone's layout so the strip stays centered. */
 .gear-toggles {
     position: absolute;

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Coimbra;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
@@ -75,6 +76,8 @@ namespace SS3D.Systems.Inventory.Containers
         {
             base.OnAwake();
             _selectedHand.OnChange += SyncSelectedHand;
+            _twoHandGrip.OnChange += SyncTwoHandGrip;
+            _dualWield.OnChange += SyncDualWield;
             _dropAimState.OnChange += SyncDropAim;
         }
 
@@ -90,10 +93,7 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 hand.HandsController = this;
                 hand.OnHandDisabled += HandleHandRemoved;
-                if (hand.Container != null)
-                {
-                    hand.Container.OnItemAttached += HandleHandItemAttached;
-                }
+                WatchHand(hand, true);
             }
             // Set the selected hand to be the first available one.
             _selectedHand.Value = PlayerHands.FirstOrDefault();
@@ -103,61 +103,28 @@ namespace SS3D.Systems.Inventory.Containers
         {
             base.OnStartClient();
             // Every client shows a hand opening as it lets go (a drop, a throw, a put-down).
-            if (!TryGetComponent(out HumanoidHandRelease _))
-            {
-                gameObject.AddComponent<HumanoidHandRelease>();
-            }
-
+            gameObject.GetOrAddComponent<HumanoidHandRelease>();
             // And a dragging hand holding on to the body it drags.
-            if (!TryGetComponent(out HumanoidDragHold _))
-            {
-                gameObject.AddComponent<HumanoidDragHold>();
-            }
-
-            if (!TryGetComponent(out HumanoidDropPoint pose))
-            {
-                pose = gameObject.AddComponent<HumanoidDropPoint>();
-            }
-
+            gameObject.GetOrAddComponent<HumanoidDragHold>();
             // A body already aiming a drop when this client first sees it.
+            HumanoidDropPoint pose = gameObject.GetOrAddComponent<HumanoidDropPoint>();
             if (_dropAimState.Value.Active && !IsOwner)
             {
                 pose.Aim(_dropAimState.Value.Side, _dropAimState.Value.Point);
             }
 
             // And a hand pointing where the owner middle-clicked (told through CmdPoint; a point is too short to store for late joiners).
-            if (!TryGetComponent(out HumanoidPointGesture _))
-            {
-                gameObject.AddComponent<HumanoidPointGesture>();
-            }
+            gameObject.GetOrAddComponent<HumanoidPointGesture>();
+            // And a lit flashlight aimed with the arm where the owner looks (the right button held; told through CmdLook).
+            gameObject.GetOrAddComponent<HumanoidLightAim>();
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
             base.OnOwnershipServer(prevOwner);
-            // Whoever had the body is not aiming with it any more.
+            // Whoever had the body is not aiming or looking with it any more.
             _dropAimState.Value = default;
-        }
-
-        /// <summary>
-        /// After a two-hand rifle lands in its required hand (pickup/transfer auto-route), make that
-        /// hand active so the HUD and verbs match the grip.
-        /// </summary>
-        [Server]
-        private void HandleHandItemAttached(object sender, Item item)
-        {
-            if (!TwoHandedWeaponRules.RequiresBothHands(item, out HandSide requiredSide))
-            {
-                return;
-            }
-
-            Hand grip = TwoHandedWeaponRules.FindHand(this, requiredSide);
-            if (grip == null || sender as AttachedContainer != grip.Container)
-            {
-                return;
-            }
-
-            _selectedHand.Value = grip;
+            _headLookState.Value = default;
         }
 
         [Server]
@@ -216,6 +183,7 @@ namespace SS3D.Systems.Inventory.Containers
             _controls = input.Inputs.Hotkeys;
             _controls.SwapHands.performed += HandleSwapHands;
             _pointAim = new PointAim(this, input.Point);
+            _headLook = new HeadLookAim(this, input.Inputs.Interactions.ViewInteractions);
             _drop = new DropAim(this, _controls.Drop);
             _controls.Drop.performed += HandleDropPressed;
             _controls.ToggleInternalClothing.performed += HandleTogglePockets;
@@ -324,6 +292,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             _drop?.Tick();
             _pointAim?.Tick();
+            _headLook?.Tick();
         }
 
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>
@@ -477,15 +446,13 @@ namespace SS3D.Systems.Inventory.Containers
         [Server]
         public void HandleHandRemoved(Hand hand)
         {
-            if (hand?.Container != null)
-            {
-                hand.Container.OnItemAttached -= HandleHandItemAttached;
-            }
-
+            WatchHand(hand, false);
             if (!PlayerHands.Remove(hand))
             {
                 return;
             }
+
+            ServerEndBrokenGrip();
 
             if(PlayerHands.Count == 0)
             {
@@ -506,10 +473,7 @@ namespace SS3D.Systems.Inventory.Containers
             PlayerHands.Add(hand);
             hand.HandsController = this;
             hand.OnHandDisabled += HandleHandRemoved;
-            if (hand.Container != null)
-            {
-                hand.Container.OnItemAttached += HandleHandItemAttached;
-            }
+            WatchHand(hand, true);
 
             if(PlayerHands.Count == 1)
             {

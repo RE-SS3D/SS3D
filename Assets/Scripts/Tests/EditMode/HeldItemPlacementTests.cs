@@ -78,6 +78,7 @@ namespace SS3D.Tests.EditMode
         }
 
         [TestCase("M4")]
+        [TestCase("M16A1")]
         [TestCase("C20R")]
         [TestCase("LaserRifle")]
         [TestCase("IonRifle")]
@@ -112,7 +113,9 @@ namespace SS3D.Tests.EditMode
 
         /// <summary>
         /// A gun in the hand: its barrel runs out the knuckles (the hold gizmo's F, toward the trigger), tilted toward
-        /// the thumb by no more than its grip's slant and never sideways, and its top is toward the thumb (U).
+        /// the thumb by no more than its grip's slant and at most a few degrees sideways, and its top is toward the thumb (U).
+        /// The grips saved by hand in the Item holds mode (owner, 2026-12-05) sit up to about 3 degrees off square, so the
+        /// side turn and the roll may be up to <see cref="HandTunedTurn"/>.
         /// </summary>
         internal static void AssertBarrelFollowsTheGrip(GameObject prefab)
         {
@@ -122,10 +125,13 @@ namespace SS3D.Tests.EditMode
             Vector3 forward = barrel * Vector3.forward;
             Vector3 up = barrel * Vector3.up;
             Assert.Less(Vector3.Angle(forward, Vector3.left), 25f, prefab.name + ": the barrel runs out the knuckles (F)");
-            Assert.Less(Mathf.Abs(forward.y), 0.01f, prefab.name + ": the barrel is not turned to the side");
+            Assert.Less(Mathf.Abs(forward.y), HandTunedTurn, prefab.name + ": the barrel is not turned to the side");
             Assert.Greater(forward.z, -0.01f, prefab.name + ": a slanted grip tilts the barrel toward the thumb, not away");
             Assert.Less(Vector3.Angle(up, Vector3.forward), 25f, prefab.name + ": the gun's top is toward the thumb (U)");
-            Assert.Less(Mathf.Abs(up.y), 0.01f, prefab.name + ": the gun is not rolled in the hand");
+            Assert.Less(Mathf.Abs(up.y), HandTunedTurn, prefab.name + ": the gun is not rolled in the hand");
         }
+
+        /// <summary>About 6 degrees, as a sine: a hand-tuned grip's side turn or roll.</summary>
+        private const float HandTunedTurn = 0.1f;
     }
 }

@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2714331091770715011}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.39540908, y: 0.3954091, z: 0.58621806, w: 0.5862182}
-  m_LocalPosition: {x: 0, y: -0.072, z: -0.145}
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: -0.5}
+  m_LocalPosition: {x: 0.00072, y: -0.07773, z: -0.09146}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -367,6 +367,7 @@ MonoBehaviour:
     RequiredHand: 0
     HoldStyle: 1
     SoundSet: 0
+    HasAutoFire: 0
   _muzzle: {fileID: 7415623014796263347}
   _magazine: {fileID: 0}
   _magazineHandPosition: {x: -0.0262, y: 0.037, z: -0.0604}

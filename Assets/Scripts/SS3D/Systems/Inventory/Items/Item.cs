@@ -176,6 +176,9 @@ namespace SS3D.Systems.Inventory.Items
 
         public ReadOnlyCollection<Trait> Traits => ((List<Trait>) _traits.Collection).AsReadOnly();
 
+        /// <summary>The traits the item starts with (what <see cref="Traits"/> holds once it spawns), readable on a prefab that never spawns.</summary>
+        public IReadOnlyList<Trait> StartingTraits => _startingTraits;
+
         /// <summary>
         /// Where the item is stored
         /// </summary>
@@ -530,27 +533,6 @@ namespace SS3D.Systems.Inventory.Items
             }
         }
         
-        /// <summary>
-        /// Removes any interaction outline shells (added by <see cref="SS3D.Systems.Interactions.InteractionOutlineView"/>)
-        /// from a preview clone, so they can't leak into generated icons.
-        /// Must DestroyImmediate: Coimbra Dispose → Destroy is end-of-frame, but the preview camera
-        /// renders in this frame while hover shells are still enabled.
-        /// </summary>
-        private static void RemoveInteractionOutlines(Transform root)
-        {
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform child = root.GetChild(i);
-                if (child.name == SS3D.Systems.Interactions.InteractionOutlineView.OutlineObjectName)
-                {
-                    UnityEngine.Object.DestroyImmediate(child.gameObject);
-                    continue;
-                }
-
-                RemoveInteractionOutlines(child);
-            }
-        }
-
         /// <param name="visible">Should the item be visible</param>
         [ServerOrClient]
         public void SetVisibility(bool visible)
@@ -881,7 +863,7 @@ namespace SS3D.Systems.Inventory.Items
         [ServerOrClient]
         public void PrepareIconClone(bool useWornShapedForm)
         {
-            RemoveInteractionOutlines(transform);
+            SS3D.Systems.Interactions.InteractionOutlineView.DestroyShells(transform);
             ClothingItemPresentation presentation = GetComponent<ClothingItemPresentation>();
             if (presentation != null)
             {

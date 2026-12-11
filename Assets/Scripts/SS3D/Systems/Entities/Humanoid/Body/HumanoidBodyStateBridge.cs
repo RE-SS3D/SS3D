@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -24,6 +25,15 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private Hands _hands;
 
         private float _nextHurtEmoteTime;
+
+        /// <summary>The hand that was selected last frame: choosing the other one changes what is wielded, and the stance with it.</summary>
+        private Hand _lastSelectedHand;
+
+        /// <summary>
+        /// An item came or went from a hand this frame: the stance is resolved once the frame's moves have landed (see
+        /// <see cref="HandleItemChanged"/>).
+        /// </summary>
+        private bool _handContentsChanged;
 
         private void Awake()
         {
@@ -87,6 +97,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Update()
         {
+            if (_handContentsChanged)
+            {
+                _handContentsChanged = false;
+                RefreshCombatStanceFromInventory();
+            }
+
             if (ShouldSuppressBodyPresentation())
             {
                 return;
@@ -94,6 +110,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             UpdateLimp();
             UpdateInjuredArms();
+            UpdateWieldedHand();
             UpdateMirrorUpperBody();
             UpdateDragging();
         }
@@ -109,15 +126,20 @@ namespace SS3D.Systems.Entities.Humanoid
                 && ragdoll.Presentation.IsRagdolled();
         }
 
+        /// <summary>
+        /// The arm hold follows at once; the stance waits for this frame's moves to land. A gun moved to the other hand (the two-hand
+        /// grip puts it in its grip hand and selects that hand) leaves the selected hand empty for a moment, and resolving the stance
+        /// then took it for an aimed gun that went and lowered the aim (2026-12-09).
+        /// </summary>
         private void HandleItemChanged(object sender, Item item)
         {
             UpdateArmHold();
-            RefreshCombatStanceFromInventory();
+            _handContentsChanged = true;
         }
 
         /// <summary>
-        /// Melee vs Ranged from the wielded combat item. Prefers a two-hand rifle in its required
-        /// hand (even when the off-hand is selected for UI); falls back to selected-hand item /
+        /// Melee vs Ranged from the wielded combat item. Prefers a gun held with both hands (from its
+        /// hand, whichever hand is selected); falls back to selected-hand item /
         /// ranged trait name match for unwired content.
         /// </summary>
         public HumanoidCombatMode ResolveCombatStance()
@@ -171,7 +193,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            HumanoidCombatMode stance = ResolveCombatStance();
+            // An aimed gun that goes lowers the aim; a gun that comes stays lowered until it is aimed (InteractionController's
+            // aim hold).
+            HumanoidCombatMode stance = ResolveCombatStance().HarmStance(_bodyStateMachine.CombatMode == HumanoidCombatMode.Ranged);
             if (stance != _bodyStateMachine.CombatMode)
             {
                 _bodyStateMachine.CmdSetCombatMode(stance);
@@ -186,24 +210,46 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             Item item = TwoHandedWeaponRules.ResolvePresentationItem(_hands);
-            ArmHoldPose pose = ArmHoldPose.Default;
-            if (item != null)
+            _bodyStateMachine.SetArmHold(item != null ? ArmHoldFor(item.Traits) : ArmHoldPose.Default);
+        }
+
+        /// <summary>
+        /// How the arms hold an item with these traits: raised ready as a weapon when one of them is a weapon trait, else as a
+        /// plain item (a melee item without one gets the unarmed guard). Shared with the Item holds mode, so it holds an item
+        /// as the game does.
+        /// </summary>
+        public static ArmHoldPose ArmHoldFor(IEnumerable<Trait> traits)
+        {
+            if (traits != null)
             {
-                foreach (Trait trait in item.Traits)
+                foreach (Trait trait in traits)
                 {
                     if (trait != null && trait.Name.Contains("Weapon", System.StringComparison.OrdinalIgnoreCase))
                     {
-                        pose = ArmHoldPose.Weapon;
-                        break;
+                        return ArmHoldPose.Weapon;
                     }
-                }
-                if (pose == ArmHoldPose.Default)
-                {
-                    pose = ArmHoldPose.Item;
                 }
             }
 
-            _bodyStateMachine.SetArmHold(pose);
+            return ArmHoldPose.Item;
+        }
+
+        /// <summary>
+        /// Choosing the other hand changes which item is wielded without an item moving, so no container event says so: a gun in
+        /// the hand just left is not wielded any more (the body goes back to fists in Harm intent, which stays on), and one in the
+        /// hand just chosen is. The arm hold and the combat stance follow it, as they do an item that comes or goes.
+        /// </summary>
+        private void UpdateWieldedHand()
+        {
+            Hand selected = _hands != null ? _hands.SelectedHand : null;
+            if (selected == _lastSelectedHand)
+            {
+                return;
+            }
+
+            _lastSelectedHand = selected;
+            UpdateArmHold();
+            RefreshCombatStanceFromInventory();
         }
 
         private void UpdateMirrorUpperBody()
@@ -215,7 +261,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _bodyStateMachine.SetMirrorUpperBody(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands));
             bool pistol = TwoHandedWeaponRules.IsPistolHold(_hands, out bool offHandBusy);
-            _bodyStateMachine.SetRangedHold(pistol, offHandBusy);
+            _bodyStateMachine.SetRangedHold(pistol, offHandBusy, TwoHandedWeaponRules.IsAimedOneHanded(_hands));
         }
 
         private void UpdateLimp()

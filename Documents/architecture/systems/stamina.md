@@ -46,7 +46,7 @@ Posture scales regen ([health parity plan](../../archive/plans/health-gitbook-pa
 ## Depends on / Used by
 
 - **Depends on:** [health](health.md), [inventory](inventory.md), [entities](entities.md) (`Ragdoll.IsKnockdownTimed` for posture regen), [audio](audio.md) (`PersonalAudioSubSystem`)
-- **Used by:** [interactions-runtime](interactions-runtime.md) (`Hand` gates — currently always allow), [combat](combat.md) (swing/fire drains + exertion feedback into windup/cone), movement controllers, Main HUD ranged reticle bloom (`MainHudSubSystem.GetSelectedRangedBloom01`)
+- **Used by:** [interactions-runtime](interactions-runtime.md) (`Hand` gates — currently always allow), [combat](combat.md) (swing/fire drains + exertion feedback into windup/cone), movement controllers, Main HUD ranged reticle bloom (`ReticleReadout.Bloom01`)
 
 ## Related docs
 

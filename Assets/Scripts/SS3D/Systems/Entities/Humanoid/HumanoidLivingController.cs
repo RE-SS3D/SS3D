@@ -49,10 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
-        /// <summary>
-        /// The run toggle survives, so sprinting returns when the boots let go (armor.md §3) or the drag ends: a drag
-        /// goes at walk speed (M15 Decision 11).
-        /// </summary>
+        /// <summary>The run toggle survives, so sprinting returns when the boots let go (armor.md §3) or the drag ends: a drag goes at walk speed (M15 Decision 11).</summary>
         public override bool IsRunning => RunsWith(base.IsRunning);
 
         /// <summary>Whether the body runs with the run toggle at <paramref name="toggle"/>: boots, health and a drag can stop it.</summary>
@@ -121,6 +118,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         protected override void OnThrowFacingStarted() => _move.ThrowTurnRate = 0f;
+
+        protected override void OnLookFacingStarted() => _move.LookTurnRate = 0f;
 
         public override void OnStartServer()
         {

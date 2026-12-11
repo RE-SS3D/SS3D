@@ -9,7 +9,8 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Hold positions (Eiko's hold guide, as Space Station 3D Deluxe plays them): each hand takes the pose for what
-    /// it holds (<see cref="HoldStyles"/>). After animation, the guide's arm and finger rotations are set on that
+    /// it holds (<see cref="HoldStyles"/>), the hold style's pose being the preset, with the held item's own arm, wrist and fingers
+    /// laid over it when it sets some (<see cref="HeldItemSituation.Carry"/>). After animation, the guide's arm and finger rotations are set on that
     /// arm's bones (mirrored for the left, <see cref="HoldGuide"/>), and its grip socket (<c>hold.r</c> /
     /// <c>hold.l</c>, the hold bones of Eiko's rig) moves to that hold's grip point, keeping its turn in the hand. The
     /// held item's grip point (its <c>AttachmentPoint</c>, the hold gizmo in Prefab mode) sits on the socket, so the
@@ -43,6 +44,11 @@ namespace SS3D.Systems.Entities.Humanoid
             public ItemHoldStyle HeldOwn;
             public HoldStyle HeldOwnStyle;
             public HoldStyle HeldStyle = HoldStyle.None;
+            /// <summary>The held item's own carry bones (the arm, the wrist, the fingers it sets), laid over the style's pose; null when it sets none.</summary>
+            public HoldGuide.Pose Own;
+            public Transform[] OwnBones;
+            /// <summary>The style <see cref="Own"/> was found for: it lays only while that style is the one playing.</summary>
+            public HoldStyle OwnStyle = HoldStyle.None;
             public float Weight;
             public float Shown;
         }
@@ -59,6 +65,11 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _waitedSeconds;
         private int _upperBodyLayer = -1;
         private Dictionary<HoldStyle, HoldGuide.Pose> _poses;
+        private HeldItemPoseLibrary _itemPoses;
+        private bool _itemPosesFound;
+
+        /// <summary>Eiko's hold guide data (HoldGuidePoses.json), which the procedural animation viewer's Item holds mode reads to pose the arms.</summary>
+        public TextAsset Guide => _guide;
 
         /// <summary>Raised once the arms and grip sockets are posed for the frame: what places a held item can follow.</summary>
         public event System.Action OnPosed;
@@ -130,6 +141,13 @@ namespace SS3D.Systems.Entities.Humanoid
             bool upright = (_ragdoll == null || _ragdoll.Presentation == BodyPresentationState.Locomotion)
                 && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             float upperBody = _upperBodyLayer >= 0 ? _animator.GetLayerWeight(_upperBodyLayer) : 0f;
+            // A procedural body's own stance takes the arms where it covers the Animator's, not the Upper Body layer under it:
+            // that layer holds the melee stance in Harm, which the procedural body does not show (ShownStance).
+            if (overProcedural)
+            {
+                upperBody = Mathf.Lerp(upperBody, _procedural.CombatBlend, _procedural.CoverWeight);
+            }
+
             float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
 
             foreach (Arm arm in _arms)
@@ -144,6 +162,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     arm.HeldOwn = held != null && held.TryGetComponent(out ItemHoldStyle own) ? own : null;
                     arm.HeldOwnStyle = arm.HeldOwn != null ? arm.HeldOwn.Style : HoldStyle.Auto;
                     arm.HeldStyle = Posed(HoldStyles.Resolve(held));
+                    FindOwnPose(arm, held);
                 }
 
                 HoldStyle want = arm.HeldStyle;
@@ -169,6 +188,13 @@ namespace SS3D.Systems.Entities.Humanoid
                     }
 
                     HoldGuide.Apply(pose, bones, arm.Left, arm.Shown);
+
+                    // What the item sets over the preset: the same rotations, by the same weight, so the arm lands there.
+                    if (arm.Own != null && arm.OwnStyle == arm.Playing)
+                    {
+                        HoldGuide.Apply(arm.Own, arm.OwnBones, arm.Left, arm.Shown);
+                    }
+
                     posed = true;
                 }
 
@@ -185,6 +211,35 @@ namespace SS3D.Systems.Entities.Humanoid
 
             ProceduralProfiling.HoldPoses.End();
             OnPosed?.Invoke();
+        }
+
+        /// <summary>
+        /// Looks up the carry bones the held item sets in the held item poses asset (by its prefab's name) once, as it is taken:
+        /// resolving them every frame would allocate.
+        /// </summary>
+        private void FindOwnPose(Arm arm, Item held)
+        {
+            arm.Own = null;
+            arm.OwnBones = null;
+            arm.OwnStyle = arm.HeldStyle;
+            if (held == null || arm.HeldStyle == HoldStyle.None)
+            {
+                return;
+            }
+
+            if (!_itemPosesFound)
+            {
+                _itemPosesFound = true;
+                ProceduralAnimationSettings settings = Coimbra.ScriptableSettings.GetOrFind<ProceduralAnimationSettings>();
+                _itemPoses = settings != null ? settings.HeldItemPoses : null;
+            }
+
+            HeldItemHandPose own = _itemPoses != null ? _itemPoses.GetHandPoseByName(held.name, HeldItemSituation.Carry, false) : null;
+            if (own != null && own.Bones != null && own.Bones.Length > 0)
+            {
+                arm.Own = own.AsPose();
+                arm.OwnBones = HoldGuide.Resolve(arm.Own, arm.Bones);
+            }
         }
 
         private Item HeldBy(HandSide side)
@@ -212,17 +267,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private static void MoveSocket(Arm arm, HoldGuide.Pose pose)
         {
-            Vector3 position = arm.RestPosition;
-            Quaternion rotation = arm.RestRotation;
-            if (pose != null)
-            {
-                position = Vector3.Lerp(position, arm.Left ? HoldGuide.MirrorPosition(pose.GripPosition) : pose.GripPosition, arm.Shown);
-                if (pose.TurnsGrip)
-                {
-                    rotation = Quaternion.Slerp(rotation, arm.Left ? HoldGuide.MirrorRotation(pose.GripRotation) : pose.GripRotation, arm.Shown);
-                }
-            }
-
+            HoldGuide.SocketPose(pose, arm.Left, arm.Shown, arm.RestPosition, arm.RestRotation, out Vector3 position, out Quaternion rotation);
             if ((arm.Socket.localPosition - position).sqrMagnitude > 1e-10f || Quaternion.Angle(arm.Socket.localRotation, rotation) > 0.01f)
             {
                 arm.Socket.SetLocalPositionAndRotation(position, rotation);

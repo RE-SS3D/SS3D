@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -29,11 +30,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool WeaponInLeftHand { get; set; }
         internal bool OffHandBusy { get; set; }
 
+        /// <summary>
+        /// The chosen item is held in any stance, not only the one that suits its kind (the Item holds mode puts a gun in
+        /// whichever stance it is tried in).
+        /// </summary>
+        internal bool KeepChosenItem { get; set; }
+
         /// <summary>The held weapon's copy in each body.</summary>
         internal GameObject ProceduralWeaponCopy { get; private set; }
 
         internal GameObject TwinWeaponCopy { get; private set; }
         internal Transform ProceduralMuzzle { get; private set; }
+        /// <summary>The root of the procedural body's copy of the weapon prefab.</summary>
+        internal Transform ProceduralItemRoot { get; private set; }
         internal Transform TwinMuzzle { get; private set; }
         internal ViewerHeldMagazine ProceduralMagazine { get; private set; }
         internal ViewerHeldMagazine TwinMagazine { get; private set; }
@@ -57,6 +66,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>The item prefab held in the current stance (null in Peaceful, and in Melee when empty-handed).</summary>
         public GameObject Weapon => _viewer.Stance == ViewerStance.Peaceful || (_viewer.Stance == ViewerStance.Melee && _emptyHanded) ? null : ChosenItem;
+
+        /// <summary>
+        /// How the arms hold the item in hand, as the game decides it from the item's traits (<see cref="HumanoidBodyStateBridge.ArmHoldFor"/>):
+        /// raised ready for an item with a weapon trait, else a plain item, which in a melee stance is the unarmed guard with
+        /// both fists up, and nothing in hand is the default.
+        /// </summary>
+        public ArmHoldPose ArmHold
+        {
+            get
+            {
+                GameObject weapon = Weapon;
+                if (weapon == null)
+                {
+                    return ArmHoldPose.Default;
+                }
+
+                Item item = weapon.GetComponent<Item>();
+                return HumanoidBodyStateBridge.ArmHoldFor(item != null ? item.StartingTraits : null);
+            }
+        }
 
         /// <summary>The held items are rebuilt next frame.</summary>
         internal void MarkDirty()
@@ -85,6 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ProceduralWeaponCopy = null;
             TwinWeaponCopy = null;
             ProceduralMuzzle = null;
+            ProceduralItemRoot = null;
             TwinMuzzle = null;
             ProceduralMagazine = default;
             TwinMagazine = default;
@@ -97,7 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerItemKind kind = KindFor(_viewer.Stance);
-            if (ChosenItem == null || ViewerHeldItem.KindOf(ChosenItem) != kind)
+            if (ChosenItem == null || (!KeepChosenItem && ViewerHeldItem.KindOf(ChosenItem) != kind))
             {
                 ChosenItem = FirstItem(kind);
             }
@@ -128,6 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (isWeapon)
                 {
                     ProceduralMuzzle = muzzle;
+                    ProceduralItemRoot = itemRoot;
                     ProceduralWeaponCopy = copy;
                     ProceduralMagazine = new ViewerHeldMagazine(prefab, itemRoot);
                 }
@@ -156,6 +187,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (procedural)
             {
                 ProceduralMuzzle = null;
+                ProceduralItemRoot = null;
                 ProceduralStrikePoint = null;
                 ProceduralWeaponCopy = null;
                 _viewer.ItemPositioning.Clear();

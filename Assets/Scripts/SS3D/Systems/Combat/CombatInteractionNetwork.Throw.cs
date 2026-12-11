@@ -138,7 +138,7 @@ namespace SS3D.Systems.Combat
 
         /// <summary>
         /// Primary click in throw mode. Returns true when the click was used (thrown, or throw mode switched off with
-        /// nothing it can throw: an empty hand, too heavy an item, a two-handed one with the other hand full), so the
+        /// nothing it can throw: an empty hand, too heavy an item), so the
         /// normal interaction does not run as well. A body that only can't act just now keeps the mode.
         /// </summary>
         [Client]
@@ -480,8 +480,8 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Shared client/server check: a usable hand, a body that can act, a throwable weight, and both
-        /// hands free for a two-handed item. Range is 0 when the answer is no.
+        /// Shared client/server check: a usable hand, a body that can act and a throwable weight. Range is 0
+        /// when the answer is no.
         /// </summary>
         private bool CanThrow(Hand hand, Item item, out float range)
         {
@@ -494,17 +494,6 @@ namespace SS3D.Systems.Combat
             if (TryGetComponent(out HumanoidBodyStateMachine body) && !body.CanPerformAction())
             {
                 return false;
-            }
-
-            if (TwoHandedWeaponRules.RequiresBothHands(item, out _) && hand.HandsController is Hands hands)
-            {
-                foreach (Hand other in hands.PlayerHands)
-                {
-                    if (other != hand && !other.IsEmpty())
-                    {
-                        return false;
-                    }
-                }
             }
 
             range = ThrowRules.MaxRange(ThrowRules.ThrownWeight(item)) * ThrowFlight.For(item).Range;

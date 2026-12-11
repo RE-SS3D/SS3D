@@ -12,10 +12,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// same item and aiming at the same point. No session, no subsystems. The debug panel (H) sets everything.
     /// </summary>
     /// <remarks>
+    /// The panel's Mode switch picks what the scene is for: the animation tests (everything below), or Item holds
+    /// (<see cref="ViewerHoldSetup"/>): the body stands holding one item at a time, in both hands, and the item's grips and
+    /// hold style are set up and saved into its prefab.
+    /// <para>
     /// Keys: H debug panel; 1–8 programs (Manual, Walk course, Run course, Strafe box, Start/stop, Turn in place,
     /// Circle, Aim sweep); C stance; V aim mode; Q swing (Melee), T throw, E pick up, X fire (held, at the gun's rate), Z reload
     /// (Rifle), J flinch, K stagger, N go down or stand up, B knock down; WASD move (Manual, crawls while Downed), Shift run, Tab strafe; Space pause, period steps a paused frame, [ and ] time scale; G debug
-    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms.
+    /// lines; F focus (both, procedural, twin); R restart; right mouse orbits, wheel zooms. In Item holds: Up and Down step
+    /// through the items.
+    /// </para>
     /// <para>
     /// This component holds the scene's settings, builds the bodies and runs the frame in order. Each concern is a plain
     /// class it owns, with its own state: the twin, the held items, the aim, the swings, throws, interactions, guns and hits,
@@ -31,7 +37,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         [SerializeField] private GameObject _throwable;
         [SerializeField] private GameObject _humanPrefab;
         [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
-        [Tooltip("Procedural grips per item (where each hand holds it, finger shapes). Edited live in Item positioning mode.")]
+        [Tooltip("Procedural grips per item (where each hand holds it, finger shapes). The viewer edits a copy of it live; a save writes the saved item's grips into it.")]
         [SerializeField] private HeldItemPoseLibrary _heldItemPoses;
         [Tooltip("Item prefabs the bodies can hold. Guns go by their profile's hold style (rifle or pistol); anything else is melee.")]
         [SerializeField] private GameObject[] _heldItems = new GameObject[0];
@@ -47,11 +53,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private GameObject _procedural;
         private ProceduralHumanoidAnimator _proceduralAnimator;
         private ViewerProgram _activeProgram;
+        private ViewerPoseStore _poseStore;
 
         // The viewer's parts, each one concern with its own state.
         public ViewerLoadout Loadout { get; private set; }
         public ViewerAim Aim { get; private set; }
         public ViewerItemPositioning ItemPositioning { get; private set; }
+        public ViewerHoldSetup HoldSetup { get; private set; }
         public ViewerSwings Swings { get; private set; }
         public ViewerThrows Throws { get; private set; }
         public ViewerInteractions Interactions { get; private set; }
@@ -101,6 +109,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>
+        /// The gun is aimed with one hand: a pistol held out with the other hand off it, any other gun from the hip (the Item holds
+        /// mode's GUN HANDS: ONE). The other hand takes no part in the aim.
+        /// </summary>
+        public bool OneHandedAim { get; set; }
+
+        /// <summary>
+        /// The gun is held in one hand, as the game's body reads it (<see cref="ProceduralCombatState.GunInOneHand"/>): aimed with one
+        /// hand (<see cref="OneHandedAim"/>), or a pistol with its other hand busy (the Off hand busy toggle). Its one-handed grip is
+        /// the one it hangs by, not the two-handed aim's.
+        /// </summary>
+        public bool GunInOneHand => OneHandedAim || (_stance == ViewerStance.Pistol && Loadout.OffHandBusy);
+
+        /// <summary>
+        /// The one rule for which grip the held item hangs by: the one-handed grip while <see cref="GunInOneHand"/>. Every frame,
+        /// and again the moment the Item holds mode changes the aim or the hand, so nothing else writes it.
+        /// </summary>
+        internal void SyncHeldGrip() => ItemPositioning.OneHanded = GunInOneHand;
+
         public ViewerAimMode AimMode
         {
             get => _aimMode;
@@ -109,7 +136,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public HumanoidActionLibrary ActionLibrary => _actionLibrary;
 
-        public HeldItemPoseLibrary HeldItemPoses => _heldItemPoses;
+        /// <summary>
+        /// The held item poses the bodies read and the modes edit: the viewer's working copy of the asset while it runs (only a save
+        /// writes the asset, <see cref="PoseStore"/>), the asset itself before then.
+        /// </summary>
+        public HeldItemPoseLibrary HeldItemPoses => _poseStore != null ? _poseStore.Working : _heldItemPoses;
+
+        /// <summary>The working copy of the held item poses and the asset it saves into.</summary>
+        public ViewerPoseStore PoseStore => _poseStore;
 
         /// <summary>The body's presentation, as the game's health and combat would set it.</summary>
         public ProceduralPresentation CurrentPresentation => Ragdoll.IsDead ? ProceduralPresentation.Dead
@@ -136,9 +170,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void Awake()
         {
+            _poseStore = new ViewerPoseStore(_heldItemPoses);
             Loadout = new ViewerLoadout(this);
             Aim = new ViewerAim(this);
             ItemPositioning = new ViewerItemPositioning(this);
+            HoldSetup = new ViewerHoldSetup(this);
             Swings = new ViewerSwings(this);
             Throws = new ViewerThrows(this);
             Interactions = new ViewerInteractions(this);
@@ -209,6 +245,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void OnDestroy()
         {
             Time.timeScale = 1f;
+            _poseStore?.Dispose();
         }
 
         private void Update()
@@ -230,6 +267,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Interactions.Tick();
             Guns.Tick();
             Loadout.Update();
+            // The hold the item hangs by is the one for the hands the gun is held in (as the game's body picks it).
+            SyncHeldGrip();
             ItemPositioning.Apply();
             Dummies.Update();
             Aim.Update(dt);
@@ -237,8 +276,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 TwinFloor.ApplyRootMotion();
                 // A staggered or Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
-                // movement multiplier); the controller is off while the body falls, blends, rolls or gets up; a prone aim holds still.
+                // movement multiplier) and turns at the crawl's rate; the controller is off while the body falls, blends or gets up; a
+                // prone aim holds still.
                 _driver.SpeedMultiplier = Downed.MovementMultiplier;
+                _driver.Crawls = CurrentPresentation == ProceduralPresentation.Downed;
                 _driver.Frozen = !_proceduralAnimator.BodyCanMove;
                 Vector2 input = Downed.ProneAiming ? Vector2.zero : Controls.ReadManualInput();
                 _driver.Tick(Downed.ProneAiming ? ViewerProgram.Manual : _program, input,
@@ -261,6 +302,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // The Animator's Speed as published this frame (eased, as the orchestrator sets it): what the game's Ragdoll reads
             // when the next frame goes Downed.
             Twin.PublishGaitSpeed();
+            HoldSetup.Tick();
             View.Update();
 
             Clock.EndFrame();
@@ -269,12 +311,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>After both bodies are posed: the reports watch them, and Item positioning draws its grips.</summary>
         private void LateUpdate()
         {
+            ItemPositioning.FollowShotKick();
             TwinMarks.Track();
             Throws.Track();
             Interactions.TrackContacts();
             Guns.Track();
             Hits.Track();
             ItemPositioning.DrawGizmos();
+            HoldSetup.DrawGizmos();
         }
 
         private void OnGUI()
@@ -338,24 +382,38 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             HumanoidCombatMode mode = ViewerScene.ModeOf(_stance);
             _proceduralAnimator.PreviewPose = Panel.PreviewPose;
+            // As the game's body state builds it: a gun in one hand is a pistol held out with the other hand off it, or (any other
+            // gun) held from the hip; neither has the other hand on the gun, and both hang by the item's one-handed grip.
+            bool pistol = _stance == ViewerStance.Pistol;
+            bool oneHanded = OneHandedAim && mode == HumanoidCombatMode.Ranged;
+            bool hip = oneHanded && !pistol;
+            bool offHandBusy = pistol && (Loadout.OffHandBusy || oneHanded);
+            HeldItemPose held = ItemPositioning.HeldPose;
+            bool twin = oneHanded && HoldSetup.Posing.TwinMuzzle != null;
+            bool secondary = held != null && held.HasSecondary && !hip && !offHandBusy;
             ProceduralCombatState state = new()
             {
                 Mode = mode,
-                ArmHold = Loadout.Weapon != null ? ArmHoldPose.Weapon : ArmHoldPose.Default,
-                PistolHold = _stance == ViewerStance.Pistol,
+                ArmHold = Loadout.ArmHold,
+                PistolHold = pistol,
                 WeaponInLeftHand = Loadout.WeaponInLeftHand,
-                OffHandBusy = _stance == ViewerStance.Pistol && Loadout.OffHandBusy,
+                OffHandBusy = offHandBusy,
+                OneHanded = hip,
                 HasAimPoint = Aim.HasAim,
                 AimPoint = Aim.LanePoint + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX),
                 Muzzle = mode == HumanoidCombatMode.Ranged ? Loadout.ProceduralMuzzle : null,
-                PrimaryGrip = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.Anchor != HeldItemAnchor.PrimaryHand ? ItemPositioning.PrimaryGrip : null,
-                SecondaryGrip = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.HasSecondary ? ItemPositioning.SecondaryGrip : null,
-                PrimaryFingers = ItemPositioning.HeldPose?.PrimaryFingers,
-                SecondaryFingers = ItemPositioning.HeldPose != null && ItemPositioning.HeldPose.HasSecondary ? ItemPositioning.HeldPose.SecondaryFingers : null,
-                GripBaseLeft = ItemPositioning.FingerBaseFor(true),
-                GripBaseRight = ItemPositioning.FingerBaseFor(false),
+                OffHandMuzzle = twin ? HoldSetup.Posing.TwinMuzzle : null,
+                DualOffset = twin ? HoldSetup.Grips.DualOffset : Vector3.zero,
+                PrimaryGrip = held != null && held.Anchor != HeldItemAnchor.PrimaryHand && !hip && !ItemPositioning.HangFromHand ? ItemPositioning.PrimaryGrip : null,
+                SecondaryGrip = secondary ? ItemPositioning.SecondaryGrip : null,
+                PrimaryFingers = held?.PrimaryFingers,
+                SecondaryFingers = secondary ? held.SecondaryFingers : null,
+                // The second gun of a dual wield is held as the first, mirrored: its hand takes the first's finger base too.
+                GripBaseLeft = ItemPositioning.FingerBaseFor(true, twin && !Loadout.WeaponInLeftHand),
+                GripBaseRight = ItemPositioning.FingerBaseFor(false, twin && Loadout.WeaponInLeftHand),
             };
             Actions.Drive(ref state);
+            HoldSetup.Stage.DriveThrowReady(ref state);
             _proceduralAnimator.Combat = state;
             DriveProceduralBody();
         }

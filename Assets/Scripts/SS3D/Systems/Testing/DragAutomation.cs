@@ -247,7 +247,7 @@ namespace SS3D.Systems.Testing
             HealthSnapshot snapshot = health.Snapshot;
             if (snapshot.State == HealthState.Downed && snapshot.Shock + snapshot.IncomingPain < HealthConstants.ShockDownedThreshold - 2f)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[TopUps++ % TopUpZones.Length]);
+                RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.M4, health, TopUpZones[TopUps++ % TopUpZones.Length]);
             }
         }
 

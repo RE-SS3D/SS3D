@@ -42,8 +42,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return Mathf.Sin(2f * Mathf.PI * body.BreathRate * _idleTime) * Mathf.Lerp(1f, 0.4f, _moveBlend);
         }
 
-        /// <summary>Eases into the walk or run by the gait's speed, with the posture and square-up that go with it.</summary>
-        public void Update(ProceduralFrame frame, GaitSettings gait, float limp, float combatBlend, float injuredBlend, float dt)
+        /// <summary>
+        /// Eases into the walk or run by the gait's speed, with the posture and square-up that go with it.
+        /// <paramref name="cycle"/> is how much of the moving pose is a baked walk or run cycle (<see cref="StanceMixer.CycleShare"/>),
+        /// which leans and squares up by itself.
+        /// </summary>
+        public void Update(ProceduralFrame frame, GaitSettings gait, float limp, float combatBlend, float injuredBlend, float dt, float cycle = 0f)
         {
             ProceduralBodySettings body = frame.Body;
             float speed = frame.Gait.Speed;
@@ -58,8 +62,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Combat stances and the Injured stance keep their own twist and shape (their walking poses are captured); the
             // walking posture is a healthy Peaceful one.
             float peaceful = 1f - Mathf.Max(combatBlend, injuredBlend);
-            _posture = _posture.Scaled(peaceful);
-            _squareUp = _moveBlend * body.SquareUpWhileMoving * peaceful;
+            _posture = _posture.Scaled(peaceful * (1f - (cycle * body.CycleTakesOver)));
+            // The square-up takes out the stance pose's twist, and a cycle's share of the pose has none of it.
+            _squareUp = _moveBlend * body.SquareUpWhileMoving * peaceful * (1f - cycle);
         }
 
         /// <summary>

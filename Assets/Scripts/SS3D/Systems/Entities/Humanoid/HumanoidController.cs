@@ -57,6 +57,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [Header("Movement IK Targets")]
         [SerializeField] private Transform _movementTarget;
 
+        /// <summary>
+        /// The highest the body aims, metres above its feet (the owner, 2026-12-08: "make the general aimed point max height at
+        /// 1.32 so the character isnt looking upwards all the time"). A cursor over a wall top or a tall object is aimed at
+        /// level with this instead. Only the pose and the pitch sent to others: a shot still goes where the cursor is.
+        /// </summary>
+        [Header("Combat Aim")]
+        [SerializeField] private float _maxAimHeightAboveFeet = 1.32f;
+
         [Header("Run/Walk")]
         private bool _isRunning;
 
@@ -95,6 +103,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The combat aim's yaw the owner last sampled (<see cref="SampleCombatAim"/>), and whether it has one.</summary>
         private float _combatAimYaw;
         private bool _hasCombatAim;
+        private float _lookFacingYaw;
+        private uint _lookFacingUntilTick;
         private const float DefaultWalkAnimatorValue = .3f;
         private const float DefaultRunAnimatorValue = 1f;
         #endregion
@@ -356,16 +366,22 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool HasMovementInput => Input.sqrMagnitude > 0.0001f;
 
         /// <summary>
-        /// Snaps the body to <paramref name="yaw"/> and keeps it there for <paramref name="seconds"/>,
-        /// overriding combat facing and a standing body (a throw faces its target until the item leaves
-        /// the hand). Walking in Peaceful ends the hold: its legs only have forward clips, so a held
+        /// Turns the body to <paramref name="yaw"/>, quickly but eased (<see cref="BodyMoveStep.HeldTurnSeconds"/>; it snapped
+        /// until 2026-12-08), and keeps it there for <paramref name="seconds"/>, overriding combat facing and a standing body (an
+        /// interaction faces what it acts on). Walking in Peaceful ends the hold: its legs only have forward clips, so a held
         /// sideways facing would play idle under a moving body. Owner only.
         /// </summary>
         public void HoldFacing(float yaw, float seconds)
         {
+            // A held facing turns at the throw's turn rate: one that starts afresh (not out of a throw's turn, which it carries
+            // on) starts from rest.
+            if (!IsFacingHeld && !IsFacingThrow)
+            {
+                OnThrowFacingStarted();
+            }
+
             _heldFacingYaw = yaw;
             _heldFacingUntilTick = TickAfter(seconds);
-            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
         public bool IsFacingHeld => NowTick < _heldFacingUntilTick;
@@ -387,13 +403,40 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public bool IsFacingThrow => NowTick < _throwFacingUntilTick;
 
-        /// <summary>A throw facing starts afresh: its turn starts from rest.</summary>
+        /// <summary>A throw facing, or a held one, starts afresh: its turn starts from rest.</summary>
         protected virtual void OnThrowFacingStarted()
+        {
+        }
+
+        /// <summary>
+        /// Turns the standing body toward <paramref name="yaw"/> for <paramref name="seconds"/>, easing round (the head and
+        /// torso looking at the cursor, <c>HeadLookAim</c>: past what they do, the body follows; <see cref="BodyFacing.Look"/>).
+        /// Unlike <see cref="FaceThrow"/> it does not make the body a strafing one, and walking ends it: the walk faces where
+        /// it goes. Owner only.
+        /// </summary>
+        public void FaceLook(float yaw, float seconds)
+        {
+            if (!IsFacingLook)
+            {
+                OnLookFacingStarted();
+            }
+
+            _lookFacingYaw = yaw;
+            _lookFacingUntilTick = TickAfter(seconds);
+        }
+
+        public bool IsFacingLook => NowTick < _lookFacingUntilTick;
+
+        /// <summary>A look facing starts afresh: its turn starts from rest.</summary>
+        protected virtual void OnLookFacingStarted()
         {
         }
 
         /// <summary>The body faces where it aims (a combat stance, or a throw), not where it moves.</summary>
         protected bool FacesAim => IsCombatMode() || IsFacingThrow;
+
+        /// <summary><see cref="FacesAim"/>, for the owner's look to ask: a body facing its aim is not turned for the cursor too.</summary>
+        public bool IsFacingAim => FacesAim;
 
         /// <summary>This peer's tick: facing windows count ticks, so a replayed step sees the same window.</summary>
         private uint NowTick => TimeManager != null ? TimeManager.LocalTick : 0;
@@ -412,7 +455,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// How the step turns the body (<see cref="BodyMoveStep"/>): a throw's facing, then a combat stance's aim (a hold
-        /// overrides it), else where it moves while there is input. Walking in Peaceful ends a held facing.
+        /// overrides it), else where it moves while there is input, else round toward the cursor it looks at, if it does.
+        /// Walking in Peaceful ends a held facing and a look.
         /// </summary>
         protected BodyFacing ResolveFacing(bool hasInput, out float yaw)
         {
@@ -421,10 +465,23 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (!hasInput)
                 {
+                    if (IsFacingHeld)
+                    {
+                        yaw = _heldFacingYaw;
+                        return BodyFacing.Held;
+                    }
+
+                    if (IsFacingLook)
+                    {
+                        yaw = _lookFacingYaw;
+                        return BodyFacing.Look;
+                    }
+
                     return BodyFacing.Keep;
                 }
 
                 _heldFacingUntilTick = 0;
+                _lookFacingUntilTick = 0;
                 return BodyFacing.Movement;
             }
 
@@ -459,6 +516,7 @@ namespace SS3D.Systems.Entities.Humanoid
         protected void RotatePlayerToMovement(bool facesHeading = false)
         {
             _heldFacingUntilTick = 0;
+            _lookFacingUntilTick = 0;
             Vector3 flat = new(TargetMovement.x, 0f, TargetMovement.z);
             if (flat.sqrMagnitude < 1e-8f)
             {
@@ -623,8 +681,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Resolves combat aim from the camera mouse ray (3D hit or fallback distance).
-        /// Body yaw uses the planar component; pitch is elevation to the aim point.
+        /// Resolves combat aim from the camera mouse ray (3D hit or fallback distance), no higher than
+        /// <see cref="_maxAimHeightAboveFeet"/>. Body yaw uses the planar component; pitch is elevation to the aim point.
         /// </summary>
         public bool TryGetCombatAim(out float yaw, out float pitch, out Vector3 aimPoint)
         {
@@ -636,6 +694,8 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 return false;
             }
+
+            aimPoint.y = Mathf.Min(aimPoint.y, Position.y + _maxAimHeightAboveFeet);
 
             Vector3 eye = Position + Vector3.up * 1.5f;
             Vector3 toAim = aimPoint - eye;

@@ -165,6 +165,7 @@ MonoBehaviour:
   - {fileID: 1888703706215615217, guid: 97dce40f8d2611022992adb6518078e8, type: 3}
   - {fileID: 1888703706215615217, guid: 7becfab153276864f9fc7636a839d837, type: 3}
   - {fileID: 3794527162878356835, guid: 411b513efc8f06a40aecfc47d0c5fc5a, type: 3}
+  - {fileID: 4945023127613724458, guid: 2cedcc646417be640bbafeb1833472b0, type: 3}
   _program: 1
   _stance: 0
   _aimMode: 1
@@ -176,8 +177,17 @@ MonoBehaviour:
     PeacefulRunFactor: 0.8
     CombatWalkFactor: 0.7
     CombatRunFactor: 0.5
-    AccelerationTime: 0.1
-    DecelerationTime: 0.08
+    Feel:
+      AccelerationSmoothTime: 0.18
+      DecelerationSmoothTime: 0.12
+      StandingTurnRate: 480
+      WalkTurnRate: 360
+      RunTurnRate: 270
+      TurnSmoothTime: 0.08
+      SharpTurnSpeedShare: 0.2
+      FullSlowdownDegrees: 90
+      SharpTurnBrakeTime: 0.05
+      FacingTurnRate: 720
     FacingTurnRate: 15
     CombatTurnRate: 3.5
     TurnVelocityScale: 4

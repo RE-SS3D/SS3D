@@ -97,7 +97,8 @@ namespace SS3D.Systems.Inventory.Containers
             _uncoveredMeshes.Clear();
         }
 
-        private static void SetBodyMesh(SkinnedMeshRenderer renderer, Mesh mesh)
+        /// <summary>Gives a body renderer another mesh, keeping its shape keys' weights by name (the Item holds outfit uses it too).</summary>
+        internal static void SetBodyMesh(SkinnedMeshRenderer renderer, Mesh mesh)
         {
             Mesh previous = renderer.sharedMesh;
             var morphs = new Dictionary<string, float>();

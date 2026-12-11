@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEditor;
 using UnityEngine;
 
@@ -43,10 +44,10 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void WindupRate_LandsStrikeAtTheProfileWindup_ForEveryShippedWeapon()
         {
+            // A held weapon plays the swings; an empty hand plays the Punch whatever the variant (ActionPlayer), checked below.
             MeleeWeaponProfile[] profiles =
             {
-                MeleeWeaponProfile.Fists, MeleeWeaponProfile.Improvised, MeleeWeaponProfile.Crowbar,
-                MeleeWeaponProfile.Hatchet, MeleeWeaponProfile.KitchenKnife,
+                MeleeWeaponProfile.Improvised, MeleeWeaponProfile.Crowbar, MeleeWeaponProfile.Hatchet, MeleeWeaponProfile.KitchenKnife,
             };
 
             foreach (MeleeWeaponProfile profile in profiles)
@@ -63,6 +64,24 @@ namespace SS3D.Tests.EditMode
                             $"variant {variant} windup {windup:F2}s strikes at {strikeAt:F2}s (rate {rate:F2} clamped?)");
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// An empty hand's swing is the hand-keyed jab (owner, 2026-12-08): its strike lands at the fists' windup, the
+        /// windup sped up as <see cref="ActionPlayer"/> does (<see cref="ActionClock.WindupRate"/>).
+        /// </summary>
+        [Test]
+        public void PunchWindupRate_LandsTheJabAtTheFistsWindup()
+        {
+            float strikeTime = MeleeSwingAnimation.Punch.StrikeSeconds;
+            foreach (float exertion in new[] { 0f, 1f })
+            {
+                float windup = MeleeWeaponProfile.Fists.WindupSeconds * MeleeHitInteraction.ComputeExertionTimeMultiplier(exertion);
+                float quantized = MeleeSwingAnimation.DequantizeWindup(MeleeSwingAnimation.QuantizeWindup(windup));
+                float rate = ActionClock.WindupRate(strikeTime, quantized);
+                float strikeAt = strikeTime / rate;
+                Assert.AreEqual(windup, strikeAt, 0.02f, $"the punch with windup {windup:F2}s strikes at {strikeAt:F2}s (rate {rate:F2} clamped?)");
             }
         }
 
