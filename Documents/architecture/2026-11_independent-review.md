@@ -437,6 +437,13 @@ valid blocker is still found, and any new false-positive blockers.
     filed it as §1.40 accepted debt without tracing the save. That's run-to-run variance in finding a defect,
     not a change from decision 39.
   The expected #1569/#1615 too-large re-check wasn't run.
+- **2026-12-11, three risk-route readers** replayed on #1742 (`a6f4f039b`, ~9,900 code lines): three readers read
+  4,232 lines for about $9.50 (API list-price equivalent), against $5–6 for one-reader reviews of PRs that size
+  (#1569, #1586, #1709) and $8.62 for #1615. It left 3,251 runtime lines unread, 1,057 of them in
+  `Systems/Testing/`, so item 6 fired 251 lines over the bar. The runtime count now leaves `Systems/Testing/` out,
+  as the gameplay diff already did, which puts #1742 at about 2,200 unread: no split blocker. Its other blockers
+  were waivable: the stray `NukeCart.prefab` collider change and the gib writing `Renderer.enabled` past
+  `RendererHiding` (§1.40). It also asked for a hand-check of `CodeWarmup`'s background-thread JIT.
 ## Risks
 
 - **Stale maps produce confident wrong findings.** The skill marks maps with code commits since
