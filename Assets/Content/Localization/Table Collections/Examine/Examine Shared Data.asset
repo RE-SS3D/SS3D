@@ -3111,6 +3111,54 @@ MonoBehaviour:
     m_Key: structures.wall_mounts.emergency_beacon.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 309057637499248640
+    m_Key: items.tools.fire_extinguisher.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637520220160
+    m_Key: items.tools.fire_extinguisher.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462656
+    m_Key: structures.wall_mounts.fire_extinguisher_cabinet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462657
+    m_Key: structures.wall_mounts.fire_extinguisher_cabinet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546532257792
+    m_Key: action.knock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423616
+    m_Key: action.pull_fire_alarm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423617
+    m_Key: action.reset_fire_alarm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423618
+    m_Key: action.other_hand_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423619
+    m_Key: action.point_at_person
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423620
+    m_Key: action.point_at_thing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423621
+    m_Key: action.point_at_nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423622
+    m_Key: action.point_at_self
+    m_Metadata:
+      m_Items: []
   - m_Id: 309124356744966144
     m_Key: structures.doors.firelock_glass.name
     m_Metadata:

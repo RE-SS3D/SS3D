@@ -17,7 +17,7 @@ A 4 Hz SimulationClock channel tests actual enabled limb colliders against the v
 
 The jet emits continuously from the live muzzle (420 particles/s, 12 m/s) across the same fan, with world collision, slight sag and growth. Fuel ticks refresh a short lease independently of emission. There is no cursor-end emitter. `NapalmSurfaceVfx` presents surface stains, rising flames, smoke and light, or a bone-attached coating without a surface stain. Scorches are URP `DecalProjector`s (blast scorch material, `Resources/Combat/NapalmScorch.png` mask, world-decal rendering layer). They fade in over the last 2.5 s of fuel and are complete once the flames die; re-spraying never un-chars a surface. Cold views disable their `Update`. One pooled occluded crackle follows the nearest burning patch/person; cold scorches are silent.
 
-No atmos ignition, body-to-body contagion, automatic burning-object spread, removable tanks, extinguishing interaction or save-file persistence yet. Scorches last until surface removal, map reset or bounded eviction. Balance remains provisional.
+No atmos ignition, body-to-body contagion, automatic burning-object spread, removable tanks or save-file persistence yet. Scorches last until surface removal, map reset or bounded eviction. Balance remains provisional.
 
 ## Start here
 
@@ -33,7 +33,7 @@ No atmos ignition, body-to-body contagion, automatic burning-object spread, remo
 
 - Keep fuel lifetime and damage authoritative; particle collisions are presentation only.
 - Append hub behaviours through the recipe and rebuild FishNet indices. Keep the full hub rebuild type list in sync.
-- Extend patch snapshot/state for future extinguishing; never infer damage from client particles. Resolve body ids locally after spawn rather than sending buffered object references.
+- Put fuel and burning bodies out with `NapalmSubSystem.ServerDouse` (the fire extinguisher does); never infer damage from client particles. Resolve body ids locally after spawn rather than sending buffered object references.
 
 ## Pitfalls
 

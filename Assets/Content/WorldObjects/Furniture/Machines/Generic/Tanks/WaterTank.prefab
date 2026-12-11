@@ -44,6 +44,10 @@ PrefabInstance:
       propertyPath: _componentIndexCache
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 6576855241110462844, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
+      propertyPath: _initialMixture.Array.data[0].ReagentId
+      value: water
+      objectReference: {fileID: 0}
     - target: {fileID: 8033135651520204425, guid: 852d57bdb0508494fb6047f36e813c69, type: 3}
       propertyPath: m_RootOrder
       value: 0

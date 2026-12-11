@@ -779,6 +779,7 @@ namespace SS3D.UI.MainHud
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandReservedState;
+            TwoHandedWeaponRules.ReservationChanged += RefreshHandReservedState;
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
 
@@ -876,6 +877,7 @@ namespace SS3D.UI.MainHud
             _stamina = null;
             _inventory = null;
             DragRegistry.Changed -= RefreshHandReservedState;
+            TwoHandedWeaponRules.ReservationChanged -= RefreshHandReservedState;
             _hands = null;
             _intentProvider = null;
             _cachedIntent = null;
@@ -1497,31 +1499,14 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            bool leftReserved = false;
-            bool rightReserved = false;
-            if (_hands.PlayerHands != null)
+            foreach (Hand hand in _hands.PlayerHands)
             {
-                foreach (Hand hand in _hands.PlayerHands)
+                if (hand != null)
                 {
-                    if (hand == null)
-                    {
-                        continue;
-                    }
-
-                    bool reserved = TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand);
-                    if (hand.Side == HandSide.Left)
-                    {
-                        leftReserved = reserved;
-                    }
-                    else if (hand.Side == HandSide.Right)
-                    {
-                        rightReserved = reserved;
-                    }
+                    _view.SetHandReserved(hand.Side == HandSide.Left ? HandsGearStrip.HandSlot.Left : HandsGearStrip.HandSlot.Right,
+                        TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
                 }
             }
-
-            _view.SetHandReserved(HandsGearStrip.HandSlot.Left, leftReserved);
-            _view.SetHandReserved(HandsGearStrip.HandSlot.Right, rightReserved);
         }
 
         private Item HandItemAt(int position)

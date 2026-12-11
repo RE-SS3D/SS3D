@@ -83,6 +83,7 @@ namespace SS3D.Systems.Audio.Editor
             { "PlasmaTank", ItemCollisionMaterial.HeavyMetal },
             { "SyndicateMagboots", ItemCollisionMaterial.Metal },
             { "ToolboxBlue", ItemCollisionMaterial.HeavyMetal },
+            { "FireExtinguisher", ItemCollisionMaterial.HeavyMetal },
             { "SodaCanGeneric", ItemCollisionMaterial.Can },
             { "WoodLog", ItemCollisionMaterial.Wood },
             { "WoodPlank", ItemCollisionMaterial.Wood },

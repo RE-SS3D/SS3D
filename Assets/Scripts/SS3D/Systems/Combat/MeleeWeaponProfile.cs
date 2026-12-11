@@ -118,6 +118,18 @@ namespace SS3D.Systems.Combat
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 KitchenKnife, Slash 10
         };
 
+        /// <summary>A heavy steel bottle: hits about as hard as /tg/'s (force 13), slowly.</summary>
+        public static MeleeWeaponProfile FireExtinguisher => new()
+        {
+            BruteDamage = 13f,
+            BurnDamage = 0f,
+            WindupSeconds = 0.35f,
+            RecoverySeconds = 1f,
+            StaminaCost = 12f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 FireExtinguisher, Blunt 10
+        };
+
         /// <summary>
         /// Security's non-lethal option: light brute, a stamina drain and the taser's knockdown on every
         /// living hit. Always on (no cell); first-guess balance, to tune from playtests.

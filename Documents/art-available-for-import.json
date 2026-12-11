@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T09:38:55.313907+00:00",
+  "generated_at": "2026-12-11T10:10:43.864881+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1949,
+  "count": 1948,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -11774,15 +11774,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/FireAlarmV2.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/FireAlarmV2.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/FireAlarmV2.blend"
-    },
-    {
-      "name": "FireExtinguisherCabinet.blend",
-      "stem": "fireextinguishercabinet",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/FireExtinguisherCabinet.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/FireExtinguisherCabinet.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/FireExtinguisherCabinet.blend"
     },
     {
       "name": "FireExtinguisherCabinetMini.blend",

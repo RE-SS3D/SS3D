@@ -85,6 +85,7 @@ MPPM_SCENARIOS = {
     "canister": ("canister-host", ["canister-client"]),
     "firelock": ("firelock-host", ["firelock-client"]),
     "locker": ("locker-host", ["locker-client"]),
+    "extinguisher": ("extinguisher-host", ["extinguisher-client"]),
     "typing-dots": ("typing-dots-host", ["typing-dots-client"]),
     "head-look": ("head-look-host", ["head-look-client"]),
     "ghost-jump": ("ghost-jump-host", ["ghost-jump-client"]),
@@ -103,7 +104,7 @@ MPPM_SCENARIOS = {
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
 MPPM_STATIONS = {"breach-budget": "atmostest.json", "breach": "testroom.json", "locker": "testroom.json",
-                 "typing-dots": "testroom.json", "head-look": "testroom.json"}
+                 "extinguisher": "testroom.json", "typing-dots": "testroom.json", "head-look": "testroom.json"}
 STATION_TEMPLATES = ROOT / "Builds/Game/Data/StationTemplates"
 MPPM_RESULTS = ROOT / "Temp/mppm-automation"
 KNOWN_ISSUE_DIR = ROOT / "Assets/Scripts/Tests/KnownIssueReproduction"

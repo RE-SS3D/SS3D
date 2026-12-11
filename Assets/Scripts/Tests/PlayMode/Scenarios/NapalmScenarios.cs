@@ -52,6 +52,33 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator DousedFuel_GoesOut_OnlyWhereTheWaterLands()
+        {
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            Vector3 feet = Body.transform.position;
+            Assert.IsTrue(Physics.Raycast(feet + Vector3.right * 2f + Vector3.up * 0.3f, Vector3.down, out RaycastHit floor, 1f,
+                LayerMask.GetMask("Default", "Walls"), QueryTriggerInteraction.Ignore));
+            try
+            {
+                napalm.Deposit(floor);
+                yield return WaitFor(() => AnyPatchBurning(), "the fuel burns", 3f);
+                napalm.ServerDouse(point => Vector3.Distance(point, floor.point) > 2f);
+                yield return Hold(0.5f);
+                Assert.IsTrue(AnyPatchBurning(), "Water elsewhere does nothing");
+                napalm.ServerDouse(point => Vector3.Distance(point, floor.point) < 1f);
+                yield return WaitFor(() => !AnyPatchBurning(), "the water puts it out, well before it burns out", 2f);
+            }
+            finally { napalm.ClearFuel(); }
+        }
+
+        private static bool AnyPatchBurning()
+        {
+            foreach (NapalmSurfaceVfx view in Object.FindObjectsByType<NapalmSurfaceVfx>(FindObjectsSortMode.None))
+                if (view.IsBurning) return true;
+            return false;
+        }
+
+        [UnityTest]
         public IEnumerator WalkingIntoFire_IgnitesTheBody_AndKeepsBurningAfterLeaving()
         {
             NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();

@@ -1,3 +1,4 @@
+using System;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -10,6 +11,11 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class TwoHandedWeaponRules
     {
+        /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), for the HUD.</summary>
+        public static event Action ReservationChanged;
+
+        public static void NotifyReservationChanged() => ReservationChanged?.Invoke();
+
         public static bool RequiresBothHands(Item item, out HandSide requiredHand)
         {
             requiredHand = HandSide.Right;
@@ -157,7 +163,8 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// True when the other hand holds a two-hand weapon in its required hand — this hand is blocked.
+        /// True when the other hand holds a two-hand weapon in its required hand, or an item that takes both hands now
+        /// (<see cref="IOccupiesBothHands"/>) — this hand is blocked.
         /// </summary>
         public static bool IsHandReserved(Hand hand, Hands hands, Hand vacated = null)
         {
@@ -168,6 +175,11 @@ namespace SS3D.Systems.Combat
             }
 
             Item otherItem = other.ItemInHand;
+            if (otherItem != null && otherItem.TryGetComponent(out IOccupiesBothHands both) && both.OccupiesBothHands)
+            {
+                return true;
+            }
+
             if (!RequiresBothHands(otherItem, out HandSide requiredHand))
             {
                 return false;
@@ -280,7 +292,7 @@ namespace SS3D.Systems.Combat
             return true;
         }
 
-        private static Hand FindOtherHand(Hands hands, Hand hand)
+        public static Hand FindOtherHand(Hands hands, Hand hand)
         {
             if (hands?.PlayerHands == null || hand == null)
             {

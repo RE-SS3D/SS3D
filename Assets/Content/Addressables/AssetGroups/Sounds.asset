@@ -485,6 +485,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6cd945e409b2710caa76d60393d7aa8a
+    m_Address: Extinguish
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e036ce862e34cb081f410254b1a69da
     m_Address: GeneratorStart
     m_ReadOnly: 0
@@ -522,6 +527,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 73aa17f9a2c947b786a4d553d5ef7ce8
     m_Address: FootstepCatwalk5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 74f7af2432798cb3787f3c0635d0b7b9
+    m_Address: Refill
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
