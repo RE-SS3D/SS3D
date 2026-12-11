@@ -218,6 +218,12 @@ namespace SS3D.Systems.Inventory.Containers
                 item.transform.SetParent(null, true);
                 itemParent.gameObject.Dispose(true);
             }
+            else if (itemParent == display)
+            {
+                // Held with no grip of its own (PlaceAtPoint with no point): it hangs from the display itself. Left
+                // there, a dropped item stays on the hand bone, physical and in no slot.
+                item.transform.SetParent(null, true);
+            }
             else
             {
                 // The item already moved on (its new container's add arrived first on this client): it is

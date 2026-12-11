@@ -1,0 +1,20 @@
+# Client side of mppm:gib: sees the blood of a body gibbed beside it, sees it again after reconnecting, when it arrives as
+# initial state, then sees a breach's wind drive it away.
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_gib_seen
+wait_seconds 2
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_embarked
+assert_gib_seen
+assert_blood_blown
+wait_seconds 2
+disconnect

@@ -23,6 +23,12 @@ namespace SS3D.Rendering.URP
         /// </summary>
         public const uint DoorwayLeaf = 1u << 3;
 
+        /// <summary>
+        /// On the fixed things a gib sprayed (<c>GibSpatter</c>): the station shader draws the latest bursts' blood on
+        /// them in world space (<c>SS3D_SPATTER_RENDERING_LAYER</c> in <c>StationBlood.hlsl</c>).
+        /// </summary>
+        public const uint BloodSpatter = 1u << 4;
+
         public static uint WithWorldDecals(uint existing) => existing | ReceiveWorldDecals;
     }
 }

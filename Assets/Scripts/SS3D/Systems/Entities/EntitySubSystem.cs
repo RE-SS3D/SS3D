@@ -277,32 +277,18 @@ namespace SS3D.Systems.Entities
             return true;
         }
 
-        /// <summary>
-        /// Spawns a mindless Human for combat/interaction testing. Server-owned; no mind or loadout.
-        /// </summary>
+        /// <summary>Spawns a combat dummy that is the same every time (<see cref="CombatDummySpawner.Spawn"/>).</summary>
         [Server]
         public Entity ServerSpawnCombatDummy(Vector3 position, Quaternion rotation)
         {
-            if (_humanPrefab == null || _humanPrefab.Count == 0)
-            {
-                Log.Error(this, "No human prefab configured on EntitySubSystem", Logs.ServerOnly);
-                return null;
-            }
+            return CombatDummySpawner.Spawn(this, _humanPrefab, position, rotation);
+        }
 
-            Entity prefab = _humanPrefab[0];
-            Entity entity = Instantiate(prefab, position, rotation);
-            ServerManager.Spawn(entity.NetworkObject);
-
-            if (!entity.TryGetComponent(out CombatDummyBootstrap bootstrap))
-            {
-                bootstrap = entity.gameObject.AddComponent<CombatDummyBootstrap>();
-            }
-
-            bootstrap.ConfigureAsDummy();
-            bootstrap.EquipArmorTestLoadout();
-
-            Log.Information(this, "Spawned combat dummy at {position}", Logs.ServerOnly, position);
-            return entity;
+        /// <summary>Spawns a combat dummy that looks like a random crew member (<see cref="CombatDummySpawner.SpawnRandom"/>).</summary>
+        [Server]
+        public Entity ServerSpawnRandomDummy(Vector3 position, Quaternion rotation, out string job)
+        {
+            return CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job);
         }
 
         /// <summary>
@@ -573,8 +559,12 @@ namespace SS3D.Systems.Entities
                     ServerManager.Despawn(mind.NetworkObject);
                 }
 
-                ServerManager.Despawn(player.NetworkObject);
-                player.GameObject.Dispose(true);
+                // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
+                // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+                if (player.IsSpawned)
+                    ServerManager.Despawn(player.NetworkObject);
+                else
+                    player.GameObject.Dispose(true);
             }
 
             _roundStartSpawns.Cancel();

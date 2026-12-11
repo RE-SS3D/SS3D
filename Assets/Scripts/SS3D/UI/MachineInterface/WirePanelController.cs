@@ -105,7 +105,7 @@ namespace SS3D.UI.MachineInterface
                 return true;
             }
 
-            Entity entity = interactionEvent.Source is Component source ? source.GetComponentInParent<Entity>() : null;
+            Entity entity = interactionEvent.Source?.GetActorComponent<Entity>();
             return Electrocution.ServerShock(entity, Electrocution.SelectedSide(entity), NetworkObject) != ShockOutcome.Shocked;
         }
 

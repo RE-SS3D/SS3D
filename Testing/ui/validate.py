@@ -83,6 +83,7 @@ MPPM_SCENARIOS = {
     "room-light": ("room-light-host", ["room-light-client"]),
     "airlock-approach": ("airlock-approach-host", ["airlock-approach-client"]),
     "soot": ("soot-host", ["soot-client"]),
+    "gib": ("gib-host", ["gib-client"]),
     "client-stall": ("client-stall-host", ["client-stall-client"]),
 }
 # Scenario -> station fixture its host loads, copied in for the run: rounds read Data/StationTemplates.
