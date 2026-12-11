@@ -96,6 +96,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool FollowsAim;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
+        /// <summary>
+        /// A melee stance that is not holding a weapon in the raised pose (<see cref="ArmHoldPose.Weapon"/>): both fists come
+        /// up in the guard, an item in one hand as much as an empty hand. The other hand guards beside the item.
+        /// </summary>
+        public readonly bool GuardsBothFists => Mode == HumanoidCombatMode.Melee && ArmHold != ArmHoldPose.Weapon;
+
         /// <summary>With <see cref="HumanoidCombatMode.Ranged"/>: the gun is held as a pistol (arms out to a grip on the aim line).</summary>
         public bool PistolHold;
         /// <summary>The held weapon is in the left hand (the game's <c>MirrorUpperBody</c>).</summary>
