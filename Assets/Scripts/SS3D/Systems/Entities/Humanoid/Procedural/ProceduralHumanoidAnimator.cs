@@ -90,8 +90,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How far the body is into a combat stance, 0 to 1.</summary>
         public float CombatBlend => _stances.CombatBlend;
 
-        /// <summary>How far an action, a readied throw or a held loop has the arms, 0 to 1.</summary>
-        public float ArmsTaken => Mathf.Max(_actions.Ownership, _actions.Loop.Weight);
+        /// <summary>How far an action, a readied throw or a held loop has this arm, 0 to 1: a swing takes only the arm that swings.</summary>
+        public float ArmTaken(bool left) => Mathf.Max(left ? _actions.LeftArmOwnership : _actions.RightArmOwnership, _actions.Loop.Weight);
 
         public bool DebugDraw
         {

@@ -137,8 +137,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 upperBody = Mathf.Lerp(upperBody, _procedural.CombatBlend, _procedural.CoverWeight);
             }
 
-            float taken = _procedural != null ? _procedural.ArmsTaken : 0f;
-
             foreach (Arm arm in _arms)
             {
                 // A new hold waits for the old one to ease out, then eases in (as Deluxe does).
@@ -165,6 +163,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 bool reaching = _reach != null && _reach.IsReaching && _reach.ReachesWithRightHand == !arm.Left;
+                float taken = _procedural != null ? _procedural.ArmTaken(arm.Left) : 0f;
                 float free = (upright ? 1f : 0f) * (1f - upperBody) * (1f - taken) * (reaching ? 1f - _reach.Weight : 1f);
                 arm.Shown = arm.Playing != HoldStyle.None ? arm.Weight * free : 0f;
                 HoldGuide.Pose pose = arm.Shown > 0f ? _poses[arm.Playing] : null;

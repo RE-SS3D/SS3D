@@ -124,7 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 || (_drop != null && _drop.Weight > BlockedWeight)
                 || (_drag != null && _drag.Weight > BlockedWeight)
                 || (_point != null && _point.IsPointing && _point.Weight > BlockedWeight)
-                || (_procedural != null && _procedural.ArmsTaken > BlockedWeight);
+                || (_procedural != null && _procedural.ArmTaken(side == HandSide.Left) > BlockedWeight);
         }
 
         private void Start()
