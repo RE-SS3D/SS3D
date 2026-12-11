@@ -4,13 +4,14 @@ using System.Collections;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Routes the small remote-proof step sets (pinpointer, ghost jump, gas canister, dragged furniture, locker) from one case in
-    /// <see cref="AutomationSubSystem"/>, which is over the class-size cap and can't take a case per set.
+    /// Routes the small remote-proof step sets (pinpointer, ghost jump, gas canister, dragged furniture, locker, head look) from one
+    /// case in <see cref="AutomationSubSystem"/>, which is over the class-size cap and can't take a case per set.
     /// </summary>
     public static class RemoteProofAutomation
     {
         public static bool Handles(string opcode) => PinpointerAutomation.Handles(opcode) || GhostJumpAutomation.Handles(opcode)
-            || CanisterAutomation.Handles(opcode) || FurnitureDragAutomation.Handles(opcode) || LockerAutomation.Handles(opcode);
+            || CanisterAutomation.Handles(opcode) || FurnitureDragAutomation.Handles(opcode) || LockerAutomation.Handles(opcode)
+            || HeadLookAutomation.Handles(opcode);
 
         public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
         {
@@ -24,6 +25,8 @@ namespace SS3D.Systems.Testing
                 return FurnitureDragAutomation.Run(opcode, args, timeoutSeconds);
             if (LockerAutomation.Handles(opcode))
                 return LockerAutomation.Run(opcode, timeoutSeconds);
+            if (HeadLookAutomation.Handles(opcode))
+                return HeadLookAutomation.Run(opcode, args, timeoutSeconds);
 
             throw new InvalidOperationException($"RemoteProofAutomation has no step {opcode}");
         }
