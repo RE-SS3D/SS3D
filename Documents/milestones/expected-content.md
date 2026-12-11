@@ -120,6 +120,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | U36 | Call the emergency shuttle and evacuate; the round ends when it leaves | expected | Unscheduled | missing | SS3D-Art `shuttle`, `shuttleseat` | `code/controllers/subsystem/shuttle.dm` `requestEvac`; `code/modules/shuttle/mobile_port/variants/emergency/emergency.dm` `/obj/docking_port/mobile/emergency` | /tg/: the crew's way to end a Nuke Ops round (crew win = disk on the shuttle, N11). `RoundOutcome.cs` already notes "Evacuation joins when shuttles exist" Accepted 2026-12-01. |
 | U37 | Ghost: jump to a player, from the ability bar | expected | After PT1 | done | — | `code/modules/mob/dead/observer/observer.dm` `jumptomob`; `code/modules/mob/dead/observer/orbit.dm` `/datum/orbit_menu`; `code/datums/actions/action.dm` | Planned in [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md): the reusable ability bar's first user (owner, 2026-12-07). Built 2026-12-07: the ability bar (keys Ability 1–9) and the ghost jump picker; `ghostjump` shares its rules. Owner, 2026-12-07: build it now; ghosts see antagonists marked while respawn is off |
 | U38 | Point at something; those nearby see the arm and read what it points at | expected | — | done | — | `code/modules/point/point.dm` `/mob/verb/pointed`, `/atom/movable/proc/point_at`; `code/_onclick/click.dm` `ShiftMiddleClickOn` | /tg/: shift + middle-click or the Point To verb; an arrow over the target and "X points at Y". SS3D: a middle click points the selected hand's finger at the spot, in Help or Harm, and a chat bubble says what it points at (owner request 2026-12-05, out of the Later list) |
+| U39 | Fight hostile fauna: space carp that roam, hunt and bite the crew | expected | Unscheduled | missing | placeholder until the owner's animated carp lands | `code/modules/mob/living/basic/space_fauna/carp/carp.dm` `/mob/living/basic/carp`; `carp_controllers.dm` `/datum/ai_controller/basic_controller/carp`; `code/modules/events/carp_migration.dm` | /tg/: carp swim through space, hunt anyone conscious in sight and bite for 20 brute; they arrive by the carp migration event. SS3D first pass: admin-spawned only, rules in `npcs.md`; plan [npc-foundation-carp](../plans/npc-foundation-carp.plan.md). Owner asked 2026-12-11 to make playtests more interesting; gate is an owner question |
 
 ## Later
 
@@ -173,7 +174,7 @@ Current gate, in flight elsewhere, don't duplicate: N2/C6 and C10 weapons (magaz
 
 After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (Station: radio); C7 + U9 handcuffs and putting items on another body (Station: traitor + arrest); U29 crate dragging (Station: cargo, needs U7); U37 ghost jump + ability bar, built (owner: build now).
 
-Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser.
+Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser, U39 hostile fauna (planned, owner asked).
 
 ## Maintenance
 
