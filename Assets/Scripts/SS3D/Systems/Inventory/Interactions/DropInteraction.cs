@@ -66,14 +66,16 @@ namespace SS3D.Systems.Inventory.Interactions
         public bool CanInteract(InteractionEvent interactionEvent)
         {
             // If item is not in hand return false
-            if (interactionEvent.Source.GetRootSource() is not Hand)
+            if (interactionEvent.Source.GetRootSource() is not Hand hand)
             {
                 return false;
             }
 
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
+            // The body holding it, from the hand: a held item can be an entity of its own (a severed head, which can
+            // carry a mind) with no view point, and the source is the item.
+            Entity entity = hand.GetComponentInParent<Entity>();
 
-            if (!entity)
+            if (!entity || !entity.ViewPoint)
             {
                 return false;
             }
@@ -109,8 +111,8 @@ namespace SS3D.Systems.Inventory.Interactions
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             // Face entity yaw while keeping the prefab's authored rest pitch/roll (side-lying guns/tools).
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
             Hand hand = interactionEvent.Source.GetRootSource() as Hand;
+            Entity entity = hand.GetComponentInParent<Entity>();
             Quaternion rotation = ItemPlacement.WorldRotation(hand.ItemInHand, entity.transform.eulerAngles.y);
             hand.PlaceHeldItemOutOfHand(interactionEvent.Point, rotation);
 

@@ -28,12 +28,12 @@ namespace SS3D.Systems.Testing
         /// <summary>How far from the door's centre the bodies start and end, on either side.</summary>
         private const float DoorStandOff = 1.8f;
 
-        public static bool Handles(string opcode) => opcode is "stand_by_airlock" or "drag_client_through_airlock"
+        public static bool Handles(string opcode) => opcode is "place_client_by_airlock" or "drag_client_through_airlock"
             or "drag_client_until_disconnect" or "assert_dragged" or "float_client" or "float_self" or "assert_floating_wind";
 
         public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
         {
-            "stand_by_airlock" => StandByAirlock(),
+            "place_client_by_airlock" => PlaceRemoteByAirlock(),
             "drag_client_through_airlock" => DragRemoteThroughAirlock(timeoutSeconds),
             "drag_client_until_disconnect" => DragRemoteUntilOwnerLeaves(timeoutSeconds),
             "assert_dragged" => AssertOwnBodyDragged(timeoutSeconds),
@@ -43,14 +43,18 @@ namespace SS3D.Systems.Testing
             _ => throw new InvalidOperationException($"DragAutomation has no step {opcode}"),
         };
 
-        /// <summary>Client: moves the owned body beside the nearest powered inner airlock, on the side it stands.</summary>
-        private static IEnumerator StandByAirlock()
+        /// <summary>
+        /// Server: moves the first remote body beside the nearest powered inner airlock, on the side it stands. The server
+        /// places it: a teleport on the owning client is undone by the server's next step (body network state P4.2).
+        /// </summary>
+        private static IEnumerator PlaceRemoteByAirlock()
         {
-            Entity own = OwnBody();
-            AirLockOpener door = NearestInnerDoor(own.transform.position, "stand_by_airlock");
-            Vector3 axis = TraversalAxis(door, own.transform.position);
+            BodyDraggable body = RemoteBody("place_client_by_airlock");
+            Transform root = body.transform;
+            AirLockOpener door = NearestInnerDoor(root.position, "place_client_by_airlock");
+            Vector3 axis = TraversalAxis(door, root.position);
             Vector3 spot = door.transform.position + axis * DoorStandOff;
-            Teleport(own.transform, new Vector3(spot.x, own.transform.position.y, spot.z));
+            BodyMover.ServerTeleport(body.gameObject, new Vector3(spot.x, root.position.y, spot.z), root.rotation);
             yield return new WaitForSeconds(1f);
         }
 
@@ -399,22 +403,6 @@ namespace SS3D.Systems.Testing
             }
 
             return entity;
-        }
-
-        private static void Teleport(Transform body, Vector3 position)
-        {
-            CharacterController controller = body.GetComponent<CharacterController>();
-            bool wasEnabled = controller != null && controller.enabled;
-            if (wasEnabled)
-            {
-                controller.enabled = false;
-            }
-
-            body.position = position;
-            if (wasEnabled)
-            {
-                controller.enabled = true;
-            }
         }
 
         private static Vector3 Flat(Vector3 v)

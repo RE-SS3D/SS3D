@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f2248c24a0b4b38816f4ac48fbbb5bf, type: 3}
+  m_Name: GibVfxCatalog
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.GibVfxCatalog
+  _bloodSplat: {fileID: 2100000, guid: be7d06a456354d2f9487f8a26c0f1d82, type: 2}
+  PoolLitres: {x: 3.4, y: 1.6, z: 0.8}
+  PoolReach: {x: 1.4, y: 2.1}
+  BurstDrops: 12
+  DropSpeed: {x: 1.5, y: 7}
+  DropSize: {x: 0.025, y: 0.06}
+  Lift: 2.5
+  GibbedBlood: {x: 0.3, y: 0.55}
+  SeveredBlood: 0.12
+  CutBloodReach: 0.16
+  SpatterReach: 3
+  SpatterMost: 64
+  PieceSpeed: {x: 2, y: 4.5}
+  PieceSpin: 2
+  WholeLimbChance: 0.5

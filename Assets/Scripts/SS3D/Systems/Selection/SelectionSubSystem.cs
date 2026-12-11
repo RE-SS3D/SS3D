@@ -69,6 +69,15 @@ namespace SS3D.Systems.Selection
             return _controller.RegisterSelectable(selectable);
         }
 
+        /// <summary>Called by a selectable as it is destroyed, with the colour it was given.</summary>
+        public void UnregisterSelectable(Color32 colour, Selectable selectable)
+        {
+            if (_initialized)
+            {
+                _controller.UnregisterSelectable(colour, selectable);
+            }
+        }
+
         /// <summary>
         /// This method is called by the Selection Camera every frame, and simply
         /// provides the selection color immediately under the cursor.

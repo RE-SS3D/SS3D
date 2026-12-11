@@ -591,24 +591,7 @@ namespace SS3D.UI.Lobby
         private CharacterAppearance? BuildCharacterAppearance()
         {
             if (_draft == null || _catalog == null) return null;
-            return new CharacterAppearance
-            {
-                Name = _draft.Name,
-                Female = _draft.GetMorph("female", 0f),
-                Breasts = _draft.GetMorph("breasts", 0f),
-                Fat = _draft.GetMorph("fat", 0f),
-                Muscle = _draft.GetMorph("muscle", 0f),
-                Jaw = _draft.GetMorph("jaw", 0.5f),
-                Height = _draft.GetMorph("height", 0.5f),
-                HairStyle = _draft.HairStyleIndex,
-                BeardStyle = _draft.BeardStyleIndex,
-                HairColor = _catalog.GetHairColor(_draft.HairColorIndex),
-                BeardColor = _catalog.GetHairColor(_draft.BeardColorIndex),
-                SkinColor = _catalog.GetSkinColor(_draft.SkinColorIndex),
-                EyeColor = _catalog.GetEyeColor(_draft.EyeColorIndex),
-                EyebrowColor = _catalog.GetHairColor(_draft.EyebrowColorIndex),
-                EyebrowStyle = CharacterAppearance.NormalizeEyebrowStyle(_draft.Eyebrows),
-            };
+            return _catalog.AppearanceOf(_draft);
         }
 
         private static bool CanAdmin() => ClientSessionSubSystem.LocalPlayerIsAdmin();

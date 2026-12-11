@@ -201,6 +201,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 Bodies.Remove(body);
             }
 
+            // Held to the next flush, the list kept the last minute's despawned bodies alive.
+            Gone.Clear();
+
             ServerBytesIn = 0;
             ServerBytesOut = 0;
             PhysicsNs = 0;

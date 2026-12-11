@@ -128,17 +128,24 @@ float Station_Soot(float3 positionWS, float3 normalWS)
     return soot * (1.0 - smoothstep(reach * 0.6, reach, height));
 }
 
-// Soot on a person: finds the nearest bone capsule (its zone and frame), reads that zone's level, and lays the same blots
-// out in the bone's frame at body scale, across whichever of its planes the surface faces most.
-float Station_CharacterSoot(float3 positionWS, float3 normalWS)
+// The bone capsule nearest a point on a person (_SS3DSootBones, set while they are sooted or bloodied): the point in
+// that bone's frame, which capsule, and its body zone. Soot and a gib's blood both read it, so a person pays for one
+// search.
+struct StationCapsule
 {
-    if (_SS3DSootCount < 0.5)
-        return 0.0;
+    float3 local;
+    int bone;
+    int zone;
+};
+
+StationCapsule Station_NearestCapsule(float3 positionWS)
+{
+    StationCapsule capsule;
+    capsule.local = 0.0;
+    capsule.bone = 0;
+    capsule.zone = 0;
 
     float nearest = 1e6;
-    float3 local = 0.0;
-    int zone = 0;
-    int nearestBone = 0;
     int count = min((int)_SS3DSootCount, 16);
     [loop]
     for (int i = 0; i < count; i++)
@@ -151,12 +158,22 @@ float Station_CharacterSoot(float3 positionWS, float3 normalWS)
         if (d < nearest)
         {
             nearest = d;
-            local = p;
-            zone = (int)_SS3DSootBoneEnds[i].w;
-            nearestBone = i;
+            capsule.local = p;
+            capsule.zone = (int)_SS3DSootBoneEnds[i].w;
+            capsule.bone = i;
         }
     }
 
+    return capsule;
+}
+
+// Soot on a person: reads the level of the nearest capsule's zone, and lays the same blots out in the bone's frame at
+// body scale, across whichever of its planes the surface faces most.
+float Station_CharacterSoot(StationCapsule capsule, float3 normalWS)
+{
+    int zone = capsule.zone;
+    int nearestBone = capsule.bone;
+    float3 local = capsule.local;
     float4 levels = zone < 4 ? _SS3DSootLevels[0] : _SS3DSootLevels[1];
     int slot = zone & 3;
     float level = slot == 0 ? levels.x : slot == 1 ? levels.y : slot == 2 ? levels.z : levels.w;

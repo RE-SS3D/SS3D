@@ -465,6 +465,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44f6e0ca76e49544cb7a65b5ec76d351
+    m_Address: HumanArmRightHand
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 459efb834786aff2783a5d52f3459efc
     m_Address: JumpsuitSyndicate
     m_ReadOnly: 0
@@ -502,6 +507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 47faad209e7f53247aa358e4e15d2fa5
     m_Address: SecureMaintenanceAirlock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4811e29913a0aea408748f708e56de7b
+    m_Address: HumanLegRightFoot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -892,6 +902,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7c6bebf2e12702d48abd76acad4d1272
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalOutlet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e19833c4721a72408433dadf8ad6e49
+    m_Address: HumanArmLeftHand
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1557,6 +1572,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e02f11b9239b52748a5ed5afd1c5cbd3
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarLeft.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e103f4c20b38e364d807218638f04448
+    m_Address: HumanLegLeftFoot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -69,6 +69,7 @@ namespace SS3D.Tests
             Assert.AreNotEqual(Scenes.Game, _heldProcessor.SceneWhenClientAnswered, "Game must still be loading then, or this test proves nothing.");
 
             yield return WaitForLobbyLoaded();
+            ServerHelpers.UseTestEndBeat();
             yield return WaitFor(IsLoggedIn, 10f, "the host to log in");
 
             // The menu scene unloads in the background: what was spawned into it goes a few frames after Game is up.

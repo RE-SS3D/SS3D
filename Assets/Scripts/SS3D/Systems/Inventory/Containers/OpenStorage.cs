@@ -15,9 +15,40 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The open container <paramref name="item"/> lies in, if any.</summary>
         public static bool TryGet(Item item, out AttachedContainer container)
         {
-            container = item == null ? null : item.Container != null ? item.Container : item.LocalHolder;
+            container = HolderOf(item);
             return IsOpen(container);
         }
+
+        /// <summary>Whether something holds the item: a hand, a slot, a bag, a locker. Its colliders are off while it does.</summary>
+        public static bool IsStored(Item item) => HolderOf(item) != null;
+
+        /// <summary>
+        /// Whether a stored item can be seen where it is: what holds it shows what it holds (a hand, a slot that displays its
+        /// item) or lies open, and so does whatever holds that. False for a loose item.
+        /// </summary>
+        public static bool IsStoredInPlainView(Item item)
+        {
+            AttachedContainer container = HolderOf(item);
+            if (container == null)
+            {
+                return false;
+            }
+
+            while (container != null)
+            {
+                if (container.HideItems && !IsOpen(container))
+                {
+                    return false;
+                }
+
+                container = HolderOf(container.GetComponentInParent<Item>());
+            }
+
+            return true;
+        }
+
+        private static AttachedContainer HolderOf(Item item) =>
+            item == null ? null : item.Container != null ? item.Container : item.LocalHolder;
 
         /// <summary>Whether <paramref name="taker"/> can take the item as it is: it lies loose, or in an open container it has access to.</summary>
         public static bool IsFreeToTake(Item item, Component taker) =>
