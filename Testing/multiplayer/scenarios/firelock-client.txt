@@ -1,0 +1,20 @@
+# Client side of mppm:firelock: the firelocks start open; the host's fire drill rings the alarm, turns a beacon and shuts one,
+# then opens it again; on rejoining, the one the host shut with plasma while it was away must show shut.
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_firelock open
+assert_firelock alarm
+assert_firelock open
+wait_seconds 2
+disconnect
+wait_seconds 8
+reconnect
+wait_connected
+assert_firelock shut
+wait_seconds 2
+disconnect

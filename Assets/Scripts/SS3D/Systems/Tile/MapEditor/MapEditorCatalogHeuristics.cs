@@ -97,6 +97,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     : IsUnderAny(assetPath, WallFolders)
                         ? MapEditorSubcategory.WallsAndWindows
                         : MapEditorSubcategory.Machines,
+                TileLayer.Firelock => MapEditorSubcategory.Doors,
                 TileLayer.Plenum => MapEditorSubcategory.Subfloor,
                 TileLayer.Wire => MapEditorSubcategory.Cables,
                 TileLayer.PipeLeft or TileLayer.PipeRight or TileLayer.PipeMiddle

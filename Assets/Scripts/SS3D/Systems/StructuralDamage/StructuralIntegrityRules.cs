@@ -83,6 +83,7 @@ namespace SS3D.Systems.StructuralDamage
         public static bool IsStructural(TileObjectSo so)
         {
             return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
+                || so.layer == TileLayer.Firelock
                 || (so.layer == TileLayer.Turf
                     && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
         }
@@ -181,6 +182,9 @@ namespace SS3D.Systems.StructuralDamage
         {
             if (so == null)
                 return StructuralResistance.None;
+
+            if (so.layer == TileLayer.Firelock)
+                return SteelStatic;
 
             if (so.layer == TileLayer.Turf)
             {

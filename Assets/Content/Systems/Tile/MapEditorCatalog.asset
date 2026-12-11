@@ -715,6 +715,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: EmergencyBeacon
+    Mode: 0
+    Subcategory: 103
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: EmergencyOxygenTank
     Mode: 2
     Subcategory: 307
@@ -798,6 +806,22 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Firelock
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Firelock
+    VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: FirelockGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Firelock
+    VariantLabel: Glass
+    SearchTags:
+    - doors
   - AssetName: Flamethrower
     Mode: 2
     Subcategory: 306

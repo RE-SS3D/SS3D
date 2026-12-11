@@ -145,6 +145,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorYouTool.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab", AmbientLoopKind.Apc },
             { "Assets/Content/WorldObjects/Structures/WallMounts/AirAlarm.prefab", AmbientLoopKind.AirAlarm },
+            { "Assets/Content/WorldObjects/Structures/WallMounts/FireAlarm.prefab", AmbientLoopKind.FireAlarm },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterAir.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterGeneric.prefab", AmbientLoopKind.GasLeak },

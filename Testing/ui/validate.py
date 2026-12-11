@@ -83,6 +83,7 @@ MPPM_SCENARIOS = {
     "float": ("float-host", ["float-client"]),
     "pinpointer": ("pinpointer-host", ["pinpointer-client"]),
     "canister": ("canister-host", ["canister-client"]),
+    "firelock": ("firelock-host", ["firelock-client"]),
     "locker": ("locker-host", ["locker-client"]),
     "typing-dots": ("typing-dots-host", ["typing-dots-client"]),
     "head-look": ("head-look-host", ["head-look-client"]),

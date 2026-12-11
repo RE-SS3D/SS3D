@@ -42,6 +42,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AtmosRoomFlood.cs` — the room around a tile, bounded by walls and doors; room air and Map Check share it
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AtmosAreaDeviceQuery.cs` — air-alarm / preset queries over indexed area ports (not full registry scan)
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmController.cs` — tile-in-front sampling, preset mode dispatch, smoothed pressure trend; drives the face from a synced `AirAlarmIndicator`: steady green nominal, slow blue blink while low air refills, slow red blink while pressure falls, fast red flash for danger (the siren skips refills)
+- `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirHazard.cs` — the one definition of dangerous air: air alarms and firelocks ([furniture](furniture.md)) both read it; a shut firelock reopens only past a 5% margin
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmIndicator.cs` — `AirAlarmIndicatorRules` (pure): trend hysteresis and flags + trend → indicator
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmStatusText.cs` — panel and examine words from the real flags and trend, worst condition first, the rest listed after "Also:"
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AtmosAreaSampler.cs` — area aggregate and single-tile sampling

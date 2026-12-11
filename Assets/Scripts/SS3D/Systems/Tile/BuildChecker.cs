@@ -53,7 +53,7 @@ namespace SS3D.Systems.Tile
                     Log.Error(typeof(BuildChecker), "Location on Plenum should be a Single object location");
                     failures.Add(BuildFailReason.MissingOrInvalidPlenum);
                 }
-                else if (placedLayer == TileLayer.Turf)
+                else if (placedLayer is TileLayer.Turf or TileLayer.Firelock)
                 {
                     if (!IsSolidPlenum(plenumLocation))
                         failures.Add(BuildFailReason.TurfNeedsPlenum);
@@ -94,8 +94,18 @@ namespace SS3D.Systems.Tile
                         failures.Add(BuildFailReason.NoFurnitureInWalls);
                     break;
                 }
+                case TileLayer.Firelock:
+                {
+                    if (IsWall((SingleTileLocation)tileLocations[(int)TileLayer.Turf]))
+                        failures.Add(BuildFailReason.NoFirelockInWalls);
+                    break;
+                }
                 case TileLayer.Turf when tileObjectSo.genericType == TileObjectGenericType.Wall:
                 {
+                    // A replace clears the firelock instead (GetInvalidatedByReplace).
+                    if (!replaceExisting && !tileLocations[(int)TileLayer.Firelock].IsFullyEmpty())
+                        failures.Add(BuildFailReason.NoWallsOnFirelock);
+
                     if (!tileLocations[(int)TileLayer.FurnitureTop].IsFullyEmpty()
                         || (!tileLocations[(int)TileLayer.FurnitureBase].IsFullyEmpty()
                             && !IsGrilleUnderGlass(TileLayer.FurnitureBase,
@@ -251,6 +261,7 @@ namespace SS3D.Systems.Tile
                     invalid.Add(tileObjects[(int)TileLayer.Turf]);
                     invalid.Add(tileObjects[(int)TileLayer.WallMountHigh]);
                     invalid.Add(tileObjects[(int)TileLayer.WallMountLow]);
+                    invalid.Add(tileObjects[(int)TileLayer.Firelock]);
                     break;
                 }
                 case TileLayer.Turf when tileObjects[(int)TileLayer.Turf] is SingleTileLocation turf:
@@ -260,7 +271,12 @@ namespace SS3D.Systems.Tile
                         invalid.Add(tileObjects[(int)TileLayer.WallMountHigh]);
                         invalid.Add(tileObjects[(int)TileLayer.WallMountLow]);
                     }
-                    else if (turf.PlacedObject.NameString.Contains("Window"))
+                    else
+                    {
+                        invalid.Add(tileObjects[(int)TileLayer.Firelock]);
+                    }
+
+                    if (IsWall(turf) && turf.PlacedObject.NameString.Contains("Window"))
                     {
                         invalid.Add(tileObjects[(int)TileLayer.WallMountLow]);
                     }

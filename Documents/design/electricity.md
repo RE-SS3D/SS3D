@@ -73,6 +73,8 @@ This section is what actually drives the three-state Area lighting model — `re
 | Still disconnected | Depleted | Depleted, Lighting channel finally sheds | Dark |
 | Cable repaired / supply restored | Recharging | Recharging, channels restore in reverse shed order | Back to Normal |
 
+One thing outside this chain gives the Emergency look too: a turning emergency beacon, with the power still on (`atmospherics.md` §5).
+
 Nothing here is a hidden number ticking down unseen — every row of that chain is visible somewhere physical (a gauge, a lit/unlit fixture, a breaker position), the same "reason about it, don't guess" principle the hacking interface's real schematics and combat's readable accuracy cones already established.
 
 ## 6. Sabotage, damage & repair

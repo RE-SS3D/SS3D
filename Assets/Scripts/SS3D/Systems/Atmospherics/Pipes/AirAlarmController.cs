@@ -23,6 +23,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         LowPressure = 1 << 3,
         HighPlasma = 1 << 4,
         HighTemperature = 1 << 5,
+        LowTemperature = 1 << 6,
     }
 
     /// <summary>
@@ -294,20 +295,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _samplePlasmaFraction.Value = sample.PlasmaMoleFraction;
             _sampleTemperatureKelvin.Value = sample.TemperatureKelvin;
 
-            AirAlarmState next = AirAlarmState.None;
-            if (sample.OxygenMoleFraction < AirAlarmConstants.LowOxygenMoleFraction)
-                next |= AirAlarmState.LowOxygen;
-            if (sample.CarbonDioxideMoleFraction > AirAlarmConstants.HighCarbonDioxideMoleFraction)
-                next |= AirAlarmState.HighCarbonDioxide;
-            if (sample.AveragePressureKpa > AirAlarmConstants.HighPressureKpa)
-                next |= AirAlarmState.HighPressure;
-            if (sample.AveragePressureKpa < AirAlarmConstants.LowPressureKpa)
-                next |= AirAlarmState.LowPressure;
-            if (sample.PlasmaMoleFraction > AirAlarmConstants.HighPlasmaMoleFraction)
-                next |= AirAlarmState.HighPlasma;
-            if (sample.TemperatureKelvin > AirAlarmConstants.HighTemperatureKelvin)
-                next |= AirAlarmState.HighTemperature;
-
+            AirAlarmState next = AirHazard.Evaluate(sample);
             _alarmState.Value = next;
             UpdateTrend(sample.AveragePressureKpa);
             _indicator.Value = AirAlarmIndicatorRules.Resolve(powered: true, next, _trend);
