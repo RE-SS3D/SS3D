@@ -73,9 +73,9 @@ namespace SS3D.Systems.Comms
                 TypingChip chip = _chips[i];
                 LocalSpeechEmitter speaker = chip.Speaker;
                 chip.Active = chip.Active && IsSeenWriting(speaker, viewer);
-                if (chip.Active && LocalSpeechAnchor.TryGetScreenPoint(camera, speaker.Speaker, out Vector3 screen))
+                if (chip.Active && LocalSpeechAnchor.TryGetHostPoint(camera, speaker.Speaker, host, out Vector2 head))
                 {
-                    chip.Show(host, screen, speaker.Typing, _looks.DepartmentOf(speaker.Speaker, now));
+                    chip.Show(host, head, speaker.Typing, _looks.DepartmentOf(speaker.Speaker, now));
                 }
                 else
                 {

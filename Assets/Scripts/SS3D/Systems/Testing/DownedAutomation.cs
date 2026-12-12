@@ -70,7 +70,7 @@ namespace SS3D.Systems.Testing
                 {
                     for (int i = 0; i < 2; i++, rounds++)
                     {
-                        RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[rounds % 2]);
+                        RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[rounds % 2]);
                     }
                 }
 

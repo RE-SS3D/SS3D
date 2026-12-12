@@ -58,13 +58,13 @@ namespace SS3D.Tests
             HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
             RangedWeaponProfile taser = RangedWeaponProfile.Taser;
 
-            RangedShotResolver.ServerApplyLivingHit(taser, health, BodyZone.Chest);
+            RangedHitEffects.ServerApplyLivingHit(taser, health, BodyZone.Chest);
             Assert.IsTrue(ragdoll.IsKnockedDown, "The taser floors the dummy");
             Assert.That(dummy.GetComponent<StaminaController>().CurrentStamina, Is.EqualTo(0.35f).Within(0.05f),
                 "An unarmored hit drains 65% of a full bar");
 
             yield return Hold(1f);
-            RangedShotResolver.ServerApplyLivingHit(taser, health, BodyZone.Chest);
+            RangedHitEffects.ServerApplyLivingHit(taser, health, BodyZone.Chest);
             yield return Hold(taser.KnockdownSeconds - 0.3f);
             Assert.IsTrue(ragdoll.IsKnockedDown, "A second hit refreshes the knockdown");
 
@@ -85,7 +85,7 @@ namespace SS3D.Tests
             StaminaController stamina = dummy.GetComponent<StaminaController>();
             float before = stamina.CurrentStamina;
 
-            RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.Taser,
+            RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.Taser,
                 dummy.GetComponentInChildren<HumanHealthController>(), BodyZone.Chest);
             yield return Hold(0.2f);
 
@@ -109,7 +109,7 @@ namespace SS3D.Tests
                     armor.ServerAbsorb(100f, 0f);
             }
 
-            RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.Taser,
+            RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.Taser,
                 dummy.GetComponentInChildren<HumanHealthController>(), brokenSuit ? BodyZone.Chest : BodyZone.Head);
 
             Assert.IsTrue(dummy.GetComponent<Ragdoll>().IsKnockedDown,

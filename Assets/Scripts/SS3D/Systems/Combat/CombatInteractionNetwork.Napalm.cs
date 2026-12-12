@@ -39,7 +39,7 @@ namespace SS3D.Systems.Combat
                     if (_sprayHits.Add(health))
                     {
                         health.ServerNoteHitFrom(muzzle);
-                        RangedShotResolver.ServerApplyLivingHit(weapon.Profile, health, zone);
+                        RangedHitEffects.ServerApplyLivingHit(weapon.Profile, health, zone);
                         if (napalm != null) napalm.Ignite(health, zone, limb);
                     }
                     landed = true;

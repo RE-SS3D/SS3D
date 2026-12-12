@@ -182,11 +182,11 @@ namespace SS3D.Systems.Comms.UI
         }
 
         /// <summary>The voice typing chip over the local player's head, tagged with where the line goes; a null level hides it.</summary>
-        public void ShowVoice(Vector3? screen, float? level, OocChannel? ooc, CommsChannel radio)
+        public void ShowVoice(Vector2? head, float? level, OocChannel? ooc, CommsChannel radio)
         {
             _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "LOCAL",
                 ooc.HasValue ? DraftOocColour(ooc.Value) : null, radio != null);
-            _voiceChip.Show(_overlayRoot, screen, level);
+            _voiceChip.Show(_overlayRoot, head, level);
         }
 
         public void ShowOverflowChip(int hiddenCount)

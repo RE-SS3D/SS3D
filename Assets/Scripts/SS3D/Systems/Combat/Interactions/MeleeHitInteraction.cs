@@ -172,6 +172,22 @@ namespace SS3D.Systems.Combat.Interactions
         }
 
         /// <summary>
+        /// Server only: a swing that lands on a creature (npcs.md §6). It has no zones or armour; the profile's stamina damage
+        /// and knockdown stun it. Returns whether it landed.
+        /// </summary>
+        public static bool ServerApplyCreatureHit(in MeleeWeaponProfile profile, ICreatureHealth creature, Vector3 from)
+        {
+            if (!creature.ServerApplyHit(new CreatureHit(profile.BruteDamage, profile.BurnDamage, profile.StaminaDamage,
+                    profile.KnockdownSeconds, from)))
+            {
+                return false;
+            }
+
+            MeleeAudio.ServerPlayHit(profile, creature.Root.position);
+            return true;
+        }
+
+        /// <summary>
         /// Connect-frame resolve: living zone first, else structural turf. Used by Harm primary
         /// (controller-scheduled) and by DelayedInteraction StartDelayed for discovered Hits.
         /// </summary>
@@ -184,10 +200,15 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             bool landed = false;
-            if (TryResolveConnectHit(hand, out HumanHealthController health, out BodyZone zone, out Vector3 hitPoint))
+            if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
+                landed = ServerApplyCreatureHit(_profile, target.Creature, hand.transform.position);
+            }
+            else if (target.Human != null)
+            {
+                HumanHealthController health = target.Human;
                 health.ServerNoteHitFrom(hand.transform.position);
-                ServerApplyLivingHit(_profile, health, zone, ZoneTargetResolver.LateralSide(health, hitPoint));
+                ServerApplyLivingHit(_profile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
                 landed = true;
             }
             else if (_profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
@@ -266,34 +287,30 @@ namespace SS3D.Systems.Combat.Interactions
         // so that swings could not land on walls from well over a metre away; the owner (2026-12-05) wanted every hand
         // interaction to share one reach, so a swing reaches as far as a door or a container does.
 
-        private static bool TryResolveConnectHit(
-            Hand hand,
-            out HumanHealthController health,
-            out BodyZone zone,
-            out Vector3 hitPoint)
+        private static bool TryResolveConnectHit(Hand hand, out LivingTarget target)
         {
-            health = null;
-            zone = BodyZone.Chest;
-            hitPoint = default;
-
+            target = default;
             if (!TryBuildConnectAimRay(hand, out Ray aimRay))
             {
                 return false;
             }
 
             HumanHealthController selfHealth = hand.GetComponentInParent<HumanHealthController>();
-            if (!ZoneTargetResolver.TryResolveHoverZone(
-                    aimRay,
-                    selfHealth,
-                    out zone,
-                    out health,
-                    out hitPoint,
-                    out Collider zoneCollider))
+            if (!ZoneTargetResolver.TryResolveLivingTarget(aimRay, selfHealth, ZoneTargetResolver.DefaultMaxRayDistance,
+                    out LivingTarget resolved))
             {
                 return false;
             }
 
-            return ReachLead.InReach(hand, hand.ReachOrigin, from => ZoneTargetResolver.IsMeleeZoneReachInRange(from, hand.GetInteractionRange(), zoneCollider));
+            Collider reached = resolved.Collider;
+            if (!ReachLead.InReach(hand, hand.ReachOrigin,
+                    from => ZoneTargetResolver.IsMeleeZoneReachInRange(from, hand.GetInteractionRange(), reached)))
+            {
+                return false;
+            }
+
+            target = resolved;
+            return true;
         }
 
         /// <summary>A working breakable machine under the aim ray whose casing is within melee reach of the shoulder.</summary>

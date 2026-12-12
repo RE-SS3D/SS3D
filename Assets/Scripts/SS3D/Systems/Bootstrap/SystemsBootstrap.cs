@@ -10,6 +10,7 @@ using SS3D.Systems.BugReports;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Npc;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Session;
 using SS3D.Systems.Rounds;
@@ -111,6 +112,8 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<ServerStatusPublisher>();
             EnsureSubSystem<ClientSessionSubSystem>();
             EnsureSubSystem<StructuralDamageSubSystem>();
+            // Server-run creatures; inert until a server runs (npcs.md).
+            EnsureSubSystem<NpcSubSystem>();
             if (BugReportSubSystem.IsSupported)
             {
                 EnsureSubSystem<BugReportSubSystem>();

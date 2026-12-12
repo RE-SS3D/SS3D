@@ -47,7 +47,7 @@ namespace SS3D.Tests
             HumanHealthController health = dummy.GetComponent<HumanHealthController>();
             for (int i = 0; i < 7; i++)
             {
-                RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[i % 2]);
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[i % 2]);
             }
 
             yield return WaitFor(() => ragdoll.IsDowned && !ragdoll.IsFallingDowned, "the dummy lies Downed", 12f);

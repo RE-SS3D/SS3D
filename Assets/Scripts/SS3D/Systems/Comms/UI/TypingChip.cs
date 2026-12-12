@@ -42,7 +42,8 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>How far the speaker's last line has made room for the dots, 0 to 1.</summary>
         internal float Lift { get; set; }
 
-        internal void Show(VisualElement host, Vector3 screen, TypingState state, Department department)
+        /// <param name="head">Where the speaker's head is on <paramref name="host"/>, in panel units from its bottom left.</param>
+        internal void Show(VisualElement host, Vector2 head, TypingState state, Department department)
         {
             // A chip added this frame shows from the next one: only a chip that was laid out hidden can pop in. Under the lines.
             bool ready = _root.parent == host;
@@ -51,8 +52,8 @@ namespace SS3D.Systems.Comms.UI
                 host.Insert(0, _root);
             }
 
-            _root.style.left = screen.x;
-            _root.style.bottom = screen.y;
+            _root.style.left = head.x;
+            _root.style.bottom = head.y;
             _root.EnableInClassList("comms-subtitle--typing-shown", ready);
 
             bool paused = state is TypingState.Paused or TypingState.RadioPaused;
