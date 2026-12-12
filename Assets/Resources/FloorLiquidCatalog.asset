@@ -24,8 +24,9 @@ MonoBehaviour:
   PeakDepth: 0.0025
   MostReach: 0.9
   LevelPerLitre: 0.04
-  MostLevel: 0.9
+  MostLevel: 1.89
   DeepestWadeSpeed: 0.4
+  DeepestWadeLevel: 0.9
   Ease: 0.35
   WindStretch: 0.7
   DripSpread: 1.9
