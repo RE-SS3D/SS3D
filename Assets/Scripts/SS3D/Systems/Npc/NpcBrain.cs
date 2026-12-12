@@ -10,6 +10,16 @@ namespace SS3D.Systems.Npc
     /// </summary>
     public sealed class NpcBrain
     {
+        /// <summary>
+        /// Where to flee when the last try found no way: straight away first, nearer and nearer, then off to each side
+        /// (degrees from straight away, share of <see cref="NpcBrainSettings.FleeDistance"/>). A carp cornered in a small room
+        /// settles on the far side of it within a second or so.
+        /// </summary>
+        private static readonly (float Turn, float Reach)[] FleeTries =
+        {
+            (0f, 1f), (0f, 0.7f), (0f, 0.45f), (60f, 0.7f), (-60f, 0.7f), (60f, 0.45f), (-60f, 0.45f), (120f, 0.45f), (-120f, 0.45f),
+        };
+
         private readonly NpcBrainSettings _settings;
         private readonly System.Random _random;
         private readonly Dictionary<int, float> _unreachableUntil = new();
@@ -24,7 +34,7 @@ namespace SS3D.Systems.Npc
         private bool _fleeing;
         private bool _hasThreat;
         private Vector3 _threat;
-        private float _fleeTurn;
+        private int _fleeTry;
 
         public NpcBrain(NpcBrainSettings settings, int seed)
         {
@@ -143,7 +153,7 @@ namespace SS3D.Systems.Npc
             {
                 _fleeing = true;
                 _hasThreat = false;
-                _fleeTurn = 0f;
+                _fleeTry = 0;
             }
             else if (_fleeing && senses.HealthLost <= 0f)
             {
@@ -178,9 +188,11 @@ namespace SS3D.Systems.Npc
 
             if (senses.PathFailed)
             {
-                // Cornered that way: try off to one side.
-                _fleeTurn = Mathf.Lerp(-120f, 120f, (float)_random.NextDouble());
+                // No way there: try the next spot.
+                _fleeTry = (_fleeTry + 1) % FleeTries.Length;
             }
+
+            (float turn, float reach) = FleeTries[_fleeTry];
 
             Vector3 away = senses.Position - _threat;
             away.y = 0f;
@@ -189,13 +201,13 @@ namespace SS3D.Systems.Npc
                 away = Vector3.forward;
             }
 
-            away = Quaternion.Euler(0f, _fleeTurn, 0f) * away.normalized;
+            away = Quaternion.Euler(0f, turn, 0f) * away.normalized;
             _state = NpcBrainState.Flee;
             return new NpcIntent
             {
                 State = _state,
                 HasGoal = true,
-                Goal = _threat + (away * NpcBrainSettings.FleeDistance),
+                Goal = _threat + (away * (NpcBrainSettings.FleeDistance * reach)),
                 Hurry = true,
                 TargetId = -1,
             };

@@ -238,5 +238,20 @@ namespace EditorTests.Npc
                 Assert.AreEqual(NpcBrainState.Search, Tick(Vector3.zero, targetAt: person, breaking: true).State, "tick " + i);
             }
         }
+
+        [Test]
+        public void CorneredWhileFleeing_ItTriesNearerSpotsStraightAwayFirst()
+        {
+            Vector3 hitFrom = new(-1, 0, 0);
+            float first = Tick(Vector3.zero, hurt: 0.6f, hit: true, hitFrom: hitFrom).Goal.x;
+            float second = Tick(Vector3.zero, hurt: 0.6f, pathFailed: true).Goal.x;
+            float third = Tick(Vector3.zero, hurt: 0.6f, pathFailed: true).Goal.x;
+            Assert.AreEqual(8f, first, 0.01f, "Nine tiles from what hit it");
+            Assert.Less(second, first);
+            Assert.Less(third, second);
+            Assert.Greater(third, 2.5f, "Still well away from it");
+            NpcIntent sideways = Tick(Vector3.zero, hurt: 0.6f, pathFailed: true);
+            Assert.Greater(Mathf.Abs(sideways.Goal.z), 1f, "Then off to one side");
+        }
     }
 }
