@@ -36,6 +36,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/IngameConsoleSystem/Commands/AtmosDamageCommand.cs` — `atmosdamage [on|off|status]`
 - `Assets/Scripts/SS3D/Systems/Health/HumanAnatomyController.cs` — limb severance visuals, world drops, head mind-swap (Phase 5b)
 - `Assets/Scripts/SS3D/Systems/Health/Gib/` — gibbing: the server bursts a body into organ and limb items and pours blood pools ([liquids](liquids.md)), each client adds splats and rope guts; child map [health-gib](health-gib.md)
+- `Assets/Scripts/SS3D/Systems/Health/Radiation/` — being irradiated (health.md §2): `RadiationSimulation` (rad load, toxin over the liver, blisters, antitoxin), `BodyRadiation` (on Human.prefab through `HumanRadiationPrefabSetup`; an `IHealthEffectModifier`, synced flag for the HUD alert), `RadiationProtection` (worn zone coverage), /tg/'s pulse in `RadiationPulse` + `RadiationPulseWorld`, `GeigerCounter` (an `IRadiationSensor`)
+- `Assets/Scripts/SS3D/Systems/Health/Gib/HumanDusting.cs` — turning a body to ash (the supermatter): death to ghost, carried items destroyed (`StationBound` ones move), ash item, body despawned
 - `Assets/Scripts/SS3D/Systems/Health/HealthSimulation.cs` — pool math, severity/bleeding, critical/death evaluation
 - `Assets/Scripts/SS3D/Systems/Health/ShockSimulation.cs` — pure shock math (`ShockState`: shock, incoming pain, build rate); `HitPain`, `Tick`, `Floor`, Downed hysteresis, help-up rule, feel/stumble intensities, stamina cap. Tuning constants in `HealthConstants` under "Shock" and "Downed"
 - `Assets/Scripts/SS3D/Systems/Health/HealthBodyPresentation.cs` — server: snapshot → `Ragdoll` presentation (Collapsed / Downed / Locomotion, waits out timed knockdowns) and dropping held items when arms stop working or an arm is hit into Severe
@@ -73,7 +75,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 - Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)).
 
-- `IHealthEffectModifier` — virology/chemistry/stamina deltas (Phase 7+)
+- `IHealthEffectModifier` — per-tick deltas on pools and organs; `BodyRadiation` is the first (virology/chemistry/stamina later)
+- Radiation sources: call `RadiationPulseWorld.Pulse` (a /tg/ pulse with threshold and chance) or `IrradiateAround`; things that read pulses implement `IRadiationSensor` and register in `SceneRegistry<IRadiationSensor>`
 - `ApplyDamage(BodyZone, MeleeDamagePacket)` — melee combat input (`MeleeDamagePacket` lives in Health)
 - `ApplyDamage(BodyZone, brute, burn, side, bruteType)` — direct damage (console `hurt`, blast, napalm). It defaults to `HitSide.Center` and `BruteType.Blunt`; pass the real subtype or bleeding and severing are wrong
 - `ApplyTreatment(...)` — zone treatments including splint flag (Phase 5)
@@ -87,6 +90,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - Body presentation: map vitals with `BodyPresentationIntent.FromSnapshot` and call `Ragdoll.ServerSetPresentation` — never apply ragdoll/animator visuals from Health.
 
 ## Pitfalls
+
+- **Radiation toxin sits 2–3% high.** `BodyRadiation` adds the liver's clearance plus its own share after `TickPools` has already cleared, so an irradiated body's pool reads one tick's clearance above the true build-up; it falls to the real value when the load ends.
 
 - **A worn garment's zones come from the shader, not the mesh:** one jumpsuit mesh spans five zones, character meshes are not CPU-readable, and the clothing importer's meshes are `.asset` files that a model postprocessor never sees. So `CharacterSootView` sends bone capsules as the body moves instead of baking a zone per vertex. Anything new that decides what a renderer is sent has to go into `Look`, or a person standing still shows it up to 30 frames late. A renamed rig bone turns soot off for everyone (`CharacterSootTests.SootView_FindsEveryCapsuleBone`). Its property blocks are per material slot, read before written, because `HumanoidStyleApplier` tints skin through the same slot blocks.
 

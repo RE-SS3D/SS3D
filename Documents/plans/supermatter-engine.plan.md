@@ -281,3 +281,15 @@ Checked against tgstation @ 2118c24 (sparse clone, 2026-12-12) and an EditMode r
 4. **A hot loop can't rupture** (`atmospherics.md` §8 is unbuilt), so over-pressurising has no penalty. Shows early: playtesters running the loop at extreme pressure.
 5. **A burning chamber decides the outcome** (Balance findings): a lost freezer means a fire, not a slow warm-up. Shows early: the playtest brownout.
 6. **Arc and radiation cost at Metastation scale** (line walks and target searches each step). Shows early: the ProfilerMarkers in `arcs-coils` and `radiation` during the MPPM run.
+
+## Implementation notes
+
+Phase 5 (failure), 2026-12-12, where the build went past or around the todos:
+
+- **Re-doses add up.** /tg/ ignores a pulse on someone already irradiated; here each pulse adds a quarter dose up to a full one, so standing in the beam keeps the load up instead of letting a first light dose run out.
+- **Radiation toxin comes in as a health modifier.** `HumanHealthController` is over the class-size cap, so `BodyRadiation` is its own component and adds its toxin after the liver's clearance each tick; the pool reads one tick's clearance high while irradiated (health map Pitfalls).
+- **The HUD reads the local player's flag statically** (`BodyRadiation.LocalPlayerIrradiated`), like invincibility, so `MainHudSubSystem` (over the cap too) didn't grow.
+- **Insulation is derived, not authored:** the occupancy evaluator gives walls, windows, doors and girders /tg/'s values and finds reinforced ones by name, so no tile asset changed.
+- **The geiger has no on/off switch and no scan-a-person**; it always reads.
+- **Touch-dust by contact is a shell sweep**, not a collision callback: walls of the crystal's own colliders grown by 8 cm, checked every 0.1 s on the server, catches walking, crawling, dragged and thrown bodies and loose items alike.
+- **Ash needs the `AshPile` item** from `prefab-recipes`; until then a dusted body leaves nothing.
