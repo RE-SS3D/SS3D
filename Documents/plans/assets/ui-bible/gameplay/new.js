@@ -353,25 +353,84 @@
         ];
     });
 
+    // The supermatter monitor (electricity.md §2, plans/supermatter-engine.plan.md): read-only, open to all, one crystal.
+    // The surface keeps the id `reactor`, the card it replaced, so its /tg/ comparison (Supermatter.tsx) stays put.
     define('reactor', () => {
-        const dial = pct => col('n-dial', vars({ '--turn': (-135 + pct * 2.7) + 'deg' }, box('n-dial__knob', box('n-dial__mark'))), cap('n-dial__n', pct + ' %'), txt('n-dial__words', 'Throttle'));
-        const rods = n => row('n-rods', Array.from({ length: 8 }, (_, i) => box('n-rod' + (i < n ? ' is-on' : ''))));
-        const heat = (pct, tone) => col('n-heat', row('n-heat__track', box('n-heat__band'), vars({ '--at': pct + '%' }, box('n-heat__needle n-heat__needle--' + tone))),
-            row('n-heat__ends', txt('', 'Cold'), txt('', 'Safe band'), txt('', 'Breach')));
-        const dev = (st, ...body) => shell('reactor', 'RX-1 · reactor', { title: 'Reactor', sub: 'Engineering', state: st, width: 640 }, ...body);
-        const fuel = n => section('Fuel rods', 'battery', 'power', rods(n), txt('n-note', n ? n + ' of 8 loaded' : 'Out of fuel'), row('n-actions', btn('Eject rod', 'arrow', '', { off: !n }), btn('Load rod', 'plus')));
-        const view = (st, pct, n) => dev(st, row('n-two', col('n-side', section('Throttle', 'sliders', 'power', dial(pct))), col('n-grow', fuel(n))));
-        const gauges = () => dev(chip('success', 'Nominal'),
-            row('n-two', col('n-side', section('Throttle', 'sliders', 'power', dial(55))),
-                col('n-grow', section('Output', 'bolt', 'power', row('n-big', cap('n-big__n', '420'), txt('n-big__unit', 'kW')), bar(0.55, 'info')), fuel(6))),
-            section('Core heat', 'thermo', 'power', heat(48, 'ok')));
+        const dev = (st, ...body) => shell('reactor', 'SM-1 · supermatter monitor', { title: 'Supermatter', sub: 'Engine room', state: st, width: 800 }, ...body);
+        // A headline value: its bar, and when open the factors that move it (each a [name, value, tone] line).
+        const metric = (icon, name, value, at, tone, { sub, open, factors = [], limit } = {}) => col('n-sm-metric' + (open ? ' is-open' : ''),
+            row('n-sm-metric__head', ic(icon), txt('n-sm-metric__name', name), sub && txt('n-sm-metric__sub', sub), cap('n-sm-metric__value n-sm-tone--' + tone, value),
+                ic(open ? 'chevronUp' : 'chevronDown', 'n-sm-metric__chev')),
+            with_(bar(Math.min(at, 1), tone, 'n-sm-metric__bar'), limit === undefined ? {} : { k: [box('n-bar__fill'), vars({ '--lim': Math.round(limit * 1000) / 10 + '%' }, box('n-sm-limit'))] }),
+            open && col('n-sm-factors', factors.map(([k, v, t = '']) => row('n-sm-factor' + (t ? ' n-sm-tone--' + t : ''), txt('n-sm-factor__k', k), cap('n-sm-factor__v', v)))));
+        const tone = (v, ok, warn) => v < ok ? 'ok' : v < warn ? 'warn' : 'danger';
+        const logT = k => Math.log10(Math.max(k, 1)) / 4; // the bar runs to 10 000 K on a log scale, as /tg/'s
+        // The six rows. o.open names the rows drawn open; o.f their factors.
+        const rows = o => [
+            metric('crystal', 'Integrity', o.integrity.toFixed(1) + ' %', o.integrity / 100, o.integrity >= 90 ? 'ok' : o.integrity >= 50 ? 'warn' : 'danger',
+                { open: o.open === 'integrity' || o.open2 === 'integrity', factors: o.f.integrity }),
+            metric('bolt', 'Internal energy', o.energy.toLocaleString('en-US').replace(/,/g, ' ') + ' MeV', o.energy / 5000, tone(o.energy, 5000, 7000),
+                { open: o.open === 'energy', factors: o.f.energy }),
+            metric('zap', 'Arc power', o.zap, o.zapAt, 'info', { open: o.open === 'zap' || o.open2 === 'zap', factors: o.f.zap }),
+            metric('molecule', 'Absorbed moles', o.moles.toLocaleString('en-US').replace(/,/g, ' ') + ' mol', o.moles / 2000, tone(o.moles, 900, 1800)),
+            metric('thermo', 'Temperature', o.temp.toLocaleString('en-US').replace(/,/g, ' ') + ' K', logT(o.temp), o.temp > o.limit ? 'danger' : o.temp > 0.8 * o.limit ? 'warn' : 'ok',
+                { sub: 'limit ' + o.limit + ' K', limit: logT(o.limit), open: o.open === 'temp', factors: o.f.temp }),
+            metric('gas', 'Waste multiplier', '× ' + o.waste.toFixed(2), o.waste / 20, tone(o.waste, 0.8, 2), { open: o.open === 'waste' || o.open2 === 'waste', factors: o.f.waste }),
+        ];
+        // The absorbed gas: one bar, then a row per gas, largest first; an open gas lists what it does at 100 %. The port
+        // reuses GasMixBar and the gas-composition-row classes; the drawing keeps its own, which dress.js leaves alone.
+        const GASES = {
+            N2: ['Nitrogen', 'n2', 'Cools the waste and damps the crystal.', [['Waste', '−250 %', 'ok'], ['Heat to energy', '−100 %']]],
+            O2: ['Oxygen', 'o2', 'A little more arc power.', [['Arc power', '+15 %'], ['Heat to energy', '+100 %']]],
+            CO2: ['Carbon dioxide', 'co2', 'Holds energy in.', [['Waste', '+100 %', 'warn'], ['Heat to energy', '+100 %'], ['Decay negation', '+100 %']]],
+            Plasma: ['Plasma', 'plasma', 'Much hotter waste, more arc power.', [['Waste', '+1 400 %', 'danger'], ['Arc power', '+40 %'], ['Heat to energy', '+100 %']]],
+        };
+        const gas = (mix, open) => section('Gas', 'gas', 'atmos',
+            row('n-sm-mix', mix.map(([g, pct]) => vars({ '--g': String(pct), '--sw': `var(--ui-gas-${GASES[g][1]})` }, box('n-sm-mix__seg')))),
+            mix.map(([g, pct]) => {
+                const [name, key, words, effects] = GASES[g];
+                const isOpen = g === open;
+                return col('n-sm-gas' + (isOpen ? ' is-open' : ''),
+                    row('n-sm-gas__head', vars({ '--sw': `var(--ui-gas-${key})` }, box('n-sm-gas__swatch')),
+                        cap('n-sm-gas__symbol', g === 'Plasma' ? 'PL' : g), txt('n-sm-gas__name n-grow', name),
+                        cap('n-sm-gas__pct', pct + ' %'), ic(isOpen ? 'chevronUp' : 'chevronDown', 'n-sm-metric__chev')),
+                    isOpen && col('n-sm-factors',
+                        txt('n-sm-gas__words', words),
+                        cap('n-sm-gas__at', 'At 100 %'),
+                        effects.map(([k, v, t = '']) => row('n-sm-factor' + (t ? ' n-sm-tone--' + t : ''), txt('n-sm-factor__k', k), cap('n-sm-factor__v', v)))));
+            }));
+        const view = (st, o, ...lead) => dev(st, ...lead, row('n-two', col('n-grow', section('Crystal', 'crystal', 'power', rows(o))), col('n-side n-sm-side', gas(o.mix, o.gasOpen))));
+        const WASTE_N2 = [['Base', '1.00'], ['Gas', '−1.54', 'ok'], ['Floor', '0.50']];
+        const WASTE_PL = [['Base', '1.00'], ['Gas', '+3.95', 'danger']];
+        const LIMIT = [['Base heat resistance', '313 K'], ['Gas heat resistance', '0 K'], ['Low moles heat resistance', '0 K']];
+        const HOT_MIX = [['N2', 40], ['Plasma', 35], ['O2', 20], ['CO2', 5]];
+        const RUN_MIX = [['N2', 85], ['O2', 8], ['Plasma', 4], ['CO2', 3]];
+        const countdown = s => row('n-sm-count', ic('radioactive', 'n-sm-count__icon'),
+            col('n-grow', cap('n-sm-count__title', 'Delamination in ' + s + ' s'), txt('n-sm-count__words', 'Stops if integrity climbs back above 0 %'),
+                bar(s / 15, 'danger', 'n-sm-count__bar')));
         return [
-            state('nominal', 'nominal', [720, 520], view(chip('success', 'Nominal'), 55, 6)),
-            state('hot', 'above the safe band', [720, 520], view(chip('warning', 'Overheating', 'Lower throttle'), 85, 5)),
-            state('breach', 'near breach', [720, 520], view(chip('danger', 'Breach near', 'Evacuate'), 100, 4)),
-            state('empty', 'out of fuel', [720, 520], view(chip('neutral', 'Stopped', 'Load rods'), 55, 0)),
-            state('gauges', 'variant: with gauges', [720, 620], gauges(),
-                { note: 'Departs from electricity.md §8, which keeps heat and output on the reactor housing. Drawn so you can choose.' }),
+            state('inactive', 'inactive', [880, 560], view(chip('neutral', 'Inactive', 'No energy'), {
+                integrity: 100, energy: 0, zap: '0 W', zapAt: 0, moles: 380, temp: 180, limit: 313, waste: 0.5, mix: [['N2', 100]], gasOpen: 'N2', open: 'temp',
+                f: { temp: LIMIT } })),
+            state('normal', 'normal', [880, 620], view(chip('success', 'Normal'), {
+                integrity: 100, energy: 1350, zap: '1.44 MW', zapAt: 0.144, moles: 412, temp: 231, limit: 313, waste: 0.5, mix: RUN_MIX, gasOpen: 'N2', open: 'energy',
+                f: { energy: [['External power gain', '+40.1 MeV/s', 'ok'], ['Internal power decay', '−39.4 MeV/s', 'warn']] } })),
+            state('hot', 'near the limit', [880, 560], view(chip('warning', 'Near limit', 'Gas above 80 %'), {
+                integrity: 100, energy: 1420, zap: '1.52 MW', zapAt: 0.152, moles: 455, temp: 268, limit: 313, waste: 0.5, mix: RUN_MIX, gasOpen: null, open: 'waste',
+                f: { waste: WASTE_N2 } })),
+            state('warning', 'warning: integrity falling', [880, 660], view(chip('warning', 'Warning', 'Integrity falling'), {
+                integrity: 88, energy: 2900, zap: '3.53 MW', zapAt: 0.353, moles: 640, temp: 1540, limit: 313, waste: 4.95, mix: HOT_MIX, gasOpen: 'Plasma', open: 'integrity', open2: 'waste',
+                f: { integrity: [['Heating damage', '−0.10 %/s', 'danger']], waste: WASTE_PL } })),
+            state('emergency', 'emergency', [880, 700], view(chip('danger', 'Emergency', 'Integrity 21 %'), {
+                integrity: 21, energy: 6100, zap: '132 MW', zapAt: 1, moles: 2050, temp: 4200, limit: 313, waste: 4.95, mix: HOT_MIX, gasOpen: null, open: 'integrity', open2: 'zap',
+                f: {
+                    integrity: [['Heating damage', '−0.30 %/s', 'danger'], ['Molar damage', '−0.16 %/s', 'danger'], ['Charge damage', '−0.06 %/s', 'danger']],
+                    zap: [['Base power transmission', '6.34 MW'], ['Gas power transmission', '+1.08 MW'], ['High energy bonus', '+124.6 MW', 'warn']],
+                } })),
+            state('delaminating', 'delaminating', [880, 640], view(chip('danger', 'Delaminating', '9 s'), {
+                integrity: 0, energy: 7400, zap: '161 MW', zapAt: 1, moles: 2380, temp: 6900, limit: 313, waste: 4.95, mix: HOT_MIX, gasOpen: null, f: {} }, countdown(9))),
+            state('no-power', 'no power', [880, 420], shell('reactor', 'SM-1 · supermatter monitor', { power: false, title: 'Supermatter', sub: 'Engine room', state: chip('danger', 'No power'), width: 800 },
+                col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power'), txt('n-note', 'The crystal runs on; only the screen is dark')))),
         ];
     });
 

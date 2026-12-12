@@ -336,23 +336,46 @@
 .gp .gn.n-trace { align-self: stretch; height: 2px; margin-top: 8px; background: repeating-linear-gradient(90deg, var(--ui-text-faint) 0 40px, var(--tone) 40px 46px, var(--ui-text-faint) 46px 92px); animation: n-trace 1.1s linear infinite; } /* web-only */
 .gp .gn.n-trace--danger { background: var(--ui-danger); animation: none; }
 
-/* ══ Reactor ═════════════════════════════════════════════════════════════════════════════════════════════════════ */
-.gp .gn.n-dial { align-items: center; row-gap: 4px; padding: 6px 0; }
-.gp .gn.n-dial__knob { align-items: center; width: 108px; height: 108px; border: 7px solid var(--ui-section); border-radius: 54px; background-color: var(--ui-viewport); transform: rotate(var(--turn)); animation: n-turn 800ms ease-out both; }
-.gp .gn.n-dial__mark { width: 5px; height: 26px; margin-top: 6px; border-radius: 3px; background-color: var(--ui-cat-power); }
-.gp .gn.n-dial__n { --gp-fs: 22px; }
-.gp .gn.n-dial__words { color: var(--ui-text-faint); }
-.gp .gn.n-rods { column-gap: 7px; justify-content: center; padding: 4px 0; }
-.gp .gn.n-rod { width: 20px; height: 54px; border: 2px solid var(--ui-cell-edge); border-radius: 5px; background-color: var(--ui-viewport); }
-.gp .gn.n-rod.is-on { border-color: transparent; background-color: var(--ui-cat-power); animation: n-breathe 2.2s ease-in-out infinite; }
-.gp .gn.n-heat { row-gap: 5px; padding: 6px 2px 2px; }
-.gp .gn.n-heat__track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, var(--ui-info) 0%, var(--ui-ok) 30%, var(--ui-ok) 62%, var(--ui-warn) 76%, var(--ui-danger) 100%); } /* web-only: gradient */
-.gp .gn.n-heat__band { position: absolute; left: 22%; width: 43%; top: -3px; bottom: -3px; border: 2px solid var(--ui-text); border-radius: 11px; }
-.gp .gn.n-heat__needle { position: absolute; left: var(--at); top: -7px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background-color: var(--ui-text); box-shadow: 0 0 0 2px var(--ui-viewport); animation: n-slide 900ms ease-out both; }
-.gp .gn.n-heat__needle--warn { background-color: var(--ui-warn); animation: n-slide 900ms ease-out both, n-jitter 500ms linear 900ms infinite; }
-.gp .gn.n-heat__needle--danger { background-color: var(--ui-danger); animation: n-slide 900ms ease-out both, n-jitter 160ms linear 900ms infinite; }
-.gp .gn.n-heat__ends { flex-direction: row; justify-content: space-between; }
-.gp .gn.n-heat__ends .u-text { --gp-fs: 10px; color: var(--ui-text-faint); }
+/* ══ Supermatter monitor (surface id `reactor`) ══════════════════════════════════════════════════════════════════ */
+.gp .gn.n-sm-side { width: 270px; }
+.gp .gn.n-sm-metric { row-gap: 4px; padding: 5px 8px 7px; border-radius: var(--ui-cell-radius); background-color: var(--ui-editor-field); }
+.gp .gn.n-sm-metric.is-open { background-color: var(--ui-section); }
+.gp .gn.n-sm-metric__head { column-gap: 6px; }
+.gp .gn.n-sm-metric__head > .gp-icon { width: 13px; height: 13px; color: var(--ui-text-dim); }
+.gp .gn.n-sm-metric__name { flex: 1 1 0; color: var(--ui-text-dim); }
+.gp .gn.n-sm-metric__sub { --gp-fs: 10px; color: var(--ui-text-faint); }
+.gp .gn.n-sm-metric__value { --gp-fs: 12px; min-width: 92px; text-align: right; }
+.gp .gn.n-sm-metric__chev.gp-icon { width: 11px; height: 11px; color: var(--ui-text-faint); }
+.gp .gn.n-sm-metric__bar { height: 6px; flex: 0 0 6px; position: relative; }
+.gp .gn.n-sm-limit { position: absolute; left: var(--lim); top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--ui-text); }
+.gp .gn.n-sm-tone--ok { --tone: var(--ui-ok); }
+.gp .gn.n-sm-tone--warn { --tone: var(--ui-warn); }
+.gp .gn.n-sm-tone--danger { --tone: var(--ui-danger); }
+.gp .gn.n-sm-tone--info { --tone: var(--ui-info); }
+.gp .gn.n-sm-metric__value { color: var(--tone, var(--ui-text)); }
+.gp .gn.n-sm-factors { row-gap: 2px; margin-top: 2px; padding: 4px 0 0 19px; border-top: 1px solid var(--ui-cell-edge); animation: n-rise 200ms ease-out both; }
+.gp .gn.n-sm-factor { column-gap: 8px; min-height: 18px; }
+.gp .gn.n-sm-factor__k { flex: 1 1 0; --gp-fs: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-sm-factor__v { --gp-fs: 10px; color: var(--tone, var(--ui-text)); }
+
+.gp .gn.n-sm-mix { align-items: stretch; height: 8px; flex: 0 0 8px; column-gap: 1px; margin-bottom: 4px; border-radius: 4px; overflow: hidden; }
+.gp .gn.n-sm-mix__seg { flex: var(--g) 1 0; min-width: 2px; background-color: var(--sw); animation: n-grow-x 700ms ease-out both; transform-origin: 0 50%; }
+.gp .gn.n-sm-gas { row-gap: 2px; padding: 0 6px; border-radius: var(--ui-cell-radius); }
+.gp .gn.n-sm-gas.is-open { padding-bottom: 6px; background-color: var(--ui-section); }
+.gp .gn.n-sm-gas__head { column-gap: 8px; min-height: 26px; }
+.gp .gn.n-sm-gas__swatch { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 2px; background-color: var(--sw); }
+.gp .gn.n-sm-gas__symbol { --gp-fs: 10px; width: 26px; }
+.gp .gn.n-sm-gas__name { color: var(--ui-text-dim); }
+.gp .gn.n-sm-gas__pct { --gp-fs: 10px; }
+.gp .gn.n-sm-gas__words { --gp-fs: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-sm-gas__at { --gp-fs: 9px; margin-top: 3px; color: var(--ui-text-faint); }
+.gp .gn.n-sm-gas .n-sm-factors { padding-left: 16px; }
+
+.gp .gn.n-sm-count { column-gap: 12px; padding: 10px 12px; border: 2px solid var(--ui-danger); border-radius: var(--ui-cell-radius); background-color: var(--ui-danger-soft); }
+.gp .gn.n-sm-count__icon.gp-icon { width: 34px; height: 34px; color: var(--ui-danger); animation: n-blink 1s steps(2) infinite; }
+.gp .gn.n-sm-count__title { --gp-fs: 16px; color: var(--ui-danger); }
+.gp .gn.n-sm-count__words { color: var(--ui-text-dim); }
+.gp .gn.n-sm-count__bar { margin-top: 4px; }
 
 /* ══ Helm ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 .gp .gn.n-radar { align-self: center; width: 330px; height: 330px; overflow: hidden; border: 2px solid var(--ui-line-frame); border-radius: 165px; background-color: var(--ui-viewport); }
