@@ -591,6 +591,33 @@ namespace SS3D.Tests.EditMode
             return new TileCoord(0, x, y);
         }
 
+        // WALL | B
+        // A    | WALL: the walls meet only corner to corner, and liquid runs through the gap between them.
+        [Test]
+        public void Liquid_RunsThroughAPinchBetweenTwoWalls_ButNotPastOneWall()
+        {
+            _terrain.WallRing(-1, -1, 2, 2);
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.Floor(1, 1, 1, 1);
+            _terrain.Kinds[new Vector2Int(1, 0)] = FloorLiquidTileKind.Wall;
+            _terrain.Kinds[new Vector2Int(0, 1)] = FloorLiquidTileKind.Wall;
+
+            // The same corner with a window edge, not a wall, on one side of it.
+            _terrain.WallRing(3, -1, 6, 2);
+            _terrain.Floor(4, 0, 4, 1);
+            _terrain.Floor(5, 1, 5, 1);
+            _terrain.Kinds[new Vector2Int(5, 0)] = FloorLiquidTileKind.Wall;
+            _terrain.Block(4, 0, 0);
+            _terrain.Block(4, 1, 1);
+            Pour(Tile(0, 0), 6f);
+            Pour(Tile(4, 0), 6f);
+            Settle();
+
+            Assert.That(_tiles.LitresAt(Tile(1, 1)), Is.GreaterThan(1f), "it ran through the pinch");
+            Assert.That(_tiles.LitresAt(Tile(0, 0)) + _tiles.LitresAt(Tile(1, 1)), Is.EqualTo(6f).Within(1e-3f), "none was lost");
+            Assert.That(_tiles.LitresAt(Tile(5, 1)), Is.EqualTo(0f), "with only one wall at the corner it doesn't cut across");
+        }
+
         private bool Pour(TileCoord tile, float litres, byte kind = Blood)
         {
             return _tiles.Pour(tile, Vector2.zero, 0f, new FloorLiquidMix(kind, litres));

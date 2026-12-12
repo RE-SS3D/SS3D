@@ -3,7 +3,7 @@
 
 // Dirt on the soles of shoes and bare feet (SoleDirtView on a body, ClothSoot on shoes lying about), set per renderer: what
 // lies within a few centimetres of the sole takes the colour of what was trodden in, with a ragged edge that climbs the
-// dirtier it is.
+// dirtier it is. And a body that waded through liquid is wet up to how deep it went (WetLegsView), till it dries.
 
 #include "StationScorch.hlsl"
 
@@ -12,6 +12,12 @@
 float _SS3DSoleCount;
 float4x4 _SS3DSoleFrames[2];
 float4 _SS3DSoleDirt[2];
+
+// Wet from wading (WetLegsView), set per renderer: x the wet line's height (world), y how wet it still is (0..1; 0, the
+// default, is dry: everything else in the station pays one branch). The liquid's colour (linear) and how much of it shows
+// on what is wet (w: none for clear water, which only darkens).
+float4 _SS3DWet;
+float4 _SS3DWetColour;
 
 half3 Station_SoleAlbedo(half3 albedo, float3 positionWS)
 {
@@ -40,6 +46,19 @@ half3 Station_SoleAlbedo(half3 albedo, float3 positionWS)
     float speck = Station_ScorchNoise(p * 95.0 + 31.0);
     cover = max(cover, smoothstep(0.80, 0.84, speck) * (1.0 - smoothstep(0.05, 0.14, p.y)) * dirt.w);
     return lerp(albedo, dirt.rgb, cover);
+}
+
+// What lies under the wet line, ragged as a splashed hem, is darker and takes a share of the liquid's colour.
+half3 Station_WetAlbedo(half3 albedo, float3 positionWS)
+{
+    if (_SS3DWet.y <= 0.0)
+        return albedo;
+
+    float ragged = Station_ScorchNoise(positionWS * 21.0) * 0.6 + Station_ScorchNoise(positionWS * 57.0 + 3.0) * 0.4;
+    float wetLine = _SS3DWet.x + (ragged - 0.5) * 0.05;
+    float cover = 1.0 - smoothstep(wetLine - 0.004, wetLine + 0.004, positionWS.y);
+    half3 wet = lerp(albedo * 0.65, _SS3DWetColour.rgb, _SS3DWetColour.w);
+    return lerp(albedo, wet, cover * _SS3DWet.y);
 }
 
 #endif

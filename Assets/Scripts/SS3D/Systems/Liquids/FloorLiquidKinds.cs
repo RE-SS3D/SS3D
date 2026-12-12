@@ -19,6 +19,7 @@ namespace SS3D.Systems.Liquids
 
         private readonly List<ReagentDefinition> _reagents = new() { null };
         private readonly List<FloorLiquidTraits> _traits = new() { Untuned };
+        private readonly List<FloorLiquidPoints> _points = new() { FloorLiquidPoints.Water };
         private readonly Dictionary<string, byte> _byId = new(StringComparer.Ordinal);
 
         public FloorLiquidKinds(IReadOnlyList<ReagentDefinition> reagents)
@@ -28,6 +29,9 @@ namespace SS3D.Systems.Liquids
                 ReagentDefinition reagent = reagents[i];
                 _reagents.Add(reagent);
                 _traits.Add(reagent != null ? reagent.Floor : Untuned);
+                _points.Add(reagent != null
+                    ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin)
+                    : FloorLiquidPoints.Water);
                 if (reagent != null && reagent.IsLiquidAtRoomTemperature)
                 {
                     _byId[reagent.Id] = (byte)(i + 1);
@@ -57,6 +61,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Each kind's traits, by its byte; 0 is no kind.</summary>
         public IReadOnlyList<FloorLiquidTraits> Traits => _traits;
+
+        /// <summary>Each kind's freezing, boiling and flash points, by its byte (<see cref="FloorLiquidHeat"/>).</summary>
+        public IReadOnlyList<FloorLiquidPoints> Points => _points;
 
         public IReadOnlyCollection<string> Ids => _byId.Keys;
 

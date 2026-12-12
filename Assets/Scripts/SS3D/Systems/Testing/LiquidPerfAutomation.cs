@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using FishNet;
@@ -11,6 +12,7 @@ using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace SS3D.Systems.Testing
 {
@@ -18,7 +20,8 @@ namespace SS3D.Systems.Testing
     /// The floor liquid's performance and stability run, on a host playing a round on a station (Testing/performance/README.md,
     /// Floor liquids). <c>liquid_steady</c> measures the frames with more and more of the floor flooded; <c>liquid_flood</c>
     /// the frames while one big spill spreads; <c>liquid_wade</c> the frames with more and more people walking through deep
-    /// water; <c>liquid_churn</c> floods and clears over and over, recording what stays behind. Each writes JSON for
+    /// water; <c>liquid_mix</c> the frames with every tile holding more and more kinds of liquid at once, while they spread
+    /// and once settled; <c>liquid_churn</c> floods and clears over and over, recording what stays behind. Each writes JSON for
     /// Testing/performance/liquid_perf.py after every step, so a run that dies keeps what it measured.
     /// </summary>
     internal static class LiquidPerfAutomation
@@ -38,6 +41,14 @@ namespace SS3D.Systems.Testing
 
         // Of every this many tiles flooded, one is blood, the rest water: tiles of two kinds mix where they meet.
         private const int BloodEvery = 4;
+
+        // The liquids mixed, every one that lies on the floor; each tile takes a run of them starting at its own place in
+        // the list, so the tiles beside hold different mixes and mix again as they run together.
+        private static readonly string[] MixReagents =
+        {
+            ReagentIds.Water, ReagentIds.Blood, "oil", "welding_fuel", "lube", ReagentIds.Vomit, ReagentIds.Urine, ReagentIds.Feces,
+            "space_cola",
+        };
 
         // Bodies are given this long to start on every machine before anything is measured.
         private const float SpawnSettleSeconds = 1.5f;
@@ -62,7 +73,8 @@ namespace SS3D.Systems.Testing
         private static bool IsWalking;
 
         public static bool Handles(string opcode) =>
-            opcode is "liquid_output" or "liquid_steady" or "liquid_flood" or "liquid_wade" or "liquid_churn";
+            opcode is "liquid_output" or "liquid_steady" or "liquid_flood" or "liquid_wade" or "liquid_mix" or "liquid_churn"
+                or "liquid_looks";
 
         /// <summary>Runs one of the test script's floor liquid performance opcodes, and signals a measurement done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
@@ -94,10 +106,23 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(sender, "LiquidWadeDone");
                     break;
 
+                // <warmup s> <sample s> <litres a tile> <tiles> <kinds>...: the frames with that many kinds on every tile.
+                case "liquid_mix":
+                    yield return Mix(Number(args[0]), Number(args[1]), Number(args[2]), int.Parse(args[3]),
+                        Array.ConvertAll(args[4..], int.Parse));
+                    TestSignal.Emit(sender, "LiquidMixDone");
+                    break;
+
                 // <cycles> <tiles> <litres a tile>: floods and clears over and over, recording what stays behind.
                 case "liquid_churn":
                     yield return Churn(int.Parse(args[0]), int.Parse(args[1]), Number(args[2]));
                     TestSignal.Emit(sender, "LiquidChurnDone");
+                    break;
+
+                // <sheet png path> <reagent>...: each liquid drawn from two camera turns (LiquidLookAutomation).
+                case "liquid_looks":
+                    yield return LiquidLookAutomation.Sheet(args[0], args[1..]);
+                    TestSignal.Emit(sender, "LiquidLooksDone");
                     break;
             }
         }
@@ -249,6 +274,67 @@ namespace SS3D.Systems.Testing
             }
 
             Walkers.Clear();
+            yield return Clear();
+        }
+
+        /// <summary>
+        /// For each count in <paramref name="kinds"/>: the nearest <paramref name="tiles"/> floor tiles each take that many
+        /// different liquids, <paramref name="litres"/> in all, in one frame. The frames are measured while they spread and mix,
+        /// for <paramref name="seconds"/> from the pour, and again after <paramref name="warmup"/> more, settled.
+        /// </summary>
+        private static IEnumerator Mix(float warmup, float seconds, float litres, int tiles, int[] kinds)
+        {
+            Prepare();
+            using PerfRecorders recorders = new(MarkerNames);
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            int poured = Mathf.Min(tiles, Floor.Count);
+            foreach (int count in kinds)
+            {
+                int each = Mathf.Clamp(count, 1, MixReagents.Length);
+                yield return Clear();
+                Errors.Begin();
+                double pourMs = 0;
+                long sent = FloorLiquidSubSystem.SentTiles;
+                PerfWindow spreading = null;
+                yield return PerfWindows.Measure(recorders, seconds, () =>
+                {
+                    Stopwatch watch = Stopwatch.StartNew();
+                    for (int i = 0; i < poured; i++)
+                    {
+                        for (int kind = 0; kind < each; kind++)
+                        {
+                            liquids.ServerPour(Floor[i], MixReagents[(i + kind) % MixReagents.Length], litres / each);
+                        }
+                    }
+
+                    pourMs = watch.Elapsed.TotalMilliseconds;
+                }, measured => spreading = measured);
+                float spreadingSent = (FloorLiquidSubSystem.SentTiles - sent) / spreading.seconds;
+                yield return new WaitForSecondsRealtime(warmup);
+                sent = FloorLiquidSubSystem.SentTiles;
+                PerfWindow settled = null;
+                yield return PerfWindows.Measure(recorders, seconds, null, measured => settled = measured);
+                Errors.End();
+                Result.mix.Add(new MixPoint
+                {
+                    kinds = each,
+                    tiles = poured,
+                    litres = litres,
+                    pourMs = (float)pourMs,
+                    wetTiles = FloorLiquidView.WetTileCount,
+                    liquidMeshes = FloorLiquidView.ChunkCount,
+                    spreadingSentASecond = spreadingSent,
+                    settledSentASecond = (FloorLiquidSubSystem.SentTiles - sent) / settled.seconds,
+                    spreading = spreading,
+                    settled = settled,
+                    errors = Errors.Count,
+                    errorSamples = Errors.Samples,
+                });
+                Debug.Log($"[liquid-perf] mix {each} kinds: pour {pourMs:F1} ms, settled frame mean {settled.frameMs.mean:F2} ms, errors {Errors.Count}");
+                PerfWindows.Save(OutputPath, Result);
+            }
+
+            yield return PerfWindows.Capture(OutputPath, $"mix_{kinds[^1]}.raw");
             yield return Clear();
         }
 
@@ -435,6 +521,7 @@ namespace SS3D.Systems.Testing
             public List<SteadyPoint> steady = new();
             public List<FloodSample> floods = new();
             public List<WadePoint> wade = new();
+            public List<MixPoint> mix = new();
             public List<ChurnPoint> churn = new();
             public int churnErrors;
             public string[] churnErrorSamples;
@@ -475,6 +562,23 @@ namespace SS3D.Systems.Testing
             public int wetTiles;
             public float sentTilesASecond;
             public PerfWindow window;
+            public int errors;
+            public string[] errorSamples;
+        }
+
+        [Serializable]
+        private struct MixPoint
+        {
+            public int kinds;
+            public int tiles;
+            public float litres;
+            public float pourMs;
+            public int wetTiles;
+            public int liquidMeshes;
+            public float spreadingSentASecond;
+            public float settledSentASecond;
+            public PerfWindow spreading;
+            public PerfWindow settled;
             public int errors;
             public string[] errorSamples;
         }

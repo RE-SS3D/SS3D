@@ -135,7 +135,6 @@ namespace SS3D.Systems.Cleaning
             }
 
             ObserversSpill(mouth, velocity, colour, litres, spread, 0f);
-            CleaningSounds.ServerPlay(CleaningSounds.Splash, aim, NetworkObject, Mathf.Lerp(0.5f, 0.9f, Mathf.Clamp01(litres / 5f)));
         }
 
         private void Update()
@@ -285,12 +284,18 @@ namespace SS3D.Systems.Cleaning
             }
 
             ObserversSpill(mouth, velocity, LiquidDrops.ColourOf(FloorLiquidKinds.Current, spilled), litres, 0.9f, 0f);
-            CleaningSounds.ServerPlay(CleaningSounds.Splash, mouth, NetworkObject, Mathf.Lerp(0.35f, 0.8f, Mathf.Clamp01(litres / 3f)));
         }
 
-        // Each drop flies the given seconds, or until it lands when none are given.
+        // Each drop flies the given seconds, or until it lands when none are given, and then it splashes down where it lands
+        // (into a sink, the sink's slosh plays instead).
         [ObserversRpc]
-        private void ObserversSpill(Vector3 from, Vector3 velocity, Color colour, float litres, float spread, float seconds) =>
+        private void ObserversSpill(Vector3 from, Vector3 velocity, Color colour, float litres, float spread, float seconds)
+        {
             LiquidDrops.Splash(from, velocity, spread, colour, litres, seconds);
+            if (seconds <= 0f)
+            {
+                FloorLiquidAudio.SplashWhereItLands(from, velocity, litres);
+            }
+        }
     }
 }

@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Tile;
+using UnityEngine;
+
+namespace SS3D.Systems.Liquids
+{
+    /// <summary>
+    /// What the station does to the liquid on its floor besides running it, on the server: heat from atmos and from flames,
+    /// sparks and blasts (<see cref="FloorLiquidHeat"/>), and floor drains (<see cref="FloorDrain"/>) taking it away. While
+    /// anything burns it says so every half second (<see cref="FloorLiquidFlames"/>), and Health sets the bodies standing in
+    /// the fire alight.
+    /// </summary>
+    internal sealed class FloorLiquidHazards : IDisposable
+    {
+        // Seconds between calls for bodies in burning pools, and how far over the pool's floor feet may be and still be in it.
+        private const float BodySeconds = 0.5f;
+        private const float InFire = 0.5f;
+        // Seconds between feels of the air over the floor (half a second, like the tiles' recheck).
+        private const float FeelSeconds = 0.5f;
+        // Seconds alight that char the floor under a fire fully, in atmos's shared scorch (a thin film burns out first).
+        private const float SecondsToChar = 8f;
+
+        private readonly FloorLiquidTiles _tiles;
+        private readonly FloorLiquidHeat _heat;
+        private readonly List<TileCoord> _burning = new();
+        private float _sinceBodies;
+        private float _sinceFeel;
+
+        public FloorLiquidHazards(FloorLiquidTiles tiles, FloorLiquidKinds kinds)
+        {
+            _tiles = tiles;
+            _heat = new FloorLiquidHeat(tiles, kinds.Traits, kinds.Points, new AtmosFloorLiquidAir());
+            AtmosIgnition.Exposed += OnHeatExposed;
+            Server = this;
+        }
+
+        /// <summary>The server's, or null where none runs.</summary>
+        public static FloorLiquidHazards Server { get; private set; }
+
+        /// <summary>The share of the liquid on the tile under <paramref name="point"/> that is frozen: ice, 0 to 1.</summary>
+        public float FrozenShareAt(Vector3 point) =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null ? _heat.FrozenShare(tiles.QueryService.WorldToTile(point)) : 0f;
+
+        /// <summary>Every half second: the air's heat over every wet tile, and every fire heats its air and chars its floor.</summary>
+        private void Feel(float seconds)
+        {
+            _heat.Feel(seconds);
+            if (_heat.Burning == 0 || !SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
+                return;
+            }
+
+            // An open flame on its tile: plasma in the air there catches from it (atmos's own rule), and the floor chars in
+            // atmos's scorch, which every client draws, a late joiner too.
+            _heat.CopyBurning(_burning);
+            foreach (TileCoord coord in _burning)
+            {
+                atmos.ServerExposeHeat(coord, FloorLiquidHeat.FlameKelvin);
+                atmos.ServerChar(coord, seconds / SecondsToChar);
+            }
+        }
+
+        /// <summary>Every step: fires burn and spread, drains drain, and bodies in a burning pool catch.</summary>
+        public void Step(float seconds)
+        {
+            _sinceFeel += seconds;
+            if (_sinceFeel >= FeelSeconds)
+            {
+                Feel(_sinceFeel);
+                _sinceFeel = 0f;
+            }
+
+            _heat.Burn(seconds);
+            foreach (TileCoord drain in FloorDrain.ServerTiles)
+            {
+                _tiles.Scoop(drain, FloorDrain.LitresPerSecond * seconds);
+            }
+
+            _sinceBodies += seconds;
+            if (_sinceBodies >= BodySeconds)
+            {
+                _sinceBodies = 0f;
+                if (_heat.Burning > 0)
+                {
+                    FloorLiquidFlames.RaiseBurning();
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            AtmosIgnition.Exposed -= OnHeatExposed;
+            if (Server == this)
+            {
+                Server = null;
+            }
+        }
+
+        // A spark, flame or blast on a tile of the server's air (atmos's heat entry point, AtmosSubSystem.ServerExposeHeat).
+        private void OnHeatExposed(AtmosSimulation air, TileCoord coord, float temperature)
+        {
+            if (SubSystems.TryGet(out AtmosSubSystem atmos) && air != null && air == atmos.Simulation)
+            {
+                _heat.Expose(coord, temperature);
+            }
+        }
+
+        /// <summary>True when the tile under <paramref name="feet"/> burns and they stand in its flames, not over them.</summary>
+        public bool IsInFire(Vector3 feet)
+        {
+            if (_heat.Burning == 0 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
+            {
+                return false;
+            }
+
+            TileCoord tile = tiles.QueryService.WorldToTile(feet);
+            return _heat.IsBurning(tile) && _tiles.TryGetPool(tile, out FloorLiquidPool pool) && feet.y - pool.FloorY <= InFire;
+        }
+    }
+
+    /// <summary>Atmos's air over the floor (<see cref="IFloorLiquidAir"/>); with no atmos, station air.</summary>
+    internal sealed class AtmosFloorLiquidAir : IFloorLiquidAir
+    {
+        // Moles of oxygen a litre of burning liquid takes, given back as as much carbon dioxide at a flame's heat.
+        private const float OxygenPerLitre = 8f;
+
+        public float TemperatureAt(TileCoord tile)
+        {
+            AtmosSimulation air = Air();
+            if (air == null)
+            {
+                return AtmosConstants.StandardTemperature;
+            }
+
+            return air.TryGetCellTemperature(tile, out float temperature) ? temperature : AtmosConstants.SpaceTemperature;
+        }
+
+        public float OxygenAt(TileCoord tile)
+        {
+            AtmosSimulation air = Air();
+            return air == null ? AtmosConstants.StationOxygenMoles : air.GetMoles(tile, AtmosConstants.Oxygen);
+        }
+
+        public float PressureAt(TileCoord tile)
+        {
+            AtmosSimulation air = Air();
+            return air == null ? AtmosConstants.StandardPressure : air.GetCellPressure(tile);
+        }
+
+        public Vector2 WindAt(TileCoord tile)
+        {
+            AtmosSimulation air = Air();
+            Vector3 wind = air == null ? Vector3.zero : AtmosWind.Sample(air, tile);
+            return new Vector2(wind.x, wind.z);
+        }
+
+        public void Burnt(TileCoord tile, float litres)
+        {
+            AtmosSimulation air = Air();
+            if (air != null && air.TryRemoveMoles(tile, AtmosConstants.Oxygen, litres * OxygenPerLitre, out float taken, out float _))
+            {
+                air.TryAddMolesAtTemperature(tile, AtmosConstants.CarbonDioxide, taken, FloorLiquidHeat.FlameKelvin);
+            }
+        }
+
+        private static AtmosSimulation Air() => SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.Simulation : null;
+    }
+}

@@ -33,6 +33,7 @@ namespace SS3D.Systems.Liquids
 
         private FloorLiquidTiles _tiles;
         private TileFloorLiquidTerrain _terrain;
+        private FloorLiquidHazards _hazards;
         private int _steps;
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
@@ -65,6 +66,7 @@ namespace SS3D.Systems.Liquids
             _tiles = null;
             _terrain?.StopWatching();
             _terrain = null;
+            _hazards?.Dispose();
             _marks = null;
             ForgetBalls();
             base.OnStopServer();
@@ -221,6 +223,7 @@ namespace SS3D.Systems.Liquids
             }
 
             _tiles.Step();
+            _hazards.Step(FloorLiquidTiles.StepSeconds);
             if (_tiles.TakeChanges(_changes))
             {
                 SentTiles += _changes.Count;
@@ -248,6 +251,7 @@ namespace SS3D.Systems.Liquids
                 _terrain = new TileFloorLiquidTerrain(tileSystem);
                 _tiles = new FloorLiquidTiles(_terrain, kinds.Traits, catalog.FilmLitres, catalog.Flow,
                     catalog.WindFrom, catalog.WindPull);
+                _hazards = new FloorLiquidHazards(_tiles, kinds);
             }
 
             tiles = _tiles;

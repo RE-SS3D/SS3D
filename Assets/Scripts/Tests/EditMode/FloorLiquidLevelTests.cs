@@ -153,7 +153,21 @@ namespace SS3D.Tests.EditMode
             float halfway = DepthAt(depths, Middle, Middle);
             Assert.That(near, Is.GreaterThan(Level * 0.25f), "it leaves the floor drawn down, but without a step");
             Assert.That(halfway, Is.LessThan(near).And.GreaterThan(0f), "and thins as it goes");
-            Assert.That(DepthAt(depths, Middle, Last), Is.EqualTo(0f), "until it is gone before the tile beyond");
+            Assert.That(DepthAt(depths, Middle, Beyond), Is.GreaterThan(0f).And.LessThan(halfway), "on into the tile beyond");
+        }
+
+        // The same pool spilling into space (+Z), drawn on the first tile out and on the second, past it.
+        [Test]
+        public void APool_SpillingIntoSpace_RunsOnOverASecondTile_AndIsGoneBeforeItsFarSide()
+        {
+            Pool[] pools = { new Pool(0, -1, Level, 0, 1) };
+            float[] first = Draw(true, pools);
+            float[] second = Draw(true, pools, 1);
+
+            Assert.That(DepthAt(second, Middle, 0), Is.EqualTo(DepthAt(first, Middle, Beyond)).Within(1e-5f),
+                "the second tile's part goes on from the first's without a step");
+            Assert.That(DepthAt(second, Middle, Middle), Is.LessThan(DepthAt(second, Middle, 0)), "thinning");
+            Assert.That(DepthAt(second, Middle, Last), Is.EqualTo(0f), "and gone before the far side");
         }
 
         [Test]
@@ -169,36 +183,40 @@ namespace SS3D.Tests.EditMode
             return depths[z * FloorLiquidMeshJob.VertexSide + x];
         }
 
-        // One chunk on its own, its tile at (0, 0), with deep pools in the middles of the tiles round it, as wide as a pool
-        // gets. Every tile is floor, or every tile but the drawn one, which is space.
+        // One chunk on its own, its tile at (0, drawnZ), with deep pools in the middles of the tiles round it, as wide as a
+        // pool gets. Every tile is floor, or every tile but those with a pool on them is space.
         private static float[] Draw(params Pool[] pools) => Draw(false, pools);
 
-        private static float[] Draw(bool overSpace, Pool[] pools)
+        private static float[] Draw(bool overSpace, Pool[] pools, int drawnZ = 0)
         {
             NativeArray<int> around = new(9, Allocator.TempJob);
             NativeArray<float> baseY = new(1, Allocator.TempJob);
             NativeArray<float2> origin = new(1, Allocator.TempJob);
+            NativeArray<float2> offset = new(1, Allocator.TempJob);
             NativeArray<FloorLiquidBlob> blobs = new(FloorLiquidCells.Sources, Allocator.TempJob);
             NativeArray<int> allowed = new(FloorLiquidCells.CellTiles, Allocator.TempJob);
-            NativeArray<float> ground = new(FloorLiquidCells.CellCount, Allocator.TempJob);
+            // Slot 0 is the drawn tile's ground, slot 1 a floor's.
+            NativeArray<float> ground = new(FloorLiquidCells.CellCount * 2, Allocator.TempJob);
             NativeArray<FloorLiquidVertex> vertices = new(FloorLiquidMeshJob.VertexCount, Allocator.TempJob);
             NativeArray<float3> extents = new(1, Allocator.TempJob);
             try
             {
+                // Over space the tiles round it are space too, but for those with a pool; else they are left unsampled,
+                // which counts as floor.
                 for (int i = 0; i < 9; i++)
                 {
-                    around[i] = i == 4 ? 0 : -1;
+                    around[i] = i == 4 ? 0 : !overSpace ? -1 : HasPool(pools, i % 3 - 1, i / 3 - 1 + drawnZ) ? 1 : 0;
                 }
 
                 for (int i = 0; i < ground.Length; i++)
                 {
-                    ground[i] = overSpace ? FloorLiquidCells.NoGround : 0f;
+                    ground[i] = overSpace && i < FloorLiquidCells.CellCount ? FloorLiquidCells.NoGround : 0f;
                 }
 
-                origin[0] = new float2(-0.5f, -0.5f);
+                origin[0] = new float2(-0.5f, drawnZ - 0.5f);
                 foreach (Pool pool in pools)
                 {
-                    int b = (pool.Z + 2) * 5 + pool.X + 2;
+                    int b = (pool.Z - drawnZ + 2) * 5 + pool.X + 2;
                     blobs[b] = new FloorLiquidBlob
                     {
                         Centre = new float2(pool.X, pool.Z), Radius = 1.48f, Stretch = 1f, Level = pool.Level, Open = pool.Open,
@@ -209,8 +227,8 @@ namespace SS3D.Tests.EditMode
                         for (int vx = -1; vx <= 1; vx++)
                         {
                             byte besideX = OpenAt(pools, vx, pool.Z);
-                            byte besideZ = OpenAt(pools, pool.X, vz);
-                            if (FloorLiquidMound.Reaches(pool.Open, besideX, besideZ, vx - pool.X, vz - pool.Z))
+                            byte besideZ = OpenAt(pools, pool.X, vz + drawnZ);
+                            if (FloorLiquidMound.Reaches(pool.Open, besideX, besideZ, vx - pool.X, vz + drawnZ - pool.Z))
                             {
                                 allowed[(vz + 1) * 3 + vx + 1] |= 1 << b;
                             }
@@ -223,6 +241,7 @@ namespace SS3D.Tests.EditMode
                     Around = around,
                     BaseY = baseY,
                     Origin = origin,
+                    Offset = offset,
                     Blobs = blobs,
                     Allowed = allowed,
                     Ground = ground,
@@ -246,12 +265,26 @@ namespace SS3D.Tests.EditMode
                 around.Dispose();
                 baseY.Dispose();
                 origin.Dispose();
+                offset.Dispose();
                 blobs.Dispose();
                 allowed.Dispose();
                 ground.Dispose();
                 vertices.Dispose();
                 extents.Dispose();
             }
+        }
+
+        private static bool HasPool(Pool[] pools, int x, int z)
+        {
+            foreach (Pool pool in pools)
+            {
+                if (pool.X == x && pool.Z == z)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static byte OpenAt(Pool[] pools, int x, int z)

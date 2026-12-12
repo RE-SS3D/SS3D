@@ -47,9 +47,8 @@ namespace SS3D.Systems.Cleaning
         private const float VomitGap = 15f;
         private const float VomitLitres = 0.3f;
 
-        // Seconds between the stream's pours, and drops a second in it.
+        // Seconds between the stream's pours.
         private const float StreamStep = 0.25f;
-        private const float StreamDrops = 45f;
 
         // Seconds a pee's arc and a poop's drop take to reach a spot a metre away, and the shortest and longest.
         private const float SecondsAMetre = 0.3f;
@@ -63,16 +62,13 @@ namespace SS3D.Systems.Cleaning
         private float _bowel;
         private float _nextVomit;
 
-        // The stream: litres a second and where it goes (server), and where it leaves, how fast and for how long each drop
-        // flies (every peer). Zero rate: none.
+        // The stream: litres a second and where it goes (server; zero rate: none), and its arc, which leaves from the hips
+        // and goes where they go (every peer).
         private float _streamRate;
         private float _streamPoured;
         private WasteAim _streamAim;
-        private Vector3 _streamFrom;
-        private Vector3 _streamVelocity;
-        private float _streamFlight;
-        private Color _streamColour;
-        private float _streamUntil;
+        private Vector3 _streamOffset;
+        private LiquidStream _stream;
 
 
         protected override void OnAwake()
@@ -81,6 +77,7 @@ namespace SS3D.Systems.Cleaning
             _health = GetComponent<HumanHealthController>();
             _head = FindBone(transform, "head");
             _hips = FindBone(transform, "hips");
+            _stream = new LiquidStream(transform);
         }
 
         public override void OnStartServer()
@@ -112,11 +109,9 @@ namespace SS3D.Systems.Cleaning
             _streamAim = aim;
             _streamRate = _bladder / PeeSeconds;
             _streamPoured = 0f;
-            // Here too: on a dedicated server the RPC isn't run.
-            _streamFrom = from;
-            _streamVelocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
+            Vector3 velocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
             Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, Of(ReagentIds.Urine, 1f));
-            ObserversStream(from, _streamVelocity, flight, colour, PeeSeconds);
+            ObserversStream(from, velocity, flight, colour, PeeSeconds);
             Narrate(aim.Into != null ? ActionMessageKeys.PeesInto : ActionMessageKeys.Pees, ActionVisibility.Public, aim.Into);
             CleaningSounds.ServerPlay(CleaningSounds.Pour, aim.Point, NetworkObject, 0.5f, 1.1f);
             return true;
@@ -179,14 +174,9 @@ namespace SS3D.Systems.Cleaning
                 ServerTick();
             }
 
-            if (IsClientInitialized && Time.time < _streamUntil)
+            if (IsClientInitialized)
             {
-                int drops = Mathf.Max(0, Mathf.RoundToInt(StreamDrops * Time.deltaTime + Random.value - 0.5f));
-                for (int i = 0; i < drops; i++)
-                {
-                    LiquidDrops.Throw(_streamFrom, _streamVelocity + Random.insideUnitSphere * 0.08f, Random.Range(0.02f, 0.035f), _streamColour,
-                        _streamFlight);
-                }
+                _stream.Tick(Hips() + _streamOffset);
             }
         }
 
@@ -276,15 +266,12 @@ namespace SS3D.Systems.Cleaning
         [ObserversRpc]
         private void ObserversStream(Vector3 from, Vector3 velocity, float flight, Color colour, float seconds)
         {
-            _streamFrom = from;
-            _streamVelocity = velocity;
-            _streamFlight = flight;
-            _streamColour = colour;
-            _streamUntil = Time.time + seconds;
+            _streamOffset = from - Hips();
+            _stream.Begin(velocity, flight, colour, seconds);
         }
 
         [ObserversRpc]
-        private void ObserversStopStream() => _streamUntil = 0f;
+        private void ObserversStopStream() => _stream.End();
 
         private Vector3 Head() => _head != null ? _head.position : transform.position + Vector3.up * 1.55f;
 

@@ -59,8 +59,33 @@ namespace SS3D.Systems.Substances
         [Tooltip("How many lumps float in it.")]
         [Range(0f, 1f)] [SerializeField] private float _lumps;
 
+        [Tooltip("How mixed its lumps are: 0 all of its own colour, 1 a fleck of every colour near it, peach to green, and "
+                 + "fine flecks between, as /tg/'s vomit.")]
+        [Range(0f, 1f)] [SerializeField] private float _speckle;
+
         [Tooltip("How brightly it glows on its own, in times its colour.")]
         [Range(0f, 4f)] [SerializeField] private float _glow;
+
+        [Tooltip("Rainbow swirls in it, as oil on a wet floor. Over half, all over it; under, only along its thin edge.")]
+        [Range(0f, 1f)] [SerializeField] private float _sheen;
+
+        [Tooltip("Bubbles popping on it while it is fresh, more along its edge, gone as it starts to dry: a fizzy drink.")]
+        [Range(0f, 1f)] [SerializeField] private float _fizz;
+
+        [Tooltip("Droplets lying just past its edge, as if it was flung there: blood.")]
+        [Range(0f, 1f)] [SerializeField] private float _spatter;
+
+        [Tooltip("How much darker its rim goes as it dries, ahead of the rest of it. Only what stains dries.")]
+        [Range(0f, 1f)] [SerializeField] private float _ring;
+
+        [Tooltip("How much darker than other stains it dries: blood dries near black.")]
+        [Range(0f, 1f)] [SerializeField] private float _driesDarker;
+
+        [Tooltip("Long soft streaks of its thin colour through it, as if smeared: a gel.")]
+        [Range(0f, 1f)] [SerializeField] private float _streaks;
+
+        [Tooltip("How much it holds together as one sheet rather than breaking into patches where it runs thin.")]
+        [Range(0f, 1f)] [SerializeField] private float _cohesion;
 
         [Header("Movement")]
         [Tooltip("How thick a film it lies in, in times the catalog's (which is blood's): a thin one covers more floor a litre.")]
@@ -107,7 +132,23 @@ namespace SS3D.Systems.Substances
 
         public float Lumps => _lumps;
 
+        public float Speckle => _speckle;
+
         public float Glow => _glow;
+
+        public float Sheen => _sheen;
+
+        public float Fizz => _fizz;
+
+        public float Spatter => _spatter;
+
+        public float Ring => _ring;
+
+        public float DriesDarker => _driesDarker;
+
+        public float Streaks => _streaks;
+
+        public float Cohesion => _cohesion;
 
         public float Thickness => _thickness;
 

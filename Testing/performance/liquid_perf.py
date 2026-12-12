@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Performance and stability run of the floor liquids in a player build: the floor flooded more and more, one big spill
-spreading, people walking through deep water, and flooding and clearing over and over.
+spreading, people walking through deep water, every kind of liquid mixed on the same tiles, and flooding and clearing over
+and over. And their look sheet: each liquid as a splash, a pool, half dried and dried, from two camera turns 90° apart.
 
     python Testing/performance/liquid_perf.py build
     python Testing/performance/liquid_perf.py run
     python Testing/performance/liquid_perf.py report <results folder>
+    python Testing/performance/liquid_perf.py looks [reagent ...]
 
 The player is the one procedural_perf.py builds. See Testing/performance/README.md, Floor liquids.
 """
@@ -24,10 +26,17 @@ STEADY_GROWTH_BUDGET_MS = 4.0    # what the most tiles flooded add to the mean f
 FLOOD_HITCH_BUDGET_MS = 50.0     # a spill's worst frame while it spreads, over the frames before it
 FLOOD_SCRIPTS_BUDGET_MS = 3.0    # the liquid's own scripts a frame while a spill spreads
 WADE_SCRIPTS_BUDGET_MS = 1.5     # the liquid's own scripts a frame with the most people wading
+MIX_SCRIPTS_BUDGET_MS = 2.0      # the liquid's own scripts a frame, settled, with the most kinds on every tile
+MIX_SPREADING_BUDGET_MS = 3.0    # the same while they spread and mix
+MIX_OVERHEAD_BUDGET_MS = 0.5     # what the most kinds add to the liquid's scripts over one kind, settled
+MIX_POUR_BUDGET_MS = 50.0        # pouring every kind on every tile, in one frame
 CHURN_WARMUP_CYCLES = 3
 MEMORY_GROWTH_MB_PER_CYCLE = 0.25
 # The liquid's own scripts: the client's frame (view, stirring, drawing) and the server's step.
 SCRIPT_MARKERS = ["SS3D.Liquid.Frame", "SS3D.Liquid.Step"]
+
+# The floor liquids the look sheet shows by default, a row each.
+LOOK_LIQUIDS = ["water", "vomit", "blood", "oil", "welding_fuel", "lube", "urine", "feces", "space_cola"]
 # Shown beside them: parts of the client's frame.
 VIEW_MARKERS = ["FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes"]
 BREAKDOWN_MARKERS = 45           # how many markers the breakdown lists
@@ -43,6 +52,8 @@ def scenario(result, args):
         lines.append(f"liquid_flood {args.floods} {args.flood_litres} {args.after}")
     if args.wade:
         lines.append(f"liquid_wade {args.wade_warmup} {args.seconds} {args.wade_litres} {' '.join(map(str, args.wade))}")
+    if args.mix:
+        lines.append(f"liquid_mix {args.warmup} {args.seconds} {args.mix_litres} {args.mix_tiles} {' '.join(map(str, args.mix))}")
     if args.churn > 0:
         lines.append(f"liquid_churn {args.churn} {args.churn_tiles} {args.litres}")
     return "\n".join(lines) + "\n"
@@ -60,13 +71,37 @@ def run(args):
                "-ckey=hostingUser", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0"]
 
     expected = (len(args.steady or []) * (1 + args.warmup + args.seconds + 6) + args.floods * (3 + args.after) + 6
-                + len(args.wade or []) * (1.5 + args.wade_warmup + args.seconds) + 4 + args.churn * 6 + 120)
+                + len(args.wade or []) * (1.5 + args.wade_warmup + args.seconds) + 4
+                + len(args.mix or []) * (2 + args.warmup + 2 * args.seconds) + args.churn * 6 + 120)
     print(f"Running the host (about {expected / 60:.0f} min); log: {log}")
     log.unlink(missing_ok=True)
     result.unlink(missing_ok=True)
     shared.wait(subprocess.Popen(command, cwd=exe.parent), "host", log, expected * 2 + 300)
     passed = write_report(out)
     sys.exit(0 if passed else 1)
+
+
+def looks(args):
+    """The look sheet (LiquidLookAutomation): looks.png, a row a liquid, and looks_<reagent>.png, each row on its own."""
+    exe = Path(args.exe) if args.exe else shared.player_path(args.release)
+    if not exe.exists():
+        sys.exit(f"No player at {exe}; run the build step first")
+    out = Path(args.out).resolve() if args.out else shared.REPO / "Logs" / "perf" / "liquid" / datetime.now().strftime("looks_%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    sheet, script, log = out / "looks.png", out / "host.txt", out / "host.log"
+    liquids = args.reagents or LOOK_LIQUIDS
+    lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", "ready", "start_round", "wait_round Ongoing",
+             "embark", "wait_seconds 12", f"liquid_looks {sheet.as_posix()} {' '.join(liquids)}"]
+    script.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    command = [str(exe), f"-testscript={script.as_posix()}", "-skipintro", "-logFile", str(log), "-host", "-port=1179",
+               "-ckey=hostingUser", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0"]
+    print(f"Shooting {len(liquids)} liquids (about {len(liquids) * 25 / 60 + 2:.0f} min); log: {log}")
+    log.unlink(missing_ok=True)
+    sheet.unlink(missing_ok=True)
+    shared.wait(subprocess.Popen(command, cwd=exe.parent), "host", log, len(liquids) * 60 + 400)
+    if not sheet.exists():
+        sys.exit(f"No sheet written; see {log}")
+    print(f"Sheet: {sheet}")
 
 
 def marker(window, name, key="totalMs"):
@@ -196,6 +231,39 @@ def report(data):
         checks.append((errors == 0, f"{errors} errors logged with people wading"))
         messages += [m.splitlines()[0] for m in wade[-1].get("errorSamples") or []]
 
+    mix = data.get("mix") or []
+    if mix:
+        lines += ["", "## Many liquids mixing", "",
+                  f"The nearest {mix[0]['tiles']} floor tiles each take {mix[0]['litres']:.0f} L split over that many different "
+                  "liquids, in one frame, each tile starting at its own place in the list, so the tiles beside hold other mixes "
+                  "and mix again as they run together. Measured while they spread (from the pour, its frame included) and once "
+                  "settled. Pour is the time the pours took.", ""]
+        heads = ["Kinds a tile", "When", "Wet tiles", "Pour (ms)", "Sent a second"] + window_heads(development) + ["Errors"]
+        rows = []
+        for p in mix:
+            rows.append([str(p["kinds"]), "spreading", "", f"{p['pourMs']:.1f}", f"{p['spreadingSentASecond']:.0f}"]
+                        + window_cells(p["spreading"], development) + [""])
+            rows.append([str(p["kinds"]), "settled", str(p["wetTiles"]), "", f"{p['settledSentASecond']:.0f}"]
+                        + window_cells(p["settled"], development) + [str(p["errors"])])
+        lines += table(heads, rows)
+        one, most = mix[0], mix[-1]
+        checks.append((most["pourMs"] <= MIX_POUR_BUDGET_MS,
+                       f"pouring {most['kinds']} kinds on {most['tiles']} tiles takes {most['pourMs']:.1f} ms (budget {MIX_POUR_BUDGET_MS} ms)"))
+        if development:
+            cost = scripts(most["settled"])
+            checks.append((cost <= MIX_SCRIPTS_BUDGET_MS,
+                           f"with {most['kinds']} kinds on every tile, settled, the liquid takes {cost:.3f} ms a frame (budget {MIX_SCRIPTS_BUDGET_MS} ms)"))
+            cost = scripts(most["spreading"])
+            checks.append((cost <= MIX_SPREADING_BUDGET_MS,
+                           f"while {most['kinds']} kinds spread and mix the liquid takes {cost:.3f} ms a frame (budget {MIX_SPREADING_BUDGET_MS} ms)"))
+            if len(mix) > 1:
+                overhead = scripts(most["settled"]) - scripts(one["settled"])
+                checks.append((overhead <= MIX_OVERHEAD_BUDGET_MS,
+                               f"{most['kinds']} kinds a tile add {overhead:+.3f} ms a frame over {one['kinds']} (budget {MIX_OVERHEAD_BUDGET_MS} ms)"))
+        errors = sum(p["errors"] for p in mix)
+        checks.append((errors == 0, f"{errors} errors logged with liquids mixing"))
+        messages += [m.splitlines()[0] for p in mix for m in p.get("errorSamples") or []]
+
     churn = data.get("churn") or []
     if churn:
         lines += ["", f"## Flooding and clearing {len(churn) - 1} times", "",
@@ -259,16 +327,26 @@ def main():
     runner.add_argument("--wade", nargs="*", type=int, default=[0, 10, 20], help="people walking through deep water at each measurement")
     runner.add_argument("--wade-litres", type=float, default=40, help="litres poured on each tile round the host for wading")
     runner.add_argument("--wade-warmup", type=float, default=3, help="seconds people walk before each wading measurement")
+    runner.add_argument("--mix", nargs="*", type=int, default=[1, 3, 6, 9], help="kinds of liquid on every tile at each mixing measurement")
+    runner.add_argument("--mix-tiles", type=int, default=300, help="floor tiles the mixed liquids are poured on")
+    runner.add_argument("--mix-litres", type=float, default=30, help="litres poured on each of them, split over the kinds")
     runner.add_argument("--churn", type=int, default=10, help="flood-and-clear cycles (0: none; at least 6 to be judged)")
     runner.add_argument("--churn-tiles", type=int, default=200)
     reporter = commands.add_parser("report", help="write the report again from a results folder")
     reporter.add_argument("folder")
+    shooter = commands.add_parser("looks", help="shoot the floor liquids' look sheet")
+    shooter.add_argument("reagents", nargs="*", help=f"reagent ids, a row each (default: {' '.join(LOOK_LIQUIDS)})")
+    shooter.add_argument("--release", action="store_true")
+    shooter.add_argument("--exe", help="a player to run instead of the one the build step made")
+    shooter.add_argument("--out", help="folder for the sheet (default Logs/perf/liquid/looks_<time>)")
     args = parser.parse_args()
 
     if args.command == "build":
         shared.build(args)
     elif args.command == "run":
         run(args)
+    elif args.command == "looks":
+        looks(args)
     else:
         sys.exit(0 if write_report(Path(args.folder).resolve()) else 1)
 

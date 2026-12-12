@@ -30,6 +30,13 @@ MonoBehaviour:
     _gloss: 0.9
     _lumps: 0
     _glow: 0
+    _sheen: 0
+    _fizz: 0
+    _spatter: 0
+    _ring: 0
+    _driesDarker: 0
+    _streaks: 0
+    _cohesion: 0
     _thickness: 0.5
     _flow: 1.3
     _slip: 1

@@ -3909,6 +3909,14 @@ MonoBehaviour:
     m_Key: action.poops_into
     m_Metadata:
       m_Items: []
+  - m_Id: 309469928360058880
+    m_Key: furniture.drain.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309469928406196224
+    m_Key: furniture.drain.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

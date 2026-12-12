@@ -190,6 +190,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     albedo = Station_ScorchAlbedo(albedo, soot);
     albedo = Station_BloodAlbedo(albedo, blood);
     albedo = Station_SoleAlbedo(albedo, input.positionWS);
+    albedo = Station_WetAlbedo(albedo, input.positionWS);
 
     StationSurface surface;
     surface.albedo = albedo;

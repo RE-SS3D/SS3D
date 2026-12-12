@@ -600,6 +600,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 47fd43046dda788468bec0b788338154
+    m_Address: Assets/Content/WorldObjects/Furniture/Generic/FloorDrain.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4811e29913a0aea408748f708e56de7b
     m_Address: HumanLegRightFoot
     m_ReadOnly: 0

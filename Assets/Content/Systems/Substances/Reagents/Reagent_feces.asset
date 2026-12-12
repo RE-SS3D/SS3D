@@ -25,11 +25,18 @@ MonoBehaviour:
   _overdoseThresholdMl: 50
   _floor:
     _hasColours: 1
-    _deep: {r: 0.2, g: 0.11, b: 0.035, a: 1}
-    _thin: {r: 0.27, g: 0.16, b: 0.06, a: 1}
-    _gloss: 0.15
+    _deep: {r: 0.36, g: 0.23, b: 0.1, a: 1}
+    _thin: {r: 0.45, g: 0.3, b: 0.14, a: 1}
+    _gloss: 0.08
     _lumps: 0.85
     _glow: 0
+    _sheen: 0
+    _fizz: 0
+    _spatter: 0
+    _ring: 0.3
+    _driesDarker: 0
+    _streaks: 0
+    _cohesion: 0
     _thickness: 2.2
     _flow: 0.15
     _slip: 0
