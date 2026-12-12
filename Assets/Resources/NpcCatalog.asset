@@ -15,7 +15,18 @@ MonoBehaviour:
   _entries:
   - Id: carp
     Prefab: {fileID: 364917893629490505, guid: 97925bd3d2ca7e2a5a6672df452aa4cb, type: 3}
+    Variants: []
   - Id: ian
     Prefab: {fileID: 289746279514958660, guid: 714221ccfa9463cd189a4aaaeab622e1, type: 3}
+    Variants: []
   - Id: corgi
     Prefab: {fileID: 7575301616104914264, guid: b960cdb1d69a024b1aac5e02ebe6b60c, type: 3}
+    Variants: []
+  - Id: rat
+    Prefab: {fileID: 8122556673192148663, guid: 76f7f06320c6af126b9f3258a11891ac, type: 3}
+    Variants:
+    - {fileID: 6707527032785846148, guid: 8fb5410415cffc872b301ed9da6381a9, type: 3}
+  - Id: hostilerat
+    Prefab: {fileID: 7901960391670642426, guid: ffbb5950266a01ac29a21861b59cd1e8, type: 3}
+    Variants:
+    - {fileID: 3947695496824684181, guid: 7028e9c3a096409e9bda3a54f6f5464c, type: 3}

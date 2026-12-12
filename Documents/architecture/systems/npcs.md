@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
 > Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, NpcPrefabBuilder
 > Status: partial
-> Verified: 060633ffb — 2026-12-12
+> Verified: 14d55e75a — 2026-12-12
 
 # NPCs and navigation
 
 ## Overview
 
-Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer, and Ian and the corgi, pets that walk (§8). They come from admins (`spawnnpc carp [count]`, `spawnnpc ian`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
+Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer; Ian and the corgi, pets that walk; rats, timid vermin; and the hostile rat, a walking hunter (§8). They come from admins (`spawnnpc carp [count]`, `spawnnpc ian`, `spawnnpc rat`, `spawnnpc hostilerat`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
 
 **Every frame of an NPC's life is on the server.**
 - `NpcSubSystem` is plain and process-wide (SystemsBootstrap). Once a server runs it subscribes to the `npc` channel of `SimulationClock`, which fires every network tick and stops while a world suspension (map load, import, restore) holds it. Its fires show as `SS3D.Clock.npc` in the Profiler and the `Server hitch` line. It has no Systems view, so the admin step doesn't step it; the map editor's pause holds the NPC clock (`Now`).
@@ -15,18 +15,21 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Five times a second, in turns spread over the ticks, each NPC thinks (`NpcActor.ServerThink`):
   1. `NpcPerception` gathers the valid people in sight from `HumanHealthController.ServerInstances`, with `VisionLineOfSight.HasSight` as the line of sight.
   2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Scurry, Dead) turns that into an `NpcIntent`, by the profile's `Temperament`:
-     - **Hostile** (carp): wanders and hunts. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
+     - **Hostile** (carp, hostile rat): wanders and hunts. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
      - **Pet** (Ian, corgi): potters by single tile steps (`StepChancePerSecond`), spins after its tail, barks, and never bites. A hit sends it into Scurry: running from the seen person nearest where the hit came from, by local steps, until 9 tiles away or 3 s unseen. Its idle steps keep off door tiles and the tiles beside them, and it steps out of a doorway it finds itself in.
+     - **Timid** (rat): potters like a pet (no spin or bark), and Scurries by local steps from the nearest seen person within 3 tiles (`NpcBrainSettings.TimidFleeDistance`), or from where a hit came from, until nobody has been that close for 1 s (`TimidReleaseSeconds`). Cornered, it stays and faces them.
   3. The mover and the bite act on the intent.
 - An NPC with no living person within 24 m sleeps.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
+
+**Catalog and cap:** `NpcCatalog` maps an id to a prefab plus `Variants`; `TryGet` picks one at random on every call, so each rat spawned is grey or brown. Only profiles with `CountsTowardCap` (carp, hostile rat) count toward `NpcSubSystem.MaxLiving` (30); pets and rats are uncapped (see Performance). A marker that finds the cap full logs one warning per round.
 
 **Map markers:** on the server only, `NpcMapMarkers` keeps one NPC per `SpawnPointKind.Creature` marker in `TileSubSystem.SpawnPoints` from round Ongoing to Stopped: a marker added mid-round spawns at once, a removed one despawns its NPC, and a dead or cleared NPC isn't replaced until the next round.
 
 **Clients only see the result.** They get:
 - the transform, from a server-authoritative `NetworkTransform` on a kinematic body;
 - `NpcHealth`'s health band (`SyncVar<byte>`, four steps, Dead included);
-- ObserversRpcs for the bite's lunge, the flinch when hurt, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart);
+- ObserversRpcs for the bite's lunge, the flinch when hurt, a sound by id (`NpcAudioTrackIds`: barks, the yelp, a rat's squeak) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart);
 - the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundId` is set (the carp has none, as /tg/'s doesn't).
 
 `NpcAnimationDriver` plays these on the model's Animator: `Speed`, triggers `Bite` and `Hit`, bool `Dead`. Nothing is predicted.
@@ -47,11 +50,13 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
 - On death, `NpcHealth` moves every collider to Ignore Raycast with `excludeLayers` full, so a corpse blocks nothing, and `IDragLock` releases its `Draggable` ([dragging](dragging.md)). The collider stays on: `RopeDrag` sweeps it for walls.
 
-**Walkers** (`NpcProfile.NavMode` Walker): the same mover (`NpcFlyerMover`, to be renamed `NpcMover`) keeps them at y = 0, alive or dead, with no straight-flight fallback and no breaking through unless `BreaksObstacles`. A creature that isn't `Solid` skips `NpcCrowd` both ways. One that needs air (`AtmosDamagePerSecond` > 0) takes that much brute each second its tile reads Danger (`AirHazard.TileIsDangerous`), timed by `NpcAirExposure` on `NpcSubSystem.Now`.
+**Walkers** (`NpcProfile.NavMode` Walker): the same mover (`NpcFlyerMover`, to be renamed `NpcMover`) keeps them at y = 0, alive or dead, with no straight-flight fallback and no breaking through unless `BreaksObstacles`. A creature that isn't `Solid` skips `NpcCrowd` both ways. One that needs air (`AtmosDamagePerSecond` > 0) takes that much brute each second its tile reads Danger (`AirHazard.TileIsDangerous`), timed by `NpcAirExposure` on `NpcSubSystem.Now`. A walker looks and bites from 0.2 m up, so its lines of sight don't skim the floor.
+
+**Rats** aren't `Solid`: besides skipping `NpcCrowd`, they report `ICreatureHealth.IsSolid` false, so `BodySoftContact` doesn't push people off them, and their prefabs get no `AirlockDoorwayBlocker` and no `Draggable` (which would also hold an airlock). `NpcActor.ServerStep` squeaks (`SqueakSoundId`) when a body's feet come within 0.3 m (edge-triggered, 1 s apart), and every hit or death squeaks too. A creature with a `CorpseItem` plays Death for `NpcActor.CorpseItemSeconds` (1 s on `NpcSubSystem.Now`; the controller plays the clip at that speed), then the server spawns the item at the corpse's place and yaw and despawns the NPC. `NpcMapMarkers` keeps the marker's entry, so it isn't refilled this round. The items are `DeadRatGrey`/`DeadRatBrown` (Tiny, 0.2 kg), meshes baked from each model's last Death frame by `RatPrefabRecipe`.
 
 **Petting:** `NpcPetInteraction` is the help-intent, empty-hand interaction on a living creature. Its action line is "X pets the corgi" or "X pets Ian" (`NpcProfile.ProperName`, which also keeps the name's capital in action lines). On a Pet it plays the heart and, one time in three, the happy bark. An unarmed harm hit on a creature reads "hits", on a pet "kicks".
 
-**Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with `MeleeWeaponProfile.CarpBite`, then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
+**Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with the profile's weapon (`NpcBiteKind`: `MeleeWeaponProfile.CarpBite`, or `RatBite`, 8 slash) on a zone from `NpcBiteZones` (`Legs`: a standing person's legs, the carp's spread on someone Downed), then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
 
 ## Start here
 
@@ -67,7 +72,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - `Systems/Npc/NpcProfile.cs`, `NpcCatalog.cs` — per-kind numbers; the spawnable list (`Assets/Resources/NpcCatalog.asset`)
 - `Systems/Npc/NpcSpawnPalette.cs` — hands the catalog to the map editor's Creatures palette (`MapEditorSpawnCatalog.SetCreatureSource`)
 - `Systems/Navigation/GridPathfinder.cs`, `TileNavGrid.cs`, `NavWalkability.cs`
-- `Systems/Npc/Editor/NpcPrefabBuilder.cs` — builds a creature from an `NpcPrefabSpec`: profile, Animator controller, examine text, prefab, FishNet and catalog registration. `SpaceCarpPrefabRecipe.cs` (carp, `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`) and `CorgiPrefabRecipe.cs` (Ian and corgi, `Art/Models/Entities/Creatures/Animals/Mammals/Corgi/Corgi.fbx`, one shared controller) are specs on it (**SS3D → NPC → Run All NPC Prefab Recipes**)
+- `Systems/Npc/Editor/NpcPrefabBuilder.cs` — builds a creature from an `NpcPrefabSpec`: profile, Animator controller, examine text, prefab, FishNet and catalog registration. `SpaceCarpPrefabRecipe.cs` (carp, `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`) and `CorgiPrefabRecipe.cs` (Ian and corgi, `Art/Models/Entities/Creatures/Animals/Mammals/Corgi/Corgi.fbx`, one shared controller) and `RatPrefabRecipe.cs` (rat and hostile rat in grey and brown, `.../Mammals/Rat/RatGrey.fbx`, `RatBrown.fbx`, one controller; the dead rat items through `ImportedItemPrefab`) are specs on it (**SS3D → NPC → Run All NPC Prefab Recipes**)
 - `Systems/IngameConsoleSystem/Commands/SpawnNpcCommand.cs`, `ClearNpcsCommand.cs`
 
 (Paths under `Assets/Scripts/SS3D/`.)
@@ -118,18 +123,21 @@ Measured with `mppm:npc-budget` (`NpcBudgetAutomation`, `npc_budget <id> <count>
 the ~80 open tiles around the host on Firststation, all awake, one remote client, in the editor (dev overhead; compare
 runs with each other, not with a release build). The `npc` channel's time per server tick, 2026-12-12, after the crowd fix:
 
-| Awake | Corgis (walk, pet) | Carp (fly, hunt) | Sent, corgis / carp |
-|---:|---:|---:|---:|
-| 10 | 0.33 ms | 0.49 ms | 10 / 15 KB/s |
-| 30 | 0.81 ms | 1.15 ms | 12 / 30 KB/s |
-| 60 | 2.1 ms | 2.6 ms | 23 / 47 KB/s |
-| 100 | 4.3 ms | 4.8 ms | 34 / 70 KB/s |
+| Awake | Corgis (walk, pet) | Rats (walk, timid) | Hostile rats (walk, hunt) | Carp (fly, hunt) | Sent: corgis / rats / hostile rats / carp |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 0.30 ms | 0.32 ms | 0.44 ms | 0.38 ms | 9 / 10 / 18 / 16 KB/s |
+| 30 | 0.81 ms | 0.55 ms | 1.33 ms | 1.16 ms | 15 / 13 / 29 / 28 KB/s |
+| 60 | 2.0 ms | 1.03 ms | 2.9 ms | 3.6 ms | 20 / 17 / 49 / 47 KB/s |
+| 100 | 4.3 ms | 1.41 ms | 4.7 ms | 5.0 ms | 33 / 24 / 67 / 68 KB/s |
+
+Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the remote client in the first try).
 
 - About 30–50 µs per awake creature, a tick at 30 Hz. A sleeping one (nobody within 24 m) costs only its distance check.
 - The rise per creature with the count is the test packing up to 100 into ~80 tiles: each one's crowd is denser. Before
   the fix every solid creature gathered every other one each tick (`GatherCrowd`), 6.5–6.8 ms at 100.
-- Non-solid creatures (timid rats) skip the crowd entirely.
-- No cap beyond `MaxLiving` is needed for these numbers; rerun with rats once they exist.
+- Rats cost about 14 µs each at 100: they skip the crowd entirely and never search a path. A hundred rats are cheaper than thirty carp.
+- Hunters send most: their transforms change every tick. Corpses and sleepers send nothing.
+- No cap beyond `MaxLiving` (hostiles) is needed for these numbers.
 
 ## Pitfalls
 
@@ -144,6 +152,8 @@ runs with each other, not with a release build). The `npc` channel's time per se
 
 - **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
 - **Dragged tile objects keep their tile registration** (`DraggedFurniture`), so occupancy still has a dragged locker at home. Walkers read where it stands from `NpcFootprints`, never from occupancy.
+- **A corpse item swap is a despawn and a spawn.** Anything holding an `NpcActor` (a marker entry, a test) finds it destroyed a second after a rat dies; compare with `== null`, not a cached `IsDead`.
+- **A shared controller is built from the first spec's profile.** The rats' blend thresholds and Death speed come from the grey rat's profile; the hostile rat's 3.5 m/s chase blends Walk toward Run against the timid rat's 5 m/s threshold.
 - **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
 - **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureHealth.HasProperName` (2026-12-12: the client read "pets ian.").
 - **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.

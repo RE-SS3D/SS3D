@@ -13,8 +13,8 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// The NPC budget (npcs.md, Performance): <c>npc_budget &lt;id&gt; &lt;count&gt; &lt;seconds&gt;</c> spawns that many of a
     /// catalog creature on open tiles around the host, past <see cref="NpcSubSystem.MaxLiving"/>, all awake, and logs what
-    /// the <c>npc</c> channel costs a tick and what the server sends, as <c>[npc-budget]</c>. Then it clears them. The
-    /// host is invincible meanwhile, so hunters keep hunting it.
+    /// the <c>npc</c> channel costs a tick and what the server sends, as <c>[npc-budget]</c>. Then it clears them. Every
+    /// player is invincible meanwhile, so hunters keep hunting the same bodies (100 hostile rats killed the remote client).
     /// </summary>
     public sealed class NpcBudgetAutomation : IRemoteProofSteps
     {
@@ -41,8 +41,9 @@ namespace SS3D.Systems.Testing
 
             npcs.ServerClearAll();
             Entity host = HostBody();
-            int hostId = host.Owner.ClientId;
-            EntityInvincibility.SetServer(hostId, true);
+            List<int> players = PlayerIds();
+            foreach (int player in players)
+                EntityInvincibility.SetServer(player, true);
             try
             {
                 List<Vector2Int> cells = OpenCellsAround(npcs.Navigator, prefab.Profile.NavMode, npcs.Navigator.ToCell(host.transform.position));
@@ -52,8 +53,9 @@ namespace SS3D.Systems.Testing
                 for (int i = 0; i < count; i++)
                 {
                     Vector3 spot = npcs.Navigator.ToWorld(cells[i % cells.Count]);
-                    spot.y = prefab.Profile.HoverHeight;
-                    NpcActor npc = UnityEngine.Object.Instantiate(prefab, spot, Quaternion.Euler(0f, i * 37f, 0f));
+                    NpcCatalog.Instance.TryGet(id, out NpcActor each); // Each its own look.
+                    spot.y = each.Profile.HoverHeight;
+                    NpcActor npc = UnityEngine.Object.Instantiate(each, spot, Quaternion.Euler(0f, i * 37f, 0f));
                     InstanceFinder.ServerManager.Spawn(npc.NetworkObject);
                 }
 
@@ -62,7 +64,8 @@ namespace SS3D.Systems.Testing
             }
             finally
             {
-                EntityInvincibility.SetServer(hostId, false);
+                foreach (int player in players)
+                    EntityInvincibility.SetServer(player, false);
                 npcs.ServerClearAll();
             }
         }
@@ -146,6 +149,18 @@ namespace SS3D.Systems.Testing
             }
 
             return awake;
+        }
+
+        private static List<int> PlayerIds()
+        {
+            var ids = new List<int>();
+            foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
+            {
+                if (body != null && body.Owner != null && body.Owner.IsValid)
+                    ids.Add(body.Owner.ClientId);
+            }
+
+            return ids;
         }
 
         private static Entity HostBody()

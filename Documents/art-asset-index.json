@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-12T12:57:47.291556+00:00",
+  "generated_at": "2026-12-12T15:26:06.245501+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5905
+      "file_count": 5909
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 5905,
+    "in_game_files": 5909,
     "ss3d_art_files": 2480,
-    "unique_assets": 8077,
+    "unique_assets": 8081,
     "imported": 308,
-    "in_game_only": 5607,
+    "in_game_only": 5611,
     "ss3d_art_only": 2162,
     "available_for_import": 1947,
     "artwork_only": 215
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 196,
+      "in_game": 199,
       "ss3d_art": 749,
       "imported": 96,
-      "in_game_only": 100,
+      "in_game_only": 103,
       "ss3d_art_only": 653
     },
     {
       "path": "Sound",
-      "in_game": 397,
+      "in_game": 398,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 308,
+      "in_game_only": 309,
       "ss3d_art_only": 129
     },
     {
@@ -1210,6 +1210,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Models/Entities/Creatures/Animals/Mammals/Rat",
+      "in_game": 3,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 3,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Models/Entities/Humanoids",
       "in_game": 1,
       "ss3d_art": 1,
@@ -2179,10 +2187,10 @@
     },
     {
       "path": "Sound/Entities/Fauna/SS14",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 5,
       "ss3d_art_only": 0
     },
     {
@@ -3388,10 +3396,10 @@
   ],
   "extensions": {
     "svg": 4256,
-    "png": 2171,
+    "png": 2172,
     "blend": 658,
-    "fbx": 389,
-    "ogg": 346,
+    "fbx": 391,
+    "ogg": 347,
     "wav": 162,
     "ttf": 31,
     "mp3": 18,
@@ -70186,6 +70194,39 @@
       "status": "in_game_only"
     },
     {
+      "name": "RatBrown.fbx",
+      "stem": "ratbrown",
+      "extension": "fbx",
+      "category": "Models/Entities/Creatures/Animals/Mammals/Rat",
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Rat/RatBrown.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RatGrey.fbx",
+      "stem": "ratgrey",
+      "extension": "fbx",
+      "category": "Models/Entities/Creatures/Animals/Mammals/Rat",
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Rat/RatGrey.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RatPalette.png",
+      "stem": "ratpalette",
+      "extension": "png",
+      "category": "Models/Entities/Creatures/Animals/Mammals/Rat",
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Rat/RatPalette.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Ghost.fbx",
       "stem": "ghost",
       "extension": "fbx",
@@ -79068,6 +79109,17 @@
       "extension": "ogg",
       "category": "Sound/Entities/Fauna/SS14",
       "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/DogBark3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MouseSqueak.ogg",
+      "stem": "mousesqueak",
+      "extension": "ogg",
+      "category": "Sound/Entities/Fauna/SS14",
+      "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/MouseSqueak.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

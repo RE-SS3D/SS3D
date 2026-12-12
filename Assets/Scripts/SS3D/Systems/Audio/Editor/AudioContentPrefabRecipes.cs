@@ -130,6 +130,8 @@ namespace SS3D.Systems.Audio.Editor
             "ShoeSyndicateBoots", "ShoeWorkBoots",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
+            // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
+            "DeadRatGrey", "DeadRatBrown",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()

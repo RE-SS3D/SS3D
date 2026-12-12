@@ -3331,6 +3331,31 @@ MonoBehaviour:
     m_Localized: '{0} kicks {1}.'
     m_Metadata:
       m_Items: []
+  - m_Id: 309497772149809152
+    m_Localized: dead rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497772166586368
+    m_Localized: They look like somebody dropped the bass on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629504
+    m_Localized: rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629505
+    m_Localized: This cute little guy scurries off whenever anyone comes near. Isn't
+      he adorable?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151744
+    m_Localized: hostile rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151745
+    m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

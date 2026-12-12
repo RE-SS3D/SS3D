@@ -3215,6 +3215,30 @@ MonoBehaviour:
     m_Key: action.kick_creature_named
     m_Metadata:
       m_Items: []
+  - m_Id: 309497772149809152
+    m_Key: items.food.dead_rat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497772166586368
+    m_Key: items.food.dead_rat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629504
+    m_Key: entities.fauna.rat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629505
+    m_Key: entities.fauna.rat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151744
+    m_Key: entities.fauna.hostile_rat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151745
+    m_Key: entities.fauna.hostile_rat.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

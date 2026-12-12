@@ -1,4 +1,5 @@
-# Client side of mppm:walkers: watches the host pet Ian and must read the line and see the heart.
+# Client side of mppm:walkers: watches the host pet Ian and must read the line and see the heart, then sees a dead rat
+# swapped for its item, and rejoins to the item alone.
 wait_timeout 60
 wait_connected
 wait_round Ongoing
@@ -7,5 +8,13 @@ ready
 embark
 assert_embarked
 assert_pet_seen
+assert_rat_swapped
+wait_seconds 2
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_embarked
+assert_dead_rat_only
 wait_seconds 2
 disconnect

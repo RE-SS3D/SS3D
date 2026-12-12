@@ -44,7 +44,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>The push on <paramref name="self"/> at <paramref name="position"/>, m/s, away from every other standing body
-        /// and living creature it overlaps.</summary>
+        /// and living solid creature it overlaps (not a rat).</summary>
         public static Vector3 PushOn(HumanoidLivingController self, Vector3 position, float contact)
         {
             Vector3 push = Vector3.zero;
@@ -60,7 +60,7 @@ namespace SS3D.Systems.Entities.Humanoid
             IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
             for (int i = 0; i < creatures.Count; i++)
             {
-                if (!creatures[i].IsDead)
+                if (!creatures[i].IsDead && creatures[i].IsSolid)
                 {
                     push += CreatureStiffness * Push(position, creatures[i].Root.position, creatureContact, true);
                 }

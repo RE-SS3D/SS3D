@@ -6,5 +6,5 @@ wait_seconds 1
 ready
 embark
 assert_embarked
-wait_seconds 170
+wait_seconds 330
 disconnect

@@ -19,7 +19,7 @@ todos:
     status: completed
   - id: brain-temperaments
     content: "blind, PR A (Timid in PR B) — NpcBrain reads Temperament. Hostile: today's machine. Pet: Idle with a 5%/s one-tile step and a 2%/s tail-chase spin; on WasHit it Scurries from the attacker (HitFrom, then the attacker's position while seen) at run speed 4.5 until 9 tiles away or 3 s unseen, never searches or bites (owner 2026-12-12; /tg/ DEFAULT_BASIC_FLEE_DISTANCE 9); never steps onto or stops on a door tile or a tile orthogonally next to one, and steps off one at the next think when a free neighbour exists (stays put if none). Timid: new Scurry state with Danger = nearest seen person within 3 tiles or HitFrom; releases after 1 s with nobody within 3; cornered = stays and faces the danger. WasHit → Search stays Hostile-only"
-    status: in_progress
+    status: completed
   - id: pet-interaction
     content: "blind, PR A — Npc/NpcPetInteraction: the help-mode primary interaction on a living creature with an empty active hand (Downed allowed, reach rules as any hand verb); action message 'X pets <name>' to onlookers; Pet temperament adds ObserversRpc PetReaction (heart effect + 33% happy bark, 1 s cooldown). Unarmed harm hit line reads 'kicks' on a Pet creature, 'hits' otherwise"
     status: completed
@@ -31,45 +31,45 @@ todos:
     status: completed
   - id: catalog-caps
     content: "blind, PR B — NpcCatalog entries get Variants (NpcActor[]); TryGet keeps its signature and returns a random variant (UnityEngine.Random, server only, no determinism needed). NpcSubSystem: only creatures with CountsTowardCap count toward MaxLiving 30 (carp + hostile rats, as today); rats, Ian and corgis are uncapped until perf-capture shows a need (owner 2026-12-12). Marker overflow past the hostile cap logs one warning per round"
-    status: pending
+    status: completed
   - id: rats-behaviour
     content: "blind, PR B — rat profile: Timid, Solid false, 8 health, cruise 1.5, flee 5, CountsTowardCap false, CorpseItem DeadRat(colour). Squeak: server checks in ServerStep whether a spawned player's root enters 0.3 m (edge-triggered, 1 s cooldown) and on hit/death → ObserversRpc npc.rat.squeak (SS14 CC0 mouse_squeak). BodySoftContact skips non-solid creatures"
-    status: pending
+    status: completed
   - id: dead-rat-swap
     content: "blind, PR B — on death a creature with CorpseItem plays Death for 1 s (NpcSubSystem.Now), then the server despawns the NPC and spawns the item at its transform. NpcMapMarkers keeps its _spawned entry (null NPC), so the marker isn't refilled this round. DeadRat: Tiny, 0.2 kg, hold style Soda (ItemSizeWeightTable, HoldStyles rows)"
-    status: pending
+    status: completed
   - id: hostile-rat
     content: "blind, PR B — hostile rat profile: Hostile, Solid true, 24 health, cruise 1.5, chase 3.5, vision 7, leash 14, no flee, no regen, BreaksObstacles false, CountsTowardCap true. MeleeWeaponProfile.RatBite 8 brute Slash; bite windup 0.3, cooldown 2 s, reach 0.9; zones legs 50/50 on a standing person, chest 40 / arms 30 / legs 30 on a Downed one. Bitten chip names the creature from DisplayName"
-    status: pending
+    status: completed
   - id: recipes-code
     content: "blind, PR A (corgi) / PR B (rats) — CorgiPrefabRecipe (Ian, corgi: Corgi.fbx, Speed blend Idle/Walk, Attack→Bite unused, Hit, Death→Dead) and RatPrefabRecipe (RatGrey/RatBrown × rat/hostile rat, hit capsule ~0.3 m on Characters; DeadRat item prefabs from the Death end pose via SkinnedMeshRenderer.BakeMesh), on NpcPrefabBuilder; examine texts per decision 29; the palette picks rat and hostilerat up from their catalog entries (NpcSpawnPalette, #1762 review)"
-    status: in_progress
+    status: completed
   - id: editmode-tests
     content: "blind — GridPathfinderTests (walker blocked by BlocksWalker, passes under a table, extraBlocked cell, flyer grid unchanged by BlocksWalker); NpcBrainTests (Pet ignores hits, Pet steps avoid door-adjacent tiles and leave one, Pet stays when boxed in; Timid scurry from nearest, from HitFrom, release after 1 s, cornered); NpcRulesTests (atmos Danger damage, hostile rat zones standing/Downed, rat dies to one fist, two batons, only CountsTowardCap creatures count; Pet scurries from its attacker to 9 tiles and stops); NpcFootprints skips a corpse; AssetAudit WalkerBlockingAuditTests: every non-draggable FurnitureBase TileObjectSo is blocksWalkers or on the pass list (tables, chairs, beds), and no Draggable tile object has blocksWalkers"
-    status: in_progress
+    status: completed
   - id: docs
     content: "blind — npcs.md §8 and revisions (done on this branch); system map: walker, temperaments, footprints, caps, corpse items, fix '2 searches per tick' to 1, Pitfalls (sleeping walkers take no atmos damage; dragged tile objects keep registration, so footprints read transforms); catalog U41 SS3D column; INDEX coverage"
-    status: in_progress
+    status: completed
   - id: art-import
     content: "rig — copy SS3D-Art-main Assets/Models/Entities/Creatures/Animals/Mammals/Corgi-Unity and Rat-Unity into Assets/Art/Models/Entities/Creatures/Animals/Mammals/Corgi and Rat; import settings (rig Generic, clips Idle/Walk/Run/Attack/Hit/Death, loop flags)"
-    status: in_progress
+    status: completed
   - id: run-recipes
     content: "rig — run SS3D → NPC → Run All NPC Prefab Recipes; carp prefab, SpaceCarpAnimator.controller and profile show no git diff (prefab-builder proof); set blocksWalkers on solid non-draggable furniture assets until WalkerBlockingAuditTests passes; audio entries"
     status: completed
   - id: scenarios
     content: "rig — NpcWalkerScenarios under scenarios:Combat: Ian walks round a locker dragged into his path; Ian holds an airlock but never idles in its doorway; petting line + heart; Ian dies to 2 pistol shots and leaves a draggable corpse; a rat passes under a table; a rat flees the host to 3 tiles; a rat dies to one punch and leaves a DeadRat; a pistol kills a rat on the floor at 2 m; a hostile rat bites an undressed dummy's leg; a walker in a vented room loses health"
-    status: in_progress
+    status: completed
   - id: mppm-walkers
     content: "rig — mppm:walkers (beside CarpAutomation): a remote client sees the pet line and heart and the rat's death swap; after rejoining, the DeadRat item is there and the NPC isn't"
-    status: in_progress
+    status: completed
   - id: perf-capture
     content: "rig — measure what NPCs cost (owner 2026-12-12: prove it rather than set a cap): server tick time and client bandwidth on Firststation with 10, 30, 60 and 100 awake rats, plus the same counts of carp, pinned clocks (perf-capture-method). Record per-NPC cost in the system map; a cap or a distance ObserverCondition only if the numbers call for it. Done for corgis and carp 2026-12-12 (npcs.md Performance; crowd gather fixed); rerun with rats in PR B"
-    status: in_progress
+    status: completed
   - id: hand-test
-    content: "rig — owner: Ian on a map marker feels right (pace, spin, barks, petting); rats read at floor level and are hittable with the mouse"
-    status: pending
+    content: "rig — owner: Ian on a map marker feels right (pace, spin, barks, petting); rats read at floor level and are hittable with the mouse. Ian done 2026-12-12; rats pending"
+    status: in_progress
   - id: rename-mover
-    content: "blind, PR A, after RE-SS3D/SS3D#1762 merges — rename NpcFlyerMover → NpcMover (file, class, docs) as the last commit"
+    content: "blind, PR A, after RE-SS3D/SS3D#1762 merges (merged 2026-12-12) — rename NpcFlyerMover → NpcMover (file, class, docs) as the last commit"
     status: pending
 ---
 
@@ -158,6 +158,12 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 41 | An unarmed hit on any creature now has a public line ("hits"; "kicks" on a pet); there was none before | taste | decision 8 |
 | 42 | The heart is Heroicons Solid `Heart.png`, tinted pink, rising 0.5 m over 1.2 s | taste | `NpcPetHeart` |
 | 43 | Proper names keep their capital in action lines ("pets Ian."); found by `mppm:walkers` | code | `ActionMessageSubSystem.Name` |
+| 44 | A non-solid creature's prefab gets no `AirlockDoorwayBlocker` and no `Draggable`: either would hold an airlock open over a rat, and its corpse becomes an item anyway | code | `AirlockDoorway.Scan` counts every Draggable |
+| 45 | A walker looks and bites from 0.2 m up, so sight and bite rays don't skim the floor | code | `NpcActor.WalkerEyeHeight`, `NpcBite.MinEyeHeight` |
+| 46 | The rats' Death clip (1.2 s) plays at 1.2× so it ends as the dead rat swaps in; the item's mesh is that last frame, pivot on the floor, so the swap doesn't jump | taste | `RatPrefabRecipe.BakeDeathPose` |
+| 47 | `spawnnpc rat 5` and the budget pick a colour per rat, not one per command | taste | decision 3 |
+| 48 | `ICreatureHealth.IsSolid`: `BodySoftContact` pushes people only off solid creatures | code | decision 12 |
+| 49 | `npc_budget` makes every player invincible, not just the host: 100 hostile rats killed the remote client mid-capture | code | `NpcBudgetAutomation` |
 
 ## Phases
 

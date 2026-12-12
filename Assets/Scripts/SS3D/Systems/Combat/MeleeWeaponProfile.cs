@@ -144,6 +144,17 @@ namespace SS3D.Systems.Combat
         };
 
         /// <summary>
+        /// A hostile rat's bite (npcs.md §8): SS14 <c>MobRatServant</c> Slash 5 + Piercing 3, as one slash of 8. Swung by the
+        /// rat itself, like <see cref="CarpBite"/>.
+        /// </summary>
+        public static MeleeWeaponProfile RatBite => new()
+        {
+            BruteDamage = 8f,
+            BurnDamage = 0f,
+            BruteType = BruteType.Slash,
+        };
+
+        /// <summary>
         /// Security's non-lethal option: light brute, a stamina drain and the taser's knockdown on every
         /// living hit. Always on (no cell); first-guess balance, to tune from playtests.
         /// </summary>

@@ -35,7 +35,10 @@ namespace SS3D.Systems.Npc.Editor
         public string Folder;
         public string ModelPath;
 
-        /// <summary>What an admin types (<c>spawnnpc &lt;id&gt;</c>); also the map editor's creature id.</summary>
+        /// <summary>
+        /// What an admin types (<c>spawnnpc &lt;id&gt;</c>); also the map editor's creature id. Null: the recipe registers it
+        /// itself, as one of an id's looks (<see cref="NpcPrefabBuilder.RegisterCatalog"/>).
+        /// </summary>
         public string CatalogId;
 
         /// <summary>The examine keys' stem: <c>entities.fauna.&lt;stem&gt;.name</c> and <c>.desc</c>.</summary>
@@ -98,7 +101,11 @@ namespace SS3D.Systems.Npc.Editor
             GameObject prefab = BuildPrefab(spec, profile, controller, examine);
             RegisterFishNet(prefab.GetComponent<NetworkObject>());
             NpcActor actor = prefab.GetComponent<NpcActor>();
-            RegisterCatalog(spec.CatalogId, actor);
+            if (!string.IsNullOrEmpty(spec.CatalogId))
+            {
+                RegisterCatalog(spec.CatalogId, actor);
+            }
+
             AssetDatabase.SaveAssets();
             Debug.Log($"[NpcPrefabBuilder] Built {spec.PrefabPath}");
             return actor;
@@ -128,7 +135,10 @@ namespace SS3D.Systems.Npc.Editor
                 NpcActor actor = root.AddComponent<NpcActor>();
                 SetField(actor, "_profile", profile);
                 root.AddComponent<VisionCulledBody>();
-                root.AddComponent<AirlockDoorwayBlocker>();
+                if (profile.Solid)
+                {
+                    root.AddComponent<AirlockDoorwayBlocker>(); // A rat underfoot doesn't hold an airlock (npcs.md §8).
+                }
 
                 GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(spec.ModelPath);
                 GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
@@ -154,7 +164,12 @@ namespace SS3D.Systems.Npc.Editor
                 }
 
                 root.AddComponent<Selectable>();
-                root.AddComponent<Draggable>(); // NpcHealth locks it until the creature is dead.
+                if (profile.Solid)
+                {
+                    // NpcHealth locks it until the creature is dead. A rat's corpse turns into an item instead, and a
+                    // Draggable would hold an airlock open over it.
+                    root.AddComponent<Draggable>();
+                }
                 SimpleExaminable examinable = root.AddComponent<SimpleExaminable>();
                 SetField(examinable, "key", examine);
 
@@ -369,8 +384,11 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
-        /// <summary>Replaces <paramref name="id"/>'s entry, keeping the others in their order and adding a new one last.</summary>
-        private static void RegisterCatalog(string id, NpcActor prefab)
+        /// <summary>
+        /// Replaces <paramref name="id"/>'s entry, keeping the others in their order and adding a new one last.
+        /// <paramref name="variants"/> are other looks a spawn picks between (<see cref="NpcCatalog.TryGet"/>).
+        /// </summary>
+        public static void RegisterCatalog(string id, NpcActor prefab, params NpcActor[] variants)
         {
             EnsureFolder("Assets/Resources");
             NpcCatalog catalog = AssetDatabase.LoadAssetAtPath<NpcCatalog>(CatalogPath);
@@ -386,7 +404,7 @@ namespace SS3D.Systems.Npc.Editor
             {
                 if (entry.Id == id)
                 {
-                    entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab });
+                    entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants });
                     replaced = true;
                 }
                 else
@@ -397,7 +415,7 @@ namespace SS3D.Systems.Npc.Editor
 
             if (!replaced)
             {
-                entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab });
+                entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants });
             }
 
             catalog.SetEntries(entries);
