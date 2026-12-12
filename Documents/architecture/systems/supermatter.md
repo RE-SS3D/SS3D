@@ -7,7 +7,7 @@
 
 ## Overview
 
-The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3). The monitor, warnings, the blast, radiation and touch-dust come in later phases; there are no prefabs yet.
+The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), and the monitor's data (phase 4). The monitor's panel, warnings, the blast, radiation and touch-dust come in later phases; there are no prefabs yet.
 
 `SupermatterModel` is plain C#. One `Step` is one /tg/ `process_atmos` tick (0.5 s): it reads the absorbed gas (`SupermatterGasMix`, the four gases' coefficients from `SupermatterGasTable`), then works out internal energy (MeV), arc transmission and the arc pools (`SupermatterZapAccumulator`), the temperature limit and damage (0 healthy, past 100 the countdown starts), and finally writes waste heat, plasma and O₂ into the absorbed gas (`SupermatterWaste`). Each headline number keeps its named `SupermatterFactorList` for the monitor.
 
@@ -29,6 +29,9 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 - `Assets/Scripts/SS3D/Systems/Supermatter/SupermatterArcResolver.cs`: the arc ladder; `SupermatterArcWorld.cs` for the live targets and sight
 - `Assets/Scripts/SS3D/Systems/Supermatter/TeslaCoil.cs` and `TeslaCoilAccumulator.cs`: arcs to grid power
 - `Assets/Scripts/SS3D/Systems/Supermatter/EmitterController.cs`, `EmitterCadence.cs`, `EmitterBeam.cs`: the emitter
+- `Assets/Scripts/SS3D/UI/MachineInterface/SupermatterMonitorController.cs` and `SupermatterMonitorSnapshotBuilder.cs`: the monitor's data
+
+`SupermatterMonitorController` (in `UI/MachineInterface`) is the monitor console: read-only, no ID gate, an Equipment consumer. It reads the nearest crystal (`SceneRegistry<SupermatterCrystal>`) and, while a panel is open, sends a `SupermatterMonitorSnapshot` once per crystal step. `SupermatterMonitorSnapshotBuilder` turns the model into display units (factors per second, integrity as damage negated, arc power in W with /tg/'s monitor-only High Energy Bonus above 5000 MeV); `SupermatterMonitorSnapshotMapper` gives the rows, tones and wording of the UI bible's approved card. Status puts Inactive before Notify while the crystal has no energy (owner, plan decision 65).
 
 ## Extension points
 
@@ -54,12 +57,13 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 - `Tests/EditMode/Supermatter/SupermatterCrystalTests.cs`: atmos-time stepping, gas returned, countdown, spaced, visuals
 - `Tests/EditMode/Supermatter/SupermatterArcResolverTests.cs`: ladder, cutoff, the 1 s rest, no coils, and the whole chain from power to coil output on /tg/'s timing
 - `Tests/EditMode/Supermatter/TeslaCoilAccumulatorTests.cs`, `EmitterCadenceTests.cs`, `EmitterControllerTests.cs`: coil curve, firing clock, power gating and the switch lock
+- `Tests/EditMode/Supermatter/SupermatterMonitorTests.cs`: snapshot from a model, the High Energy Bonus against /tg/'s numbers, wire format, the card's rows and states
 - `Tests/EditMode/Supermatter/SupermatterBalanceTests.cs` with `SupermatterEngineRig`: a real chamber with combustion and an HE loop. The 1500 MeV N₂ engine holds, a blackout doesn't delaminate, a stopped loop or unfiltered waste ends badly. The findings are in the plan's **Balance findings**.
 
 ## Depends on / Used by
 
 - Depends on: [atmospherics](atmospherics.md) (turf grid, pipe HE and thermomachine for the loop), [tile](tile.md) (`PlacedTileObject`, build refusal, occupancy for arc sight), [examine](examine.md), [electricity](electricity.md) (coil producer, emitter power, `IsOnGrid`), [combat](combat.md) (`IHitscanAbsorber`, beam damage, energy VFX), Engineering (`Electrocution`), [id-access](id-access.md) (emitter lock).
-- Used by: the console (`smstatus`); later the monitor and radiation.
+- Used by: the console (`smstatus`), the monitor ([machine-interface](machine-interface.md)); later radiation.
 
 ## Related docs
 

@@ -69,6 +69,9 @@ namespace SS3D.Systems.Supermatter
 
         public double CountdownDeadline => _countdownDeadline.Value;
 
+        /// <summary>Server: seconds left on the countdown, for the monitor; 0 when none runs.</summary>
+        public float CountdownRemainingSeconds => _countdown.Running ? _countdown.RemainingSeconds : 0f;
+
         /// <summary>Server only: the full state, for the monitor and the console.</summary>
         public SupermatterModel Model => _model ??= new SupermatterModel(GetInstanceID());
 

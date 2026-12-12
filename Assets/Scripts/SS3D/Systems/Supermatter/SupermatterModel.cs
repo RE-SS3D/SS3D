@@ -105,10 +105,14 @@ namespace SS3D.Systems.Supermatter
                     return SupermatterStatus.Danger;
                 if (Damage >= SupermatterConstants.WarningPoint)
                     return SupermatterStatus.Warning;
+                // /tg/ checks the gas before the energy; the owner put Inactive first, so a crystal not yet
+                // started over a room-temperature loop doesn't read amber (2026-12-12, plan decision 65).
+                if (InternalEnergy <= 0f)
+                    return SupermatterStatus.Inactive;
                 if (Gas.TotalMoles >= SupermatterConstants.MinimumMoleCount && Gas.Temperature > 0.8f * TemperatureLimit)
                     return SupermatterStatus.Notify;
 
-                return InternalEnergy > 0f ? SupermatterStatus.Normal : SupermatterStatus.Inactive;
+                return SupermatterStatus.Normal;
             }
         }
 

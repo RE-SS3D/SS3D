@@ -197,6 +197,7 @@ namespace EditorTests.Supermatter
             Assert.AreEqual(SupermatterStatus.Inactive, Run(0f, Moles((N2, 300f)), 100f).Status);
             Assert.AreEqual(SupermatterStatus.Normal, Run(1000f, Moles((N2, 300f)), 100f).Status);
             Assert.AreEqual(SupermatterStatus.Notify, Run(1000f, Moles((N2, 300f)), 290f).Status);
+            Assert.AreEqual(SupermatterStatus.Inactive, Run(0f, Moles((N2, 300f)), 290f).Status, "no energy reads Inactive, not Near limit");
             Assert.AreEqual(SupermatterStatus.Warning, new SupermatterModel { Damage = 5f }.Status);
             Assert.AreEqual(SupermatterStatus.Danger, new SupermatterModel { Damage = 60f }.Status);
             Assert.AreEqual(SupermatterStatus.Emergency, new SupermatterModel { Damage = 75f }.Status);

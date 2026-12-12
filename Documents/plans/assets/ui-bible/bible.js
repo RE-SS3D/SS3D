@@ -5112,7 +5112,7 @@
             needs: 'Only the readout: chest-zone defibrillation is in game.',
             summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
             calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
-        { id: 'reactor', group: 'Power and wiring', name: 'Supermatter monitor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8; supermatter-engine plan', pending: true,
+        { id: 'reactor', group: 'Power and wiring', name: 'Supermatter monitor', layer: MI_DOC, status: 'approved', fresh: true, design: 'electricity.md §2, §8; supermatter-engine plan', pending: true,
             needs: 'Supermatter phase 4: `SupermatterMonitorController` and its snapshot. The crystal, emitters and coils are on feature/supermatter-plan.',
             summary: 'A console anyone can read: integrity, internal energy, arc power, absorbed moles, temperature against its limit and the waste multiplier, each opening into the factors that move it; the absorbed gas with what each gas does. Replaces the reactor drawn here before decision 13.',
             calls: ['Read-only and open to anyone: the emitters, the loop and the freezer are worked by hand in the room, not from this screen.',
@@ -6148,7 +6148,7 @@
             ],
         },
         {
-            id: 'sm-monitor', rev: '2026-12-12', area: 'gameplay', surface: 'reactor',
+            id: 'sm-monitor', rev: '2026-12-12 (2)', area: 'gameplay', surface: 'reactor',
             title: 'Supermatter monitor (replaces the reactor card)',
             asked: '(paraphrased from the supermatter plan, 2026-12-12) Draft the monitor in the UI bible first, reworking the old reactor card, before any Unity UI.',
             changed: [
@@ -6158,6 +6158,11 @@
                 ['Gas', '–', 'The absorbed mix as one bar, then a row per gas, largest first; a gas opens into a line on what it does and its effects at 100 %'],
                 ['States', 'Nominal, hot, near breach, out of fuel', 'Inactive, normal, near the limit, warning, emergency, delaminating (a banner with the seconds left), no power'],
                 ['Colours', '–', 'Bars toned by /tg/’s ranges (integrity, energy, moles, waste); temperature by its own limit: amber above 80 %, red above it'],
+                ['Temperature and limit', '/tg/: two rows', 'One row, the limit a white tick on its bar (owner, 2026-12-12)'],
+                ['Arc power colour', '/tg/: red below 1 MW', 'Always neutral blue: a healthy engine sits near 1 MW (owner, 2026-12-12)'],
+                ['Factor rates', '/tg/: per 0.5 s tick', 'Per second (owner, 2026-12-12)'],
+                ['Status with no energy', '/tg/: Near limit wins over Inactive', 'Inactive wins while the crystal has no energy, so a room-temperature loop doesn’t start amber (owner, 2026-12-12)'],
+                ['Above 5 000 MeV', '–', 'Arc power adds /tg/’s High energy bonus row, as theirs does (owner, 2026-12-12)'],
             ],
             shots: [
                 ['reactor', 'normal', 'normal: energy open, nitrogen open'],
@@ -6168,16 +6173,10 @@
                 ['reactor', 'no-power', 'no power'],
             ],
             look: [['The monitor card, every state, with /tg/’s Supermatter window beside it (vs SS13)', '#gameplay/reactor']],
-            decide: [
-                'Temperature and its limit share one row (the limit is the white tick; its factors open under it). /tg/ has two rows. One row fine?',
-                'Arc power is always drawn blue. /tg/ colours it red below 1 MW, which our engine at a healthy 1 300–1 500 MeV (1.4–1.6 MW, about 950 kW reaching four coils) would sit near. Keep it neutral?',
-                'Factors are shown per second. The model steps every 0.5 s and /tg/ shows them per tick. Per second fine?',
-                '/tg/’s status order makes a crystal with no energy read “Near limit” when its gas is above 80 % of the limit, so a loop at room temperature (293 K of 313 K) starts amber. Drawn: inactive over a pre-cooled loop. Keep /tg/’s order, or let Inactive win while the crystal has no energy?',
-                'Above 5 000 MeV /tg/’s monitor adds a high-energy bonus, so arc power jumps past 100 MW (132 MW in the emergency state). Show it like theirs?',
-            ],
+            decide: [],
             code: [
                 '`SupermatterMonitorController` (a `MachineInterfaceBehaviour`, an Equipment consumer on the area APC, no ID gate) builds a snapshot from `SupermatterModel`: the six headline values, each factor list (`DamageFactors` shown as integrity, per second) and the absorbed gas; sent only while a panel is open, registered in `MachineInterfaceNetworkRegistry`.',
-                'The UITK panel comes through `MachineUiAssetCatalog` after this card is approved, reusing `GasMixBar` and the `gas-composition-row` classes; rows open independently on click. This card’s status then goes to built.',
+                'The UITK panel comes through `MachineUiAssetCatalog` (the card was approved on 2026-12-12), reusing `GasMixBar` and the `gas-composition-row` classes; rows open independently on click. This card’s status then goes to built.',
                 'Status words follow `SupermatterStatus`; the countdown banner reads the synced countdown deadline, so a late joiner sees the same seconds.',
             ],
         },
