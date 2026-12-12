@@ -115,6 +115,7 @@ namespace SS3D.Systems.Inputs
             // the keyboard, as it does Shift). Alt + click is held back for Disarm, which has no code yet.
             AddFixedRow(rows, "General", "Drag", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
             AddFixedRow(rows, "General", "Disarm", "<Keyboard>/alt", gameplay, "Hold Alt + click");
+            AddFixedRow(rows, "General", "Inspect (admin)", "<Keyboard>/ctrl", gameplay, InspectClickInput.ChordText);
             Plain("General", Inputs.Other.ToggleMenu, "Menu", readOnly: true);
             Plain("General", _openBugReport, "Report a Bug");
             Plain("General", Inputs.Other.PrimaryClick, "Primary Click", readOnly: true, fixedText: "Left click");

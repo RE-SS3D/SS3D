@@ -21,10 +21,10 @@ namespace SS3D.Editor
                 return;
             }
 
-            Debug.Log("Rebuilt Machine UI, Main HUD, UI Shell, Storage Panel, Lobby, Bug Report, Main Menu, Round End, and Examine asset catalogs.");
+            Debug.Log("Rebuilt Machine UI, Main HUD, UI Shell, Storage Panel, Lobby, Bug Report, Main Menu, Round End, Examine, Ability Bar and Admin Inspector asset catalogs.");
             EditorUtility.DisplayDialog(
                 "UI Catalogs",
-                "Rebuilt Machine UI, Main HUD, UI Shell, Storage Panel, Lobby, Bug Report, Main Menu, Round End, and Examine asset catalogs.",
+                "Rebuilt Machine UI, Main HUD, UI Shell, Storage Panel, Lobby, Bug Report, Main Menu, Round End, Examine, Ability Bar and Admin Inspector asset catalogs.",
                 "OK");
         }
 
@@ -97,6 +97,11 @@ namespace SS3D.Editor
             }
 
             if (!AbilityBarAssetCatalogBuilder.TryRebuildCatalog(out error))
+            {
+                return false;
+            }
+
+            if (!AdminInspectorAssetCatalogBuilder.TryRebuildCatalog(out error))
             {
                 return false;
             }
