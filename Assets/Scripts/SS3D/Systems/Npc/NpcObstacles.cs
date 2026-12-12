@@ -9,8 +9,9 @@ namespace SS3D.Systems.Npc
     /// What a creature can bite through to reach its prey, and how many bites each takes (npcs.md §5). /tg/ carp attack a
     /// closed airlock, a window or a grille in their way (<c>carp.dm</c> <c>allowed_obstacle_targets</c>,
     /// <c>attack_obstacles.dm</c>) with <c>obj_damage</c> 50, less the target's melee armour. Here each bite takes
-    /// the same share of the target's integrity, so the count matches /tg/ whatever our integrity numbers are. Walls,
-    /// girders and anything indestructible are never bitten. Furniture isn't in the way: a flyer goes over it.
+    /// the same share of the target's integrity, so the count matches /tg/ whatever our integrity numbers are. A window's
+    /// empty frame doesn't stop a carp at all, so only the glass is bitten. Walls, girders and anything indestructible are
+    /// never bitten. Furniture isn't in the way: a flyer goes over it.
     /// </summary>
     public static class NpcObstacles
     {
@@ -22,9 +23,6 @@ namespace SS3D.Systems.Npc
 
         /// <summary>/tg/ reinforced window: 75 integrity, melee armour 80, so 10 a bite.</summary>
         public const int ReinforcedWindowBites = 8;
-
-        /// <summary>/tg/ grille: 50 integrity, melee armour 50, and it gives way at 40%: 30 to break, at 25 a bite.</summary>
-        public const int FrameBites = 2;
 
         /// <summary>One bite at what's in the way this often (s): /tg/ <c>attack_obstructions</c> <c>time_between_perform</c>.</summary>
         public const float BiteSeconds = 2f;
@@ -42,9 +40,10 @@ namespace SS3D.Systems.Npc
                 return DoorBites;
             }
 
+            // An empty frame isn't in a flyer's way (NavWalkability), so it is never bitten.
             if (WindowFrameRules.IsEmptyFrame(so.NameString))
             {
-                return FrameBites;
+                return 0;
             }
 
             if (TileOccupancyEvaluator.IsWindowName(so.NameString))

@@ -13,6 +13,12 @@ namespace SS3D.Systems.Navigation
                 return mode == NavMode.Flyer;
             }
 
+            // A carp swims through a window frame whose glass is gone, as the air does (owner, 2026-12-12); a person can't.
+            if (occupancy.IsEmptyWindowFrame)
+            {
+                return mode == NavMode.Flyer;
+            }
+
             // A wall, window or girder fills its tile; BlockedEdges is the airflow mask, so it can't say this alone.
             if (occupancy.HasWall)
             {
@@ -29,8 +35,8 @@ namespace SS3D.Systems.Navigation
         }
 
         /// <summary>
-        /// A tile a creature can bite its way through (npcs.md §5, /tg/ carp <c>allowed_obstacle_targets</c>): a closed door, or
-        /// a window or its empty frame. Never a wall or a girder.
+        /// A tile a creature can bite its way through (npcs.md §5, /tg/ carp <c>allowed_obstacle_targets</c>): a closed door or a
+        /// glazed window. Never a wall or a girder.
         /// </summary>
         public static bool IsBreakable(bool hasCell, in TileOccupancy occupancy)
         {

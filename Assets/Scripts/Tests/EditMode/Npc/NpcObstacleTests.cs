@@ -15,7 +15,7 @@ namespace EditorTests.Npc
         [TestCase(Doors + "AirlockExternal.asset", NpcObstacles.DoorBites)]
         [TestCase(Walls + "DualGridSteelWindow.asset", NpcObstacles.WindowBites)]
         [TestCase(Walls + "DualGridSteelWindowReinforced.asset", NpcObstacles.ReinforcedWindowBites)]
-        [TestCase(Walls + "DualGridSteelWindowFrame.asset", NpcObstacles.FrameBites)]
+        [TestCase(Walls + "DualGridSteelWindowFrame.asset", 0)]
         [TestCase(Walls + "DualGridSteelWall.asset", 0)]
         [TestCase(Walls + "DualGridSteelWallReinforced.asset", 0)]
         public void BitesToBreak_FollowTg(string path, int bites)

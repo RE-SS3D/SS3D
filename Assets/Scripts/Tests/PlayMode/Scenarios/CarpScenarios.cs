@@ -378,7 +378,9 @@ namespace SS3D.Tests
             yield return WaitFor(() => lunged, "it bites at the window", 6f);
             yield return WaitFor(() => query.TryGetOccupancy(cell, out TileOccupancy now) && !now.IsAirtight,
                 "two bites break the glass (/tg/: 50 a bite against 50 integrity, half armour)", 10f);
-            yield return WaitFor(() => carp.transform.position.x > window.x + 0.5f, "it bites through the frame and comes in", 15f);
+            yield return WaitFor(() => carp.transform.position.x > window.x + 0.5f, "it swims in through the empty frame", 6f);
+            Assert.IsTrue(query.TryGetOccupancy(cell, out TileOccupancy after) && after.IsEmptyWindowFrame && after.HasWall,
+                "It never bit the frame: it still stands, and still stops a person");
         }
 
         [UnityTest]

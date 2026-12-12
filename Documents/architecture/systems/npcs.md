@@ -34,7 +34,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map.
 - `NpcNavigator` shares one pathfinder and allows two searches per tick.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.
-- **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors and windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force, sized so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
+- **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors and glazed windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). A window frame with no glass (`TileOccupancy.IsEmptyWindowFrame`) is open to a flyer in every grid and closed to a walker. `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force, sized so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
 
 **Being hit:**
 - `NpcHealth` implements `Health/ICreatureHealth`. Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
@@ -77,9 +77,9 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 ## Tests
 
 - EditMode (`Tests/EditMode/Npc/`):
-  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile.
+  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile; an empty window frame passes a flyer, not a walker.
   - `NpcBrainTests`: includes fleeing, healing back to the hunt, and a search held open while it bites a door.
-  - `NpcObstacleTests`: bites to break the real airlock, window, reinforced window, frame and wall assets; the last bite breaks it; a creature bite isn't resisted.
+  - `NpcObstacleTests`: bites to break the real airlock, window and reinforced window assets, none for the frame and walls; the last bite breaks it; a creature bite isn't resisted.
   - `NpcRulesTests`: stun, bands, target validity, bite zones.
   - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner (measured: 9).
 - Scenarios (`validate.sh --steps scenarios:Combat`, `CarpScenarios`):
@@ -92,7 +92,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - a bite shows the HUD's bitten chip, which fades;
   - three carp after one person stay apart and still get at them; a living carp pushes a body out, a dead one doesn't, and only a dead one can be dragged;
   - the map editor's pause holds a carp, and resuming lets it go;
-  - a carp in space bites through the test room's west window (glass, then frame) and comes in;
+  - a carp in space bites through the test room's west window and swims in through the empty frame, which still stands;
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
 
@@ -108,7 +108,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - **The controller isn't rebuilt on a rerun.** `SpaceCarpPrefabRecipe` keeps an existing `SpaceCarpAnimator.controller`, so its GUID survives. After changing clips, speeds or the bite wind-up, delete it and rerun.
 
 - **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
-- **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only the steel windows and their frames, and doors, are breakable.
+- **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.
 
 ## Depends on / Used by
 

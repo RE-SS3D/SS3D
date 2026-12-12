@@ -32,7 +32,7 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 
 - Carp **fly**. They hover at about chest height, pass over tables and other low furniture, and swim through space and vacuum unharmed (/tg/ `simple_flying`, `TRAIT_SPACEWALK`, `habitable_atmos = null`). Wind and gravity don't move them.
 - They **can't open doors**. A carp in a doorway keeps the airlock from closing on it, like a person does. /tg/ carp have no door-opening behaviour.
-- **They bite through what's in the way** (owner, 2026-12-12). A carp after someone, in sight or where it last saw them, bites through a closed door, a window or a window's empty frame when there's no open way to them. It takes a way round of up to about 20 tiles rather than break anything. A wandering carp leaves doors alone, and nothing breaks walls or girders. Bites to break, from /tg/'s `obj_damage` 50 against each target's integrity and melee armour (`carp.dm` `allowed_obstacle_targets`, `attack_obstacles.dm`): an airlock 9, a window 2, a reinforced window 8, an empty frame 2. One bite every 2 s. A broken window or door lets the air out like any breach. Furniture is never in a carp's way: it flies over it.
+- **They bite through what's in the way** (owner, 2026-12-12). A carp after someone, in sight or where it last saw them, bites through a closed door or a window when there's no open way to them. It takes a way round of up to about 20 tiles rather than break anything. A wandering carp leaves doors alone, and nothing breaks walls or girders. Bites to break, from /tg/'s `obj_damage` 50 against each target's integrity and melee armour (`carp.dm` `allowed_obstacle_targets`, `attack_obstacles.dm`): an airlock 9, a window 2, a reinforced window 8. One bite every 2 s. Once a window's glass is gone, its empty frame doesn't stop a carp: it swims through, as the air does (owner, 2026-12-12). A person still can't climb through one. A broken window or door lets the air out like any breach. Furniture is never in a carp's way: it flies over it.
 - **Speed:** a carp cruises at 2.5 m/s and chases at 3.5 m/s (SS14 `carp.yml`, `MovementSpeedModifier`). A person running without a weapon drawn outruns one; a person backing off in combat stance doesn't. You choose between fighting and fleeing.
 - Carp are solid: they block people and each other. At most one fits a tile's space, as in /tg/, so a swarm rings its victim or queues in a corridor.
 - With nothing to hunt, a carp drifts around nearby.
@@ -63,7 +63,7 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 
 **Security with a taser.** An officer tases a charging carp. It stops dead and sinks; he gets two baton hits in before it recovers. It can't be tased again straight away, so he finishes it with his pistol. The corpse drops to the floor, and the next person walks over it.
 
-**Through the window.** A carp in space sees the crew through a window. It bites the glass, which breaks on the second bite and starts venting the room, then the frame, and comes in on the wind.
+**Through the window.** A carp in space sees the crew through a window. It bites the glass, which breaks on the second bite and starts venting the room, and it swims in through the empty frame on the wind.
 
 **Wounded.** A chef stabs a carp twice with a kitchen knife. It turns tail and swims off down the corridor. She doesn't follow it; twenty seconds later it's back, whole.
 
