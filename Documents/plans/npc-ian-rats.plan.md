@@ -36,7 +36,7 @@ todos:
     content: "blind, PR B — rat profile: Timid, Solid false, 8 health, cruise 1.5, flee 5, CountsTowardCap false, CorpseItem DeadRat(colour). Squeak: server checks in ServerStep whether a spawned player's root enters 0.3 m (edge-triggered, 1 s cooldown) and on hit/death → ObserversRpc npc.rat.squeak (SS14 CC0 mouse_squeak). BodySoftContact skips non-solid creatures"
     status: completed
   - id: dead-rat-swap
-    content: "blind, PR B — on death a creature with CorpseItem plays Death for 1 s (NpcSubSystem.Now), then the server despawns the NPC and spawns the item at its transform. NpcMapMarkers keeps its _spawned entry (null NPC), so the marker isn't refilled this round. DeadRat: Tiny, 0.2 kg, hold style Soda (ItemSizeWeightTable, HoldStyles rows)"
+    content: "blind, PR B — on death a creature with CorpseItem plays Death, then lies still to 2.5 s (NpcSubSystem.Now; was 1 s, see decision 46), then the server despawns the NPC and spawns the item at its transform. NpcMapMarkers keeps its _spawned entry (null NPC), so the marker isn't refilled this round. DeadRat: Tiny, 0.2 kg, hold style Soda (ItemSizeWeightTable, HoldStyles rows)"
     status: completed
   - id: hostile-rat
     content: "blind, PR B — hostile rat profile: Hostile, Solid true, 24 health, cruise 1.5, chase 3.5, vision 7, leash 14, no flee, no regen, BreaksObstacles false, CountsTowardCap true. MeleeWeaponProfile.RatBite 8 brute Slash; bite windup 0.3, cooldown 2 s, reach 0.9; zones legs 50/50 on a standing person, chest 40 / arms 30 / legs 30 on a Downed one. Bitten chip names the creature from DisplayName"
@@ -124,7 +124,7 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 7 | Pet = help click with an empty hand; line, heart, 33% happy bark; Downed may pet | tg + code | `pet_bonus.dm`; `Inventory/Containers/Hand.cs:74` |
 | 8 | Unarmed harm on a Pet reads "kicks" | tg | `_dog.dm` `response_harm_continuous` |
 | 9 | No holding living creatures | taste | /tg/ `can_be_held` needs a mob-holder system |
-| 10 | Dead rat becomes a Tiny pickup item after a 1 s Death clip; Ian and hostile rat corpses as the carp's | tg + taste | `mouse.dm` `death()`, `/obj/item/food/deadmouse`; npcs.md §2 |
+| 10 | Dead rat becomes a Tiny pickup item after its Death clip (2.5 s, decision 46); Ian and hostile rat corpses as the carp's | tg + taste | `mouse.dm` `death()`, `/obj/item/food/deadmouse`; npcs.md §2 |
 | 11 | No cable chewing this slice | owner (agreed) | `eat_cable.bt.json`; no runtime cable cut in `Construction/`, `Electricity/` |
 | 12 | Rats non-solid, share tiles, squeak when stepped over; Ian solid and holds airlocks open | tg | `mouse.dm` `density = FALSE`, `PASSMOB`, `on_entered`; dog density default |
 | 13 | Rats hit through the camera mouse ray onto a ~0.3 m hit capsule | code + low-confidence | `MeleeHitInteraction.TryBuildConnectAimRay`; scenario "pistol kills a rat at 2 m" settles guns |
@@ -160,7 +160,7 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 43 | Proper names keep their capital in action lines ("pets Ian."); found by `mppm:walkers` | code | `ActionMessageSubSystem.Name` |
 | 44 | A non-solid creature's prefab gets no `AirlockDoorwayBlocker` and no `Draggable`: either would hold an airlock open over a rat, and its corpse becomes an item anyway | code | `AirlockDoorway.Scan` counts every Draggable |
 | 45 | A walker looks and bites from 0.2 m up, so sight and bite rays don't skim the floor | code | `NpcActor.WalkerEyeHeight`, `NpcBite.MinEyeHeight` |
-| 46 | The rats' Death clip (1.2 s) plays at 1.2× so it ends as the dead rat swaps in; the item's mesh is that last frame, pivot on the floor, so the swap doesn't jump | taste | `RatPrefabRecipe.BakeDeathPose` |
+| 46 | The rats' Death clip (1.2 s) plays over 2 s, and the dead rat swaps in at 2.5 s; the item's mesh is the clip's last frame, pivot on the floor, so the swap doesn't jump. At 1.2× to fit a 1 s swap, the roll onto its back took a quarter second and read as a snap | owner (hand test 2026-12-12) | `RatPrefabRecipe.BakeDeathPose` |
 | 47 | `spawnnpc rat 5` and the budget pick a colour per rat, not one per command | taste | decision 3 |
 | 48 | `ICreatureHealth.IsSolid`: `BodySoftContact` pushes people only off solid creatures | code | decision 12 |
 | 49 | `npc_budget` makes every player invincible, not just the host: 100 hostile rats killed the remote client mid-capture | code | `NpcBudgetAutomation` |

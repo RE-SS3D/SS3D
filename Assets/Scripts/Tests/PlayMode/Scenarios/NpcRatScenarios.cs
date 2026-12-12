@@ -67,9 +67,13 @@ namespace SS3D.Tests
 
             Assert.IsTrue(MeleeHitInteraction.ServerApplyCreatureHit(MeleeWeaponProfile.Fists, rat.Health, spot + Vector3.left));
             Assert.IsTrue(rat.IsDead, "one punch");
-            yield return Hold(NpcActor.CorpseItemSeconds * 0.5f);
+            Animator animator = rat.GetComponentInChildren<Animator>();
+            yield return Hold(NpcActor.DeathClipSeconds * 0.5f);
+            AnimatorStateInfo death = animator.GetCurrentAnimatorStateInfo(0);
+            Assert.IsTrue(death.IsName("Death"), "its model plays the death");
+            Assert.That(death.normalizedTime, Is.InRange(0.3f, 0.7f), "slowly enough to see it roll over, not a snap");
             Assert.IsTrue(rat != null && rat.IsSpawned, "the death plays out first");
-            yield return WaitFor(() => rat == null || !rat.IsSpawned, "then the corpse goes", 1.5f);
+            yield return WaitFor(() => rat == null || !rat.IsSpawned, "then the corpse goes", NpcActor.CorpseItemSeconds);
 
             Item deadRat = SceneRegistry<Item>.All
                 .FirstOrDefault(item => item.name.StartsWith("DeadRat") && Flat(item.transform.position - spot) < 0.6f);

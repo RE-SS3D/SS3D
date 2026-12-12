@@ -49,10 +49,16 @@ namespace SS3D.Systems.Npc
         private const float WalkerEyeHeight = 0.2f;
 
         /// <summary>
-        /// A creature with a <see cref="NpcProfile.CorpseItem"/> plays its Death clip this long (s), then turns into the
-        /// item (npcs.md §8: a dead rat).
+        /// A creature with a <see cref="NpcProfile.CorpseItem"/> turns into the item this long (s) after it dies (npcs.md
+        /// §8: a dead rat): its <see cref="DeathClipSeconds"/> Death clip, then a beat lying still.
         /// </summary>
-        public const float CorpseItemSeconds = 1f;
+        public const float CorpseItemSeconds = 2.5f;
+
+        /// <summary>
+        /// How long such a creature's Death clip plays (s). The rat's roll onto its back is a third of its clip: played
+        /// faster, a 25 cm rat flipped over in a quarter second and read as a snap (owner hand test, 2026-12-12).
+        /// </summary>
+        public const float DeathClipSeconds = 2f;
 
         [SerializeField]
         private NpcProfile _profile;

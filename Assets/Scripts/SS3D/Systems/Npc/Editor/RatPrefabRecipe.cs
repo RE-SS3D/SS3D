@@ -156,8 +156,8 @@ namespace SS3D.Systems.Npc.Editor
         }
 
         /// <summary>
-        /// Idle, Walk and Run blend on speed. Death plays in <see cref="NpcActor.CorpseItemSeconds"/>, so a rat's last frame
-        /// is the dead rat item's pose when it swaps.
+        /// Idle, Walk and Run blend on speed. Death plays in <see cref="NpcActor.DeathClipSeconds"/>; its last frame is the
+        /// dead rat item's pose, so the swap a beat later doesn't jump.
         /// </summary>
         private static void BuildController(AnimatorController controller, NpcProfile profile, Func<string, AnimationClip> clip)
         {
@@ -178,7 +178,7 @@ namespace SS3D.Systems.Npc.Editor
             {
                 if (child.state.name == death.name)
                 {
-                    child.state.speed = death.length / NpcActor.CorpseItemSeconds;
+                    child.state.speed = death.length / NpcActor.DeathClipSeconds;
                 }
             }
         }
