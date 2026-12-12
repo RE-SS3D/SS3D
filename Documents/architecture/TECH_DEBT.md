@@ -419,7 +419,7 @@ server/client eye delta; the margin itself waits on playtest logs (plan Q5).
 static `Hand.CanUse`, `BodyDraggable.CanDraggerAct`, `HumanoidDropPoint` / `HumanoidDragHold` (`IsKnockedDown ||
 reach`). The procedural layer added about seven per-frame pose writers, ordered only by script execution order
 (TurnLean −20 … HandRelease 30); `HumanoidPointGesture` (26) is one more, giving way to the reach, the drop and the
-drag hold by reading their weights. Pointing's arm rule (`Hands.MayRaiseArm`) is built on `Hand.CanActNow`
+drag hold by reading their weights. Pointing's arm rule (`BodyAttention.MayRaiseArm`) is built on `Hand.CanActNow`
 rather than adding another. `CmdSetThrowReady` and `CmdSetMovementIntent` store any owner-sent value and pose
 the server's hit zones. One-shots now travel as `BodyTimeline` events and `NetworkAnimator` is gone, which helps.
 
