@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace SS3D.Systems.Npc
@@ -25,6 +26,9 @@ namespace SS3D.Systems.Npc
 
         private static NpcCatalog _instance;
 
+        [NonSerialized]
+        private List<(string Id, string Name)> _palette;
+
         public static NpcCatalog Instance
         {
             get
@@ -39,6 +43,27 @@ namespace SS3D.Systems.Npc
         }
 
         public IReadOnlyList<Entry> Entries => _entries;
+
+        /// <summary>
+        /// The map editor's Creatures palette: each id with its profile's name in title case ("space carp" → "Space Carp").
+        /// </summary>
+        public IReadOnlyList<(string Id, string Name)> PaletteCreatures
+        {
+            get
+            {
+                if (_palette == null)
+                {
+                    _palette = new List<(string Id, string Name)>(_entries.Count);
+                    foreach (Entry entry in _entries)
+                    {
+                        string name = entry.Prefab != null && entry.Prefab.Profile != null ? entry.Prefab.Profile.DisplayName : null;
+                        _palette.Add((entry.Id, string.IsNullOrWhiteSpace(name) ? entry.Id : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name)));
+                    }
+                }
+
+                return _palette;
+            }
+        }
 
         public bool TryGet(string id, out NpcActor prefab)
         {
@@ -59,6 +84,7 @@ namespace SS3D.Systems.Npc
         public void SetEntries(IEnumerable<Entry> entries)
         {
             _entries = new List<Entry>(entries);
+            _palette = null;
         }
     }
 }
