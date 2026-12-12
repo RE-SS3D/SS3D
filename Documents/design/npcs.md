@@ -8,7 +8,7 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 
 **A creature plays by the crew's rules.** It sees what a player standing there would see, it can't walk through walls or closed airlocks, it bleeds the same damage into a body that a knife would, and the weapons that hurt a person hurt it. A player should be able to predict a carp from what they already know about the station: close the airlock before it sees you and it stays out, run and you get away, shoot it and it dies.
 
-**Readable before it's dangerous.** A carp announces itself when it spots you, and its bite has a short wind-up. You should know you're being hunted before the second bite.
+**Readable before it's dangerous.** A carp turns and comes for you when it spots you, and its bite has a short wind-up. It makes no sound on spotting you, as in /tg/ (owner, 2026-12-12). You should know you're being hunted before the second bite.
 
 **Server-run, no prediction.** Creatures are decided entirely by the server and shown to clients as they are. Nothing about a creature is predicted on a client (`networking.md`).
 
@@ -59,7 +59,7 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 
 ## Worked examples
 
-**Carp in the corridor.** An engineer walks into a corridor where an admin spawned two carp. One spots her at six tiles and gnashes. She draws a wrench and backs off, but in combat stance she's slower than the carp, which bites her arm. She turns and runs, outpaces both, and gets an airlock shut behind her. The carp start biting at it: nine bites, about 18 seconds, before it gives. She uses them to reach security.
+**Carp in the corridor.** An engineer walks into a corridor where an admin spawned two carp. One spots her at six tiles and turns toward her. She draws a wrench and backs off, but in combat stance she's slower than the carp, which bites her arm. She turns and runs, outpaces both, and gets an airlock shut behind her. The carp start biting at it: nine bites, about 18 seconds, before it gives. She uses them to reach security.
 
 **Security with a taser.** An officer tases a charging carp. It stops dead and sinks; he gets two baton hits in before it recovers. It can't be tased again straight away, so he finishes it with his pistol. The corpse drops to the floor, and the next person walks over it.
 
