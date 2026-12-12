@@ -40,8 +40,15 @@ namespace SS3D.Tests.EditMode
             SlideMotion slide = default;
             slide.Kick(false, 0.6f);
 
-            slide = Run(slide, 0.04f);
-            Assert.That(slide.Share, Is.EqualTo(0.6f).Within(0.05f), "back by the kick share within a few frames");
+            // The furthest it goes, not where it is after a few frames: it starts forward the frame it gets there.
+            float furthest = 0f;
+            for (float t = 0f; t < 0.05f; t += Frame)
+            {
+                slide.Advance(Frame);
+                furthest = Mathf.Max(furthest, slide.Share);
+            }
+
+            Assert.That(furthest, Is.EqualTo(0.6f).Within(0.05f), "back by the kick share within a few frames");
 
             slide = Run(slide, 0.25f);
             Assert.AreEqual(0f, slide.Share, 0.001f, "and forward again before the next shot is allowed (0.25 s cooldown)");
@@ -132,7 +139,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0f, ReloadMotion.MagazineOut(0f), "seated at the start");
             Assert.AreEqual(0f, ReloadMotion.MagazineOut(ReloadMotion.OutStartShare), "and until a hand is on it");
             Assert.AreEqual(0f, ReloadMotion.MagazineOut(-1f), "and while there is no reload");
-            Assert.That(ReloadMotion.MagazineOut(ReloadMotion.OutShare * 0.5f), Is.InRange(0.2f, 0.8f), "on its way out");
+            Assert.That(ReloadMotion.MagazineOut((ReloadMotion.OutStartShare + ReloadMotion.OutShare) * 0.5f), Is.InRange(0.2f, 0.8f), "on its way out");
             Assert.AreEqual(1f, ReloadMotion.MagazineOut(ReloadMotion.OutShare), 0.001f);
             Assert.AreEqual(1f, ReloadMotion.MagazineOut((ReloadMotion.OutShare + ReloadMotion.InStartShare) * 0.5f), "clear of the gun while the new one is brought");
             Assert.That(ReloadMotion.MagazineOut((ReloadMotion.InStartShare + ReloadMotion.SeatedShare) * 0.5f), Is.InRange(0.2f, 0.8f), "on its way in");
