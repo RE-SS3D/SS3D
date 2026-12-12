@@ -841,8 +841,8 @@
 
     // ══ Admin inspector ═════════════════════════════════════════════════════
     // admin-tools.md §4–§5 (owner, 2026-12-11: "you hover the mouse on an entity, object, tile, etc. you press a hotkey
-    // and it opens a menu similar to our machine menus to edit and view every state of that thing"). F8 over anything
-    // opens one panel beside the cursor on the topmost thing there; the "here" row in its header steps down to the
+    // and it opens a menu similar to our machine menus to edit and view every state of that thing"). Ctrl+Shift+click
+    // (agreed 2026-12-11; F8 is the bug report) on anything opens one panel beside the cursor on the topmost thing there; the "here" row in its header steps down to the
     // rest (the item, what it sits on, the tile). Overview is the hand-made controls for that kind of thing, in the
     // machines' sections; All fields is every field of every component, edited by its type; Log is what admins did to
     // it, each line undoable. Out of fiction, as the admin panel is: the same red top edge.
@@ -851,7 +851,7 @@
         // Where things are in gameplay-world.jpg (frame px): the doorway, the engineer, the white crate, a floor tile.
         const SPOT = { door: [1078, 28, 236, 482], person: [866, 452, 204, 258], crate: [596, 802, 176, 180], tile: [1262, 842, 118, 92] };
         const placed = (cls, [x, y, w, h]) => with_(box(cls), { i: { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' } });
-        // A state: the outline on what is inspected, the mouse where F8 was pressed, and the panel beside it.
+        // A state: the outline on what is inspected, the mouse where it was clicked, and the panel beside it.
         const scene = (id, label, crop, spot, mouse, panelAt, panel, note) => {
             const [cx, cy] = crop;
             const rel = ([x, y, w, h]) => [x - cx, y - cy, w, h];
@@ -921,24 +921,24 @@
         ];
         // Every field, grouped by component, in code order. Synced fields first; server-only ones carry the server mark.
         const field = (name, type, control, { edited, ro, server, editing } = {}) => row('n-fv' + (edited ? ' is-edited' : '') + (ro ? ' is-ro' : '') + (editing ? ' is-editing' : ''),
-            box('n-prop__dot'), txt('n-fv__name', name), cap('n-fv__type', type), box('n-grow'), control,
+            box('n-prop__dot'), txt('n-fv__name', name), cap('n-fv__type', type), box('n-grow'), control, ro && ic('lock', 'n-prop__lock'),
             server ? ic('chip', 'n-fv__where') : ic('refresh', 'n-fv__where n-fv__where--sync'));
         const comp = (name, n, ...rows) => col('n-comp', row('n-comp__head', ic('chevron'), cap('n-comp__name', name), box('n-grow'), cap('n-comp__n', n + ' fields')), ...rows);
         const shut = name => row('n-comp n-comp--shut', row('n-comp__head', ic('chevron'), cap('n-comp__name', name)));
         const doorFields = ({ editing } = {}) => [
             row('n-search n-insp__filter', ic('search'), txt('', 'Filter fields'), box('n-grow'), row('n-insp__legend', ic('refresh', 'n-fv__where--sync'), txt('', 'synced'), ic('chip'), txt('', 'server'))),
             comp('AirLockOpener', 9,
-                field('isOpen', 'bool', sw(false)),
+                field('isOpen', 'bool', sw(false), { ro: true }),
                 field('welded', 'bool', sw(false)),
                 field('bolted', 'bool', sw(true), { edited: true }),
                 field('autoCloseDelay', 'float', num(editing ? '0.5' : '5', 's', { focus: editing, cls: 'n-val--sm' }), { server: true, editing }),
-                field('openSoundId', 'string', words('—'), { server: true }),
-                field('closeSoundId', 'string', words('—'), { server: true }),
+                field('openSoundId', 'string', words('—'), { server: true, ro: true }),
+                field('closeSoundId', 'string', words('—'), { server: true, ro: true }),
                 field('forcedMotion', 'bool', sw(false), { server: true, ro: true })),
             comp('BasicPowerConsumer', 4,
                 field('powerNeeded', 'float', num('120', 'W', { cls: 'n-val--sm' })),
-                field('powerStatus', 'enum', pick('Powered')),
-                field('apc', 'ref', ref('bolt', 'APC-ENG-03'))),
+                field('powerStatus', 'enum', pick('Powered'), { ro: true }),
+                field('apc', 'ref', ref('bolt', 'APC-ENG-03'), { ro: true })),
             shut('AirLockAccessGate'), shut('AirlockDoorLight'), shut('Transform'), shut('NetworkObject'),
         ];
         // `undo`: 'can' (a button), 'done' (undone since), or nothing (an undo itself, a spawn, a delete).
@@ -1058,9 +1058,9 @@
         const TILE_CROP = [730, 280, 680, 700], TILE_MOUSE = [1320, 885], TILE_AT = [760, 300];
         return [
             scene('door', 'airlock', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel(DOOR, ...doorOverview()),
-                'F8 over the door. The panel opens beside the mouse on the side with room, and stays put (drag its header to move it); the door keeps its outline while the panel is open. Bolted was set by you this round: the dot marks it, the arrow undoes it. Fed by inspects the APC in this panel, with a back arrow.'),
+                'Ctrl+Shift+click on the door. The panel opens beside the mouse on the side with room, and stays put (drag its header to move it); the door keeps its outline while the panel is open. Bolted was set by you this round: the dot marks it, the arrow undoes it. Fed by inspects the APC in this panel, with a back arrow.'),
             scene('door-fields', 'airlock: all fields', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel({ ...DOOR, tab: 1, tabs: ['Overview', 'All fields 31', 'Log 5'] }, ...doorFields({ editing: true })),
-                'Every field of every component on it, by its type: a switch for a bool, a list for an enum, a number field, and a link for another thing. Synced fields change for everyone at once; server fields only matter on the server. Enter sets a number, Escape cancels. Read-only fields show a lock.'),
+                'Every field of every component on it, by its type: a switch for a bool, a list for an enum, a number field, and a link for another thing. Only fields a system marks editable take input (here welded, bolted, autoCloseDelay and powerNeeded); the rest show a lock. A link stays clickable: it inspects the other thing. Synced fields change for everyone at once; server fields only matter on the server. Enter sets a number, Escape cancels.'),
             scene('door-log', 'airlock: log', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel({ ...DOOR, tab: 2, tabs: ['Overview', 'All fields 31', 'Log 5'] }, ...doorLog()),
                 'What admins did to this thing, newest first. Undo sets the old value back (and logs that too); a spawn or a delete can’t be undone from here.'),
             scene('person', 'character', PERSON_CROP, SPOT.person, PERSON_MOUSE, PERSON_AT, panel({ ...PERSON, foot: PERSON_FOOT, tabs: PERSON_TABS }, ...personOverview()),
@@ -1074,7 +1074,7 @@
             scene('crate-add', 'container: adding', CRATE_CROP, SPOT.crate, CRATE_MOUSE, CRATE_AT, panel(CRATE, ...crateOverview({ adding: true })),
                 'Add item searches everything spawnable; the number sets how many. A pick that doesn’t fit the space left is refused with a line saying so.'),
             scene('tile', 'tile', TILE_CROP, SPOT.tile, TILE_MOUSE, TILE_AT, panel({ ...TILE, foot: [btn('Jump to', 'teleport'), btn('Copy tile', 'copy')] }, ...tileOverview()),
-                'F8 over bare floor opens the tile: its layers as the map editor stacks them (swap or remove each), its air and its area. Over anything else, Here lists the tile last.'),
+                'Ctrl+Shift+click on bare floor opens the tile: its layers as the map editor stacks them (swap or remove each), its air and its area. Over anything else, Here lists the tile last.'),
         ];
     });
 

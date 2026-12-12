@@ -558,7 +558,7 @@
 .gp .gn.n-jumpline--warn { border-top-color: var(--ui-warn); }
 .gp .gn.n-jumpline--warn > .gp-icon { color: var(--ui-warn); }
 
-/* The admin inspector (admin-tools.md §4–§5): F8 over a thing opens this beside the mouse. The thing keeps an outline
+/* The admin inspector (admin-tools.md §4–§5: Ctrl+Shift+click on a thing opens this beside the mouse. The thing keeps an outline
    while it is open. Out of fiction like the admin panel (its red top edge); inside, the machines' sections. */
 .gp .gn.n-insp-scene { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .gp .gn.n-insp-ring {
@@ -606,7 +606,7 @@
 .gp .gn.n-prop__undo { width: 20px; height: 20px; justify-content: center; border-radius: var(--ui-cell-radius); background-color: var(--ui-warn-soft); }
 .gp .gn.n-prop__undo .gp-icon { width: 12px; height: 12px; color: var(--ui-warn); }
 .gp .gn.n-prop__lock { width: 12px; height: 12px; color: var(--ui-text-faint); }
-.gp .gn.n-prop.is-ro .n-val, .gp .gn.n-fv.is-ro .n-sw { opacity: 0.55; }
+.gp .gn.n-prop.is-ro .n-val, .gp .gn.n-fv.is-ro .n-sw, .gp .gn.n-fv.is-ro .n-val { opacity: 0.55; }
 .gp .gn.n-prop .n-seg { align-self: center; }
 .gp .gn.n-prop .n-seg__item { padding: 2px 8px; min-height: 18px; }
 /* Values: a field, a list, a link to another thing. */

@@ -53,6 +53,14 @@ Teleport (to a player or a coordinate), spawn an item or creature, heal, damage 
 
 **Every intervention writes a real log line** — who, what action, target, timestamp — the same discipline as everything else in this doc. Nothing here is invisible fiat; it's a real action with a real record, same as any legitimate crew action already leaves one elsewhere in this project.
 
+**The inspector** is where an Administrator reaches all of this for one thing at once. It is /tg/station's View Variables and player panel folded into one surface. Hold Ctrl+Shift and click anything in the world: a character, an item, a container, a door or a floor tile. A panel opens beside the mouse with three parts:
+
+- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a tile: its layers, its air and its area.
+- **All fields:** every field of every part of it. All can be read, but only those a system marks safe to change can be edited, so an edit always runs the real game logic and can never leave the thing half-changed. /tg/'s View Variables lets an admin set any variable raw, and this is a deliberate narrowing of it.
+- **Log:** what admins did to that thing, each line undoable where the change can be put back.
+
+A row lists what else is under the mouse (the item, what holds it, the tile), so a pile needs no picker first. Renaming a character changes the character, not their ID card, as in /tg/. It is the omniscient examine of §4 for an admin who isn't observing, and every edit, action and undo is a §1 log line like any other.
+
 ## 6. Round & objective override
 
 **Round controls**, available from the lobby and during a round:
