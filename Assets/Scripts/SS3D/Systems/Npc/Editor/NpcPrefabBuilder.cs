@@ -13,6 +13,7 @@ using UnityEditor.Localization;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace SS3D.Systems.Npc.Editor
@@ -41,6 +42,9 @@ namespace SS3D.Systems.Npc.Editor
         /// </summary>
         public string CatalogId;
 
+        /// <summary>Its catalog entry's map editor glyph (an SVG under <c>Art/Icons</c>). Null: the Creatures tab's piranha.</summary>
+        public string IconPath;
+
         /// <summary>The examine keys' stem: <c>entities.fauna.&lt;stem&gt;.name</c> and <c>.desc</c>.</summary>
         public string ExamineKey;
         public string ExamineName;
@@ -48,6 +52,9 @@ namespace SS3D.Systems.Npc.Editor
 
         /// <summary>Where the model sits under the root, so its middle is over the collider.</summary>
         public Vector3 ModelOffset;
+
+        /// <summary>The model's scale under the root: a hostile rat is a bigger rat. The collider fields are not scaled.</summary>
+        public float ModelScale = 1f;
 
         public NpcColliderShape Collider = NpcColliderShape.Sphere;
 
@@ -103,7 +110,7 @@ namespace SS3D.Systems.Npc.Editor
             NpcActor actor = prefab.GetComponent<NpcActor>();
             if (!string.IsNullOrEmpty(spec.CatalogId))
             {
-                RegisterCatalog(spec.CatalogId, actor);
+                RegisterCatalog(spec.CatalogId, LoadIcon(spec.IconPath), actor);
             }
 
             AssetDatabase.SaveAssets();
@@ -144,6 +151,7 @@ namespace SS3D.Systems.Npc.Editor
                 GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
                 visual.name = "Visual";
                 visual.transform.localPosition = spec.ModelOffset;
+                visual.transform.localScale = Vector3.one * spec.ModelScale;
                 SetLayer(visual.transform, root.layer);
                 if (!visual.TryGetComponent(out Animator animator))
                 {
@@ -384,11 +392,15 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
+        /// <summary>The glyph at <paramref name="path"/>; null for none.</summary>
+        public static VectorImage LoadIcon(string path) =>
+            string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<VectorImage>(path);
+
         /// <summary>
         /// Replaces <paramref name="id"/>'s entry, keeping the others in their order and adding a new one last.
         /// <paramref name="variants"/> are other looks a spawn picks between (<see cref="NpcCatalog.TryGet"/>).
         /// </summary>
-        public static void RegisterCatalog(string id, NpcActor prefab, params NpcActor[] variants)
+        public static void RegisterCatalog(string id, VectorImage icon, NpcActor prefab, params NpcActor[] variants)
         {
             EnsureFolder("Assets/Resources");
             NpcCatalog catalog = AssetDatabase.LoadAssetAtPath<NpcCatalog>(CatalogPath);
@@ -404,7 +416,7 @@ namespace SS3D.Systems.Npc.Editor
             {
                 if (entry.Id == id)
                 {
-                    entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants });
+                    entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants, Icon = icon });
                     replaced = true;
                 }
                 else
@@ -415,7 +427,7 @@ namespace SS3D.Systems.Npc.Editor
 
             if (!replaced)
             {
-                entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants });
+                entries.Add(new NpcCatalog.Entry { Id = id, Prefab = prefab, Variants = variants, Icon = icon });
             }
 
             catalog.SetEntries(entries);

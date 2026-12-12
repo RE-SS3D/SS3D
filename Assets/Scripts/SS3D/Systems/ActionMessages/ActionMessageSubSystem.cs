@@ -244,7 +244,7 @@ namespace SS3D.Systems.ActionMessages
                 return subject.name;
             }
 
-            return subject.TryGetComponent(out ICreatureHealth creature) && creature.HasProperName ? examined : examined.ToLowerInvariant();
+            return subject.TryGetComponent(out ICreatureTraits creature) && creature.HasProperName ? examined : examined.ToLowerInvariant();
         }
 
         private static string ItemName(NetworkObject item) =>

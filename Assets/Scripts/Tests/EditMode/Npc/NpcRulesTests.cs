@@ -69,9 +69,10 @@ namespace EditorTests.Npc
         {
             int chest = 0;
             System.Random random = new(7);
+            NpcBiteZoneWeight[] zones = NpcBiteZones.CarpSpread();
             for (int i = 0; i < 10000; i++)
             {
-                BodyZone zone = NpcBiteZones.Pick(random.NextDouble());
+                BodyZone zone = NpcBiteZones.Pick(zones, random.NextDouble());
                 Assert.AreNotEqual(BodyZone.Head, zone);
                 Assert.AreNotEqual(BodyZone.Groin, zone);
                 chest += zone == BodyZone.Chest ? 1 : 0;
@@ -83,19 +84,20 @@ namespace EditorTests.Npc
         [Test]
         public void AHostileRatBitesAStandingPersonsLegs_AndAnyButTheHeadWhenDowned()
         {
+            NpcProfile hostile = Profile("HostileRatGrey");
             System.Random random = new(7);
             int chest = 0;
             for (int i = 0; i < 10000; i++)
             {
-                BodyZone standing = NpcBiteZones.Pick(NpcBiteZoneSet.Legs, random.NextDouble(), downed: false);
+                BodyZone standing = NpcBiteZones.Pick(hostile.BiteZones, random.NextDouble());
                 Assert.That(standing, Is.EqualTo(BodyZone.LeftLeg).Or.EqualTo(BodyZone.RightLeg));
-                BodyZone downed = NpcBiteZones.Pick(NpcBiteZoneSet.Legs, random.NextDouble(), downed: true);
+                BodyZone downed = NpcBiteZones.Pick(hostile.DownedBiteZones, random.NextDouble());
                 Assert.AreNotEqual(BodyZone.Head, downed);
                 chest += downed == BodyZone.Chest ? 1 : 0;
             }
 
             Assert.AreEqual(0.40, chest / 10000.0, 0.02, "chest 40 / arms 30 / legs 30 on someone Downed");
-            Assert.AreEqual(BodyZone.Chest, NpcBiteZones.Pick(NpcBiteZoneSet.Carp, 0.1, downed: false), "the carp's spread is unchanged");
+            Assert.AreEqual(BodyZone.Chest, NpcBiteZones.Pick(Profile("SpaceCarp", "SpaceCarp").BiteZones, 0.1), "the carp's spread is unchanged");
         }
 
         [Test]
@@ -107,7 +109,8 @@ namespace EditorTests.Npc
             Assert.Greater(rat.MaxHealth, MeleeWeaponProfile.StunBaton.BruteDamage, "one baton hit leaves it alive");
             Assert.LessOrEqual(rat.MaxHealth, 2f * MeleeWeaponProfile.StunBaton.BruteDamage, "two kill it");
             Assert.AreEqual(24f, hostile.MaxHealth);
-            Assert.AreEqual(8f, MeleeWeaponProfile.RatBite.BruteDamage);
+            Assert.AreEqual(8f, hostile.Bite.BruteDamage);
+            Assert.AreEqual(BruteType.Slash, hostile.Bite.BruteType);
         }
 
         [Test]
@@ -205,12 +208,6 @@ namespace EditorTests.Npc
             public bool IsDead => Dead;
 
             public Transform Root => transform;
-
-            public bool KickedUnarmed => false;
-
-            public bool HasProperName => false;
-
-            public bool IsSolid => true;
 
             public bool ServerApplyHit(in CreatureHit hit) => false;
         }

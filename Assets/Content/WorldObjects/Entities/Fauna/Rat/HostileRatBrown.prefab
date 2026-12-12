@@ -153,9 +153,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.15
-  m_Height: 0.45
+  m_Height: 0.63
   m_Direction: 2
-  m_Center: {x: 0, y: 0.12, z: 0.05}
+  m_Center: {x: 0, y: 0.168, z: 0.07}
 --- !u!114 &6342768081169312929
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -229,7 +229,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 18d71755be7d5887ebd3cfeb5807c6ca, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcFlyerMover
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcMover
 --- !u!114 &3947695496824684181
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -332,6 +332,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 789386751004245617}
     m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: f091343480564df3b3b46ef62df0dd3f, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f091343480564df3b3b46ef62df0dd3f, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f091343480564df3b3b46ef62df0dd3f, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.4
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f091343480564df3b3b46ef62df0dd3f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

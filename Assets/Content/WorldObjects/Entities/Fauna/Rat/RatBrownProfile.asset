@@ -19,7 +19,7 @@ MonoBehaviour:
   Solid: 0
   BreaksObstacles: 0
   CountsTowardCap: 0
-  CorpseItem: {fileID: 3938643034119177363, guid: ff2fb09c5214e823986ed93c69b54bb1, type: 3}
+  CorpseItem: {fileID: 11400000, guid: beea98a1b5e1a9f8c9a1373da3dbd7a8, type: 2}
   MaxHealth: 8
   MaxStamina: 8
   CruiseSpeed: 1.5
@@ -42,10 +42,31 @@ MonoBehaviour:
   BiteCooldown: 1.5
   BiteWindup: 0.3
   BiteReach: 1.3
-  Bite: 0
-  BiteZones: 0
-  AggroSoundId: 
-  BarkSoundId: 
-  HappySoundId: 
-  SqueakSoundId: npc.rat.squeak
+  Bite:
+    BruteDamage: 12
+    BurnDamage: 0
+    WindupSeconds: 0
+    RecoverySeconds: 0
+    StaminaCost: 0
+    BruteType: 1
+    StructuralForce: 0
+    StaminaDamage: 0
+    KnockdownSeconds: 0
+  BiteZones:
+  - Zone: 1
+    Weight: 0.4
+  - Zone: 2
+    Weight: 0.15
+  - Zone: 3
+    Weight: 0.15
+  - Zone: 4
+    Weight: 0.15
+  - Zone: 5
+    Weight: 0.15
+  DownedBiteZones: []
+  AggroSoundIds: []
+  BarkSoundIds: []
+  HappySoundIds: []
+  SqueakSoundIds:
+  - 3245fd75e41847508d23b58525ef4719
   BarkChancePerSecond: 0

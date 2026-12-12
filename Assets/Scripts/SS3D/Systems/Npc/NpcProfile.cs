@@ -1,4 +1,5 @@
-using SS3D.Systems.Inventory.Items;
+using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Navigation;
 using UnityEngine;
 
@@ -31,8 +32,8 @@ namespace SS3D.Systems.Npc
         [Tooltip("It counts toward NpcSubSystem.MaxLiving. Hostiles do; pets and vermin are uncapped until measured.")]
         public bool CountsTowardCap = true;
 
-        [Tooltip("What its corpse turns into after the Death clip (a dead rat). Null: the corpse stays, as a carp's.")]
-        public Item CorpseItem;
+        [Tooltip("The Items entry its corpse turns into after the Death clip (a dead rat). None: the corpse stays, as a carp's.")]
+        public ObjectAssetReference CorpseItem;
 
         [Header("Health")]
         public float MaxHealth = 40f;
@@ -85,21 +86,27 @@ namespace SS3D.Systems.Npc
         public float BiteWindup = 0.3f;
         public float BiteReach = 1.3f;
 
-        public NpcBiteKind Bite = NpcBiteKind.Carp;
-        public NpcBiteZoneSet BiteZones = NpcBiteZoneSet.Carp;
+        [Tooltip("The bite's damage, through the same path as a knife. Only the damage fields are read: it swings itself.")]
+        public MeleeWeaponProfile Bite = MeleeWeaponProfile.CarpBite;
 
-        [Header("Sound")]
-        [Tooltip("Sounds database id played when it notices someone (the carp's gnash). Empty: silent.")]
-        public string AggroSoundId;
+        [Tooltip("Where its bite lands on a person, by weight. The carp's: chest and limbs, never the head (npcs.md §5).")]
+        public NpcBiteZoneWeight[] BiteZones = NpcBiteZones.CarpSpread();
+
+        [Tooltip("Where it lands on someone lying Downed, by weight (a hostile rat reaches past the legs). Empty: as BiteZones.")]
+        public NpcBiteZoneWeight[] DownedBiteZones = System.Array.Empty<NpcBiteZoneWeight>();
+
+        [Header("Sound (Sounds database ids; one at random)")]
+        [Tooltip("Played when it notices someone (the carp's gnash). Empty: silent.")]
+        public string[] AggroSoundIds = System.Array.Empty<string>();
 
         [Tooltip("Idle bark, now and then (Ian). Its pitched-up copy is the yelp when hurt. Empty: silent.")]
-        public string BarkSoundId;
+        public string[] BarkSoundIds = System.Array.Empty<string>();
 
         [Tooltip("The happy bark a pat often gets. Empty: none.")]
-        public string HappySoundId;
+        public string[] HappySoundIds = System.Array.Empty<string>();
 
         [Tooltip("A rat's squeak when stepped over, hurt or killed. Empty: none.")]
-        public string SqueakSoundId;
+        public string[] SqueakSoundIds = System.Array.Empty<string>();
 
         [Tooltip("Chance a second it barks while idle (/tg/ BB_SPEAK_CHANCE 1).")]
         public float BarkChancePerSecond = 0.01f;
@@ -116,7 +123,7 @@ namespace SS3D.Systems.Npc
             MaxIdleSeconds = MaxIdleSeconds,
             StepChancePerSecond = StepChancePerSecond,
             SpinChancePerSecond = SpinChancePerSecond,
-            BarkChancePerSecond = string.IsNullOrEmpty(BarkSoundId) ? 0f : BarkChancePerSecond,
+            BarkChancePerSecond = BarkSoundIds.Length == 0 ? 0f : BarkChancePerSecond,
         };
     }
 }

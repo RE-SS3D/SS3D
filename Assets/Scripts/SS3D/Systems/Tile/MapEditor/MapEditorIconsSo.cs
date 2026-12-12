@@ -51,11 +51,6 @@ namespace SS3D.Systems.Tile.MapEditor
             public const string SpawnTraitor = External + "delapouite/spy.svg";
             public const string SpawnMalfunctioningAI = External + "lorc/android-mask.svg";
             public const string SpawnNuclearOperatives = External + "lorc/radioactive.svg";
-
-            // Creature rows, by NPC catalog id; a creature without its own glyph shows the Creatures tab's piranha.
-            public const string CreatureDog = External + "delapouite/sitting-dog.svg";
-            public const string CreatureRat = External + "lorc/mouse.svg";
-            public const string CreatureHostileRat = External + "delapouite/rat.svg";
         }
 
         [Header("Baked references (filled by SS3D/Map Editor/Bake Icons for player builds)")]
@@ -93,9 +88,6 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _spawnTraitor;
         [SerializeField] private VectorImage _spawnMalfunctioningAI;
         [SerializeField] private VectorImage _spawnNuclearOperatives;
-        [SerializeField] private VectorImage _creatureDog;
-        [SerializeField] private VectorImage _creatureRat;
-        [SerializeField] private VectorImage _creatureHostileRat;
 
         public VectorImage GetToolIcon(MapEditorTool tool) =>
             tool switch
@@ -150,15 +142,15 @@ namespace SS3D.Systems.Tile.MapEditor
             };
         }
 
-        /// <summary>Library icon for an NPC catalog id; ids are Npc's (CorgiPrefabRecipe, RatPrefabRecipe).</summary>
-        public VectorImage GetCreatureIcon(string creatureId) =>
-            creatureId switch
-            {
-                "ian" or "corgi" => Resolve(_creatureDog, Paths.CreatureDog),
-                "rat" => Resolve(_creatureRat, Paths.CreatureRat),
-                "hostilerat" => Resolve(_creatureHostileRat, Paths.CreatureHostileRat),
-                _ => GetSubcategoryIcon(MapEditorSubcategory.Creatures),
-            };
+        /// <summary>
+        /// Library icon for an NPC catalog id: its catalog entry's own glyph, or the Creatures tab's piranha when it has none
+        /// (the carp).
+        /// </summary>
+        public VectorImage GetCreatureIcon(string creatureId)
+        {
+            VectorImage own = MapEditorSpawnCatalog.CreatureIcon(creatureId);
+            return own != null ? own : GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+        }
 
         public VectorImage Undo => Resolve(_undo, Paths.Undo);
         public VectorImage Redo => Resolve(_redo, Paths.Redo);

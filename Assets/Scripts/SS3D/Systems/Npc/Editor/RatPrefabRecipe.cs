@@ -1,4 +1,5 @@
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Navigation;
@@ -37,6 +38,16 @@ namespace SS3D.Systems.Npc.Editor
         /// <summary>/tg/ deadmouse desc, without the lizard line.</summary>
         private const string DeadRatDescription = "They look like somebody dropped the bass on it.";
 
+        /// <summary>Map editor glyphs (game-icons.net): a mouse for the rat, an upright rat for the hostile one.</summary>
+        private const string RatIcon = "Assets/Art/Icons/External/lorc/mouse.svg";
+        private const string HostileRatIcon = "Assets/Art/Icons/External/delapouite/rat.svg";
+
+        /// <summary>
+        /// A hostile rat is drawn bigger than a rat, so it reads as the one that bites before it charges (/tg/ gives
+        /// <c>/mouse/rat</c> its own rat sprite rather than the mouse's).
+        /// </summary>
+        private const float HostileRatScale = 1.4f;
+
         private static readonly string[] Colours = { "Grey", "Brown" };
 
         public static void SetupAll()
@@ -45,21 +56,23 @@ namespace SS3D.Systems.Npc.Editor
             List<NpcActor> hostile = new();
             foreach (string colour in Colours)
             {
-                Item deadRat = BuildDeadRat(colour);
+                ObjectAssetReference deadRat = BuildDeadRat(colour);
                 NpcActor rat = NpcPrefabBuilder.Build(Spec($"Rat{colour}", colour, "rat", "rat", RatDescription, InitRat));
                 SetCorpseItem(rat.Profile, deadRat);
                 rats.Add(rat);
                 hostile.Add(NpcPrefabBuilder.Build(Spec($"HostileRat{colour}", colour, "hostile_rat", "hostile rat",
-                    HostileRatDescription, InitHostileRat)));
+                    HostileRatDescription, InitHostileRat, HostileRatScale)));
             }
 
-            NpcPrefabBuilder.RegisterCatalog("rat", rats[0], rats.GetRange(1, rats.Count - 1).ToArray());
-            NpcPrefabBuilder.RegisterCatalog("hostilerat", hostile[0], hostile.GetRange(1, hostile.Count - 1).ToArray());
+            NpcPrefabBuilder.RegisterCatalog("rat", NpcPrefabBuilder.LoadIcon(RatIcon), rats[0],
+                rats.GetRange(1, rats.Count - 1).ToArray());
+            NpcPrefabBuilder.RegisterCatalog("hostilerat", NpcPrefabBuilder.LoadIcon(HostileRatIcon), hostile[0],
+                hostile.GetRange(1, hostile.Count - 1).ToArray());
             AssetDatabase.SaveAssets();
         }
 
         private static NpcPrefabSpec Spec(string name, string colour, string examineKey, string displayName, string description,
-            Action<NpcProfile> init) => new()
+            Action<NpcProfile> init, float scale = 1f) => new()
         {
             Name = name,
             Folder = Folder,
@@ -70,11 +83,12 @@ namespace SS3D.Systems.Npc.Editor
             ExamineName = displayName,
             ExamineDescription = description,
             ModelOffset = Vector3.zero,
+            ModelScale = scale,
             Collider = NpcColliderShape.Capsule,
 
             // Head and body, not the tail: a ~0.3 m target on the Characters layer for the mouse ray (decision 13).
-            ColliderCenter = new Vector3(0f, 0.12f, 0.05f),
-            ColliderLength = 0.45f,
+            ColliderCenter = new Vector3(0f, 0.12f, 0.05f) * scale,
+            ColliderLength = 0.45f * scale,
             InitProfile = profile =>
             {
                 profile.DisplayName = displayName;
@@ -102,7 +116,7 @@ namespace SS3D.Systems.Npc.Editor
             profile.VisionRange = NpcBrainSettings.TimidFleeDistance;
             profile.StepChancePerSecond = 0.25f;
             profile.SpinChancePerSecond = 0f;
-            profile.SqueakSoundId = NpcAudioTrackIds.RatSqueak;
+            profile.SqueakSoundIds = new string[] { NpcAudioTrackIds.MouseSqueak };
         }
 
         /// <summary>
@@ -125,9 +139,10 @@ namespace SS3D.Systems.Npc.Editor
             profile.BiteWindup = 0.3f;
             profile.BiteCooldown = 2f;
             profile.BiteReach = 0.9f;
-            profile.Bite = NpcBiteKind.Rat;
-            profile.BiteZones = NpcBiteZoneSet.Legs;
-            profile.SqueakSoundId = NpcAudioTrackIds.RatSqueak;
+            profile.Bite = MeleeWeaponProfile.RatBite;
+            profile.BiteZones = NpcBiteZones.Legs();
+            profile.DownedBiteZones = NpcBiteZones.CarpSpread();
+            profile.SqueakSoundIds = new string[] { NpcAudioTrackIds.MouseSqueak };
         }
 
         private static void InitWalker(NpcProfile profile)
@@ -144,14 +159,15 @@ namespace SS3D.Systems.Npc.Editor
             profile.BarkChancePerSecond = 0f;
         }
 
-        private static void SetCorpseItem(NpcProfile profile, Item item)
+        /// <summary>The dead rat's Items entry, as the reference <c>ItemSubSystem.SpawnItemAtRest</c> takes.</summary>
+        private static void SetCorpseItem(NpcProfile profile, ObjectAssetReference reference)
         {
-            if (profile.CorpseItem == item)
+            if (profile.CorpseItem == reference)
             {
                 return;
             }
 
-            profile.CorpseItem = item;
+            profile.CorpseItem = reference;
             EditorUtility.SetDirty(profile);
         }
 
@@ -183,8 +199,8 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
-        /// <summary>The dead rat item of one colour: the model's mesh in the last frame of Death, lying where the rat lay.</summary>
-        private static Item BuildDeadRat(string colour)
+        /// <summary>The dead rat item of one colour (the model's mesh in the last frame of Death, lying where the rat lay); its Items reference.</summary>
+        private static ObjectAssetReference BuildDeadRat(string colour)
         {
             string name = $"DeadRat{colour}";
             string path = ItemFolder + name + ".prefab";
@@ -214,7 +230,7 @@ namespace SS3D.Systems.Npc.Editor
             }
 
             ImportedItemPrefab.Register(reference, path, name, MapItemFolder);
-            return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Item>();
+            return reference;
         }
 
         /// <summary>Bakes the skinned mesh at the end of the Death clip, in the model root's space, into a mesh asset.</summary>

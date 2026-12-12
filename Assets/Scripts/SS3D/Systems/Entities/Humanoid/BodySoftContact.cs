@@ -60,7 +60,8 @@ namespace SS3D.Systems.Entities.Humanoid
             IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
             for (int i = 0; i < creatures.Count; i++)
             {
-                if (!creatures[i].IsDead && creatures[i].IsSolid)
+                // A creature is solid unless its traits say otherwise (a rat).
+                if (!creatures[i].IsDead && (creatures[i] is not ICreatureTraits traits || traits.IsSolid))
                 {
                     push += CreatureStiffness * Push(position, creatures[i].Root.position, creatureContact, true);
                 }

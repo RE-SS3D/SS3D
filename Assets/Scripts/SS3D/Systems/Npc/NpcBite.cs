@@ -1,4 +1,3 @@
-using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;
 using SS3D.Utils;
@@ -106,17 +105,13 @@ namespace SS3D.Systems.Npc
 
             target.ServerNoteHitFrom(_self.position);
             bool downed = target.Snapshot.State == HealthState.Downed;
-            MeleeHitInteraction.ServerApplyLivingHit(WeaponFor(_profile.Bite), target,
-                NpcBiteZones.Pick(_profile.BiteZones, _random.NextDouble(), downed));
+            NpcBiteZoneWeight[] zones = downed && _profile.DownedBiteZones.Length > 0
+                ? _profile.DownedBiteZones
+                : _profile.BiteZones;
+            MeleeHitInteraction.ServerApplyLivingHit(_profile.Bite, target, NpcBiteZones.Pick(zones, _random.NextDouble()));
             self.ServerNoteBite(target);
             return NpcBiteResult.Person;
         }
-
-        private static MeleeWeaponProfile WeaponFor(NpcBiteKind kind) => kind switch
-        {
-            NpcBiteKind.Rat => MeleeWeaponProfile.RatBite,
-            _ => MeleeWeaponProfile.CarpBite,
-        };
 
         private bool InReach(Vector3 point, float reach)
         {

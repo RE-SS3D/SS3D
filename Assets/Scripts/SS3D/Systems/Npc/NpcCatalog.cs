@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Npc
 {
@@ -22,6 +23,9 @@ namespace SS3D.Systems.Npc
 
             [Tooltip("Other looks of the same creature (a brown rat beside the grey): each spawn picks one of Prefab and these at random.")]
             public NpcActor[] Variants;
+
+            [Tooltip("Its row's glyph in the map editor's Creatures library. None: the tab's piranha.")]
+            public VectorImage Icon;
         }
 
         [SerializeField]
@@ -87,6 +91,20 @@ namespace SS3D.Systems.Npc
 
             prefab = null;
             return false;
+        }
+
+        /// <summary>The map editor glyph of <paramref name="id"/>'s entry; null when it has none or there's no such entry.</summary>
+        public VectorImage IconFor(string id)
+        {
+            foreach (Entry entry in _entries)
+            {
+                if (string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry.Icon;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Editor: the recipe sets the catalog's entries.</summary>

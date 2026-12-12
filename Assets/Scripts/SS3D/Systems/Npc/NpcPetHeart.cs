@@ -39,7 +39,8 @@ namespace SS3D.Systems.Npc
 
         private void Show()
         {
-            if (_heart == null)
+            // RpcPetted runs locally on the server too: a dedicated server draws nothing.
+            if (_heart == null || !_actor.IsClientInitialized)
             {
                 return;
             }

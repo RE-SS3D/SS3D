@@ -42,10 +42,35 @@ MonoBehaviour:
   BiteCooldown: 2
   BiteWindup: 0.3
   BiteReach: 0.9
-  Bite: 1
-  BiteZones: 1
-  AggroSoundId: 
-  BarkSoundId: 
-  HappySoundId: 
-  SqueakSoundId: npc.rat.squeak
+  Bite:
+    BruteDamage: 8
+    BurnDamage: 0
+    WindupSeconds: 0
+    RecoverySeconds: 0
+    StaminaCost: 0
+    BruteType: 1
+    StructuralForce: 0
+    StaminaDamage: 0
+    KnockdownSeconds: 0
+  BiteZones:
+  - Zone: 4
+    Weight: 0.5
+  - Zone: 5
+    Weight: 0.5
+  DownedBiteZones:
+  - Zone: 1
+    Weight: 0.4
+  - Zone: 2
+    Weight: 0.15
+  - Zone: 3
+    Weight: 0.15
+  - Zone: 4
+    Weight: 0.15
+  - Zone: 5
+    Weight: 0.15
+  AggroSoundIds: []
+  BarkSoundIds: []
+  HappySoundIds: []
+  SqueakSoundIds:
+  - 3245fd75e41847508d23b58525ef4719
   BarkChancePerSecond: 0

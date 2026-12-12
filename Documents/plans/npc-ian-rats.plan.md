@@ -6,7 +6,7 @@ todos:
     content: "blind, PR A — pull NpcPrefabBuilder out of SpaceCarpPrefabRecipe (model import, Animator controller kept by GUID if present, colliders, NetworkObject + NetworkTransform, profile, examine, NpcCatalog + MapEditorSpawnCatalog.Creatures registration). SpaceCarpPrefabRecipe becomes a thin caller. First commit of PR A, reviewable alone"
     status: completed
   - id: profile-fields
-    content: "blind, PR A — NpcProfile gains Temperament {Hostile, Timid, Pet}, Solid (default true), BreaksObstacles (default true; walkers false), CountsTowardCap (true for hostiles), CorpseItem (item prefab or null), AtmosDamagePerSecond (0 = immune; walkers 1.6), BarkSoundId/HappySoundId/SqueakSoundId, Bite profile id and BiteZones choice; wander pacing (idle seconds, StepChancePerSecond 0.05, SpinChancePerSecond 0.02) into NpcBrainSettings per profile. Carp profile values unchanged"
+    content: "blind, PR A — NpcProfile gains Temperament {Hostile, Timid, Pet}, Solid (default true), BreaksObstacles (default true; walkers false), CountsTowardCap (true for hostiles), CorpseItem (item prefab or null), AtmosDamagePerSecond (0 = immune; walkers 1.6), BarkSoundIds/HappySoundIds/SqueakSoundIds clip arrays, a Bite MeleeWeaponProfile and weighted BiteZones (data, no per-creature switch; review of #1766); wander pacing (idle seconds, StepChancePerSecond 0.05, SpinChancePerSecond 0.02) into NpcBrainSettings per profile. Carp profile values unchanged"
     status: completed
   - id: nav-walker
     content: "blind, PR A — TileObjectSo.blocksWalkers (default false); TileOccupancy.BlocksWalker set by TileOccupancyEvaluator from the FurnitureBase layer; NavWalkability Walker branch also refuses BlocksWalker (BlockedEdges and the Flyer branch untouched). INavGrid/TileNavGrid take an optional Func<Vector2Int,bool> extraBlocked from the caller, so Navigation stays Tile-only"
@@ -18,13 +18,13 @@ todos:
     content: "blind, PR A — NpcFlyerMover gets the Walker mode (class rename waits, see rename-mover): y = floor 0, corpse lies at 0, no straight-flight fallback, BreaksObstacles gates the break-through grid. Adds a local step (best passable 8-neighbour without corner cutting, toward or away from a point) used for Pet/Timid idle steps and Scurry; Pet/Timid never call A*. Non-solid creatures skip NpcCrowd both ways"
     status: completed
   - id: brain-temperaments
-    content: "blind, PR A (Timid in PR B) — NpcBrain reads Temperament. Hostile: today's machine. Pet: Idle with a 5%/s one-tile step and a 2%/s tail-chase spin; on WasHit it Scurries from the attacker (HitFrom, then the attacker's position while seen) at run speed 4.5 until 9 tiles away or 3 s unseen, never searches or bites (owner 2026-12-12; /tg/ DEFAULT_BASIC_FLEE_DISTANCE 9); never steps onto or stops on a door tile or a tile orthogonally next to one, and steps off one at the next think when a free neighbour exists (stays put if none). Timid: new Scurry state with Danger = nearest seen person within 3 tiles or HitFrom; releases after 1 s with nobody within 3; cornered = stays and faces the danger. WasHit → Search stays Hostile-only"
+    content: "blind, PR A (Timid in PR B) — NpcBrain reads Temperament. Hostile: today's machine. Pet: Idle with a 5%/s one-tile step and a 2%/s tail-chase spin; on WasHit it Scurries from the attacker (HitFrom, then the attacker's position while seen) at run speed 3 until 9 tiles away or 3 s unseen, never searches or bites (owner 2026-12-12; /tg/ DEFAULT_BASIC_FLEE_DISTANCE 9); never steps onto or stops on a door tile or a tile orthogonally next to one, and steps off one at the next think when a free neighbour exists (stays put if none). Timid: new Scurry state with Danger = nearest seen person within 3 tiles or HitFrom; releases after 1 s with nobody within 3; cornered = stays and faces the danger. WasHit → Search stays Hostile-only"
     status: completed
   - id: pet-interaction
     content: "blind, PR A — Npc/NpcPetInteraction: the help-mode primary interaction on a living creature with an empty active hand (Downed allowed, reach rules as any hand verb); action message 'X pets <name>' to onlookers; Pet temperament adds ObserversRpc PetReaction (heart effect + 33% happy bark, 1 s cooldown). Unarmed harm hit line reads 'kicks' on a Pet creature, 'hits' otherwise"
     status: completed
   - id: ian-sounds
-    content: "blind, PR A — import SS14 CC0 dog_bark1–3 and small_dog_bark_happy (Resources/Audio/Animals, attributions into the audio credits); ObserversRpc random bark at 1%/s (/tg/ BB_SPEAK_CHANCE 1), pitched-up bark as the hurt yelp. Sound ids npc.ian.bark, npc.ian.bark_happy"
+    content: "blind, PR A — import SS14 CC0 dog_bark1–3 and small_dog_bark_happy (Resources/Audio/Animals, attributions into the audio credits); ObserversRpc random bark at 1%/s (/tg/ BB_SPEAK_CHANCE 1), pitched-up bark as the hurt yelp. Clip ids in NpcAudioTrackIds, set as arrays on the profiles"
     status: completed
   - id: atmos-damage
     content: "blind, PR A — walkers with AtmosDamagePerSecond > 0 sample their tile once a second on NpcSubSystem.Now (AtmosAreaSampler.TrySampleTile, as HumanHealthController) and take that brute per second while AirHazard.Evaluate(sample) is Danger. Paused with the editor pause; sleeping walkers aren't sampled (Pitfall)"
@@ -162,7 +162,7 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 45 | A walker looks and bites from 0.2 m up, so sight and bite rays don't skim the floor | code | `NpcActor.WalkerEyeHeight`, `NpcBite.MinEyeHeight` |
 | 46 | The rats' Death clip (1.2 s) plays over 2 s, and the dead rat swaps in at 2.5 s; the item's mesh is the clip's last frame, pivot on the floor, so the swap doesn't jump. At 1.2× to fit a 1 s swap, the roll onto its back took a quarter second and read as a snap | owner (hand test 2026-12-12) | `RatPrefabRecipe.BakeDeathPose` |
 | 47 | `spawnnpc rat 5` and the budget pick a colour per rat, not one per command | taste | decision 3 |
-| 48 | `ICreatureHealth.IsSolid`: `BodySoftContact` pushes people only off solid creatures | code | decision 12 |
+| 48 | `ICreatureTraits.IsSolid` (was on ICreatureHealth before review): `BodySoftContact` pushes people only off solid creatures | code | decision 12 |
 | 49 | `npc_budget` makes every player invincible, not just the host: 100 hostile rats killed the remote client mid-capture | code | `NpcBudgetAutomation` |
 
 ## Phases

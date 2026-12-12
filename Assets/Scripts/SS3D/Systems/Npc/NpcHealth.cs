@@ -15,7 +15,7 @@ namespace SS3D.Systems.Npc
     /// alive or dead and a four-step band for examine. On death the body stops blocking anything (its colliders move
     /// to Ignore Raycast and collide with nothing) and the corpse stays until the round resets.
     /// </summary>
-    public sealed class NpcHealth : NetworkActor, ICreatureHealth, IExamineContentProvider, IDragLock
+    public sealed class NpcHealth : NetworkActor, ICreatureHealth, ICreatureTraits, IExamineContentProvider, IDragLock
     {
         private const string CorpseLayerName = "Ignore Raycast";
 
