@@ -34,7 +34,9 @@
         "SS3D.Launcher",
         "SS3D.UI.Shell",
         "ContainerEditorAssembly",
-        "SS3D.Editor.CodeEntropy"
+        "SS3D.Editor.CodeEntropy",
+        "Unity.Mathematics",
+        "Unity.Collections"
     ],
     "includePlatforms": [
         "Editor"

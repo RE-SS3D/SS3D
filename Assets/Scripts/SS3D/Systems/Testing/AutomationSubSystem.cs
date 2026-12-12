@@ -438,7 +438,7 @@ namespace SS3D.Systems.Testing
                     // which only fires the spawn request without waiting on it. Used after
                     // "reconnect" to verify EntitySubSystem.TryReclaimEntity actually handed
                     // control of the pre-existing body back to this connection, not just that the
-                    // connection itself re-authorized.
+                    // connection itself re-authorized, with the hand keys bound (dead after a rejoin in v0.24).
                     yield return WaitUntil(IsEmbarked, _waitTimeoutSeconds, "assert_embarked");
                     TestSignal.Emit(this, "EmbarkVerified");
                     break;
@@ -549,7 +549,7 @@ namespace SS3D.Systems.Testing
                     yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Remote proofs: M14 pinpointer and ghost jump, gas canisters (mppm:pinpointer, mppm:ghost-jump, mppm:canister).
+                // Remote proofs: M14 pinpointer and ghost jump, gas canisters, lockers (mppm:pinpointer, mppm:ghost-jump, mppm:canister, mppm:locker).
                 case var step when RemoteProofAutomation.Handles(step):
                     yield return RemoteProofAutomation.Run(step, instruction.Args, _waitTimeoutSeconds);
                     break;
@@ -576,11 +576,9 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // Server: the procedural body's performance run (Testing/performance/).
-                case "perf_output":
-                case "perf_bodies":
-                case "perf_churn":
-                    yield return ProceduralPerfAutomation.Run(this, instruction);
+                // The performance runs (Testing/performance/): the procedural body's on a server, the gib's on a host.
+                case var perfStep when ProceduralPerfAutomation.Handles(perfStep) || GibPerfAutomation.Handles(perfStep):
+                    yield return GibPerfAutomation.Handles(perfStep) ? GibPerfAutomation.Run(this, instruction) : ProceduralPerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).
@@ -808,7 +806,7 @@ namespace SS3D.Systems.Testing
         {
             EntitySubSystem entitySystem = SubSystems.Get<EntitySubSystem>();
 
-            return entitySystem.TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out _);
+            return entitySystem.TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity) && (!entity.TryGetComponent(out SS3D.Systems.Inventory.Containers.Hands hands) || hands.HasControls);
         }
 
         private IEnumerator Reconnect()

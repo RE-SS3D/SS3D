@@ -200,12 +200,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>A world pose expressed in <paramref name="frame"/>'s space, in metres (its scale ignored).</summary>
-        public static HandGrip PoseIn(Transform frame, Vector3 position, Quaternion rotation)
-        {
-            Quaternion inverse = Quaternion.Inverse(frame.rotation);
-            return HandGrip.FromHandInItem(inverse * (position - frame.position), inverse * rotation);
-        }
+        /// <summary>A world pose expressed in <paramref name="frame"/>'s space, in metres (its scale ignored): <see cref="HeldItemPlacement.PoseIn"/>, as a round saves it.</summary>
+        public static HandGrip PoseIn(Transform frame, Vector3 position, Quaternion rotation) => HeldItemPlacement.PoseIn(frame, position, rotation);
 
         private Quaternion[] ReadFingers(bool left)
         {
@@ -315,17 +311,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Quaternion itemRotation;
             if (frame != null)
             {
-                itemPosition = _heldPose.ItemPlacement.Position;
-                itemRotation = _heldPose.ItemPlacement.RotationQuaternion;
-                if (mirror && _heldPose.Anchor == HeldItemAnchor.Chest)
-                {
-                    rig.MirrorInBone(frame, ref itemPosition, ref itemRotation);
-                }
-                else if (mirror)
-                {
-                    itemPosition = ProceduralRig.Reflect(itemPosition);
-                    itemRotation = ProceduralRig.Reflect(itemRotation);
-                }
+                HeldItemPlacement.ItemInFrame(_heldPose, rig, frame, mirror, out itemPosition, out itemRotation);
             }
             else
             {
@@ -342,7 +328,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _heldItemRoot.SetParent(frame, false);
             }
 
-            SetLocalPose(_heldItemRoot, frame, itemPosition, itemRotation);
+            HeldItemPlacement.SetLocalPose(_heldItemRoot, frame, itemPosition, itemRotation);
             PlaceGripMarker(_primaryGrip, _heldPose.Primary, mirror ? _primaryHand : null);
             _secondaryGrip.gameObject.SetActive(_heldPose.HasSecondary);
             PlaceGripMarker(_secondaryGrip, _heldPose.Secondary, mirror ? OtherHand : null);
@@ -358,25 +344,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>A grip marker on the item; mirrored onto <paramref name="mirroredHand"/> when the item is held left-handed.</summary>
+        /// <summary>A grip marker on the item, where a round puts the hand; mirrored onto <paramref name="mirroredHand"/> when the item is held left-handed.</summary>
         private void PlaceGripMarker(Transform marker, HandGrip grip, Transform mirroredHand)
         {
-            Vector3 position = grip.Position;
-            Quaternion rotation = grip.RotationQuaternion;
-            if (mirroredHand != null)
-            {
-                _viewer.ProceduralAnimator.Rig.MirrorHandOnItem(mirroredHand, ref position, ref rotation);
-            }
-
-            SetLocalPose(marker, _heldItemRoot, position, rotation);
-        }
-
-        /// <summary>A child's pose from an offset in metres and a rotation, both in the parent's frame (its scale divided out).</summary>
-        private static void SetLocalPose(Transform child, Transform parent, Vector3 offset, Quaternion rotation)
-        {
-            Vector3 scale = parent.lossyScale;
-            child.localPosition = new Vector3(offset.x / scale.x, offset.y / scale.y, offset.z / scale.z);
-            child.localRotation = rotation;
+            HeldItemPlacement.GripInItem(grip, _viewer.ProceduralAnimator.Rig, mirroredHand, out Vector3 position, out Quaternion rotation);
+            HeldItemPlacement.SetLocalPose(marker, _heldItemRoot, position, rotation);
         }
 
         /// <summary>The finger base for a hand: the item's own (captured with it) or the library's.</summary>

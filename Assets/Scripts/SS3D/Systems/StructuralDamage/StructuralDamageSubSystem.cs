@@ -276,7 +276,7 @@ namespace SS3D.Systems.StructuralDamage
 
             foreach (HumanHealthController health in HumanHealthController.ServerInstances)
             {
-                if (health != null)
+                if (health != null && !HumanGibbing.HasBurst(health.NetworkObject))
                 {
                     TryDamageIfOnTile(health, coord, force);
                 }
@@ -296,7 +296,8 @@ namespace SS3D.Systems.StructuralDamage
             Vector3 origin = _boundQuery.TileToWorld(epicenter);
             foreach (Ragdoll body in Ragdoll.WindBodies)
             {
-                if (body == null || !body.IsServerInitialized)
+                // A gibbed body is gone: nothing of it flies, so the walls round it needn't come down at once.
+                if (body == null || !body.IsServerInitialized || HumanGibbing.HasBurst(body.NetworkObject))
                 {
                     continue;
                 }

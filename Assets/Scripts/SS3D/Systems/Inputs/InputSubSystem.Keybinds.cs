@@ -99,12 +99,13 @@ namespace SS3D.Systems.Inputs
 
             Controls.InteractionsActions interactions = Inputs.Interactions;
             Plain("Interactions", interactions.RunPrimary, "Interact", readOnly: true, fixedText: "Left click");
-            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, hint: "Hold with a gun to aim", fixedText: "Right click");
+            Plain("Interactions", interactions.ViewInteractions, "Interaction Menu", readOnly: true, hint: "Hold to look at the cursor, or to aim a gun", fixedText: "Right click");
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
             Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
 
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _openLocalSpeechCompose, "Local Chat");
+            Plain("General", _voiceType, "Voice Typing", hint: "Hold");
             Plain("General", _talkOoc, "OOC Chat");
             Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", readOnly: true, fixedText: "Hold Shift");

@@ -45,6 +45,12 @@ namespace EditorTests
                 Assert.That(sounds.Assets[id], Is.TypeOf<AudioClip>());
                 AudioImporter importer = (AudioImporter)AssetImporter.GetAtPath(path);
                 Assert.IsTrue(importer.forceToMono, $"{path} imports mono, so it plays positionally");
+
+                // /tg/'s own recordings peak near -20 dB, about 25 dB under an airlock: unheard in the v0.24 playtest.
+                AudioClip clip = (AudioClip)sounds.Assets[id];
+                float[] samples = new float[clip.samples * clip.channels];
+                Assert.IsTrue(clip.LoadAudioData() && clip.GetData(samples, 0), path);
+                Assert.Greater(samples.Max(Mathf.Abs), 0.2f, $"{path} is levelled (-22 dB mean, -3 dB peak at most), so it can be heard");
             }
         }
 

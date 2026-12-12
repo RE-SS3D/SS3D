@@ -15,8 +15,9 @@ namespace SS3D.Systems.Rounds
     /// <summary>
     /// Server performance lines for reading a playtest back: once a minute a <c>ServerPerf</c> line (fps, slowest 5%
     /// of frames, slowest frame, hitches, ticks missed against the tick rate, GC, heap, clients), and in a player build a
-    /// <c>Server hitch</c> line as soon as a frame takes <see cref="ServerPerfWindow.HitchMs"/> or more, at most one per
-    /// <see cref="HitchLogSeconds"/>, so lag a player reports has a timestamp to match. The hitch line names where the frame
+    /// <c>Server hitch</c> line when a frame takes <see cref="ServerPerfWindow.HitchMs"/> or more, at most one per
+    /// <see cref="HitchLogSeconds"/> and for the slowest hitch since the last line (<see cref="HitchLogGate"/>), with how
+    /// long ago it was, so lag a player reports has a timestamp to match. The hitch line names where the frame
     /// went: its three slowest player-loop phases and GCs (<see cref="ClientFrameProbe"/>), then the time inside network
     /// ticks and the slowest simulation channels in them (<see cref="ServerTickStages"/>).
     /// </summary>
@@ -27,6 +28,7 @@ namespace SS3D.Systems.Rounds
 
         private readonly ServerPerfWindow _perfWindow = new();
         private readonly ServerTickStages _tickStages = new();
+        private readonly HitchLogGate _hitchLog = new(HitchLogSeconds);
         private readonly RoundSubSystem _round;
         private CancellationTokenSource _perfCts;
         private TimeManager _perfTimeManager;
@@ -80,7 +82,17 @@ namespace SS3D.Systems.Rounds
 
         private void StartTickTiming() => _tickStart = Stopwatch.GetTimestamp();
 
-        private void EndTickTiming() => _tickStages.AddTickMs((Stopwatch.GetTimestamp() - _tickStart) * 1000d / Stopwatch.Frequency);
+        // A post-tick without its pre-tick (subscribed mid-tick at boot) would count from timestamp 0: "tick 3583367730 ms".
+        private void EndTickTiming()
+        {
+            if (_tickStart == 0)
+            {
+                return;
+            }
+
+            _tickStages.AddTickMs((Stopwatch.GetTimestamp() - _tickStart) * 1000d / Stopwatch.Frequency);
+            _tickStart = 0;
+        }
 
         // The probe closes a frame at the start of the next one, before this frame's PerfLoop step reads it.
         private void KeepPhaseBreakdown(float frameMs, string breakdown) => _phaseBreakdown = breakdown;
@@ -100,8 +112,6 @@ namespace SS3D.Systems.Rounds
         private async UniTaskVoid PerfLoop(CancellationToken cancellationToken)
         {
             float windowStart = Time.realtimeSinceStartup;
-            float lastHitchLog = -HitchLogSeconds;
-            int hitchesSinceLog = 0;
             int gcAtStart = GC.CollectionCount(0);
             bool logHitches = !UnityEngine.Application.isEditor;
 
@@ -119,16 +129,18 @@ namespace SS3D.Systems.Rounds
                 _phaseBreakdown = null;
                 float now = Time.realtimeSinceStartup;
 
-                if (logHitches && delta * 1000f >= ServerPerfWindow.HitchMs)
+                if (logHitches)
                 {
-                    hitchesSinceLog++;
-                    if (now - lastHitchLog >= HitchLogSeconds)
+                    if (delta * 1000f >= ServerPerfWindow.HitchMs)
                     {
-                        Log.Warning(_round, "Server hitch {frameMs:F0} ms ({hitches} hitches since the last line): {phases}; {ticks}, round {roundId} {state}",
-                            Logs.ServerOnly, delta * 1000f, hitchesSinceLog, phases ?? "phases unknown", _tickStages.Describe(), _round.RoundId,
-                            _round.CurrentRoundState);
-                        lastHitchLog = now;
-                        hitchesSinceLog = 0;
+                        _hitchLog.Add(now, delta * 1000f,
+                            $"{phases ?? "phases unknown"}; {_tickStages.Describe()}, round {_round.RoundId} {_round.CurrentRoundState}");
+                    }
+
+                    if (_hitchLog.TryTake(now, out HitchLogGate.Line hitch))
+                    {
+                        Log.Warning(_round, "Server hitch {frameMs:F0} ms {secondsAgo:F1} s ago ({hitches} hitches since the last line, the slowest shown): {detail}",
+                            Logs.ServerOnly, hitch.FrameMs, hitch.SecondsAgo, hitch.Hitches, hitch.Detail);
                     }
                 }
 

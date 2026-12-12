@@ -22,9 +22,6 @@ namespace SS3D.Systems.Entities.Humanoid
     [DefaultExecutionOrder(26)]
     public sealed class HumanoidPointGesture : MonoBehaviour
     {
-        /// <summary>Into the pose and out of it: critically damped, so it settles without a bounce.</summary>
-        private static readonly SpringShape RaiseSpring = new(4.5f, 1f, 0f);
-        private static readonly SpringShape LowerSpring = new(3.5f, 1f, 0f);
         /// <summary>The arm and the upper body follow a new spot loosely.</summary>
         private static readonly SpringShape AimSpring = new(3f, 1f, 0f);
 
@@ -64,69 +61,6 @@ namespace SS3D.Systems.Entities.Humanoid
             new[] { HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal },
             new[] { HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal },
         };
-
-        /// <summary>
-        /// The bones one part of the gesture turns on top of the animation. Where nothing posed a bone again since the last
-        /// time (a body posed less often than it is drawn), <see cref="Begin"/> puts the animation's pose back first, so the
-        /// turns never build up; <see cref="Release"/> does the same once when the gesture lets go.
-        /// </summary>
-        private sealed class BoneSet
-        {
-            private readonly Transform[] _bones;
-            private readonly Pose[] _animated;
-            private readonly Pose[] _written;
-            private bool _hasWritten;
-
-            public BoneSet(List<Transform> bones)
-            {
-                _bones = bones.ToArray();
-                _animated = new Pose[_bones.Length];
-                _written = new Pose[_bones.Length];
-            }
-
-            /// <summary>The set was written since it was last put back.</summary>
-            public bool Dirty { get; private set; }
-
-            public void Begin()
-            {
-                for (int i = 0; i < _bones.Length; i++)
-                {
-                    _bones[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                    if (_hasWritten && position == _written[i].position && rotation == _written[i].rotation)
-                    {
-                        _bones[i].SetLocalPositionAndRotation(_animated[i].position, _animated[i].rotation);
-                    }
-                    else
-                    {
-                        _animated[i] = new Pose(position, rotation);
-                    }
-                }
-            }
-
-            public void End()
-            {
-                for (int i = 0; i < _bones.Length; i++)
-                {
-                    _bones[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                    _written[i] = new Pose(position, rotation);
-                }
-
-                _hasWritten = true;
-                Dirty = true;
-            }
-
-            public void Release()
-            {
-                if (!Dirty)
-                {
-                    return;
-                }
-
-                Begin();
-                _hasWritten = false;
-                Dirty = false;
-            }
-        }
 
         private sealed class Arm
         {
@@ -177,7 +111,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _elapsed;
         private float _weight;
         private SecondOrderFloat _raise;
-        private SecondOrderVector _aim;
+        /// <summary>The spot from the body, loosely followed: bearing (degrees), and flat distance (x) and height (y).</summary>
+        private SecondOrderFloat _bearing;
+        private SecondOrderVector _reachOut;
+        private bool _restartAim;
+
+        /// <summary>
+        /// Raised once the arm is turned toward the spot, before its bones are kept: what turns the hand further (the held
+        /// item's own wrist turn in a point) goes here, so the gesture puts it back with the rest. <see cref="Side"/> and
+        /// <see cref="Weight"/> are the arm's.
+        /// </summary>
+        public event System.Action ArmTurned;
 
         /// <summary>How far into the pose the body is, 0 to 1.</summary>
         public float Weight => _weight;
@@ -185,15 +129,26 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The body is pointing, or lowering from it.</summary>
         public bool IsPointing => _active || _weight > 0f;
 
+        /// <summary>The arm that points (or pointed last).</summary>
+        public HandSide Side => _side;
+
         /// <summary>
-        /// The body cannot point now: it is down, or something else has the arm (a reach, a drop's aim, a drag). Pointing that
-        /// is blocked draws nothing, and the owner's <c>PointAim</c> ends it.
+        /// The body cannot point now: it is down, or something else has the arm (a reach, a swing or a throw, a drop's aim, a
+        /// drag). Pointing that is blocked draws nothing, and the owner's <c>PointAim</c> ends it.
         /// </summary>
         public bool IsBlocked =>
             (_ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned))
             || (_reach != null && _reach.IsReaching)
             || (_drop != null && _drop.Weight > BlockedWeight)
-            || (_drag != null && _drag.Weight > BlockedWeight);
+            || (_drag != null && _drag.Weight > BlockedWeight)
+            || IsActionOnArms;
+
+        /// <summary>
+        /// The body plays an action with its arms: a swing, a throw readied or thrown, a reload. Looked up each time, for the
+        /// procedural body comes and goes after this starts; it is only asked while the body points.
+        /// </summary>
+        private bool IsActionOnArms =>
+            TryGetComponent(out ProceduralGameBody body) && body.Procedural != null && body.Procedural.ActionWeight > BlockedWeight;
 
         /// <summary>
         /// Points that side's hand at <paramref name="point"/> (world), for <see cref="PointRules.HoldSeconds"/> from now: a
@@ -210,7 +165,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _raise.Reset(0f);
                 _weight = 0f;
-                _aim.Reset(point);
+                _restartAim = true;
                 ReleaseAll();
             }
         }
@@ -341,7 +296,10 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             bool raised = _active && !IsBlocked;
-            _weight = Mathf.Clamp01(_raise.Update(raised ? 1f : 0f, dt, raised ? RaiseSpring : LowerSpring));
+            // Critically damped, so it settles without a bounce; slower for a spot behind.
+            float bearing = PointRules.Bearing(transform.forward, _point - transform.position, PointRules.SideSign(_side));
+            SpringShape swing = new(PointRules.SwingHz(bearing), 1f, 0f);
+            _weight = Mathf.Clamp01(_raise.Update(raised ? 1f : 0f, dt, swing));
             if (!raised && _weight < 0.01f)
             {
                 _weight = 0f;
@@ -350,10 +308,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            PoseArm(dt);
+            PoseArm(bearing, dt);
         }
 
-        private void PoseArm(float dt)
+        private void PoseArm(float bearingTo, float dt)
         {
             Arm arm = _side == HandSide.Left ? _left : _right;
             if (!arm.Complete)
@@ -365,10 +323,21 @@ namespace SS3D.Systems.Entities.Humanoid
             _torso.Begin();
             arm.Bones.Begin();
 
-            Vector3 point = _aim.Update(_point, dt, AimSpring);
-            Vector3 flat = point - transform.position;
-            flat.y = 0f;
-            float bearing = PointRules.Bearing(transform.forward, flat, side);
+            // The spot is followed round the body, not straight to it: a straight line behind the back passes through the
+            // body, where the bearing jumps from one side to the other.
+            Vector3 to = _point - transform.position;
+            Vector3 reach = new(new Vector2(to.x, to.z).magnitude, to.y, 0f);
+            if (_restartAim)
+            {
+                _restartAim = false;
+                _bearing.Reset(bearingTo);
+                _reachOut.Reset(reach);
+            }
+
+            float bearing = _bearing.Update(bearingTo, dt, AimSpring);
+            reach = _reachOut.Update(reach, dt, AimSpring);
+            Vector3 flat = Quaternion.AngleAxis(bearing, Vector3.up) * transform.forward * reach.x;
+            Vector3 point = transform.position + flat + (Vector3.up * reach.y);
             float fullTwist = PointRules.TorsoTwist(bearing);
             TurnUpperBody(point, flat, bearing, fullTwist);
 
@@ -387,6 +356,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 ShapeFingers(arm, side);
             }
 
+            ArmTurned?.Invoke();
             _torso.End();
             arm.Bones.End();
             // The other arm is not ours any more (a new point with the other hand).

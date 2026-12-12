@@ -4,10 +4,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// Draws the floor states of <see cref="FloorTimeline"/> on the bones: the fall, the bone blends, the lying loops laid
-    /// along the floor, the get-ups and a ragdoll's held pose.
+    /// along the floor, the get-ups and a ragdoll's held pose. Its blends (into a fall, onto the floor, into a get-up)
+    /// ease in and out, and play on the motion the pose they start from had (<see cref="PoseCarry"/>).
     /// </summary>
     public sealed class FloorPoser
     {
+        private readonly PoseCarry _carry = new();
+        private readonly LyingTurn _turn = new();
+        private readonly CrawlStart _crawlStart = new();
+        private bool _stillAligned;
+        private Quaternion _stillTurn = Quaternion.identity;
+        private Vector3 _stillShift;
         private Quaternion[] _floorPose;
         private Quaternion[] _floorFrom;
         private Quaternion[] _floorTo;
@@ -31,6 +38,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal Vector3 ShownHips => _floorShownHips;
 
         internal Quaternion ShownHipsRotation => _floorShownHipsRotation;
+
+        /// <summary>The lying body's hips trailing its turn, its spine leading it.</summary>
+        internal LyingTurn Turn => _turn;
 
         /// <summary>
         /// The straight line (least squares) through three floor points along <paramref name="along"/> (flat, unit): its rise per
@@ -80,6 +90,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _floorTo = new Quaternion[bones];
             _floorMix = new Quaternion[bones];
             _floorFromPositions = new Vector3[bones];
+            _crawlStart.EnsureParts(frame.Rig, frame.Bones.Whole);
+        }
+
+        /// <summary>The crawl's time to set off from: its frame nearest the still pose (<see cref="CrawlStart"/>); 0 when either is not captured.</summary>
+        internal float CrawlStartTime(ProceduralFrame frame)
+        {
+            return frame.Prepared.TryPrepare(frame, FloorTimeline.DownedStillActionName, out PreparedAction still)
+                && frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawl)
+                ? _crawlStart.Phase(still.Source, crawl.Source)
+                : 0f;
         }
 
         /// <summary>Takes the floor's tilt and rise off at once.</summary>
@@ -89,10 +109,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _floorRise = 0f;
         }
 
-        /// <summary>Blends from the pose the body last showed.</summary>
+        /// <summary>Each frame before the pose is built: keeps the pose the body last showed, whose motion a blend carries on.</summary>
+        internal void Observe(ProceduralFrame frame, float dt)
+        {
+            BodyBones bones = frame.Bones;
+            if (bones.HasFinalPose)
+            {
+                _carry.Observe(bones.FinalPose, bones.FinalHipsPosition, bones.FinalHipsRotation, dt);
+            }
+            else
+            {
+                _carry.Forget();
+            }
+        }
+
+        /// <summary>Blends from the pose the body last showed, playing on the motion it had.</summary>
         internal void HoldPose(ProceduralFrame frame)
         {
             System.Array.Copy(frame.Bones.FinalPose, _floorFrom, frame.Bones.FinalPose.Length);
+            _carry.Begin();
         }
 
         /// <summary>Notes where the bones are now (a ragdoll's, stretched), to ease out of it over the blend.</summary>
@@ -120,37 +155,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Takes the lying state's first frame as the blend's target: face up, or the belly-down mix of the still pose and the
-        /// crawl by <paramref name="crawl"/>. False when the poses are not captured.
+        /// Takes the lying state's first frame as the blend's target: on the belly, still, whichever way the body lands (the owner,
+        /// 2026-12-08, dropped the face-up pose and the roll onto the belly from it). False when the pose is not captured.
         /// </summary>
-        internal bool TrySampleLyingTarget(ProceduralFrame frame, bool faceUp, float crawl, out Vector3 hips, out Quaternion hipsRotation)
+        internal bool TrySampleLyingTarget(ProceduralFrame frame, out Vector3 hips, out Quaternion hipsRotation)
         {
-            Quaternion[] pose = _floorTo;
             hips = Vector3.zero;
             hipsRotation = Quaternion.identity;
-            if (faceUp)
-            {
-                if (!frame.Prepared.TryPrepare(frame, FloorTimeline.DownedFaceUpActionName, out PreparedAction lying))
-                {
-                    return false;
-                }
-
-                SampleWhole(frame, lying, 0f, pose, out hips, out hipsRotation);
-                return true;
-            }
-
             if (!frame.Prepared.TryPrepare(frame, FloorTimeline.DownedStillActionName, out PreparedAction still))
             {
                 return false;
             }
 
-            SampleWhole(frame, still, 0f, pose, out hips, out hipsRotation);
-            if (crawl > 0.001f && frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawling))
-            {
-                SampleWhole(frame, crawling, 0f, _floorMix, out Vector3 crawlHips, out Quaternion crawlHipsRotation);
-                MixInto(pose, _floorMix, crawl, ref hips, ref hipsRotation, crawlHips, crawlHipsRotation);
-            }
-
+            SampleWhole(frame, still, 0f, _floorTo, out hips, out hipsRotation);
+            AlignStill(frame, still, ref hips, ref hipsRotation);
             return true;
         }
 
@@ -207,23 +225,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Transform[] whole = frame.Bones.Whole;
             Vector3 hips;
             Quaternion hipsRotation;
+            _carry.Advance(dt, frame.Body.FloorCarryHalfLife);
+            // The pose the blend started from, played on by the motion it had (the mix array is free outside lying).
+            Vector3 fromHips = _floorFromHips;
+            Quaternion fromHipsRotation = _floorFromHipsRotation;
             switch (timeline.Phase)
             {
                 case ProceduralFloorPhase.Falling:
                     SampleWhole(frame, timeline.OneShot, timeline.Clock, _floorPose, out hips, out hipsRotation);
                     if (timeline.SnapshotWeight > 0f)
                     {
-                        MixInto(_floorPose, _floorFrom, timeline.SnapshotWeight, ref hips, ref hipsRotation, _floorFromHips, _floorFromHipsRotation);
+                        _carry.PlayOn(_floorFrom, _floorMix, ref fromHips, ref fromHipsRotation);
+                        MixInto(_floorPose, _floorMix, timeline.EasedSnapshotWeight, ref hips, ref hipsRotation, fromHips, fromHipsRotation);
                     }
 
                     break;
                 case ProceduralFloorPhase.BlendingDown:
-                case ProceduralFloorPhase.Rolling:
                 case ProceduralFloorPhase.BlendingUp:
-                    // RagdollPoseBlend lerps every bone's local pose.
+                    // RagdollPoseBlend lerps every bone's local pose, linearly: this one eases in and out.
+                    float blend = timeline.EasedBlend;
+                    _carry.PlayOn(_floorFrom, _floorMix, ref fromHips, ref fromHipsRotation);
                     for (int b = 0; b < _floorPose.Length; b++)
                     {
-                        _floorPose[b] = Quaternion.Lerp(_floorFrom[b], _floorTo[b], timeline.Blend);
+                        _floorPose[b] = Quaternion.Lerp(_floorMix[b], _floorTo[b], blend);
                     }
 
                     if (timeline.FromRagdoll)
@@ -232,15 +256,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                         for (int b = 0; b < whole.Length; b++)
                         {
                             Transform bone = whole[b];
-                            bone.localPosition = Vector3.Lerp(_floorFromPositions[b], bone.localPosition, timeline.Blend);
+                            bone.localPosition = Vector3.Lerp(_floorFromPositions[b], bone.localPosition, blend);
                         }
                     }
 
-                    hips = Vector3.Lerp(_floorFromHips, _floorToHips, timeline.Blend);
-                    hipsRotation = Quaternion.Lerp(_floorFromHipsRotation, _floorToHipsRotation, timeline.Blend);
+                    hips = Vector3.Lerp(fromHips, _floorToHips, blend);
+                    hipsRotation = Quaternion.Lerp(fromHipsRotation, _floorToHipsRotation, blend);
                     break;
                 case ProceduralFloorPhase.Lying:
                     SampleLying(frame, timeline, out hips, out hipsRotation);
+                    _turn.TurnHips(ref hips, ref hipsRotation);
                     break;
                 default:
                     SampleWhole(frame, timeline.OneShot, timeline.Clock, _floorPose, out hips, out hipsRotation);
@@ -266,6 +291,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             rig.Hips.SetPositionAndRotation(hipsWorld, hipsWorldRotation);
+            if (timeline.Phase == ProceduralFloorPhase.Lying)
+            {
+                _turn.BendSpine(rig);
+            }
+
             FollowFloor(frame, timeline.Follow, dt);
         }
 
@@ -297,21 +327,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void SampleLying(ProceduralFrame frame, FloorTimeline timeline, out Vector3 hips, out Quaternion hipsRotation)
         {
-            if (timeline.FaceUp)
-            {
-                if (frame.Prepared.TryPrepare(frame, FloorTimeline.DownedFaceUpActionName, out PreparedAction lying))
-                {
-                    SampleWhole(frame, lying, Mathf.Repeat(timeline.FaceUpTime, lying.Source.Length), _floorPose, out hips, out hipsRotation);
-                    return;
-                }
-            }
-            else if (frame.Prepared.TryPrepare(frame, FloorTimeline.DownedStillActionName, out PreparedAction still))
+            if (frame.Prepared.TryPrepare(frame, FloorTimeline.DownedStillActionName, out PreparedAction still))
             {
                 SampleWhole(frame, still, Mathf.Repeat(timeline.StillTime, still.Source.Length), _floorPose, out hips, out hipsRotation);
+                AlignStill(frame, still, ref hips, ref hipsRotation);
                 if (timeline.CrawlWeight > 0.001f && frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawl))
                 {
                     SampleWhole(frame, crawl, timeline.CrawlTime, _floorMix, out Vector3 crawlHips, out Quaternion crawlHipsRotation);
-                    MixInto(_floorPose, _floorMix, timeline.CrawlWeight, ref hips, ref hipsRotation, crawlHips, crawlHipsRotation);
+                    float weight = timeline.CrawlWeight;
+                    for (int b = 0; b < _floorPose.Length; b++)
+                    {
+                        _floorPose[b] = Quaternion.Slerp(_floorPose[b], _floorMix[b], _crawlStart.BoneShare(b, weight));
+                    }
+
+                    float trunk = CrawlStart.TrunkShare(weight);
+                    hips = Vector3.Lerp(hips, crawlHips, trunk);
+                    hipsRotation = Quaternion.Slerp(hipsRotation, crawlHipsRotation, trunk);
                 }
 
                 return;
@@ -321,6 +352,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             hips = frame.Bones.FinalHipsPosition;
             hipsRotation = frame.Bones.FinalHipsRotation;
             System.Array.Copy(frame.Bones.FinalPose, _floorPose, _floorPose.Length);
+        }
+
+        /// <summary>
+        /// The still pose's hips, sampled and scaled, lined up with the crawl's (<see cref="LyingAlignment"/>), so starting and
+        /// stopping a crawl leaves the body where it lies. Worked out once, from the two captures.
+        /// </summary>
+        private void AlignStill(ProceduralFrame frame, PreparedAction still, ref Vector3 hips, ref Quaternion hipsRotation)
+        {
+            if (!_stillAligned && frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawl))
+            {
+                _stillAligned = true;
+                LyingAlignment.Mean(crawl.Source.Keys, crawl.Source.Length, out Vector3 crawlHips, out float crawlYaw);
+                LyingAlignment.Mean(still.Source.Keys, still.Source.Length, out Vector3 stillHips, out float stillYaw);
+                LyingAlignment.Onto(stillHips, stillYaw, crawlHips, crawlYaw, out _stillTurn, out _stillShift);
+            }
+
+            hips = (_stillTurn * hips) + (_stillShift * frame.Rig.BodyScale);
+            hipsRotation = _stillTurn * hipsRotation;
         }
 
         /// <summary>

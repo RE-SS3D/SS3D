@@ -42,6 +42,10 @@ namespace SS3D.Systems.Inventory.Containers
 
         private Controls.HotkeysActions _controls;
         private bool _controlsInitialized;
+
+        /// <summary>Whether this client has the hand keys bound to this body.</summary>
+        public bool HasControls => _controlsInitialized;
+
         /// <summary>The owner's drop key (a tap or a hold).</summary>
         private DropAim _drop;
 
@@ -126,13 +130,20 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 gameObject.AddComponent<HumanoidPointGesture>();
             }
+
+            // And a lit flashlight aimed with the arm where the owner looks (the right button held; told through CmdLook).
+            if (!TryGetComponent(out HumanoidLightAim _))
+            {
+                gameObject.AddComponent<HumanoidLightAim>();
+            }
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
         {
             base.OnOwnershipServer(prevOwner);
-            // Whoever had the body is not aiming with it any more.
+            // Whoever had the body is not aiming or looking with it any more.
             _dropAimState.Value = default;
+            _headLookState.Value = default;
         }
 
         /// <summary>
@@ -178,38 +189,46 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Link this hands controller to an inventory. Safe on server and client.
-        /// Hotkey bind stays client-only via <see cref="OnInventorySetUp"/>.
         /// </summary>
-        public void SetInventory(HumanInventory inventory)
+        public void SetInventory(HumanInventory inventory) => Inventory = inventory;
+
+        /// <summary>
+        /// Owner: binds the hand keys whenever this client gets the body. Not on the loadout's one-shot
+        /// <see cref="HumanInventory.OnInventorySetUp"/>: a player who reconnects to their body gets no loadout, and swap
+        /// hands, drop, pockets and pointing stayed dead (v0.24 playtest).
+        /// </summary>
+        public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
-            Inventory = inventory;
-            if (!IsClientInitialized || inventory == null)
+            base.OnOwnershipClient(prevOwner);
+            if (!IsOwner)
             {
                 return;
             }
 
-            inventory.OnInventorySetUp -= OnInventorySetUp;
-            inventory.OnInventorySetUp += OnInventorySetUp;
+            // HumanInventory links only a body owned from its spawn.
+            if (Inventory == null)
+            {
+                Inventory = GetComponent<HumanInventory>();
+            }
+
+            SetUpControls();
         }
 
-        [Client]
-        private void OnInventorySetUp()
+        private void SetUpControls()
         {
             if (_controlsInitialized)
                 return;
 
-            // Set up hand related controls.
             InputSubSystem input = SubSystems.Get<InputSubSystem>();
             _controls = input.Inputs.Hotkeys;
             _controls.SwapHands.performed += HandleSwapHands;
             _pointAim = new PointAim(this, input.Point);
+            _headLook = new HeadLookAim(this, input.Inputs.Interactions.ViewInteractions);
             _drop = new DropAim(this, _controls.Drop);
             _controls.Drop.performed += HandleDropPressed;
             _controls.ToggleInternalClothing.performed += HandleTogglePockets;
             AddHandle(UpdateEvent.AddListener(HandleDropAimUpdate));
             _controlsInitialized = true;
-
-            Inventory.OnInventorySetUp -= OnInventorySetUp;
         }
 
         protected override void OnDestroyed()
@@ -225,9 +244,6 @@ namespace SS3D.Systems.Inventory.Containers
                 _controls.ToggleInternalClothing.performed -= HandleTogglePockets;
                 _controlsInitialized = false;
             }
-
-            if (Inventory != null)
-                Inventory.OnInventorySetUp -= OnInventorySetUp;
         }
 
         [Client]
@@ -316,6 +332,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             _drop?.Tick();
             _pointAim?.Tick();
+            _headLook?.Tick();
         }
 
         /// <summary>The owner is aiming a drop with that side's hand: the others are shown it pointing.</summary>

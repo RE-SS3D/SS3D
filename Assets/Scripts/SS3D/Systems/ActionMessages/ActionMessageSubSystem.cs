@@ -47,11 +47,13 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartClient();
             PointAim.OwnerPointed += HandleOwnerPointed;
+            PointAim.IsInSight = IsInSight;
         }
 
         public override void OnStopClient()
         {
             PointAim.OwnerPointed -= HandleOwnerPointed;
+            PointAim.IsInSight = null;
             base.OnStopClient();
         }
 
@@ -60,14 +62,17 @@ namespace SS3D.Systems.ActionMessages
 
         /// <summary>Server: a body pointed (<see cref="Hands.ServerPointed"/>); everyone who can see it is told at what.</summary>
         private void HandleServerPointed(NetworkObject actor, NetworkObject target) =>
-            Narrate(PointKeyFor(target), actor, target, null, ActionVisibility.Public);
+            Narrate(PointKeyFor(actor, target), actor, target, null, ActionVisibility.Public);
 
         /// <summary>Client: the local player's own point (<see cref="PointAim.OwnerPointed"/>).</summary>
-        private void HandleOwnerPointed(NetworkObject actor, NetworkObject target) => ShowOwnLine(PointKeyFor(target), actor, target);
+        private void HandleOwnerPointed(NetworkObject actor, NetworkObject target) => ShowOwnLine(PointKeyFor(actor, target), actor, target);
 
-        /// <summary>A person is named bare, a thing with "the", a bare spot not at all (<see cref="ActionMessageKeys.PointKey"/>).</summary>
-        private static string PointKeyFor(NetworkObject target) =>
-            ActionMessageKeys.PointKey(target != null, target != null && target.GetComponent<HumanInventory>() != null);
+        /// <summary>
+        /// A person is named bare, a thing with "the", the pointer's own body as "themselves", a bare spot not at all
+        /// (<see cref="ActionMessageKeys.PointKey"/>).
+        /// </summary>
+        private static string PointKeyFor(NetworkObject actor, NetworkObject target) =>
+            ActionMessageKeys.PointKey(target != null, target != null && target.GetComponent<HumanInventory>() != null, target == actor);
 
         /// <summary>
         /// Server: narrate an action. <paramref name="actor"/> and <paramref name="target"/> are the
@@ -164,7 +169,8 @@ namespace SS3D.Systems.ActionMessages
                 return;
             }
 
-            bool aimedAtViewer = target != null && target.IsOwner;
+            // What you do to yourself is not done to you by someone, which the crowd cap ranks higher.
+            bool aimedAtViewer = target != null && target != actor && target.IsOwner;
             bool gesture = ActionMessageKeys.IsGesture(key);
             string text = gesture
                 ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), ItemName(item))
@@ -203,14 +209,11 @@ namespace SS3D.Systems.ActionMessages
 
         private static bool IsVisibleToViewer(Entity actor)
         {
-            if (!SubSystems.TryGet(out VisionSubSystem vision))
-            {
-                return true;
-            }
-
             Vector3 point = actor.ViewPoint != null ? actor.ViewPoint.transform.position : actor.Position;
-            return vision.IsVisible(point);
+            return IsInSight(point);
         }
+
+        private static bool IsInSight(Vector3 point) => !SubSystems.TryGet(out VisionSubSystem vision) || vision.IsVisible(point);
 
         private static string Name(NetworkObject subject)
         {

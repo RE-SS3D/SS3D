@@ -128,6 +128,7 @@ namespace SS3D.Systems.Bootstrap
 #if !UNITY_SERVER
             // Menu music outlives scenes: it plays on from the main menu into the lobby (lobby effort Decision 15).
             EnsureSubSystem<MenuMusicSubSystem>();
+            EnsureSubSystem<SS3D.Systems.Comms.Voice.VoiceTypingSubSystem>();
             EnsureSubSystemType(MainMenuTypeName);
 #endif
             EnsureSubSystem<ApplicationInitializerSubSystem>();

@@ -121,6 +121,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public float ServerRoomPressureKpa { get; private set; }
 
 
+        /// <summary>The tile it stands on now: a dragged canister stays registered on the tile it was placed on.</summary>
         private TileCoord Coord
         {
             get
@@ -128,7 +129,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 if (_tileObject == null)
                     TryGetComponent(out _tileObject);
 
-                return _tileObject != null ? new TileCoord(_tileObject.MapId, _tileObject.WorldOrigin) : default;
+                return _tileObject != null ? TileCoord.At(transform.position, _tileObject.MapId) : default;
             }
         }
 

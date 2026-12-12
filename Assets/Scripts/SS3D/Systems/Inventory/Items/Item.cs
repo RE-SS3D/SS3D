@@ -287,18 +287,12 @@ namespace SS3D.Systems.Inventory.Items
             set => _sprite = value;
         }
         
-        /// <summary>
-        /// The item's own scale, from its prefab. Hands sit under the character's armature, which the
-        /// height morph scales by 0.88–1.12. Attaching keeps the item's local scale (so held and worn
-        /// gear scales with the body) and detaching keeps its world scale, so without a reset every
-        /// pickup and drop multiplied the item by the holder's height.
-        /// </summary>
-        private Vector3 _restScale = Vector3.one;
+        private readonly ItemRestScale _restScale = new();
 
         protected override void OnAwake()
         {
             base.OnAwake();
-            _restScale = transform.localScale;
+            _restScale.Record(transform);
             _draggerObject.OnChange += (previous, next, _) => DragRegistry.OnDraggerChanged(this, previous, next);
         }
 
@@ -306,10 +300,12 @@ namespace SS3D.Systems.Inventory.Items
         {
             base.OnEnabled();
             SceneRegistry<Item>.Register(this);
+            Ticks = true;
         }
 
         protected override void OnDisabled()
         {
+            Ticks = false;
             SceneRegistry<Item>.Unregister(this);
             base.OnDisabled();
         }
@@ -318,24 +314,7 @@ namespace SS3D.Systems.Inventory.Items
         /// Sets the local scale so the item's world scale is its own again, whatever its parent's scale.
         /// Containers call it when an item leaves them.
         /// </summary>
-        public void ApplyRestScale()
-        {
-            Transform parent = transform.parent;
-            if (parent == null)
-            {
-                transform.localScale = _restScale;
-                return;
-            }
-
-            Vector3 parentScale = parent.lossyScale;
-            transform.localScale = new Vector3(
-                SafeDivide(_restScale.x, parentScale.x),
-                SafeDivide(_restScale.y, parentScale.y),
-                SafeDivide(_restScale.z, parentScale.z));
-        }
-
-        private static float SafeDivide(float value, float divisor) =>
-            Mathf.Approximately(divisor, 0f) ? value : value / divisor;
+        public void ApplyRestScale() => _restScale.Apply(transform);
 
         protected override void OnStart()
         {
@@ -396,22 +375,20 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopNetwork();
         }
 
-        private void FixedUpdate() => _drag.Pull(this, _rigidbody);
+        /// <summary>Enabled, so it ticks: a plain flag, false once destroyed too, as asking the engine costs more.</summary>
+        internal bool Ticks { get; private set; }
 
-        public override void Update()
+        /// <summary>Once a frame while enabled, in one loop (<see cref="ItemSubSystem"/>): an Update on each cost more.</summary>
+        internal virtual void Tick()
         {
-            base.Update();
+            UpdateInteractions();
 
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
             _drag.Tick(this, Time.deltaTime);
 
-            if (!IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
-            {
-                return;
-            }
-
+            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
             float now = Time.time;
-            if (now < _nextSupportCheckTime)
+            if (now < _nextSupportCheckTime || !IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
             {
                 return;
             }
@@ -517,6 +494,7 @@ namespace SS3D.Systems.Inventory.Items
                 _rigidbody.isKinematic = true;
             }
             ToggleCollider(false);
+            _restScale.ApplyIfLoose(transform);
         }
 
         /// <summary>
@@ -552,27 +530,6 @@ namespace SS3D.Systems.Inventory.Items
             }
         }
         
-        /// <summary>
-        /// Removes any interaction outline shells (added by <see cref="SS3D.Systems.Interactions.InteractionOutlineView"/>)
-        /// from a preview clone, so they can't leak into generated icons.
-        /// Must DestroyImmediate: Coimbra Dispose → Destroy is end-of-frame, but the preview camera
-        /// renders in this frame while hover shells are still enabled.
-        /// </summary>
-        private static void RemoveInteractionOutlines(Transform root)
-        {
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform child = root.GetChild(i);
-                if (child.name == SS3D.Systems.Interactions.InteractionOutlineView.OutlineObjectName)
-                {
-                    UnityEngine.Object.DestroyImmediate(child.gameObject);
-                    continue;
-                }
-
-                RemoveInteractionOutlines(child);
-            }
-        }
-
         /// <param name="visible">Should the item be visible</param>
         [ServerOrClient]
         public void SetVisibility(bool visible)
@@ -644,10 +601,7 @@ namespace SS3D.Systems.Inventory.Items
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack already in hand. Drag (Ctrl+click) is
             // offered on a loose item, and Drop on your own drag, after those: a plain click still picks the item up.
-            IInteraction drag = _drag.CreateInteraction(this, interactionEvent);
-            return drag == null
-                ? new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction() }
-                : new IInteraction[] { new PickupInteraction { Icon = null }, new StackPickupInteraction(), drag };
+            return OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent));
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction
@@ -906,7 +860,7 @@ namespace SS3D.Systems.Inventory.Items
         [ServerOrClient]
         public void PrepareIconClone(bool useWornShapedForm)
         {
-            RemoveInteractionOutlines(transform);
+            SS3D.Systems.Interactions.InteractionOutlineView.DestroyShells(transform);
             ClothingItemPresentation presentation = GetComponent<ClothingItemPresentation>();
             if (presentation != null)
             {

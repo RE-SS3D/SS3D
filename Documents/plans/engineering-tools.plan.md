@@ -15,8 +15,8 @@ todos:
     content: "PR 4: APC maintenance panel, wires, breaker reset, and the rule that the cover and the wire panel are never open together (the cover and cell swap are in power-cells.plan.md)"
     status: pending
   - id: wrench
-    content: "PR 5 (design gate): wrench to anchor and unanchor portable machines and connect canisters to ports"
-    status: pending
+    content: "PR 5: wrench to anchor and unanchor machines and lockers (done); connect canisters to ports (pending)"
+    status: in_progress
   - id: weld-repair
     content: "PR 6 (design gate): welder repairs doors and machines; welds vents, scrubbers, lockers and firelocks shut"
     status: pending
@@ -37,7 +37,7 @@ The order comes from a survey of /tg/ (below). The tool work that matters most t
 | Tool | SS3D today |
 |---|---|
 | Screwdriver | Opens and closes airlock and vendor maintenance panels (`MaintenancePanel`, on this branch), the nuke and the Syndicate bomb |
-| Wrench | Only the Syndicate bomb's bolts. Nothing is anchored |
+| Wrench | Bolts machines and lockers to the floor and frees them (`FloorBolts`); the Syndicate bomb's bolts |
 | Crowbar | Pries an unpowered airlock (instant, /tg/'s forced sound); construction steps; crates; wall panels |
 | Wirecutters | Cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
 | Multitool | Pulses airlock and vendor wires |
@@ -49,7 +49,7 @@ Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableCon
 
 Some phases go beyond the current design docs. Each gated phase updates its design doc in its own PR, citing /tg/ (AGENTS.md), and the owner can say no in review:
 
-- **Wrench (PR 5):** `construction.md` §2 and §14 say "no wrench, screwdriver or rod step in this pass". `electricity.md` §2 already has a portable generator you "wheel into place and wire up", which implies anchoring, but no doc says the wrench does it.
+- **Wrench (PR 5):** passed for anchoring: the owner asked for it on 2026-12-10, and `construction.md` §2 now says so.
 - **Welder repair beyond structures (PR 6):** `construction.md` §14 rules out machine repair. Welding vents and lockers shut isn't designed anywhere.
 - **Machine deconstruction, multitool linking:** `construction.md` §14 (machine fabrication) and `hacking-interface.md` (deferred) rule them out.
 
@@ -80,9 +80,9 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - The crowbar cover and the cell swap are planned in [power-cells.plan.md](power-cells.plan.md). This PR adds the rule that the wire panel and the cover are never open together (/tg/ `apc_tool_act.dm` `crowbar_act` refuses while the panel is open).
 - Engineers know the APC wiring, as they do airlock wiring (/tg/ `TRAIT_KNOW_ENGI_WIRES`).
 
-**Wrench (PR 5, design gate).**
+**Wrench (PR 5).** The anchoring half is built (owner, 2026-12-10; `construction.md` §2, Securing furniture). Canisters are the rest: in /tg/ a wrench connects them to a port, and they are not anchored otherwise.
 - Anchor and unanchor the portable generator, canisters and vending machines: a timed step with a ratchet sound.
-- An unanchored machine can be dragged and doesn't connect to the cable or pipe network. Generators and canisters only work when anchored.
+- An unanchored machine can be dragged and doesn't connect to the cable or pipe network. Generators only work when anchored; a canister vents wherever it stands.
 - In /tg/, nearly all wrench use (139 of 256) is anchoring, so this is the wrench's real job.
 - Connecting a canister to a port uses the same step on a port tile.
 

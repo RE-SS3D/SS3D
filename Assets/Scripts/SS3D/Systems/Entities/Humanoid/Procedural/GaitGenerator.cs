@@ -52,6 +52,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _twistLimit = -1f;
         // How fast the body is turning, 0 (below 90°/s) to 1 (300°/s and faster).
         private float _turningShare;
+
+        /// <summary>
+        /// The recent top of <see cref="RunBlend"/>, falling by <see cref="RecentRunFadeRate"/> a second: a hard stop or a 180
+        /// at a run is still a run while it slows down, a walking turn never is.
+        /// </summary>
+        private float _recentRun;
+
+        /// <summary>How fast <see cref="_recentRun"/> falls, per second.</summary>
+        private const float RecentRunFadeRate = 1f;
         // After a stumble against the way the body walks, the stride runs this much faster for this long.
         private float _stumbleCadence = 1f;
         private float _stumbleCadenceLeft;
@@ -194,6 +203,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             planar.y = 0f;
             Speed = planar.magnitude;
             RunBlend = Mathf.InverseLerp(Settings.WalkSpeed, Settings.RunSpeed, Speed);
+            _recentRun = Mathf.Max(RunBlend, _recentRun - (RecentRunFadeRate * dt));
             float turningFast = Mathf.InverseLerp(TurnTwistFrom, TurnTwistFull, Mathf.Abs(input.YawRate));
             _turningShare = turningFast;
             float limit = Mathf.Lerp(Settings.MaxFootTwist, Mathf.Min(Settings.MaxFootTwist, Settings.TurningFootTwist), turningFast);
@@ -266,22 +276,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 SnapTurned = turned;
                 Quaternion round = Quaternion.Euler(0f, turned, 0f);
-                CarryRound(Left, input.RootPosition, round, turned);
-                CarryRound(Right, input.RootPosition, round, turned);
+                Left.CarryRound(input.RootPosition, round, turned);
+                Right.CarryRound(input.RootPosition, round, turned);
             }
-        }
-
-        private static void CarryRound(FootState foot, Vector3 pivot, Quaternion round, float degrees)
-        {
-            foot.PlantPoint = pivot + (round * (foot.PlantPoint - pivot));
-            foot.Point = pivot + (round * (foot.Point - pivot));
-            foot.TargetPoint = pivot + (round * (foot.TargetPoint - pivot));
-            foot.SwingFromPoint = pivot + (round * (foot.SwingFromPoint - pivot));
-            foot.SwingBulge = round * foot.SwingBulge;
-            foot.PlantYaw += degrees;
-            foot.Yaw += degrees;
-            foot.TargetYaw += degrees;
-            foot.SwingFromYaw += degrees;
         }
 
         /// <summary>0 travelling the way the body faces, 1 sideways or backward.</summary>
@@ -678,6 +675,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foot.SwingBulge = Vector3.zero;
             foot.SwingOwnSide = -1f;
             foot.SwingClear = 0f;
+            foot.SwingRoundEnd = 0f;
             foot.SwingElapsed = 0f;
             foot.SwingDuration = Mathf.Max(0.05f, duration);
             foot.SwingHeight = height;
@@ -809,7 +807,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Vector3 stop = input.RootPosition + (_planarVelocity * Settings.IntentResponse);
                 yaw = input.RootYaw;
                 point = FootLanding.KeepFeetApart(Settings, foot, other, IdleRestSpot(foot, stop, yaw), stop, yaw, Settings.MaxSideStepPull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.BulgePast(Settings, foot, other, point, stop, yaw), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.Bulge(Settings, foot, other, point, stop, yaw, input, RunBlend, _recentRun), maxMove);
             }
             else if (foot.IsGaitStep)
             {
@@ -828,7 +826,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 float pull = Mathf.Lerp(Settings.MaxSideStepPull, Mathf.Max(Settings.MaxSideStepPull, Settings.StrafeSideStepPull), strafing);
                 pull = Mathf.Lerp(pull, Mathf.Max(Settings.MaxSideStepPull, Settings.TurningSideStepPull), _turningShare);
                 point = FootLanding.KeepFeetApart(Settings, foot, other, point, landingRoot, yaw, pull);
-                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.BulgePast(Settings, foot, other, point, landingRoot, yaw), maxMove);
+                foot.SwingBulge = Vector3.MoveTowards(foot.SwingBulge, FootLanding.Bulge(Settings, foot, other, point, landingRoot, yaw, input, RunBlend, _recentRun), maxMove);
             }
             else
             {

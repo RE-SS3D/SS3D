@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+using Coimbra;
+using SS3D.Systems.Inventory.Items;
+using Unity.Profiling;
+using UnityEngine;
+
+namespace SS3D.Systems.Health
+{
+    /// <summary>
+    /// What a gibbed body leaves on each machine (<see cref="HumanGibbing"/>): the body hidden at once, its blood standing
+    /// in its shape and coming down (<see cref="BloodFall"/>), chunks of it that stick where they hit
+    /// (<see cref="GibChunks"/>), a spray of drops that splat where they land, and blood on what stands round it
+    /// (<see cref="GibSpatter"/>). The organs, intestines, limbs and pools of blood are the server's (networked items and
+    /// floor liquid); this is only the look, so a player who joins later sees none of it. The newest
+    /// <see cref="MostLying"/> stay; older ones are cleared.
+    /// </summary>
+    [AddComponentMenu("")]
+    internal sealed class GibRemains : MonoBehaviour
+    {
+        private const int MostLying = 8;
+
+        private static readonly List<GibRemains> Lying = new();
+
+        /// <summary>
+        /// Bursts the body: hides it (its items aside), stands its blood in its place, and throws its chunks and drops from
+        /// inside the box at <paramref name="centre"/>, <paramref name="extents"/> to each side. <paramref name="seed"/> makes the burst
+        /// the same on every machine, as far as physics lets it.
+        /// </summary>
+        public static void Burst(GameObject body, Vector3 centre, Vector3 extents, int seed)
+        {
+            using ProfilerMarker.AutoScope scope = GibProfiling.Burst.Auto();
+            GibVfxCatalog catalog = GibVfxCatalog.Instance;
+            bool shown = catalog != null && UnityEngine.Application.isPlaying;
+            Bounds whole = new(centre, extents * 2f);
+            if (body != null)
+            {
+                if (shown)
+                {
+                    float share = body.TryGetComponent(out HumanHealthController health) ? health.Snapshot.Pools.BloodVolumeRatio : 1f;
+                    BloodFall.Add(catalog, body, whole, share, Mathf.Repeat(seed * 0.137f, 61f));
+                }
+
+                Hide(body);
+            }
+
+            if (!shown)
+            {
+                return;
+            }
+
+            while (Lying.Count >= MostLying)
+            {
+                GibRemains oldest = Lying[0];
+                Lying.RemoveAt(0);
+                if (oldest != null)
+                {
+                    oldest.gameObject.Dispose(true);
+                }
+            }
+
+            GameObject root = new("Gib Remains");
+            GibRemains remains = root.AddComponent<GibRemains>();
+            Lying.Add(remains);
+            System.Random random = new(seed);
+            Throw(catalog, whole, random);
+            GibChunks.Burst(catalog, whole, random);
+            GibSpatter.Spray(centre, catalog, body);
+        }
+
+        /// <summary>Takes every gibbed body's remains away (a round's end).</summary>
+        public static void ClearAll()
+        {
+            // A copy: outside play the remains go at once, and each takes itself off the list as it goes.
+            foreach (GibRemains remains in Lying.ToArray())
+            {
+                if (remains != null)
+                {
+                    remains.gameObject.Dispose(true);
+                }
+            }
+
+            Lying.Clear();
+            BloodFall.Clear();
+            BloodDrops.Clear();
+            GibChunks.Clear();
+            GibSpatter.Clear();
+        }
+
+        internal static Vector3 OnSphere(System.Random random)
+        {
+            Vector3 point = InsideSphere(random);
+            return point.sqrMagnitude > 1e-6f ? point.normalized : Vector3.up;
+        }
+
+        internal static Vector3 InsideSphere(System.Random random)
+        {
+            for (int tries = 0; tries < 16; tries++)
+            {
+                Vector3 point = new(Range(random, -1f, 1f), Range(random, -1f, 1f), Range(random, -1f, 1f));
+                if (point.sqrMagnitude <= 1f)
+                {
+                    return point;
+                }
+            }
+
+            return Vector3.zero;
+        }
+
+        internal static float Range(System.Random random, float min, float max)
+        {
+            return min + (float)random.NextDouble() * (max - min);
+        }
+
+        private static void Throw(GibVfxCatalog catalog, Bounds inside, System.Random random)
+        {
+            // The spray: outwards from all over the body, thrown up so it rains down around it.
+            for (int i = 0; i < catalog.BurstDrops; i++)
+            {
+                Vector3 from = inside.center + Vector3.Scale(InsideSphere(random), inside.extents);
+                Vector3 outwards = OnSphere(random);
+                outwards.y = Mathf.Abs(outwards.y) * 0.6f;
+                Vector3 velocity = outwards.normalized * Range(random, catalog.DropSpeed.x, catalog.DropSpeed.y)
+                                   + Vector3.up * (catalog.Lift * Range(random, 0.3f, 1f));
+                BloodDrops.Throw(from, velocity, Range(random, catalog.DropSize.x, catalog.DropSize.y));
+            }
+        }
+
+        private void OnDestroy()
+        {
+            Lying.Remove(this);
+        }
+
+        // The body goes at once on every machine; what it carried stays to be thrown, and the server despawns it soon.
+        private static void Hide(GameObject body)
+        {
+            foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer.GetComponentInParent<Item>() == null)
+                {
+                    renderer.enabled = false;
+                }
+            }
+
+            foreach (Collider collider in body.GetComponentsInChildren<Collider>())
+            {
+                if (collider.GetComponentInParent<Item>() == null)
+                {
+                    collider.enabled = false;
+                }
+            }
+        }
+
+        /// <summary>Play keeps no remains from the last session.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Lying.Clear();
+        }
+    }
+}

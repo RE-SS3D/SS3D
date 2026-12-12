@@ -59,7 +59,7 @@ namespace SS3D.Systems.Inventory.Interactions
             }
 
             // Confirm that there is an entity doing this interaction
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
+            Entity entity = interactionEvent.Source.GetActorComponent<Entity>();
 
             if (entity == null)
             {

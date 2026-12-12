@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &724252908295848387
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7021043767298470598}
+  m_Layer: 0
+  m_Name: Bone head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7021043767298470598
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724252908295848387}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7087417, y: 0.000024030838, z: 0.000024141837, w: 0.7054681}
+  m_LocalPosition: {x: -3.3310247e-11, y: 0.021608375, z: -0.10530939}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6029674655853309725}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1376137552212159516
 GameObject:
   m_ObjectHideFlags: 0
@@ -389,7 +420,7 @@ SkinnedMeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3841126823261259202}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -743,7 +774,8 @@ Transform:
   - {fileID: 4660466827076912455}
   - {fileID: 6689248934316529949}
   - {fileID: 854055677184029019}
-  m_Father: {fileID: 6239642872980914490}
+  - {fileID: 7021043767298470598}
+  m_Father: {fileID: 7972206770588430027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4834344409319720950
 MeshFilter:
@@ -824,6 +856,38 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 4101507759368341734, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+--- !u!1 &6346654944349658282
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7972206770588430027}
+  m_Layer: 10
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7972206770588430027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6346654944349658282}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.00096704066, y: 0.029907316, z: -0.040155202}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6029674655853309725}
+  m_Father: {fileID: 6239642872980914490}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6664750290618744847
 GameObject:
   m_ObjectHideFlags: 0
@@ -1101,6 +1165,7 @@ GameObject:
   - component: {fileID: 996878099285015069}
   - component: {fileID: 3065600715364136503}
   - component: {fileID: 1711607012168321612}
+  - component: {fileID: 5703614563686345729}
   m_Layer: 10
   m_Name: HumanHead
   m_TagString: Untagged
@@ -1127,7 +1192,7 @@ Transform:
   - {fileID: 7703192503498582994}
   - {fileID: 2135048510297352084}
   - {fileID: 789316727360003353}
-  - {fileID: 6029674655853309725}
+  - {fileID: 7972206770588430027}
   - {fileID: 3842349965181237474}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1269,7 +1334,7 @@ SkinnedMeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8006468508714419156}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -1474,6 +1539,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Selection.Selectable
+--- !u!114 &5703614563686345729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8006468508714419156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ea8779eeb1000e41bc320b4838612bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.BodyPartLook
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4176238770325068939}
+  _networkObjectCache: {fileID: 0}
+  _model: {fileID: 7972206770588430027}
+  _replacedByStyles:
+  - {fileID: 3825504523534736278}
+  - {fileID: 8328829255052950100}
+  _cuts:
+  - {x: -3.3310247e-11, y: 0.021608375, z: -0.10530939}
 --- !u!1 &8010198090661034686
 GameObject:
   m_ObjectHideFlags: 0
@@ -1531,6 +1617,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1127755808114252367, guid: e02f11b9239b52748a5ed5afd1c5cbd3, type: 3}
       propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2188154307709084103, guid: e02f11b9239b52748a5ed5afd1c5cbd3, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3861326785315191697, guid: e02f11b9239b52748a5ed5afd1c5cbd3, type: 3}
@@ -1613,6 +1703,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 96348222741398490, guid: 30794a01d5f4c174a9d20b2c632f2dca, type: 3}
       propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1358828322568674832, guid: 30794a01d5f4c174a9d20b2c632f2dca, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3299576395946724586, guid: 30794a01d5f4c174a9d20b2c632f2dca, type: 3}

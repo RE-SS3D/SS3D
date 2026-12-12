@@ -236,7 +236,7 @@ selection/drop behavior or the Nuke Ops happy path.
 Tech-debt P6.4 added `SceneRegistry<T>` (`Core/SceneRegistry.cs`): components register on enable (or, for
 `NukeCard`, on server spawn) and gameplay reads the set. `Item`, `ContainerViewer`, `HumanHealthController`,
 `SolarPanel`, `LightPower`, `AirLockOpener`, `CameraFollow` and `NukeCard` register, and the scans in
-`TileMap.ClearUntrackedItems`, `Locker.CloseStorageUIs`, `TileLayerVisibilityService`, `MapEditorSettings`,
+`UntrackedItemSweep` (was `TileMap.ClearUntrackedItems`), `Locker.CloseStorageUIs`, `TileLayerVisibilityService`, `MapEditorSettings`,
 `LightingDevBypass`, `SolarTrackingBeacon`, `BlastVfxPresenter`, `StationDetonationPresentation`,
 `CommandResolver`, `HealthDebugController`, `NukeOpsWorld` and the `disk`, `door` and `observesync` commands read
 it. `SubSystems.Get`'s `FindObjectOfType` fallback now logs a warning on every hit.
@@ -257,7 +257,7 @@ Analyzer rule SS3D0003 ([analyzer gate](systems/analyzer-gate.md#ss3d0003)) now 
 each site above carries a suppression with this reason, counted by `AnalyzerSuppressionRatchetTests`.
 `NetworkedCanvas` (server), `ContainerItemDisplay` and `LocalSpeechBubbleController` register too, for
 `PaperLogCommand`, `PaperForm` and the OOC column's reply.
-- `TileMap.ClearUntrackedItems` still `DestroyImmediate`s networked items (`TileMap.cs`); Phase 5 changes it
+- `UntrackedItemSweep.Run` still `DestroyImmediate`s networked items (`Tile/UntrackedItemSweep.cs`); Phase 5 changes it
   to `ServerManager.Despawn`.
 
 - Related: [core-subsystems.md](systems/core-subsystems.md), [tile.md](systems/tile.md), [2026-07_session-world-lifecycle.md](../archive/architecture/2026-07_session-world-lifecycle.md)
@@ -683,20 +683,21 @@ direct writers, and the last one to write wins:
 
 | State | Writers | Evidence | Owner after the fix |
 |---|---|---|---|
-| Item holder and parent | `AttachedContainer` `:356-493`, `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
+| Item holder and parent | `StoredItemPlacement` (for `AttachedContainer` and an open locker's `LockerContents`), `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
 | Item physics (`isKinematic`, colliders) | `Item.Freeze` is a plain bool; Nuke, SyndicateBomb, TimedCharge, throw, vending and `Item:335` write `isKinematic` over it; dead `FrozenItem.cs` | `ca91e01dc` (a C4 charge floated after its wall broke) | D4: hold reasons |
-| Item release and despawn | 5 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
+| Item release and despawn | 6 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending; `LockerSpill` tracks what it drops); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
 | `Renderer.enabled` | `Item.SetVisibility`, `PaperForm`, FishNet `SetRenderersVisible`, `PlacedTileObject.EnableAllChildRenderers`, `ServerVisualsUtility`, `HumanoidStyleApplier`, `AnatomyNode`; `Item` and `PaperForm` both own the `Stored` reason | `417fafc1e` | D3: `RendererHiding` owns `enabled` too |
 | Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, the Downed fall, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile | `16b9f5041`, `ce342326b` | the get-up as a step request; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |
 | Animator `enabled` and layer weights | `Ragdoll.ToggleAnimator` `:778`, `AnimationOrchestrator`, `RagdollPoseBlend` `:109-117` (zeroes layers, never restores), `ProceduralHumanoidAnimator` | inferred remote layer-3 race | F4 |
-| Knockdown timer | `ServerKnockdown` adds, `AtLeast` takes the max, Blast and Wind write `_knockdownTimer`; health hands off through a latch; armor blocks stun on ranged hits but not melee | owner decision pending | I2: `KnockdownLedger` |
+| Knockdown timer | `ServerKnockdown` adds, `AtLeast` takes the max, Blast and Wind write `_knockdownTimer`; the ragdoll fall into Downed keeps its own clock (`DownedRagdollFall`), which `AtLeast` and `HealthBodyPresentation` both ask about (`IsRagdollingIntoDowned`); health hands off through a latch; armor blocks stun on ranged hits but not melee | owner decision pending | I2: `KnockdownLedger` |
 | HUD surface visibility | `MainHudSubSystem.ApplyVisibility` `:1071` and `StoragePanelHost` `:350` each keep their own reasons; hand-picked sorting orders | `1d51ca7dc` (fixed in both copies) | I3 (November P7.2, pulled forward) |
 | Material property blocks | `Selectable` `:251` clears the whole block (`SetPropertyBlock(null)`) over `EmissiveMaterialSlots`, power visuals, airlock lights, paper, style; soot (`CharacterSootView`, `ClothSoot`) reads, merges and rewrites its slots every frame, so it recovers from a wipe a frame later | `faecf6894` | I4 |
 
 Lower: camera FOV (the map editor's isn't restored), the movement-speed formula copied three times in
-`HumanoidLivingController` (the coast copy drops gear), Locker open/lock written by four interactions, and
+`HumanoidLivingController` (the coast copy drops gear), a locker's lock written by two interactions and `RestoreSetup` (its door has `ServerSetOpen`,
+which `RestoreSetup` goes past), and
 `SimulationChannel.Paused` as a plain bool beside `WorldSimSuspension`.
 
 **Rule:** one owner computes the state from requests or reasons; nothing else writes it. A second writer is a

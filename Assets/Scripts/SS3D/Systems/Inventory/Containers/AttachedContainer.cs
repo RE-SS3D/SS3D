@@ -186,18 +186,7 @@ namespace SS3D.Systems.Inventory.Containers
                 float total = 0f;
                 foreach (StoredItem storedItem in _storedItems)
                 {
-                    Item item = storedItem.Item;
-                    if (item == null)
-                    {
-                        continue;
-                    }
-
-                    total += item.Weight * Mathf.Max(1, item.StackCount);
-
-                    foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>())
-                    {
-                        total += nested.Weight;
-                    }
+                    total += ItemWeight.WithContents(storedItem.Item);
                 }
 
                 return total;
@@ -400,18 +389,8 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 item.LocalHolder = null;
 
-                // Restore visibility
-                if (HideItems)
-                {
-                    item.SetVisibility(true);
-                    ItemStorageHistory.LeftStorage(item);
-                }
-
-                // Remove parent if child of this
-                if (item.transform.parent == transform)
-                {
-                    item.transform.SetParent(null, true);
-                }
+                StoredItemPlacement.Reveal(this, item);
+                StoredItemPlacement.LetGo(item, transform);
             }
 
             ProcessItemDetached(item);
@@ -478,21 +457,9 @@ namespace SS3D.Systems.Inventory.Containers
                 DestroyImmediate(placedItemObject);
             }
 
-            // Make invisible
-            if (HideItems)
-            {
-                item.SetVisibility(false);
-                ItemStorageHistory.Stored(item);
-            }
-
+            StoredItemPlacement.PutAway(this, item);
             if (AttachItems)
             {
-                if (!HasCustomDisplay)
-                {
-                    Transform itemTransform = item.transform;
-                    itemTransform.SetParent(transform, false);
-                    itemTransform.localPosition = AttachmentOffset;
-                }
                 ProcessItemAttached(item);
             }
         }

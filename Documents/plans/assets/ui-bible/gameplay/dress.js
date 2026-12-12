@@ -589,7 +589,7 @@ window.GpDress = (() => {
         // the same speaker, keeps the speaker above it; an action names its speaker in the line.
         const SPEAKERS = { 'maria santos': 'engineering', 'omar maddox': 'security', 'ada vance': 'medical', 'ben kim': 'science' };
         let speaker = null;
-        all(root, '.comms-subtitle').forEach(chip => {
+        all(root, '.comms-subtitle:not(.comms-subtitle--typing)').forEach(chip => {
             const nameEl = chip.querySelector('.comms-subtitle__name');
             const said = (nameEl ? textOf(nameEl) : textOf(chip.querySelector('.comms-subtitle__line'))).toLowerCase();
             const who = Object.keys(SPEAKERS).find(n => said.startsWith(n));

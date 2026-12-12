@@ -23,8 +23,6 @@ namespace SS3D.Systems.Comms
     /// </summary>
     public sealed class LocalSpeechBubbleController : Actor
     {
-        private const float BubbleWorldHeightOffset = 0.15f;
-
         [SerializeField] private StyleSheet _bubbleStyleSheet;
         [SerializeField] private LocalSpeechConfig _config;
 
@@ -51,7 +49,12 @@ namespace SS3D.Systems.Comms
         private bool _tabHeld;
         private readonly ComposeTargets _composeTargets = new();
         private readonly LocalSpeechSpeakerLooks _speakerLooks = new();
+        private readonly TypingReporter _typingReporter = new();
+        private TypingBubbles _typingBubbles;
         private Func<string, CommsChannel> _radioWord;
+
+        /// <summary>Set while voice typing: how loud the voice is, or <see cref="VoiceTypingChip.Thinking"/>.</summary>
+        public float? VoiceLevel { get; set; }
 
         protected override void OnAwake()
         {
@@ -63,6 +66,7 @@ namespace SS3D.Systems.Comms
 
             _listener = new LocalSpeechListener(_config);
             _ranker = new CrowdCapRanker();
+            _typingBubbles = new TypingBubbles(_config, _speakerLooks);
             _radioWord = ResolveRadioWord;
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
@@ -177,7 +181,32 @@ namespace SS3D.Systems.Comms
             _view.DraftField.SelectRange(prefix.Length, prefix.Length);
         }
 
+        /// <summary>Voice typing: opens compose with <paramref name="draft"/> in it to check first, or sends it right away.</summary>
+        public void ComposeWith(string draft, bool send)
+        {
+            if (!_isComposing) OpenCompose();
+            if (send) CommitCompose(draft);
+            else _view?.FillDraft(draft);
+        }
+
+        /// <summary>Voice typing starts: the line goes to local speech unless <see cref="CycleVoiceChannel"/> picks another.</summary>
+        public void BeginVoice()
+        {
+            RebuildComposeTargets();
+            _composeTargets.Select(null);
+        }
+
+        public void CycleVoiceChannel(int delta) => CycleComposeChannel(delta);
+
         private void BeginCompose(OocChannel? startOn)
+        {
+            RebuildComposeTargets();
+            _composeTargets.Select(startOn);
+            OpenCompose();
+        }
+
+        /// <summary>Opens compose on the channel already picked.</summary>
+        private void OpenCompose()
         {
             if (_localViewer == null)
             {
@@ -189,8 +218,6 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            RebuildComposeTargets();
-            _composeTargets.Select(startOn);
             _isComposing = true;
             _composeMode = SpeechMode.Speak;
             _tabHeld = false;
@@ -260,14 +287,14 @@ namespace SS3D.Systems.Comms
             _composeTargets.Cycle(delta);
         }
 
-        private void CommitCompose()
+        private void CommitCompose(string spoken = null)
         {
             if (!_isComposing || _view?.DraftField == null)
             {
                 return;
             }
 
-            string text = _view.DraftField.value?.Replace("\r", string.Empty).Replace("\n", " ").Trim()
+            string text = (spoken ?? _view.DraftField.value)?.Replace("\r", string.Empty).Replace("\n", " ").Trim()
                 ?? string.Empty;
 
             if (string.IsNullOrEmpty(text))
@@ -278,7 +305,7 @@ namespace SS3D.Systems.Comms
 
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
             // /bug is a chat command handled with OOC, never spoken aloud.
-            if (comms != null && BugReports.BugCommand.TryParse(text, out _))
+            if (comms != null && BugCommand.TryParse(text, out _))
             {
                 comms.SendOoc(OocChannel.Ooc, text);
                 EndCompose(clearText: true);
@@ -299,7 +326,8 @@ namespace SS3D.Systems.Comms
             {
                 if (route.Radio == null)
                 {
-                    emitter.CmdSpeak(body, ResolveComposeModeFromModifiers());
+                    // Spoken lines aren't sent by a key press: a Shift held for something else mustn't whisper them.
+                    emitter.CmdSpeak(body, spoken != null ? SpeechMode.Speak : ComposeKeys.Mode());
                 }
                 else if (route.Radio.Kind == CommsChannelKind.Announcement)
                 {
@@ -355,14 +383,14 @@ namespace SS3D.Systems.Comms
             // UITK routes Tab / Shift+Tab as focus navigation, not always as KeyDownEvent.
             if (evt.direction == NavigationMoveEvent.Direction.Next)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CycleComposeChannel(1);
                 return;
             }
 
             if (evt.direction == NavigationMoveEvent.Direction.Previous)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CycleComposeChannel(-1);
             }
         }
@@ -376,7 +404,7 @@ namespace SS3D.Systems.Comms
 
             if (evt.keyCode == KeyCode.Tab || evt.character == '\t')
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 bool reverse = evt.shiftKey
                     || (Keyboard.current != null
                         && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed));
@@ -388,52 +416,16 @@ namespace SS3D.Systems.Comms
                 || evt.character is '\n' or '\r';
             if (isSubmit)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 CommitCompose();
                 return;
             }
 
             if (evt.keyCode == KeyCode.Escape)
             {
-                SuppressUiToolkitDefault(evt);
+                ComposeKeys.Suppress(evt);
                 EndCompose(clearText: true);
             }
-        }
-
-        private static void SuppressUiToolkitDefault(EventBase evt)
-        {
-            evt.StopImmediatePropagation();
-            evt.PreventDefault();
-            if (evt.currentTarget is VisualElement element)
-            {
-                element.focusController?.IgnoreEvent(evt);
-            }
-            else if (evt.target is VisualElement target)
-            {
-                target.focusController?.IgnoreEvent(evt);
-            }
-        }
-
-        private static SpeechMode ResolveComposeModeFromModifiers()
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
-            {
-                return SpeechMode.Speak;
-            }
-
-            // Ctrl+Enter = shout takes priority over Shift+Enter = whisper (comms.md §5).
-            if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
-            {
-                return SpeechMode.Shout;
-            }
-
-            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
-            {
-                return SpeechMode.Whisper;
-            }
-
-            return SpeechMode.Speak;
         }
 
         private void HandleSpeechReceived(Entity speaker, SpeechEvent speechEvent)
@@ -445,6 +437,11 @@ namespace SS3D.Systems.Comms
 
             float now = Time.time;
             float duration = _config.GetFadeDuration(speechEvent.Text.Length);
+            bool landed = _typingBubbles.Land(speaker);
+            if (landed)
+            {
+                _nextRerankTime = 0f; // Show the line at once, where the dots were.
+            }
 
             if (!_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
             {
@@ -460,6 +457,7 @@ namespace SS3D.Systems.Comms
                 ExpiryTime = now + duration,
                 GarbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode(),
                 CurrentTier = AudibilityTier.Inaudible,
+                FromDots = landed,
             });
 
             int maxStack = Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker);
@@ -527,7 +525,15 @@ namespace SS3D.Systems.Comms
             TryBindActionMessages();
             if (_isComposing)
             {
-                _composeMode = PeekComposeModeFromModifiers();
+                _composeMode = ComposeKeys.Mode();
+            }
+
+            _typingReporter.Update(_localViewer, _isComposing ? _view?.DraftField?.value ?? string.Empty : null, VoiceLevel,
+                _composeTargets, _radioWord, Time.time);
+            if (_activeSpeeches.Count == 0)
+            {
+                _shownSpeakers.Clear();
+                _overflowCount = 0;
             }
 
             // The chips are laid out later in the frame, by BubbleLayout.
@@ -607,12 +613,6 @@ namespace SS3D.Systems.Comms
             }
 
             _tabHeld = tabDown;
-        }
-
-        private static SpeechMode PeekComposeModeFromModifiers()
-        {
-            // Live preview while holding modifiers (same priority as commit).
-            return ResolveComposeModeFromModifiers();
         }
 
         private void RemoveExpiredEntries()
@@ -712,39 +712,19 @@ namespace SS3D.Systems.Comms
             Camera camera = Camera.main;
             int shownCount = 0;
             float now = Time.time;
-            Vector3? localDraftScreen = null;
-
-            if (camera != null && _localViewer != null && _localViewer.ViewPoint != null)
-            {
-                Vector3 localAnchor = _localViewer.ViewPoint.transform.position + Vector3.up * BubbleWorldHeightOffset;
-                Vector3 localScreen = camera.WorldToScreenPoint(localAnchor);
-                bool localOnScreen = localScreen.z > 0f
-                    && localScreen.x >= 0f && localScreen.x <= Screen.width
-                    && localScreen.y >= 0f && localScreen.y <= Screen.height;
-                if (localOnScreen)
-                {
-                    localDraftScreen = localScreen;
-                }
-            }
+            // Every chip is placed in the overlay's panel units, never in raw camera pixels (LocalSpeechAnchor).
+            Vector2? localDraftPoint = LocalSpeechAnchor.TryGetHostPoint(camera, _localViewer, _layerHost, out Vector2 localPoint)
+                ? localPoint
+                : null;
+            _typingBubbles.Render(_layerHost, camera, _localViewer, _shownSpeakers, now);
 
             if (camera != null)
             {
                 for (int i = 0; i < _shownSpeakers.Count; i++)
                 {
                     Entity speaker = _shownSpeakers[i];
-                    if (speaker == null || speaker.ViewPoint == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
-                    {
-                        continue;
-                    }
-
-                    Vector3 anchor = speaker.ViewPoint.transform.position + Vector3.up * BubbleWorldHeightOffset;
-                    Vector3 screenPoint = camera.WorldToScreenPoint(anchor);
-
-                    bool onScreen = screenPoint.z > 0f
-                        && screenPoint.x >= 0f && screenPoint.x <= Screen.width
-                        && screenPoint.y >= 0f && screenPoint.y <= Screen.height;
-
-                    if (!onScreen)
+                    if (speaker == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
+                        || !LocalSpeechAnchor.TryGetHostPoint(camera, speaker, _layerHost, out Vector2 headPoint))
                     {
                         continue;
                     }
@@ -756,7 +736,10 @@ namespace SS3D.Systems.Comms
 
                     // While the local player is drafting, reserve the head slot so existing
                     // lines lift the same way they will after commit — nothing jumps.
-                    int stackBias = _isComposing && speaker == _localViewer ? 1 : 0;
+                    int stackBias = (_isComposing || VoiceLevel.HasValue) && speaker == _localViewer ? 1 : 0;
+
+                    // Someone else's lines lift above their typing dots, but keep their name and strength.
+                    float dotsLift = _typingBubbles.LiftOf(speaker);
 
                     // Newest nearest the head; older lines stack upward with per-line drift.
                     for (int fromNewest = 0; fromNewest < stack.Count; fromNewest++)
@@ -769,14 +752,14 @@ namespace SS3D.Systems.Comms
                         string displayText = LocalSpeechChipText.FormatDisplayText(entry.Text, entry.Mode, entry.GarbleSeed, entry.CurrentTier, speakerName, isNewest);
                         float age = now - entry.StartTime;
                         float drift = age * _config.DriftPixelsPerSecond;
-                        float stackLift = visualAge * _config.StackSpacingPixels;
+                        float stackLift = (visualAge + dotsLift) * _config.StackSpacingPixels;
                         float opacity = LocalSpeechChipText.ComputeFadeOpacity(entry.ExpiryTime) * LocalSpeechChipText.StackOpacity(visualAge);
                         string nameForChip = LocalSpeechChipText.ResolveNameLabel(entry.Mode, speakerName, isNewest);
 
                         _view.ShowBubble(
                             shownCount,
-                            screenPoint.x,
-                            screenPoint.y + stackLift + drift,
+                            headPoint.x,
+                            headPoint.y + stackLift + drift,
                             nameForChip,
                             displayText,
                             entry.Mode,
@@ -786,21 +769,23 @@ namespace SS3D.Systems.Comms
                             speakerDepartment,
                             actorName,
                             entry.Gesture,
-                            entry.Gesture && _config != null ? _config.PointIcon : null);
+                            entry.Gesture && _config != null ? _config.PointIcon : null,
+                            entry.FromDots ? TypingBubbles.Landed(age) : 1f);
                         shownCount++;
                     }
                 }
             }
 
             _view.HideBubblesFrom(shownCount);
+            _view.ShowVoice(localDraftPoint, _isComposing ? null : VoiceLevel, _composeTargets.CurrentOoc, _composeTargets.CurrentRadio);
 
-            if (_isComposing && localDraftScreen.HasValue)
+            if (_isComposing && localDraftPoint.HasValue)
             {
                 ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
                     out OocChannel? draftOoc, out string draftOocHeader);
                 _view.ShowDraft(
-                    localDraftScreen.Value.x,
-                    localDraftScreen.Value.y,
+                    localDraftPoint.Value.x,
+                    localDraftPoint.Value.y,
                     speakerName: null,
                     draftMode,
                     channelHeader,

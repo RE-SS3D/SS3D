@@ -17,6 +17,11 @@ GameObject:
   - component: {fileID: -6509501295726355481}
   - component: {fileID: 2559524454610783126}
   - component: {fileID: 7569892563905759368}
+  - component: {fileID: 221692864398867957}
+  - component: {fileID: 5495624493663842885}
+  - component: {fileID: 4335693471620611160}
+  - component: {fileID: 4705388977486455534}
+  - component: {fileID: 2486834592771470614}
   m_Layer: 0
   m_Name: FireAlarm
   m_TagString: Untagged
@@ -224,3 +229,87 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
+--- !u!114 &221692864398867957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5dc697195ff36649947ce641b391e16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.BasicPowerConsumer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -7828078595381397262}
+  _networkObjectCache: {fileID: 0}
+  _powerConsumption: 0.1
+  _channel: 2
+--- !u!114 &5495624493663842885
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.ElectricDeviceAdjacencyConnector
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -7828078595381397262}
+  _networkObjectCache: {fileID: 0}
+--- !u!65 &4335693471620611160
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.43281284, y: 0.36646843, z: 0.16120833}
+  m_Center: {x: -0.0000011175871, y: 1.4479091, z: 0.251824}
+--- !u!114 &4705388977486455534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 8
+--- !u!114 &2486834592771470614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4866668043303595546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3749db56159d1594281e620b77b4a1ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FireSafety.FireAlarmController
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -7828078595381397262}
+  _networkObjectCache: {fileID: 0}
+  _powerConsumer: {fileID: 221692864398867957}
+  _emissiveRenderers:
+  - {fileID: 5408453921918118358}

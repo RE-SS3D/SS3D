@@ -38,18 +38,20 @@ Reframes the four tiers already established in the light-budget manager (Hero / 
 
 **Hero tier's priority just went up.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It should keep the "never culled" treatment the light-budget system already gives it, and this doc treats that as a real gameplay necessity, not just a rendering nicety. Its shadow slot is on hold while real-time shadows are off (§7).
 
+**A flashlight shines where its holder looks** (owner request 2026-12-05). A lit flashlight in hand points ahead of the body, as /tg/'s lights the way its holder faces. While its holder looks at a spot (`main-hud.md` §7), it points there instead: the hand turns, not just the beam, and it never reaches back round the body. In the dark that makes the beam two kinds of information: the holder picks what to light without walking toward it, and everyone else sees what the holder is looking at.
+
 **Effect tier is often the only light in the room, deliberately.** A fire in a room whose APC was cut on purpose, with no other light source active, is a genuinely strong SS13 moment — worth protecting rather than accidentally flattening with ambient fill that would have washed it out anyway.
 
 ## 4. Area lighting states
 
 This is now a real addition to `area.md` §5's Lighting bullet, not just a rendering-layer convention layered on top of it — see the companion edit to that doc. Summarized here for this doc's own completeness:
 
-Each Area's lighting sits in one of three states, driven directly by its APC's power state:
+Each Area's lighting sits in one of three states, driven by its APC's power state, and by a crisis in it:
 
 | State | Trigger | What it looks like |
 |---|---|---|
 | **Normal** | The APC is lighting the room, from the grid or its own cell | Full fixture set active, at the Area's authored color/intensity |
-| **Emergency** | The APC no longer lights it (cell low or empty, Lighting or the main breaker switched off, APC broken or gone) and the fixtures' own batteries hold | A distinct, reduced subset of fixtures — dim, red-tinted, battery-backed. Not a red-tinted variant of normal lighting; a genuinely separate authored state |
+| **Emergency** | The APC no longer lights it (cell low or empty, Lighting or the main breaker switched off, APC broken or gone) and the fixtures' own batteries hold; or an emergency beacon turning in the Area, power or not (`atmospherics.md` §5) | A distinct, reduced subset of fixtures — dim, red-tinted, battery-backed. Not a red-tinted variant of normal lighting; a genuinely separate authored state |
 | **Dark** | The APC doesn't light it and no fixture battery is left | No Key-tier light at all. Only Hero (personal light) or Effect (hazard light) sources illuminate anything in the room |
 
 **Emergency lighting is worth treating as its own state because it's one of the most recognizable "something is wrong" signals SS13 has**, and it's free diegetic information exactly per §1's third rule — no alert icon required, the room itself says it. Collapsing it into "normal lighting, but red" would lose the distinct fixture read (usually fewer, specific emergency units, not every fixture dimmed).

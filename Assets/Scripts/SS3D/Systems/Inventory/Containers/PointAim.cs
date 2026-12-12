@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,7 +14,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// The owner's point (the owner, 2026-12-05: "MMB on anything makes the finger of the selected hand point to it. Can be
     /// cancelled when moving"). A middle click that does not travel points the selected hand at the spot under the cursor
     /// (<see cref="HumanoidPointGesture"/>, which every client draws; <see cref="Hands"/> tells the others). Moving, swapping
-    /// hands, leaving Help intent, a reach, a drop's aim, a drag or a knockdown ends it, and so does
+    /// hands, a swing, a throw, a gun aimed, a reach, a drop's aim, a drag or a knockdown ends it, and so does
     /// <see cref="PointRules.HoldSeconds"/>. When the arm can't rise (<see cref="PointRules.CanRaiseArm"/>), the click still
     /// tells the others what it pointed at, with the arm left down. <see cref="Hands"/> owns it and ticks it.
     /// <para>
@@ -30,6 +31,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// their own line; an event, so Inventory doesn't depend on it.
         /// </summary>
         public static event Action<NetworkObject, NetworkObject> OwnerPointed;
+
+        /// <summary>
+        /// Owner: whether the field of view shows a spot (fov.md §6); null before anything can tell. Set by the action message
+        /// system, so Inventory doesn't depend on Vision, which depends on it.
+        /// </summary>
+        public static Func<Vector3, bool> IsInSight { get; set; }
 
         /// <summary>How far the click's spot may be from the highlighted object's own hit point and still be on it (squared, metres).</summary>
         private const float OnObjectSqrMetres = 0.05f * 0.05f;
@@ -107,7 +114,7 @@ namespace SS3D.Systems.Inventory.Containers
             Vector2 cursor = mouse.position.ReadValue();
             if (!_pressed)
             {
-                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && IsFocused() && !InputInterface.IsPointerOverInterface())
+                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && CursorSpot.HasInputFocus && !InputInterface.IsPointerOverInterface())
                 {
                     _pressed = true;
                     _pressedAt = cursor;
@@ -119,7 +126,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             _travel = Mathf.Max(_travel, (cursor - _pressedAt).magnitude);
             // A menu or typing took the key, or the window lost focus: neither is a click.
-            if (!_key.enabled || !IsFocused())
+            if (!_key.enabled || !CursorSpot.HasInputFocus)
             {
                 _pressed = false;
                 return;
@@ -144,14 +151,18 @@ namespace SS3D.Systems.Inventory.Containers
             if (Time.time - _clickedAt < PointRules.OwnerRepeatSeconds
                 || !CanPoint(hand)
                 || !TryGetPoint(out Ray ray, out Vector3 point)
-                || !RpcInput.IsInStation(point)
                 || !_hands.TryGetComponent(out HumanoidPointGesture gesture))
             {
                 return;
             }
 
+            NetworkObject target = PointedAt(ray, ref point);
+            if (!RpcInput.IsInStation(point))
+            {
+                return;
+            }
+
             _clickedAt = Time.time;
-            NetworkObject target = PointedAt(ray, point);
             bool raiseArm = CanRaiseArm(hand, gesture);
             if (raiseArm)
             {
@@ -168,23 +179,38 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// What the click landed on: the highlighted object, when the point is on its own colliders (the aim point comes from
-        /// the highlight, else from a physics ray that may have hit something behind it), not this body, and within
-        /// <see cref="PointRules.MaxNameMetres"/> of the eye. Null for a bare spot, one too far to name, or an object with no
-        /// network identity, which the line then calls "over there".
+        /// the highlight, else from a physics ray that may have hit something behind it), in sight, and within
+        /// <see cref="PointRules.MaxNameMetres"/> of the eye. An item in someone's hand, or anywhere else it shows while
+        /// stored, has its colliders off, so the aim point went through it to what is behind: <paramref name="point"/> moves
+        /// onto what it shows. This body stands for any other part of itself. The highlight still picks what the field of view
+        /// blacks out, so naming that would tell the owner what is there. Null for a bare spot, one unseen or too far to name,
+        /// or an object with no network identity, which the line then calls "over there".
         /// </summary>
-        private NetworkObject PointedAt(Ray ray, Vector3 point)
+        private NetworkObject PointedAt(Ray ray, ref Vector3 point)
         {
-            if (!PointRules.IsInNameRange(_hands.PointEye(), point)
-                || !SubSystems.TryGet(out SelectionSubSystem selection)
+            if (!SubSystems.TryGet(out SelectionSubSystem selection)
                 || !selection.TryGetCurrentSelectable(out Selectable highlighted)
-                || highlighted == null
-                || highlighted.transform.IsChildOf(_hands.transform)
-                || !SelectionTargetUtility.TryRaycastSelectable(ray, highlighted, out Vector3 hit, out _)
-                || (hit - point).sqrMagnitude > OnObjectSqrMetres)
+                || highlighted == null)
             {
                 return null;
             }
 
+            bool stored = highlighted.TryGetComponent(out Item item) && OpenStorage.IsStoredInPlainView(item);
+            if (!stored && highlighted.transform.IsChildOf(_hands.transform))
+            {
+                return _hands.NetworkObject;
+            }
+
+            bool onObject = stored
+                ? SelectionTargetUtility.TryResolveInteractionPoint(ray, highlighted, out Vector3 hit, out _)
+                : SelectionTargetUtility.TryRaycastSelectable(ray, highlighted, out hit, out _)
+                    && (hit - point).sqrMagnitude <= OnObjectSqrMetres;
+            if (!onObject || !PointRules.IsInNameRange(_hands.PointEye(), hit) || (IsInSight != null && !IsInSight(hit)))
+            {
+                return null;
+            }
+
+            point = hit;
             return highlighted.GetComponentInParent<NetworkObject>();
         }
 
@@ -199,7 +225,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Whether the arm rises for this point (<see cref="Hands.MayRaiseArm"/>). Only the owner knows whether a reach, a
-        /// drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
+        /// swing, a throw, a drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
         /// </summary>
         private bool CanRaiseArm(Hand hand, HumanoidPointGesture gesture) => _hands.MayRaiseArm(hand, !gesture.IsBlocked);
 
@@ -210,8 +236,5 @@ namespace SS3D.Systems.Inventory.Containers
             point = default;
             return _hands.TryGetComponent(out HumanoidController controller) && controller.TryGetCombatAimRay(out ray, out point);
         }
-
-        private static bool IsFocused() =>
-            UnityEngine.Application.isFocused || InputSystem.settings.backgroundBehavior == InputSettings.BackgroundBehavior.IgnoreFocus;
     }
 }

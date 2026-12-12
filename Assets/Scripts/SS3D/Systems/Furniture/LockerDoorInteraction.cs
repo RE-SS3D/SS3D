@@ -58,16 +58,7 @@ namespace SS3D.Systems.Furniture
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            bool wasOpen = _locker.IsOpen.Value;
-            _locker.IsOpen.Value = !wasOpen;
-            _locker.ServerPlaySound(LockerAudioTrackIds.Door);
-
-            // Closing the door must tear down any open storage panels (server closes viewers → UI).
-            if (wasOpen)
-            {
-                _locker.CloseStorageUIs();
-            }
-
+            _locker.ServerSetOpen(!_locker.IsOpen.Value);
             return true;
         }
     }

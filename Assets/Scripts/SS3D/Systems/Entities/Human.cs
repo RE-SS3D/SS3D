@@ -26,6 +26,9 @@ namespace SS3D.Systems.Entities
 
         private readonly SyncVar<CharacterAppearance> _appearance = new();
 
+        /// <summary>The player's lobby character this body was given (unset for a body with none, as a test dummy).</summary>
+        public CharacterAppearance Appearance => _appearance.Value;
+
         protected override void OnAwake()
         {
             base.OnAwake();

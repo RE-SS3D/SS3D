@@ -97,6 +97,7 @@ namespace SS3D.Systems.Tile
 	        _currentMap = map;
             WatchMapTags(map);
             map.RegisterMutationObserver(new WreckageMutationObserver(this));
+            map.RegisterMutationObserver(new FloorPaintEraser(map, () => { if (IsServerInitialized) RequestFloorVisualsSync(); }));
 	        _queryService = new TileQueryService(map);
 	        _constructionService = new ConstructionService(map, _queryService);
             OnMapCreated?.Invoke();
@@ -332,8 +333,13 @@ namespace SS3D.Systems.Tile
         [ObserversRpc(RunLocally = true)]
         private void RpcBlastDetonated(Vector3 worldPosition, float yield, bool smallSound, byte[] flameTiles)
         {
+            // Client presentation only. RunLocally ran it on a dedicated server too, which built bursts, flame fronts
+            // and scorch decals for nobody; the decals outlived the round reset (2026-12-10 playtest).
+            if (!IsClientInitialized)
+                return;
+
             BlastVfxPresenter.Play(worldPosition, yield, flameTiles);
-            if (IsClientInitialized && _structuralAudio != null)
+            if (_structuralAudio != null)
                 _structuralAudio.OnBlast(worldPosition, yield, smallSound);
         }
 

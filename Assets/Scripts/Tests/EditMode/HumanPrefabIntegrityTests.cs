@@ -96,6 +96,23 @@ namespace EditorTests
                 "Human.prefab must have CombatInteractionNetwork (Harm primary RPCs).");
         }
 
+        // A rebake of the body part items switches the body's meshes off in the part prefabs and puts their look back.
+        [TestCase(HumanPrefabPath)]
+        [TestCase(TestHumanPrefabPath)]
+        public void Prefab_DrawsItsOwnBodyParts(string prefabPath)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, $"Could not load prefab at {prefabPath}");
+
+            Assert.IsEmpty(prefab.GetComponentsInChildren<SS3D.Systems.Health.BodyPartLook>(true),
+                $"{prefabPath}: only a loose part carries BodyPartLook (Run All Human Prefab Recipes).");
+            string[] hidden = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Where(skin => !skin.enabled && AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromOriginalSource(skin))
+                    .Contains("/HumanBodyParts/"))
+                .Select(skin => skin.name).ToArray();
+            Assert.IsEmpty(hidden, $"{prefabPath} must draw its own body parts (Run All Human Prefab Recipes).");
+        }
+
         // M15: bodies are dragged through BodyDraggable on the root, added by BodyDraggablePrefabSetup (never a hand edit)
         [Test]
         public void HumanPrefab_CanBeDragged_AndItsNetworkObjectListsTheDrag()

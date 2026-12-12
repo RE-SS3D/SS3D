@@ -21,6 +21,12 @@ namespace SS3D.Systems.Vision
         /// <summary>Renderer lists are re-read this often (frames), for clothes put on or items picked up.</summary>
         private const int RefreshInterval = 30;
 
+        /// <summary>
+        /// Loose items are tested in turns, one in this many each frame: a station holds hundreds, and one shown or hidden
+        /// a frame later doesn't show.
+        /// </summary>
+        private const int ItemTurns = 2;
+
         private const float MinRadius = 0.1f;
         private const float MaxRadius = 0.6f;
 
@@ -71,7 +77,7 @@ namespace SS3D.Systems.Vision
             }
 
             IReadOnlyList<Item> items = SceneRegistry<Item>.All;
-            for (int i = 0; i < items.Count; i++)
+            for (int i = _frame % ItemTurns; i < items.Count; i += ItemTurns)
             {
                 Item item = items[i];
                 // Spawned only: inventory icon previews instantiate items that must keep drawing.
@@ -100,6 +106,9 @@ namespace SS3D.Systems.Vision
 
             ForgetGone();
         }
+
+        /// <summary>Whether <paramref name="owner"/> is out of sight as of the last <see cref="Cull"/>.</summary>
+        public bool IsHidden(Component owner) => _targets.TryGetValue(owner, out Target target) && target.Hidden;
 
         /// <summary>Shows everything this culler hid, when the field of view turns off.</summary>
         public void ShowAll()
@@ -258,7 +267,8 @@ namespace SS3D.Systems.Vision
             _gone.Clear();
             foreach (KeyValuePair<Component, Target> pair in _targets)
             {
-                if (pair.Key == null || pair.Value.SeenFrame != _frame)
+                // An item is seen every ItemTurns frames, one turn later if the list moved up under it.
+                if (pair.Key == null || pair.Value.SeenFrame < _frame - (pair.Key is Item ? 2 * ItemTurns : 0))
                     _gone.Add(pair.Key);
             }
 

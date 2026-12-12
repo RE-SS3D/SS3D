@@ -127,6 +127,11 @@ namespace SS3D.Systems.Tile
 
         private readonly SyncVar<float> _syncYawOffset = new();
 
+        private static readonly Vector2Int NotMoved = new(int.MinValue, int.MinValue);
+
+        /// <summary>The world cell it was moved to since it was placed. One value, so a client never sees half a move.</summary>
+        private readonly SyncVar<Vector2Int> _syncMovedTo = new(NotMoved);
+
         /// <summary>Remaining structural HP. Negative means uninitialized (treated as max on first damage).</summary>
         private readonly SyncVar<float> _syncIntegrityRemaining = new(-1f);
 
@@ -154,11 +159,13 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// Walls, windows, girders and airlocks stop a hand reaching past them. An open airlock's
-        /// panels slide out of the way, so only its solid colliders still in the path block.
+        /// panels slide out of the way, so only its solid colliders still in the path block. A shut firelock around an
+        /// airlock blocks in its place: the airlock's panels are thicker, and would put the firelock itself out of reach.
         /// </summary>
         public bool BlocksReach =>
             _tileObjectSo != null &&
-            _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door;
+            _tileObjectSo.genericType is TileObjectGenericType.Wall or TileObjectGenericType.Door &&
+            !(TryGetComponent(out ISealableDoor door) && door.IsSealed);
 
         /// <summary>
         /// A wall mount shares its wall's tile, so its colliders sit inside the wall's solid and its
@@ -210,6 +217,7 @@ namespace SS3D.Systems.Tile
             _syncLayer.OnChange += SyncLayerValue;
             _syncMapId.OnChange += SyncMapIdValue;
             _syncYawOffset.OnChange += SyncYawValue;
+            _syncMovedTo.OnChange += SyncMovedTo;
             _syncIntegrityStage.OnChange += SyncIntegrityStage;
         }
 
@@ -539,6 +547,8 @@ namespace SS3D.Systems.Tile
 
         private void SyncMapIdValue(int _, int __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
+        private void SyncMovedTo(Vector2Int _, Vector2Int __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
+
         private void SyncYawValue(float _, float __, bool asServer) => ApplySyncedIdentityIfClient(asServer);
 
         private void ApplySyncedIdentityIfClient(bool asServer)
@@ -563,8 +573,18 @@ namespace SS3D.Systems.Tile
                 return;
 
             _tileObjectSo = tileObjectSo;
+            bool movedTile = _clientRegistered && _syncMovedTo.Value != NotMoved && _syncMovedTo.Value != _worldOrigin;
+            if (movedTile)
+                tileSystem.NotifyClientPlacedObjectStopped(this);
+
             _origin = new Vector2Int(_syncOriginX.Value, _syncOriginY.Value);
             _worldOrigin = new Vector2Int(_syncWorldOriginX.Value, _syncWorldOriginY.Value);
+            if (_syncMovedTo.Value != NotMoved)
+                ApplyWorldOrigin(_syncMovedTo.Value);
+
+            if (movedTile)
+                tileSystem.NotifyClientPlacedObjectStarted(this);
+
             _dir = _syncDirection.Value;
             _mapId = _syncMapId.Value;
             _yawOffset = _syncYawOffset.Value;
@@ -701,6 +721,20 @@ namespace SS3D.Systems.Tile
                 setup = ObjectSetup.Capture(gameObject),
                 yaw = _yawOffset,
             };
+        }
+
+        /// <summary>Server: the world cell this is registered on now. Go through <see cref="TileRelocation"/>, which moves it in the map.</summary>
+        internal void ServerSetWorldOrigin(Vector2Int cell)
+        {
+            ApplyWorldOrigin(cell);
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+                _syncMovedTo.Value = cell;
+        }
+
+        private void ApplyWorldOrigin(Vector2Int cell)
+        {
+            _worldOrigin = cell;
+            _origin = new Vector2Int((int)Mathf.Repeat(cell.x, TileChunk.ChunkSize), (int)Mathf.Repeat(cell.y, TileChunk.ChunkSize));
         }
 
         public void SetDirection(Direction dir)

@@ -311,7 +311,7 @@ namespace SS3D.Systems.Rounds
 
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
-            UnloadStation();
+            await UnloadStation(cancellationToken);
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
             RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
@@ -324,15 +324,12 @@ namespace SS3D.Systems.Rounds
         /// the selected template from disk anyway, so nothing a new round needs is lost.
         /// </summary>
         [Server]
-        private void UnloadStation()
+        private async UniTask UnloadStation(CancellationToken cancellationToken)
         {
             if (SubSystems.TryGet(out MapEditorStopFlow stopFlow))
                 stopFlow.HandleUnsavedMapEditsBeforeUnload();
-            if (SubSystems.TryGet(out Tile.TileSubSystem tiles) && tiles.CurrentMap != null)
-            {
-                tiles.CurrentMap.Clear();
-                tiles.SyncFloorDecalsToClients();
-            }
+            if (SubSystems.TryGet(out Tile.TileSubSystem tiles))
+                await Tile.StationUnload.Run(tiles, cancellationToken);
 
             _stationLoadState.Value = StationLoadState.NotLoaded;
         }

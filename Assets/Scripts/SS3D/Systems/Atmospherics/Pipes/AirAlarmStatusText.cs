@@ -58,6 +58,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 "Room above 50°C. Check for fire."),
             new(AirAlarmState.LowPressure, "LOW PRESSURE", "low pressure",
                 "Pressure below 80 kPa. Internals advised."),
+            new(AirAlarmState.LowTemperature, "TEMPERATURE LOW", "cold",
+                "Room below -13°C. Check for a breach."),
             new(AirAlarmState.LowOxygen, "LOW OXYGEN", "low oxygen",
                 "Oxygen below 18%. Internals advised."),
             new(AirAlarmState.HighPressure, "HIGH PRESSURE", "high pressure",

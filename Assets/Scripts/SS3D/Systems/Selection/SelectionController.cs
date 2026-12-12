@@ -45,6 +45,23 @@ namespace SS3D.Systems.Selection
         }
 
         /// <summary>
+        /// Called by a selectable as it is destroyed: forgets its colour, so the dictionary doesn't keep every selectable
+        /// the round has ever made (each gibbed body left 30-odd). Its colour is not handed out again.
+        /// </summary>
+        public void UnregisterSelectable(Color32 colour, Selectable selectable)
+        {
+            if (_selectables.TryGetValue(colour, out Selectable registered) && ReferenceEquals(registered, selectable))
+            {
+                _selectables.Remove(colour);
+            }
+
+            if (ReferenceEquals(_current, selectable))
+            {
+                _current = null;
+            }
+        }
+
+        /// <summary>
         /// This method is called by the Selection Camera every frame, and simply
         /// provides the selection color immediately under the cursor.
         /// </summary>

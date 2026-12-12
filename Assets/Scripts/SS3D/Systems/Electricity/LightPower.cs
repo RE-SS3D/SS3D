@@ -74,6 +74,9 @@ namespace SS3D.Systems.Electricity
 
         private FixtureEmergencyCell _cell;
         private bool _onCell;
+
+        /// <summary>Server: it has mains power, but glows low because its area is in a crisis.</summary>
+        private bool _dimmedForCrisis;
         private float _lastCellTime = -1f;
 
         private float _poweredIntensity;
@@ -395,7 +398,7 @@ namespace SS3D.Systems.Electricity
             {
                 EmergencyCell.Drain(seconds);
             }
-            else if (_fixtureVisual.Value == FixtureVisual.Normal)
+            else if (_fixtureVisual.Value == FixtureVisual.Normal || _dimmedForCrisis)
             {
                 EmergencyCell.OnMains(seconds);
             }
@@ -442,6 +445,7 @@ namespace SS3D.Systems.Electricity
 
         private FixtureVisual ComputeFixtureVisual()
         {
+            _dimmedForCrisis = false;
             if (_bulb == null)
             {
                 TryGetComponent(out _bulb);
@@ -456,7 +460,9 @@ namespace SS3D.Systems.Electricity
             if (ShouldBeLit(out bool useEmergencyVisuals))
             {
                 _onCell = false;
-                return useEmergencyVisuals ? FixtureVisual.Emergency : FixtureVisual.Normal;
+                _dimmedForCrisis = !useEmergencyVisuals && _hasArea && AreaCrisis.IsIn(_areaId)
+                    && _fixtureCapability == LightFixtureCapability.EmergencyCapable;
+                return useEmergencyVisuals || _dimmedForCrisis ? FixtureVisual.Emergency : FixtureVisual.Normal;
             }
 
             // The APC can't light it (cell flat, lighting shed or switched off at the APC, APC broken or gone):

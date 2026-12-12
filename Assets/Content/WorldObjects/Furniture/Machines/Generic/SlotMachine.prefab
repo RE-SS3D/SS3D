@@ -197,6 +197,7 @@ GameObject:
   - component: {fileID: 8508851885400336130}
   - component: {fileID: 3980338705548629365}
   - component: {fileID: 193794626166053431}
+  - component: {fileID: 6931575207417218316}
   m_Layer: 0
   m_Name: SlotMachine
   m_TagString: Untagged
@@ -349,6 +350,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 5a638f25496a4c742ac6fbf49cb462b1, type: 2}
+--- !u!65 &6931575207417218316
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2979169873714900079}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.85396504, y: 1.6183354, z: 0.7054928}
+  m_Center: {x: -0.07423617, y: 0.81101245, z: 0}
 --- !u!1 &3298832433792976448
 GameObject:
   m_ObjectHideFlags: 0

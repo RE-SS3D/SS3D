@@ -73,9 +73,11 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   or a separate doc, tool or research artifact, goes in its own PR, however small. A small fix to a bug in a system
   you're already changing may ride along. No stray files either: notes or reports at the repo root, scratch files,
   Unity reserialization of assets you didn't change, generated churn. The **Independent review** check fails on
-  bundled deliveries, stray files, and new tech debt of a kind the [register](Documents/architecture/TECH_DEBT.md)
-  names, such as a second writer of state that has an owner
-  ([decisions 34–35](Documents/architecture/2026-11_independent-review.md#decisions)).
+  bugs and authority breaks, a PR too large for it to read, stray files, and new tech debt of a kind the
+  [register](Documents/architecture/TECH_DEBT.md) names, such as a second writer of state that has an owner.
+  Unrelated work below that size and gameplay that strays from SS13 are noted, not failed. A `review-waived`
+  label can accept the size, the stray files or the debt, but not a bug: that needs the fix
+  ([decisions 35 and 39](Documents/architecture/2026-11_independent-review.md#decisions)).
 - **Fits an SS13 game, and its design doc says so.** Gameplay the PR decides or changes is written into the domain's design doc in the same PR, with the /tg/ precedent or the reason for departing from it ([decision 36](Documents/architecture/2026-11_independent-review.md#decisions)).
 - **Docs synced** (step 6).
 - **Validated**: the tests you added or touched have run, after your last rebase. Anything networked is checked
@@ -102,9 +104,9 @@ PRs are squash-merged, so the PR title becomes the commit message on `develop`.
 **CI on your PR.** The docs and link checks run on every PR. Unity jobs (EditMode, and the multiplayer smoke set
 when a PR is labelled `test:multiplayer`) run on PRs from branches of this repository. PRs from forks never
 receive the project's Unity license, so their Unity jobs wait for a maintainer, who reads the change and runs
-them by hand (`gh workflow run editmodetestrunner.yml -f pr=<number>`). If you have write access here, or a maintainer
-has listed you in `.github/trusted-contributors`, and you open the PR from your own fork, EditMode is dispatched for
-you. Either way it shows as the `EditMode` status, which waits on a maintainer for everyone else; docs-only PRs pass it
+them by hand (`gh workflow run editmodetestrunner.yml -f pr=<number>`). If you have write access here, or have had a PR
+merged here before, and you open the PR from your own fork, EditMode is dispatched for you, and PlayMode when the
+change needs it. Either way it shows as the `EditMode` status, which waits on a maintainer for everyone else; docs-only PRs pass it
 without a run.
 Run `validate.sh` locally before you ask.
 

@@ -1,0 +1,272 @@
+using System;
+using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace EditorTests
+{
+    /// <summary>
+    /// The procedural punch and swings (the owner, 2026-12-08): each punch a little different, a swing moving only its arm,
+    /// and a punch's fist put on what it strikes, the floor included.
+    /// </summary>
+    public class ProceduralPunchTests
+    {
+        private const string HumanPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
+
+        /// <summary>The fists' windup (MeleeWeaponProfile.Fists).</summary>
+        private const float FistWindup = 0.15f;
+
+        /// <summary>When the probe's punch starts, after its warm-up.</summary>
+        private const float PunchAt = 0.5f;
+
+        private GameObject _human;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_human != null)
+            {
+                Object.DestroyImmediate(_human);
+            }
+        }
+
+        [Test]
+        public void PunchVariation_IsTheSameForTheSamePunch_AndStaysWithinItsBounds()
+        {
+            float leastEase = float.PositiveInfinity;
+            float mostEase = 0f;
+            for (int seed = -100; seed < 100; seed++)
+            {
+                PunchVariation punch = PunchVariation.For(seed, 1f);
+                PunchVariation again = PunchVariation.For(seed, 1f);
+                Assert.AreEqual(punch.WindupEase, again.WindupEase, "The same punch eased differently.");
+                Assert.AreEqual(punch.FistRoll, again.FistRoll, "The same punch rolled differently.");
+                Assert.That(punch.WindupEase, Is.InRange(1f / PunchVariation.MaxWindupEase, PunchVariation.MaxWindupEase));
+                Assert.That(punch.FollowThroughScale,
+                    Is.InRange(1f - PunchVariation.FollowThroughSpread, 1f + PunchVariation.FollowThroughSpread));
+                Assert.That(Mathf.Abs(punch.ElbowFlare), Is.LessThanOrEqualTo(PunchVariation.MaxElbowFlare));
+                Assert.That(Mathf.Abs(punch.FistRoll), Is.LessThanOrEqualTo(PunchVariation.MaxFistRoll));
+                leastEase = Mathf.Min(leastEase, punch.WindupEase);
+                mostEase = Mathf.Max(mostEase, punch.WindupEase);
+            }
+
+            Assert.Less(leastEase, 0.8f, "No punch drew back early and drove out slower.");
+            Assert.Greater(mostEase, 1.3f, "No punch hung back and snapped out late.");
+
+            PunchVariation none = PunchVariation.For(7, 0f);
+            Assert.AreEqual(1f, none.WindupEase, 1e-6f);
+            Assert.AreEqual(1f, none.FollowThroughScale, 1e-6f);
+            Assert.AreEqual(0f, none.ElbowFlare, 1e-6f);
+            Assert.AreEqual(0f, none.FistRoll, 1e-6f);
+        }
+
+        [TestCase(0.7f)]
+        [TestCase(1.5f)]
+        public void PunchVariation_EasesOnlyTheWindup_AndLandsOnTheStrike(float ease)
+        {
+            PunchVariation punch = new(ease, 1f, 0f, 0f);
+            const float strike = 0.25f;
+            Assert.AreEqual(0f, punch.Warp(0f, strike), 1e-6f);
+            Assert.AreEqual(strike, punch.Warp(strike, strike), 1e-6f, "The strike moved off the server's hit.");
+            Assert.AreEqual(0.4f, punch.Warp(0.4f, strike), 1e-6f, "The follow-through was eased.");
+            float last = 0f;
+            for (int i = 1; i <= 20; i++)
+            {
+                float warped = punch.Warp(strike * i / 20f, strike);
+                Assert.Greater(warped, last, "The windup ran backwards.");
+                last = warped;
+            }
+
+            float half = punch.Warp(strike * 0.5f, strike);
+            if (ease > 1f)
+            {
+                Assert.Less(half, strike * 0.5f, "An ease above 1 did not hang back.");
+            }
+            else
+            {
+                Assert.Greater(half, strike * 0.5f, "An ease below 1 did not draw back early.");
+            }
+        }
+
+        [Test]
+        public void SwingChannels_HoldOnlyTheSwingingArm()
+        {
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            Assert.IsTrue(ProceduralRig.TryCreate(_human.transform, out ProceduralRig rig, out string error), error);
+            Transform[] upper = rig.UpperBodyBones();
+            int[] channels = new int[upper.Length];
+            for (int b = 0; b < channels.Length; b++)
+            {
+                channels[b] = b;
+            }
+
+            int[] arm = PreparedActions.ArmOnly(upper, channels, rig.ShoulderRight);
+            for (int b = 0; b < upper.Length; b++)
+            {
+                bool held = upper[b].IsChildOf(rig.ShoulderRight);
+                Assert.AreEqual(held ? b : -1, arm[b], $"{upper[b].name} is {(held ? "" : "not ")}the swinging arm's.");
+            }
+
+            Assert.AreNotEqual(-1, arm[Array.IndexOf(upper, rig.ArmRight.End)], "The swinging hand is not held.");
+            Assert.AreEqual(-1, arm[Array.IndexOf(upper, rig.Spine)], "The swing holds the spine.");
+            Assert.AreEqual(-1, arm[Array.IndexOf(upper, rig.ArmLeft.Upper)], "The swing holds the other arm.");
+        }
+
+        [Test]
+        public void SwingTarget_StrikesTheFloorWithinReach_AndNothingFurther()
+        {
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject body = new("Swinger");
+            try
+            {
+                floor.transform.SetPositionAndRotation(new Vector3(0f, -0.5f, 0f), Quaternion.identity);
+                floor.transform.localScale = new Vector3(20f, 1f, 20f);
+                GameObject own = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                own.transform.SetParent(body.transform, false);
+                own.transform.localPosition = Vector3.up;
+                Physics.SyncTransforms();
+                Vector3 head = new(0f, 1.6f, 0f);
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 0.8f), 1.1f, out Vector3 target));
+                Assert.That(Vector3.Distance(target, new Vector3(0f, 0f, 0.8f)), Is.LessThan(0.01f), "The swing missed the floor it aimed at.");
+                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 2.5f), 1.1f, out _),
+                    "The floor beyond reach was struck.");
+                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, head + (Vector3.forward * 10f), 1.1f, out _),
+                    "A swing at nothing struck something.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        /// <summary>
+        /// The aim ray passes through the swinger's own colliders (a hand out in front of the head) and stops on the first
+        /// thing that isn't the swinger: the case the floor test above can't show, its ray starting inside the body's capsule.
+        /// </summary>
+        [Test]
+        public void SwingTarget_LooksPastTheSwingersOwnColliders_NotPastAnotherBody()
+        {
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject body = new("Swinger");
+            GameObject other = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            try
+            {
+                floor.transform.SetPositionAndRotation(new Vector3(0f, -0.5f, 0f), Quaternion.identity);
+                floor.transform.localScale = new Vector3(20f, 1f, 20f);
+                Vector3 head = new(0f, 1.6f, 0f);
+                Vector3 aim = new(0f, 0f, 0.8f);
+                Vector3 onTheWay = Vector3.Lerp(head, aim, 0.4f);
+                GameObject hand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                hand.transform.SetParent(body.transform, false);
+                hand.transform.SetPositionAndRotation(onTheWay, Quaternion.identity);
+                hand.transform.localScale = Vector3.one * 0.2f;
+                other.transform.SetPositionAndRotation(onTheWay + (Vector3.right * 5f), Quaternion.identity);
+                other.transform.localScale = Vector3.one * 0.2f;
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out Vector3 target));
+                Assert.That(Vector3.Distance(target, aim), Is.LessThan(0.01f), "The swing stopped on the swinger's own hand.");
+
+                other.transform.position = onTheWay;
+                Physics.SyncTransforms();
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target));
+                Assert.That(Vector3.Distance(target, onTheWay), Is.LessThan(0.15f), "The swing went through what stood in front of it.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(other);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_PutsTheFistOnTheFloor")]
+        [TestCase(0.1f, 1.25f, 0.6f, TestName = "Punch_PutsTheFistOnAChestInFront")]
+        public void Punch_PutsTheFistOnWhatItStrikes(float x, float y, float z)
+        {
+            Vector3 target = new(x, y, z);
+            float nearest = float.PositiveInfinity;
+            using (ProceduralBodyProbe probe = new())
+            {
+                probe.Run(new ProceduralBodyProbe.Script
+                {
+                    Name = "Punch",
+                    Seconds = 1.2f,
+                    CombatAt = time => Punching(time, true, target),
+                    Observe = (time, body) =>
+                    {
+                        if (time >= PunchAt)
+                        {
+                            nearest = Mathf.Min(nearest, Vector3.Distance(Knuckle(body.Rig), target));
+                        }
+                    },
+                });
+            }
+
+            Assert.That(nearest, Is.LessThan(0.04f), "The fist never reached what it struck.");
+        }
+
+        [Test]
+        public void Punch_WithNothingToStrike_MovesOnlyThePunchingArm()
+        {
+            Quaternion[] still = PoseAfterTheStrike(false);
+            Quaternion[] punching = PoseAfterTheStrike(true);
+            string[] names = { "spine", "chest", "left shoulder", "left upper arm", "left forearm", "left hand", "right upper arm" };
+            for (int i = 0; i < names.Length - 1; i++)
+            {
+                Assert.That(Quaternion.Angle(still[i], punching[i]), Is.LessThan(0.5f), $"The punch moved the {names[i]}.");
+            }
+
+            Assert.That(Quaternion.Angle(still[^1], punching[^1]), Is.GreaterThan(10f), "The punching arm did not punch.");
+        }
+
+        private static Quaternion[] PoseAfterTheStrike(bool punch)
+        {
+            Quaternion[] pose = null;
+            using (ProceduralBodyProbe probe = new())
+            {
+                probe.Run(new ProceduralBodyProbe.Script
+                {
+                    Name = "PunchAtNothing",
+                    // Ends just past the strike, the arm out, the blend in over.
+                    Seconds = PunchAt + FistWindup + 0.03f,
+                    CombatAt = time => Punching(punch ? time : 0f, false, default),
+                    Observe = (_, body) =>
+                    {
+                        ProceduralRig rig = body.Rig;
+                        pose = new[]
+                        {
+                            rig.Spine.localRotation, rig.Chest.localRotation, rig.ShoulderLeft.localRotation, rig.ArmLeft.Upper.localRotation,
+                            rig.ArmLeft.Lower.localRotation, rig.ArmLeft.End.localRotation, rig.ArmRight.Upper.localRotation,
+                        };
+                    },
+                });
+            }
+
+            return pose;
+        }
+
+        /// <summary>Harm with an empty hand (the Peaceful pose, the torso on the aim), punching from <see cref="PunchAt"/>.</summary>
+        private static ProceduralCombatState Punching(float time, bool hasTarget, Vector3 target) => new()
+        {
+            Mode = HumanoidCombatMode.Peaceful,
+            FollowsAim = true,
+            HasAimPoint = hasTarget,
+            AimPoint = target,
+            ArmHold = ArmHoldPose.Default,
+            Action = ProceduralAction.Swing,
+            ActionSequence = time >= PunchAt ? 1 : 0,
+            ActionWindup = FistWindup,
+            HasActionTarget = hasTarget,
+            ActionTarget = target,
+        };
+
+        /// <summary>The knuckle a fist strikes with (StrikePull's).</summary>
+        private static Vector3 Knuckle(ProceduralRig rig) => rig.FingersRight[1][0].position;
+    }
+}

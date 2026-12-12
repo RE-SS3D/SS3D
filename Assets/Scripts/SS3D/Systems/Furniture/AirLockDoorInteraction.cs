@@ -47,8 +47,8 @@ namespace SS3D.Systems.Furniture
             }
 
             // No power, no motors: the door neither opens nor closes by hand (a crowbar still forces it), and a
-            // welded door doesn't move at all.
-            if (!_airLock.IsPowered || _airLock.IsWelded)
+            // welded door doesn't move at all. A shut firelock around it keeps it shut.
+            if (!_airLock.IsPowered || _airLock.IsWelded || (!_airLock.IsOpen && _airLock.IsSealed))
             {
                 return false;
             }
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Furniture
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            Entity entity = interactionEvent.Source.GetComponentInParent<Entity>();
+            Entity entity = interactionEvent.Source.GetActorComponent<Entity>();
             HumanInventory inventory = entity != null ? entity.GetComponent<HumanInventory>() : null;
 
             // An electrified door shocks the hand that works it (/tg/ airlock shock on touch); insulated gloves don't.

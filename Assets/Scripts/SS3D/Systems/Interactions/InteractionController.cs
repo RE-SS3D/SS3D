@@ -217,16 +217,16 @@ namespace SS3D.Systems.Interactions
 
         private void SubscribeToInput()
         {
+            // OnEnabled and OnOwnershipClient can both fire for an owner: once only, and never while off, as nothing would unbind it.
+            if (_gameplayHandle != null || !isActiveAndEnabled)
+            {
+                return;
+            }
+
             if (!_armedEvaluatorSubscribed && _armedSystem != null)
             {
                 _armedSystem.EvaluateTarget += EvaluateArmedTarget;
                 _armedEvaluatorSubscribed = true;
-            }
-
-            // OnEnabled and OnOwnershipClient can both fire for an owner; subscribe exactly once.
-            if (_gameplayHandle != null)
-            {
-                return;
             }
 
             _controls.RunPrimary.performed += HandleRunPrimary;
@@ -355,9 +355,8 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            // Menu-only interactions (crumpling paper) never run on a plain click, nor does anything on an item just out
-            // of pickup reach (a C4's Arm, a flashlight's switch).
-            int defaultIndex = InteractionPipeline.PlainClickIndex(viableInteractions, interactionEvent);
+            // Menu-only interactions (crumpling paper) never run on a plain click.
+            int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
             if (defaultIndex >= 0)
             {
                 TryRunEntry(viableInteractions[defaultIndex], interactionEvent);
@@ -841,7 +840,7 @@ namespace SS3D.Systems.Interactions
                     + string.Join(", ", viable.Select(e => e.Interaction.GetGenericName()));
             }
 
-            interactionEvent.Target = entry.Target;
+            interactionEvent.Target = entry.Target ?? interactionEvent.Target;
             if (!TryGetNetworkTarget(interactionEvent, out NetworkObject networkTarget))
             {
                 return $"'{genericName}' target on {target.name} has no NetworkObject";

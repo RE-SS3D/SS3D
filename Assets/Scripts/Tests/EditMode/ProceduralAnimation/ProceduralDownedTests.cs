@@ -68,6 +68,172 @@ namespace EditorTests
             float turn = FloorTimeline.AdvanceCrawlClock(0f, 0f, 90f, CrawlSpeed, TurnRadius, cycle);
             Assert.That(turn, Is.EqualTo(Mathf.PI * 0.5f * TurnRadius / CrawlSpeed).Within(1e-4f), "Turning in place crawls the arc.");
             Assert.That(FloorTimeline.AdvanceCrawlClock(1f, 0f, 0f, CrawlSpeed, TurnRadius, cycle), Is.EqualTo(1f), "Still, the clock waits.");
+
+            // A lying body turns as fast as a standing one: 720°/s for a 60th of a second would play the loop at 13 times its speed.
+            float frame = 1f / 60f;
+            float spun = FloorTimeline.AdvanceCrawlClock(0f, CrawlSpeed * frame, 12f, CrawlSpeed, TurnRadius, cycle, 1.5f * frame);
+            Assert.That(spun, Is.EqualTo(1.5f * frame).Within(1e-5f), "A fast turn raced through the crawl loop.");
+        }
+
+        [Test]
+        public void LyingTurn_TheHipsTrailATurn_NoFurtherThanTheMost_AndCatchUpOnceItStops()
+        {
+            // The owner, 2026-12-08: "would be nice if the spine angled towards the movement insted of rotating the whole body instantly".
+            const float FollowSeconds = 0.3f;
+            const float MaxLag = 60f;
+            const float Dt = 1f / 60f;
+            LyingTurn turn = new();
+            for (int i = 0; i < 120; i++)
+            {
+                turn.Advance(100f * Dt, Dt, FollowSeconds, MaxLag);
+            }
+
+            Assert.That(turn.Lag, Is.EqualTo(100f * FollowSeconds).Within(1.5f), "A steady turn leaves the hips its rate times the follow time behind.");
+
+            for (int i = 0; i < 60; i++)
+            {
+                turn.Advance(720f * Dt, Dt, FollowSeconds, MaxLag);
+            }
+
+            Assert.That(turn.Lag, Is.InRange(MaxLag * 0.9f, MaxLag), "A fast turn left the hips further behind than the most.");
+
+            for (int i = 0; i < 60; i++)
+            {
+                turn.Advance(0f, Dt, FollowSeconds, MaxLag);
+            }
+
+            Assert.That(turn.Lag, Is.LessThan(MaxLag * 0.05f), "A second after the turn stopped the hips had not caught up.");
+
+            // The lying pose's hips, in root space, turn back about the root by the lag.
+            LyingTurn back = new();
+            back.Advance(40f, 0f, FollowSeconds, MaxLag);
+            Vector3 hips = new(0.27f, 0.12f, 0f);
+            Quaternion hipsRotation = Quaternion.identity;
+            back.TurnHips(ref hips, ref hipsRotation);
+            Assert.That(Vector3.SignedAngle(Vector3.right, new Vector3(hips.x, 0f, hips.z), Vector3.up), Is.EqualTo(-40f).Within(1e-3f));
+            Assert.That(hips.y, Is.EqualTo(0.12f).Within(1e-6f));
+            Assert.That(Vector3.SignedAngle(Vector3.forward, hipsRotation * Vector3.forward, Vector3.up), Is.EqualTo(-40f).Within(1e-3f));
+
+            back.Advance(30f, Dt, 0f, MaxLag);
+            Assert.AreEqual(0f, back.Lag, "With no follow time the whole body turns at once.");
+        }
+
+        [Test]
+        public void LyingPose_OnceItCrawls_HoldsTheCrawlWhenItStops_TillItLiesDownAgain()
+        {
+            // The owner, 2026-12-08: "it feels weird to go back to that idle all the time".
+            FloorTimeline timeline = new();
+            timeline.LieDown();
+            timeline.LieFaceDown(0f, 0.1f, 0.05f);
+            Assert.AreEqual(0f, timeline.CrawlWeight, "Lying down, before any crawl, the still pose shows.");
+
+            timeline.LieFaceDown(1f, 0.1f, 0.02f);
+            Assert.That(timeline.CrawlWeight, Is.EqualTo(0.2f).Within(1e-5f));
+            timeline.LieFaceDown(0f, 0.1f, 0.05f);
+            Assert.That(timeline.CrawlWeight, Is.EqualTo(0.7f).Within(1e-5f), "A tap that stops still goes all the way into the crawl.");
+            for (int i = 0; i < 20; i++)
+            {
+                timeline.LieFaceDown(0f, 0.1f, 0.05f);
+            }
+
+            Assert.AreEqual(1f, timeline.CrawlWeight, "Stopped, the body went back to the still pose.");
+
+            float stoppedAt = timeline.CrawlTime;
+            timeline.Crawl(0f, 0f, CrawlSpeed, TurnRadius, 3.06f, 1f);
+            Assert.AreEqual(stoppedAt, timeline.CrawlTime, "Stopped, the crawl holds where its clock stopped.");
+
+            timeline.LieDown();
+            Assert.AreEqual(0f, timeline.CrawlWeight, "Lying down again starts from the still pose.");
+        }
+
+        [Test]
+        public void LyingAlignment_PutsTheStillPoseOnTheCrawlsLine_SoStartingToCrawlLeavesTheBodyWhereItLies()
+        {
+            // The owner, 2026-12-08: "the camera is still snapping on the crawling movement start and end".
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            Assert.IsNotNull(library);
+            Assert.IsTrue(library.TryGet(FloorTimeline.DownedStillActionName, out HumanoidAction still));
+            Assert.IsTrue(library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl));
+            LyingAlignment.Mean(still.Keys, still.Length, out Vector3 stillHips, out float stillYaw);
+            LyingAlignment.Mean(crawl.Keys, crawl.Length, out Vector3 crawlHips, out float crawlYaw);
+            Assert.That(Mathf.Abs(crawlYaw), Is.LessThan(10f), "The crawl lies along the root's forward.");
+            Assert.That(new Vector2(crawlHips.x, crawlHips.z).magnitude, Is.LessThan(0.15f), "The crawl's hips sit on the root.");
+
+            LyingAlignment.Onto(stillHips, stillYaw, crawlHips, crawlYaw, out Quaternion turn, out Vector3 shift);
+            Vector3 aligned = (turn * stillHips) + shift;
+            Assert.That(new Vector2(aligned.x - crawlHips.x, aligned.z - crawlHips.z).magnitude, Is.LessThan(1e-4f), "The still hips land on the crawl's.");
+            Assert.That(aligned.y, Is.EqualTo(stillHips.y).Within(1e-5f), "The still pose keeps its height.");
+            Assert.That(Mathf.DeltaAngle(LyingAlignment.LyingYaw(turn * still.Keys[0].HipsRotation), crawlYaw), Is.EqualTo(0f).Within(0.01f),
+                "The still pose lies along the crawl's line.");
+        }
+
+        [Test]
+        public void CrawlStart_GoesInAsAWave_ArmsFirstLegsLast_EasingInAndOut()
+        {
+            // The owner, 2026-12-08: "the transition is a bit rough, can we make it a bit more procedural?"
+            const float Arms = 0f;
+            const float Trunk = 0.2f;
+            const float Legs = 0.35f;
+            foreach (float from in new[] { Arms, Trunk, Legs })
+            {
+                Assert.AreEqual(0f, CrawlStart.Share(0f, from), "Before the start, the still pose.");
+                Assert.AreEqual(1f, CrawlStart.Share(1f, from), "At its end, the crawl.");
+            }
+
+            Assert.That(CrawlStart.Share(0.3f, Arms), Is.GreaterThan(CrawlStart.Share(0.3f, Trunk)));
+            Assert.That(CrawlStart.Share(0.3f, Trunk), Is.GreaterThan(CrawlStart.Share(0.3f, Legs)), "The legs set off last.");
+            Assert.AreEqual(0f, CrawlStart.Share(0.3f, Legs), "The legs wait for the arms.");
+            Assert.That(CrawlStart.Share(0.05f, Arms), Is.LessThan(0.05f), "The arms set off slowly, not at full speed.");
+            Assert.That(1f - CrawlStart.Share(0.6f, Arms), Is.LessThan(0.05f), "The arms arrive slowly.");
+            Assert.AreEqual(CrawlStart.Share(0.5f, Trunk), CrawlStart.TrunkShare(0.5f), "The hips go with the trunk.");
+        }
+
+        [Test]
+        public void CrawlStart_SetsOffAtTheCrawlsFrameNearestTheStillPose()
+        {
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            Assert.IsNotNull(library);
+            Assert.IsTrue(library.TryGet(FloorTimeline.DownedStillActionName, out HumanoidAction still));
+            Assert.IsTrue(library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl));
+            float phase = CrawlStart.NearestPhase(still, crawl);
+            Assert.That(phase, Is.InRange(0f, crawl.Length));
+
+            float TurnAt(float time)
+            {
+                foreach (ActionKey key in crawl.Keys)
+                {
+                    if (!Mathf.Approximately(key.Time, time))
+                    {
+                        continue;
+                    }
+
+                    float turn = 0f;
+                    for (int b = 0; b < crawl.BoneNames.Count; b++)
+                    {
+                        int s = 0;
+                        while (s < still.BoneNames.Count && still.BoneNames[s] != crawl.BoneNames[b])
+                        {
+                            s++;
+                        }
+
+                        if (s < still.BoneNames.Count && !crawl.BoneNames[b].StartsWith("c_"))
+                        {
+                            turn += Quaternion.Angle(still.Keys[0].Rotations[s], key.Rotations[b]);
+                        }
+                    }
+
+                    return turn;
+                }
+
+                return float.NaN;
+            }
+
+            float nearest = TurnAt(phase);
+            Assert.That(nearest, Is.LessThan(TurnAt(crawl.Keys[0].Time) * 0.9f), "Setting off at the crawl's first frame is as near as it gets.");
+            foreach (ActionKey key in crawl.Keys)
+            {
+                Assert.That(TurnAt(key.Time), Is.GreaterThanOrEqualTo(nearest - 1e-3f), $"The frame at {key.Time:F2} s is nearer the still pose.");
+            }
         }
 
         [Test]
@@ -83,7 +249,7 @@ namespace EditorTests
         public void AlignRootToFrame_LandsTheFramesHipsOnTheBodys_AndTurnsItsHeadTheBodysWay()
         {
             // The body lies with its hips at (2, 0.1, 5) and its head (the hips' up) toward +x; the frame lies along its root's +z with
-            // its hips 0.68 m behind the root, as the face-up lying frame does.
+            // its hips 0.68 m behind the root.
             Vector3 hips = new(2f, 0.1f, 5f);
             Vector3 frameHips = new(0f, 0.1f, -0.68f);
             Quaternion frameHipsRotation = Quaternion.FromToRotation(Vector3.up, Vector3.forward);
@@ -166,7 +332,6 @@ namespace EditorTests
             foreach (string loop in new[]
                      {
                          FloorTimeline.DownedStillActionName, FloorTimeline.DownedCrawlActionName,
-                         FloorTimeline.DownedFaceUpActionName,
                      })
             {
                 Assert.IsTrue(library.TryGet(loop, out HumanoidAction action), $"No {loop}.");

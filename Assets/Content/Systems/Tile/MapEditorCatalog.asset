@@ -715,6 +715,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: EmergencyBeacon
+    Mode: 0
+    Subcategory: 103
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: EmergencyOxygenTank
     Mode: 2
     Subcategory: 307
@@ -756,6 +764,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: EpinephrineMedipen
+    Mode: 2
+    Subcategory: 303
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - medical
   - AssetName: ExternalAirlock
     Mode: 0
     Subcategory: 102
@@ -789,6 +806,39 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: FireExtinguisher
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: FireExtinguisherCabinet
+    Mode: 0
+    Subcategory: 103
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
+  - AssetName: Firelock
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Firelock
+    VariantLabel: Standard
+    SearchTags:
+    - doors
+  - AssetName: FirelockGlass
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: Firelock
+    VariantLabel: Glass
+    SearchTags:
+    - doors
   - AssetName: Flamethrower
     Mode: 2
     Subcategory: 306
@@ -2271,6 +2321,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SurvivalBox
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: SyndicateBomb
     Mode: 2
     Subcategory: 306

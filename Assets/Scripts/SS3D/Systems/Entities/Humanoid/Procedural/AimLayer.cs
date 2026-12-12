@@ -27,6 +27,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float Error => _aimError;
 
         /// <summary>
+        /// How far into the aim the body is, 0 to 1 (a combat stance, or Harm without a gun,
+        /// <see cref="ProceduralCombatState.FollowsAim"/>): the head follows the aim point then, not a look at the cursor, and the
+        /// torso does not lead into the walk.
+        /// </summary>
+        public float Blend => _aimBlend;
+
+        /// <summary>
         /// Eases the guard, the pistol grip and the item's grips in or out for the combat state, at the stance's rate.
         /// <paramref name="pistolCaptured"/>: the stance pose holds the pistol itself.
         /// </summary>
@@ -59,7 +66,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
             bool combat = state.Mode.IsCombat();
-            _aimBlend = Mathf.MoveTowards(_aimBlend, combat && state.HasAimPoint ? 1f : 0f, dt * body.AimBlendRate);
+            // Harm without a gun has no stance, but the torso and head still follow the aim.
+            bool harm = state.FollowsAim && !combat;
+            _aimBlend = Mathf.MoveTowards(_aimBlend, (combat || harm) && state.HasAimPoint ? 1f : 0f, dt * body.AimBlendRate);
             _aimError = -1f;
             Vector3 target = state.HasAimPoint ? state.AimPoint : rig.Neck.position + (frame.Root.forward * 5f);
             if (!_hasSmoothedAim)
@@ -88,7 +97,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float torsoAim = _aimBlend * (1f - swingAimAside) * (rifle ? holding : 1f);
             if (torsoAim > 0.001f)
             {
-                float pitchShare = state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare
+                float pitchShare = harm ? body.HarmPitchShare
+                    : state.Mode == HumanoidCombatMode.Melee ? body.MeleePitchShare
                     : state.PistolHold && !pistolCaptured ? body.PistolPitchShare : 1f;
                 float totalYaw = 0f;
                 float totalPitch = 0f;
@@ -161,12 +171,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             ProceduralBodySettings body = frame.Body;
             Transform head = frame.Rig.Head;
+            float weight = frame.Combat.FollowsAim && !frame.Combat.Mode.IsCombat() ? body.HarmHeadLookWeight : body.HeadLookWeight;
             Vector3 look = frame.AimDirection(head.position, AimPointOrAhead(frame));
             float yaw = Mathf.Clamp(Vector3.SignedAngle(frame.Root.forward, Flatten(look), Vector3.up), -body.MaxHeadLookYaw, body.MaxHeadLookYaw);
             float pitch = Mathf.Clamp(Elevation(look), -body.MaxHeadLookPitch, body.MaxHeadLookPitch);
             Quaternion level = frame.Root.rotation * frame.Measure.HeadRootRotation;
             Quaternion target = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(-pitch, frame.Root.right) * level;
-            head.rotation = Quaternion.Slerp(head.rotation, target, body.HeadLookWeight * _aimBlend * (1f - wholeBodyWeight));
+            head.rotation = Quaternion.Slerp(head.rotation, target, weight * _aimBlend * (1f - wholeBodyWeight));
         }
 
         public void DrawDebug(ProceduralFrame frame)

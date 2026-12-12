@@ -6,7 +6,7 @@ Use this index when implementing a feature that needs art. Most game-ready asset
 live in [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) but are not yet
 imported into Unity.
 
-**Generated:** 2026-12-08T22:32:05.987375+00:00
+**Generated:** 2026-12-11T18:44:24.667096+00:00
 
 ## When to use
 
@@ -41,14 +41,14 @@ grep -i "airlock" Documents/art-available-for-import.json
 
 ## Available for import
 
-**1950** game-ready assets in SS3D-Art not yet in `Assets/Art/`:
+**1985** game-ready assets in SS3D-Art not yet in `Assets/Art/`:
 
 | Category | Available |
 |----------|----------:|
-| Models | 656 |
+| Models | 657 |
 | Graphics | 654 |
 | Textures | 483 |
-| Sound | 129 |
+| Sound | 163 |
 | Animations | 18 |
 | Fonts | 10 |
 
@@ -58,9 +58,9 @@ Full list: [`art-available-for-import.json`](art-available-for-import.json)
 
 | Metric | Count |
 |--------|------:|
-| Already imported (in-game + SS3D-Art) | 305 |
-| In-game only | 5466 |
-| Available for import | 1950 |
+| Already imported (in-game + SS3D-Art) | 307 |
+| In-game only | 5600 |
+| Available for import | 1985 |
 | Promotional artwork (not game-ready) | 215 |
 
 Complete data with import status: [`art-asset-index.json`](art-asset-index.json)

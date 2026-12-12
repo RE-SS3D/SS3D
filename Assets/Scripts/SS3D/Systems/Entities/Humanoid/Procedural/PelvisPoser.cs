@@ -37,9 +37,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float stepWave = Mathf.Cos(2f * Mathf.PI * 2f * (gait.Phase - midStance));
             float strideWave = Mathf.Cos(2f * Mathf.PI * (gait.Phase - midStance));
 
+            // A baked cycle's share of the pose bobs, sways, rolls and turns its hips by itself.
+            float giveWay = 1f - (stances.CycleShare * body.CycleTakesOver);
             float crouch = moveBlend * Mathf.Lerp(body.WalkCrouch, body.RunCrouch, runBlend);
-            float bob = moveBlend * Mathf.Lerp(body.WalkBob, -body.RunBob, runBlend) * stepWave;
-            float sway = -moveBlend * Mathf.Lerp(body.WalkSway, body.RunSway, runBlend) * strideWave;
+            float bob = moveBlend * giveWay * Mathf.Lerp(body.WalkBob, -body.RunBob, runBlend) * stepWave;
+            float sway = -moveBlend * giveWay * Mathf.Lerp(body.WalkSway, body.RunSway, runBlend) * strideWave;
 
             Vector3 forward = root.forward;
             Vector3 right = root.right;
@@ -48,8 +50,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A staggered stance (a fighting stance's lead foot) already turns its hips: only stagger beyond the
             // stance's own turns the pelvis.
             float stanceStagger = (frame.Measure.Left.AnkleRoot.z - frame.Measure.Right.AnkleRoot.z) * (1f - moveBlend);
-            float yaw = Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * body.PelvisYawPerMetre, -body.MaxPelvisYaw, body.MaxPelvisYaw);
-            float roll = body.PelvisRoll * (ProceduralMath.SwingArc(gait.Left) - ProceduralMath.SwingArc(gait.Right));
+            float yaw = giveWay * Mathf.Clamp((leftAhead - rightAhead - stanceStagger) * body.PelvisYawPerMetre, -body.MaxPelvisYaw, body.MaxPelvisYaw);
+            float roll = giveWay * body.PelvisRoll * (ProceduralMath.SwingArc(gait.Left) - ProceduralMath.SwingArc(gait.Right));
             // The hips turn partway toward where the feet face, so in a turn they trail behind the planted feet. Not
             // behind a snap: the feet were taken round at once, and hips left behind would cross the legs.
             _feetYaw += gait.SnapTurned;

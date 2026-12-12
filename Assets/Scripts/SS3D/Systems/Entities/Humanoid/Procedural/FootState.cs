@@ -45,6 +45,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float SwingOwnSide;
         /// <summary>How far the swing is held out to its own side to clear the other foot, metres, eased.</summary>
         internal float SwingClear;
+        /// <summary>
+        /// Which end of the other leg a swing crossing it goes round, fixed when first needed: 1 its foot, -1 behind its hip,
+        /// 0 not yet.
+        /// </summary>
+        internal float SwingRoundEnd;
         /// <summary>How far this stance's foot has turned on the spot, degrees.</summary>
         internal float Pivoted;
         /// <summary>The foot would have to turn further than a plant allows: it steps as soon as it can.</summary>
@@ -68,5 +73,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>0..1 through the current swing; 0 while planted.</summary>
         public float SwingProgress { get; internal set; }
         public int StepCount { get; internal set; }
+
+        /// <summary>The foot taken round <paramref name="pivot"/> with the body, its plant and its swing too, by <paramref name="degrees"/> (<paramref name="round"/>).</summary>
+        internal void CarryRound(Vector3 pivot, Quaternion round, float degrees)
+        {
+            PlantPoint = pivot + (round * (PlantPoint - pivot));
+            Point = pivot + (round * (Point - pivot));
+            TargetPoint = pivot + (round * (TargetPoint - pivot));
+            SwingFromPoint = pivot + (round * (SwingFromPoint - pivot));
+            SwingBulge = round * SwingBulge;
+            PlantYaw += degrees;
+            Yaw += degrees;
+            TargetYaw += degrees;
+            SwingFromYaw += degrees;
+        }
     }
 }

@@ -33,6 +33,9 @@ namespace SS3D.Systems.Comms.UI
         private const string OocDraftClass = "comms-draft--ooc";
         private const string DraftIconClassPrefix = "comms-draft__tag-icon--";
 
+        /// <summary>How long a freshly opened draft takes to lay out, with a few frames to spare.</summary>
+        private const long DraftLayoutMilliseconds = 80;
+
         private static readonly OocChannel[] OocChannels =
         {
             OocChannel.Ooc,
@@ -58,6 +61,7 @@ namespace SS3D.Systems.Comms.UI
         private VisualElement _overflowChip;
         private Label _overflowLabel;
 
+        private readonly VoiceTypingChip _voiceChip = new();
         private VisualElement _draftChip;
         private VisualElement _draftIcon;
         private VisualElement _draftHint;
@@ -147,6 +151,7 @@ namespace SS3D.Systems.Comms.UI
         /// <paramref name="gesture"/> is an action line that is body language (the point): it wears the speech chip's look
         /// rather than the quiet italic action look, and leads with <paramref name="gestureIcon"/> when there is one. It is
         /// drawn 30% smaller (<c>comms-subtitle--gesture</c>: a scale about the bottom centre, so the layout maths hold).
+        /// <paramref name="popped"/> is how far a line that took the place of the typing dots has popped in, 0 to 1.
         /// </summary>
         public void ShowBubble(
             int poolIndex,
@@ -161,10 +166,11 @@ namespace SS3D.Systems.Comms.UI
             Department speakerDepartment = Department.None,
             string actorName = null,
             bool gesture = false,
-            VectorImage gestureIcon = null)
+            VectorImage gestureIcon = null,
+            float popped = 1f)
         {
             GetOrCreateChip(poolIndex).Show(
-                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, actorName, gesture, gestureIcon);
+                left, bottom, speakerName, displayText, mode, tier, opacity, stackAge, speakerDepartment, actorName, gesture, gestureIcon, popped);
         }
 
         public void HideBubblesFrom(int fromIndex)
@@ -173,6 +179,14 @@ namespace SS3D.Systems.Comms.UI
             {
                 _chipPool[i].Hide();
             }
+        }
+
+        /// <summary>The voice typing chip over the local player's head, tagged with where the line goes; a null level hides it.</summary>
+        public void ShowVoice(Vector2? head, float? level, OocChannel? ooc, CommsChannel radio)
+        {
+            _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "LOCAL",
+                ooc.HasValue ? DraftOocColour(ooc.Value) : null, radio != null);
+            _voiceChip.Show(_overlayRoot, head, level);
         }
 
         public void ShowOverflowChip(int hiddenCount)
@@ -304,6 +318,25 @@ namespace SS3D.Systems.Comms.UI
                 _draftField.SelectRange(len, len);
                 FitDraftChipWidth();
             }).ExecuteLater(1);
+        }
+
+        /// <summary>
+        /// Puts ready-made text in a draft that has only just opened. It waits for the box to lay out: a caret put at the
+        /// end of a long line while the box is still one narrow line scrolls the text out of view, and the wrap that
+        /// follows doesn't scroll it back.
+        /// </summary>
+        public void FillDraft(string text)
+        {
+            _draftField?.schedule.Execute(() =>
+            {
+                if (_draftField == null || !_draftShown)
+                {
+                    return;
+                }
+
+                _draftField.value = text;
+                _draftField.SelectRange(text.Length, text.Length);
+            }).ExecuteLater(DraftLayoutMilliseconds);
         }
 
         private static string[] BuildOocChannelClasses()

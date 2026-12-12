@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: an M4 burst puts a combat dummy Downed (crawling, not ragdolled) before Critical, bandaging lets it stand
+    // Guards: an M4 burst puts a combat dummy Downed (a ragdoll fall, then crawling) before Critical, bandaging lets it stand
     // again on the stand line, a second player can help it up sooner, and a hardsuit takes more rounds (health.md §4,
     // shock-and-downed plan PR 6) · Not cheaper because: the 1 Hz health tick, Ragdoll's presentation SyncVar, the body
     // state machine's Crawling state and the help-up interaction only meet on spawned, networked bodies
@@ -29,6 +29,9 @@ namespace SS3D.Tests
 
         /// <summary>Seconds for pending pain to become shock: the build window plus a tick of slack.</summary>
         private const float SettleSeconds = HealthConstants.ShockBuildSeconds + 1.5f;
+
+        /// <summary>The longest ragdoll fall into Downed (<see cref="DownedRagdollFall"/>'s 2.5 s cap) plus slack.</summary>
+        private const float RagdollFallSeconds = 3.5f;
 
         [UnityTest]
         public IEnumerator M4Burst_DownsTheDummy_BandagesStandItUp_ASecondBurstMakesItCritical()
@@ -44,22 +47,17 @@ namespace SS3D.Tests
             Assert.Greater(health.Snapshot.IncomingPain, 0f, "The snapshot carries the pain on its way");
             yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "seven M4 rounds put the dummy down", SettleSeconds);
 
-            Assert.IsTrue(ragdoll.IsDowned, "Downed is its own presentation");
+            Assert.IsTrue(health.Snapshot.IsConscious && health.Snapshot.CanUseArms, "Downed is conscious and keeps its hands");
+
+            // A standing body falls as a ragdoll and lies down Downed once its hips settle (DownedRagdollFall, 2026-12-08).
+            Animator animator = dummy.GetComponent<Animator>();
+            Assert.IsTrue(ragdoll.IsKnockedDown, "A standing body falls as a ragdoll before it lies Downed");
+            yield return WaitFor(() => ragdoll.IsDowned, "the settled ragdoll lies down Downed", RagdollFallSeconds);
             Assert.IsFalse(ragdoll.IsKnockedDown, "Downed is not a ragdoll");
             Assert.AreEqual(BodyState.Crawling, body.Snapshot.State);
             Assert.IsTrue(body.Snapshot.IsCrawling, "The crawl clip plays");
-            Assert.IsTrue(health.Snapshot.IsConscious && health.Snapshot.CanUseArms, "Downed is conscious and keeps its hands");
-
-            Animator animator = dummy.GetComponent<Animator>();
-            Assert.IsTrue(ragdoll.IsFallingDowned, "A standing body falls before it lies Downed");
-            Assert.IsFalse(ragdoll.IsKnockedDown, "The fall is the Dying clip, not a ragdoll");
-            yield return null;
-            Assert.IsTrue(animator.GetNextAnimatorStateInfo(DownedAnimation.Layer).IsName(DownedAnimation.FallStanding.StateName)
-                || animator.GetCurrentAnimatorStateInfo(DownedAnimation.Layer).IsName(DownedAnimation.FallStanding.StateName),
-                "A body standing still plays the standing fall");
-            float fallSeconds = (DownedAnimation.FallStanding.LastFrame - DownedAnimation.FallStanding.FirstFrame) / 30f;
             yield return WaitFor(() => !ragdoll.IsFallingDowned, "the fallen body blends into the Downed pose",
-                fallSeconds + GetUpAnimation.BlendInSeconds + 1f);
+                GetUpAnimation.BlendInSeconds + 1f);
             Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(DownedAnimation.Layer).IsName(DownedAnimation.CrawlState),
                 "The standing fall ends belly down, in the crawl state");
             yield return null;
@@ -82,6 +80,44 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.Snapshot.State == HealthState.Critical, "a further burst makes it critical", SettleSeconds);
             Assert.IsTrue((health.Snapshot.CriticalFlags & HealthCriticalFlags.HighShock) != 0, "Shock is why");
             Assert.IsTrue(ragdoll.IsKnockedDown, "Critical collapses into the ragdoll");
+            // Shock passes the Downed line on its way to Critical, so this body was still falling to Downed.
+            yield return Hold(RagdollFallSeconds);
+            Assert.AreEqual(HealthState.Critical, health.Snapshot.State);
+            Assert.IsTrue(ragdoll.IsKnockedDown, "The end of the fall did not lay a Critical body down Downed");
+        }
+
+        /// <summary>
+        /// A stun that lands while the body ragdolls into Downed knocks it down for the stun's time, as it would a body already
+        /// lying Downed, and it lies Downed once the stun runs out (independent review of #1757: the fall's untimed collapse
+        /// used to swallow the stun).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TaserHitDuringTheFallIntoDowned_KnocksItDownForTheStun_ThenItLiesDowned()
+        {
+            Entity dummy = SpawnDummy();
+            yield return Undress(dummy);
+            HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            Animator animator = dummy.GetComponent<Animator>();
+
+            Burst(health, 7);
+            yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "seven M4 rounds put the dummy down", SettleSeconds);
+            Assert.IsTrue(ragdoll.IsRagdollingIntoDowned, "A standing body falls as a ragdoll before it lies Downed");
+
+            CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.Taser, health, BodyZone.Chest);
+            Assert.IsTrue(ragdoll.IsKnockdownTimed, "The stun during the fall was lost");
+            Assert.IsFalse(ragdoll.IsRagdollingIntoDowned, "The stun did not end the fall into Downed");
+
+            yield return Hold(RangedWeaponProfile.TaserKnockdownSeconds - 0.5f);
+            Assert.IsTrue(ragdoll.IsKnockedDown, "The body got up before the stun ran out");
+            Assert.AreEqual(HealthState.Downed, health.Snapshot.State);
+
+            yield return WaitFor(() => ragdoll.IsDowned && !ragdoll.IsFallingDowned, "once the stun runs out, the body lies Downed",
+                RagdollFallSeconds + GetUpAnimation.BlendInSeconds);
+            yield return Hold(1f);
+            Assert.IsTrue(ragdoll.IsDowned && !ragdoll.IsGettingUp, "The body stood up although it is Downed");
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(DownedAnimation.Layer).IsName(DownedAnimation.CrawlState),
+                "After the stun the body lies in the crawl state");
         }
 
         [UnityTest]

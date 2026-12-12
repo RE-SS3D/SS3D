@@ -117,8 +117,15 @@ namespace SS3D.Systems.Entities.Humanoid
             WindowStart = Time.unscaledTime;
         }
 
+        // Keyed by NetworkObject: a body's timeline and its ragdoll both report, and per component one human
+        // counted as two bodies once it first went limp (2026-12-10 playtest).
         private static Tally TallyFor(Object body)
         {
+            if (body is NetworkBehaviour behaviour && behaviour.NetworkObject != null)
+            {
+                body = behaviour.NetworkObject;
+            }
+
             if (!Bodies.TryGetValue(body, out Tally tally))
             {
                 tally = new Tally { Name = body != null ? body.name : "?" };
@@ -193,6 +200,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Bodies.Remove(body);
             }
+
+            // Held to the next flush, the list kept the last minute's despawned bodies alive.
+            Gone.Clear();
 
             ServerBytesIn = 0;
             ServerBytesOut = 0;

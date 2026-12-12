@@ -19,7 +19,7 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 2. Generation
 
-**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. It's the station's baseline source in this pass, alongside solar below. The supermatter engine described next is a later pass (§11).
+**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. It's the station's baseline source in this pass, alongside solar below. The supermatter engine described next is a later pass (§11).
 
 **Supermatter engine (later pass).** Eventually a round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. Starting and keeping it running is Engineering's job at the start of every shift, and three things about it are real, physical and readable:
 
@@ -90,6 +90,8 @@ This section is what actually drives the three-state Area lighting model — `re
 | Cable repaired / supply restored | Recharging | Recharging; channels come back past their thresholds | Back to Normal |
 
 The table is the APC left on Auto. Each emergency-capable fixture holds about ten minutes on its own battery and takes ten to refill, as in /tg/.
+
+One thing outside this chain gives the Emergency look too: a turning emergency beacon, with the power still on (`atmospherics.md` §5).
 
 Nothing here is a hidden number ticking down unseen — every row of that chain is visible somewhere physical (a gauge, a lit/unlit fixture, a breaker position), the same "reason about it, don't guess" principle the hacking interface's real schematics and combat's readable accuracy cones already established.
 

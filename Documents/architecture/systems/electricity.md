@@ -59,6 +59,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerGate.cs` — `IsPowered` / `IsChannelOpen` / `IsEffectivelyPowered`
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerConsumerAllocation.cs` — channel-priority consumer budgeting
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricitySubSystem.cs` — subsystem entry point; `IWorldReady`; awaits `AreasFlooded` then notifies `ElectricityReady`; per-APC consumer index; `_circuitByDevice` O(1) lookup
+- `Assets/Scripts/SS3D/Systems/Electricity/ElectricGraph.cs`: which placed objects are electrically joined; the subsystem rebuilds it and makes a circuit of each group
 - `Assets/Scripts/SS3D/Systems/Electricity/AreaApcPowerDistribution.cs` — area APC powers local consumers without per-device cables
 - `Assets/Scripts/SS3D/Systems/Electricity/ApcStatusDeriver.cs` — APC power/battery state derivation
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricCableConnectivity.cs` — HV cable links only grid backbone devices
@@ -73,7 +74,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - `Assets/Scripts/SS3D/Systems/Electricity/ConsumerPowerVisual.cs` — emissive/panel dimming for generic consumers
 - `Assets/Scripts/SS3D/Systems/Electricity/BasicPowerConsumer.cs` — constant-load consumer
 - `Assets/Scripts/SS3D/Systems/Electricity/MachinePowerConsumer.cs` — idle/in-use load consumer
-- `Assets/Scripts/SS3D/Systems/Electricity/FuelPowerGenerator.cs` — Pacman generator (`IPowerProducer` + toggle FX). Its running sound is a client coroutine started by the buffered `RpcSyncRunningSound`: /tg/'s start clip, then running clips one after another, then the end clip (`FuelGeneratorAudioTrackIds`). The RPC carries the switch's server tick, so a client hearing it more than a second late (a late joiner) skips the start clip
+- `Assets/Scripts/SS3D/Systems/Electricity/FuelPowerGenerator.cs` — Pacman generator (`IPowerProducer` + toggle FX). Its running sound is a client coroutine started by the buffered `RpcSyncRunningSound`: /tg/'s start clip (from 1.2 s in, where it becomes audible), then running clips one after another, then the end clip (`FuelGeneratorAudioTrackIds`). The RPC carries the switch's server tick, so a client hearing it more than a second late (a late joiner) skips the start clip
 - `Assets/Scripts/SS3D/Systems/Electricity/SolarCycle.cs` — stub sun azimuth / intensity / eclipse for solar output
 - `Assets/Scripts/SS3D/Systems/Electricity/SolarPanel.cs` — solar `IPowerProducer` + Rotate aim
 - `Assets/Scripts/SS3D/Systems/Electricity/SolarTrackingBeacon.cs` — auto-aim nearby panels (Toggle, no MI)
@@ -93,6 +94,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 ## Extension points
 
 - New powered devices: attach `BasicPowerConsumer` or `MachinePowerConsumer` plus `ConsumerPowerVisual`; gate gameplay with `PowerGate.IsPowered(..., NullConsumerPolicy)` (Allow = null means powered; Deny = null means unpowered).
+- A machine that leaves the grid while it lives (unbolted, `IFloorAnchor`): its `BasicElectricDevice.TileObject` is null, and `ElectricitySubSystem.DisconnectElectricalElement` takes it off and switches it off. Nothing outside electricity writes `PowerStatus`.
 - Prefab examples: vendors/jukebox (`MachinePowerConsumer` + `ConsumerPowerVisual`); air alarm/airlocks (`BasicPowerConsumer`, Environment channel); light switch uses [area](area.md) `LightSwitchController` instead.
 - HV cable graph: only `IPowerProducer` and `IPowerStorage` participate via `ElectricCableConnectivity.ParticipatesInCableGrid`; consumers draw from area APCs. Solar panels follow the Pacman producer path (FurnitureBase + `ElectricDeviceAdjacencyConnector` + Wire cable to SMES/APC).
 - Solar content prefabs: re-run `SS3D/Electricity/Run Content Prefab Recipes` (`SolarPrefabSetup`) after merge conflicts — do not hand-edit mega-prefab YAML. Recipe nests the full `SolarPanel.fbx` (base/arm/armature/panel) under a `Model` child; do not extract a single mesh.

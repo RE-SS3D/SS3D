@@ -22,6 +22,7 @@ namespace SS3D.Systems.PlayerControl
         private string _worstPhase;
         private float _worstPhaseMs;
         private int _worstGcCollections;
+        private string _worstBreakdown;
 
         public int Frames => _frameMs.Count;
 
@@ -29,7 +30,8 @@ namespace SS3D.Systems.PlayerControl
         /// <param name="gcCollections">Garbage collections that ran during the frame.</param>
         /// <param name="slowestPhase">The player-loop phase the frame spent longest in.</param>
         /// <param name="slowestPhaseMs">Time in that phase.</param>
-        public void AddFrame(float frameMs, int gcCollections, string slowestPhase, float slowestPhaseMs)
+        /// <param name="breakdown">For a hitch, the probe's fuller account of the frame (three slowest phases, GCs, tick time).</param>
+        public void AddFrame(float frameMs, int gcCollections, string slowestPhase, float slowestPhaseMs, string breakdown = null)
         {
             _frameMs.Add(frameMs);
             _totalMs += frameMs;
@@ -45,6 +47,7 @@ namespace SS3D.Systems.PlayerControl
                 _worstPhase = slowestPhase;
                 _worstPhaseMs = slowestPhaseMs;
                 _worstGcCollections = gcCollections;
+                _worstBreakdown = breakdown;
             }
         }
 
@@ -67,6 +70,7 @@ namespace SS3D.Systems.PlayerControl
                 WorstPhase = _worstPhase ?? string.Empty,
                 WorstPhaseMs = _worstPhaseMs,
                 WorstGcCollections = _worstGcCollections,
+                WorstBreakdown = _worstBreakdown ?? string.Empty,
             };
         }
 
@@ -80,6 +84,7 @@ namespace SS3D.Systems.PlayerControl
             _worstPhase = null;
             _worstPhaseMs = 0f;
             _worstGcCollections = 0;
+            _worstBreakdown = null;
         }
 
         public struct Summary
@@ -99,6 +104,9 @@ namespace SS3D.Systems.PlayerControl
 
             /// <summary>Garbage collections during the slowest frame: non-zero means the GC ran inside that phase.</summary>
             public int WorstGcCollections;
+
+            /// <summary>The slowest frame's breakdown when it was a hitch, else empty.</summary>
+            public string WorstBreakdown;
         }
     }
 }

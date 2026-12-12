@@ -135,7 +135,7 @@ namespace SS3D.Systems.Combat.Editor
             }
         }
 
-        private static bool EnsureWeapon(string path, MeleeWeaponProfile profile)
+        public static bool EnsureWeapon(string path, MeleeWeaponProfile profile)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             if (root == null)

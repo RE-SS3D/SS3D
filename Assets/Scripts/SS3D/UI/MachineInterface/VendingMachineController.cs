@@ -12,6 +12,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using UnityEngine;
 using UnityEngine.Serialization;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -96,7 +97,7 @@ namespace SS3D.UI.MachineInterface
                 return true;
             }
 
-            Entity entity = interactionEvent.Source is Component source ? source.GetComponentInParent<Entity>() : null;
+            Entity entity = interactionEvent.Source?.GetActorComponent<Entity>();
             return Electrocution.ServerShock(entity, Electrocution.SelectedSide(entity), NetworkObject) != ShockOutcome.Shocked;
         }
 

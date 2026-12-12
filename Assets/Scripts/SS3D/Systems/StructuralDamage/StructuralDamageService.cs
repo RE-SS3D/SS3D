@@ -14,6 +14,7 @@ namespace SS3D.Systems.StructuralDamage
         private readonly ITileQueryService _query;
         private readonly IConstructionService _construction;
         private readonly List<StructuralHitTarget> _pieces = new(3);
+        private readonly List<PlacedTileObject> _visitors = new();
 
         /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
@@ -64,6 +65,9 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
 
             StructuralHitResolver.CollectPieces(_query, coord, _pieces);
+            if (source == StructuralDamageSource.Blast)
+                FollowDraggedFurniture(coord);
+
             if (_pieces.Count == 0)
                 return false;
 
@@ -85,7 +89,9 @@ namespace SS3D.Systems.StructuralDamage
                     if (order != pass || (turf && turfCleared))
                         continue;
 
-                    applied |= TryApplyStructuralDamage(piece, coord, force, source, kind, out bool cleared);
+                    // Dragged furniture comes off the map at the tile it is registered on, not where it stands.
+                    TileCoord home = turf ? coord : DraggedFurniture.HomeTile(piece.Placed);
+                    applied |= TryApplyStructuralDamage(piece, home, force, source, kind, out bool cleared);
                     turfCleared |= turf && cleared;
                 }
             }
@@ -129,7 +135,7 @@ namespace SS3D.Systems.StructuralDamage
 
             placed.ServerSetIntegrity(remaining, stage);
 
-            if (placed.Layer == TileLayer.Turf && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
+            if (placed.Layer is TileLayer.Turf or TileLayer.Firelock && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
             {
                 Vector3 world = _query.TileToWorld(coord);
                 // Atmos/vision refresh; Area still blocked by the wall until Destroyed.
@@ -318,9 +324,35 @@ namespace SS3D.Systems.StructuralDamage
             // A machine standing on the floor with its own casing (a gas canister) takes the blast there too.
             if (_query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant standing)
                 && standing is PlacedTileObject machine
+                && !DraggedFurniture.IsAway(_query, machine)
                 && machine.TryGetComponent(out BreakableDevice floorDevice))
             {
                 floorDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+            }
+
+            _visitors.Clear();
+            DraggedFurniture.CollectVisitors(_query, coord, _visitors);
+            foreach (PlacedTileObject visitor in _visitors)
+            {
+                if (visitor.TryGetComponent(out BreakableDevice visitingDevice))
+                    visitingDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+            }
+        }
+
+        /// <summary>
+        /// A blast hits furniture where it stands: <see cref="_pieces"/> loses what was dragged off this tile and gains
+        /// what was dragged onto it.
+        /// </summary>
+        private void FollowDraggedFurniture(TileCoord coord)
+        {
+            _pieces.RemoveAll(piece => piece.Placed.Layer == TileLayer.FurnitureBase
+                && DraggedFurniture.IsAway(_query, piece.Placed));
+            _visitors.Clear();
+            DraggedFurniture.CollectVisitors(_query, coord, _visitors);
+            foreach (PlacedTileObject visitor in _visitors)
+            {
+                if (StructuralIntegrityRules.IsStructural(visitor))
+                    _pieces.Add(new StructuralHitTarget(visitor, StructuralPiece.Whole));
             }
         }
     }

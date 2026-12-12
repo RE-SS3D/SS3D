@@ -27,8 +27,11 @@ Four decisions fall out of that:
 | **Steel sheets** | Hull plating, girders, wall plates |
 | **Glass sheets** | Window panes |
 | **Floor tiles** | The walkable surface over plating |
+| **Wrench** | Secures furniture to the floor and frees it |
 
-Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). There is no wrench, screwdriver or rod step in this pass.
+Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). There is no screwdriver or rod step in this pass.
+
+**Securing furniture.** A wrench bolts furniture to the floor tile it stands on, or undoes the bolts, in 2 seconds with a ratchet sound (/tg/'s `default_unfasten_wrench`; owner, 2026-12-10). Bolted furniture can't be dragged. Loose furniture can, and a loose machine has no power and a loose generator makes none and won't start. Vending machines, the jukebox, the water cooler and the portable generator start bolted; lockers start loose. A running generator can't be unbolted. Bolting down needs a floor tile with no other furniture on it. What the wrench does differently in /tg/ waits: canisters connect to a pipe port, tanks open their tap, chairs come apart.
 
 **Anyone can build.** Holding the right tool and material is the only requirement; nobody builds faster for their job. The Engineer's advantage is kit and access: a toolbelt, sheets and tiles in their loadout, and the engineering storage. An Assistant who picks up a welder can help.
 
@@ -58,6 +61,8 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 | Floor tile, on purpose | Crowbar | The tile comes up into your hands; the plating, pipes and cables underneath are exposed |
 
 The floor is built from the bottom up and every layer shows. Prying a tile never vents a room; only a missing plating layer does.
+
+**Paint goes with the tile.** A floor's department paint (`creative-mode.md` §2, Floor Paint) belongs to the tile it is on: prying the tile up, breaking it or building a wall on it takes the paint, and a tile laid there later starts bare. This is /tg/'s rule for turf decals, which go when the floor turf is replaced by plating (`/datum/element/decal` detaches when its turf is destroyed, and `ChangeTurf` destroys it). A door built over a floor keeps the floor, and its paint, under it.
 
 **Patching a hole is fast enough to do in the wind.** The room is still venting while you work, and the wind can knock you down and cancel the step (§3). Patching a breach in a suit, ideally with magboots, is meant to be the heroic moment (`armor.md` §3).
 
@@ -206,7 +211,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
 - **Grilles**
-- **Wrench, screwdriver and rod steps**
+- **Screwdriver and rod steps**, and wrench steps in building (the wrench secures furniture, §2)
 - **A build menu, blueprints or multi-tile templates**, and RCD-style instant building
 - **The PDA construction guide**, until the PDA exists
 - **Area changes from construction**, by the 2026-10 review (`area.md` §3)

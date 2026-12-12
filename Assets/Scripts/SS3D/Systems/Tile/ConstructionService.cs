@@ -2,6 +2,7 @@ using FishNet;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.FloorVisuals;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,14 +30,19 @@ namespace SS3D.Systems.Tile
 
             Vector3 gridPosition = TileHelper.GetClosestPosition(worldPosition);
 
-            // A door takes the turf slot, so a floor under it goes; the door remembers it and keeps wearing it.
+            // A door takes the turf slot, so a floor under it goes; the door remembers it and keeps wearing it, paint
+            // and all.
             TileObjectSo replacedFloor = replaceExisting && tileObject.genericType == TileObjectGenericType.Door
                 ? FloorAt(gridPosition)
                 : null;
-            if (!_map.PlaceTileObject(tileObject, gridPosition, direction, skipBuildCheck, replaceExisting,
-                    skipAdjacency: false, setup, null, yaw, out GameObject instance))
+            GameObject instance;
+            using (FloorPaintMap.KeepPaint(replacedFloor != null))
             {
-                return PlaceResult.Failed;
+                if (!_map.PlaceTileObject(tileObject, gridPosition, direction, skipBuildCheck, replaceExisting,
+                        skipAdjacency: false, setup, null, yaw, out instance))
+                {
+                    return PlaceResult.Failed;
+                }
             }
 
             if (replacedFloor != null && instance.TryGetComponent(out DoorAdjacencyConnector door))

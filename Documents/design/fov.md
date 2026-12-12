@@ -62,7 +62,7 @@ Ghosts see everything (`observer.md` §2), and authoring the station shows every
 
 ## 6. One line of sight
 
-The game decides with the same line it draws. What isn't in sight can't be examined (`examine.md` §2), doesn't give you its public action line (`action-messages.md`), and isn't something you saw happen.
+The game decides with the same line it draws. What isn't in sight can't be examined (`examine.md` §2), isn't named when you point at it (`main-hud.md` §7), doesn't give you its public action line (`action-messages.md`), and isn't something you saw happen.
 
 The soft edge doesn't change that: something at the dim edge of view is in sight, and nothing drawn black is. Where the picture and the rule could ever disagree, the picture may hide a little more than the rule, never less.
 

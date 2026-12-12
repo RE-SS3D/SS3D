@@ -66,12 +66,15 @@ namespace SS3D.Data.Generated
         public const string Doodad = "f6528d8afa18fa14998a0158260ef26c";
         public const string ElectricalCable = "0e69918696f58e04f846e985ec7405fe";
         public const string ElectricalWire = "cc71128d4bcc0c548ac11481000ac424";
+        public const string EmergencyBeacon = "c19bf573c82f40d338294dad7250c7f0";
         public const string EngineeringAirlock = "896ec393918780a7fad3f8324a49e9c3";
         public const string EngineeringAirlockGlass = "d020a8373bed0a51795a08585ccb70e3";
         public const string ExternalAirlock = "1cacaf5444f18ce04bc8c1ccf53553f2";
         public const string FacewearGasMask = "bf177f8bab26bc84b87fd9a971004418";
         public const string FancyCarpetRed = "9b8a1328991fc2846bc55a3d9a82e5c0";
         public const string FireAlarm = "50dd6be959d44844ab1abf8a3f2adb01";
+        public const string Firelock = "47670bc1b0905db93ae1b295fb27cd33";
+        public const string FirelockGlass = "a9ff569b31f555573ae2a038e2f46294";
         public const string FlashlightBlue = "781dd9024aaa53444bc3deeaa9708fbb";
         public const string FloorTile = "404443f7c306fc8469698745624fa3bf";
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
@@ -88,7 +91,9 @@ namespace SS3D.Data.Generated
         public const string HeadsetSecurity = "a38ee818c953a404787757d8d20d2851";
         public const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
         public const string HumanArmLeft = "06b6be83779804245b7f6411fe07b851";
+        public const string HumanArmLeftHand = "7e19833c4721a72408433dadf8ad6e49";
         public const string HumanArmRight = "432a4ad70e41e5c4f8f913f76fe0e66c";
+        public const string HumanArmRightHand = "44f6e0ca76e49544cb7a65b5ec76d351";
         public const string HumanBrain = "7579883b8dd8801448a176adace4860b";
         public const string HumanEarLeft = "e02f11b9239b52748a5ed5afd1c5cbd3";
         public const string HumanEarRight = "30794a01d5f4c174a9d20b2c632f2dca";
@@ -102,7 +107,9 @@ namespace SS3D.Data.Generated
         public const string HumanIntestineLarge = "1e304f9a331c2ba419514ef8afb8a13c";
         public const string HumanIntestineSmall = "9c5418cbebef419429574992d3e296a3";
         public const string HumanLegLeft = "ecaf79b0a74bdb443a350e88daa94a66";
+        public const string HumanLegLeftFoot = "e103f4c20b38e364d807218638f04448";
         public const string HumanLegRight = "242a937784a622f4f8a6e6d097e0737c";
+        public const string HumanLegRightFoot = "4811e29913a0aea408748f708e56de7b";
         public const string HumanLiver = "d75ff9a3ac207a84487ec1ee73a676fc";
         public const string HumanLungLeft = "a019475d05ec8824494b0fa88e2282d8";
         public const string HumanLungRight = "a8b265034e3f79344a6067b406e1bff6";

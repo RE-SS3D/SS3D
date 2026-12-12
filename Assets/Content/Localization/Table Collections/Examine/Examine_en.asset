@@ -3283,6 +3283,99 @@ MonoBehaviour:
     m_Localized: Holds forty times what a megacell does, more than should fit.
     m_Metadata:
       m_Items: []
+  - m_Id: 308584149434597376
+    m_Localized: Epinephrine Medipen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584149539454976
+    m_Localized: An epinephrine autoinjector from a survival box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210944
+    m_Localized: Survival Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308584155168210945
+    m_Localized: A plain cardboard box holding the emergency kit every crew member
+      is issued.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861889432231936
+    m_Localized: Firelock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861889465786368
+    m_Localized: An emergency shutter that rises out of the floor when the air beside
+      it turns dangerous, and holds it there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438528
+    m_Localized: Emergency Beacon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308861894876438529
+    m_Localized: A rotating red light. It turns while something in the room could
+      kill you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637499248640
+    m_Localized: Fire Extinguisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057637520220160
+    m_Localized: A steel bottle of water under pressure. Take the safety off, aim
+      at the fire and squeeze. Any water tank refills it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462656
+    m_Localized: Fire Extinguisher Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309057639403462657
+    m_Localized: A glass-fronted cabinet with room for one fire extinguisher.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546532257792
+    m_Localized: '{0} knocks on the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423616
+    m_Localized: '{0} pulls the fire alarm!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423617
+    m_Localized: '{0} resets the fire alarm.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423618
+    m_Localized: Your other hand needs to be free.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423619
+    m_Localized: '{0} is pointing at {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423620
+    m_Localized: '{0} is pointing at the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423621
+    m_Localized: '{0} is pointing over there.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309123546557423622
+    m_Localized: '{0} is pointing at themselves.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309124356744966144
+    m_Localized: Glass Firelock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309124356786909184
+    m_Localized: An emergency shutter with a window. It rises out of the floor when
+      the air beside it turns dangerous, and holds it there.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

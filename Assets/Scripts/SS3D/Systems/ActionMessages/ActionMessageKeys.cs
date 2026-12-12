@@ -22,14 +22,19 @@ namespace SS3D.Systems.ActionMessages
         public const string Unbolt = "action.unbolt";
         public const string PryAirlockOpen = "action.pry_airlock_open";
         public const string PryAirlockShut = "action.pry_airlock_shut";
+        public const string Knock = "action.knock";
+        public const string PullFireAlarm = "action.pull_fire_alarm";
+        public const string ResetFireAlarm = "action.reset_fire_alarm";
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
         public const string SlippedOn = "action.slipped_on";
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
+        public const string OtherHandBusy = "action.other_hand_busy";
         public const string PointAtPerson = "action.point_at_person";
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
+        public const string PointAtSelf = "action.point_at_self";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -46,28 +51,33 @@ namespace SS3D.Systems.ActionMessages
             { Unbolt, "{0} starts unbolting the {1} from the floor." },
             { PryAirlockOpen, "{0} pries the {1} open." },
             { PryAirlockShut, "{0} forces the {1} shut." },
+            { Knock, "{0} knocks on the {1}." },
+            { PullFireAlarm, "{0} pulls the fire alarm!" },
+            { ResetFireAlarm, "{0} resets the fire alarm." },
             { ShockedBy, "{0} was shocked by the {1}!" },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
+            { OtherHandBusy, "Your other hand needs to be free." },
             { PointAtPerson, "{0} is pointing at {1}." },
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
+            { PointAtSelf, "{0} is pointing at themselves." },
         };
 
         /// <summary>
         /// The line for a point (the owner, 2026-12-05: "a chat bubble with X is pointing at Y"): a character is named bare,
-        /// a thing with "the", and a spot with nothing to name says "over there".
+        /// a thing with "the", the pointer's own body as "themselves", and a spot with nothing to name says "over there".
         /// </summary>
-        public static string PointKey(bool hasTarget, bool targetIsPerson) =>
-            !hasTarget ? PointAtNothing : targetIsPerson ? PointAtPerson : PointAtThing;
+        public static string PointKey(bool hasTarget, bool targetIsPerson, bool targetIsActor = false) =>
+            !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
         /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
         /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
         /// </summary>
-        public static bool IsGesture(string key) => key == PointAtPerson || key == PointAtThing || key == PointAtNothing;
+        public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) => key == PointAtPerson;

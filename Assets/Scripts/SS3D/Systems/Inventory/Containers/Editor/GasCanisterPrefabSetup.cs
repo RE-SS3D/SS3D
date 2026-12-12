@@ -142,6 +142,12 @@ namespace SS3D.Systems.Atmospherics.Editor
             if (DB.LoadMainAssetAtPath(examinePath) == null)
                 DB.CopyAsset(BaseExamine, examinePath);
 
+            // The copy still names the injector: point it at this variant's own text (WriteExamineStrings).
+            var examine = DB.LoadAssetAtPath<ExamineData>(examinePath);
+            examine.Name.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetNameKey(examinePath, null));
+            examine.Description.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetDescriptionKey(examinePath));
+            EditorUtility.SetDirty(examine);
+
             GameObject root = PrefabUtility.LoadPrefabContents(BasePrefab);
             try
             {
@@ -201,6 +207,10 @@ namespace SS3D.Systems.Atmospherics.Editor
                 var loop = new SerializedObject(root.AddComponent<AmbientLoopSource>());
                 loop.FindProperty("_kind").enumValueIndex = (int)AmbientLoopKind.GasLeak;
                 loop.ApplyModifiedPropertiesWithoutUndo();
+
+                // /tg/ canisters start unanchored; the large tanks are stationary.
+                if (!variant.Large)
+                    FurnitureDragPrefabSetup.Apply(root);
 
                 var placed = new SerializedObject(root.GetComponent<PlacedTileObject>());
                 placed.FindProperty("_asset").objectReferenceValue = null;

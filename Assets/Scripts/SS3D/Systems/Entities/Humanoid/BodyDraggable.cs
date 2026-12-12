@@ -54,6 +54,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private float[] _pullShare;
         private float _pulledSeconds;
         private bool _spinDamped;
+        private Collider[] _boneColliders;
 
         /// <summary>Who drags the body, set by the server and sent as an event on the body's timeline (<see cref="BodyTimeline"/>).</summary>
         private NetworkObject _draggerObject;
@@ -123,7 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            Entity source = interactionEvent.Source?.GetComponentInParent<Entity>();
+            Entity source = interactionEvent.Source?.GetActorComponent<Entity>();
             bool draggedBySource = Dragged && source != null && _draggerObject == source.NetworkObject;
             if (DragRules.Offer(Dragged, draggedBySource, IsDraggableNow) == DragOffer.None)
             {
@@ -147,6 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             TimeManager.OnPreTick -= DrawBones;
             TimeManager.OnUpdate -= DrawBones;
+            SetSlidingAlongWalls(false);
             SceneRegistry<BodyDraggable>.Unregister(this);
             DragRegistry.Forget(this);
             base.OnStopNetwork();
@@ -336,6 +338,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (pulling != _spinDamped)
             {
                 SetSpinDamping(pulling);
+                SetSlidingAlongWalls(pulling);
             }
         }
 
@@ -363,6 +366,30 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (_bones[i] != null)
                 {
                     _bones[i].angularDamping = on && _pullShare[i] >= 1f ? PulledAngularDamping : _boneAngularDamping[i];
+                }
+            }
+        }
+
+        /// <summary>
+        /// The rope pulls straight at the dragger, so a body beside the line through a doorway is pulled into the wall next to
+        /// it, and friction held it there until the drag snagged. While pulled, its bones slide along walls and door frames.
+        /// </summary>
+        private void SetSlidingAlongWalls(bool on)
+        {
+            if (_boneColliders == null)
+            {
+                return;
+            }
+
+            foreach (Collider bone in _boneColliders)
+            {
+                if (on)
+                {
+                    DragContacts.SlideAlong(bone);
+                }
+                else
+                {
+                    DragContacts.Release(bone);
                 }
             }
         }
@@ -578,12 +605,14 @@ namespace SS3D.Systems.Entities.Humanoid
             _limbLift = new DragLimbLift(animator);
             RagdollPart[] parts = GetComponentsInChildren<RagdollPart>(true);
             _bones = new Rigidbody[parts.Length];
+            _boneColliders = new Collider[parts.Length];
             _boneAngularDamping = new float[parts.Length];
             _pullShare = new float[parts.Length];
             Transform spine = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
             for (int i = 0; i < parts.Length; i++)
             {
                 _bones[i] = parts[i].GetComponent<Rigidbody>();
+                _boneColliders[i] = parts[i].GetComponent<Collider>();
                 _boneAngularDamping[i] = _bones[i] != null ? _bones[i].angularDamping : 0f;
                 _pullShare[i] = parts[i].transform == _hips || parts[i].transform == spine ? 1f : LoosePullShare;
             }

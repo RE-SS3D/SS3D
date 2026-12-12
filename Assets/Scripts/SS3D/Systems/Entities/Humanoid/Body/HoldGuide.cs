@@ -36,6 +36,27 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             /// <summary>The right hold bone's turn, local to <c>hand_r</c>; used only when <see cref="TurnsGrip"/>.</summary>
             public Quaternion GripRotation = Quaternion.identity;
+
+            /// <summary>Where <paramref name="bone"/> (a right-side name) sits in <see cref="Bones"/>, or -1 when the pose leaves it alone.</summary>
+            public int IndexOf(string bone) => System.Array.IndexOf(Bones, bone);
+
+            /// <summary>
+            /// Sets a bone's local rotation (right side), adding the bone to the pose when it had none: a bone the pose leaves
+            /// to the animation starts being posed by it.
+            /// </summary>
+            public void SetRotation(string bone, Quaternion rotation)
+            {
+                int index = IndexOf(bone);
+                if (index < 0)
+                {
+                    index = Bones.Length;
+                    System.Array.Resize(ref Bones, index + 1);
+                    System.Array.Resize(ref Rotations, index + 1);
+                    Bones[index] = bone;
+                }
+
+                Rotations[index] = rotation.normalized;
+            }
         }
 
         [System.Serializable]
@@ -173,6 +194,147 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
                 Quaternion rotation = left ? MirrorRotation(pose.Rotations[i]) : pose.Rotations[i];
                 bone.localRotation = weight >= 1f ? rotation : Quaternion.Slerp(bone.localRotation, rotation, weight);
+            }
+        }
+
+        /// <summary>The right arm's hand bone: the wrist.</summary>
+        public const string WristBone = "hand_r";
+
+        /// <summary>The right arm's bones a situation turns on top of what the body does (the stance's reach, the throw's keys, the gesture's line): the upper arm, the forearm and the wrist.</summary>
+        public static readonly string[] ArmTurnBones = { "upper_arm_r", "forearm_r", WristBone };
+
+        /// <summary>The bone is one of the arm's (<see cref="ArmTurnBones"/>), which a situation turns rather than sets.</summary>
+        public static bool IsArmTurnBone(string bone) => System.Array.IndexOf(ArmTurnBones, bone) >= 0;
+
+        /// <summary>Which of a situation's pose bones <see cref="ApplySituation"/> turns.</summary>
+        public enum SituationBones
+        {
+            All,
+            /// <summary>The fingers: the arm's bones are left, for a gesture that must pose the arm first.</summary>
+            Fingers,
+            /// <summary>The arm's bones (upper arm, forearm, wrist) as turns: the fingers are left.</summary>
+            Arm,
+        }
+
+        /// <summary>
+        /// A bone's pose before a turn on top of it, so the same turn written again over a bone nothing posed again does not
+        /// build up (a body that poses less often than its holds are applied, a paused viewer). Several turns in one frame
+        /// stack on that pose.
+        /// </summary>
+        public struct TurnMemory
+        {
+            private Quaternion _basis;
+            private Quaternion _written;
+            private int _frame;
+            private bool _has;
+
+            /// <summary>The bone as it is now, as it was before the turns written last (when nothing has posed it since).</summary>
+            public Quaternion Basis(Transform bone)
+            {
+                Quaternion current = bone.localRotation;
+                return _has && current == _written ? _basis : current;
+            }
+
+            /// <summary>Turns the bone by <paramref name="turn"/> (a local rotation, composed after its own).</summary>
+            public void Turn(Transform bone, Quaternion turn) => Turn(bone, turn, Time.frameCount);
+
+            /// <summary>As <see cref="Turn(Transform, Quaternion)"/>, at a given frame (a turn at the same frame stacks on the last).</summary>
+            public void Turn(Transform bone, Quaternion turn, int frame)
+            {
+                Quaternion current = bone.localRotation;
+                if (frame != _frame)
+                {
+                    if (_has && current == _written)
+                    {
+                        current = _basis;
+                    }
+
+                    _basis = current;
+                    _frame = frame;
+                    _has = true;
+                }
+
+                bone.localRotation = current * turn;
+                _written = bone.localRotation;
+            }
+        }
+
+        /// <summary>
+        /// What turned a hand's arm bones last (<see cref="TurnMemory"/> for each of <see cref="ArmTurnBones"/>), kept with the
+        /// hand the situations pose.
+        /// </summary>
+        public sealed class ArmTurns
+        {
+            private readonly TurnMemory[] _memory = new TurnMemory[3];
+
+            /// <summary>Turns <paramref name="bone"/> (the arm bone at <paramref name="index"/> of <see cref="ArmTurnBones"/>) by <paramref name="turn"/>.</summary>
+            public void Turn(int index, Transform bone, Quaternion turn) => _memory[index].Turn(bone, turn);
+
+            /// <summary>As the above, at a given frame (a turn at the same frame stacks on the last).</summary>
+            public void Turn(int index, Transform bone, Quaternion turn, int frame) => _memory[index].Turn(bone, turn, frame);
+
+            /// <summary>The arm bone at <paramref name="index"/> as it is now, as it was before the turns written last.</summary>
+            public Quaternion Basis(int index, Transform bone) => _memory[index].Basis(bone);
+        }
+
+        /// <summary>
+        /// Turns the arm's bones toward a hold's pose by <paramref name="weight"/> as <see cref="Apply(Pose, Transform[], bool, float)"/>
+        /// does, except the arm's own (upper arm, forearm, wrist, <see cref="ArmTurnBones"/>): an item's pose in an aimed
+        /// stance, a throw or a point gives those as turns on top of what the body does (the stance's reach, the throw's keys,
+        /// the gesture's line), because those aim the hand and an absolute rotation would fight them. Its fingers are
+        /// rotations as in a hold. <paramref name="which"/> splits the arm from the fingers, for a gesture that must pose the
+        /// arm first.
+        /// </summary>
+        public static void ApplySituation(Pose pose, Transform[] bones, bool left, float weight, ArmTurns turns,
+            SituationBones which = SituationBones.All)
+        {
+            weight = Mathf.Clamp01(weight);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                Transform bone = bones[i];
+                if (bone == null)
+                {
+                    continue;
+                }
+
+                int arm = System.Array.IndexOf(ArmTurnBones, pose.Bones[i]);
+                if ((arm >= 0 && which == SituationBones.Fingers) || (arm < 0 && which == SituationBones.Arm))
+                {
+                    continue;
+                }
+
+                Quaternion rotation = left ? MirrorRotation(pose.Rotations[i]) : pose.Rotations[i];
+                if (arm >= 0)
+                {
+                    turns.Turn(arm, bone, Quaternion.Slerp(Quaternion.identity, rotation, weight));
+                }
+                else
+                {
+                    bone.localRotation = weight >= 1f ? rotation : Quaternion.Slerp(bone.localRotation, rotation, weight);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where a hand's grip socket goes in <paramref name="pose"/>, <paramref name="weight"/> of the way from its rest
+        /// place: the hold's grip point (mirrored for the left hand), and its turn only for a hold that turns its bone
+        /// (<see cref="Pose.TurnsGrip"/>). Rest when <paramref name="pose"/> is null. Shared by the game's hold poses and
+        /// the viewer's Item holds mode, so both put the socket, and so the item, in the same place.
+        /// </summary>
+        public static void SocketPose(Pose pose, bool left, float weight, Vector3 restPosition, Quaternion restRotation,
+            out Vector3 position, out Quaternion rotation)
+        {
+            position = restPosition;
+            rotation = restRotation;
+            if (pose == null)
+            {
+                return;
+            }
+
+            position = Vector3.Lerp(position, left ? MirrorPosition(pose.GripPosition) : pose.GripPosition, weight);
+            if (pose.TurnsGrip)
+            {
+                rotation = Quaternion.Slerp(rotation, left ? MirrorRotation(pose.GripRotation) : pose.GripRotation, weight);
             }
         }
 

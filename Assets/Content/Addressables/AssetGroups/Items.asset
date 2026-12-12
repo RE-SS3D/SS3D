@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 06143e3e809ff19f1bab93a5832fd8a2
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/FireExtinguisherCabinet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06b6be83779804245b7f6411fe07b851
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanArmLeft.prefab
     m_ReadOnly: 0
@@ -62,6 +67,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 081d9ee3e54295d49a4970a88f4943a9
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a62e47a8ebe56147929293b02be7e27
+    m_Address: SurvivalBox
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -470,6 +480,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44f6e0ca76e49544cb7a65b5ec76d351
+    m_Address: HumanArmRightHand
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 459efb834786aff2783a5d52f3459efc
     m_Address: JumpsuitSyndicate
     m_ReadOnly: 0
@@ -500,8 +515,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 47670bc1b0905db93ae1b295fb27cd33
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/Firelock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 47faad209e7f53247aa358e4e15d2fa5
     m_Address: SecureMaintenanceAirlock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4811e29913a0aea408748f708e56de7b
+    m_Address: HumanLegRightFoot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -910,6 +935,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e19833c4721a72408433dadf8ad6e49
+    m_Address: HumanArmLeftHand
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e255db3b61609145ab9c6c9d68ffd80
+    m_Address: EpinephrineMedipen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7e7706a54d61daa47857aadd94b37002
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Office/OfficeChairGrey.prefab
     m_ReadOnly: 0
@@ -1230,6 +1265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a9ff569b31f555573ae2a038e2f46294
+    m_Address: Assets/Content/WorldObjects/Structures/Doors/FirelockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abcc60752234e584d8d98c9dec03e7cc
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab
     m_ReadOnly: 0
@@ -1357,6 +1397,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bfc3ad2cbb55a257d9d08568cff0e5ba
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c19bf573c82f40d338294dad7250c7f0
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/EmergencyBeacon.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1565,6 +1610,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df393610fa27fdc1daf9004ae4d594c5
+    m_Address: FireExtinguisher
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: df4cf328d472de046bcbc073cbda2868
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Reinforced/TileReinforced.prefab
     m_ReadOnly: 0
@@ -1577,6 +1627,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e02f11b9239b52748a5ed5afd1c5cbd3
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarLeft.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e103f4c20b38e364d807218638f04448
+    m_Address: HumanLegLeftFoot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

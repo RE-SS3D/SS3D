@@ -43,6 +43,8 @@
     --dept-name: var(--ui-text-dim);
     --dept-who: var(--ui-text);
     translate: -50% 0;
+    /* A line that takes the place of the typing dots grows out of them (LocalSpeechBubbleChip). */
+    transform-origin: 50% 100%;
     max-width: 420px;
     flex-grow: 0;
     flex-shrink: 0;
@@ -284,6 +286,49 @@
 
 .comms-subtitle--announce .comms-subtitle__line {
     letter-spacing: 1px;
+}
+
+/* Someone typing: the speech chip with three dots for words, where the line will appear; the antenna leads them when the
+   line goes to the radio. No name: it comes with the words. TypingChip ripples the dots and sets the classes. The hidden
+   state carries the time out, the shown state the time in. */
+.comms-subtitle--typing {
+    position: absolute;
+    flex-direction: row;
+    justify-content: center;
+    padding: 6px 9px;
+    opacity: 0;
+    scale: 0.9;
+    transition-property: opacity, scale;
+    transition-duration: 0.06s;
+    transition-timing-function: ease-out;
+}
+
+.comms-subtitle--typing-shown {
+    opacity: 1;
+    scale: 1;
+    transition-duration: 0.12s;
+}
+
+.comms-subtitle--typing .comms-subtitle__icon { margin: -3px 4px -3px 0; }
+
+.comms-subtitle__dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin: 0 2px;
+    border-radius: 3px;
+    background-color: var(--ui-text);
+}
+
+/* Nothing typed for a while: the quieter plate, and the dots small, dim and still. The chip keeps its size. */
+.comms-subtitle--paused { background-color: var(--ui-hud-well); }
+
+.comms-subtitle--paused .comms-subtitle__dot {
+    width: 4px;
+    height: 4px;
+    margin: 1px 3px;
+    border-radius: 2px;
+    background-color: var(--ui-text-dim);
 }
 
 /* ── The overflow chip ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -530,3 +575,54 @@
     color: var(--ui-text-dim);
     white-space: nowrap;
 }
+
+/* ── Voice typing ────────────────────────────────────────────────────────────────────────────────────────────────
+   The chip over your own head while you hold the voice typing key: a microphone and three dots, in the compose box's
+   colours since that box takes its place. VoiceTypingChip scales the dots. */
+.comms-voice {
+    position: absolute;
+    translate: -50% 0;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--ui-editor-search);
+    border-radius: var(--ui-cell-radius);
+    padding: 4px 8px 4px 6px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.12s;
+}
+
+.comms-voice--shown { opacity: 1; }
+
+.comms-voice__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Microphone.png");
+    -unity-background-image-tint-color: var(--ui-text);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.comms-voice__dot {
+    width: 6px;
+    height: 6px;
+    margin: 0 1px;
+    border-radius: 3px;
+    background-color: var(--ui-text);
+}
+
+.comms-voice--thinking .comms-voice__icon { -unity-background-image-tint-color: var(--ui-text-dim); }
+.comms-voice--thinking .comms-voice__dot { background-color: var(--ui-text-dim); }
+
+.comms-voice__channel {
+    margin: 0 0 0 6px;
+    min-height: 0;
+}
+
+.comms-voice__channel--radio { color: var(--ui-info); }
+
+/* Too late to pick once the key is up. */
+.comms-voice--thinking .comms-voice__key { display: none; }
+
+.comms-voice--broken .comms-voice__dot { display: none; }
+.comms-voice--broken .comms-voice__channel { color: var(--ui-warn); margin-left: 0; }

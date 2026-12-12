@@ -154,7 +154,7 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
   - A device is one folder: controller, snapshot, serializer, view model, binder and UXML.
   - It registers through an attribute that `MachineInterfaceNetworkRegistry`, `MachineUiCatalog` and the catalog builder find by reflection or codegen, replacing the six central edits.
   - The 15 device controllers move out of the UI assembly in the same pass (November P7.8, pulled forward because C2 touches the same files). `UiBinderBase` goes (November Decision 16).
-- **C3 — Automation steps register themselves.** Each `*Automation.cs` family declares its opcodes, and `AutomationSubSystem` dispatches through a table built at start, replacing the 43-case switch and the 9 `Handles(x)` guards. This is a prerequisite for G1.
+- **C3 — Automation steps register themselves.** Each `*Automation.cs` family declares its opcodes, and `AutomationSubSystem` dispatches through a table built at start, replacing the 43-case switch and the 9 `Handles(x)` guards. This is a prerequisite for G1. The remote-proof sets do this already (`IRemoteProofSteps`, found by `RemoteProofAutomation`), and the rest can follow the same way.
 - **C4 — Body events: closed kinds, open handlers** (agent's call, owner deferred to it on 2026-12-04). `EventKind` stays a closed enum, because each kind is a byte on the wire: a fixed list keeps its numbers stable and makes adding one an obvious `Protocol-Bump` change. What moves out of the central file is the handling. Each kind registers its encoder and `ApplyEvent` handler in its own file, and `BodyTimeline` dispatches through that table instead of a switch. Adding an event then means appending one enum line, which merges trivially, plus a file of its own. `EventsOnSpawn` reads the same table.
 - **C5 — Shared registry assets in CI.**
   - `Sounds.asset`, the `Items` database and Addressables group, `DefaultPrefabObjects` and `MapEditorCatalog` are rebuilt from folder scans by their existing recipes.
@@ -231,7 +231,7 @@ Each follows the pattern of the owners with a quiet bug history (doors, lights, 
 - **Lower, fix when touched:**
   - the map editor restores the camera FOV it changed;
   - one movement-speed function, so the coast copy stops dropping gear;
-  - Locker open and lock go through `Locker` methods like `SupplyCrate`'s;
+  - a locker's lock goes through a `Locker` method like `SupplyCrate`'s, as its door does (`ServerSetOpen`);
   - `SimulationChannel.Paused` becomes reasons, like `WorldSimSuspension`.
 - **Tests:** an EditMode test per owner on its combine rule (a fake clock for the ledger); `scenarios:Combat` for I2; `visual` for I3 and I4; a PlayMode focus test for I1 (WASD in a focused field moves nothing and walks no focus).
 

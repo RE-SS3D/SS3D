@@ -1,10 +1,9 @@
-# EditMode for fork PRs whose author can already push to this repository, or whom the maintainers
-# listed in .github/trusted-contributors.
+# EditMode for fork PRs whose author can already push to this repository, or has had a PR merged here.
 #
 # A PR from a fork never runs Unity under its own pull_request event: it would get no secrets, and its
 # workflow files come from the fork. editmodetestrunner.yml posts a notice instead and a maintainer
 # dispatches `-f pr=<number>`. This workflow does that dispatch automatically when the PR's author has
-# write access here, or is listed in .github/trusted-contributors, and the PR comes from the author's own
+# write access here, or at least one merged PR in this repository, and the PR comes from the author's own
 # fork. Write authors can already push branches here and dispatch any workflow, so they add no new trust;
 # a listed contributor is trusted by a maintainer's merged one-line PR to that file (project-infrastructure
 # § Keeping the runner safe). Everyone else's fork PRs get a pending "EditMode" status saying they wait for
@@ -90,12 +89,13 @@ jobs:
           case "$permission" in
             admin|write) trusted_as="$permission access" ;;
             *)
-              # The list is read from develop, so a PR can't add its own author. One login per line; # comments.
-              listed=$(gh api -H "Accept: application/vnd.github.raw" \
-                "repos/$REPO/contents/.github/trusted-contributors?ref=develop" 2>/dev/null \
-                | sed 's/#.*//' | tr -d '[:blank:]' | grep -ixF -- "$author" || true)
-              if [ -z "$listed" ]; then
-                echo "$author has '$permission' access and isn't in .github/trusted-contributors. PR #$pr waits for a maintainer's dispatch."
+              # A merged PR means a maintainer has already read and accepted this person's code (owner,
+              # 2026-12-10: no hand-kept list of names). Only a maintainer can merge, so a PR can't earn it
+              # for itself. A failed search counts as none: the PR waits rather than runs.
+              merged=$(gh api -X GET search/issues -f q="repo:$REPO is:pr is:merged author:$author" \
+                --jq .total_count 2>/dev/null || echo 0)
+              if [ "${merged:-0}" -lt 1 ]; then
+                echo "$author has '$permission' access and no merged PR here yet. PR #$pr waits for a maintainer's dispatch."
                 # Not over a maintainer's dispatched run on an unchanged head (a reopen or ready_for_review).
                 if [ "$already" = "0" ]; then
                   gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
@@ -105,7 +105,7 @@ jobs:
                 playmode_status pending "Waiting for a maintainer to run PlayMode (outside contributor)"
                 exit 0
               fi
-              trusted_as="trusted-contributors"
+              trusted_as="$merged merged PRs"
               ;;
           esac
           # PlayMode plans on its own (next job), also for a head whose EditMode already ran: a draft marked ready.

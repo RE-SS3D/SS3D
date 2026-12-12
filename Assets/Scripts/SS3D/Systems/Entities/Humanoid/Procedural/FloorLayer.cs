@@ -6,12 +6,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// Downed (Phase 4, decisions 24, 25, 29, 31–33, 37), as <c>Ragdoll.Downed</c> presents it, from poses captured from the
     /// twin. A standing body that goes Downed falls by its gait (<see cref="ProceduralBodyState.GaitSpeed"/>,
-    /// <see cref="DownedAnimation.FallFor"/>), cross-fading in over 0.15 s; the fall's captured travel is handed out frame by
-    /// frame (<see cref="TakeRootTravel"/>) for whatever moves the root to apply. At its end the bones blend over 0.5 s into the
-    /// lying pose for the way the hips face, the root moved (and, lying down, turned) so the pose lands where the body is, as
-    /// <c>RagdollPoseBlend</c> does (<see cref="TakeRootShift"/>). Face down it crawls: the captured crawl loop, its clock by the
-    /// distance covered (and by turning), mixed with the still pose by speed. Face up it lies still until it moves, then rolls
-    /// onto its belly over the same blend. Standing up blends into the get-up for its facing, plays it (at the game's 2.5×,
+    /// <see cref="DownedAnimation.FallFor"/>), cross-fading in over <see cref="ProceduralBodySettings.FallBlendInSeconds"/>; the
+    /// fall's captured travel is handed out frame by frame (<see cref="TakeRootTravel"/>) for whatever moves the root to apply. At
+    /// its end the bones blend over 0.5 s into the lying pose, on the belly whichever way the body landed, the root moved and
+    /// turned so the pose lands where the body is, as <c>RagdollPoseBlend</c> does (<see cref="TakeRootShift"/>); the poser eases
+    /// every such blend and carries the body's motion into it. Lying, it crawls: the captured crawl loop, its clock by the
+    /// distance covered (and by turning, no faster than <see cref="ProceduralBodySettings.CrawlMaxPlayRate"/>), mixed with the
+    /// still pose by speed. Standing up blends into the get-up for its facing, plays it (at the game's 2.5×,
     /// captured so), and hands control back at 80%, the stance taking over across the rest while the feet plant where the
     /// get-up leaves them. Lying and crawling, the body follows the floor (probes under the hips and chest). With a one-handed
     /// gun and an aim, the gun arm reaches toward the aim from the lying pose and the head looks. A ragdoll (Collapsed or Dead,
@@ -61,6 +62,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Timeline.Reset();
             ProneAim.Drop();
+            Poser.Turn.Reset();
             _pendingRootTravel = Vector3.zero;
             _pendingRootShift = Vector3.zero;
             _pendingRootTurn = 0f;
@@ -75,6 +77,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             frame.Bones.Ensure(frame.Rig);
             Poser.EnsureArrays(frame);
+            Poser.Observe(frame, dt);
             Transform root = frame.Root;
             ProceduralPresentation presentation = frame.State.Presentation;
             if (Timeline.TrySeeFirst(presentation))
@@ -88,7 +91,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 }
                 else if (presentation == ProceduralPresentation.Downed && Timeline.Phase == ProceduralFloorPhase.None)
                 {
-                    Timeline.LieDown(false, true);
+                    Timeline.LieDown();
                 }
             }
             else if (Timeline.TrySeeChange(presentation))
@@ -114,7 +117,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                     break;
                 case ProceduralFloorPhase.BlendingDown:
-                case ProceduralFloorPhase.Rolling:
                 case ProceduralFloorPhase.BlendingUp:
                     Timeline.TickBlend(dt);
                     break;
@@ -193,7 +195,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 case ProceduralFloorPhase.Falling:
                 case ProceduralFloorPhase.BlendingDown:
                 case ProceduralFloorPhase.Lying:
-                case ProceduralFloorPhase.Rolling:
                     if (!down)
                     {
                         // Leaving Downed stands up from wherever the body is, with the get-up for its facing.
@@ -222,6 +223,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Timeline.GoRagdolled();
             Poser.ResetTilt();
+            Poser.Turn.Reset();
             _pendingRootTravel = Vector3.zero;
         }
 
@@ -232,7 +234,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (!frame.Prepared.TryPrepare(frame, clip.StateName, out PreparedAction fall))
             {
                 // Nothing captured: straight to lying.
-                Timeline.LieDown(false, true);
+                Timeline.LieDown();
                 return;
             }
 
@@ -251,7 +253,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             HumanoidAction source = Timeline.OneShot.Source;
-            float before = Timeline.AdvanceFall(dt);
+            float before = Timeline.AdvanceFall(dt, frame.Body.FallBlendInSeconds);
             if (source.HasRootPath && !frame.OverAnimator)
             {
                 // The whole of the fall's root motion from its first frame: the controller's cross-fade out of Empty Override (which
@@ -265,41 +267,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Holds the pose the body shows and blends it over 0.5 s into a target's first frame, as <c>Ragdoll.BonesReset</c> does: into
-        /// lying (by the hips' facing; a face-up body that crawls rolls onto its belly) or into the get-up for the hips' facing. The root
+        /// lying on the belly (a body that lands face up rolls over in the blend) or into the get-up for the hips' facing. The root
         /// moves (and, into lying, turns) so the frame lands where the body is.
         /// </summary>
         private void BeginBlend(ProceduralFrame frame, ProceduralFloorPhase phase, bool intoDowned)
         {
             Timeline.ForgetRagdoll();
+            // The blend starts from the pose as shown, the hips' trail and the spine's bend in it.
+            Poser.Turn.Reset();
             Transform root = frame.Root;
             // The pose the body shows now, held: its hips as the floor pose placed them before tilting them onto the floor.
-            bool wasFollowing = Timeline.Phase == ProceduralFloorPhase.Lying || Timeline.Phase == ProceduralFloorPhase.Rolling;
+            bool wasFollowing = Timeline.Phase == ProceduralFloorPhase.Lying;
             Vector3 hipsWorld = wasFollowing ? root.TransformPoint(Poser.ShownHips) : frame.Bones.FinalHipsWorldPosition;
             Quaternion hipsWorldRotation = wasFollowing ? root.rotation * Poser.ShownHipsRotation : frame.Bones.FinalHipsWorldRotation;
-            bool facingDown = (hipsWorldRotation * Vector3.forward).y < 0f;
-            bool rolling = phase == ProceduralFloorPhase.Rolling;
             Vector3 targetHips;
             Quaternion targetHipsRotation;
-            if (intoDowned || rolling)
+            if (intoDowned)
             {
-                bool faceUp = !rolling && !facingDown;
-                // Into lying from a fall or a get-up the body is not crawling (the controller is off; what moves it is the fall's
-                // travel): the still pose. A roll goes to the crawl as the body is moving.
-                float crawl = rolling
-                    ? FloorTimeline.CrawlWeightFor(frame.Motion.Velocity.magnitude, frame.Motion.YawRate, frame.Body.CrawlSpeed, frame.Body.CrawlTurnRadius)
-                    : 0f;
-                Timeline.AimCrawl(crawl);
-                if (!Poser.TrySampleLyingTarget(frame, faceUp, crawl, out targetHips, out targetHipsRotation))
+                // Into lying from a fall, a ragdoll or a get-up the body is not crawling (the controller is off): the still pose.
+                if (!Poser.TrySampleLyingTarget(frame, out targetHips, out targetHipsRotation))
                 {
-                    Timeline.LieDown(faceUp, true);
+                    Timeline.LieDown();
                     return;
                 }
 
-                Timeline.TargetLying(faceUp);
+                Timeline.TargetLying();
             }
             else
             {
-                GetUpAnimation.Clip clip = GetUpAnimation.For(facingDown);
+                GetUpAnimation.Clip clip = GetUpAnimation.For((hipsWorldRotation * Vector3.forward).y < 0f);
                 if (!frame.Prepared.TryPrepare(frame, clip.StateName, out PreparedAction getUp))
                 {
                     Timeline.StandStraightUp();
@@ -312,7 +308,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             Poser.HoldPose(frame);
             FloorTimeline.AlignRootToFrame(root.position, root.rotation, hipsWorld, hipsWorldRotation * Vector3.up, targetHips, targetHipsRotation,
-                intoDowned || rolling, out Vector3 rootPosition, out Quaternion rootRotation);
+                intoDowned, out Vector3 rootPosition, out Quaternion rootRotation);
             MoveRoot(frame, rootPosition, rootRotation);
             Poser.BlendFrom(Quaternion.Inverse(root.rotation) * (hipsWorld - root.position), Quaternion.Inverse(root.rotation) * hipsWorldRotation);
             Poser.BlendTo(targetHips, targetHipsRotation);
@@ -321,37 +317,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void TickLying(ProceduralFrame frame, float dt, float distance, float turnDegrees)
         {
-            if (frame.State.Dragged)
+            ProceduralBodySettings body = frame.Body;
+            // Crawling or pulled round on a rope, the hips trail the turn and the spine leads it.
+            Poser.Turn.Advance(turnDegrees, dt, body.LyingTurnFollowSeconds, body.LyingMaxTurnLag);
+            bool holds = frame.State.Dragged || ProneAimLayer.IsWanted(frame.Combat);
+            if (holds)
             {
-                // Pulled along and turned by someone else: none of that is the body crawling.
+                // Pulled along and turned by someone else, or turning to a prone aim (decision 37): none of that is the body crawling,
+                // and the lying pose holds still.
                 distance = 0f;
                 turnDegrees = 0f;
             }
 
-            if (Timeline.FaceUp)
-            {
-                // Face up, the body lies still until it moves; then it rolls onto its belly (the controller waits for the roll).
-                // Turning alone does not (the game's WantsToCrawl asks for movement).
-                if (distance > 0.0005f)
-                {
-                    BeginBlend(frame, ProceduralFloorPhase.Rolling, false);
-                    return;
-                }
-
-                // Dragged, the lying loop holds where it is: the loose limbs move it instead.
-                Timeline.LieFaceUp(frame.State.Dragged ? 0f : dt);
-                return;
-            }
-
-            ProceduralBodySettings body = frame.Body;
-            // A prone aim holds the lying pose still (decision 37), turning or not.
-            float target = ProneAimLayer.IsWanted(frame.Combat) || frame.State.Dragged
+            float target = holds
                 ? 0f
                 : FloorTimeline.CrawlWeightFor(frame.Motion.Velocity.magnitude, frame.Motion.YawRate, body.CrawlSpeed, body.CrawlTurnRadius);
-            Timeline.LieFaceDown(target, body.CrawlBlendSeconds, dt, frame.State.Dragged);
+            if (Timeline.CrawlWeight <= 0f && target > 0f)
+            {
+                // Setting off: the crawl starts at its frame nearest the still pose, and the body goes into it in a wave.
+                Timeline.StartCrawlAt(Poser.CrawlStartTime(frame));
+            }
+
+            Timeline.LieFaceDown(target, body.CrawlStartSeconds, dt, frame.State.Dragged);
             if (frame.Prepared.TryPrepare(frame, FloorTimeline.DownedCrawlActionName, out PreparedAction crawl))
             {
-                Timeline.Crawl(distance, turnDegrees, body.CrawlSpeed, body.CrawlTurnRadius, crawl.Source.Length);
+                Timeline.Crawl(distance, turnDegrees, body.CrawlSpeed, body.CrawlTurnRadius, crawl.Source.Length, dt * body.CrawlMaxPlayRate);
             }
         }
 

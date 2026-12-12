@@ -17,7 +17,8 @@ namespace SS3D.Systems.Audio
     /// Client-local footfalls (audio.md §3): one sound each time a foot lands, chosen by the floor under it and what the feet
     /// wear (<see cref="FootstepSounds"/>), played where it landed and occluded like any positional sound. The procedural
     /// body's gait says when a foot lands (<see cref="ProceduralHumanoidAnimator.FootLanded"/>) on every peer, so this sends
-    /// nothing. A body with no procedural animator steps on a timer from its speed. On <c>Human.prefab</c> through
+    /// nothing. A foot landing on a gib squishes as well (<see cref="GibAudio"/>). A body with no procedural animator steps on
+    /// a timer from its speed. On <c>Human.prefab</c> through
     /// <c>FootstepContentSetup.WireHuman</c>; does nothing on a dedicated server.
     /// </summary>
     public sealed class FootstepAudio : MonoBehaviour
@@ -44,6 +45,8 @@ namespace SS3D.Systems.Audio
         private ProceduralHumanoidAnimator _procedural;
         private Voice _left;
         private Voice _right;
+        /// <summary>The squish of a step on a gib, over the footfall; made the first time this body takes one.</summary>
+        private Voice _squish;
         private string _lastClip;
         private bool _loggedMissingClip;
 
@@ -178,11 +181,22 @@ namespace SS3D.Systems.Audio
                 return;
             }
 
-            Voice voice = side < 0f ? _left : _right;
+            Play(side < 0f ? _left : _right, clip, point, BaseVolume * sound.Volume, MaxDistance + sound.ExtraRange);
+
+            if (GibAudio.IsUnderfoot(point) && Assets.TryGet(AssetDatabases.Sounds, GibAudio.Step, out AudioClip squish) && squish != null)
+            {
+                _squish ??= CreateVoice("FootstepSquish");
+                _squish.Source.pitch = Random.Range(0.9f, 1.1f);
+                Play(_squish, squish, point, GibAudio.StepVolume, MaxDistance);
+            }
+        }
+
+        private static void Play(Voice voice, AudioClip clip, Vector3 point, float volume, float range)
+        {
             voice.Source.transform.position = point;
             voice.Source.clip = clip;
-            voice.Source.maxDistance = MaxDistance + sound.ExtraRange;
-            voice.Occlusion.PrepareSettled(BaseVolume * sound.Volume);
+            voice.Source.maxDistance = range;
+            voice.Occlusion.PrepareSettled(volume);
             voice.Source.Play();
         }
 

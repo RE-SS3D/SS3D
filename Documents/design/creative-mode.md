@@ -58,7 +58,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 
 ## 3. Placing and configuring
 
-**Most objects carry no placement-time setup.** An APC inherits whatever area its tile belongs to (`area.md` §5). A vending machine's stock, a locker's contents or an air alarm's preset are set through that object's own interface after it's placed, exactly as a player would in a round.
+**Most objects carry no placement-time setup.** An APC inherits whatever area its tile belongs to (`area.md` §5). A vending machine's stock, a locker's contents or an air alarm's preset are set through that object's own interface after it's placed, exactly as a player would in a round. A locker can also be filled straight from the editor: hold the picked item on it, and the wheel sets how many go in. A full one spills them on the floor in front of it. Stocking a station's lockers one carried item at a time is busywork, not building, and SS13's mappers don't do it either: they put the items on a closet's tile, and it takes them in as the map loads (`/obj/structure/closet/LateInitialize`, `take_contents`).
 
 **Areas and markers are the exception.** An area's name, department and access, and a spawn point's job or antagonist role, *are* what those things are — there's no in-world interface for them — so the editor sets them in fields when you place or select them.
 

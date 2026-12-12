@@ -1,0 +1,18 @@
+# Guards: a gib's floor blood reaches a remote client, live and as a late joiner's state, and runs there in a breach's wind (agent-local check) · Not cheaper because: the synced tiles only cross a real transport between two processes
+# Main editor (host) side. Gibs a dummy beside Player2's body, waits while Player2 looks, reconnects and looks again
+# (scenarios/gib-client.txt), then opens a hole beside it.
+wait_timeout 180
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 2
+gib_beside_client
+assert_gib_seen
+wait_seconds 25
+breach_beside_client
+assert_blood_blown

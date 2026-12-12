@@ -31,7 +31,7 @@ namespace SS3D.Systems.Furniture
     /// A moving body a remote client owns is also tested ahead of itself (<see cref="AirlockApproachLead"/>).
     /// </remarks>
     [RequireComponent(typeof(Selectable))]
-    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, IInteractionTarget, IWiredDoor, IExamineContentProvider, IUseTarget
+    public class AirLockOpener : NetworkBehaviour, IDynamicTileOccupant, ISealableDoor, IInteractionTarget, IWiredDoor, IExamineContentProvider, IUseTarget
     {
         /// <summary>
         /// Default seconds before the door starts closing once the volume is empty (see <see cref="_autoCloseDelay"/>). The
@@ -188,6 +188,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Welded shut (/tg/ welded): nothing opens it until it's unwelded.</summary>
         public bool IsWelded => _welded.Value;
 
+        /// <summary>A shut firelock stands around it: it can close, but not open.</summary>
+        public bool IsSealed => FireSafety.Firelock.IsShutAround(this);
+
         bool IWiredMachine.WiringPowered => IsPowered;
 
         /// <summary>Examine: a line each for welds and dropped bolts (<see cref="AirlockExamineLines"/>).</summary>
@@ -330,7 +333,7 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            if (IsBolted || IsWelded)
+            if (IsBolted || IsWelded || IsSealed)
             {
                 ServerPlayAccessDenied();
                 return false;
@@ -710,7 +713,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (IsBolted || (open && IsWelded))
+            if (IsBolted || (open && (IsWelded || IsSealed)))
             {
                 return;
             }

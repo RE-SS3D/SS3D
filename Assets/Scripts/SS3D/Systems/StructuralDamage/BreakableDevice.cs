@@ -8,6 +8,7 @@ using SS3D.Localization;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Furniture;
 using UnityEngine;
 using UnityEngine.Rendering;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -19,7 +20,7 @@ namespace SS3D.Systems.StructuralDamage
     /// (explosives-destruction.md §3, "a dead APC"). It holds no air, so there are no staged warnings beyond a
     /// dented casing. The owning machine reads <see cref="IsBroken"/> and stops working; repair is a later pass.
     /// </summary>
-    public sealed class BreakableDevice : NetworkActor, IExamineContentProvider
+    public sealed class BreakableDevice : NetworkActor, IExamineContentProvider, IBreakable
     {
         private const float HitVolume = 0.8f;
         private const float BreakVolume = 1f;

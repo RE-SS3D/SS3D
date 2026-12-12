@@ -75,9 +75,9 @@ Shock never kills on its own. Its last threshold hands off to Critical, below, a
 
 ### Downed
 
-When shock crosses its first threshold, or both legs are disabled (§5), the body goes **Downed**: it falls to the floor, still conscious.
+When shock crosses its first threshold, or both legs are disabled (§5), the body goes **Downed**: it falls to the floor, still conscious. It drops limp and ends on its belly, ready to crawl, whichever way it fell (owner, 2026-12-08).
 
-- **What you can still do:** crawl slowly, talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon. Others can drag you.
+- **What you can still do:** crawl slowly, and turn slowly too, at most 200° a second (owner, 2026-12-08), talk, use the radio, and keep what you are holding. You can use a one-handed item, such as a pistol with a very wide reticle or a bandage on yourself. You cannot fire a two-handed weapon. Others can drag you.
 - **What it is for:** the downed crew member crawling into cover, calling for a medic, or taking a last shot, and the attacker's choice to finish them, drag them off, or leave them for later.
 - **It is not knockdown.** A knockdown (`combat.md` §5) is a fixed couple of seconds on the floor; Downed lasts as long as the shock does.
 - **There is no finishing move.** You finish a downed body by doing what put it down: more damage builds more shock, toward Critical.
@@ -94,6 +94,8 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 **Death** has exactly one canonical trigger: brain function reaching zero. Cardiac arrest doesn't equal death — it's the fast track toward it, since a stopped heart cuts off the brain's oxygen and its function starts dropping quickly. That's what gives a defibrillator something real to interrupt: a genuine physical window between the heart stopping and brain death finalizing, not a hidden countdown. Blood loss, suffocation, and poisoning all become real paths that lead to the same single, physical endpoint, rather than each needing its own separate "you're dead" rule.
 
 **Decapitation is death.** A head separated from its body has no circulation, so the brain stops — the same single trigger, reached instantly. The brain itself can be recovered from the head afterwards, which is what later revival paths (`death-cloning-respawn.md`) work from. A talking severed head is not part of this design.
+
+**Gibbing bursts the body.** A gibbed body dies by the same trigger, brain death, then comes apart. Its limbs and organs fly out as real items, whatever it wore or carried falls loose, the blood left in it gushes onto the floor (a body that bled out leaves little), the guts spill out, and the body is gone. Its blood stands for a moment where the body did, in its shape, then falls and runs out into the pools. Chunks of meat and brain fly out with it and stick to the walls and floor they hit (the owner's call, 2026-12-11: a gib needs more volume). A part already cut off stays where it lies. The brain comes out whole, so revival still has something to work from. This is /tg/station's gib, which spills the organs, scatters the limbs and leaves gibs and blood behind. The blood pours out as three pools of different sizes, which then spread over the floor tile by tile, the way air moves in atmos: through open doors, not walls, and into space where the floor ends. Wind drives them: near a breach the blood streams across the floor and out of the hole, while a pool the wind hardly reaches stays (the owner's call, 2026-12-10; a departure, as /tg/'s blood is an anchored decal that wind leaves where it is). Every player sees the same pools, a late joiner included. One departure: /tg/ leaves blood as a decal on each floor tile, and here it is a liquid that spreads (the owner's call, 2026-12-09). Another: the splats, spatter, chunks and falling blood are only a look, made on each screen. They aren't blood anyone can sample, and a player who joins later doesn't see them. The guts are the two intestines, real items anyone can pick up, hanging as ropes that each screen swings by itself. The round's end clears pools, splats, chunks and guts. In this pass only an admin gibs a body (`admin-tools.md` §5).
 
 On death the player becomes a ghost (`observer.md`).
 
@@ -203,6 +205,7 @@ A gunfight, where shock does the work:
 - Disease/infection — designed in `virology.md`, which builds directly on this doc's organ/systemic-pool model
 - The surgical procedure itself (`surgery.md`)
 - Organ transplants, cybernetics, prosthetics and limb reattachment
+- Being gibbed in play rather than by an admin (a bomb, a meat spike), and cleaning up the blood and guts a gib leaves
 - A per-limb and organ readout on self-examine (sentences only in this pass)
 - Genetic/DNA or radiation damage, if that exists as a separate type — not assumed here
 - Nutrition/hunger specifics — already an existing alert, untouched here

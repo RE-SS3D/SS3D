@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Core/, Assets/Scripts/SS3D/Systems/Bootstrap/, Assets/Scripts/SS3D/Systems/WorldReadiness/, Assets/Scripts/SS3D/Networking/NetworkSystemsHub.cs
 > Entry points: SubSystem, NetworkSubSystem, SubSystems, SystemsBootstrap, WorldReadinessSubSystem, NetworkSystemsHub
 > Status: partial
-> Verified: e03d3fca9 — 2026-11-15
+> Verified: 977d6ab27 — 2026-12-10
 
 # Core / SubSystems
 
@@ -22,6 +22,7 @@ Process-wide services: `SystemsBootstrap` (DDOL, `AfterSceneLoad`; creates netwo
 - `Assets/Scripts/SS3D/Core/WorldReadiness/IWorldReady.cs` + `WorldReadyPhase.cs` — readiness contract
 - `Assets/Scripts/SS3D/Systems/WorldReadiness/WorldReadinessSubSystem.cs` — phase coordinator
 - `Assets/Scripts/SS3D/Systems/Bootstrap/SystemsBootstrap.cs` — DDOL process-wide services
+- `Assets/Scripts/SS3D/Systems/Bootstrap/CodeWarmup.cs` — compiles `SS3D.Systems` and URP's decals on a background thread as a player starts
 - `Assets/Scripts/SS3D/Networking/NetworkSystemsHub.cs` + `Assets/Resources/NetworkSystemsHub.prefab` — Online hub
 - `Assets/Scripts/SS3D/Editor/Bootstrap/SessionWorldLifecycleEditorMenus.cs` — hub rebuild menu + its type list; scene strip is Tier C (no menu)
 - `Assets/Scripts/SS3D/Core/Debugging/DebugTools.cs` — named F1 debug-tool registry (usage in [inputs](inputs.md), [ui-shell](ui-shell.md))
@@ -37,6 +38,7 @@ Process-wide services: `SystemsBootstrap` (DDOL, `AfterSceneLoad`; creates netwo
 
 ## Pitfalls
 
+- **The first time anything happens, the game stutters:** players run on Mono, which compiles each method when it first runs (the Profiler's `Mono.JIT`). `CodeWarmup` does that for `SS3D.Systems` and URP's decals at the start. Left out: our other assemblies, and generic code over our own structs (`Dictionary<TileCoord, …>`), which can't be listed beforehand. Where that matters, play the effect once out of sight at the start (`GibRunner.Start`). In a Profiler capture of something's first time, look at which samples hold `Mono.JIT` before optimizing the code itself.
 - **Registration ≠ readiness.** Await `WorldReadyPhase` before round start / sim ticks that need flooded areas.
 - **Missing Get during Disconnecting / WaitingForServer is silent** — use `TryGet`.
 - **Expecting a miss? Use `TryGet` or `GetOrNull<T>()?.`, never `Get<T>()?.`:** `Get` logs an error and scans the scene on a miss. The registry drops destroyed instances, `Unregister` only removes the instance that is registered (a destroyed duplicate can't evict the live one), and quit flag and registry reset on `SubsystemRegistration` for Play Mode without a domain reload (tech-debt P2.3).
