@@ -58,6 +58,10 @@ window.GpDress = (() => {
         robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
         // abilities
         teleport: game('lorc/teleport'),
+        // admin inspector
+        cursor: game('delapouite/arrow-cursor'), hatch: game('delapouite/floor-hatch'), gib: game('lorc/bloody-stash'),
+        explode: game('lorc/explosion-rays'), back: hero('ArrowLeft'), chevron: hero('ChevronDown'), undo: hero('Reply'),
+        eye: hero('Eye'), copy: hero('ClipboardCopy'), duplicate: hero('Duplicate'),
     };
     const src = name => '../../../../' + encodeURI(ICONS[name]);
 
