@@ -9,6 +9,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
     {
         public GasPipeNetworkId Id { get; }
         public HashSet<GasPipeSegmentKey> Segments { get; }
+
+        /// <summary>The segments that trade heat with their tile (<see cref="HeatExchangePipe"/>); rebuilt with the network.</summary>
+        public List<GasPipeSegmentKey> HeatExchangeSegments { get; } = new();
         public float[] Moles { get; }
         public float Temperature { get; set; }
         public float Volume { get; set; }

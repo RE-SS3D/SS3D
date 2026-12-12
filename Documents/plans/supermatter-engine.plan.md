@@ -10,13 +10,13 @@ todos:
     status: completed
   - id: he-pipes
     content: "blind — Atmospherics/Pipes: HE Surface-pipe variant (no junction); GasPipeNetworkRecord keeps its HE segment list, rebuilt with the topology; HE pass after flows: per segment C_part = C_net × segVol/netVol, Q = k × ΔT × C_part·C_cell/(C_part+C_cell), skip |ΔT| < 20 K; vacuum cell = virtual 2.7 K sink with C 7000; indoors through a new AtmosSimulation heat-add API (joules, ActivateRegion); glow state above 500 K. EditMode: space cooling rate, indoor exchange both ways, split/join keeps the HE list"
-    status: pending
+    status: in_progress
   - id: thermomachine
     content: "blind — Atmospherics/Pipes: AtmosThermomachineController, unary Surface device, target temperature, freezer/heater mode, T1 values (5000 J/K, 73.15–573.15 K), equalises with a virtual body once per atmos tick (tg thermomachine.dm); area-APC consumer on Environment; machine panel with no ID gate (snapshot + GasPanelReadings). EditMode: reaches target, stops unpowered, heater mode"
-    status: pending
+    status: in_progress
   - id: connector-port
     content: "blind — Atmospherics/Pipes: ConnectorPort, a unary Surface device (model already in PipeMachinery.fbx); wrench a canister standing on it to fasten (tg portable_atmospherics.dm connect / wrench_act): the canister's gas joins the line as part of its pooled volume and evens out, the canister can't move; wrench again or moving it unfastens. EditMode: fasten pools gas both ways, unfasten splits by volume, one canister per port"
-    status: pending
+    status: in_progress
   - id: sm-model
     content: "blind — Systems/Supermatter/SupermatterModel (plain C#): tg five factor lists by name (internal energy, zap, temp limit, damage, waste), O2/N2/CO2/plasma coefficients verbatim, no pluoxium; status codes; 15% absorption; waste heat/plasma/O2; space exposure; external power/damage inputs; zap accumulator. EditMode against hand-computed tg values per factor"
     status: pending
@@ -89,7 +89,7 @@ isProject: false
 ## Starting state
 
 - No crystal, emitter, coil, radiation, heat-exchange pipe or thermomachine exists. Only O₂, N₂, CO₂ and plasma exist (`Assets/Content/Systems/Atmospherics/Gases/`).
-- Pipe networks hold a temperature (`GasPipeNetworkRegistry`, `AtmosPipeThermo`) but nothing takes heat out of a pipe. Pipe rupture is designed (`atmospherics.md` §8) but not built.
+- Pipe networks held a temperature, but `AtmosPipeSimulation.UpdateNetworkTemperatures` reset it each tick to the average of the cells the pipes ran through, so every pipe was a free, unlimited heat exchanger. Phase 1 makes pipes insulated, as /tg/'s are, and only heat-exchange segments trade heat. Pipe rupture is designed (`atmospherics.md` §8) but not built.
 - The engine builds on these:
   - `IAtmosTurfDevice`, the pipe devices and canisters, and plasma combustion.
   - `IPowerProducer` and the cable grid, SMES and area APCs with load shedding.

@@ -280,6 +280,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 record.Segments.Add(segmentKey);
                 _segmentNetworks[segmentKey] = networkId;
                 assigned.Add(segmentKey);
+
+                if (AtmosPipeConnectivity.TryGetSegment(map, segmentKey.Coord, segmentKey.Layer, out PlacedTileObject placed)
+                    && placed.TryGetComponent(out HeatExchangePipe _))
+                {
+                    record.HeatExchangeSegments.Add(segmentKey);
+                }
             }
 
             record.RecalculateVolume();

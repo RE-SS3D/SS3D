@@ -20,6 +20,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>Bit n is set when gas id n is toxic, for a scrubber's Toxins setting.</summary>
         public ulong ToxicGases { get; }
 
+        /// <summary>Specific heat per gas id (J/(mol·K)).</summary>
+        public float[] SpecificHeats => _specificHeats;
+
         /// <summary>How many gas slots a network holds.</summary>
         public int GasTypeCount => _gasTypeCount;
 
@@ -43,7 +46,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             _observer?.FlushPendingRebuilds();
             ReleaseRemovedSegmentGas();
-            UpdateNetworkTemperatures();
+            ExchangeHeat(deltaTime);
         }
 
         public bool TryTransferMoles(
@@ -165,27 +168,70 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _registry.ClearPendingReleases();
         }
 
-        private void UpdateNetworkTemperatures()
+        /// <summary>
+        /// Pipes are insulated, as on /tg/: a network keeps its own temperature, and only its
+        /// heat-exchange segments trade heat with the room or space around them (atmospherics.md §6).
+        /// </summary>
+        private void ExchangeHeat(float deltaTime)
         {
             foreach (GasPipeNetworkRecord record in _registry.NetworkRecords)
             {
-                if (record.Segments.Count == 0)
+                List<GasPipeSegmentKey> exchangers = record.HeatExchangeSegments;
+                if (exchangers.Count == 0 || record.Segments.Count == 0)
                     continue;
 
-                float sumTemperature = 0f;
-                int sampleCount = 0;
+                float networkCapacity = record.GetHeatCapacity(_specificHeats, _gasTypeCount);
+                if (networkCapacity <= 0f)
+                    continue;
 
-                foreach (GasPipeSegmentKey segment in record.Segments)
+                // Each segment holds its share of the network by volume; every segment is the same size.
+                float segmentCapacity = networkCapacity / record.Segments.Count;
+                float pipeTemperature = record.Temperature;
+                float netHeat = 0f;
+
+                for (int i = 0; i < exchangers.Count; i++)
                 {
-                    if (_turf.TryGetCellTemperature(segment.Coord, out float temperature))
+                    TileCoord coord = exchangers[i].Coord;
+                    float surroundingTemperature;
+                    float surroundingCapacity;
+                    bool space;
+
+                    if (!_turf.TryGetCellHeat(coord, out surroundingTemperature, out surroundingCapacity, out bool vacuum))
                     {
-                        sumTemperature += temperature;
-                        sampleCount++;
+                        // No simulated cell here is open space; a wall-filled cell gives nothing.
+                        if (_turf.TryGetCellIndex(coord, out _))
+                            continue;
+
+                        space = true;
                     }
+                    else
+                    {
+                        space = vacuum;
+                    }
+
+                    if (space)
+                    {
+                        surroundingTemperature = AtmosConstants.SpaceTemperature;
+                        surroundingCapacity = AtmosPipeHeatExchange.SpaceHeatCapacity;
+                    }
+
+                    float heat = AtmosPipeHeatExchange.SegmentHeatFlow(
+                        pipeTemperature,
+                        segmentCapacity,
+                        surroundingTemperature,
+                        surroundingCapacity,
+                        deltaTime);
+
+                    if (heat == 0f)
+                        continue;
+
+                    netHeat += heat;
+                    if (!space)
+                        _turf.AddHeat(coord, -heat);
                 }
 
-                if (sampleCount > 0)
-                    record.Temperature = sumTemperature / sampleCount;
+                if (netHeat != 0f)
+                    record.Temperature = Mathf.Max(0f, pipeTemperature + netHeat / networkCapacity);
             }
         }
 
