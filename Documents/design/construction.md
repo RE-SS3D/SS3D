@@ -62,6 +62,8 @@ A floor has two layers, as `explosives-destruction.md` §3 defines: the floor ti
 
 The floor is built from the bottom up and every layer shows. Prying a tile never vents a room; only a missing plating layer does.
 
+**Paint goes with the tile.** A floor's department paint (`creative-mode.md` §2, Floor Paint) belongs to the tile it is on: prying the tile up, breaking it or building a wall on it takes the paint, and a tile laid there later starts bare. This is /tg/'s rule for turf decals, which go when the floor turf is replaced by plating (`/datum/element/decal` detaches when its turf is destroyed, and `ChangeTurf` destroys it). A door built over a floor keeps the floor, and its paint, under it.
+
 **Patching a hole is fast enough to do in the wind.** The room is still venting while you work, and the wind can knock you down and cancel the step (§3). Patching a breach in a suit, ideally with magboots, is meant to be the heroic moment (`armor.md` §3).
 
 **No new deck into space.** Plating goes only where the station already has a floor tile cell. Extending the hull outward is out of scope (§14).

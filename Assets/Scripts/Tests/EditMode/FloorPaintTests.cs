@@ -18,6 +18,7 @@ namespace SS3D.Tests.EditMode
         private readonly List<GameObject> _instantiated = new();
         private readonly Dictionary<string, GenericObjectSo> _assets = new();
         private static readonly Vector3 Cell = new(40, 0, 40);
+        private static readonly ushort Painted = FloorPaint.Apply(0, 0b1001, 3);
 
         [TearDown]
         public void TearDown()
@@ -221,6 +222,141 @@ namespace SS3D.Tests.EditMode
 
             FloorPaintView.Clear();
             Assert.AreEqual(0f, Shader.GetGlobalVector("_FloorPaintRect").z, "and that there is none once cleared");
+        }
+
+        [Test]
+        public void RemovingAFloor_TakesItsPaint_SoTheNextFloorStartsUnpainted()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out TileObjectSo floor);
+
+            Assert.IsTrue(context.Construction.TryClearTile(Cell, TileLayer.Turf, Direction.North).Success);
+            Assert.IsTrue(context.Map.TryGetFloorPaint(Cell, out ushort paint));
+            Assert.AreEqual(0, paint, "the paint went with the floor");
+
+            Assert.IsTrue(context.Construction.TryPlaceTile(floor, Cell, Direction.North, replaceExisting: false).Success);
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(0, paint, "a floor laid there later shows no old paint");
+        }
+
+        [Test]
+        public void ClearingThePlenum_TakesThePaintOfTheFloorOnIt()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out _);
+
+            Assert.IsTrue(context.Construction.TryClearTile(Cell, TileLayer.Plenum, Direction.North).Success);
+            context.Map.TryGetFloorPaint(Cell, out ushort paint);
+            Assert.AreEqual(0, paint, "the floor went with its plenum, and its paint with it");
+        }
+
+        [Test]
+        public void BuildingAWallOverAFloor_TakesItsPaint()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out _);
+            TileObjectSo wall = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "PaintedOverWall");
+            wall.genericType = TileObjectGenericType.Wall;
+
+            Assert.IsTrue(context.Map.PlaceTileObject(wall, Cell, Direction.North, skipBuildCheck: true, replaceExisting: true,
+                skipAdjacency: false, out GameObject _));
+            context.Map.TryGetFloorPaint(Cell, out ushort paint);
+            Assert.AreEqual(0, paint);
+        }
+
+        [Test]
+        public void UndoingAFloorDelete_PutsItsPaintBack()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out TileObjectSo floor);
+            MapEditorCommandService service = CreateService(context);
+
+            Assert.IsTrue(service.Execute(new ClearTileCommand(floor.NameString, Cell, Direction.North)));
+            context.Map.TryGetFloorPaint(Cell, out ushort paint);
+            Assert.AreEqual(0, paint);
+
+            Assert.IsTrue(service.Undo());
+            Assert.IsTrue(context.Map.CanPaint(Cell), "the floor is back");
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(Painted, paint, "and so is its paint");
+
+            Assert.IsTrue(service.Redo());
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(0, paint, "a redo deletes it again");
+        }
+
+        [Test]
+        public void MovingAFloor_TakesItsPaintAlong_AndUndoBringsBoth()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out TileObjectSo floor);
+            Vector3 next = Cell + Vector3.right;
+            TileMapTestUtilities.PlacePlenum(context, next);
+            MapEditorCommandService service = CreateService(context);
+
+            Assert.IsTrue(service.Execute(new MoveTileCommand(floor.NameString, Cell, next, Direction.North)));
+            context.Map.TryGetFloorPaint(Cell, out ushort left);
+            context.Map.TryGetFloorPaint(next, out ushort moved);
+            Assert.AreEqual(0, left);
+            Assert.AreEqual(Painted, moved);
+
+            Assert.IsTrue(service.Undo());
+            context.Map.TryGetFloorPaint(Cell, out left);
+            context.Map.TryGetFloorPaint(next, out moved);
+            Assert.AreEqual(Painted, left);
+            Assert.AreEqual(0, moved);
+        }
+
+        [Test]
+        public void ADoorSetOverAFloor_KeepsWearingItsPaint_AndUndoHandsItBack()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out TileObjectSo floor);
+            TileObjectSo door = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "PaintedDoor");
+            door.genericType = TileObjectGenericType.Door;
+            _assets[door.NameString] = door;
+            MapEditorCommandService service = CreateService(context);
+
+            Assert.IsTrue(service.Execute(new PlaceTileCommand(door.NameString, Cell, Direction.North, replaceExisting: true,
+                previousAssetName: floor.NameString)));
+            context.Map.TryGetFloorPaint(Cell, out ushort paint);
+            Assert.AreEqual(Painted, paint, "the door keeps the floor it was set on, paint and all");
+
+            Assert.IsTrue(service.Undo());
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(Painted, paint, "swapping the floor back in over the door keeps the paint");
+
+            Assert.IsTrue(context.Construction.TryPlaceTile(door, Cell, Direction.North, replaceExisting: true).Success);
+            Assert.IsTrue(context.Construction.TryClearTile(Cell, TileLayer.Turf, Direction.North).Success);
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(0, paint, "removing the door leaves bare plating, so the paint goes");
+        }
+
+        [Test]
+        public void UndoingAWallBuiltOverAFloor_PutsItsPaintBack()
+        {
+            TileMapTestUtilities.MapContext context = PaintedFloorAt(Cell, out TileObjectSo floor);
+            TileObjectSo wall = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "PaintedOverWall");
+            wall.genericType = TileObjectGenericType.Wall;
+            _assets[wall.NameString] = wall;
+            MapEditorCommandService service = CreateService(context);
+
+            Assert.IsTrue(service.Execute(new PlaceTileCommand(wall.NameString, Cell, Direction.North, replaceExisting: true,
+                previousAssetName: floor.NameString)));
+            context.Map.TryGetFloorPaint(Cell, out ushort paint);
+            Assert.AreEqual(0, paint);
+
+            Assert.IsTrue(service.Undo());
+            Assert.IsTrue(context.Map.CanPaint(Cell), "the floor is back");
+            context.Map.TryGetFloorPaint(Cell, out paint);
+            Assert.AreEqual(Painted, paint);
+        }
+
+        /// <summary>A floor at <paramref name="cell"/> painted <see cref="Painted"/>, on a map whose floors take their paint when they go.</summary>
+        private TileMapTestUtilities.MapContext PaintedFloorAt(Vector3 cell, out TileObjectSo floor)
+        {
+            TileMapTestUtilities.MapContext context = FloorAt(cell);
+            context.Map.RegisterMutationObserver(new FloorPaintEraser(context.Map));
+            context.Map.TryGetTileLocation(TileLayer.Turf, cell, out ITileLocation turf);
+            turf.TryGetPlacedObject(out PlacedTileObject placed);
+            floor = placed.tileObjectSO;
+            _assets[floor.NameString] = floor;
+            Assert.IsTrue(context.Map.TrySetFloorPaint(cell, Painted));
+            return context;
         }
 
         private TileMapTestUtilities.MapContext FloorAt(Vector3 cell)

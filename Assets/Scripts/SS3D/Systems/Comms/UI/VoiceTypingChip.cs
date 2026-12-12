@@ -60,17 +60,17 @@ namespace SS3D.Systems.Comms.UI
             _channel.style.color = colour.HasValue ? colour.Value : StyleKeyword.Null;
         }
 
-        /// <param name="screen">Where the speaker's head is, or null when it is out of view.</param>
+        /// <param name="head">Where the speaker's head is on <paramref name="overlay"/>, in panel units from its bottom left, or null when it is out of view.</param>
         /// <param name="level">How loud the voice is (0 to 1), <see cref="Thinking"/>, or null when not voice typing.</param>
-        public void Show(VisualElement overlay, Vector3? screen, float? level)
+        public void Show(VisualElement overlay, Vector2? head, float? level)
         {
-            bool shown = screen.HasValue && level.HasValue;
+            bool shown = head.HasValue && level.HasValue;
             if (_root.parent != overlay) overlay.Add(_root);
             _root.EnableInClassList("comms-voice--shown", shown);
             if (!shown) return;
 
-            _root.style.left = screen.Value.x;
-            _root.style.bottom = screen.Value.y;
+            _root.style.left = head.Value.x;
+            _root.style.bottom = head.Value.y;
             bool broken = level.Value <= Broken;
             _root.EnableInClassList("comms-voice--thinking", level.Value < 0f);
             _root.EnableInClassList("comms-voice--broken", broken);

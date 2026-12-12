@@ -712,8 +712,9 @@ namespace SS3D.Systems.Comms
             Camera camera = Camera.main;
             int shownCount = 0;
             float now = Time.time;
-            Vector3? localDraftScreen = LocalSpeechAnchor.TryGetScreenPoint(camera, _localViewer, out Vector3 localScreen)
-                ? localScreen
+            // Every chip is placed in the overlay's panel units, never in raw camera pixels (LocalSpeechAnchor).
+            Vector2? localDraftPoint = LocalSpeechAnchor.TryGetHostPoint(camera, _localViewer, _layerHost, out Vector2 localPoint)
+                ? localPoint
                 : null;
             _typingBubbles.Render(_layerHost, camera, _localViewer, _shownSpeakers, now);
 
@@ -723,7 +724,7 @@ namespace SS3D.Systems.Comms
                 {
                     Entity speaker = _shownSpeakers[i];
                     if (speaker == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
-                        || !LocalSpeechAnchor.TryGetScreenPoint(camera, speaker, out Vector3 screenPoint))
+                        || !LocalSpeechAnchor.TryGetHostPoint(camera, speaker, _layerHost, out Vector2 headPoint))
                     {
                         continue;
                     }
@@ -757,8 +758,8 @@ namespace SS3D.Systems.Comms
 
                         _view.ShowBubble(
                             shownCount,
-                            screenPoint.x,
-                            screenPoint.y + stackLift + drift,
+                            headPoint.x,
+                            headPoint.y + stackLift + drift,
                             nameForChip,
                             displayText,
                             entry.Mode,
@@ -776,15 +777,15 @@ namespace SS3D.Systems.Comms
             }
 
             _view.HideBubblesFrom(shownCount);
-            _view.ShowVoice(localDraftScreen, _isComposing ? null : VoiceLevel, _composeTargets.CurrentOoc, _composeTargets.CurrentRadio);
+            _view.ShowVoice(localDraftPoint, _isComposing ? null : VoiceLevel, _composeTargets.CurrentOoc, _composeTargets.CurrentRadio);
 
-            if (_isComposing && localDraftScreen.HasValue)
+            if (_isComposing && localDraftPoint.HasValue)
             {
                 ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
                     out OocChannel? draftOoc, out string draftOocHeader);
                 _view.ShowDraft(
-                    localDraftScreen.Value.x,
-                    localDraftScreen.Value.y,
+                    localDraftPoint.Value.x,
+                    localDraftPoint.Value.y,
                     speakerName: null,
                     draftMode,
                     channelHeader,
