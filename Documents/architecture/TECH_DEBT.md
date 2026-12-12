@@ -169,6 +169,7 @@ checks. Sizes on 2026-12-04 (partial files summed by hand; G3 counted some lower
 | `TileMap` | 1,337 (1,219) | upward calls (P5.8) |
 | `AttachedContainer` | 1,073 (931) | holder and visibility (§1.21) |
 | `MainMenuSubSystem` | 1,066 (1,014) | `MainMenuConnectionFlow` (no UI); `MainMenuAmbience` landed |
+| `Hands` | 878 on 2026-12-12 (—) | under the cap after `OtherHandRules` and `BodyAttention` left it; next, the hand aims (`Hands.Looking`, `.Pointing`, the drop aim) into a component of their own beside it, then the gun hold flags (`.TwoHandGrip`, `.DualWield`) |
 
 **MainHud reads, never writes, weapons** (fixed in tech-debt P2.1): the reticle reads `ICombatReadout`, whose
 members are pure; recoil is a function of time (`RangedWeaponItemExtension.RecoilAt`), and the weapon's own

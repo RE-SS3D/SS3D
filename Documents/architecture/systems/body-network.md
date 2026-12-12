@@ -67,6 +67,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   What a hand or the head aims at is the exception: `Hands` keeps `_dropAimState` and `_headLookState` as server-written SyncVars.
   Each is a spot for a local overlay to turn toward, which the step never reads and no other value has to line up with, and a late
   joiner gets the current one. Anything that moves or turns the root (the look's own body turn included) goes through the step.
+  Which hand holds what is inventory state, not body state: `Hands` (outside `Systems/Entities/Humanoid/`, so SS3D0006 doesn't
+  cover it) also keeps the selected hand and the two flags a gun's hold reads, `_twoHandGrip` and `_dualWield`. Each is
+  server-written and read only through rules that re-check the hands ([combat](combat.md)), so a stale flag holds nothing.
 - **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
@@ -75,6 +78,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Pitfalls
 
+- **The packed animation state has no free bit:** `BodyAnimationSnapshot` packs 32 and uses them all. The one-handed gun aim
+  reuses bit 28 (`OffHandBusy`) without the pistol bit (`OneHandedAim`), a pair that never occurred before ([entities](entities.md)).
+  A new flag needs another combination that can't happen, or a wider field and `Protocol-Bump: yes`.
 - **The owner's root between ticks is the drawn pose:** read it on the tick (`TimeManager.OnTick`), or with `WaitForEndOfFrame` for what was drawn. In `Update` a ticked frame shows the stepped pose.
 - **Step state the owner resets by itself corrects the owner:** the server steps from its own copy and only hears the input. A look cut
   off by a walk used to keep its turn speed on the server, so the next look started at that speed there and from rest on the owner.

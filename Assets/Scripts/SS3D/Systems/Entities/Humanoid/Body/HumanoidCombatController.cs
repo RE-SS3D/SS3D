@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
@@ -33,6 +34,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// for a second: two presses then do that and leave the intent alone, instead of toggling it twice.
         /// </summary>
         private DoubleTapDetector _toggleIntentTap;
+
+        /// <summary>The intent when the held F was pressed: the toggle it stands for is away from this one.</summary>
+        private IntentType _intentAtHeldPress;
 
         protected override void OnAwake()
         {
@@ -137,6 +141,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 case TapKind.Single:
                     _interactionController?.RequestToggleIntent();
                     break;
+                case TapKind.Held:
+                    _intentAtHeldPress = _interactionController != null ? _interactionController.CurrentIntent : IntentType.Help;
+                    break;
                 case TapKind.Double:
                     if (hands != null)
                     {
@@ -155,12 +162,16 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>A first F that waited out the window with no second was a plain toggle: do it now.</summary>
+        /// <summary>
+        /// A first F that waited out the window with no second was a plain toggle: do it now, away from the intent at the press. When
+        /// the intent already moved meanwhile (the right button raised Harm to aim), it is where the press asked: toggling again
+        /// would drop to Help while the gun is aimed.
+        /// </summary>
         private void ToggleIntentIfHeldPressExpired(float now)
         {
-            if (_toggleIntentTap.TakeExpired(now))
+            if (_toggleIntentTap.TakeExpired(now) && _interactionController != null && _interactionController.CurrentIntent == _intentAtHeldPress)
             {
-                _interactionController?.RequestToggleIntent();
+                _interactionController.RequestToggleIntent();
             }
         }
 

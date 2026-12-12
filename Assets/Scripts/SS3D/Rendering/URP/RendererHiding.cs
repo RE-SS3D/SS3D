@@ -7,8 +7,9 @@ namespace SS3D.Rendering.URP
     /// <summary>
     /// Shares <see cref="Renderer.forceRenderingOff"/> between owners that hide renderers for different reasons,
     /// so one showing a renderer never undoes another's hide: worn clothes covering a body part, the field of
-    /// view culling a whole person or item (systems/fov.md People, items, wall mounts), an item stored in a container, and floor
-    /// cover over underfloor objects. A renderer renders when no reason holds.
+    /// view culling a whole person or item (systems/fov.md People, items, wall mounts), an item stored in a container, floor
+    /// cover over underfloor objects, and a gun's part that is out of the gun for a moment (a pistol's magazine mid-reload). A
+    /// renderer renders when no reason holds.
     /// </summary>
     public static class RendererHiding
     {
@@ -19,6 +20,7 @@ namespace SS3D.Rendering.URP
             OutOfSight = 1 << 1,
             Stored = 1 << 2,
             UnderfloorCover = 1 << 3,
+            PartAway = 1 << 4,
         }
 
         private const int PruneAbove = 4096;

@@ -68,8 +68,9 @@ namespace SS3D.Systems.Combat.Interactions
         public int RoundsRemaining => _rounds;
 
         /// <summary>
-        /// The rounds as this peer can see them: the server's and a holder's own count, else (a gun someone else holds, which only the
-        /// server and the holder track) the one <see cref="RangedWeaponRoundsReadout"/> replicates to everyone. Presentation reads this.
+        /// The rounds as this peer can see them: the server's own count, and on a client the one <see cref="RangedWeaponRoundsReadout"/>
+        /// replicates to everyone, the holder included (a holder's own count goes stale while someone else has the gun). Presentation
+        /// reads this; the holder's HUD reads <see cref="RoundsRemaining"/>.
         /// </summary>
         public int DisplayedRounds
         {

@@ -240,29 +240,16 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            weapon.ServerCompleteReloadIfDue();
-
-            if (weapon.RoundsRemaining <= 0)
+            StaminaController stamina = GetComponent<StaminaController>();
+            if (!ServerTrySpendRound(weapon, stamina, false, out bool empty))
             {
-                RangedShotResolver.PlayGunEmptySound(weapon, transform.position);
-                if (weapon.ServerTryBeginReload())
+                // An empty gun clicked and started its reload; one still cycling or reloading is refused.
+                if (!empty)
                 {
-                    ServerNotifyRangedReloadStarted(weapon);
+                    _interactionController.RejectInteractionForOwner();
                 }
 
                 return;
-            }
-
-            if (!weapon.CanStartFire() || !weapon.ServerTryConsumeRound())
-            {
-                _interactionController.RejectInteractionForOwner();
-                return;
-            }
-
-            StaminaController stamina = GetComponent<StaminaController>();
-            if (weapon.Profile.StaminaCost > 0f)
-            {
-                stamina?.ServerDepleteStamina(weapon.Profile.StaminaCost);
             }
 
             if (!TryGetMeleeAimRay(out Ray aimRay))
@@ -272,10 +259,9 @@ namespace SS3D.Systems.Combat
                 aimRay = new Ray(ServerEyePosition(), direction);
             }
 
-            // Aiming two guns: the second fires right after this one (a flamethrower is never one of the two).
+            // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;
-            bool dual = weapon.Profile.VisualStyle != RangedVisualStyle.Flame
-                && DualWieldRules.TryGet(GetComponent<Hands>(), out _, out RangedWeaponItemExtension wielded, out Hand offHand, out offGun)
+            bool dual = DualWieldRules.TryGet(GetComponent<Hands>(), out _, out RangedWeaponItemExtension wielded, out Hand offHand, out offGun)
                 && wielded == weapon && offHand.CanUseHand;
             ServerResolveRangedShot(weapon, aimRay, shooterHealth, stamina, dual ? DualWieldSpreadDegrees : 0f, false);
             if (dual)
@@ -286,8 +272,8 @@ namespace SS3D.Systems.Combat
 
         /// <summary>
         /// Server: the second gun of a dual wield fires right after the first, at the same aim, with the same checks the first one
-        /// passed (still Harm, the gun still in that hand, not downed with a heavy gun, a round in it). A gun that is empty clicks and
-        /// starts its reload; nothing is rejected to the owner, the first shot already went.
+        /// passed (still Harm, the gun still in that hand, not downed with a heavy gun, <see cref="ServerTrySpendRound"/>). A gun that is
+        /// empty clicks and starts its reload; nothing is rejected to the owner, the first shot already went.
         /// </summary>
         private IEnumerator ServerFireOffHandGun(RangedWeaponItemExtension gun, Ray aimRay)
         {
@@ -305,26 +291,47 @@ namespace SS3D.Systems.Combat
                 yield break;
             }
 
-            gun.ServerCompleteReloadIfDue();
-            if (gun.RoundsRemaining <= 0)
-            {
-                RangedShotResolver.PlayGunEmptySound(gun, transform.position);
-                gun.ServerTryBeginReload();
-                yield break;
-            }
-
-            if (!gun.CanStartFire() || !gun.ServerTryConsumeRound())
-            {
-                yield break;
-            }
-
             StaminaController stamina = GetComponent<StaminaController>();
-            if (gun.Profile.StaminaCost > 0f && stamina != null)
+            if (!ServerTrySpendRound(gun, stamina, true, out _))
             {
-                stamina.ServerDepleteStamina(gun.Profile.StaminaCost);
+                yield break;
             }
 
             ServerResolveRangedShot(gun, aimRay, shooterHealth, stamina, DualWieldSpreadDegrees, true);
+        }
+
+        /// <summary>
+        /// Server: a round leaves <paramref name="weapon"/> and the shot's stamina is paid, the one way for the wielded gun and the
+        /// second of a dual wield (<paramref name="offHand"/>). An empty gun clicks and starts its reload instead
+        /// (<paramref name="empty"/>), and the owner is told which gun reloads. False when no round left it.
+        /// </summary>
+        [Server]
+        private bool ServerTrySpendRound(RangedWeaponItemExtension weapon, StaminaController stamina, bool offHand, out bool empty)
+        {
+            weapon.ServerCompleteReloadIfDue();
+            empty = weapon.RoundsRemaining <= 0;
+            if (empty)
+            {
+                RangedShotResolver.PlayGunEmptySound(weapon, transform.position);
+                if (weapon.ServerTryBeginReload())
+                {
+                    ServerNotifyRangedReloadStarted(weapon, offHand);
+                }
+
+                return false;
+            }
+
+            if (!weapon.CanStartFire() || !weapon.ServerTryConsumeRound())
+            {
+                return false;
+            }
+
+            if (weapon.Profile.StaminaCost > 0f && stamina != null)
+            {
+                stamina.ServerDepleteStamina(weapon.Profile.StaminaCost);
+            }
+
+            return true;
         }
 
         /// <summary>A second gun fires this long after the first, so the two shots are two sounds.</summary>
@@ -408,8 +415,9 @@ namespace SS3D.Systems.Combat
             ServerNotifyRangedReloadStarted(weapon);
         }
 
+        /// <summary>Server: the reload sound, and the owner's own copy of the reload (<paramref name="offHand"/>: of the second gun).</summary>
         [Server]
-        public void ServerNotifyRangedReloadStarted(RangedWeaponItemExtension weapon)
+        public void ServerNotifyRangedReloadStarted(RangedWeaponItemExtension weapon, bool offHand = false)
         {
             if (Owner == null || weapon == null)
             {
@@ -425,7 +433,8 @@ namespace SS3D.Systems.Combat
                 Owner,
                 weapon.Profile.ReloadSeconds,
                 weapon.RoundsRemaining,
-                weapon.RecoilStacks);
+                weapon.RecoilStacks,
+                offHand);
         }
 
         [Server]
@@ -538,9 +547,10 @@ namespace SS3D.Systems.Combat
             NetworkConnection connection,
             float reloadSeconds,
             int rounds,
-            float recoilStacks)
+            float recoilStacks,
+            bool offHand)
         {
-            if (TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon))
+            if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
             {
                 weapon.BeginLocalReload(reloadSeconds);
                 weapon.ClientSetRounds(rounds);

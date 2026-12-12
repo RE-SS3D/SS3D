@@ -1,3 +1,4 @@
+using SS3D.Rendering.URP;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat.Interactions
@@ -45,6 +46,15 @@ namespace SS3D.Systems.Combat.Interactions
         private float _reloadStart;
         private float _reloadSeconds;
         private bool _rackDone;
+
+        /// <summary>
+        /// Until when a rising count is the refill of the reload this peer just played. A holder plays its reload from its own
+        /// clock, and the replicated count can land a little after that ends; without this it played the short reload again.
+        /// </summary>
+        private float _refillDueUntil;
+
+        /// <summary>How long after its own reload ends a peer still takes a rising count as that reload's refill, in seconds.</summary>
+        private const float RefillGraceSeconds = 1f;
 
         /// <summary>How far into the reload this peer plays it, 0 to 1; negative when none is playing.</summary>
         public float ReloadProgress => _reloadPlaying ? (Time.time - _reloadStart) / _reloadSeconds : -1f;
@@ -128,7 +138,7 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 _slideMotion.Kick(rounds <= 0, _kickShare);
             }
-            else if (!_reloadPlaying && !_wasReloading)
+            else if (!_reloadPlaying && !_wasReloading && Time.time > _refillDueUntil)
             {
                 // The count refilled and this peer never saw the reload (the one that did has it just finished, in _wasReloading).
                 StartReload(ReloadMotion.SeatSeconds, ReloadMotion.InStartShare);
@@ -163,6 +173,7 @@ namespace SS3D.Systems.Combat.Interactions
             if (progress >= 1f)
             {
                 _reloadPlaying = false;
+                _refillDueUntil = Time.time + RefillGraceSeconds;
                 if (_slideMotion.Locked && _lastRounds > 0)
                 {
                     _slideMotion.Release();
@@ -199,13 +210,11 @@ namespace SS3D.Systems.Combat.Interactions
                 return;
             }
 
+            // Through RendererHiding, not Renderer.enabled: storing the gun hides and shows the same renderers (Item.SetVisibility).
             _magazineShown = shown;
             foreach (Renderer renderer in _magazineRenderers)
             {
-                if (renderer != null)
-                {
-                    renderer.enabled = shown;
-                }
+                RendererHiding.Set(renderer, RendererHiding.Reason.PartAway, !shown);
             }
         }
     }

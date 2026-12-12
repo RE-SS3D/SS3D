@@ -72,6 +72,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void APistol_AndAFlamethrower_AreNeverAimedTogether([Values(true, false)] bool flamethrowerSelected)
+        {
+            _right.Container.AddItem(CreateGun(flamethrowerSelected ? RangedWeaponProfile.Flamethrower : RangedWeaponProfile.Stechkin));
+            _left.Container.AddItem(CreateGun(flamethrowerSelected ? RangedWeaponProfile.Stechkin : RangedWeaponProfile.Flamethrower));
+
+            Assert.IsFalse(DualWieldRules.TryFindCandidate(_hands), "a flamethrower sprays on its own, never as one of two");
+            Assert.AreEqual(OtherHandAction.None, OtherHandRules.Next(_hands), "F twice has nothing to do");
+            SetDualWield(true);
+            Assert.IsFalse(DualWieldRules.TryGet(_hands, out _, out _, out _, out _), "even a set flag makes no pair of them");
+        }
+
+        [Test]
         public void TheSelectedHandsGun_IsTheWieldedOne_TheOtherHandsIsTheSecond()
         {
             Item first = CreateGun(RangedWeaponProfile.Stechkin);
