@@ -61,6 +61,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 ## Extension points
 
 - Call `StructuralDamageSubSystem.TryApplyStructuralDamage(coord, force, source)` from melee, ranged hitscan, blast hops, chemistry, etc. — one apply path. Pass the hit's `StructuralDamageKind`. Resistance applies inside the service to `Melee` and `Ranged` only; a new weapon-like source must be added to `ResolveLandedForce`. Lookup prefers structural Turf, then supported furniture on FurnitureBase; destruction clears only the chosen layer. Sources include `StructuralDamageSource.Melee` / `Ranged` / `Blast` / `Console`.
+- A creature biting through a door or window passes `StructuralDamageSource.Creature`: unresisted, already sized to the target by the caller ([npcs](npcs.md), `NpcObstacles`).
 - Call `StructuralDamageSubSystem.ResolveBlast(epicenter, yield, falloff)` from grenades/charges (Phase 5) — also broadcasts blast VFX.
 - Pass `impactDirection` (the shot, or the aim ray) with a contact point, so a cell with more than one piece resolves which one was hit; without it the reverse of the normal stands in.
 - Override max HP per SO via `TileObjectSo.structuralMaxIntegrity` (> 0).

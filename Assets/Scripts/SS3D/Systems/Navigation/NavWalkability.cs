@@ -27,5 +27,14 @@ namespace SS3D.Systems.Navigation
 
             return mode == NavMode.Flyer || occupancy.HasPlenum;
         }
+
+        /// <summary>
+        /// A tile a creature can bite its way through (npcs.md §5, /tg/ carp <c>allowed_obstacle_targets</c>): a closed door, or
+        /// a window or its empty frame. Never a wall or a girder.
+        /// </summary>
+        public static bool IsBreakable(bool hasCell, in TileOccupancy occupancy)
+        {
+            return hasCell && (occupancy.IsWindow || (occupancy.IsDoor && occupancy.BlockedEdges != 0));
+        }
     }
 }

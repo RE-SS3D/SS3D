@@ -14,7 +14,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - Each tick it steps every awake NPC (`NpcActor.ServerStep`: mover, then bite).
 - Five times a second, in turns spread over the ticks, each NPC thinks (`NpcActor.ServerThink`):
   1. `NpcPerception` gathers the valid people in sight from `HumanHealthController.ServerInstances`, with `VisionLineOfSight.HasSight` as the line of sight.
-  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Dead) turns that into an `NpcIntent`.
+  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Dead) turns that into an `NpcIntent`. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
   3. The mover and the bite act on the intent.
 - An NPC with no living person within 24 m sleeps.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
@@ -34,12 +34,14 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map.
 - `NpcNavigator` shares one pathfinder and allows two searches per tick.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.
+- **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors and windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force, sized so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
 
 **Being hit:**
 - `NpcHealth` implements `Health/ICreatureHealth`. Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
 - The blast finds it through `SceneRegistry<ICreatureHealth>`.
 - `NpcStun` holds the stamina pool and the stun/immunity rules.
-- On death, `NpcHealth` moves every collider to Ignore Raycast, so a corpse blocks nothing.
+- `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
+- On death, `NpcHealth` moves every collider to Ignore Raycast with `excludeLayers` full, so a corpse blocks nothing, and `IDragLock` releases its `Draggable` ([dragging](dragging.md)). The collider stays on: `RopeDrag` sweeps it for walls.
 
 **Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with `MeleeWeaponProfile.CarpBite`, then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
 
@@ -48,9 +50,10 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - `Systems/Npc/NpcSubSystem.cs` — tick loop, think turns, sleep, spawn/clear, round-stop cleanup
 - `Systems/Npc/NpcActor.cs` — one NPC: senses → brain → mover/bite; RPCs, logs
 - `Systems/Npc/NpcBrain.cs`, `NpcBrainTypes.cs` — decisions, pure
-- `Systems/Npc/NpcFlyerMover.cs`, `NpcClearance.cs` — path following, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
+- `Systems/Npc/NpcFlyerMover.cs`, `NpcClearance.cs`, `NpcCrowd.cs` — path following, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
 - `Systems/Npc/NpcHealth.cs`, `NpcStun.cs`, `NpcHealthBand.cs` — health, stun, bands, corpse
-- `Systems/Npc/NpcBite.cs`, `NpcBiteZones.cs` — the bite
+- `Systems/Npc/NpcBite.cs`, `NpcBiteZones.cs` — the bite, at a person or at an obstacle
+- `Systems/Npc/NpcObstacles.cs` — what a creature bites through, bites per kind, the structural hit
 - `Systems/Npc/NpcProfile.cs`, `NpcCatalog.cs` — per-kind numbers; the spawnable list (`Assets/Resources/NpcCatalog.asset`)
 - `Systems/Navigation/GridPathfinder.cs`, `TileNavGrid.cs`, `NavWalkability.cs`
 - `Systems/Npc/Editor/SpaceCarpPrefabRecipe.cs` — builds the carp from `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`, its Animator controller, profile, examine text, FishNet and catalog registration (**SS3D → NPC → Run All NPC Prefab Recipes**)
@@ -74,8 +77,9 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 ## Tests
 
 - EditMode (`Tests/EditMode/Npc/`):
-  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing.
-  - `NpcBrainTests`.
+  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile.
+  - `NpcBrainTests`: includes fleeing, healing back to the hunt, and a search held open while it bites a door.
+  - `NpcObstacleTests`: bites to break the real airlock, window, reinforced window, frame and wall assets; the last bite breaks it; a creature bite isn't resisted.
   - `NpcRulesTests`: stun, bands, target validity, bite zones.
   - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner (measured: 9).
 - Scenarios (`validate.sh --steps scenarios:Combat`, `CarpScenarios`):
@@ -86,11 +90,15 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - `spawnnpc` / `clearnpcs`;
   - a map marker brings one carp and takes it away again;
   - a bite shows the HUD's bitten chip, which fades;
-  - the map editor's pause holds a carp, and resuming lets it go.
+  - three carp after one person stay apart and still get at them; a living carp pushes a body out, a dead one doesn't, and only a dead one can be dragged;
+  - the map editor's pause holds a carp, and resuming lets it go;
+  - a carp in space bites through the test room's west window (glass, then frame) and comes in;
+  - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
 
 ## Pitfalls
 
+- **A creature's collider is for hits, not for blocking.** The bodies are kinematic, and a walking person's controller skips Characters (body-network Decision 21). `NpcCrowd` keeps creatures off each other and off people; `BodySoftContact` pushes people off living creatures. Ignore Raycast isn't free passage either: people still collide with it (a corpse blocked them until 2026-12-11).
 - **Scenario teardown despawns NPCs.** A carp left alive hunts the next scenario's host and throws off timing tests: `ScenarioFixture.DespawnScenarioObjects` handles `NpcActor`. Hit 2026-12-11.
 - **Hover height is absolute.** The floor is at y = 0 (`TileQueryService.TileToWorld`), and the profile's heights are measured from it. A map with floors at other heights needs the mover to read the floor's height.
 - **Physics can't keep the mover out of walls.** Walls and tables are both on Default, and no prefab uses the `Walls` layer, so a cast on Walls hits nothing (carp flew into walls, 2026-12-11) and one on Default sticks over every table. `NpcClearance` asks the tile grid instead, every tick.
@@ -99,15 +107,20 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - **Time creatures by `NpcSubSystem.Now`, not `Time.time`.** The map editor's admin pause stops `HandleTick` and that clock together (polled from `MapEditorSubSystem.SimulationPause`, because Tile can't reference Npc). A `Time.time` stun or wind-up would run out while paused. Markers stay live, and the sim bar's Step doesn't move creatures.
 - **The controller isn't rebuilt on a rerun.** `SpaceCarpPrefabRecipe` keeps an existing `SpaceCarpAnimator.controller`, so its GUID survives. After changing clips, speeds or the bite wind-up, delete it and rerun.
 
+- **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
+- **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only the steel windows and their frames, and doors, are breakable.
+
 ## Depends on / Used by
 
 - **Depends on:**
   - [tile](tile.md) (occupancy)
   - [health](health.md) (`HumanHealthController`, `ICreatureHealth`)
   - [combat](combat.md) (`ServerApplyLivingHit`, `CarpBite`)
+  - [structural-destruction](structural-destruction.md) (`TryApplyStructuralDamage`, `StructuralDamageSource.Creature`)
   - [fov](fov.md) (`VisionLineOfSight`, `VisionCulledBody`)
   - [action-messages](action-messages.md)
   - [audio](audio.md)
+  - [dragging](dragging.md) (`Draggable`, `IDragLock`)
   - [rounds-lobby](rounds-lobby.md) (round state)
 - **Used by:** [ingame-console](ingame-console.md) (`spawnnpc`, `clearnpcs`); combat, the blast and airlocks through the hooks above
 

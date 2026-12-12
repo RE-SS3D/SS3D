@@ -9,5 +9,11 @@ namespace SS3D.Systems.Navigation
         void BeginSearch();
 
         bool IsPassable(Vector2Int cell);
+
+        /// <summary>
+        /// What crossing a passable tile costs on top of the step: 0 for an open one, more for one the mover must break
+        /// first (a closed door or a window, when the grid lets it break through).
+        /// </summary>
+        float BreakCost(Vector2Int cell);
     }
 }

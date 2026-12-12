@@ -93,13 +93,13 @@ namespace SS3D.Systems.Navigation
                 Vector2Int next = node.Cell + step;
                 bool diagonal = step.x != 0 && step.y != 0;
                 if (!grid.IsPassable(next)
-                    || (diagonal && (!grid.IsPassable(new Vector2Int(next.x, node.Cell.y))
-                        || !grid.IsPassable(new Vector2Int(node.Cell.x, next.y)))))
+                    || (diagonal && (!IsOpen(grid, next) || !IsOpen(grid, new Vector2Int(next.x, node.Cell.y))
+                        || !IsOpen(grid, new Vector2Int(node.Cell.x, next.y)))))
                 {
                     continue;
                 }
 
-                float cost = node.Cost + (diagonal ? Diagonal : 1f);
+                float cost = node.Cost + (diagonal ? Diagonal : 1f) + grid.BreakCost(next);
                 if (_index.TryGetValue(next, out int existing))
                 {
                     Node known = _nodes[existing];
@@ -118,6 +118,9 @@ namespace SS3D.Systems.Navigation
                 Open(next, current, cost, goal);
             }
         }
+
+        /// <summary>Passable without breaking anything. Diagonal steps need it on all three tiles: no cutting a corner through a door.</summary>
+        private static bool IsOpen(INavGrid grid, Vector2Int cell) => grid.IsPassable(cell) && grid.BreakCost(cell) <= 0f;
 
         private void Open(Vector2Int cell, int parent, float cost, Vector2Int goal)
         {

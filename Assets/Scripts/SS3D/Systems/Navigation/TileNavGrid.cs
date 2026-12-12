@@ -16,22 +16,37 @@ namespace SS3D.Systems.Navigation
 
         private readonly TileMap _map;
         private readonly ITileQueryService _query;
+        /// <summary>
+        /// What breaking through one tile is worth in steps: a creature goes up to this much further round rather than bite
+        /// through a door or window.
+        /// </summary>
+        public const float BreakTileCost = 20f;
+
+        private const byte Blocked = 0;
+        private const byte Open = 1;
+        private const byte Breakable = 2;
+
         private readonly NavMode _mode;
+        private readonly bool _breaksThrough;
 
         /// <summary>Tiles already read during the current search: one occupancy read per tile per search.</summary>
-        private readonly Dictionary<Vector2Int, bool> _seen = new();
+        private readonly Dictionary<Vector2Int, byte> _seen = new();
 
         private RectInt _bounds;
         private int _boundsVersion = -1;
 
-        public TileNavGrid(TileMap map, ITileQueryService query, NavMode mode)
+        /// <param name="breaksThrough">Closed doors and windows count as passable, at <see cref="BreakTileCost"/> each.</param>
+        public TileNavGrid(TileMap map, ITileQueryService query, NavMode mode, bool breaksThrough = false)
         {
             _map = map;
             _query = query;
             _mode = mode;
+            _breaksThrough = breaksThrough;
         }
 
         public NavMode Mode => _mode;
+
+        public bool BreaksThrough => _breaksThrough;
 
         public void BeginSearch()
         {
@@ -43,23 +58,47 @@ namespace SS3D.Systems.Navigation
             }
         }
 
-        public bool IsPassable(Vector2Int cell)
-        {
-            if (_seen.TryGetValue(cell, out bool known))
-            {
-                return known;
-            }
+        public bool IsPassable(Vector2Int cell) => Read(cell) != Blocked;
 
-            bool passable = _bounds.Contains(cell) && IsPassableNow(cell);
-            _seen[cell] = passable;
-            return passable;
-        }
+        public float BreakCost(Vector2Int cell) => Read(cell) == Breakable ? BreakTileCost : 0f;
 
         /// <summary>One tile, read now and not remembered: the mover's check of the next steps on its path.</summary>
         public bool IsPassableNow(Vector2Int cell)
         {
             bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
             return NavWalkability.IsPassable(hasCell, occupancy, _mode);
+        }
+
+        /// <summary>One tile, read now: a closed door or a window a creature could bite through.</summary>
+        public bool IsBreakableNow(Vector2Int cell)
+        {
+            bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
+            return NavWalkability.IsBreakable(hasCell, occupancy);
+        }
+
+        private byte Read(Vector2Int cell)
+        {
+            if (_seen.TryGetValue(cell, out byte known))
+            {
+                return known;
+            }
+
+            byte state = Blocked;
+            if (_bounds.Contains(cell))
+            {
+                bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
+                if (NavWalkability.IsPassable(hasCell, occupancy, _mode))
+                {
+                    state = Open;
+                }
+                else if (_breaksThrough && NavWalkability.IsBreakable(hasCell, occupancy))
+                {
+                    state = Breakable;
+                }
+            }
+
+            _seen[cell] = state;
+            return state;
         }
 
         private static RectInt ComputeBounds(TileMap map)

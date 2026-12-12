@@ -6,7 +6,7 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 
 ## 1. Design philosophy
 
-**A creature plays by the crew's rules.** It sees what a player standing there would see, it can't walk through walls or closed airlocks, it bleeds the same damage into a body that a knife would, and the weapons that hurt a person hurt it. A player should be able to predict a carp from what they already know about the station: close the airlock and it stays out, run and you get away, shoot it and it dies.
+**A creature plays by the crew's rules.** It sees what a player standing there would see, it can't walk through walls or closed airlocks, it bleeds the same damage into a body that a knife would, and the weapons that hurt a person hurt it. A player should be able to predict a carp from what they already know about the station: close the airlock before it sees you and it stays out, run and you get away, shoot it and it dies.
 
 **Readable before it's dangerous.** A carp announces itself when it spots you, and its bite has a short wind-up. You should know you're being hunted before the second bite.
 
@@ -16,7 +16,8 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 
 - A creature has **health** as one pool, not the crew's body zones and organs (`health.md` does not apply to it). It dies when the pool is empty.
 - It has **stamina**. Stamina damage that empties the pool, or a hit that would knock a person down, **stuns** it for a few seconds: it stops, sinks a little and can't act. Right after a stun it can't be stunned again for 3 s. Precedent: SS14 `Resources/Prototypes/Entities/Mobs/NPCs/carp.yml` (`Stamina`, `baseCritThreshold: 100`); /tg/ carp also have stamina (`carp.dm` `max_stamina`).
-- Its **corpse** stays where it died until the round ends. It falls to the floor under gravity, and stays where it is in space. A corpse blocks nothing: not people, not shots, not sight. /tg/ keeps the dead carp (`icon_dead`).
+- It **heals**: 6 s after the last hit that hurt it, it regains health steadily, a full carp's worth in about 12 s (/tg/ `code/datums/components/regenerator.dm`: 2 of a carp's 25 a second, scaled to SS3D's 40). A stamina-only hit doesn't put healing off. No glow yet; examine shows the health band rising.
+- Its **corpse** stays where it died until the round ends. It falls to the floor under gravity, and stays where it is in space. A corpse blocks nothing: not people, not shots, not sight. It can be dragged away like a crate (owner, 2026-12-11); a living carp can't. /tg/ keeps the dead carp (`icon_dead`).
 
 ## 3. Perceiving and choosing a target
 
@@ -24,21 +25,23 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 - **Who counts:** anyone alive and conscious, including someone Downed. A person in Critical or dead is not a target, so a carp that crits you leaves you to bleed out and moves on. Precedent: /tg/ basic targeting only takes conscious targets (`code/datums/ai/basic_mobs/targeting_strategies/basic_targeting_strategy.dm`); SS3D's Downed is conscious (`health.md`).
 - A person hidden in a locker is not a target.
 - It picks the **nearest** target and **keeps it** until the target stops counting, gets more than 14 tiles away, or is lost (/tg/ `acquire_target.dm`, `BB_CURRENT_TARGET`). Lost from sight, it goes to where it last saw the target, looks for a few seconds, then gives up.
+- **Fleeing:** at half its health or below, a carp breaks off and swims about 9 tiles away from whoever it hunted, or from where the last hit came from, and drifts there while it heals. It bites no one and picks no new target meanwhile. Once whole, it goes back for the same person if they still count (/tg/ `code/datums/elements/ai_flee_while_injured.dm`, `DEFAULT_BASIC_FLEE_DISTANCE`). So a carp you hurt but don't finish comes back.
 - **Hit from afar:** a creature with no target that is hurt by someone within 14 tiles goes to look where the attack came from. Shoot it from further away and it doesn't react.
 
 ## 4. Moving
 
 - Carp **fly**. They hover at about chest height, pass over tables and other low furniture, and swim through space and vacuum unharmed (/tg/ `simple_flying`, `TRAIT_SPACEWALK`, `habitable_atmos = null`). Wind and gravity don't move them.
-- They **can't open doors**. A closed airlock is a wall to a carp; an open one isn't. A carp in a doorway keeps the airlock from closing on it, like a person does. /tg/ carp have no door-opening behaviour.
+- They **can't open doors**. A carp in a doorway keeps the airlock from closing on it, like a person does. /tg/ carp have no door-opening behaviour.
+- **They bite through what's in the way** (owner, 2026-12-12). A carp after someone, in sight or where it last saw them, bites through a closed door, a window or a window's empty frame when there's no open way to them. It takes a way round of up to about 20 tiles rather than break anything. A wandering carp leaves doors alone, and nothing breaks walls or girders. Bites to break, from /tg/'s `obj_damage` 50 against each target's integrity and melee armour (`carp.dm` `allowed_obstacle_targets`, `attack_obstacles.dm`): an airlock 9, a window 2, a reinforced window 8, an empty frame 2. One bite every 2 s. A broken window or door lets the air out like any breach. Furniture is never in a carp's way: it flies over it.
 - **Speed:** a carp cruises at 2.5 m/s and chases at 3.5 m/s (SS14 `carp.yml`, `MovementSpeedModifier`). A person running without a weapon drawn outruns one; a person backing off in combat stance doesn't. You choose between fighting and fleeing.
-- Carp are solid: they block people and each other.
+- Carp are solid: they block people and each other. At most one fits a tile's space, as in /tg/, so a swarm rings its victim or queues in a corridor.
 - With nothing to hunt, a carp drifts around nearby.
 
 ## 5. Attacking
 
 - A carp **bites** a target within reach, with a short wind-up and a 1.5 s cooldown (/tg/ `carp.dm`, `melee_attack_cooldown`).
 - The bite is a **slashing wound** the same size as a kitchen knife's: it bleeds, armour reduces it, and it causes shock like any other hit (`combat.md`, `health.md`). It hits the chest, arms or legs, never the head. It does not knock down or drain stamina. Precedent: SS14 bite `Blunt 5 + Slash 7`, mapped the way SS3D maps SS14 weapon damage.
-- It can't bite through a window or a wall.
+- It can't bite a person through a window or a wall: it breaks the window first (§4).
 - The bitten person hears and feels it as any hit. No line of text: the lunge says it. A teeth chip pulses in the alert stack for a moment and fades (`main-hud.md` §9); hovering it in time reads "You were bitten by a space carp".
 
 ## 6. Killing a creature
@@ -56,11 +59,13 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 
 ## Worked examples
 
-**Carp in the corridor.** An engineer walks into a corridor where an admin spawned two carp. One spots her at six tiles and gnashes. She draws a wrench and backs off, but in combat stance she's slower than the carp, which bites her arm. She turns and runs, outpaces both, and slams the airlock behind her. The carp hover at the door until they lose interest.
+**Carp in the corridor.** An engineer walks into a corridor where an admin spawned two carp. One spots her at six tiles and gnashes. She draws a wrench and backs off, but in combat stance she's slower than the carp, which bites her arm. She turns and runs, outpaces both, and gets an airlock shut behind her. The carp start biting at it: nine bites, about 18 seconds, before it gives. She uses them to reach security.
 
 **Security with a taser.** An officer tases a charging carp. It stops dead and sinks; he gets two baton hits in before it recovers. It can't be tased again straight away, so he finishes it with his pistol. The corpse drops to the floor, and the next person walks over it.
 
-**Through the window.** A carp outside a window sees the crew inside, but there's no way in, so it gives up after a while and drifts off.
+**Through the window.** A carp in space sees the crew through a window. It bites the glass, which breaks on the second bite and starts venting the room, then the frame, and comes in on the wind.
+
+**Wounded.** A chef stabs a carp twice with a kitchen knife. It turns tail and swims off down the corridor. She doesn't follow it; twenty seconds later it's back, whole.
 
 ## Integration notes
 
@@ -72,10 +77,10 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 
 ## Out of scope for this pass
 
-- **Smashing obstacles.** /tg/ carp break windows, airlocks, grilles, tables and lockers to reach a target (`attack_obstructions`, `allowed_obstacle_targets`). Breaking a window breaches the room, so it waits for an owner decision.
-- **Fleeing and regenerating:** /tg/ carp flee when badly hurt and heal after a few seconds without damage (`ai_flee_while_injured`, `components/regenerator.dm`). This is the first follow-up.
+- Smashing tables, lockers, vending machines and the other furniture on /tg/'s list: a flying carp goes over them, so they are never in its way.
+- The glow /tg/ shows while a carp heals.
 - Carp rifts and teleporting, taming and riding, eating, megacarp, magicarp, and the carp migration event.
-- Butchering a corpse, or picking it up, dragging it or putting it in a container.
+- Butchering a corpse, picking it up or putting it in a container.
 - Thrown objects, fire and napalm hurting a creature.
 - Onlookers' lines about a bite, idle sounds and speech.
 - Creatures that walk, open doors or use items.

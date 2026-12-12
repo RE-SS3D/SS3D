@@ -5,7 +5,7 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// A hostile creature's decisions (npcs.md §3–§4), as a small state machine: wander, notice the nearest person in
-    /// sight, chase and keep them, look where they were last seen, give up. Plain C#, ticked by <see cref="NpcSubSystem"/>
+    /// sight, chase and keep them, look where they were last seen, give up; badly hurt, swim off until healed. Plain C#, ticked by <see cref="NpcSubSystem"/>
     /// a few times a second; it never touches the scene, so EditMode tests drive it with made-up senses.
     /// </summary>
     public sealed class NpcBrain
@@ -21,6 +21,10 @@ namespace SS3D.Systems.Npc
         private float _searchUntil;
         private Vector3 _wanderGoal;
         private float _idleUntil;
+        private bool _fleeing;
+        private bool _hasThreat;
+        private Vector3 _threat;
+        private float _fleeTurn;
 
         public NpcBrain(NpcBrainSettings settings, int seed)
         {
@@ -47,6 +51,20 @@ namespace SS3D.Systems.Npc
                 // Keeps its target: it picks the chase up again when the stun ends.
                 _state = NpcBrainState.Stunned;
                 return Hold();
+            }
+
+            bool wasFleeing = _fleeing;
+            if (UpdateFleeing(senses))
+            {
+                return Flee(senses);
+            }
+
+            if (wasFleeing && senses.PathFailed)
+            {
+                // That failure was the way it fled by, not a way to its target.
+                NpcSenses fresh = senses;
+                fresh.PathFailed = false;
+                return Tick(fresh);
             }
 
             if (_targetId >= 0)
@@ -115,6 +133,74 @@ namespace SS3D.Systems.Npc
             };
         }
 
+        /// <summary>
+        /// /tg/ <c>ai_flee_while_injured</c>: starts at or below <see cref="NpcBrainSettings.FleeBelow"/> of its health and
+        /// stops only once it's whole again.
+        /// </summary>
+        private bool UpdateFleeing(in NpcSenses senses)
+        {
+            if (!_fleeing && senses.HealthLost > 0f && 1f - senses.HealthLost <= _settings.FleeBelow)
+            {
+                _fleeing = true;
+                _hasThreat = false;
+                _fleeTurn = 0f;
+            }
+            else if (_fleeing && senses.HealthLost <= 0f)
+            {
+                _fleeing = false;
+                _state = NpcBrainState.Idle;
+            }
+
+            return _fleeing;
+        }
+
+        /// <summary>
+        /// Swims <see cref="NpcBrainSettings.FleeDistance"/> from whoever it hunted, or from what last hurt it, and drifts
+        /// about out there while it heals. It keeps its target, and goes back for them once whole.
+        /// </summary>
+        private NpcIntent Flee(in NpcSenses senses)
+        {
+            if (_targetId >= 0 && senses.TargetStillValid)
+            {
+                _threat = senses.TargetPosition;
+                _hasThreat = true;
+            }
+            else if (senses.WasHit)
+            {
+                _threat = senses.HitFrom;
+                _hasThreat = true;
+            }
+
+            if (!_hasThreat || Horizontal(senses.Position, _threat) >= NpcBrainSettings.FleeDistance)
+            {
+                return Wander(senses);
+            }
+
+            if (senses.PathFailed)
+            {
+                // Cornered that way: try off to one side.
+                _fleeTurn = Mathf.Lerp(-120f, 120f, (float)_random.NextDouble());
+            }
+
+            Vector3 away = senses.Position - _threat;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.0001f)
+            {
+                away = Vector3.forward;
+            }
+
+            away = Quaternion.Euler(0f, _fleeTurn, 0f) * away.normalized;
+            _state = NpcBrainState.Flee;
+            return new NpcIntent
+            {
+                State = _state,
+                HasGoal = true,
+                Goal = _threat + (away * NpcBrainSettings.FleeDistance),
+                Hurry = true,
+                TargetId = -1,
+            };
+        }
+
         private void StartSearch(Vector3 where, float now)
         {
             _state = NpcBrainState.Search;
@@ -124,6 +210,11 @@ namespace SS3D.Systems.Npc
 
         private NpcIntent Search(in NpcSenses senses)
         {
+            if (senses.Breaking)
+            {
+                _searchUntil = Mathf.Max(_searchUntil, senses.Now + NpcBrainSettings.SearchSeconds);
+            }
+
             if (senses.Now >= _searchUntil || senses.PathFailed)
             {
                 DropTarget();

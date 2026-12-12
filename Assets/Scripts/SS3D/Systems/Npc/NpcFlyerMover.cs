@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Navigation;
 using SS3D.Utils;
 using System.Collections.Generic;
@@ -31,7 +32,13 @@ namespace SS3D.Systems.Npc
         private const int StucksBeforeFail = 3;
 
         private const float NodeReached = 0.25f;
-        private const float SeparationDistance = 0.9f;
+        /// <summary>One to a tile, as in SS13: how close two creatures' middles may get (m).</summary>
+        private const float SeparationDistance = 1f;
+
+        /// <summary>A standing person's share of the distance kept from them (m); it bites from further off than this.</summary>
+        private const float PersonRadius = 0.3f;
+
+        /// <summary>How fast overlapping creatures ease apart (m/s).</summary>
         private const float SeparationSpeed = 1.5f;
         private const float HeightSpeed = 1.5f;
 
@@ -52,6 +59,9 @@ namespace SS3D.Systems.Npc
         private static int SightMask => LayerMask.GetMask("Default", "Walls");
 
         private readonly List<Vector2Int> _path = new();
+        private readonly List<NpcCrowd.Body> _crowd = new();
+        private bool _crowded;
+        private int _id;
         private Rigidbody _body;
         private Transform _quarry;
         private System.Func<Vector2Int, bool> _isOpen;
@@ -63,6 +73,11 @@ namespace SS3D.Systems.Npc
         private float _lastRepath = float.NegativeInfinity;
         private bool _needsPath;
         private bool _straight;
+
+        /// <summary>The path was searched breaking through doors and windows (while it hunts someone).</summary>
+        private bool _breaksThrough;
+        private bool _hasObstacle;
+        private Vector2Int _obstacle;
 
         private NpcIntent _intent;
         private bool _lowHover;
@@ -76,10 +91,25 @@ namespace SS3D.Systems.Npc
 
         public Vector3 Velocity { get; private set; }
 
+        /// <summary>The door or window it waits at to bite through, if any (npcs.md §5).</summary>
+        public bool TryGetObstacle(out Vector2Int cell)
+        {
+            cell = _obstacle;
+            return _hasObstacle;
+        }
+
+        /// <summary>What it was biting turned out unbreakable: give up on this way, as when no path is found.</summary>
+        public void GiveUpOnObstacle()
+        {
+            _hasObstacle = false;
+            PathFailed = true;
+        }
+
         public void Init(NpcProfile profile)
         {
             _profile = profile;
             _body = GetComponent<Rigidbody>();
+            _id = GetComponent<NpcActor>().ObjectId;
             _body.isKinematic = true;
             _body.useGravity = false;
         }
@@ -112,7 +142,7 @@ namespace SS3D.Systems.Npc
             Vector3 position = _body.position;
             if (dead)
             {
-                StepCorpse(position, deltaTime, navigator);
+                StepCorpse(deltaTime, navigator);
                 return;
             }
 
@@ -122,6 +152,7 @@ namespace SS3D.Systems.Npc
             }
 
             Vector3 velocity = Vector3.zero;
+            _hasObstacle = false;
             if (_intent.HasGoal && !stunned)
             {
                 velocity = Steer(now, deltaTime, position, navigator);
@@ -132,7 +163,8 @@ namespace SS3D.Systems.Npc
                 Face(velocity, deltaTime);
             }
 
-            Vector3 next = position + ((velocity + Separation(position)) * deltaTime);
+            GatherCrowd(deltaTime);
+            Vector3 next = NpcCrowd.Keep(position, position + (velocity * deltaTime), _crowd, out _crowded);
             next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime, IsOpen(navigator));
 
             float hover = (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
@@ -170,6 +202,17 @@ namespace SS3D.Systems.Npc
                     aim -= flat.normalized * stopAt;
                 }
             }
+            else if (_breaksThrough && !navigator.IsPassableNow(_profile.NavMode, _path[_pathIndex]))
+            {
+                // A closed door or a window next on the way: wait on the tile before it and bite (npcs.md §5).
+                _hasObstacle = true;
+                _obstacle = _path[_pathIndex];
+                aim = navigator.ToWorld(_pathIndex > 0 ? _path[_pathIndex - 1] : here);
+                if (Flat(aim - position).magnitude <= NodeReached)
+                {
+                    return Vector3.zero;
+                }
+            }
             else
             {
                 aim = navigator.ToWorld(_path[_pathIndex]);
@@ -186,10 +229,14 @@ namespace SS3D.Systems.Npc
 
         private void Repath(float now, Vector2Int here, Vector2Int goal, Vector3 position, NpcNavigator navigator)
         {
-            if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result))
+            // Only a hunt breaks through: a wandering carp leaves doors alone.
+            bool breaksThrough = _intent.TargetId >= 0;
+            if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough))
             {
                 return; // Out of budget this tick: keep the old path and ask again next tick.
             }
+
+            _breaksThrough = breaksThrough;
 
             _needsPath = false;
             _lastRepath = now;
@@ -218,7 +265,8 @@ namespace SS3D.Systems.Npc
         {
             for (int i = _pathIndex; i < _path.Count && i < _pathIndex + LookAhead; i++)
             {
-                if (!navigator.IsPassableNow(_profile.NavMode, _path[i]))
+                if (!navigator.IsPassableNow(_profile.NavMode, _path[i])
+                    && !(_breaksThrough && navigator.IsBreakableNow(_profile.NavMode, _path[i])))
                 {
                     return false;
                 }
@@ -227,27 +275,28 @@ namespace SS3D.Systems.Npc
             return true;
         }
 
-        private Vector3 Separation(Vector3 position)
+        private void GatherCrowd(float deltaTime)
         {
-            Vector3 push = Vector3.zero;
+            _crowd.Clear();
             IReadOnlyList<NpcActor> others = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < others.Count; i++)
             {
                 NpcActor other = others[i];
-                if (other == null || other.transform == transform || other.IsDead)
+                if (other != null && other.transform != transform && !other.IsDead)
                 {
-                    continue;
-                }
-
-                Vector3 away = Flat(position - other.transform.position);
-                float distance = away.magnitude;
-                if (distance < SeparationDistance && distance > 0.001f)
-                {
-                    push += away * ((SeparationDistance - distance) / (distance * SeparationDistance));
+                    _crowd.Add(new NpcCrowd.Body(other.transform.position, SeparationDistance, SeparationSpeed * deltaTime,
+                        _id < other.ObjectId));
                 }
             }
 
-            return push * SeparationSpeed;
+            foreach (HumanoidLivingController person in BodySoftContact.Bodies)
+            {
+                // One lying down is flown over.
+                if (person != null && person.StandsForContact)
+                {
+                    _crowd.Add(new NpcCrowd.Body(person.transform.position, _profile.BodyRadius + PersonRadius, 0f, true));
+                }
+            }
         }
 
         private System.Func<Vector2Int, bool> IsOpen(NpcNavigator navigator)
@@ -263,7 +312,8 @@ namespace SS3D.Systems.Npc
 
         private void TrackStuck(float now, Vector3 position)
         {
-            if (!_intent.HasGoal || _intent.WantsBite)
+            // Waiting behind another for a turn at the same person, or biting a door, is not being stuck.
+            if (!_intent.HasGoal || _intent.WantsBite || _hasObstacle || (_crowded && _intent.TargetId >= 0))
             {
                 _stuckFrom = position;
                 _stuckSince = now;
@@ -295,10 +345,12 @@ namespace SS3D.Systems.Npc
             _stuckSince = now;
         }
 
-        private void StepCorpse(Vector3 position, float deltaTime, NpcNavigator navigator)
+        private void StepCorpse(float deltaTime, NpcNavigator navigator)
         {
             // Under gravity it sinks to the floor; in space it stays where it died (npcs.md §2).
+            // By its transform, as a drag moves it: the body's own position lags that.
             Velocity = Vector3.zero;
+            Vector3 position = transform.position;
             if (!navigator.HasFloor(position))
             {
                 return;
@@ -307,7 +359,7 @@ namespace SS3D.Systems.Npc
             float floor = _profile.CorpseHeight;
             if (position.y > floor)
             {
-                _body.MovePosition(new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z));
+                transform.position = new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z);
             }
         }
 
@@ -315,7 +367,11 @@ namespace SS3D.Systems.Npc
         {
             Vector3 look = Flat(velocity);
             Vector3 toGoal = Flat(_intent.Goal - _body.position);
-            if (_intent.TargetId >= 0 && _intent.HasGoal && (toGoal.magnitude <= WatchDistance || look.sqrMagnitude < 0.0001f))
+            if (_hasObstacle)
+            {
+                look = Flat(new Vector3(_obstacle.x, 0f, _obstacle.y) - _body.position);
+            }
+            else if (_intent.TargetId >= 0 && _intent.HasGoal && (toGoal.magnitude <= WatchDistance || look.sqrMagnitude < 0.0001f))
             {
                 look = toGoal;
             }

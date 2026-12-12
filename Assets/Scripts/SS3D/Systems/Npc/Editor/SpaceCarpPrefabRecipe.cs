@@ -94,6 +94,7 @@ namespace SS3D.Systems.Npc.Editor
                 SetField(driver, "_animator", animator);
 
                 root.AddComponent<Selectable>();
+                root.AddComponent<Draggable>(); // NpcHealth locks it until the carp is dead.
                 SimpleExaminable examinable = root.AddComponent<SimpleExaminable>();
                 SetField(examinable, "key", examine);
 

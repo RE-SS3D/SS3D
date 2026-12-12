@@ -7,7 +7,10 @@ namespace EditorTests.Npc
 {
     public class NpcBrainTests
     {
-        private static readonly NpcBrainSettings Carp = new() { VisionRange = 7f, LeashRange = 14f, WanderRadius = 6f, BiteReach = 1.3f };
+        private static readonly NpcBrainSettings Carp = new()
+        {
+            VisionRange = 7f, LeashRange = 14f, WanderRadius = 6f, BiteReach = 1.3f, FleeBelow = 0.5f,
+        };
 
         private readonly List<NpcSeenTarget> _seen = new();
         private NpcBrain _brain;
@@ -22,7 +25,8 @@ namespace EditorTests.Npc
         }
 
         private NpcIntent Tick(Vector3 self, bool targetValid = true, Vector3 targetAt = default, bool pathFailed = false,
-            bool stunned = false, bool dead = false, bool hit = false, Vector3 hitFrom = default)
+            bool stunned = false, bool dead = false, bool hit = false, Vector3 hitFrom = default, float hurt = 0f,
+            bool breaking = false)
         {
             _now += 0.2f;
             return _brain.Tick(new NpcSenses
@@ -35,6 +39,8 @@ namespace EditorTests.Npc
                 PathFailed = pathFailed,
                 IsStunned = stunned,
                 IsDead = dead,
+                HealthLost = hurt,
+                Breaking = breaking,
                 WasHit = hit,
                 HitFrom = hitFrom,
             });
@@ -169,6 +175,68 @@ namespace EditorTests.Npc
             Assert.AreEqual(NpcBrainState.Dead, intent.State);
             Assert.IsFalse(intent.HasGoal);
             Assert.IsFalse(intent.WantsBite);
+        }
+
+        [Test]
+        public void AtHalfHealthItSwimsAwayFromItsTargetAndStopsBiting()
+        {
+            Vector3 person = new(1, 0, 0);
+            _seen.Add(new NpcSeenTarget(1, person));
+            Assert.IsTrue(Tick(Vector3.zero, targetAt: person, hurt: 0.4f).WantsBite);
+
+            NpcIntent intent = Tick(Vector3.zero, targetAt: person, hurt: 0.5f);
+            Assert.AreEqual(NpcBrainState.Flee, intent.State);
+            Assert.IsFalse(intent.WantsBite);
+            Assert.IsTrue(intent.Hurry);
+            Assert.AreEqual(-1, intent.TargetId, "A fleeing carp doesn't break through doors or stop short of anyone");
+            Assert.Less(intent.Goal.x, -7f, "It heads away from the person, about nine tiles off");
+        }
+
+        [Test]
+        public void ItKeepsFleeingWhileItHealsAndHuntsAgainOnlyWhenWhole()
+        {
+            Vector3 person = new(1, 0, 0);
+            _seen.Add(new NpcSeenTarget(1, person));
+            Tick(Vector3.zero, targetAt: person);
+            Assert.AreEqual(NpcBrainState.Flee, Tick(Vector3.zero, targetAt: person, hurt: 0.6f).State);
+            Assert.AreEqual(NpcBrainState.Flee, Tick(Vector3.zero, targetAt: person, hurt: 0.1f).State, "Healing, not healed");
+
+            NpcIntent intent = Tick(Vector3.zero, targetAt: person, hurt: 0f, pathFailed: true);
+            Assert.AreEqual(NpcBrainState.Chase, intent.State,
+                "Whole again, it goes back for the same person; being cornered while it fled doesn't count against them");
+            Assert.AreEqual(1, intent.TargetId);
+        }
+
+        [Test]
+        public void FarEnoughAwayItDriftsAboutAndPicksNoNewTarget()
+        {
+            Vector3 self = new(-10, 0, 0);
+            _seen.Add(new NpcSeenTarget(2, new Vector3(-12, 0, 0)));
+            NpcIntent intent = Tick(self, hurt: 0.7f, hit: true, hitFrom: Vector3.zero);
+            Assert.AreNotEqual(NpcBrainState.Flee, intent.State);
+            Assert.AreNotEqual(NpcBrainState.Chase, intent.State);
+            Assert.AreEqual(-1, intent.TargetId);
+        }
+
+        [Test]
+        public void HitWithNoTargetItFleesFromWhereTheHitCameFrom()
+        {
+            NpcIntent intent = Tick(Vector3.zero, hurt: 0.6f, hit: true, hitFrom: new Vector3(0, 0, 3));
+            Assert.AreEqual(NpcBrainState.Flee, intent.State);
+            Assert.Less(intent.Goal.z, 0f);
+        }
+
+        [Test]
+        public void ItKeepsLookingWhileItBitesThroughADoor()
+        {
+            Vector3 person = new(4, 0, 0);
+            _seen.Add(new NpcSeenTarget(1, person));
+            Tick(Vector3.zero, targetAt: person);
+            _seen.Clear(); // The door shut between them.
+            for (int i = 0; i < 100; i++)
+            {
+                Assert.AreEqual(NpcBrainState.Search, Tick(Vector3.zero, targetAt: person, breaking: true).State, "tick " + i);
+            }
         }
     }
 }

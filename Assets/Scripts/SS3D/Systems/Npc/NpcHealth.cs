@@ -2,6 +2,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using System;
 using System.Collections.Generic;
@@ -10,11 +11,11 @@ using UnityEngine;
 namespace SS3D.Systems.Npc
 {
     /// <summary>
-    /// A creature's health and stun (npcs.md §2): one pool, no zones or armour. The server keeps the numbers; clients get
-    /// alive or dead and a four-step band for examine. On death the body stops blocking anything (its collider moves to
-    /// Ignore Raycast, which neither people nor shots nor sight test) and the corpse stays until the round resets.
+    /// A creature's health and stun (npcs.md §2): one pool, no zones or armour, that heals once left alone. The server keeps the numbers; clients get
+    /// alive or dead and a four-step band for examine. On death the body stops blocking anything (its colliders move
+    /// to Ignore Raycast and collide with nothing) and the corpse stays until the round resets.
     /// </summary>
-    public sealed class NpcHealth : NetworkActor, ICreatureHealth, IExamineContentProvider
+    public sealed class NpcHealth : NetworkActor, ICreatureHealth, IExamineContentProvider, IDragLock
     {
         private const string CorpseLayerName = "Ignore Raycast";
 
@@ -23,6 +24,7 @@ namespace SS3D.Systems.Npc
         private float _health;
         private NpcStun _stun;
         private bool _corpse;
+        private float _lastHurtAt = float.NegativeInfinity;
 
         public event Action<CreatureHit> ServerHit;
 
@@ -34,7 +36,13 @@ namespace SS3D.Systems.Npc
 
         public Transform Root => transform;
 
+        /// <summary>Only a dead one can be dragged (npcs.md §2).</summary>
+        public bool DragLocked => !IsDead;
+
         public float ServerHealth => _health;
+
+        /// <summary>Server: share of its health it has lost, 0 to 1.</summary>
+        public float ServerHealthLost => 1f - Mathf.Clamp01(_health / Mathf.Max(Profile.MaxHealth, 0.0001f));
 
         private NpcProfile Profile => GetComponent<NpcActor>().Profile;
 
@@ -85,6 +93,12 @@ namespace SS3D.Systems.Npc
 
             float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
             _stun.ApplyHit(hit.StaminaDamage, hit.KnockdownSeconds, now);
+            if (hit.Brute + hit.Burn > 0f)
+            {
+                // Stamina alone doesn't put healing off (/tg/ regenerator ignores STAMINA).
+                _lastHurtAt = now;
+            }
+
             _health = Mathf.Max(0f, _health - hit.Brute - hit.Burn);
             _band.Value = (byte)NpcHealthBands.For(_health, Profile.MaxHealth);
             ServerHit?.Invoke(hit);
@@ -97,8 +111,22 @@ namespace SS3D.Systems.Npc
             return true;
         }
 
-        /// <summary>Server, each brain tick: stamina comes back once it isn't being drained.</summary>
-        public void ServerTick(float now, float deltaTime) => _stun.Tick(now, deltaTime);
+        /// <summary>
+        /// Server, each brain tick: stamina comes back once it isn't being drained, and health once nothing has hurt it for
+        /// <see cref="NpcProfile.RegenDelay"/> (/tg/ <c>components/regenerator.dm</c>).
+        /// </summary>
+        public void ServerTick(float now, float deltaTime)
+        {
+            _stun.Tick(now, deltaTime);
+            NpcProfile profile = Profile;
+            if (IsDead || _health >= profile.MaxHealth || now - _lastHurtAt < profile.RegenDelay)
+            {
+                return;
+            }
+
+            _health = Mathf.Min(profile.MaxHealth, _health + (profile.RegenPerSecond * deltaTime));
+            _band.Value = (byte)NpcHealthBands.For(_health, profile.MaxHealth);
+        }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
@@ -125,7 +153,9 @@ namespace SS3D.Systems.Npc
             int corpseLayer = LayerMask.NameToLayer(CorpseLayerName);
             foreach (Collider body in GetComponentsInChildren<Collider>(true))
             {
+                // Ignore Raycast alone still blocks people. Not switched off: dragging it sweeps this collider for walls.
                 body.gameObject.layer = corpseLayer;
+                body.excludeLayers = ~0;
             }
         }
     }

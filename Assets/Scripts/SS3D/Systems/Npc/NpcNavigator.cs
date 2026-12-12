@@ -16,7 +16,7 @@ namespace SS3D.Systems.Npc
         public const int MaxSearchesPerTick = 1;
 
         private readonly GridPathfinder _finder = new();
-        private readonly Dictionary<NavMode, TileNavGrid> _grids = new();
+        private readonly Dictionary<(NavMode, bool), TileNavGrid> _grids = new();
         private TileMap _boundMap;
         private ITileQueryService _query;
         private int _searchesLeft = MaxSearchesPerTick;
@@ -29,7 +29,9 @@ namespace SS3D.Systems.Npc
         /// Searches when the budget allows. Returns false when it doesn't (try next tick); otherwise
         /// <paramref name="result"/> says how the search went.
         /// </summary>
-        public bool TryFindPath(NavMode mode, Vector2Int start, Vector2Int goal, List<Vector2Int> path, out NavResult result)
+        /// <param name="breaksThrough">Closed doors and windows count as a way through, at a cost (npcs.md §5).</param>
+        public bool TryFindPath(NavMode mode, Vector2Int start, Vector2Int goal, List<Vector2Int> path, out NavResult result,
+            bool breaksThrough = false)
         {
             result = NavResult.NoPath;
             if (!Bind() || _searchesLeft <= 0)
@@ -38,12 +40,28 @@ namespace SS3D.Systems.Npc
             }
 
             _searchesLeft--;
-            result = _finder.FindPath(Grid(mode), start, goal, path);
+            result = _finder.FindPath(Grid(mode, breaksThrough), start, goal, path);
             return true;
         }
 
         /// <summary>One tile as it is right now: a door may have shut on the path since it was found.</summary>
-        public bool IsPassableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode).IsPassableNow(cell);
+        public bool IsPassableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false).IsPassableNow(cell);
+
+        /// <summary>A closed door or a window, right now, that a creature could bite through.</summary>
+        public bool IsBreakableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false).IsBreakableNow(cell);
+
+        /// <summary>The live map's tile for <paramref name="cell"/>; false with no map.</summary>
+        public bool TryGetTile(Vector2Int cell, out TileCoord coord)
+        {
+            coord = default;
+            if (!Bind())
+            {
+                return false;
+            }
+
+            coord = new TileCoord(_boundMap.MapId, cell);
+            return true;
+        }
 
         public Vector2Int ToCell(Vector3 world) => TileCoord.At(world).Grid;
 
@@ -53,12 +71,12 @@ namespace SS3D.Systems.Npc
         public bool HasFloor(Vector3 world) =>
             Bind() && _query.TryGetOccupancy(TileCoord.At(world, _boundMap.MapId), out TileOccupancy occupancy) && occupancy.HasPlenum;
 
-        private TileNavGrid Grid(NavMode mode)
+        private TileNavGrid Grid(NavMode mode, bool breaksThrough)
         {
-            if (!_grids.TryGetValue(mode, out TileNavGrid grid))
+            if (!_grids.TryGetValue((mode, breaksThrough), out TileNavGrid grid))
             {
-                grid = new TileNavGrid(_boundMap, _query, mode);
-                _grids.Add(mode, grid);
+                grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough);
+                _grids.Add((mode, breaksThrough), grid);
             }
 
             return grid;

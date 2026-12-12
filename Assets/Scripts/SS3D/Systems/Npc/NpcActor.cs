@@ -110,10 +110,12 @@ namespace SS3D.Systems.Npc
                 Position = transform.position,
                 IsDead = IsDead,
                 IsStunned = stunned,
+                HealthLost = _health.ServerHealthLost,
                 Seen = _seen,
                 WasHit = _wasHit,
                 HitFrom = _hitFrom,
                 PathFailed = _mover.ConsumePathFailed(),
+                Breaking = _mover.TryGetObstacle(out _),
             };
 
             _wasHit = false;
@@ -143,7 +145,8 @@ namespace SS3D.Systems.Npc
             {
                 _bite.Cancel();
             }
-            else if (_bite.TryStart(_intent, now))
+            else if (_bite.TryStart(_intent, now)
+                || (_intent.TargetId >= 0 && _mover.TryGetObstacle(out Vector2Int obstacle) && _bite.TryStartOnObstacle(obstacle, now)))
             {
                 RpcBiteStarted();
             }
@@ -155,9 +158,9 @@ namespace SS3D.Systems.Npc
         public void ServerStep(float now, float deltaTime, NpcNavigator navigator)
         {
             _mover.Step(now, deltaTime, navigator, _health.IsStunned(now), IsDead);
-            if (!IsDead)
+            if (!IsDead && _bite.Step(now, this, navigator) == NpcBiteResult.Refused)
             {
-                _bite.Step(now, this);
+                _mover.GiveUpOnObstacle();
             }
         }
 

@@ -11,6 +11,9 @@ namespace SS3D.Systems.Npc
         Search = 3,
         Stunned = 4,
         Dead = 5,
+
+        /// <summary>Badly hurt: swims away from danger and heals before it hunts again (npcs.md §3).</summary>
+        Flee = 6,
     }
 
     /// <summary>The numbers a brain decides with (from <see cref="NpcProfile"/>; metres, 1 tile = 1 m).</summary>
@@ -20,6 +23,12 @@ namespace SS3D.Systems.Npc
         public float LeashRange;
         public float WanderRadius;
         public float BiteReach;
+
+        /// <summary>Flees at or below this share of its health; hunts again once whole.</summary>
+        public float FleeBelow;
+
+        /// <summary>How far from danger it swims when fleeing: /tg/ <c>DEFAULT_BASIC_FLEE_DISTANCE</c> (9 tiles).</summary>
+        public const float FleeDistance = 9f;
 
         /// <summary>How long it looks where it last saw its target, or where a hit came from (npcs.md §3).</summary>
         public const float SearchSeconds = 3f;
@@ -55,6 +64,9 @@ namespace SS3D.Systems.Npc
         public bool IsDead;
         public bool IsStunned;
 
+        /// <summary>Share of its health it has lost: 0 unhurt, 1 dead.</summary>
+        public float HealthLost;
+
         /// <summary>Valid targets in sight, any order.</summary>
         public IReadOnlyList<NpcSeenTarget> Seen;
 
@@ -70,6 +82,9 @@ namespace SS3D.Systems.Npc
 
         /// <summary>The mover found no way to the current goal since the last tick.</summary>
         public bool PathFailed;
+
+        /// <summary>It waits at a door or window to bite through: a search for someone behind it doesn't time out.</summary>
+        public bool Breaking;
     }
 
     /// <summary>What the brain wants this tick. The mover and the bite act on it; a player could make one later (observer.md §9).</summary>

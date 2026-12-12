@@ -32,6 +32,13 @@ namespace SS3D.Systems.Npc
 
         public float BodyRadius = 0.4f;
 
+        [Header("Recovery")]
+        [Tooltip("At or below this share of its health it breaks off and swims away, until it's whole again (/tg/ ai_flee_while_injured).")]
+        public float FleeBelow = 0.5f;
+        [Tooltip("Seconds without being hurt before it starts to heal (/tg/ regenerator).")]
+        public float RegenDelay = 6f;
+        [Tooltip("Health back a second while it heals: /tg/'s 2 of a carp's 25, scaled to this pool.")]
+        public float RegenPerSecond = 3.2f;
         [Header("Senses (tiles)")]
         public float VisionRange = 7f;
         public float LeashRange = 14f;
@@ -52,6 +59,7 @@ namespace SS3D.Systems.Npc
             LeashRange = LeashRange,
             WanderRadius = WanderRadius,
             BiteReach = BiteReach,
+            FleeBelow = FleeBelow,
         };
     }
 }

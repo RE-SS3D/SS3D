@@ -5,6 +5,9 @@ using SS3D.Core;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Interactions;
+using SS3D.Interactions;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -30,6 +33,16 @@ namespace SS3D.Tests
     [Category(TestCategories.Combat)]
     public class CarpScenarios : ScenarioFixture
     {
+        /// <summary>A failed wait inside a test skips the test's own finally, and a pause left on would fail the next one.</summary>
+        [TearDown]
+        public void LiftPause()
+        {
+            if (SubSystems.TryGet(out MapEditorSubSystem editor))
+            {
+                editor.SimulationPause.ResumeAll();
+            }
+        }
+
         [UnityTest]
         public IEnumerator Carp_ChasesThroughTheOpenAirlock_AndBitesADummy()
         {
@@ -159,6 +172,116 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ThreeCarp_GoForOnePerson_WithoutPilingUp()
+        {
+            Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
+            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, 0f));
+            NpcActor[] carp = new NpcActor[3];
+            int[] bites = new int[3];
+            for (int i = 0; i < carp.Length; i++)
+            {
+                int mine = i;
+                carp[i] = SpawnCarp(new Vector3(0f, 0f, ScenarioAtmos.MainRoom.yMin));
+                carp[i].BiteStarted += () => bites[mine]++;
+            }
+
+            yield return Hold(2f);
+            float closest = float.PositiveInfinity;
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                for (int i = 0; i < carp.Length; i++)
+                {
+                    for (int j = i + 1; j < carp.Length; j++)
+                    {
+                        closest = Mathf.Min(closest, Vector3.Distance(carp[i].transform.position, carp[j].transform.position));
+                    }
+                }
+
+                yield return null;
+            }
+
+            Assert.Greater(closest, 0.8f, "Spawned on one spot, they spread out and stay apart");
+            Assert.GreaterOrEqual(bites.Count(b => b > 0), 2, $"They go round each other to bite ({string.Join(", ", bites)})");
+        }
+
+        [UnityTest]
+        public IEnumerator ALivingCarp_IsSolid_AndADeadOneIsnt()
+        {
+            SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
+            Vector3 middle = new(0f, Body.transform.position.y, 0f);
+            Teleport(Body, middle);
+            NpcActor carp = SpawnCarp(middle + (Vector3.right * 2f));
+            try
+            {
+                pause.Apply(0, true, SystemsViewSimulationAction.Pause); // It holds still and doesn't bite.
+                yield return Hold(0.3f);
+                Teleport(Body, new Vector3(carp.transform.position.x - 0.3f, middle.y, carp.transform.position.z));
+                yield return WaitFor(() => Planar(Body, carp) > 0.55f, "a body inside a living carp is pushed out", 2f);
+
+                carp.Health.ServerApplyHit(new CreatureHit(carp.Profile.MaxHealth, 0f, 0f, 0f, middle));
+                pause.ResumeAll();
+                yield return WaitFor(() => carp.transform.position.y < 0.4f, "it sinks to the floor", 3f);
+                Teleport(Body, new Vector3(carp.transform.position.x - 0.9f, middle.y, carp.transform.position.z));
+                yield return Hold(0.2f);
+                Body.GetComponent<CharacterController>().Move(Vector3.right * 1.2f);
+                Assert.Greater(Body.transform.position.x, carp.transform.position.x + 0.2f, "A body walks over a dead one");
+            }
+            finally
+            {
+                pause.ResumeAll();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ADeadCarp_CanBeDragged_ALivingOneCant()
+        {
+            SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
+            InteractionController hands = Body.GetComponent<InteractionController>();
+            NpcActor carp = SpawnCarp(new Vector3(1f, 0f, 0f));
+            Draggable drag = carp.GetComponent<Draggable>();
+            try
+            {
+                pause.Apply(0, true, SystemsViewSimulationAction.Pause);
+                Teleport(Body, new Vector3(0f, Body.transform.position.y, 0f));
+                Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+                yield return Hold(0.3f);
+                Assert.IsNotNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "Drag", IntentType.Help),
+                    "A living carp can't be dragged");
+            }
+            finally
+            {
+                pause.ResumeAll();
+            }
+
+            carp.Health.ServerApplyHit(new CreatureHit(carp.Profile.MaxHealth, 0f, 0f, 0f, Vector3.zero));
+            yield return WaitFor(() => carp.transform.position.y < 0.4f, "it sinks to the floor", 3f);
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Assert.IsNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "Drag", IntentType.Help),
+                "A dead carp can be");
+            yield return WaitFor(() => drag.Dragged, "the drag starts");
+
+            Vector3 start = carp.transform.position;
+            Vector3 from = Body.transform.position;
+            for (float walked = 0f; walked < 1.6f; walked += 1.4f * Time.deltaTime)
+            {
+                Teleport(Body, from + (Vector3.left * walked));
+                yield return null;
+            }
+
+            yield return Hold(0.5f);
+            Assert.IsTrue(drag.Dragged, "Still held");
+            Assert.Less(carp.transform.position.x, start.x - 0.8f, "The corpse follows on the rope");
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return WaitFor(() => !drag.Dragged, "letting go leaves it there");
+        }
+
+        private static float Planar(Entity body, NpcActor carp)
+        {
+            Vector3 between = body.transform.position - carp.transform.position;
+            return new Vector2(between.x, between.z).magnitude;
+        }
+
+        [UnityTest]
         public IEnumerator ABite_ShowsTheBittenChip_ForAMoment()
         {
             VisualElement chip = SubSystems.Get<MainHudSubSystem>().GetComponent<UIDocument>().rootVisualElement.Q(BittenChip.ElementName);
@@ -233,6 +356,60 @@ namespace SS3D.Tests
                 markers.TryClearAt(spot, out _);
                 markers.TryClearAt(spot + Vector3.right, out _);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ACarpInSpace_BitesThroughTheWindow_ToReachSomeoneInside()
+        {
+            ChangesRoom = true;
+            Vector3 window = new(-3f, 0f, -1f);
+            ITileQueryService query = SubSystems.Get<TileSubSystem>().QueryService;
+            TileCoord cell = TileCoord.At(window, SubSystems.Get<TileSubSystem>().CurrentMap.MapId);
+            Assert.IsTrue(query.TryGetOccupancy(cell, out TileOccupancy before) && before.IsWindow, "The room has its west window");
+
+            Teleport(Body, new Vector3(ScenarioAtmos.SideRoom.xMax - 1, Body.transform.position.y, ScenarioAtmos.SideRoom.yMax - 1));
+            Entity dummy = SpawnDummy(new Vector3(-1f, Body.transform.position.y, -1f));
+            yield return Undress(dummy);
+            NpcActor carp = SpawnCarp(window + (Vector3.left * 2f));
+            bool lunged = false;
+            carp.BiteStarted += () => lunged = true;
+
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp sees the dummy through the glass", 3f);
+            yield return WaitFor(() => lunged, "it bites at the window", 6f);
+            yield return WaitFor(() => query.TryGetOccupancy(cell, out TileOccupancy now) && !now.IsAirtight,
+                "two bites break the glass (/tg/: 50 a bite against 50 integrity, half armour)", 10f);
+            yield return WaitFor(() => carp.transform.position.x > window.x + 0.5f, "it bites through the frame and comes in", 15f);
+        }
+
+        [UnityTest]
+        public IEnumerator AHurtCarp_FleesAndHeals_ThenComesBack()
+        {
+            Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, -1f));
+            NpcActor carp = SpawnCarp(Body.transform.position + (Vector3.right * 1.5f));
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp goes for the host", 3f);
+
+            Vector3 from = Body.transform.position;
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(MeleeHitInteraction.ServerApplyCreatureHit(MeleeWeaponProfile.KitchenKnife, carp.Health, from));
+            }
+
+            NpcSubSystem npcs = SubSystems.Get<NpcSubSystem>();
+            float hurtAt = npcs.Now;
+            Assert.AreEqual(16f, carp.Health.ServerHealth, 0.01f, "Two stabs leave it at 40%");
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Flee, "below half, it breaks off", 1f);
+            yield return WaitFor(() => Planar(Body, carp) > 3f, "and swims off", 4f);
+
+            while (npcs.Now - hurtAt < carp.Profile.RegenDelay - 0.3f)
+            {
+                Assert.AreEqual(16f, carp.Health.ServerHealth, 0.01f, "Nothing heals for six seconds after a wound");
+                yield return null;
+            }
+
+            yield return WaitFor(() => carp.Health.ServerHealth > 16f, "then it starts to heal", 2f);
+            Assert.AreEqual(NpcBrainState.Flee, carp.BrainState, "It keeps away while it heals");
+            yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "whole again, it comes back for the host", 12f);
+            Assert.AreEqual(carp.Profile.MaxHealth, carp.Health.ServerHealth, 0.01f);
         }
 
         private static AirLockOpener TheDoor()

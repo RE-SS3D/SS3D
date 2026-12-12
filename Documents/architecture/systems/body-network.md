@@ -40,7 +40,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
    fall (23) about a round trip late.
 14. **No budgets from guesses.** Budgets come from the `BodyNet` counters in playtests (16: one line a minute).
 20. **The owner predicts only its own body.** FishNet state forwarding is off.
-21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies.
+21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies, and pushes them harder off living creatures ([npcs](npcs.md)).
 24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
    Airlocks lead it the same way, further (`AirlockApproachLead` in [furniture](furniture.md)), capped at 3.5 m.
 25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).

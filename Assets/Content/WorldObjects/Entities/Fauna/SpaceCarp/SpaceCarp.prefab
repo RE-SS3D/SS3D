@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 8165306262554075094}
   - component: {fileID: 4123426580426532230}
   - component: {fileID: 3596727968599211139}
+  - component: {fileID: 7473137365034891070}
   - component: {fileID: 688722245082564505}
   m_Layer: 11
   m_Name: SpaceCarp
@@ -93,6 +94,7 @@ MonoBehaviour:
   - {fileID: 589293659601181358}
   - {fileID: 4760747698458322856}
   - {fileID: 364917893629490505}
+  - {fileID: 7473137365034891070}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -291,6 +293,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Selection.Selectable
+--- !u!114 &7473137365034891070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3488421403133292806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71c1b65aaa331f84aa6eff7abc1033dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::Draggable
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: 3052574293320581481}
+  _networkObjectCache: {fileID: 3052574293320581481}
+  _dragger: {fileID: 0}
 --- !u!114 &688722245082564505
 MonoBehaviour:
   m_ObjectHideFlags: 0
