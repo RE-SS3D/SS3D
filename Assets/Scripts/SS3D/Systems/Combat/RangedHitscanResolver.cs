@@ -25,6 +25,7 @@ namespace SS3D.Systems.Combat
             System.Random rng,
             HumanHealthController excludeHealth,
             out HumanHealthController health,
+            out ICreatureHealth creature,
             out BodyZone zone,
             out TileCoord structuralCoord,
             out bool hitLiving,
@@ -35,6 +36,7 @@ namespace SS3D.Systems.Combat
             out Vector3 shotDirection)
         {
             health = null;
+            creature = null;
             zone = BodyZone.Chest;
             structuralCoord = default;
             hitLiving = false;
@@ -52,15 +54,12 @@ namespace SS3D.Systems.Combat
             Ray shotRay = new(aimRay.origin, shotDir);
 
             // Living first — cover is checked only along the segment to the limb (not past it).
-            if (ZoneTargetResolver.TryResolveHoverZone(
-                    shotRay,
-                    excludeHealth,
-                    maxRange,
-                    out zone,
-                    out health,
-                    out Vector3 hitPoint,
-                    out _))
+            if (ZoneTargetResolver.TryResolveLivingTarget(shotRay, excludeHealth, maxRange, out LivingTarget living))
             {
+                Vector3 hitPoint = living.HitPoint;
+                zone = living.Zone;
+                health = living.Human;
+                creature = living.Creature;
                 if (!LineOfSight.HasLineOfSight(shotRay.origin, hitPoint, CoverOcclusionMask, out RaycastHit coverHit))
                 {
                     float coverDistance = coverHit.distance > 0f
@@ -70,6 +69,7 @@ namespace SS3D.Systems.Combat
                     if (RangedStructuralHitResolver.TryResolve(shotRay, coverDistance + 0.05f, out structuralCoord, out float structuralDistance, out Vector3 structuralNormal))
                     {
                         health = null;
+                        creature = null;
                         hitStructural = true;
                         impactPoint = shotRay.GetPoint(structuralDistance);
                         impactNormal = structuralNormal;
@@ -78,6 +78,7 @@ namespace SS3D.Systems.Combat
                     }
 
                     health = null;
+                    creature = null;
                     if (coverHit.collider != null)
                     {
                         impactPoint = coverHit.point;

@@ -41,7 +41,7 @@ Steel wall/table debris is separate from tile occupancy: `TileSubSystem.Wreckage
 - `Assets/Scripts/SS3D/Systems/Tile/TileQueryService.cs` — read-only tile queries (`ITileQueryService`)
 - `Assets/Scripts/SS3D/Systems/Tile/ITileMutationObserver.cs` — hook for systems reacting to tile changes
 - `Assets/Scripts/SS3D/Systems/Tile/IDynamicTileOccupant.cs` — runtime open/closed state (doors) for occupancy recompute
-- `Assets/Scripts/SS3D/Systems/Tile/TileOccupancyEvaluator.cs` — derives passability/vision flags from placed occupants; Cracked integrity → not airtight
+- `Assets/Scripts/SS3D/Systems/Tile/TileOccupancyEvaluator.cs` — derives passability/vision flags from placed occupants; Cracked integrity → not airtight; `IsEmptyWindowFrame` marks a window whose glass is gone (open to a flying NPC, [npcs](npcs.md))
 - `Assets/Scripts/SS3D/Systems/Tile/StructuralIntegrityStage.cs` — damage stages (owned with [structural-destruction](structural-destruction.md))
 - `Assets/Scripts/SS3D/Systems/Tile/TileChunk.cs` — per-tile `areaIds`, sparse `floorDecalIds` and `floorPaint`
 - `Assets/Scripts/SS3D/Systems/Tile/FloorVisuals/` — floor decal catalog, mesh helpers, `FloorDecalView`; floor paint (`FloorPaint` palette and packing, `FloorPaintMap` accessors, `FloorPaintView` global texture)

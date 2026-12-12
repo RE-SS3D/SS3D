@@ -33,7 +33,7 @@ Four tabs, each sub-tab in the order a room gets built (§13 example A):
 | **Upper** | Everything the crew walks on, through, or past | **Floors** · **Walls & Windows** · **Doors** · **Wall Panels** (the panelling crew fit from floor tiles, painted face by face; cosmetic) · **Wall Mounts** (lights, switches, alarms, APCs, posters) · **Furniture** (tables, seats, plants, lockers, crates) · **Machines** (anything powered or interactive that stands on the floor: vendors, kitchen and medical machines, SMES and generators, vents and scrubbers, disposal bins) · **Decals** · **Floor Paint** (department colours; cosmetic) |
 | **Lower** | The runs laid under the floor, dragged out tile by tile | **Subfloor** (plenum, lattice, catwalk) · **Cables** · **Gas Pipes** (with the valves, pumps, filters, mixers and meters that sit inline on them) · **Disposal Pipes** |
 | **Items** | Anything lying loose at round start, grouped by what it *is*, not who uses it | **Tools** · **Materials & Parts** · **Clothing** · **Medical** · **Food & Drink** · **Devices** (IDs, PDAs, headsets, radios) · **Weapons** · **Misc** |
-| **Scripts** | The markers of §2's list — things a player never sees as an object | **Spawn Points** (jobs and antagonists) · **Rooms** (areas, §7) · **Starting Air** |
+| **Scripts** | The markers of §2's list — things a player never sees as an object | **Spawn Points** (jobs and antagonists) · **Rooms** (areas, §7) · **Starting Air** · **Creatures** (space carp, `npcs.md` §7) |
 
 Lower mirrors §4's three run types one for one, under the subfloor they all rest on. Items are grouped by kind because each item then has exactly one obvious home; a crowbar belongs to every department but is only ever a tool. Objects a mode's fit check requires (§8), such as the nuclear device and its disk, are filed like anything else — the device with the machines, the disk with the devices — and the fit check names what's missing so search can find it.
 
@@ -53,6 +53,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 - **Devices** — APCs, air alarms, vents, scrubbers, lights, lockers, vending machines, and the rest of the station's furniture.
 - **Items** — anything that should be lying on the map at round start, including the **nuclear device** and its **authentication disk** (`antagonist-content.md` §6).
 - **Spawn points** — job spawn points, and antagonist spawn points such as the Nuclear Operative spawn pad.
+- **Creatures** — a marker on a tile holds one creature, which is there when the round starts (/tg/ `_maps/`, mobs placed on the map). Placed while building, it comes alive at once.
 - **Areas** — painted onto tiles, each with a **name, department and access** (§7).
 - **Starting air** — enclosed rooms start the round full of breathable air; the author can mark a room as vacuum or as holding something else.
 
@@ -97,7 +98,7 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 - **Atmos**: pressure, temperature, gas mix and volume, and every attached device with **Locate**. Clicking a device between two networks traces both and labels which side is which.
 - **Power**: supply against demand, each generator's output, each SMES's charge and rate in and out, and each APC's charge, channels and breaker. Clicking a room shows its APC and the machines it powers.
 
-**Live, and pausable.** The views show the station as it runs, so an author can watch a room fill or a battery drain during a playtest (§9). Admins can also **pause** atmospherics and power and **step** them one tick at a time. Open-server builders can't, because pausing stops the round for everyone else on it.
+**Live, and pausable.** The views show the station as it runs, so an author can watch a room fill or a battery drain during a playtest (§9). Admins can also **pause** atmospherics and power and **step** them one tick at a time. Creatures hold still while paused (`npcs.md` §7). Open-server builders can't, because pausing stops the round for everyone else on it.
 
 **Colours stay put.** Networks split and merge as you edit. When they do, the larger side keeps its colour, so the picture doesn't reshuffle every time a pipe is placed.
 

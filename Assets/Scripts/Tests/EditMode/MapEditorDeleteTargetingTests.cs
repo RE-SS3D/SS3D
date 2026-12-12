@@ -39,6 +39,7 @@ namespace SS3D.Tests.EditMode
             { MapEditorSubcategory.Weapons, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.Misc, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.SpawnPoints, MapEditorDeleteScope.SpawnPoint },
+            { MapEditorSubcategory.Creatures, MapEditorDeleteScope.SpawnPoint },
             { MapEditorSubcategory.Rooms, MapEditorDeleteScope.Area },
             { MapEditorSubcategory.StartingAir, MapEditorDeleteScope.GasMarker },
             { MapEditorSubcategory.FloorPaint, MapEditorDeleteScope.FloorPaint },

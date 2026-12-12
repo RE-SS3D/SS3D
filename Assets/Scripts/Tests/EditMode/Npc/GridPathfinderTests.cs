@@ -1,0 +1,222 @@
+using NUnit.Framework;
+using SS3D.Systems.Navigation;
+using SS3D.Systems.Tile;
+using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEngine;
+
+namespace EditorTests.Npc
+{
+    public class GridPathfinderTests
+    {
+        /// <summary>
+        /// A map drawn in text, top row = highest y: '#' wall, 'D' closed door, 'd' open door, 'W' window, 'F' window frame with no glass, '.' floor,
+        /// ' ' space. With <see cref="BreaksThrough"/>, closed doors and windows pass at a cost, as for a hunting carp.
+        /// </summary>
+        private sealed class TextGrid : INavGrid
+        {
+            private readonly string[] _rows;
+            private readonly NavMode _mode;
+
+            public TextGrid(NavMode mode, params string[] rows)
+            {
+                _rows = rows;
+                _mode = mode;
+            }
+
+            public int Reads { get; private set; }
+
+            public bool BreaksThrough { get; set; }
+
+            public void BeginSearch() { }
+
+            public bool IsPassable(Vector2Int cell)
+            {
+                Reads++;
+                return Read(cell, out bool open, out bool breakable) && (open || (BreaksThrough && breakable));
+            }
+
+            public float BreakCost(Vector2Int cell) =>
+                BreaksThrough && Read(cell, out bool open, out bool breakable) && !open && breakable ? TileNavGrid.BreakTileCost : 0f;
+
+            private bool Read(Vector2Int cell, out bool open, out bool breakable)
+            {
+                open = false;
+                breakable = false;
+                int row = _rows.Length - 1 - cell.y;
+                if (row < 0 || row >= _rows.Length || cell.x < 0 || cell.x >= _rows[row].Length)
+                {
+                    return false;
+                }
+
+                char c = _rows[row][cell.x];
+                bool hasCell = c != ' ';
+                TileOccupancy occupancy = new()
+                {
+                    HasPlenum = c is '.' or 'd' or 'D' or 'W' or 'F',
+                    HasWall = c is '#' or 'W' or 'F',
+                    IsWindow = c is 'W' or 'F',
+                    IsEmptyWindowFrame = c == 'F',
+                    IsDoor = c is 'd' or 'D',
+                    BlockedEdges = c is 'D' or 'W' ? (byte)0b1111 : (byte)0,
+                };
+                open = NavWalkability.IsPassable(hasCell, occupancy, _mode);
+                breakable = NavWalkability.IsBreakable(hasCell, occupancy);
+                return true;
+            }
+        }
+
+        private readonly GridPathfinder _finder = new();
+        private readonly List<Vector2Int> _path = new();
+
+        [Test]
+        public void GoesAroundAWall()
+        {
+            TextGrid grid = new(NavMode.Flyer,
+                ".....",
+                ".###.",
+                ".....");
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
+            Assert.AreEqual(new Vector2Int(4, 1), _path[_path.Count - 1]);
+            foreach (Vector2Int cell in _path)
+            {
+                Assert.IsTrue(grid.IsPassable(cell), $"path crosses {cell}");
+            }
+        }
+
+        [Test]
+        public void ClosedDoorBlocksAndOpenDoorDoesNot()
+        {
+            string[] closed = { "###", ".D.", "###" };
+            string[] open = { "###", ".d.", "###" };
+            Assert.AreEqual(NavResult.NoPath,
+                _finder.FindPath(new TextGrid(NavMode.Flyer, closed), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Flyer, open), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+        }
+
+        [Test]
+        public void AHunterBreaksThroughAClosedDoorOrWindowButNeverAWall()
+        {
+            string[] door = { "###", ".D.", "###" };
+            string[] window = { "###", ".W.", "###" };
+            string[] wall = { "###", ".#.", "###" };
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(Hunter(door), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            Assert.AreEqual(new List<Vector2Int> { new(1, 1), new(2, 1) }, _path);
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(Hunter(window), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            Assert.AreEqual(NavResult.NoPath, _finder.FindPath(Hunter(wall), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+        }
+
+        [Test]
+        public void AHunterGoesRoundRatherThanBreakWhenTheWayRoundIsShort()
+        {
+            // Round by the open floor below is 6 steps; through the window, 2 and a break.
+            TextGrid grid = Hunter(
+                ".#.",
+                ".W.",
+                ".#.",
+                "...");
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 2), new Vector2Int(2, 2), _path));
+            CollectionAssert.DoesNotContain(_path, new Vector2Int(1, 2));
+        }
+
+        [Test]
+        public void AHunterNeverCutsACornerThroughSomethingItMustBreak()
+        {
+            // Diagonal from (0,0) to (1,1) would graze the window at (1,0): it goes by (0,1) instead.
+            TextGrid grid = Hunter(
+                "..",
+                ".W");
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(1, 1), _path));
+            Assert.AreEqual(new List<Vector2Int> { new(0, 1), new(1, 1) }, _path);
+        }
+
+        [Test]
+        public void AFlyerPassesAWindowFrameWithNoGlass_AWalkerDoesnt()
+        {
+            string[] frame = { "###", ".F.", "###" };
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Flyer, frame), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            Assert.AreEqual(NavResult.NoPath,
+                _finder.FindPath(new TextGrid(NavMode.Walker, frame), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+        }
+
+        private static TextGrid Hunter(params string[] rows) => new(NavMode.Flyer, rows) { BreaksThrough = true };
+
+        [Test]
+        public void NeverCutsAWallCorner()
+        {
+            // The diagonal from (0,0) to (1,1) passes the corner of the wall at (1,0): not allowed.
+            TextGrid grid = new(NavMode.Flyer,
+                "..",
+                ".#");
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(1, 1), _path));
+            Assert.AreEqual(new List<Vector2Int> { new(0, 1), new(1, 1) }, _path);
+        }
+
+        [Test]
+        public void NeverSqueezesBetweenTouchingCorners()
+        {
+            TextGrid grid = new(NavMode.Flyer,
+                "#.",
+                ".#");
+            Assert.AreEqual(NavResult.NoPath, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(1, 1), _path));
+        }
+
+        [Test]
+        public void FlyersCrossSpaceAndWalkersDont()
+        {
+            string[] gap = { ".  ." };
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Flyer, gap), new Vector2Int(0, 0), new Vector2Int(3, 0), _path));
+            Assert.AreEqual(NavResult.NoPath,
+                _finder.FindPath(new TextGrid(NavMode.Walker, gap), new Vector2Int(0, 0), new Vector2Int(3, 0), _path));
+        }
+
+        [Test]
+        public void TakesDiagonalsOnOpenFloor()
+        {
+            TextGrid grid = new(NavMode.Flyer, ".....", ".....", ".....", ".....", ".....");
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(4, 4), _path));
+            Assert.AreEqual(4, _path.Count);
+        }
+
+        [Test]
+        public void AWalledOffGoalIsNoPath()
+        {
+            TextGrid grid = new(NavMode.Flyer, ".#.", ".#.", ".#.");
+            Assert.AreEqual(NavResult.NoPath, _finder.FindPath(grid, new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            Assert.AreEqual(NavResult.NoPath, _finder.FindPath(grid, new Vector2Int(0, 1), new Vector2Int(1, 1), _path));
+        }
+
+        [Test]
+        public void GivesUpOnAGoalTooFarAway()
+        {
+            string row = new('.', 200);
+            TextGrid grid = new(NavMode.Flyer, row);
+            Assert.AreEqual(NavResult.TooFar, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(150, 0), _path));
+            Assert.IsEmpty(_path);
+        }
+
+        [Test]
+        public void ASearchOverABigRoomStaysUnderAMillisecondish()
+        {
+            // A goal behind a wall right across the room opens the full node budget: the worst case the server pays.
+            string[] rows = new string[200];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = new string('.', 200);
+            }
+
+            rows[100] = new string('#', 200);
+            TextGrid grid = new(NavMode.Flyer, rows);
+            _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path); // warm up
+            Stopwatch watch = Stopwatch.StartNew();
+            NavResult result = _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path);
+            watch.Stop();
+            UnityEngine.Debug.Log($"[Nav] {result} after {_finder.LastNodesOpened} tiles in {watch.Elapsed.TotalMilliseconds:F2} ms");
+            Assert.LessOrEqual(_finder.LastNodesOpened, GridPathfinder.MaxNodes + 8);
+            Assert.Less(watch.Elapsed.TotalMilliseconds, 10.0, "editor timing is noisy: this only catches a blow-up");
+        }
+    }
+}

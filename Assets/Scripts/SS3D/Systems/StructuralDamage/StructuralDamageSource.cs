@@ -11,5 +11,8 @@ namespace SS3D.Systems.StructuralDamage
         Console = 3,
         Other = 4,
         Ranged = 5,
+
+        /// <summary>A creature biting through something in its way (npcs.md §5). Already sized to the target; not resisted.</summary>
+        Creature = 6,
     }
 }

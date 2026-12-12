@@ -1,0 +1,20 @@
+using UnityEngine;
+
+namespace SS3D.Systems.Health
+{
+    /// <summary>
+    /// A living target that isn't a person: one health pool, no body zones (npcs.md §2). Weapons find it through
+    /// <see cref="ZoneTargetResolver.TryResolveLivingTarget"/>, the blast through <c>SceneRegistry&lt;ICreatureHealth&gt;</c>.
+    /// Lives here so Combat and StructuralDamage can hit creatures without knowing who implements them.
+    /// </summary>
+    public interface ICreatureHealth
+    {
+        bool IsDead { get; }
+
+        /// <summary>Where the blast looks for it, and where shots and swings measure to.</summary>
+        Transform Root { get; }
+
+        /// <summary>Server: one hit. Returns whether it landed (a corpse takes nothing).</summary>
+        bool ServerApplyHit(in CreatureHit hit);
+    }
+}

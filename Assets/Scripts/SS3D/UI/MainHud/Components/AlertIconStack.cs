@@ -141,6 +141,9 @@ namespace SS3D.UI.MainHud.Components
         {
             AddToClassList("alert-icon-stack");
 
+            // First, so the hazards beside it don't jump when it comes and goes.
+            Add(new BittenChip(icons.Bitten));
+
             _chips = new AlertChip[Chips.Length];
             for (int i = 0; i < Chips.Length; i++)
             {
