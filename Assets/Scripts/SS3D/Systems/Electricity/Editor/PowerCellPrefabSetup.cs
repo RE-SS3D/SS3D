@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.Connections;
@@ -145,7 +146,7 @@ namespace SS3D.Systems.Electricity.Editor
                 cell.FindProperty("_maxCapacityKwh").floatValue = Standard.CapacityKwh;
                 cell.ApplyModifiedPropertiesWithoutUndo();
 
-                RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, CellPath);
             }
             finally
@@ -317,7 +318,7 @@ namespace SS3D.Systems.Electricity.Editor
                     DB.LoadAssetAtPath<GameObject>($"{CellFolder}/{ApcCellName}.prefab");
                 apc.ApplyModifiedPropertiesWithoutUndo();
 
-                RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, ApcPath);
             }
             finally
@@ -362,7 +363,7 @@ namespace SS3D.Systems.Electricity.Editor
                 so.FindProperty("isIdle").boolValue = true;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
-                RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, ChargerPath);
             }
             finally
@@ -390,7 +391,7 @@ namespace SS3D.Systems.Electricity.Editor
                 smes.FindProperty("_storedEnergyKwh._value").floatValue = capacityKwh;
                 smes.ApplyModifiedPropertiesWithoutUndo();
 
-                RebuildNetworkBehaviours(root.GetComponent<NetworkObject>());
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
                 PrefabUtility.SaveAsPrefabAsset(root, SmesPath);
             }
             finally
@@ -436,42 +437,6 @@ namespace SS3D.Systems.Electricity.Editor
             so.FindProperty("_maxWeight").floatValue = 1f;
             so.ApplyModifiedPropertiesWithoutUndo();
             return slot;
-        }
-
-        /// <summary>FishNet's UpdateNetworkBehaviours for prefab assets (as the dual-grid wall and girder recipes do).</summary>
-        private static void RebuildNetworkBehaviours(NetworkObject networkObject)
-        {
-            List<NetworkBehaviour> behaviours = new();
-            CollectNetworkBehaviours(networkObject.transform, behaviours);
-
-            SerializedObject nobSo = new(networkObject);
-            SerializedProperty listProp = nobSo.FindProperty("NetworkBehaviours") ?? nobSo.FindProperty("_networkBehaviours");
-            listProp.arraySize = behaviours.Count;
-            for (int i = 0; i < behaviours.Count; i++)
-            {
-                listProp.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
-
-                SerializedObject behaviourSo = new(behaviours[i]);
-                behaviourSo.FindProperty("_addedNetworkObject").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_networkObjectCache").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_componentIndexCache").intValue = i;
-                behaviourSo.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            nobSo.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
-        {
-            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform child = transform.GetChild(i);
-                if (!child.TryGetComponent(out NetworkObject _))
-                {
-                    CollectNetworkBehaviours(child, behaviours);
-                }
-            }
         }
     }
 }

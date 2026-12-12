@@ -124,10 +124,10 @@ namespace SS3D.UI.MachineInterface
             switch (controlId)
             {
                 case MachineInterfaceControlIds.Smes.Input:
-                    smes.InputMaxKw = Math.Max(1f, smes.InputMaxKw + delta);
+                    smes.InputMaxKw = Math.Clamp(smes.InputMaxKw + delta, SmesController.MinRateKw, SmesController.MaxRateKw);
                     break;
                 case MachineInterfaceControlIds.Smes.Output:
-                    smes.OutputMaxKw = Math.Max(1f, smes.OutputMaxKw + delta);
+                    smes.OutputMaxKw = Math.Clamp(smes.OutputMaxKw + delta, SmesController.MinRateKw, SmesController.MaxRateKw);
                     break;
             }
         }

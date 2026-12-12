@@ -16,7 +16,7 @@ namespace SS3D.Systems.Electricity
     /// doesn't fit: an APC refills its own. A cell goes in and comes out powered or not; it only gains charge while the grid
     /// funds the charger.
     /// </summary>
-    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider
+    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider, IStorageAccessGate
     {
         public const string ChargeExamineKey = "examine.cellcharger.charge";
         public const string ChargeExamineFallback = "Current charge: {0}%.";
@@ -32,6 +32,10 @@ namespace SS3D.Systems.Electricity
         private PowerCellItem _cell;
         private BreakableDevice _breakable;
         private IInteraction[] _interactions;
+
+        // The cell moves only through this machine's own interactions. The inventory's container commands would
+        // skip the size rule and the refusals.
+        public bool AllowsStorageAccess => false;
 
         public AttachedContainer CellSlot => _cellSlot;
 

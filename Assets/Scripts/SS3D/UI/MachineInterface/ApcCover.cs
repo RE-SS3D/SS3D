@@ -22,7 +22,7 @@ namespace SS3D.UI.MachineInterface
     /// and offers its cell to anyone. Nothing locks it: "physical possession is the gate" (electricity.md §4).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ApcCover : NetworkActor, IInteractionTarget, IGameObjectProvider, IExamineContentProvider, IPowerCellSocket
+    public sealed class ApcCover : NetworkActor, IInteractionTarget, IGameObjectProvider, IExamineContentProvider, IPowerCellSocket, IStorageAccessGate
     {
         private readonly SyncVar<bool> _open = new();
 
@@ -34,6 +34,10 @@ namespace SS3D.UI.MachineInterface
         public bool IsOpen => _open.Value || IsBroken;
 
         public bool IsBroken => Apc != null && Apc.IsBroken;
+
+        // The cell moves only through this machine's own interactions. The inventory's container commands would
+        // skip the cover and the pry.
+        public bool AllowsStorageAccess => false;
 
         public AttachedContainer CellSlot => Apc != null ? Apc.CellSlot : null;
 

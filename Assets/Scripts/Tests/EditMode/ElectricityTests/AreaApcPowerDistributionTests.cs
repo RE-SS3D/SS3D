@@ -248,6 +248,31 @@ namespace EditorTests
             Assert.IsFalse(stats.BatteryDraining, "the charger never draws the cell");
         }
 
+        [Test]
+        public void Circuit_FundsAGridOnlyConsumerNoApcServes()
+        {
+            TestGridOnly charger = new TestGridOnly(10f);
+            Circuit circuit = new Circuit();
+            circuit.AddElectricDevice(new TestProducer(20f));
+            circuit.AddElectricDevice(charger);
+
+            circuit.UpdateCircuitPower(TestTickSeconds);
+
+            Assert.AreEqual(10f, charger.FundedKw, Tolerance, "what a charger draws reaches its cell");
+        }
+
+        private sealed class TestProducer : IPowerProducer
+        {
+            public TestProducer(float powerProduction)
+            {
+                PowerProduction = powerProduction;
+            }
+
+            public float PowerProduction { get; }
+
+            public PlacedTileObject TileObject => null;
+        }
+
         private sealed class TestGridOnly : IGridOnlyConsumer
         {
             public TestGridOnly(float powerNeeded)

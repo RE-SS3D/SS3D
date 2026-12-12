@@ -156,6 +156,19 @@ namespace SS3D.Systems.Electricity
                 _poweredConsumersScratch,
                 _storageScratch);
             UpdateConsumerStatus(_poweredConsumersScratch);
+            FundGridOnlyConsumers(_poweredConsumersScratch, tickSeconds);
+        }
+
+        // A grid-only machine no APC serves (wired by adjacency) is funded here, or it would draw and gain nothing.
+        private static void FundGridOnlyConsumers(List<IPowerConsumer> powered, float tickSeconds)
+        {
+            for (int i = 0; i < powered.Count; i++)
+            {
+                if (powered[i] is IGridOnlyConsumer consumer)
+                {
+                    consumer.ServerOnFunded(consumer.PowerNeeded, tickSeconds);
+                }
+            }
         }
 
         /// <summary>

@@ -36,7 +36,7 @@ namespace SS3D.UI.MachineInterface
 
         public byte BatteryState;
 
-        /// <summary>False when the slot behind the cover is empty; the panel then reads "No power cell installed.".</summary>
+        /// <summary>False when the slot behind the cover is empty; the screen is then dark.</summary>
         public bool CellPresent;
 
         public float LightingLoadKw;

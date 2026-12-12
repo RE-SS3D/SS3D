@@ -191,6 +191,22 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ContainerCommands_CannotOpenAShutApcsCellSlot()
+        {
+            ApcController apc = Object.FindObjectsByType<ApcController>(FindObjectsSortMode.None).First();
+            AttachedContainer slot = apc.GetComponent<ApcCover>().CellSlot;
+            Hand hand = StandBeside(apc, out Hands _);
+            yield return Hold(0.3f);
+            Assert.IsTrue(hand.CanInteract(slot.gameObject), "the slot is in reach, so only the APC refuses");
+
+            ContainerViewer viewer = Body.GetComponent<ContainerViewer>();
+            viewer.CmdShowContainerUI(slot);
+            yield return Hold(0.5f);
+
+            Assert.IsFalse(viewer.CanModifyContainer(slot), "or an inventory command takes the cell past the cover and the pry");
+        }
+
+        [UnityTest]
         public IEnumerator ShotUpApc_KeepsItsCell_AndAnyoneCanTakeIt()
         {
             ChangesRoom = true;
@@ -243,6 +259,8 @@ namespace SS3D.Tests
             PowerCellCharger charger = placed.GetComponent<PowerCellCharger>();
             Assert.IsNotNull(charger, "its prefab carries the charger");
             Assert.IsNotNull(charger.CellSlot, "and a slot");
+            Assert.IsFalse(charger.CellSlot.GetComponentInParent<IStorageAccessGate>().AllowsStorageAccess,
+                "which inventory commands can't open");
             yield return Hold(0.4f);
 
             Teleport(Body, new Vector3(1f, Body.transform.position.y, -1f));
@@ -337,6 +355,7 @@ namespace SS3D.Tests
 
             Assert.AreEqual(SmesBattery.CellCount, cells.Count);
             Assert.IsTrue(cells.All(cell => cell.IsMegacell));
+            Assert.IsFalse(bank.GetComponentInParent<IStorageAccessGate>().AllowsStorageAccess, "no inventory command takes one out");
             Assert.That(smes.MaxCapacityKwh, Is.EqualTo(cells.Sum(cell => cell.MaxCapacityKwh)).Within(0.001f));
             Assert.That(smes.StoredEnergyKwh, Is.EqualTo(smes.MaxCapacityKwh).Within(0.001f), "it starts full");
 

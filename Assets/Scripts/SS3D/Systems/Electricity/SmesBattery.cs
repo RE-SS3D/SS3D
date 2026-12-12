@@ -12,10 +12,13 @@ namespace SS3D.Systems.Electricity
     /// An SMES. As in /tg/, it is built with five high-capacity megacells inside and holds what they add up to; the numbers
     /// it syncs are their totals. Nothing takes them out yet. The rest drives the indicators on the model.
     /// </summary>
-    public class SmesBattery : BasicBattery, IAmbientLoopState
+    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate
     {
         /// <summary>/tg/ circuitboard/machine/smes: five megacells.</summary>
         public const int CellCount = 5;
+
+        // Nothing takes a megacell out of the bank, the inventory's container commands included.
+        public bool AllowsStorageAccess => false;
 
         [SerializeField]
         [Tooltip("The hidden slots its megacells sit in.")]

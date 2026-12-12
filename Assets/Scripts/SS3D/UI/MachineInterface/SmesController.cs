@@ -16,8 +16,8 @@ namespace SS3D.UI.MachineInterface
     public sealed class SmesController : AccessGatedMachineInterfaceBehaviour
     {
         private const float CriticalChargeThreshold = 0.05f;
-        private const float MinRateKw = 0f;
-        private const float MaxRateKw = 200f;
+        internal const float MinRateKw = 0f;
+        internal const float MaxRateKw = 200f;
 
         // /tg/ SMES: input and output both start at 50 kW and go to 200.
         private const float DefaultRateKw = 50f;
