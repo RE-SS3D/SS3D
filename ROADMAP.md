@@ -109,7 +109,7 @@ What each job can do (click to expand):
 | | What you can do | Stage |
 |---|---|---|
 | 🟡 | Bring power online at round start: switch on the generators before the SMES drains | Basics |
-| ✅ | Check SMES and APC charge; flip an APC's channel breakers | Basics |
+| ✅ | Check SMES and APC charge; set an APC's channels and breakers | Basics |
 | ⬜ | Lay cable with a coil; cut it with wirecutters | Basics |
 | ✅ | Seal a hull breach and refill the room | Basics |
 | ✅ | Rebuild walls, windows and floors from sheets and tiles | Basics |
