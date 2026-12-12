@@ -499,17 +499,17 @@
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
 /* The ability bar (main-hud.md §8a): bottom-centre; a ghost's at the strip's height, the living's 8 px over the strip
-   (the strip's top is 116 px from the bottom of the frame). The slot is the strip's well, line and corner. */
+   (the hands' top is 100 px from the bottom of the frame). The slot is the strip's well, line and corner. */
 .gp .gn.n-abar-dock { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; row-gap: 10px; }
-.gp .gn.n-abar-dock--living { bottom: 124px; }
+.gp .gn.n-abar-dock--living { bottom: 108px; }
 .gp .gn.n-abar { flex-direction: row; column-gap: 5px; }
 .gp .gn.n-ability { position: relative; width: var(--ui-slot); height: var(--ui-slot); flex: 0 0 auto; }
 .gp .gn.n-ability__well {
     flex: 1 1 0; align-items: center; justify-content: center;
-    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well);
+    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-well);
     transition-property: background-color, border-color; transition-duration: var(--ui-fast);
 }
-.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-hud-well-hover); border-color: var(--ui-line-frame-hover); }
+.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
 .gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { border-color: var(--ui-line-active); }
 .gp .gn.n-ability__icon { width: 34px; height: 34px; color: var(--ui-cat-access); }
 .gp .gn.n-ability__key { position: absolute; left: 6px; top: 4px; }
@@ -557,6 +557,163 @@
 .gp .gn.n-jumpline__text { --gp-fs: 12px; }
 .gp .gn.n-jumpline--warn { border-top-color: var(--ui-warn); }
 .gp .gn.n-jumpline--warn > .gp-icon { color: var(--ui-warn); }
+
+/* The admin inspector (admin-tools.md §4–§5: Ctrl+Shift+click on a thing opens this beside the mouse. The thing keeps an outline
+   while it is open. Out of fiction like the admin panel (its red top edge); inside, the machines' sections. */
+.gp .gn.n-insp-scene { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.gp .gn.n-insp-ring {
+    position: absolute; border: 2px solid var(--ui-danger); border-radius: 10px;
+    box-shadow: 0 0 0 4px rgba(255, 90, 90, 0.16); /* web-only: the game draws the outline on the thing itself */
+    animation: n-pop 200ms ease-out both;
+}
+.gp .gn.n-insp-ring--tile { border-style: dashed; border-radius: 3px; transform: perspective(400px) rotateX(38deg); } /* web-only: the game outlines the tile's own quad */
+.gp .gn.n-insp-mouse { position: absolute; width: 26px; height: 26px; }
+.gp .gn.n-insp-mouse .gp-icon { width: 26px; height: 26px; color: #fff; filter: drop-shadow(0 1px 2px #000); } /* web-only: stands in for the OS cursor */
+.gp .gn.n-insp-at { position: absolute; }
+.gp .gn.n-insp {
+    flex: 1 1 0; row-gap: 7px; padding: 8px 10px 9px; overflow: hidden;
+    border: 2px solid var(--ui-panel-edge); border-top: 3px solid var(--ui-danger); border-radius: 12px;
+    background-color: var(--ui-float); animation: n-pop 200ms ease-out both;
+}
+.gp .gn.n-insp__head { column-gap: 9px; padding-bottom: 6px; border-bottom: 1px solid var(--ui-cell-edge); }
+.gp .gn.n-insp__badge { width: 34px; height: 34px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 8px; background-color: var(--ui-section); }
+.gp .gn.n-insp__badge .gp-icon { width: 22px; height: 22px; color: var(--cat); }
+.gp .gn.n-insp__head .n-col { row-gap: 1px; }
+.gp .gn.n-insp__namerow { column-gap: 6px; }
+.gp .gn.n-insp__name { --gp-fs: 15px; }
+.gp .gn.n-insp__rename { width: 12px; height: 12px; color: var(--ui-text-faint); }
+.gp .gn.n-insp__sub { --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-insp__back .gp-icon { color: var(--ui-text); }
+/* Here: what else is under the mouse, topmost first. */
+.gp .gn.n-insp__here { column-gap: 4px; }
+.gp .gn.n-insp__herelabel { --gp-fs: 9px; width: 36px; color: var(--ui-text-faint); }
+.gp .gn.n-insp__chip { column-gap: 4px; padding: 2px 8px; border: var(--ui-hairline) solid var(--ui-cell-edge); border-radius: 12px; }
+.gp .gn.n-insp__chip .gp-icon { width: 11px; height: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-insp__chiptext { --gp-fs: 9px; color: var(--ui-text-dim); }
+.gp .gn.n-insp__chip.is-on { border-color: var(--ui-line-active); }
+.gp .gn.n-insp__chip.is-on .n-insp__chiptext, .gp .gn.n-insp__chip.is-on .gp-icon { color: var(--ui-text); }
+.gp .gn.n-insp__body { flex: 1 1 0; row-gap: 8px; overflow: hidden; } /* scrolls in game */
+.gp .gn.n-insp__body .panel-section { margin: 0 !important; flex: 0 0 auto; }
+.gp .gn.n-insp__body .panel-section__content { padding: 4px 10px 6px !important; }
+.gp .gn.n-insp__foot { column-gap: 6px; padding-top: 6px; border-top: 1px solid var(--ui-cell-edge); }
+
+/* A value row: name left, control right. Edited this round: the dot and an undo arrow. */
+.gp .gn.n-prop { column-gap: 6px; min-height: 26px; }
+.gp .gn.n-prop__dot { width: 5px; height: 5px; flex: 0 0 auto; border-radius: 3px; background-color: transparent; }
+.gp .gn.n-prop.is-edited .n-prop__dot, .gp .gn.n-fv.is-edited .n-prop__dot { background-color: var(--ui-warn); }
+.gp .gn.n-prop__name { --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-prop.is-edited .n-prop__name { color: var(--ui-text); }
+.gp .gn.n-prop__undo { width: 20px; height: 20px; justify-content: center; border-radius: var(--ui-cell-radius); background-color: var(--ui-warn-soft); }
+.gp .gn.n-prop__undo .gp-icon { width: 12px; height: 12px; color: var(--ui-warn); }
+.gp .gn.n-prop__lock { width: 12px; height: 12px; color: var(--ui-text-faint); }
+.gp .gn.n-prop.is-ro .n-val, .gp .gn.n-fv.is-ro .n-sw, .gp .gn.n-fv.is-ro .n-val { opacity: 0.55; }
+.gp .gn.n-prop .n-seg { align-self: center; }
+.gp .gn.n-prop .n-seg__item { padding: 2px 8px; min-height: 18px; }
+/* Values: a field, a list, a link to another thing. */
+.gp .gn.n-val { column-gap: 4px; min-width: 64px; min-height: 22px; padding: 0 8px; justify-content: flex-end; border: 1px solid transparent; border-radius: var(--ui-cell-radius); background-color: var(--ui-menu-field); }
+.gp .gn.n-val.is-focus { border-color: var(--ui-line-active); }
+.gp .gn.n-val .n-caret { height: 13px; margin-left: -3px; }
+.gp .gn.n-val__v { --gp-fs: 11px; }
+.gp .gn.n-val__unit { --gp-fs: 9px; color: var(--ui-text-faint); }
+.gp .gn.n-val--pick, .gp .gn.n-val--text { min-width: 150px; justify-content: space-between; }
+.gp .gn.n-val--pick .gp-icon { width: 11px; height: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-val--sm { min-width: 52px; }
+.gp .gn.n-ref { column-gap: 5px; min-height: 22px; padding: 0 8px; border: 1px solid var(--ui-info); border-radius: var(--ui-cell-radius); background-color: var(--ui-info-soft); }
+.gp .gn.n-ref .gp-icon { width: 11px; height: 11px; color: var(--ui-info); }
+.gp .gn.n-ref__name { --gp-fs: 10px; color: var(--ui-info); }
+.gp .gn.n-sw { width: 32px; height: 18px; flex: 0 0 auto; padding: 2px; border-radius: 9px; background-color: var(--ui-menu-field); border: 1px solid var(--ui-cell-edge); }
+.gp .gn.n-sw__thumb { width: 12px; height: 12px; border-radius: 6px; background-color: var(--ui-text-dim); transition: translate var(--ui-fast); }
+.gp .gn.n-sw.is-on { background-color: var(--ui-ok-soft); border-color: var(--ui-ok); }
+.gp .gn.n-sw.is-on .n-sw__thumb { translate: 14px 0; background-color: var(--ui-ok); }
+.gp .gn.n-insp__meter { column-gap: 6px; width: 170px; }
+.gp .gn.n-insp__tags { column-gap: 4px; padding: 3px 0; }
+.gp .gn.n-insp__add { width: 20px; height: 20px; justify-content: center; border: 1px dashed var(--ui-cell-edge); border-radius: var(--ui-cell-radius); } /* web-only: dashed */
+.gp .gn.n-insp__add .gp-icon { width: 11px; height: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-insp__acts { column-gap: 4px; padding: 4px 0 2px; }
+
+/* All fields: one row per field, grouped by component. */
+.gp .gn.n-insp__filter { column-gap: 6px; }
+.gp .gn.n-insp__legend { column-gap: 4px; }
+.gp .gn.n-insp__legend .gp-icon { width: 11px; height: 11px; color: var(--ui-text-faint); }
+.gp .gn.n-insp__legend .u-text { --gp-fs: 9px; margin-right: 4px; }
+.gp .gn.n-comp { row-gap: 1px; flex: 0 0 auto; }
+.gp .gn.n-comp__head { column-gap: 6px; min-height: 22px; padding: 0 6px; border-radius: var(--ui-cell-radius); background-color: var(--ui-section); }
+.gp .gn.n-comp__head .gp-icon { width: 11px; height: 11px; color: var(--ui-text-dim); }
+.gp .gn.n-comp--shut .n-comp__head .gp-icon { rotate: -90deg; }
+.gp .gn.n-comp__name { --gp-fs: 10px; }
+.gp .gn.n-comp__n { --gp-fs: 9px; color: var(--ui-text-faint); }
+.gp .gn.n-fv { column-gap: 6px; min-height: 24px; padding: 0 4px 0 6px; border-bottom: 1px solid var(--ui-editor-field); }
+.gp .gn.n-fv.is-editing { background-color: var(--ui-editor-field); }
+.gp .gn.n-fv__name { --gp-fs: 11px; }
+.gp .gn.n-fv__type { --gp-fs: 8px; color: var(--ui-text-faint); }
+.gp .gn.n-fv__where { width: 11px; height: 11px; color: var(--ui-text-faint); }
+.gp .gn.n-fv__where--sync, .gp .gn.n-insp__legend .n-fv__where--sync { color: var(--ui-info); }
+.gp .gn.n-fv .n-val--text { min-width: 90px; }
+.gp .gn.n-fv .n-val--pick { min-width: 110px; }
+
+/* Log: the admin log's rows, each with its undo. */
+.gp .gn.n-insp__log { min-height: 40px; padding: 4px 0 4px 4px; }
+.gp .gn.n-insp__log .n-col { row-gap: 0; }
+.gp .gn.n-insp__log .n-audit__what { flex: 0 0 auto; }
+/* The body scrolled down to what is open (web-only stand-in for a scroll offset). */
+.gp .gn.n-insp__body .panel-section.n-insp__scrolled { margin-top: -150px !important; }
+.gp .gn.n-insp__lognote { padding-top: 6px; white-space: normal !important; }
+
+/* A character's damage rows and the outfit. */
+.gp .gn.n-dmg { column-gap: 6px; min-height: 24px; }
+.gp .gn.n-dmg > .gp-icon { width: 13px; height: 13px; color: var(--ui-text-dim); }
+.gp .gn.n-dmg__name { --gp-fs: 10px; width: 56px; color: var(--ui-text-dim); }
+.gp .gn.n-outfit { column-gap: 6px; row-gap: 6px; }
+.gp .gn.n-oslot { width: 98px; row-gap: 1px; align-items: center; }
+.gp .gn.n-oslot__well { position: relative; width: 56px; height: 56px; border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well); }
+.gp .gn.n-oslot.is-empty .n-oslot__well { border-color: var(--ui-cell-edge); background-color: transparent; }
+.gp .gn.n-oslot.is-on .n-oslot__well { border-color: var(--ui-line-active); }
+.gp .gn.n-oslot__pic { position: absolute; left: 6px; top: 6px; right: 6px; bottom: 6px; }
+.gp .gn.n-oslot__name { --gp-fs: 8px; color: var(--ui-text-faint); }
+.gp .gn.n-oslot__item { --gp-fs: 10px; }
+.gp .gn.n-oslot.is-empty .n-oslot__item { color: var(--ui-text-faint); }
+.gp .gn.n-insp__preset { column-gap: 6px; }
+.gp .gn.n-insp__preset .n-val--pick { flex: 1 1 0; }
+/* Search to add or replace: the field, then the hits. */
+.gp .gn.n-insp__find { row-gap: 2px; padding: 6px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: 8px; background-color: var(--ui-hud-panel); animation: n-rise 200ms ease-out both; }
+.gp .gn.n-insp__findfield { column-gap: 6px; min-height: 26px; border: 1px solid var(--ui-line-active); }
+.gp .gn.n-insp__findfield .n-caret { height: 13px; margin-left: -5px; }
+.gp .gn.n-insp__typed { color: var(--ui-text) !important; }
+.gp .gn.n-insp__findfor { --gp-fs: 9px; color: var(--ui-text-faint); }
+.gp .gn.n-hit { column-gap: 8px; min-height: 28px; padding: 0 6px; border-radius: var(--ui-cell-radius); }
+.gp .gn.n-hit.is-hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.n-hit > .gp-icon { width: 14px; height: 14px; color: var(--ui-text-dim); }
+.gp .gn.n-hit__name { --gp-fs: 10px; }
+.gp .gn.n-hit__path { --gp-fs: 9px; color: var(--ui-text-faint); }
+
+/* A container's contents. */
+.gp .gn.n-insp__cells { column-gap: 6px; row-gap: 6px; padding: 4px 0; }
+.gp .gn.n-icell { width: 56px; row-gap: 2px; align-items: center; }
+.gp .gn.n-icell__well { position: relative; width: 52px; height: 52px; border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well); }
+.gp .gn.n-icell__n { position: absolute; right: 4px; bottom: 2px; --gp-fs: 9px; }
+.gp .gn.n-icell__x { display: none; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; justify-content: center; border-radius: 9px; background-color: var(--ui-danger); }
+.gp .gn.n-icell__x .gp-icon { width: 10px; height: 10px; color: #fff; }
+.gp .gn.n-icell:hover .n-icell__x, .gp .gn.n-icell.is-hover .n-icell__x { display: flex; }
+.gp .gn.n-icell.is-hover .n-icell__well, .gp .gn.n-icell:hover .n-icell__well { border-color: var(--ui-line-frame-hover); background-color: var(--ui-hud-well-hover); }
+.gp .gn.n-icell__name { --gp-fs: 9px; color: var(--ui-text-dim); }
+.gp .gn.n-icell--add .n-icell__well { align-items: center; justify-content: center; border-style: dashed; background-color: transparent; } /* web-only: dashed */
+.gp .gn.n-icell--add .n-icell__well .gp-icon { width: 16px; height: 16px; color: var(--ui-text-dim); }
+
+/* A tile's layers and its air. */
+.gp .gn.n-layer { column-gap: 8px; min-height: 28px; padding: 0 6px; border-bottom: 1px solid var(--ui-editor-field); }
+.gp .gn.n-layer > .gp-icon { width: 14px; height: 14px; color: var(--ui-text-dim); }
+.gp .gn.n-layer__slot { --gp-fs: 9px; width: 64px; color: var(--ui-text-faint); }
+.gp .gn.n-layer__what { --gp-fs: 11px; }
+.gp .gn.n-layer.is-empty .n-layer__what { color: var(--ui-text-faint); }
+.gp .gn.n-layer__acts { column-gap: 10px; }
+.gp .gn.n-layer__acts .gp-icon { width: 13px; height: 13px; color: var(--ui-text-dim); }
+.gp .gn.n-mix { column-gap: 0; width: 200px; }
+.gp .gn.n-mix__o2 { width: var(--o2); height: 10px; border-radius: 5px 0 0 5px; background-color: var(--ui-cat-atmos); }
+.gp .gn.n-mix__n2 { flex: 1 1 0; height: 10px; margin-right: 6px; border-radius: 0 5px 5px 0; background-color: var(--ui-text-faint); }
+
+/* Gib, Explode and Delete ask twice: the first click arms the button. */
+.gp .gn.steel-button.is-armed .steel-button__control { background-color: var(--ui-danger) !important; color: #fff !important; animation: n-breathe 1s ease-in-out infinite; }
+.gp .gn.steel-button.is-armed .steel-button__control .gp-icon { color: #fff !important; }
 
 /* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
    the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
@@ -785,3 +942,27 @@
 .gp .gn.comms-subtitle--typing > .gp-icon { width: 12px; height: 12px; margin: -3px 4px -3px 0; }
 .gp .gn.comms-subtitle--paused { background-color: var(--ui-hud-well); }
 .gp .gn.comms-subtitle--paused .comms-subtitle__dot { width: 4px; height: 4px; margin: 1px 3px; border-radius: 2px; background-color: var(--ui-text-dim); }
+
+/* ══ Pile picker ═════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* The specimen (components.css), at the storage cell's 48 px and an item's 42 px, with a name chip. */
+.gp .gn.pile-picker { padding: 4px; background-color: var(--ui-plate); border-radius: 11.2px; animation: n-rise 160ms ease-out both; }
+.gp .gn.pile-picker__row { flex-direction: row; }
+.gp .gn.pile-picker__cell { width: 48px; height: 48px; margin: 1px; border-radius: 7.2px; }
+.gp .gn.pile-picker__cell:hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.pile-picker__icon { position: relative; width: 42px; height: 42px; }
+.gp .gn.pile-picker__shadow { position: absolute; left: 3px; top: 3px; width: 42px; height: 42px; }
+.gp .gn.pile-picker__count { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); --gp-fs: 10px; }
+.gp .gn.pile-picker__tip { display: none; position: absolute; left: calc(-76px + var(--x)); width: 200px; bottom: calc(58px + var(--y)); justify-content: center; } /* calc is web-only: in C# the name is one label over the plate */
+.gp .gn.pile-picker__cell:hover .pile-picker__tip { display: flex; }
+.gp .gn.pile-picker__tipchip { padding: 1px 6px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
+.gp .gn.pile-picker__tipchip .u-text { --gp-fs: 10px; }
+/* Past nine items the plate turns pages instead of scrolling, and keeps its three rows so the arrows stay put. */
+.gp .gn.pile-picker--pages { height: 182px; }
+.gp .gn.pile-picker__pager { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 22px; justify-content: center; column-gap: 6px; }
+.gp .gn.pile-picker__turn { width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: var(--ui-cell-radius); }
+.gp .gn.pile-picker__turn:hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.pile-picker__turn .gp-icon { width: 12px; height: 12px; color: var(--ui-text); }
+.gp .gn.pile-picker__turn--prev .gp-icon { rotate: 90deg; }
+.gp .gn.pile-picker__turn--next .gp-icon { rotate: -90deg; }
+.gp .gn.pile-picker__turn.is-off { opacity: 0.3; }
+.gp .gn.pile-picker__page { --gp-fs: 10px; }

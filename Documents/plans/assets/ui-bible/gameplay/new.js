@@ -839,7 +839,388 @@
         ];
     };
 
+    // Storage panels over the slot they came from (the #storage specimen; 2026-12-11, owner). The panels are the captured
+    // one, copied and refilled, over the captured strip; the caret is new. Places are the frame's: the hands
+    // are centred, their top 100 px from the bottom; the gear hangs off their left; a panel ends 12 px above the hands.
+    const copyOf = node => JSON.parse(JSON.stringify(node));
+    const within = (node, cls) => (node.c || []).includes(cls) ? node : (node.k || []).reduce((hit, k) => hit || within(k, cls), null);
+    const ITEM = name => 'renders/gameplay/' + name + '.png';
+    const CABLE = ITEM('electricalcable-clone--be749ab5');
+    const TORCH = ITEM('flashlightblue-clone--fe5df120');
+    const CROWBAR = ITEM('crowbar-clone--66b23b2e');
+    const STEEL = ITEM('steelsheet-clone--0f2a4c3b');
+    const WELDER = ITEM('welder-clone--5a00b724');
+    const WRENCH = ITEM('wrench-clone--ba09e6ff');
+    const CUTTERS = ITEM('wirecutters-clone--475db9f1');
+    const MULTITOOL = ITEM('multitool-clone--c3fb8e47');
+    const SCREWDRIVER = ITEM('screwdriverblue-clone--42ee6931');
+    const GOGGLES = ITEM('gogglesmeson-clone--cceb3fb7');
+    const GLOVES = ITEM('gloveinsulated-clone--f206b52d');
+    const TOOLBOX = 'Assets/Art/Icons/Rendered/ToolboxNote.png';
+    const TOOLS = [SCREWDRIVER, WRENCH, CUTTERS, MULTITOOL, WELDER];
+    const storageStates = () => {
+        const CROP = [400, 620, 800, 460];
+        const dumped = () => copyOf(window.GP_TREES.storage.find(s => s.id === 'two').roots[0]);
+        const openMark = on => {
+            const b = copyOf(within(shippedRoot('hands-strip', 'items'), 'inventory-slot__open-button'));
+            if (on) b.c.push('inventory-slot__open-button--active');
+            return b;
+        };
+        // items: a sprite, [sprite, 'holds' or 'open'] for one that holds things, or null. at: the panel's left and
+        // bottom and the caret's place along it, all px in the frame.
+        const panel = (title, cols, items, weight, fill, [left, bottom, caret], { point } = {}) => {
+            const p = dumped().k.find(k => within(k, 'storage-panel__title').x === 'Backpack');
+            const cell = within(dumped().k[1], 'storage-slot'); // a filled one: the belt's first
+            within(p, 'storage-panel__title').x = title;
+            within(p, 'storage-panel__weight-value').x = weight;
+            within(p, 'storage-panel__weight-fill').i.width = fill + '%';
+            if (point) within(p, 'storage-panel__weight-track').pseudo = 'Hover';
+            const rows = [];
+            for (let r = 0; r < items.length; r += cols) {
+                const line = copyOf(within(p, 'storage-panel__grid-row'));
+                line.k = items.slice(r, r + cols).map(it => {
+                    const [src, holds] = [].concat(it);
+                    const c = copyOf(cell);
+                    const well = within(c, 'inventory-slot__well');
+                    if (src) within(c, 'inventory-slot__icon').pic.src = src;
+                    else { well.k = []; c.c.push('storage-slot--empty'); }
+                    if (holds) well.k.push(openMark(holds === 'open'));
+                    return c;
+                });
+                rows.push(line);
+            }
+            within(p, 'storage-panel__grid').k = rows;
+            p.i = { left: left + 'px', bottom: bottom + 'px' };
+            p.k.push(nd('VisualElement', 'storage-panel__caret', [], { i: { left: caret - left - 2 + 'px' } }));
+            return p;
+        };
+        const s = (id, label, open, panels, note) => {
+            const strip = shippedRoot('hands-strip', 'items');
+            within(strip, 'hands-gear-strip__gear').k.forEach((slot, i) => {
+                if (open.includes(i)) within(slot, 'inventory-slot__open-button').c.push('inventory-slot__open-button--active');
+            });
+            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [strip, { ...dumped(), k: panels }] };
+        };
+        const [BELT, BACK] = [0, 3]; // the strip's slots, and their centres in the frame
+        const X = { belt: 599, back: 809 };
+        const none = n => Array(n).fill(null);
+        const pack = (first, at, o) => panel('Backpack', 4, [first, CABLE, null, TORCH, ...none(8)], '0.7 / 25 KG', 2.8, at, o);
+        const OVER = 112;
+        return [
+            s('from-slots', 'from their slots', [BELT, BACK],
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt]), pack(null, [706, OVER, X.back])],
+                'Each panel opens above the slot it came from, its caret on that slot’s centre, and two panels move apart so neither covers the other. A locker or a crate has no slot on screen, so its panel has no caret.'),
+            s('nested', 'a box in the backpack', [BACK],
+                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 308, 734])],
+                'A box opened from inside a panel stacks above that whole panel, its caret on the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
+            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true })],
+                'The bar is enough at a glance; pointing at it shows the numbers in its place.'),
+        ];
+    };
+
+    // The captured states keep their captures' places. Two fixes: the backpack's was taken with a belt and a dragged
+    // cable lying over it, and the names say these are not where the redraw puts a panel.
+    const tidyStorage = () => window.GP_TREES.storage.forEach(s => {
+        if (s.id === 'backpack') s.roots[0].k = s.roots[0].k.slice(0, 1);
+        s.label = 'captured: ' + s.label;
+    });
+
+    // ══ Pile picker ═════════════════════════════════════════════════════════
+    // Many items on one floor spot (the #pile specimen, from the old build; 2026-12-11, owner: "the pile picker is no
+    // where to be seen"). The storage cell's size without its outline, so an item is as big as in a panel.
+    define('pile-picker', () => {
+        const CROP = [1000, 520, 400, 300];
+        const pic = src => ({ pic: { src, fit: 'contain', tint: 'rgba(255,255,255,1)' } });
+        // The name sits over the plate, not over the cell, where it would cover the items above.
+        const cell = ([src, name, count], i, on) => nd('VisualElement', 'pile-picker__cell', src ? [
+            nd('VisualElement', 'pile-picker__shadow', [], pic(src)),
+            nd('VisualElement', 'pile-picker__icon', [], pic(src)),
+            count && txt('pile-picker__count', '×' + count),
+            vars({ '--x': (1 - i % 3) * 50 + 'px', '--y': Math.floor(i / 3) * 50 + 'px' }, row('pile-picker__tip', box('pile-picker__tipchip', txt('', name)))),
+        ] : [], on ? { pseudo: 'Hover' } : {});
+        const PILE = [
+            [CROWBAR, 'Crowbar'], [CABLE, 'Cable coil'], [TORCH, 'Flashlight'],
+            [STEEL, 'Steel sheet', 10], [GLOVES, 'Insulated gloves'], [WRENCH, 'Wrench'],
+            [WELDER, 'Welder'], [MULTITOOL, 'Multitool'], [GOGGLES, 'Meson goggles'],
+        ];
+        const HEAP = [...PILE, [SCREWDRIVER, 'Screwdriver'], [CUTTERS, 'Wirecutters'], [TOOLBOX, 'Toolbox']];
+        // Past nine, pages (2026-12-11, owner: "pages instead of scroll").
+        const paged = (items, page) => {
+            const last = Math.ceil(items.length / 9);
+            const p = pile(items.slice(page * 9 - 9, page * 9));
+            p.c.push('pile-picker--pages');
+            p.k.push(row('pile-picker__pager',
+                box('pile-picker__turn pile-picker__turn--prev' + (page === 1 ? ' is-off' : ''), ic('chevron')),
+                txt('pile-picker__page', page + ' / ' + last),
+                box('pile-picker__turn pile-picker__turn--next' + (page === last ? ' is-off' : ''), ic('chevron'))));
+            return p;
+        };
+        const pile = (items, on) => {
+            const rows = [];
+            for (let i = 0; i < items.length; i += 3) {
+                rows.push(row('pile-picker__row', [0, 1, 2].map(c => cell(items[i + c] || [], i + c, i + c === on))));
+            }
+            return box('pile-picker', ...rows);
+        };
+        const s = (id, label, content, note) => state(id, label, [CROP[2], CROP[3]], content, { world: 'world', at: [CROP[0], CROP[1]], note });
+        return [
+            s('pile', 'nine items', pile(PILE), 'Opens over the spot when several things lie on it: a dark plate and the items, no cell outlines. A click takes one into the active hand. A stack is one cell with its count.'),
+            s('hover', 'hovering one', pile(PILE, 4), 'The cell lights and the item’s name shows over the plate, clear of the other items.'),
+            s('few', 'five items', pile(PILE.slice(0, 5)), 'Three across always, and only as many rows as it needs.'),
+            s('page-1', 'twelve items, page 1', paged(HEAP, 1), 'Past nine items the plate turns pages.'),
+            s('page-2', 'twelve items, page 2', paged(HEAP, 2), 'The plate keeps its size on a short last page, so the arrows don’t move under the pointer.'),
+        ];
+    });
+
+    // ══ Admin inspector ═════════════════════════════════════════════════════
+    // admin-tools.md §4–§5 (owner, 2026-12-11: "you hover the mouse on an entity, object, tile, etc. you press a hotkey
+    // and it opens a menu similar to our machine menus to edit and view every state of that thing"). Ctrl+Shift+click
+    // (agreed 2026-12-11; F8 is the bug report) on anything opens one panel beside the cursor on the topmost thing there; the "here" row in its header steps down to the
+    // rest (the item, what it sits on, the tile). Overview is the hand-made controls for that kind of thing, in the
+    // machines' sections; All fields is every field of every component, edited by its type; Log is what admins did to
+    // it, each line undoable. Out of fiction, as the admin panel is: the same red top edge.
+    define('inspect', () => {
+        const W = 460, H = 660;
+        // Where things are in gameplay-world.jpg (frame px): the doorway, the engineer, the white crate, a floor tile.
+        const SPOT = { door: [1078, 28, 236, 482], person: [866, 452, 204, 258], crate: [596, 802, 176, 180], tile: [1262, 842, 118, 92] };
+        const placed = (cls, [x, y, w, h]) => with_(box(cls), { i: { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' } });
+        // A state: the outline on what is inspected, the mouse where it was clicked, and the panel beside it.
+        const scene = (id, label, crop, spot, mouse, panelAt, panel, note) => {
+            const [cx, cy] = crop;
+            const rel = ([x, y, w, h]) => [x - cx, y - cy, w, h];
+            const pin = with_(box('n-insp-at', panel), { i: { left: (panelAt[0] - cx) + 'px', top: (panelAt[1] - cy) + 'px', width: W + 'px', height: H + 'px' } });
+            const content = box('n-insp-scene',
+                placed('n-insp-ring' + (spot === SPOT.tile ? ' n-insp-ring--tile' : ''), rel(spot)),
+                with_(box('n-insp-mouse', ic('cursor')), { i: { left: (mouse[0] - cx) + 'px', top: (mouse[1] - cy) + 'px' } }),
+                pin);
+            const root = nd('TemplateContainer', 'n-stage n-stage--fill', [content], { r: crop, sh: null });
+            root.sh = SHEETS();
+            return { id, label, crop, world: 'world', img: null, note, roots: [root] };
+        };
+
+        // ── Parts ──
+        // A compact switch: the machines' toggle is too wide for a row of fields.
+        const sw = on => row('n-sw' + (on ? ' is-on' : ''), box('n-sw__thumb'));
+        const num = (v, unit, { focus, cls = '' } = {}) => row('n-val ' + cls + (focus ? ' is-focus' : ''), txt('n-val__v', v), focus && box('n-caret'), unit && cap('n-val__unit', unit));
+        const pick = v => row('n-val n-val--pick', txt('n-val__v', v), ic('chevron'));
+        const words = v => row('n-val n-val--text', txt('n-val__v', v));
+        // Another thing in the world: a click inspects it in this panel (the header's back arrow returns).
+        const ref = (icon, name) => row('n-ref', ic(icon), cap('n-ref__name', name), ic('arrow'));
+        const meter = (fraction, tone, words_) => row('n-insp__meter', bar(fraction, tone), cap('n-val__unit', words_));
+        // One editable value. `edited`: changed by an admin this round (the dot, and undo); `ro`: shown, not editable.
+        const prop = (name, control, { edited, ro } = {}) => row('n-prop' + (edited ? ' is-edited' : '') + (ro ? ' is-ro' : ''),
+            box('n-prop__dot'), cap('n-prop__name', name), box('n-grow'), control, edited && row('n-prop__undo', ic('undo')), ro && ic('lock', 'n-prop__lock'));
+        const dangerBtn = (text, icon) => btn(text, icon, 'danger');
+        const acts = (...kids) => row('n-wrap n-insp__acts', ...kids);
+
+        // ── The panel ──
+        const head = ({ icon, cat: c, name, sub, status, back }) => row('n-insp__head',
+            back && row('n-x n-insp__back', ic('back')),
+            cat(c, box('n-insp__badge', ic(icon))),
+            col('n-grow', row('n-insp__namerow', cap('n-insp__name', name), ic('pencil', 'n-insp__rename')), txt('n-insp__sub', sub)),
+            status,
+            row('n-x', ic('x')));
+        // What else is under the mouse, topmost first. A chip inspects it here.
+        const here = (items, on) => row('n-insp__here', cap('n-insp__herelabel', 'Here'),
+            items.map(([text, icon], i) => row('n-insp__chip' + (i === on ? ' is-on' : ''), ic(icon), cap('n-insp__chiptext', text))));
+        const TABS = ['Overview', 'All fields', 'Log'];
+        const panel = ({ tabs = TABS, tab = 0, under, onUnder = 0, foot, ...who }, ...body) => col('n-insp',
+            head(who),
+            under && here(under, onUnder),
+            seg(tabs, tab, 'n-seg--wide n-insp__tabs'),
+            col('n-insp__body', ...body),
+            row('n-insp__foot', ...(foot || [btn('Jump to', 'teleport'), btn('Follow', 'eye'), btn('Duplicate', 'duplicate')]), box('n-grow'),
+                ...(foot ? [] : [dangerBtn('Delete', 'trash')])));
+
+        // ── An airlock ──
+        const DOOR = { icon: 'door', cat: 'access', name: 'Airlock', sub: 'AirlockEngineering · Engineering Bay 3 · #4821', status: tag('lock', 'Bolted', 'warn'),
+            under: [['Airlock', 'door'], ['Tile', 'hatch']] };
+        const doorOverview = () => [
+            section('Door', 'door', 'access',
+                prop('Position', seg(['Closed', 'Open'], 0)),
+                prop('Bolted', sw(true), { edited: true }),
+                prop('Welded', sw(false)),
+                prop('Emergency access', sw(false)),
+                prop('Closes after', num('5', 's')),
+                prop('Integrity', meter(0.82, 'ok', '82 %'))),
+            section('Power and lights', 'bolt', 'power',
+                prop('Powered', sw(true)),
+                prop('Fed by', ref('bolt', 'APC-ENG-03')),
+                prop('Status lights', sw(true)),
+                prop('Draw', num('120', 'W'), { ro: true })),
+            section('Access', 'card', 'access',
+                row('n-wrap n-insp__tags', tag('wrench', 'Engineering', 'info'), tag('gears', 'Maintenance', 'info'), row('n-insp__add', ic('plus'))),
+                prop('Needs', seg(['Any one', 'All'], 0))),
+        ];
+        // Every field, grouped by component, in code order. Synced fields first; server-only ones carry the server mark.
+        const field = (name, type, control, { edited, ro, server, editing } = {}) => row('n-fv' + (edited ? ' is-edited' : '') + (ro ? ' is-ro' : '') + (editing ? ' is-editing' : ''),
+            box('n-prop__dot'), txt('n-fv__name', name), cap('n-fv__type', type), box('n-grow'), control, ro && ic('lock', 'n-prop__lock'),
+            server ? ic('chip', 'n-fv__where') : ic('refresh', 'n-fv__where n-fv__where--sync'));
+        const comp = (name, n, ...rows) => col('n-comp', row('n-comp__head', ic('chevron'), cap('n-comp__name', name), box('n-grow'), cap('n-comp__n', n + ' fields')), ...rows);
+        const shut = name => row('n-comp n-comp--shut', row('n-comp__head', ic('chevron'), cap('n-comp__name', name)));
+        const doorFields = ({ editing } = {}) => [
+            row('n-search n-insp__filter', ic('search'), txt('', 'Filter fields'), box('n-grow'), row('n-insp__legend', ic('refresh', 'n-fv__where--sync'), txt('', 'synced'), ic('chip'), txt('', 'server'))),
+            comp('AirLockOpener', 9,
+                field('isOpen', 'bool', sw(false), { ro: true }),
+                field('welded', 'bool', sw(false)),
+                field('bolted', 'bool', sw(true), { edited: true }),
+                field('autoCloseDelay', 'float', num(editing ? '0.5' : '5', 's', { focus: editing, cls: 'n-val--sm' }), { server: true, editing }),
+                field('openSoundId', 'string', words('—'), { server: true, ro: true }),
+                field('closeSoundId', 'string', words('—'), { server: true, ro: true }),
+                field('forcedMotion', 'bool', sw(false), { server: true, ro: true })),
+            comp('BasicPowerConsumer', 4,
+                field('powerNeeded', 'float', num('120', 'W', { cls: 'n-val--sm' })),
+                field('powerStatus', 'enum', pick('Powered'), { ro: true }),
+                field('apc', 'ref', ref('bolt', 'APC-ENG-03'), { ro: true })),
+            shut('AirLockAccessGate'), shut('AirlockDoorLight'), shut('Transform'), shut('NetworkObject'),
+        ];
+        // `undo`: 'can' (a button), 'done' (undone since), or nothing (an undo itself, a spawn, a delete).
+        const line = (time, who, what, { undo, you } = {}) => row('n-audit n-insp__log', txt('n-audit__time', time),
+            col('n-grow', txt('n-audit__what', what), cap('n-audit__who', you ? who + ' · you' : who)),
+            undo === 'can' ? btn('Undo', 'undo') : undo === 'done' && tag('check', 'Undone', ''));
+        const doorLog = () => [
+            line('14:32', 'henk', 'Bolted: off → on', { undo: 'can', you: true }),
+            line('14:31', 'henk', 'Undid autoCloseDelay: 0.5 → 5 s', { you: true }),
+            line('14:30', 'henk', 'autoCloseDelay: 5 → 0.5 s', { undo: 'done', you: true }),
+            line('13:58', 'nova', 'Access: added Maintenance', { undo: 'can' }),
+            line('13:02', 'nova', 'Spawned it (AirlockEngineering)'),
+            txt('n-note n-insp__lognote', 'Every change made in this panel is logged here and in the admin log. What players did to it is in the round log.'),
+        ];
+
+        // ── A character ──
+        const PERSON = { icon: 'user', cat: 'medical', name: 'Marcus Voss', sub: 'Human · Station Engineer · henk · #3107', status: tag('heartSolid', 'Alive', 'ok'),
+            under: [['Marcus Voss', 'user'], ['Wrench', 'wrench'], ['Tile', 'hatch']] };
+        const PERSON_TABS = ['Overview', 'Outfit', 'All fields', 'Log'];
+        const PERSON_FOOT = [btn('Jump to', 'teleport'), btn('Follow', 'eye'), btn('Bring here', 'hand')];
+        const dmg = (name, icon, v, tone) => row('n-dmg', ic(icon), cap('n-dmg__name', name), bar(v / 200, tone), num(String(v), '', { cls: 'n-val--sm' }));
+        const personOverview = ({ armed } = {}) => [
+            section('Identity', 'card', 'access',
+                prop('Name', words('Marcus Voss')),
+                prop('Job', pick('Station Engineer')),
+                prop('Player', ref('user', 'henk'))),
+            section('Health', 'heartOrgan', 'medical',
+                prop('State', seg(['Alive', 'Critical', 'Dead'], 0)),
+                dmg('Brute', 'brute', 24, 'warn'), dmg('Burn', 'burn', 0, 'ok'), dmg('Toxin', 'biohazard', 0, 'ok'), dmg('Oxygen', 'lungs', 6, 'ok'),
+                prop('Blood', meter(0.92, 'ok', '92 %')),
+                acts(btn('Heal all', 'medkit', 'blue'),
+                    armed ? btn('Gib? Click again', 'gib', 'danger', { cls: 'is-armed' }) : dangerBtn('Gib', 'gib'), dangerBtn('Explode', 'explode'))),
+            section('Control', 'sliders', 'access',
+                prop('Frozen', sw(false)),
+                prop('Godmode', sw(false)),
+                acts(btn('Take control', 'hand'), btn('Make antagonist', 'skull'), btn('Send to lobby', 'arrow'))),
+        ];
+        // The outfit: the strip's slots and the equipment grid as one list, with the game's own item renders.
+        const ITEM = n => 'renders/gameplay/' + n + '.png';
+        const slot = (name, item, label, { on } = {}) => col('n-oslot' + (on ? ' is-on' : '') + (item ? '' : ' is-empty'),
+            box('n-oslot__well', item && nd('VisualElement', 'n-oslot__pic', [], { pic: { src: ITEM(item), fit: 'contain' } })),
+            cap('n-oslot__name', name), txt('n-oslot__item', label || 'empty'));
+        const outfit = ({ search } = {}) => [
+            row('n-insp__preset', cap('n-prop__name', 'Outfit'), pick('Station Engineer'), btn('Equip', 'check', 'blue'), dangerBtn('', 'trash')),
+            row('n-wrap n-outfit',
+                slot('Head', 'hardhatyellow-clone--f02e359e', 'Hard hat'), slot('Eyes', 'gogglesmeson-clone--cceb3fb7', 'Mesons', { on: search }),
+                slot('Ears', 'headset-clone--20708339', 'Headset'), slot('Body', 'jumpsuitengineer-clone--689bd81a', 'Jumpsuit'),
+                slot('Hands', 'gloveinsulated-clone--f206b52d', 'Insulated'), slot('Feet', 'shoeworkboots-clone--0b07eb37', 'Work boots'),
+                slot('Back', 'backpack-clone--95670079', 'Backpack'), slot('Belt', 'toolbelt-clone--85497792', 'Tool belt'),
+                slot('ID', 'pda-clone--b4a47ac8', 'PDA'), slot('Left hand', 'wrench-clone--ba09e6ff', 'Wrench'),
+                slot('Right hand', null), slot('Pocket', 'flashlightblue-clone--fe5df120', 'Flashlight')),
+            search
+                ? col('n-insp__find', row('n-search n-insp__findfield is-focus', ic('search'), txt('n-insp__typed', search), box('n-caret'), box('n-grow'), cap('n-insp__findfor', 'Eyes')),
+                    row('n-hit is-hover', ic('eye'), cap('n-hit__name', 'Medical HUD'), txt('n-hit__path', 'clothing/eyes'), box('n-grow'), btn('Put on', 'arrow', 'blue')),
+                    row('n-hit', ic('eye'), cap('n-hit__name', 'Meson goggles'), txt('n-hit__path', 'worn now'), box('n-grow')),
+                    row('n-hit', ic('eye'), cap('n-hit__name', 'Medical scanner'), txt('n-hit__path', 'items/medical'), box('n-grow')))
+                : txt('n-note', 'Click a slot to replace what is in it; its item inspects from its own panel.'),
+        ];
+
+        // ── A container ──
+        const CRATE = { icon: 'crate', cat: 'cargo', name: 'Engineering crate', sub: 'CrateEngineering · Engineering Bay 3 · #5530', status: tag('lock', 'Locked', 'warn'),
+            under: [['Crate', 'crate'], ['Tile', 'hatch']] };
+        const cell = (item, name, n, { hover } = {}) => col('n-icell' + (hover ? ' is-hover' : ''),
+            box('n-icell__well', nd('VisualElement', 'n-oslot__pic', [], { pic: { src: ITEM(item), fit: 'contain' } }), n > 1 && cap('n-icell__n', '×' + n), row('n-icell__x', ic('x'))),
+            txt('n-icell__name', name));
+        const contents = ({ hover } = {}) => [
+            cell('steelsheet-clone--0f2a4c3b', 'Steel', 20), cell('electricalcable-clone--be749ab5', 'Cable', 3, { hover }),
+            cell('welder-clone--5a00b724', 'Welder', 1), cell('multitool-clone--c3fb8e47', 'Multitool', 1),
+            cell('crowbar-clone--66b23b2e', 'Crowbar', 1), cell('emergencyoxygentank-clone--5d225d98', 'O₂ tank', 2),
+            col('n-icell n-icell--add', box('n-icell__well', ic('plus')), txt('n-icell__name', 'Add')),
+        ];
+        const crateOverview = ({ adding } = {}) => [
+            with_(section('Crate', 'crate', 'trade',
+                prop('Lid', seg(['Closed', 'Open'], 0)),
+                prop('Locked', sw(true)),
+                prop('Welded', sw(false)),
+                prop('Access', row('n-wrap n-insp__tags', tag('wrench', 'Engineering', 'info'), row('n-insp__add', ic('plus'))))),
+                adding ? { c: ['panel-section', 'n-insp__scrolled'] } : {}),
+            section('Contents', 'box', 'trade',
+                prop('Space', meter(0.4, 'info', '8 of 20')),
+                row('n-wrap n-insp__cells', ...contents({ hover: !adding })),
+                adding
+                    ? col('n-insp__find', row('n-search n-insp__findfield is-focus', ic('search'), txt('n-insp__typed', 'wel'), box('n-caret'), box('n-grow'), num('1', '×', { cls: 'n-val--sm' })),
+                        row('n-hit is-hover', ic('wrench'), cap('n-hit__name', 'Welder'), txt('n-hit__path', 'tools'), box('n-grow'), btn('Add', 'plus', 'blue')),
+                        row('n-hit', ic('vest'), cap('n-hit__name', 'Welding helmet'), txt('n-hit__path', 'clothing/head'), box('n-grow')),
+                        row('n-hit', ic('gas'), cap('n-hit__name', 'Welding fuel tank'), txt('n-hit__path', 'structures'), box('n-grow')))
+                    : acts(btn('Add item', 'plus'), btn('Tip out', 'box'), dangerBtn('Delete all', 'trash'))),
+        ];
+
+        // ── A tile ──
+        const TILE = { icon: 'hatch', cat: 'atmos', name: 'Tile 42, 17', sub: 'Engineering Bay 3 · station grid', status: null };
+        // The tile's layers, top to bottom, as the map editor stacks them.
+        const layer = (slotName, icon, what, { empty } = {}) => row('n-layer' + (empty ? ' is-empty' : ''), ic(icon), cap('n-layer__slot', slotName),
+            txt('n-layer__what', what), box('n-grow'), empty ? row('n-insp__add', ic('plus')) : row('n-layer__acts', ic('swap'), ic('x')));
+        const tileOverview = () => [
+            section('Layers', 'grid4', 'access',
+                layer('Furniture', 'cube', 'nothing', { empty: true }),
+                layer('Floor', 'hatch', 'Wood floor'),
+                layer('Wire', 'plug', 'Cable, red, 4-way'),
+                layer('Pipe', 'pipe', 'Air supply pipe'),
+                layer('Plating', 'grid4', 'Steel plating'),
+                acts(btn('Clear tile', 'trash', 'danger'), btn('Spawn here', 'plus'))),
+            section('Atmosphere', 'gas', 'atmos',
+                prop('Pressure', num('101.3', 'kPa')),
+                prop('Temperature', num('20', '°C')),
+                prop('Mix', row('n-mix', vars({ '--o2': '21%' }, box('n-mix__o2')), box('n-mix__n2'), cap('n-val__unit', 'O₂ 21 · N₂ 79'))),
+                acts(btn('Normal air', 'wind'), btn('Ignite', 'burn'), dangerBtn('Vacuum', 'xCircle'))),
+            section('Area', 'door', 'access',
+                prop('Area', pick('Engineering Bay 3')),
+                prop('Lights', sw(true))),
+        ];
+
+        // ── States ──
+        const DOOR_CROP = [1050, 10, 820, 720], DOOR_MOUSE = [1190, 250], DOOR_AT = [1340, 40];
+        const PERSON_CROP = [840, 210, 750, 700], PERSON_MOUSE = [985, 560], PERSON_AT = [1100, 230];
+        const CRATE_CROP = [570, 340, 720, 700], CRATE_MOUSE = [700, 870], CRATE_AT = [800, 360];
+        const TILE_CROP = [730, 280, 680, 700], TILE_MOUSE = [1320, 885], TILE_AT = [760, 300];
+        return [
+            scene('door', 'airlock', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel(DOOR, ...doorOverview()),
+                'Ctrl+Shift+click on the door. The panel opens beside the mouse on the side with room, and stays put (drag its header to move it); the door keeps its outline while the panel is open. Bolted was set by you this round: the dot marks it, the arrow undoes it. Fed by inspects the APC in this panel, with a back arrow.'),
+            scene('door-fields', 'airlock: all fields', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel({ ...DOOR, tab: 1, tabs: ['Overview', 'All fields 31', 'Log 5'] }, ...doorFields({ editing: true })),
+                'Every field of every component on it, by its type: a switch for a bool, a list for an enum, a number field, and a link for another thing. Only fields a system marks editable take input (here welded, bolted, autoCloseDelay and powerNeeded); the rest show a lock. A link stays clickable: it inspects the other thing. Synced fields change for everyone at once; server fields only matter on the server. Enter sets a number, Escape cancels.'),
+            scene('door-log', 'airlock: log', DOOR_CROP, SPOT.door, DOOR_MOUSE, DOOR_AT, panel({ ...DOOR, tab: 2, tabs: ['Overview', 'All fields 31', 'Log 5'] }, ...doorLog()),
+                'What admins did to this thing, newest first. Undo sets the old value back (and logs that too); a spawn or a delete can’t be undone from here.'),
+            scene('person', 'character', PERSON_CROP, SPOT.person, PERSON_MOUSE, PERSON_AT, panel({ ...PERSON, foot: PERSON_FOOT, tabs: PERSON_TABS }, ...personOverview()),
+                'A character: who they are, their health and what an admin can do to them. State kills (Dead) or revives (Alive, healing what killed them). Player opens the admin panel on that account: mute, kick, ban and notes stay there. Here lists what they hold, then the tile.'),
+            scene('person-gib', 'character: gib armed', PERSON_CROP, SPOT.person, PERSON_MOUSE, PERSON_AT, panel({ ...PERSON, foot: PERSON_FOOT, tabs: PERSON_TABS }, ...personOverview({ armed: true })),
+                'Gib, Explode and Delete ask twice: the first click arms the button for 3 s, the second does it. Nothing else asks.'),
+            scene('person-outfit', 'character: outfit', PERSON_CROP, SPOT.person, PERSON_MOUSE, PERSON_AT, panel({ ...PERSON, foot: PERSON_FOOT, tabs: PERSON_TABS, tab: 1 }, ...outfit({ search: 'med' })),
+                'Every slot with what is in it. A slot opens a search of everything spawnable that fits it; a pick replaces the item (the old one is deleted, not dropped). Outfit puts on a whole job’s set.'),
+            scene('crate', 'container', CRATE_CROP, SPOT.crate, CRATE_MOUSE, CRATE_AT, panel(CRATE, ...crateOverview()),
+                'A container shows its contents as cells. Hovering one shows ×, which deletes it; clicking it inspects that item here.'),
+            scene('crate-add', 'container: adding', CRATE_CROP, SPOT.crate, CRATE_MOUSE, CRATE_AT, panel(CRATE, ...crateOverview({ adding: true })),
+                'Add item searches everything spawnable; the number sets how many. A pick that doesn’t fit the space left is refused with a line saying so.'),
+            scene('tile', 'tile', TILE_CROP, SPOT.tile, TILE_MOUSE, TILE_AT, panel({ ...TILE, foot: [btn('Jump to', 'teleport'), btn('Copy tile', 'copy')] }, ...tileOverview()),
+                'Ctrl+Shift+click on bare floor opens the tile: its layers as the map editor stacks them (swap or remove each), its air and its area. Over anything else, Here lists the tile last.'),
+        ];
+    });
+
     // ══ Into the trees ══════════════════════════════════════════════════════
     Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
     window.GP_TREES.speech.push(...typingStates());
+    // The gear now reaches further left than the captures were cropped: those cards widen, the old image keeping its place.
+    ['hands-strip', 'eva-switches'].forEach(id => window.GP_TREES[id].forEach(s => {
+        const [x, y, , h] = s.crop;
+        s.at = [551 - x, 0];
+        s.crop = [551, y, 818, h];
+    }));
+    const anchored = storageStates();
+    tidyStorage();
+    window.GP_TREES.storage.unshift(...anchored);
 })();
