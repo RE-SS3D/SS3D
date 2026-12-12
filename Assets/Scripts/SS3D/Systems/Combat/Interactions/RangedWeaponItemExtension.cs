@@ -28,9 +28,9 @@ namespace SS3D.Systems.Combat.Interactions
         [SerializeField] private Vector3 _magazineHandEuler = new Vector3(356.06f, 298.24f, 93.93f);
 
         /// <summary>Share of a pistol's reload at which the new magazine seats (no clip to time it against).</summary>
-        private const float PistolMagazineInShare = 0.6f;
+        public const float PistolMagazineInShare = 0.6f;
         /// <summary>Share of a pistol's reload at which the slide is released.</summary>
-        private const float PistolCockShare = 0.85f;
+        public const float PistolCockShare = 0.85f;
 
         private int _rounds;
         /// <summary>Recoil at <see cref="_recoilSince"/>; read it through <see cref="RecoilStacks"/>.</summary>
@@ -53,6 +53,12 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Detachable magazine mesh, or null when the weapon has none.</summary>
         public Transform Magazine => _magazine;
 
+        /// <summary>
+        /// The reload clip takes the magazine to the left hand: a rifle's does. A pistol has no clip, so its magazine stays on the gun
+        /// (<see cref="FirearmParts"/> moves it) and <c>ReloadMagazineHandoff</c> leaves it alone.
+        /// </summary>
+        public bool MagazineGoesToHand => _magazine != null && _profile.HoldStyle == WeaponHoldStyle.Rifle;
+
         /// <summary>Carried magazine position in the left hand bone's local space.</summary>
         public Vector3 MagazineHandPosition => _magazineHandPosition;
 
@@ -60,6 +66,24 @@ namespace SS3D.Systems.Combat.Interactions
         public Quaternion MagazineHandRotation => Quaternion.Euler(_magazineHandEuler);
 
         public int RoundsRemaining => _rounds;
+
+        /// <summary>
+        /// The rounds as this peer can see them: the server's and a holder's own count, else (a gun someone else holds, which only the
+        /// server and the holder track) the one <see cref="RangedWeaponRoundsReadout"/> replicates to everyone. Presentation reads this.
+        /// </summary>
+        public int DisplayedRounds
+        {
+            get
+            {
+                EnsureInitialized();
+                if (!IsServerAuthority() && (_readout != null || TryGetComponent(out _readout)) && _readout.PublishedRounds >= 0)
+                {
+                    return _readout.PublishedRounds;
+                }
+
+                return _rounds;
+            }
+        }
 
         public int MagazineSize => Mathf.Max(1, _profile.MagazineSize);
 
@@ -122,6 +146,9 @@ namespace SS3D.Systems.Combat.Interactions
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             // Fire is Harm-primary on InteractionController — not a discovered Hit.
+            // Any gun takes both hands, as any gun is held with one.
+            interactions.Add(InteractionEntry.SourceOnly(new TwoHandGripInteraction(this)));
+
             if (!CanStartReload())
             {
                 return;

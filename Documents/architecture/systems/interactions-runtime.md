@@ -9,7 +9,7 @@
 
 Client-side interaction routing: discovers available interactions from the current selection and player state, presents the three-tier radial menu, arms targeted interactions, and dispatches `InteractionIdentifier`-based requests to the server. Bridges [selection](selection.md) hover targets with the shared [interactions-framework](interactions-framework.md). Owns Help/Harm intent (`IIntentProvider`). Its owner update forwards arbitrated held-primary state to combat for the flamethrower; UI, Shift, armed mode and Help stop repetition. Harm-primary combat RPCs live on sibling [combat](combat.md) `CombatInteractionNetwork` — the controller only routes Harm primary to that behaviour.
 
-**Intent gate:** unrestricted verbs (Drop, Open, MI, …) are **Help-default** via `InteractionPipeline.MatchesIntent`. Harm is combat-exclusive (`IIntentRestrictedInteraction`); primary never falls through to world verbs when a swing cannot start. The drop hotkey is not a verb and drops in any intent.
+**Intent gate:** unrestricted verbs (Drop, Open, MI, …) are **Help-default** via `InteractionPipeline.MatchesIntent`. Harm is combat-exclusive (`IIntentRestrictedInteraction`); `IAnyIntentInteraction` opts out of the gate entirely; primary never falls through to world verbs when a swing cannot start. The drop hotkey is not a verb and drops in any intent.
 
 Radial menu and armed overlay attach into `UiShellSubSystem`'s shared overlay layer (see [ui-shell](ui-shell.md)) instead of owning a private `UIDocument` — `RadialInteractionSubSystem`/`ArmedInteractionSubSystem` no longer require `[RequireComponent(typeof(UIDocument))]`; `RadialInteractionMenuView`'s open/close tween runs through the shared `PanelAnimator`.
 

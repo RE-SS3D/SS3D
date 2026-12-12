@@ -49,7 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public void Apply(RangedWeaponItemExtension weapon, Transform leftHand, float reloadNormalizedTime)
         {
-            Transform magazine = weapon != null ? weapon.Magazine : null;
+            Transform magazine = weapon != null && weapon.MagazineGoesToHand ? weapon.Magazine : null;
             if (magazine != _magazine)
             {
                 Restore();

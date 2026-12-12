@@ -3,6 +3,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using NetworkConnection = FishNet.Connection.NetworkConnection;
@@ -25,6 +26,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private InputAction _toggleIntentAction;
         private bool _intentSubscribed;
+
+        /// <summary>
+        /// The F presses. With a gun to put the other hand on (or a second one to aim), a first press waits <see cref="DoubleTapDetector.WindowSeconds"/>
+        /// for a second: two presses then do that and leave the intent alone, instead of toggling it twice.
+        /// </summary>
+        private DoubleTapDetector _toggleIntentTap;
 
         protected override void OnAwake()
         {
@@ -107,6 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _toggleIntentAction.performed -= HandleToggleIntent;
             _toggleIntentAction = null;
             _intentSubscribed = false;
+            _toggleIntentTap.Clear();
         }
 
         private void HandleToggleIntent(InputAction.CallbackContext context)
@@ -116,7 +124,43 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _interactionController?.RequestToggleIntent();
+            float now = Time.unscaledTime;
+            ToggleIntentIfHeldPressExpired(now);
+
+            // F twice quickly puts the other hand on the gun (or aims the second one), or takes it off: the intent does not change at
+            // all. With nothing for the other hand to do, a press toggles the intent at once, as it always did; with something, the
+            // first press waits for the second (and toggles the intent when none comes).
+            bool canDouble = TryGetComponent(out Hands hands) && hands.NextOtherHandAction() != Hands.OtherHandAction.None;
+            switch (_toggleIntentTap.Press(now, canDouble))
+            {
+                case TapKind.Single:
+                    _interactionController?.RequestToggleIntent();
+                    break;
+                case TapKind.Double:
+                    if (hands != null)
+                    {
+                        hands.RequestToggleOtherHand();
+                    }
+
+                    break;
+            }
+        }
+
+        private void Update()
+        {
+            if (_toggleIntentTap.IsHeld)
+            {
+                ToggleIntentIfHeldPressExpired(Time.unscaledTime);
+            }
+        }
+
+        /// <summary>A first F that waited out the window with no second was a plain toggle: do it now.</summary>
+        private void ToggleIntentIfHeldPressExpired(float now)
+        {
+            if (_toggleIntentTap.TakeExpired(now))
+            {
+                _interactionController?.RequestToggleIntent();
+            }
         }
 
         /// <summary>

@@ -46,6 +46,36 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(BodyAnimationSnapshot.Unpack(BodyAnimationSnapshot.Default.Pack(), 0f, 0f, 0f, 0f, 0f, 0f, 0f).PistolHold);
         }
 
+        /// <summary>
+        /// A gun aimed with one hand from the hip is the off-hand flag without the pistol hold (the combination a pistol never
+        /// has), so it needs no bit of its own in the replicated state.
+        /// </summary>
+        [Test]
+        public void Snapshot_OneHandedAimIsTheOffHandFlagWithoutThePistolHold()
+        {
+            BodyAnimationSnapshot hip = BodyAnimationSnapshot.Default;
+            hip.OffHandBusy = true;
+            BodyAnimationSnapshot unpacked = BodyAnimationSnapshot.Unpack(hip.Pack(), 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+
+            Assert.IsTrue(unpacked.OneHandedAim);
+            Assert.IsFalse(unpacked.PistolHold);
+
+            BodyAnimationSnapshot busyPistol = hip;
+            busyPistol.PistolHold = true;
+            Assert.IsFalse(busyPistol.OneHandedAim, "a pistol with its other hand busy is still the pistol's hold");
+            Assert.IsFalse(BodyAnimationSnapshot.Default.OneHandedAim);
+        }
+
+        [TestCase(false, false, true, true, TestName = "a rifle aimed with one hand")]
+        [TestCase(false, true, false, false, TestName = "a rifle's busy other hand is nothing the pose reads")]
+        [TestCase(true, true, false, true, TestName = "a pistol with its other hand busy")]
+        [TestCase(true, false, false, false, TestName = "a pistol with its other hand free")]
+        [TestCase(true, false, true, true, TestName = "a pistol aimed with one hand has its other hand off it")]
+        public void OffHandFlag_IsAPistolsBusyHand_OrTheOneHandedAim(bool pistolHold, bool offHandBusy, bool oneHanded, bool expected)
+        {
+            Assert.AreEqual(expected, BodyAnimationSnapshot.OffHandFlag(pistolHold, offHandBusy, oneHanded));
+        }
+
         [Test]
         public void ShotKick_RisesToItsPeak_ThenSettlesToZero()
         {

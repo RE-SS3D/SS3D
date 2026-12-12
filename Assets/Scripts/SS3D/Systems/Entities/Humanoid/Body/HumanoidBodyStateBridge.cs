@@ -26,6 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private float _nextHurtEmoteTime;
 
+        /// <summary>The hand that was selected last frame: choosing the other one changes what is wielded, and the stance with it.</summary>
+        private Hand _lastSelectedHand;
+
         private void Awake()
         {
             _nextHurtEmoteTime = Time.time + WaveEmoteCooldownSeconds * 0.5f;
@@ -95,6 +98,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             UpdateLimp();
             UpdateInjuredArms();
+            UpdateWieldedHand();
             UpdateMirrorUpperBody();
             UpdateDragging();
         }
@@ -117,8 +121,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Melee vs Ranged from the wielded combat item. Prefers a two-hand rifle in its required
-        /// hand (even when the off-hand is selected for UI); falls back to selected-hand item /
+        /// Melee vs Ranged from the wielded combat item. Prefers a gun held with both hands (from its
+        /// hand, whichever hand is selected); falls back to selected-hand item /
         /// ranged trait name match for unwired content.
         /// </summary>
         public HumanoidCombatMode ResolveCombatStance()
@@ -211,6 +215,24 @@ namespace SS3D.Systems.Entities.Humanoid
             return ArmHoldPose.Item;
         }
 
+        /// <summary>
+        /// Choosing the other hand changes which item is wielded without an item moving, so no container event says so: a gun in
+        /// the hand just left is not wielded any more (the body goes back to fists in Harm intent, which stays on), and one in the
+        /// hand just chosen is. The arm hold and the combat stance follow it, as they do an item that comes or goes.
+        /// </summary>
+        private void UpdateWieldedHand()
+        {
+            Hand selected = _hands != null ? _hands.SelectedHand : null;
+            if (selected == _lastSelectedHand)
+            {
+                return;
+            }
+
+            _lastSelectedHand = selected;
+            UpdateArmHold();
+            RefreshCombatStanceFromInventory();
+        }
+
         private void UpdateMirrorUpperBody()
         {
             if (_bodyStateMachine == null || _hands == null)
@@ -220,7 +242,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _bodyStateMachine.SetMirrorUpperBody(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands));
             bool pistol = TwoHandedWeaponRules.IsPistolHold(_hands, out bool offHandBusy);
-            _bodyStateMachine.SetRangedHold(pistol, offHandBusy);
+            _bodyStateMachine.SetRangedHold(pistol, offHandBusy, TwoHandedWeaponRules.IsAimedOneHanded(_hands));
         }
 
         private void UpdateLimp()

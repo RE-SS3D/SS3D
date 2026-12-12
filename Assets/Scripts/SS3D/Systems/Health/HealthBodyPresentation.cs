@@ -82,7 +82,7 @@ namespace SS3D.Systems.Health
         /// <summary>
         /// Losing all arm control empties both hands; an arm in <paramref name="dropArmZones"/> (newly severed, or
         /// taken to Severe by a brute hit, <see cref="HealthSimulation.HeldItemDropMask"/>) empties its own hand, and
-        /// either arm drops a two-handed weapon (health.md §5; plan decision 24).
+        /// either arm drops a weapon held with both hands (health.md §5; plan decision 24).
         /// </summary>
         public static void DropHeldItems(Component body, bool lostArmControl, int dropArmZones)
         {
@@ -98,7 +98,7 @@ namespace SS3D.Systems.Health
                     continue;
                 }
 
-                bool twoHanded = TwoHandedWeaponRules.RequiresBothHands(hand.ItemInHand, out _);
+                bool twoHanded = TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out Hand gunHand, out _) && gunHand == hand;
                 if (!lostArmControl && !HandDrops(hand.Side, twoHanded, dropArmZones))
                 {
                     continue;

@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -365,6 +366,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
         public void RecordPose() => _frame.Bones.Record(Rig);
+
+        /// <summary>
+        /// The other hand reaches the held item's second grip again: for after the arm that holds the item was turned once the
+        /// arms were posed (the item's arm turns), which moved the item and its grip with it. Not recorded; the caller records
+        /// the pose when it has finished.
+        /// </summary>
+        public void ReachSecondaryGrip() => _aim.ReachSecondaryAgain(_frame);
+
+        /// <summary>
+        /// With two guns aimed at once, once their hands are posed: the hand turns until its gun's muzzle points at the aim again
+        /// (<see cref="AimLayer.ReaimGunHand"/>). <paramref name="item"/> is the gun when it does not follow the hand by itself.
+        /// </summary>
+        public void ReaimGunHand(bool left, Transform muzzle, Transform item, float weight) => _aim.ReaimGunHand(_frame, left, muzzle, item, weight);
+
+        /// <summary>The free hand takes a pistol's magazine out and pulls its slide back in a reload (<see cref="PistolReloadHand"/>); false when it does not.</summary>
+        public bool PoseReloadHand(Hands hands) => PistolReloadHand.Pose(_frame, hands);
 
         private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
 
