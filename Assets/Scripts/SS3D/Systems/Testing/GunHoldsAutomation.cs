@@ -22,9 +22,9 @@ namespace SS3D.Systems.Testing
 {
     /// <summary>
     /// Automation steps for mppm:gun-holds: the host's body holds a rifle from the hip in one hand, grips it with both and lets go,
-    /// then aims two pistols together and fires them, while a remote client watches each of those arrive (the grip and dual-wield
-    /// flags, the snapshot's one-handed aim and each pistol's replicated rounds). The host runs them in the test room, facing
-    /// away from the client it fires past.
+    /// switches it to automatic and moves it to the other hand, then aims two pistols together and fires them, while a remote
+    /// client watches each of those arrive (the grip and dual-wield flags, the snapshot's one-handed aim, the rifle's fire selector
+    /// and each pistol's replicated rounds). The host runs them in the test room, facing away from the client it fires past.
     /// </summary>
     public sealed class GunHoldsAutomation : IRemoteProofSteps
     {
@@ -45,7 +45,10 @@ namespace SS3D.Systems.Testing
         /// <summary>Where the host aims: ahead of it, the side away from the client.</summary>
         private static readonly Vector3 AimSpot = new(-4f, 1f, 0f);
 
-        private static readonly string[] Stages = { "hip", "gripped", "let go", "two guns", "fired" };
+        private static readonly string[] Stages = { "hip", "gripped", "let go", "auto", "auto in the other hand", "two guns", "fired" };
+
+        /// <summary>The stage at which the two pistols are in the hands, whose rounds the last stage counts down from.</summary>
+        private const int TwoGunsStage = 5;
 
         public bool Handles(string opcode) => opcode is "hold_guns" or "assert_gun_holds_seen";
 
@@ -57,8 +60,9 @@ namespace SS3D.Systems.Testing
         };
 
         /// <summary>
-        /// Host: once the client watches, its own body holds a rifle from the hip, grips it and lets go, then aims two pistols together
-        /// and fires them <see cref="Shots"/> times, each gun spending one round a shot.
+        /// Host: once the client watches, its own body holds a rifle from the hip, grips it and lets go, switches it to automatic and
+        /// moves it to the other hand (the setting goes with the gun), then aims two pistols together and fires them
+        /// <see cref="Shots"/> times, each gun spending one round a shot.
         /// </summary>
         private static IEnumerator HoldGuns(float timeoutSeconds)
         {
@@ -91,6 +95,12 @@ namespace SS3D.Systems.Testing
             Require(hands.ServerSetTwoHandGrip(true), "hold_guns: the other hand goes on the rifle");
             yield return new WaitForSeconds(HoldSeconds);
             Require(hands.ServerSetTwoHandGrip(false), "hold_guns: the other hand lets go");
+            yield return new WaitForSeconds(HoldSeconds);
+            RangedWeaponItemExtension rifle = right.ItemInHand.GetComponent<RangedWeaponItemExtension>();
+            rifle.ServerSetAutomatic(true);
+            Require(rifle.IsAutomatic, "hold_guns: the rifle's selector goes to auto");
+            yield return new WaitForSeconds(HoldSeconds);
+            Require(right.Container.TransferItemToOther(right.ItemInHand, Vector2Int.zero, left.Container), "hold_guns: the rifle goes to the other hand");
             yield return new WaitForSeconds(HoldSeconds);
 
             EmptyHands(hands);
@@ -134,8 +144,8 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>
-        /// Client: watches the host's body and sees each hold in turn (<see cref="Stages"/>), from the replicated hands, flags and
-        /// snapshot, then each pistol's rounds fall by the shots fired.
+        /// Client: watches the host's body and sees each hold in turn (<see cref="Stages"/>), from the replicated hands, flags,
+        /// snapshot and the rifle's fire selector, then each pistol's rounds fall by the shots fired.
         /// </summary>
         private static IEnumerator AssertSeen(float timeoutSeconds)
         {
@@ -146,6 +156,7 @@ namespace SS3D.Systems.Testing
             own.GetComponent<HumanoidBodyStateMachine>().SubmitAim(own.transform.eulerAngles.y, WatchingPitch);
 
             Hands hands = host.GetComponent<Hands>();
+            Hand leftHand = TwoHandedWeaponRules.FindHand(hands, HandSide.Left);
             HumanoidBodyStateMachine state = host.GetComponent<HumanoidBodyStateMachine>();
             List<string> seen = new();
             RangedWeaponItemExtension first = null;
@@ -155,19 +166,21 @@ namespace SS3D.Systems.Testing
             float start = Time.time;
             while (seen.Count < Stages.Length)
             {
-                bool rifle = hands.PlayerHands.Any(hand => hand.ItemInHand != null && hand.ItemInHand.TryGetComponent(out RangedWeaponItemExtension gun)
-                    && gun.Profile.HoldStyle == WeaponHoldStyle.Rifle);
+                RangedWeaponItemExtension rifleGun = HeldRifle(hands);
+                bool rifle = rifleGun != null;
                 bool reached = seen.Count switch
                 {
                     0 => rifle && !hands.TwoHandGrip && state.Snapshot.OneHandedAim,
                     1 => rifle && hands.TwoHandGrip && TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _) && !state.Snapshot.OneHandedAim,
                     2 => rifle && !hands.TwoHandGrip && state.Snapshot.OneHandedAim,
-                    3 => hands.DualWield && DualWieldRules.TryGet(hands, out _, out first, out _, out second),
+                    3 => rifle && rifleGun.IsAutomatic,
+                    4 => rifle && rifleGun.IsAutomatic && leftHand.ItemInHand != null && leftHand.ItemInHand.gameObject == rifleGun.gameObject,
+                    TwoGunsStage => hands.DualWield && DualWieldRules.TryGet(hands, out _, out first, out _, out second),
                     _ => first != null && second != null && first.DisplayedRounds <= firstRounds - Shots && second.DisplayedRounds <= secondRounds - Shots,
                 };
                 if (reached)
                 {
-                    if (seen.Count == 3)
+                    if (seen.Count == TwoGunsStage)
                     {
                         firstRounds = first.DisplayedRounds;
                         secondRounds = second.DisplayedRounds;
@@ -179,13 +192,29 @@ namespace SS3D.Systems.Testing
                 if (Time.time - start > timeoutSeconds)
                 {
                     throw new TimeoutException($"assert_gun_holds_seen: saw [{string.Join(", ", seen)}], not \"{Stages[seen.Count]}\": grip {hands.TwoHandGrip}, "
-                        + $"dual {hands.DualWield}, one-handed aim {state.Snapshot.OneHandedAim}, pistol hold {state.Snapshot.PistolHold}");
+                        + $"dual {hands.DualWield}, one-handed aim {state.Snapshot.OneHandedAim}, pistol hold {state.Snapshot.PistolHold}, "
+                        + $"rifle automatic {rifle && rifleGun.IsAutomatic}");
                 }
 
                 yield return null;
             }
 
             TestSignal.Emit(host, "GunHoldsSeen", $"{string.Join(", ", seen)}; rounds {first.DisplayedRounds} and {second.DisplayedRounds}");
+        }
+
+        /// <summary>The rifle in either of <paramref name="hands"/>, or null.</summary>
+        private static RangedWeaponItemExtension HeldRifle(Hands hands)
+        {
+            foreach (Hand hand in hands.PlayerHands)
+            {
+                if (hand.ItemInHand != null && hand.ItemInHand.TryGetComponent(out RangedWeaponItemExtension gun)
+                    && gun.Profile.HoldStyle == WeaponHoldStyle.Rifle)
+                {
+                    return gun;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Server: the remote body that has said it watches (its aim pitch), or null.</summary>
