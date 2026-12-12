@@ -25,9 +25,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// Shoulders, then arms: the swing follows the legs through a spring (a little behind, overshooting at each end),
         /// the forearm trails it, and the arms spread out from the stance pose, clear of the body's sides. An arm the stance
-        /// holds, or an action holding <paramref name="actionOwnership"/> of the upper body, does not swing.
+        /// holds, or one an action holds (<paramref name="leftOwnership"/> of the left arm, <paramref name="rightOwnership"/> of the
+        /// right: a swing holds only its own), does not swing.
         /// </summary>
-        public void Pose(ProceduralFrame frame, StanceMixer stances, float actionOwnership, float dt)
+        public void Pose(ProceduralFrame frame, StanceMixer stances, float leftOwnership, float rightOwnership, float dt)
         {
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
@@ -41,16 +42,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float rightAhead = Vector3.Dot(gait.Right.Point - root.position, forward);
             float perMetre = Mathf.Lerp(body.WalkArmSwingPerMetre, body.RunArmSwingPerMetre, runBlend);
             float max = Mathf.Lerp(body.WalkMaxArmSwing, body.RunMaxArmSwing, runBlend);
-            float target = moveBlend * Mathf.Clamp((rightAhead - leftAhead) * perMetre, -max, max);
+            // A baked cycle's share of the pose swings, bends and carries the arms by itself.
+            float giveWay = 1f - (stances.CycleShare * body.CycleTakesOver);
+            float target = moveBlend * giveWay * Mathf.Clamp((rightAhead - leftAhead) * perMetre, -max, max);
             float swing = _armSwing.Update(target, dt, body.ArmSwingSpring);
 
-            float flex = moveBlend * Mathf.Lerp(body.WalkElbowFlex, body.RunElbowFlex, runBlend);
+            float flex = moveBlend * giveWay * Mathf.Lerp(body.WalkElbowFlex, body.RunElbowFlex, runBlend);
             float leftFlex = _elbowLeft.Update(flex + (Mathf.Max(0f, swing) * body.ForwardSwingElbowFlex), dt, body.ElbowSpring);
             float rightFlex = _elbowRight.Update(flex + (Mathf.Max(0f, -swing) * body.ForwardSwingElbowFlex), dt, body.ElbowSpring);
-            float spread = Mathf.Lerp(body.IdleArmSpread, Mathf.Lerp(body.WalkArmSpread, body.RunArmSpread, runBlend), moveBlend);
-            float flare = moveBlend * Mathf.Lerp(body.WalkElbowFlare, body.RunElbowFlare, runBlend);
+            float spread = Mathf.Lerp(body.IdleArmSpread, giveWay * Mathf.Lerp(body.WalkArmSpread, body.RunArmSpread, runBlend), moveBlend);
+            float flare = moveBlend * giveWay * Mathf.Lerp(body.WalkElbowFlare, body.RunElbowFlare, runBlend);
             // Running, each forearm comes across the body as its arm swings forward.
-            float cross = moveBlend * runBlend * body.RunCrossBody;
+            float cross = moveBlend * giveWay * runBlend * body.RunCrossBody;
             float leftCross = cross * Mathf.Clamp01(swing / Mathf.Max(1f, max));
             float rightCross = cross * Mathf.Clamp01(-swing / Mathf.Max(1f, max));
 
@@ -58,11 +61,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // Moving, both arms swing about one hang, wherever the stance holds them. A chest pitched forward by the
             // posture carries them back with it, so they take that back too.
             float armHang = Mathf.Lerp(body.WalkArmHang, body.RunArmHang, runBlend);
-            float hangLeft = (moveBlend * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
-            float hangRight = (moveBlend * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
+            float hangLeft = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
+            float hangRight = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
             // An action holds the arms it plays: no walking swing on them.
-            float freeLeft = stances.ArmFreeLeft * (1f - actionOwnership);
-            float freeRight = stances.ArmFreeRight * (1f - actionOwnership);
+            float freeLeft = stances.ArmFreeLeft * (1f - leftOwnership);
+            float freeRight = stances.ArmFreeRight * (1f - rightOwnership);
             PoseShoulder(root, rig.ShoulderLeft, swing * body.ShoulderSwingShare * freeLeft, -breath * body.BreathShoulderLift);
             PoseShoulder(root, rig.ShoulderRight, swing * body.ShoulderSwingShare * freeRight, breath * body.BreathShoulderLift);
             PoseArm(root, rig.ArmLeft, (swing + hangLeft) * freeLeft, Mathf.Max(0f, leftFlex) * freeLeft, -spread * freeLeft,

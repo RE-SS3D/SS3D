@@ -135,7 +135,7 @@ namespace SS3D.Systems.StructuralDamage
 
             placed.ServerSetIntegrity(remaining, stage);
 
-            if (placed.Layer == TileLayer.Turf && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
+            if (placed.Layer is TileLayer.Turf or TileLayer.Firelock && stage != previous && StructuralIntegrityRules.LeaksAtmosphere(stage))
             {
                 Vector3 world = _query.TileToWorld(coord);
                 // Atmos/vision refresh; Area still blocked by the wall until Destroyed.

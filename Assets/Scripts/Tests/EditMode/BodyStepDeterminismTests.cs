@@ -1,3 +1,5 @@
+using System;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
@@ -31,7 +33,13 @@ namespace SS3D.Tests.EditMode
 
         private static BodyMoveInput Heading(Vector3 intent) => new() { Intent = intent, TurnsWithHeading = true, Facing = BodyFacing.Movement };
 
-        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a held facing and a stop: 170 ticks.</summary>
+        private static BodyMoveInput Crawling(BodyMoveInput input)
+        {
+            input.Crawls = true;
+            return input;
+        }
+
+        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a look's, a held facing and a stop: 170 ticks.</summary>
         private static BodyMoveInput InputAt(int tick)
         {
             Vector3 walk = Vector3.forward * MovementInertia.WalkGait;
@@ -42,7 +50,8 @@ namespace SS3D.Tests.EditMode
                 < 60 => Heading(Vector3.right * MovementInertia.RunGait),
                 < 85 => Heading(Vector3.left * MovementInertia.WalkGait),
                 < 110 => new BodyMoveInput { Intent = Vector3.back * MovementInertia.WalkGait, Facing = BodyFacing.Aim, FacingYaw = 200f },
-                < 130 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
+                < 125 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
+                < 135 => new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 100f },
                 < 140 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
                 _ => new BodyMoveInput(),
             };
@@ -78,6 +87,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(expected.Inertia.TurnSign, actual.Inertia.TurnSign, 0f, because);
             Assert.AreEqual(expected.Inertia.YawRate, actual.Inertia.YawRate, 0f, because);
             Assert.AreEqual(expected.ThrowTurnRate, actual.ThrowTurnRate, 0f, because);
+            Assert.AreEqual(expected.LookTurnRate, actual.LookTurnRate, 0f, because);
             Assert.AreEqual(expected.MovedShare, actual.MovedShare, 0f, because);
             Assert.IsTrue(expected.CoastVelocity.Equals(actual.CoastVelocity), because + " (coast)");
         }
@@ -93,12 +103,68 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void AReplayFromASavedState_LandsWhereTheUnbrokenWalkDid([Values(1, 30, 50, 72, 95, 120, 135)] int savedAt)
+        public void AReplayFromASavedState_LandsWhereTheUnbrokenWalkDid([Values(1, 30, 50, 72, 95, 120, 130, 135)] int savedAt)
         {
             BodyMoveState unbroken = RunFrom(Start, 0, Ticks);
             BodyMoveState saved = RunFrom(Start, 0, savedAt);
             BodyMoveState replayed = RunFrom(saved, savedAt, Ticks);
             AssertSame(unbroken, replayed, $"The state saved at tick {savedAt} holds everything the step carries.");
+        }
+
+        /// <summary>
+        /// The server saves its step in a <see cref="BodyMoveReconcile"/> and the owner replays from that, so a field the pair
+        /// leaves out replays from the owner's own guess. A new step field fails here until it has a value below and a line in
+        /// both <see cref="BodyMoveReconcile.FromMove"/> and <see cref="BodyMoveReconcile.RestoreMove"/>.
+        /// </summary>
+        [Test]
+        public void AReconcile_CarriesEveryFieldOfTheStep()
+        {
+            BodyMoveState saved = new()
+            {
+                Position = Vector3.one,
+                Rotation = Quaternion.Euler(0f, 30f, 0f),
+                Movement = new Vector3(0.3f, 0f, 0.1f),
+                Inertia = new MovementInertia.State { Rate = Vector3.right, SpeedRate = 2f, TurnSign = -1f, YawRate = 40f },
+                ThrowTurnRate = 50f,
+                LookTurnRate = 60f,
+                Floating = true,
+                CoastVelocity = new Vector3(0f, 0f, 1.5f),
+                Wind = new Vector3(0.5f, 0f, 0f),
+                Shove = new Vector3(0f, 0f, 2.5f),
+                MovedShare = 0.7f,
+            };
+
+            BodyMoveState restored = default;
+            BodyMoveReconcile.FromMove(saved).RestoreMove(ref restored);
+            foreach (FieldInfo field in typeof(BodyMoveState).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                object value = field.GetValue(saved);
+                Assert.AreNotEqual(Activator.CreateInstance(field.FieldType), value, field.Name + " needs a value above, or this proves nothing");
+                if (field.Name is nameof(BodyMoveState.Position) or nameof(BodyMoveState.Rotation))
+                {
+                    continue; // The controller puts the root's own pose in the reconcile, and back on the root.
+                }
+
+                Assert.AreEqual(value, field.GetValue(restored), field.Name + " is lost between the server's step and the owner's replay");
+            }
+        }
+
+        [Test]
+        public void ALookCutOffMidTurn_LeavesNoSpeedForTheNextOne()
+        {
+            BodyMoveInput look = new() { Facing = BodyFacing.Look, FacingYaw = 170f };
+            foreach (BodyMoveInput between in new[] { Heading(Vector3.forward * MovementInertia.WalkGait), new BodyMoveInput() })
+            {
+                BodyMoveState state = Start;
+                for (int i = 0; i < 5; i++)
+                {
+                    state = Step(state, look);
+                }
+
+                Assert.Greater(Mathf.Abs(state.LookTurnRate), 10f, "It is turning when it is cut off.");
+                state = Step(state, between);
+                Assert.AreEqual(0f, state.LookTurnRate, $"{between.Facing}: the server never hears the owner's look start over, so the step itself forgets the speed.");
+            }
         }
 
         [Test]
@@ -126,6 +192,57 @@ namespace SS3D.Tests.EditMode
             }
 
             Assert.AreEqual(120f, throwing.Rotation.eulerAngles.y, 0.5f, "It reaches the throw's yaw within a second.");
+
+            BodyMoveState looking = Start;
+            float lastLook = looking.Rotation.eulerAngles.y;
+            for (int i = 0; i < 90; i++)
+            {
+                looking = Step(looking, new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 120f });
+                float yaw = looking.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastLook, yaw)), BodyMoveStep.LookTurnRate * TickDelta + 0.01f, "A look turns no faster than its rate.");
+                lastLook = yaw;
+            }
+
+            Assert.AreEqual(120f, looking.Rotation.eulerAngles.y, 0.5f, "It follows the cursor round to its yaw.");
+            Assert.Less(BodyMoveStep.LookTurnRate, BodyMoveStep.ThrowTurnRate, "A body turning to look is slower than one turning to throw.");
+        }
+
+        [Test]
+        public void ACrawlingBody_TurnsNoFasterThanTheCrawlsRate_EveryWay()
+        {
+            // The owner, 2026-12-08: "could slow the lying a bit".
+            float most = Feel.CrawlTurnRate * TickDelta + 0.01f;
+            Vector3 ahead = Start.Rotation * Vector3.forward * MovementInertia.WalkGait;
+            BodyMoveState crawling = Start;
+            for (int i = 0; i < 20; i++)
+            {
+                crawling = Step(crawling, Crawling(Heading(ahead)));
+            }
+
+            BodyMoveState walking = crawling;
+            BodyMoveState state = crawling;
+            float lastYaw = state.Rotation.eulerAngles.y;
+            for (int i = 0; i < 45; i++)
+            {
+                state = Step(state, Crawling(Heading(-ahead)));
+                float yaw = state.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastYaw, yaw)), most, $"Tick {i}: the crawl turned round faster than its rate.");
+                lastYaw = yaw;
+            }
+
+            Assert.Less(Vector3.Angle(state.Rotation * Vector3.forward, -ahead), 5f, "The crawl still turns round, in about a second.");
+
+            for (int i = 0; i < 9; i++)
+            {
+                walking = Step(walking, Heading(-ahead));
+                crawling = Step(crawling, Crawling(Heading(-ahead)));
+            }
+
+            Assert.Greater(Quaternion.Angle(Start.Rotation, walking.Rotation), Quaternion.Angle(Start.Rotation, crawling.Rotation) + 20f,
+                "Standing, the same reversal turns faster than lying.");
+
+            BodyMoveState aiming = Step(state, new BodyMoveInput { Facing = BodyFacing.Aim, FacingYaw = lastYaw + 170f, Crawls = true });
+            Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastYaw, aiming.Rotation.eulerAngles.y)), most, "Lying, an aim turns at the crawl's rate too.");
         }
 
         [Test]

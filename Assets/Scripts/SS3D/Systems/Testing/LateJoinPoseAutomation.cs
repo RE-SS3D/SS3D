@@ -88,7 +88,7 @@ namespace SS3D.Systems.Testing
             {
                 Kneel => () => body.Snapshot.InteractKneel && InState(animator, "Interact Kneel"),
                 _ => () => ragdoll.IsDowned && !ragdoll.IsFallingDowned && !ragdoll.IsKnockedDown
-                    && InState(animator, DownedAnimation.CrawlState, DownedAnimation.FaceUpState),
+                    && InState(animator, DownedAnimation.CrawlState),
             };
 
             float start = Time.time;

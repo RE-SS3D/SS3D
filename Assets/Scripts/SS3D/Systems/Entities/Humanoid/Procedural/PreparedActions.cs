@@ -46,11 +46,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool hasMark = source.TryGetMark(HumanoidAction.StrikeMark, out float mark)
                 || source.TryGetMark(HumanoidAction.ReleaseMark, out mark)
                 || source.TryGetMark(HumanoidAction.ContactMark, out mark);
+            int[] channels = Channels(frame.Bones.Upper, channelOf);
+            TwoBoneChain arm = mirrored ? frame.Rig.ArmLeft : frame.Rig.ArmRight;
+            Transform shoulder = mirrored ? frame.Rig.ShoulderLeft : frame.Rig.ShoulderRight;
             prepared = new PreparedAction
             {
                 Source = source,
                 Curve = curve,
-                Channels = Channels(frame.Bones.Upper, channelOf),
+                Channels = channels,
+                ArmChannels = ArmOnly(frame.Bones.Upper, channels, shoulder != null ? shoulder : arm.Upper),
                 WholeChannels = Channels(frame.Bones.Whole, channelOf),
                 RigMap = frame.Rig.BoneMap(curve.BoneNames),
                 WholeBody = source.Part != ActionBodyPart.UpperBody,
@@ -74,6 +78,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             prepared = Prepare(frame, source, false);
             return true;
+        }
+
+        /// <summary>The channels of the bones from <paramref name="armRoot"/> down (its own included); -1 for every other bone.</summary>
+        internal static int[] ArmOnly(Transform[] bones, int[] channels, Transform armRoot)
+        {
+            int[] arm = new int[channels.Length];
+            for (int b = 0; b < arm.Length; b++)
+            {
+                arm[b] = armRoot != null && bones[b].IsChildOf(armRoot) ? channels[b] : -1;
+            }
+
+            return arm;
         }
 
         /// <summary>Each bone's channel in an action's curve (-1: the action does not hold it).</summary>

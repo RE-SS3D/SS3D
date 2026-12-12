@@ -1,5 +1,6 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
@@ -20,6 +21,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly float _yaw;
         private readonly float _previousYaw;
         private readonly List<RemovedTileRecord> _displaced = new();
+        private readonly List<ErasedFloorPaint> _erasedPaint = new();
 
         /// <param name="setup">A Dropper copy's setup, applied to the placed object; null places the prefab default.</param>
         /// <param name="yaw">Degrees the new object is turned off <paramref name="direction"/> (furniture and machines).</param>
@@ -63,7 +65,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public void Apply(MapEditorCommandContext ctx)
         {
             bool placed = false;
-            DisplacedTiles.Capture(ctx, _displaced, () => placed = Execute(ctx, _position, _direction));
+            DisplacedTiles.Capture(ctx, _displaced, () => placed = Execute(ctx, _position, _direction), _erasedPaint);
             Changed = placed;
         }
 
@@ -78,20 +80,24 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return;
 
             // Swap the previous object back in rather than clear-then-place: a clear would cascade
-            // and take the wall mounts with it.
+            // and take the wall mounts with it. The cell keeps its paint through the swap: what the edit erased goes
+            // back below, and a door that kept the floor's paint hands it back to the floor.
             if (!string.IsNullOrEmpty(_previousAssetName)
                 && ctx.ResolveAsset(_previousAssetName) is TileObjectSo previousTile)
             {
-                ctx.Construction.TryPlaceTile(
-                    previousTile, _position, _previousDirection, replaceExisting: true, skipBuildCheck: false,
-                    DisplacedTiles.SetupOf(_displaced, previousTile, _position, _previousDirection), _previousYaw);
+                using (FloorPaintMap.KeepPaint())
+                {
+                    ctx.Construction.TryPlaceTile(
+                        previousTile, _position, _previousDirection, replaceExisting: true, skipBuildCheck: false,
+                        DisplacedTiles.SetupOf(_displaced, previousTile, _position, _previousDirection), _previousYaw);
+                }
             }
             else
             {
                 ctx.Construction.TryClearTile(_position, tile.layer, _direction);
             }
 
-            DisplacedTiles.Restore(ctx, _displaced);
+            DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
         }
 
         private bool Execute(MapEditorCommandContext ctx, Vector3 position, Direction direction)
@@ -164,6 +170,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly Direction _direction;
 
         private readonly List<RemovedTileRecord> _displaced = new();
+        private readonly List<ErasedFloorPaint> _erasedPaint = new();
 
         public ClearTileCommand(string assetName, Vector3 position, Direction direction)
         {
@@ -191,7 +198,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 bool cleared = false;
                 DisplacedTiles.Capture(ctx, _displaced,
-                    () => cleared = ctx.Construction.TryClearTile(_position, tile.layer, _direction).Success);
+                    () => cleared = ctx.Construction.TryClearTile(_position, tile.layer, _direction).Success, _erasedPaint);
 
                 // TryClearTile succeeds on an empty slot too; the recorded removals say whether anything went.
                 Changed = cleared && (ctx.Map == null || _displaced.Count > 0);
@@ -213,7 +220,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return;
             }
 
-            DisplacedTiles.Restore(ctx, _displaced);
+            DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
         }
     }
 
@@ -274,6 +281,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly Vector3 _to;
         private readonly Direction _direction;
         private readonly List<RemovedTileRecord> _displaced = new();
+        private readonly List<ErasedFloorPaint> _erasedPaint = new();
 
         public MoveTileCommand(string assetName, Vector3 from, Vector3 to, Direction direction)
         {
@@ -297,14 +305,16 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>
         /// Checks the destination before it clears the source, so a blocked move loses nothing; if the place still
-        /// fails, everything the clear removed goes back.
+        /// fails, everything the clear removed goes back. A moved floor takes its paint along.
         /// </summary>
         public void Apply(MapEditorCommandContext ctx)
         {
             bool moved = false;
-            DisplacedTiles.Capture(ctx, _displaced, () => moved = TryMove(ctx, _from, _to));
+            DisplacedTiles.Capture(ctx, _displaced, () => moved = TryMove(ctx, _from, _to), _erasedPaint);
             if (!moved)
-                DisplacedTiles.Restore(ctx, _displaced);
+                DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
+            else
+                DisplacedTiles.PutBackPaint(ctx, _erasedPaint, TileHelper.GetClosestPosition(_to) - TileHelper.GetClosestPosition(_from));
 
             Changed = moved;
         }
@@ -315,7 +325,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return;
 
             TryMove(ctx, _to, _from);
-            DisplacedTiles.Restore(ctx, _displaced);
+            DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
         }
 
         private bool TryMove(MapEditorCommandContext ctx, Vector3 from, Vector3 to)
@@ -614,13 +624,16 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
     /// <summary>
     /// Undo support for the clear cascade: a tile command records every object its edit removed,
-    /// dependents included, and its revert places back the ones whose slot is still empty.
+    /// dependents included, and its revert places back the ones whose slot is still empty. A floor's removal takes its
+    /// paint (<see cref="FloorPaintEraser"/>), so a command can record that too and have it put back with the floor.
     /// </summary>
     internal static class DisplacedTiles
     {
-        public static void Capture(MapEditorCommandContext ctx, List<RemovedTileRecord> into, Action edit)
+        public static void Capture(MapEditorCommandContext ctx, List<RemovedTileRecord> into, Action edit,
+            List<ErasedFloorPaint> erasedPaint = null)
         {
             into.Clear();
+            erasedPaint?.Clear();
             if (ctx.Map == null)
             {
                 edit();
@@ -628,12 +641,14 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
 
             using (ctx.Map.RecordRemovals(into))
+            using (FloorPaintMap.RecordErasures(erasedPaint))
                 edit();
         }
 
-        public static void Restore(MapEditorCommandContext ctx, List<RemovedTileRecord> records)
+        public static void Restore(MapEditorCommandContext ctx, List<RemovedTileRecord> records,
+            List<ErasedFloorPaint> erasedPaint = null)
         {
-            if (ctx.Map == null || ctx.Construction == null || records.Count == 0)
+            if (ctx.Map == null || ctx.Construction == null)
                 return;
 
             // Lower layers first: a plenum before its turf, a wall before its mounts.
@@ -657,6 +672,28 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 ctx.Construction.TryPlaceTile(
                     record.Tile, record.Origin, record.Direction, replaceExisting: false, skipBuildCheck: true, record.Setup, record.Yaw);
             }
+
+            // After the floors: the paint goes back onto them.
+            PutBackPaint(ctx, erasedPaint, Vector3.zero);
+        }
+
+        /// <summary>
+        /// Paints each erased cell, <paramref name="offset"/> away, again: on a floor that stands there now, so a floor
+        /// that did not come back leaves no paint on its empty cell.
+        /// </summary>
+        public static void PutBackPaint(MapEditorCommandContext ctx, List<ErasedFloorPaint> erasedPaint, Vector3 offset)
+        {
+            if (ctx.Map == null || erasedPaint == null || erasedPaint.Count == 0)
+                return;
+
+            foreach (ErasedFloorPaint erased in erasedPaint)
+            {
+                Vector3 cell = erased.Cell + offset;
+                if (ctx.Map.CanPaint(cell))
+                    ctx.Map.TrySetFloorPaint(cell, erased.Paint);
+            }
+
+            ctx.NotifyFloorDecalsChanged();
         }
 
         /// <summary>The setup a recorded removal of <paramref name="tile"/> at that slot carried; null when none matches.</summary>

@@ -11,7 +11,7 @@ In-game comms hub, local-speech UI, non-diegetic radio/announcement feed, and ca
 controllers. Audio has its own map — [audio](audio.md). Camera pose is still multi-writer — see
 [camera ownership](../2026-07_camera-ownership.md).
 
-**Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md), `BugCommand`). A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
+**Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md)). `Comms/BugCommand` parses it and answers one with no note; the rest goes out through `BugReports/BugReportRequests`. Comms depends on BugReports and never the other way: a reference back fails `SystemsFolderCycleTests`. A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
 
 **Comms hub:** `CommsSubSystem` owns local speech (proximity ObserversRpc) and non-positional radio /
 announcements (`CommsMessage` broadcast; radio to all clients, announcements only to connections
@@ -56,6 +56,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   draft frame and the send both ask, so the box always shows where the line goes.
 - Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint`, `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top. An action line's actor name is its own label (`comms-subtitle__who`), so it takes the department colour without rich text. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text) with its Enter / Tab / Esc hint under it. The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
 - Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
+- Typing dots (comms.md §5; look from the UI bible's speech card, its typing states): `TypingReporter` (owner) reads the compose box or voice typing each frame and, when the answer changes, sends a `TypingState` through `LocalSpeechEmitter.CmdReportTyping`; the server keeps it in a `SyncVar` on the speaker. `LocalSpeechEmitter.Typing` is what to draw: none for half a second after a line lands and while `CanSpeak` is false. `TypingBubbles` (viewer) picks who gets a `TypingChip`: within `InaudibleDistance`, and drawn by the field of view (`VisionSubSystem.IsShown`), in the places the crowd cap leaves. It lifts the speaker's last line one slot (`LiftOf`), and a line that lands on the dots pops in (`ActiveSpeech.FromDots`).
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
   radio-tower icon + sender top row), announce top. Announcements always play `StationAnnounce`
   first; when it ends, the banner reveals and optional `CommsMessage.SoundId` follow-up (e.g.
@@ -67,7 +68,8 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Extension points
 
-- Mode-pip fading hints (comms.md §5); whisper presence-while-typing for other viewers.
+- Mode-pip fading hints (comms.md §5); the whisper presence cue (comms.md §8) for bystanders.
+- A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)).
@@ -113,6 +115,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Occlusion:** shared `SS3D.Utils.LineOfSight` — no private raycast in `LocalSpeechListener`.
 - **Scroll zooms through UI panels:** zoom is the only action on the scroll wheel and fired under the console's scroll view. `CameraFollow.HandleZoom` returns while `InputInterface.IsPointerOverInterface()` is true (which also covers focused text fields).
 - **Follow the body in LateUpdate, after it is posed:** in Update `CameraFollow` read the previous frame's body position and the owner's body jittered on screen with uneven frame times (noticed while hosting). It runs in Unity's `LateUpdate` at order 50, after the procedural body and the layers over it (10 to 40): earlier, the hips are still in the Animator's pose, not the drawn one. Unity also stops it while it is disabled, which Coimbra's `LateUpdateEvent` does not (the map editor's orbit was overwritten every frame).
+- **Head chips go in panel units, not camera pixels:** `LocalSpeechAnchor.TryGetHostPoint` turns the head's `WorldToScreenPoint` into the overlay host's space through `InputInterface.ScreenToPanel` and gives `left` / `bottom` from there; the speech lines, typing dots, voice chip and draft all take that point. They used to take raw pixels, which is right only when the shell panel's scale is exactly 1: it is constant physical size (screen dpi / 96) times the player's UI scale, so on a high-dpi screen (often the players who drop render scale to 50 %) or with the UI scale moved, the chips sat far from the heads or off the screen. Render scale itself moves nothing: URP leaves the camera's matrices and pixel rect alone.
 - **Lay head chips out in PostLateUpdate:** `LocalSpeechBubbleController.BubbleLayout` (a UniTask PostLateUpdate item) runs `RenderFrame`, after the root draw (PreLateUpdate), `CameraFollow` and the body (LateUpdate), and before UI Toolkit repaints. In Update a head still sat at the tick's stepped pose against last frame's camera, so chips shook while walking. Anything that needs the draft shown in the same frame (`FocusDraft`'s deferred focus skips a hidden draft) calls `RenderFrame` itself, as `BeginCompose` does.
 - **The follow height is fixed to the deck:** a collision can lift the body's root, and following it bobbed the view. `CameraFollow.FollowedPoint` takes only where the hips are over the floor; don't read the target's own height there.
 - **Turn the spring with the view:** orbiting a point off the body swings a running one across the screen, and movement is camera-relative, so a turn also pulls the point sideways. `CameraFollow` passes each frame's yaw to `ElasticFollow.Turn` before `Step`, which turns the stretch by the same angle. Anything new that turns the view must do the same.
@@ -130,15 +133,18 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
 - **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
 - **Text set in the draft field the frame it opens scrolls out of view:** the field is still one narrow line. `LocalSpeechBubbleView.FillDraft` waits for its layout.
+- **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots.
+- **The "stopped typing" change arrives after the line it belongs to** (the `SyncVar` goes out at most every 0.1 s), hence the quiet half second in `LocalSpeechEmitter.Typing`. Don't drop fast reports on the server instead: a lost "none" leaves the dots up for good.
 - **F5 is TalkOoc's default; a saved rebind wins.** The hint row shows the action's own display string and hides that half when it is unbound (`SetWriteKey`).
 
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout, radio and announcements in a host session. Remote clients and OOC are outside it.
+- `Testing/ui/validate.sh --steps mppm:typing-dots` (`TypingAutomation`): a remote client sees the host's typing dots live, replaced by the line, and again when it joins mid-line; the host sees the client's, and none once it drops out while writing. `TypingIndicatorTests` (EditMode) covers what a draft shows, who sees dots (`TypingBubbles.ShowsDots`) and who gets them when the crowd cap is full; `SpeechScenarios` (PlayMode) that a critical body has none.
 
 ## Depends on / Used by
 
-- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md)
+- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md), [fov](fov.md) (`VisionSubSystem.IsShown`: no typing dots over someone out of sight)
 - **Used by:** [rounds-lobby](rounds-lobby.md) (announcements), [gamemodes](gamemodes-roles-traits.md) (operative briefing), [tile](tile.md) (map editor camera),
   [interactions-runtime](interactions-runtime.md)
 

@@ -52,31 +52,7 @@ Testing/ui/validate.sh --steps compile,editmode,visual   # any subset, in order
 Testing/ui/validate.sh --steps compile,editmode,scenarios:<category>   # PlayMode tests in one NUnit category
 Testing/ui/validate.sh --steps compile,editmode,scenarios:Medical   # e.g. the medical scenarios; scenarios:Scenarios runs them all
 Testing/ui/validate.sh --steps mppm:late-join   # multiplayer scenario in Multiplayer Play Mode (no build needed)
-Testing/ui/validate.sh --steps mppm:reconnect
-Testing/ui/validate.sh --steps mppm:breach   # breach wind on a remote owner: pushed body and streaks
-Testing/ui/validate.sh --steps mppm:blast   # blast on a remote owner: shoved upright, then floored and thrown
-Testing/ui/validate.sh --steps mppm:action-line   # a target-only action line (examine cue) reaches a remote owner and is formatted there
-Testing/ui/validate.sh --steps mppm:open-storage   # a remote client opens its worn backpack through the server (HUD open button path)
-Testing/ui/validate.sh --steps mppm:pinpointer   # a remote client holding the disk pinpointer gets its bearing and band, then the stop when it leaves the hand
-Testing/ui/validate.sh --steps mppm:canister     # a remote client sees a shot plasma canister's three holes leak with a hiss and a jet each; rejoining after the host bursts it, it sees it burst, empty and silent
-Testing/ui/validate.sh --steps mppm:drag-furniture   # a remote client sees a canister and an office chair dragged on the server move along and rest where the server's copies do
-Testing/ui/validate.sh --steps mppm:bolt-furniture   # a vending machine is unbolted, dragged and bolted down on the server; a remote client's own map moves it to the new tile, and has it there after rejoining
-Testing/ui/validate.sh --steps mppm:locker       # a remote client takes each item of an open locker where its own heap shows it, sees a push shut the door and a drag spill the items; the host checks the map keeps what fell out
-Testing/ui/validate.sh --steps mppm:room-light   # a host room Lighting edit relights a remote client live, a rejoining client sees an edit made while away, undo restores it
-Testing/ui/validate.sh --steps mppm:ghost-jump   # a remote client dies, asks for the ghost jump list three times, jumps to the host's body and holds there 2 s on its own screen and the server; the living host never gets a list
-Testing/ui/validate.sh --steps mppm:bloodloss   # the host drains a remote player's blood to 0.5: it can't sprint and is capped at 0.85, then sprints again at 1
-Testing/ui/validate.sh --steps mppm:oneshots     # a remote client's Animator plays a run of server one-shots (flinch, stagger, flinch) each as sent, in order
-Testing/ui/validate.sh --steps mppm:ragdoll-observer   # one client's body collapses; the server, a second client and the owner check its hips fall smoothly, not in jumps, and still see its next fall after the owner reconnects
-Testing/ui/validate.sh --steps mppm:running-fall       # a client running at 75 ms each way is collapsed by the server; reports how far its root falls back when held down (fails past 2 m)
-Testing/ui/validate.sh --steps mppm:body-timeline      # one client walks; the server and a second client measure its aim, gait, one-shot and collapse against its root
-Testing/ui/validate.sh --steps mppm:late-join-poses    # the host kneels, then lies Downed, while a client is away; the rejoined client sees each pose
-Testing/ui/validate.sh --steps mppm:server-walking     # a client at 150 ms walks a path; the server checks its copy follows and rests where the owner did, that a 1.5 m root cheat is taken (P4.0) or held back (P4.2 on), and that a running client's pickup at the edge of reach is granted (P4.8)
-Testing/ui/validate.sh --steps mppm:airlock-approach   # a client at 150 ms runs at a closed airlock: the door opens on its screen before it reaches the leaves (AirlockApproachLead); a second run with the lead off must bump them
-Testing/ui/validate.sh --steps mppm:soot   # the host chars the floor round a remote client and soots its clothes: the client draws both, live and again after reconnecting
-Testing/ui/validate.sh --steps mppm:gib   # the host gibs a dummy beside a remote client: the client draws the floor blood, live and again after reconnecting, then sees a breach's wind drive it away
-Testing/ui/validate.sh --steps mppm:carp   # a space carp bites a remote client and dies: the client's copy swims, bites, flinches and rolls over; after rejoining, the corpse already lies still
-Testing/ui/validate.sh --steps mppm:systems-view   # a remote client in the map editor gets the Atmos view, traces a valve and sees its pressures meet once it opens; it is refused the pause, and sees the host admin's pause, steps and resume in its trace
-Testing/ui/validate.sh --steps mppm:breach-budget   # atmos tick cost and traffic during a hull breach with loose items, logged as [atmos-budget]
+grep -m1 "^# Guards" Testing/multiplayer/mppm/*-host.txt   # every mppm scenario and what it checks
 Testing/ui/compile.sh             # = --steps compile
 Testing/ui/validate.sh --nightly  # owner only: + PlayMode, client+server build if stale, multiplayer smoke
 Testing/ui/validate.sh --weekly   # owner only: compile, visual, lifecycle, build, remote pilots
@@ -84,6 +60,11 @@ Testing/ui/validate.sh --steps compile,sandbox   # sandbox pilot on demand (not 
 Testing/ui/validate.sh --steps compile,round-reset # focused host atmos + decal reset regression
 Testing/ui/validate.sh --steps compile,interaction-overlay # scaled CPR overlay visuals
 ```
+
+A scenario is two files: the host script `Testing/multiplayer/mppm/<scenario>-host.txt`, whose first line says what it
+guards, and the client script `<scenario>-client.txt`, there or in `Testing/multiplayer/scenarios/`. Add both and
+`mppm:<scenario>` runs; nothing lists it. New steps for it go in their own class
+([extension points](../../Documents/architecture/systems/networking-session-testing.md#extension-points)).
 
 `mppm:<scenario>` needs the `com.unity.multiplayer.playmode` package and MPPM enabled in the
 editor (Window > Multiplayer Play Mode), with this project the only open SS3D editor. The step
@@ -109,6 +90,22 @@ with the full table. Exit status is nonzero on any failure. Rough warm timings o
 ~40 s, PlayMode ~6.5 min, visual ~2.5 min (lobby ~70 s, map editor systems ~80 s), lifecycle ~85 s, build ~30 s, remote ~50 s, smoke
 ~9 min; the sandbox pilot is ~4.5 min on demand. Agents run targeted steps, never `--nightly` or `--weekly` unless the owner
 asks; see [2026-11_testing-philosophy.md](../../Documents/architecture/2026-11_testing-philosophy.md).
+
+### Windows
+
+Run the same commands from Git Bash, the shell Claude Code uses on Windows (`Tools/platform.sh` picks the
+venv's `Scripts/` folder, the Hub path under `C:\Program Files\Unity\Hub` and a real Python 3.10+, not the
+Store's `python3` stub). `start-mcp.sh` builds the venv on first use; it needs `git` for the MCP server
+package. Open the editor with `open-unity.sh`, or open it from the Hub and pick **SS3D → Testing → Connect
+Unity MCP**; validate then reads the Hub's `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
+
+- Every step runs except `build`, `remote` and `smoke` (and so `--nightly` and `--weekly`): they need the
+  Linux players, and validate refuses them. Check a remote client with `mppm:<scenario>`.
+- The dialog watchdog lists the editor's other windows by title, without a capture.
+- With the editor closed, `Tools/run_editmode_tests.sh` and `Tools/run_playmode_tests.sh` run batchmode
+  (EditMode with graphics, PlayMode against Win64) and accept `--filter`.
+- A script that stops at `$'\r': command not found` was checked out with CRLF before `.gitattributes` kept
+  `*.sh` at LF. Check them out again: `git ls-files -z '*.sh' | xargs -0 rm -- && git checkout -- '*.sh'`.
 
 Both run unattended on the self-hosted runner. The nightly (`multiplayer-smoke-test.yml`) runs PlayMode in a
 batchmode editor (`Tools/run_playmode_tests.sh`, ~4–5 min) instead of through MCP, then builds and

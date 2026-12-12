@@ -1,0 +1,16 @@
+# Guards: a remote client sees a cabinet's extinguisher, takes it, takes the safety off and sprays, and the server cools the tile (fire-extinguisher.plan.md) · Not cheaper because: the safety, the water, the door and what hangs in it are replicated, the spray is an observers RPC, and only a client that is not also the server reads them from the wire
+# Main editor (host) side. Player2 runs scenarios/extinguisher-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+place_extinguisher
+assert_extinguisher_used
+wait_seconds 6

@@ -1,4 +1,7 @@
+using System;
+using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
@@ -18,7 +21,19 @@ namespace SS3D.Systems.Comms
     [RequireComponent(typeof(Entity))]
     public class LocalSpeechEmitter : NetworkActor
     {
+        /// <summary>A change of <see cref="_typing"/> goes out at most this often, however fast a client reports.</summary>
+        private const float TypingSendSeconds = 0.1f;
+
+        /// <summary>
+        /// A line takes the place of the dots, but the owner's "stopped typing" arrives a moment after it: until then the
+        /// dots would show over the new line.
+        /// </summary>
+        private const float LandedQuietSeconds = 0.5f;
+
+        private readonly SyncVar<TypingState> _typing = new(new SyncTypeSettings(TypingSendSeconds));
+
         private Entity _entity;
+        private float _typingQuietUntil;
 
         /// <summary>Server: speech stutters until this time (<see cref="SpeechStutter"/>).</summary>
         private float _stutterUntil;
@@ -39,11 +54,48 @@ namespace SS3D.Systems.Comms
                 || (health.Snapshot.State is HealthState.Healthy or HealthState.Downed
                     && health.Snapshot.IsConscious && !health.Snapshot.IsCardiacArrest));
 
+        public Entity Speaker => _entity;
+
+        /// <summary>Whether this speaker is writing a line, for the dots over their head (<see cref="TypingBubbles"/>).</summary>
+        public TypingState Typing => _typing.Value != TypingState.None && Time.time >= _typingQuietUntil && CanSpeak
+            ? _typing.Value
+            : TypingState.None;
+
+        /// <summary>What the server stores for a client's report: nothing it can't name, and nothing from someone who can't speak.</summary>
+        internal static TypingState AcceptTyping(TypingState reported, bool canSpeak) =>
+            canSpeak && Enum.IsDefined(typeof(TypingState), reported) ? reported : TypingState.None;
+
         protected override void OnAwake()
         {
             base.OnAwake();
 
             _entity = GetComponent<Entity>();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            SceneRegistry<LocalSpeechEmitter>.Register(this);
+        }
+
+        public override void OnStopClient()
+        {
+            SceneRegistry<LocalSpeechEmitter>.Unregister(this);
+            base.OnStopClient();
+        }
+
+        /// <summary>A player who leaves the body, or the server, leaves no dots behind.</summary>
+        public override void OnOwnershipServer(NetworkConnection prevOwner)
+        {
+            base.OnOwnershipServer(prevOwner);
+            _typing.Value = TypingState.None;
+        }
+
+        /// <summary>Client -> server: the player started, paused or stopped writing (<see cref="TypingReporter"/>).</summary>
+        [ServerRpc]
+        public void CmdReportTyping(TypingState state)
+        {
+            _typing.Value = AcceptTyping(state, CanSpeak);
         }
 
         /// <summary>
@@ -89,6 +141,7 @@ namespace SS3D.Systems.Comms
         [ObserversRpc]
         private void RpcReceiveSpeech(SpeechEvent speechEvent)
         {
+            _typingQuietUntil = Time.time + LandedQuietSeconds;
             SubSystems.Get<CommsSubSystem>().NotifyLocalSpeechReceived(_entity, speechEvent);
         }
     }

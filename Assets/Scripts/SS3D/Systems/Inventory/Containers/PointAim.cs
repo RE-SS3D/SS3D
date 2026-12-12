@@ -114,7 +114,7 @@ namespace SS3D.Systems.Inventory.Containers
             Vector2 cursor = mouse.position.ReadValue();
             if (!_pressed)
             {
-                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && IsFocused() && !InputInterface.IsPointerOverInterface())
+                if (mouse.middleButton.wasPressedThisFrame && _key.enabled && CursorSpot.HasInputFocus && !InputInterface.IsPointerOverInterface())
                 {
                     _pressed = true;
                     _pressedAt = cursor;
@@ -126,7 +126,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             _travel = Mathf.Max(_travel, (cursor - _pressedAt).magnitude);
             // A menu or typing took the key, or the window lost focus: neither is a click.
-            if (!_key.enabled || !IsFocused())
+            if (!_key.enabled || !CursorSpot.HasInputFocus)
             {
                 _pressed = false;
                 return;
@@ -236,8 +236,5 @@ namespace SS3D.Systems.Inventory.Containers
             point = default;
             return _hands.TryGetComponent(out HumanoidController controller) && controller.TryGetCombatAimRay(out ray, out point);
         }
-
-        private static bool IsFocused() =>
-            UnityEngine.Application.isFocused || InputSystem.settings.backgroundBehavior == InputSettings.BackgroundBehavior.IgnoreFocus;
     }
 }

@@ -128,5 +128,5 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 
 - Design: [npcs.md](../../design/npcs.md)
 - Plan: [npc-foundation-carp](../../plans/npc-foundation-carp.plan.md)
-- Catalog: [expected-content.md](../../milestones/expected-content.md) U39
+- Catalog: [expected-content.md](../../milestones/expected-content.md) U40
 

@@ -84,17 +84,16 @@ namespace SS3D.Systems.Testing
         private const float MaxReachShortfall = 0.15f;
 
         /// <summary>reach: how far along the walk the host puts the item, so the owner meets its reach edge at a full run (metres).</summary>
-        private const float ReachItemMetres = 4.4f;
+        private const float ReachItemMetres = 5.15f;
 
         /// <summary>
-        /// reach: the owner asks for the pickup once the item is this far inside the pickup's reach (half the hand's, from the
-        /// shoulder: <see cref="PickupInteraction.ReachScale"/>, measured from <see cref="Hand.ReachOrigin"/> as the server
-        /// measures it), just inside its edge.
+        /// reach: the owner asks for the pickup once the item is this far inside the hand's reach, measured from the shoulder
+        /// (<see cref="Hand.ReachOrigin"/>) as the server measures it, just inside its edge.
         /// </summary>
         private const float ReachClickInsideMetres = 0.01f;
 
         /// <summary>
-        /// reach: a click further inside the pickup's reach than this didn't test the edge (a long frame skipped past it; a run
+        /// reach: a click further inside the hand's reach than this didn't test the edge (a long frame skipped past it; a run
         /// covers ~13 cm a frame at 30 fps).
         /// </summary>
         private const float ReachClickFloorInsideMetres = 0.2f;
@@ -608,7 +607,7 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        /// <summary>Owner, reach: asks to pick the item up once, as its shoulder comes just within the pickup's reach at a run.</summary>
+        /// <summary>Owner, reach: asks to pick the item up once, as its shoulder comes just within the hand's reach at a run.</summary>
         private sealed class ReachClick
         {
             private Item _item;
@@ -635,8 +634,8 @@ namespace SS3D.Systems.Testing
                     return;
                 }
 
-                // The pickup reaches its share of the hand's reach from the shoulder, the origin the server checks too.
-                _edge = hand.GetInteractionRange().Horizontal * PickupInteraction.ReachScale;
+                // A pickup reaches as far as the hand does from the shoulder, the origin the server checks too.
+                _edge = hand.GetInteractionRange().Horizontal;
                 float distance = Flat(_item.transform.position - hand.ReachOrigin).magnitude;
                 if (distance > _edge - ReachClickInsideMetres)
                 {

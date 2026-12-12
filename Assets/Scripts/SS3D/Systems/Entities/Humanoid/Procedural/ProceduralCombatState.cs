@@ -88,6 +88,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The held weapon's striking end (its far end), if any; fists strike with the knuckles.</summary>
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
+        /// <summary>
+        /// Harm without a gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>) but
+        /// its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
+        /// </summary>
+        public bool FollowsAim;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
         /// <summary>With <see cref="HumanoidCombatMode.Ranged"/>: the gun is held as a pistol (arms out to a grip on the aim line).</summary>
@@ -99,6 +105,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>
+        /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
+        /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.
+        /// </summary>
+        public bool HasLookPoint;
+        /// <summary>World point the head looks at.</summary>
+        public Vector3 LookPoint;
         /// <summary>The held gun's muzzle, if any: the rifle aim turns the torso until it points at <see cref="AimPoint"/>.</summary>
         public Transform Muzzle;
         /// <summary>

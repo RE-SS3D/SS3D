@@ -73,9 +73,11 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   or a separate doc, tool or research artifact, goes in its own PR, however small. A small fix to a bug in a system
   you're already changing may ride along. No stray files either: notes or reports at the repo root, scratch files,
   Unity reserialization of assets you didn't change, generated churn. The **Independent review** check fails on
-  bundled deliveries, stray files, and new tech debt of a kind the [register](Documents/architecture/TECH_DEBT.md)
-  names, such as a second writer of state that has an owner
-  ([decisions 34–35](Documents/architecture/2026-11_independent-review.md#decisions)).
+  bugs and authority breaks, a PR too large for it to read, stray files, and new tech debt of a kind the
+  [register](Documents/architecture/TECH_DEBT.md) names, such as a second writer of state that has an owner.
+  Unrelated work below that size and gameplay that strays from SS13 are noted, not failed. A `review-waived`
+  label can accept the size, the stray files or the debt, but not a bug: that needs the fix
+  ([decisions 35 and 39](Documents/architecture/2026-11_independent-review.md#decisions)).
 - **Fits an SS13 game, and its design doc says so.** Gameplay the PR decides or changes is written into the domain's design doc in the same PR, with the /tg/ precedent or the reason for departing from it ([decision 36](Documents/architecture/2026-11_independent-review.md#decisions)).
 - **Docs synced** (step 6).
 - **Validated**: the tests you added or touched have run, after your last rebase. Anything networked is checked

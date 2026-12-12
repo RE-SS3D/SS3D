@@ -14,17 +14,8 @@ namespace SS3D.Systems.Inventory.Interactions
     // A pickup interaction is when you pick an item and
     // add it into a container (in this case, the hands)
     // you can only pick things that are not in a container
-    public class PickupInteraction : IScaledReachInteraction, IGrabInteraction, IClientInteractionSource
+    public class PickupInteraction : IGrabInteraction, IClientInteractionSource
     {
-        /// <summary>
-        /// Grabbing reaches this fraction of the hand's horizontal reach (owner's decision 2026-12-05: half), measured from
-        /// the arm's shoulder like every hand verb (<see cref="Hand.ReachOrigin"/>). SS13's one tile fits a body that stands
-        /// on a tile's centre; here a body stands anywhere on the tile and its arm can't reach a full tile away. Other hand
-        /// verbs (doors, containers, drag) keep the full reach. Pick up and Add to stack share it, and the game cursor's open
-        /// hand reads the same <c>CanInteract</c>, so it follows.
-        /// </summary>
-        public const float ReachScale = 0.5f;
-
         /// <summary>Above an item's own verbs, such as arming a C4 (15) or switching a flashlight (20), so a click on a loose item picks it up.</summary>
         public const int PickupPriority = 30;
 
@@ -46,24 +37,7 @@ namespace SS3D.Systems.Inventory.Interactions
         }
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent, ReachScaleFor(interactionEvent));
-
-        /// <summary>
-        /// The hand could pick the target up at its full reach, but not at <see cref="ReachScale"/>. A plain click there
-        /// then does nothing rather than arm a C4 or switch a flashlight (<see cref="InteractionPipeline.PlainClickIndex"/>):
-        /// it picked the item up before the reach was halved.
-        /// </summary>
-        public bool IsJustOutOfReach(InteractionEvent interactionEvent) =>
-            CouldPickUp(interactionEvent)
-            && InteractionExtensions.RangeCheck(interactionEvent)
-            && !InteractionExtensions.RangeCheck(interactionEvent, ReachScaleFor(interactionEvent));
-
-        /// <summary>
-        /// <see cref="ReachScale"/> for an item lying loose. One in an open locker is taken at the hand's full reach, as
-        /// through the locker's panel: the locker itself keeps the body that far off.
-        /// </summary>
-        public static float ReachScaleFor(InteractionEvent interactionEvent) =>
-            OpenStorage.TryGet(interactionEvent.Target.GetComponent<Item>(), out _) ? 1f : ReachScale;
+            CouldPickUp(interactionEvent) && InteractionExtensions.RangeCheck(interactionEvent);
 
         /// <summary>Everything picking up asks but reach: an empty hand (or one a two-hand gun routes around) and a loose item it can lift.</summary>
         private static bool CouldPickUp(InteractionEvent interactionEvent)

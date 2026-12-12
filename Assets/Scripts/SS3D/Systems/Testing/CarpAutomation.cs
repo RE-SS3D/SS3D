@@ -13,7 +13,7 @@ namespace SS3D.Systems.Testing
     /// Automation steps for mppm:carp (npc-foundation-carp plan): a remote client sees the server's space carp swim, bite,
     /// flinch and die on its model, and one that rejoins finds the corpse already lying on the floor.
     /// </summary>
-    public static class CarpAutomation
+    public sealed class CarpAutomation : IRemoteProofSteps
     {
         /// <summary>A bite's clip is over by now, so a hit shows as a flinch (seconds).</summary>
         private const float AfterBiteSeconds = 1.1f;
@@ -21,9 +21,9 @@ namespace SS3D.Systems.Testing
         /// <summary>A replayed death clip takes 1.4 s; a corpse must already lie still this soon after it appears (seconds).</summary>
         private const float CorpseSettleSeconds = 0.5f;
 
-        public static bool Handles(string opcode) => opcode is "carp_attacks" or "assert_carp_seen" or "assert_carp_corpse";
+        public bool Handles(string opcode) => opcode is "carp_attacks" or "assert_carp_seen" or "assert_carp_corpse";
 
-        public static IEnumerator Run(string opcode, float timeoutSeconds) => opcode switch
+        public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "carp_attacks" => Attacks(timeoutSeconds),
             "assert_carp_seen" => AssertSeen(timeoutSeconds),

@@ -32,7 +32,7 @@ namespace SS3D.Systems.StructuralDamage
         private static readonly List<MeshFilter> Filters = new();
 
         /// <summary>
-        /// Every piece in <paramref name="coord"/> a structural hit can land on, the default first: a Turf structure (its
+        /// Every piece in <paramref name="coord"/> a structural hit can land on, the default first: a shut firelock, a Turf structure (its
         /// glass, then its frame, for a glazed dual-grid window), then a FurnitureBase one.
         /// </summary>
         public static void CollectPieces(ITileQueryService query, TileCoord coord, List<StructuralHitTarget> into)
@@ -40,6 +40,12 @@ namespace SS3D.Systems.StructuralDamage
             into.Clear();
             if (query == null)
                 return;
+
+            // A shut firelock stands around the doorway's airlock, so it takes the hit first. An open one is under the floor.
+            if (query.TryGetOccupant(coord, TileLayer.Firelock, Direction.North, out ITileOccupant shutter)
+                && shutter is PlacedTileObject firelock && firelock.TryGetComponent(out IDynamicTileOccupant state) && !state.IsOpen
+                && StructuralIntegrityRules.IsStructural(firelock))
+                into.Add(new StructuralHitTarget(firelock, StructuralPiece.Whole));
 
             if (query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant turf)
                 && turf is PlacedTileObject structure && StructuralIntegrityRules.IsStructural(structure))

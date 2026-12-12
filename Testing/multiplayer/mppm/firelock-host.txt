@@ -1,0 +1,14 @@
+# Guards: a remote client sees a fire alarm ring, its beacons turn and a firelock shut and open, and a client that joins while one is shut sees it shut (firelocks.plan.md) · Not cheaper because: all three ride SyncVars, which only a client that is not also the server reads from the wire, and the spawn copy only reaches a late joiner
+# Main editor (host) side. Player2 runs scenarios/firelock-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+run_fire_drill
+foul_firelock_for_late_join
+wait_seconds 8

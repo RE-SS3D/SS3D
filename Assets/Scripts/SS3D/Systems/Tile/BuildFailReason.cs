@@ -25,6 +25,8 @@ namespace SS3D.Systems.Tile
         MultiTileNeedsCardinalFacing,
         /// <summary>A dual-grid wall on a map without the experimental walls tag, or a classic wall on one with it (<see cref="ExperimentalWallRules"/>).</summary>
         WallSetNotForThisMap,
+        NoFirelockInWalls,
+        NoWallsOnFirelock,
     }
 
     /// <summary>
@@ -48,6 +50,8 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.WreckageInTheWay => "Clear the wreckage first",
                 BuildFailReason.TurfNeedsPlenum => "Floors and walls need a plenum underneath",
                 BuildFailReason.MultiTileNeedsCardinalFacing => "Turn it to face straight along the grid",
+                BuildFailReason.NoFirelockInWalls => "Firelocks go in doorways, not walls",
+                BuildFailReason.NoWallsOnFirelock => "A firelock stands here",
                 BuildFailReason.WallSetNotForThisMap => "This map uses the other set of walls",
                 _ => "Cannot place here",
             };

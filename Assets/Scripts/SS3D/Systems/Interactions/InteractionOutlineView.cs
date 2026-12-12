@@ -167,6 +167,26 @@ namespace SS3D.Systems.Interactions
         public static bool IsOutlineRenderer(Renderer renderer) =>
             renderer != null && renderer.transform.name == OutlineObjectName;
 
+        /// <summary>
+        /// Removes every outline shell under <paramref name="root"/>, a throwaway preview clone, so none shows in the icon it is
+        /// rendered for. Must DestroyImmediate: Coimbra Dispose → Destroy is end-of-frame, but the preview camera renders in this
+        /// frame while hover shells are still enabled.
+        /// </summary>
+        public static void DestroyShells(Transform root)
+        {
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                Transform child = root.GetChild(i);
+                if (child.name == OutlineObjectName)
+                {
+                    UnityEngine.Object.DestroyImmediate(child.gameObject);
+                    continue;
+                }
+
+                DestroyShells(child);
+            }
+        }
+
         public static bool IsPending(Selectable selectable)
         {
             return selectable != null && PendingSelectableIds.Contains(selectable.GetInstanceID());

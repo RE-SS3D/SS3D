@@ -21,6 +21,9 @@ namespace SS3D.Systems.Entities
         /// <summary>Owner-client mirror of this connection's flag.</summary>
         public static bool LocalPlayerInvincible { get; set; }
 
+        /// <summary>Client: the Map Editor has pushed its Invincible setting this session (it does on the first opening).</summary>
+        public static bool EditorSettingSent { get; set; }
+
         public static void SetServer(int clientId, bool invincible)
         {
             if (invincible)
@@ -39,6 +42,7 @@ namespace SS3D.Systems.Entities
         {
             ServerClientIds.Clear();
             LocalPlayerInvincible = false;
+            EditorSettingSent = false;
         }
 
         /// <summary>Cheap early-out for per-tick callers.</summary>

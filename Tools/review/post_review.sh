@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Posts an independent-review comment and sets the required "Independent review" commit status on the
 # reviewed head (independent-review decisions 27-29): failure while a confirmed blocker stands, success
-# otherwise. It never approves: a human approval merges. A push clears it, since statuses are per commit,
+# otherwise. The comment ends in a hidden marker with the reviewed head and how many blockers need a fix
+# rather than a waiver; review-waiver.yml refuses the label while that count is above 0 (decision 39). It never approves: a human approval merges. A push clears it, since statuses are per commit,
 # unless the push only merges develop, or is a small, safe follow-up to a green review
 # (review-carry-forward.yml carries it, decisions 32-33).
 # Usage: Tools/review/post_review.sh <pr> [out-dir] [--force]
@@ -26,11 +27,15 @@ fi
 
 # Read the gate before posting anything. A 🔴 row means a confirmed blocker and the gate counts them, so the
 # two must agree, or the comment would say "fix before merge" over a green status (decision 31, #1589).
-head='' blockers=''
+head='' blockers='' fix_required=''
 if [[ -s $gate ]]; then
     head=$(sed -n 's/^head: *\([0-9a-f]\{40\}\).*/\1/p' "$gate")
     blockers=$(sed -n 's/^confirmed-blockers: *\([0-9]\+\).*/\1/p' "$gate")
-    [[ -n $head && -n $blockers ]] || { echo "can't read head and confirmed-blockers from $gate; nothing posted" >&2; exit 1; }
+    fix_required=$(sed -n 's/^fix-required: *\([0-9]\+\).*/\1/p' "$gate")
+    [[ -n $head && -n $blockers && -n $fix_required ]] ||
+        { echo "can't read head, confirmed-blockers and fix-required from $gate; nothing posted" >&2; exit 1; }
+    (( fix_required <= blockers )) ||
+        { echo "$gate counts $fix_required fix-required of $blockers confirmed blocker(s); nothing posted" >&2; exit 1; }
     red=$(grep -c '🔴' "$comment" || true)
     if (( blockers == 0 && red > 0 )) || (( blockers > 0 && red == 0 )); then
         echo "the comment has $red 🔴 row(s) but $gate counts $blockers confirmed blocker(s); fix one or pass --force" >&2
@@ -44,7 +49,13 @@ me=${REVIEW_LOGIN:-$(gh api user --jq .login)}
 # `gh pr comment --edit-last` don't work with an app token.
 earlier=$(gh api "repos/$repo/issues/$pr/comments" --paginate \
     --jq ".[] | select(.user.login==\"$me\" and (.body | startswith(\"### Independent review\"))) | .node_id")
-url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$comment" --jq .html_url)
+body=$comment
+if [[ -n $head ]]; then
+    body=$(mktemp)
+    trap 'rm -f "$body"' EXIT
+    { cat "$comment"; printf '\n<!-- independent-review head=%s fix-required=%s -->\n' "$head" "$fix_required"; } > "$body"
+fi
+url=$(gh api "repos/$repo/issues/$pr/comments" -X POST -F body=@"$body" --jq .html_url)
 echo "$url"
 # GraphQL sometimes answers "Something went wrong" once and succeeds on a retry (#1580's re-review).
 for node in $earlier; do
@@ -62,7 +73,7 @@ if [[ ! -s $gate ]]; then
 fi
 
 if (( blockers > 0 )); then
-    state=failure description="$blockers confirmed blocker(s): see the review comment"
+    state=failure description="$blockers confirmed blocker(s), $fix_required needing a fix: see the review comment"
 else
     state=success description="No confirmed blockers"
 fi

@@ -97,6 +97,7 @@ namespace SS3D.Systems.Tile
 	        _currentMap = map;
             WatchMapTags(map);
             map.RegisterMutationObserver(new WreckageMutationObserver(this));
+            map.RegisterMutationObserver(new FloorPaintEraser(map, () => { if (IsServerInitialized) RequestFloorVisualsSync(); }));
 	        _queryService = new TileQueryService(map);
 	        _constructionService = new ConstructionService(map, _queryService);
             OnMapCreated?.Invoke();

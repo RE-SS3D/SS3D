@@ -1,0 +1,11 @@
+# Client side of mppm:extinguisher: takes the extinguisher out of the cabinet the host put up, takes its safety off and sprays twice.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+use_extinguisher
+wait_seconds 1
+disconnect

@@ -237,6 +237,7 @@ namespace SS3D.Tests.EditMode
                     "Command Airlock: Standard, Double, Double Glass, Glass",
                     "Engineering Airlock: Standard, Double, Double Glass, Glass",
                     "Filter: Left, Right",
+                    "Firelock: Standard, Glass",
                     "Genetics Airlock: Standard, Double, Double Glass, Glass",
                     "Inline Filter: Left, Right",
                     "Large Tank: Air, Oxygen, Plasma",

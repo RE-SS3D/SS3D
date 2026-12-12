@@ -59,6 +59,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Readied from above (a far target) rather than from below.</summary>
         public bool Above => _above.Value > 0.5f;
 
+        /// <summary>How far the ready is from above the head rather than from below the waist, 0 (below) to 1 (above), as it blends between them.</summary>
+        public float AboveFraction => Mathf.Clamp01(_above.Value);
+
         public void Reset()
         {
             _active = false;

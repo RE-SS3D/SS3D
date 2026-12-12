@@ -63,6 +63,8 @@ D["Melee & bodies"] = [
     ("Gasp", "notinpack", ["Entities/Humanoids/Human/Vocal/Choke&Gasp/MaleGasp1.mp3"], [], "sound/mobs/humanoids/human/gasp/gasp_male1-2, gasp_female1-3", "Not in our /tg/ clip set."),
     ("Choke", "keep", rng("Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke{}.wav", 1, 3), [], "choke emote is silent in /tg/", ""),
     ("Blood / wet hit", "keep", ["World/Fluids/Blood1.ogg", "World/Fluids/Splat.ogg"], ["effects/splat.ogg"], "/tg/ splat.ogg for reference", ""),
+    ("Body bursts (gib)", "same", ["Entities/Humanoid/TG/BlobAttack.ogg"], ["effects/blob/blobattack.ogg"], "gibspawner.dm: sound_to_play, 50 for a human", ""),
+    ("Step on gibs", "same", ["Entities/Humanoid/TG/GibStep.ogg"], ["effects/footstep/gib_step.ogg"], "/datum/element/squish_sound on /obj/effect/decal/cleanable/blood/gibs", "Plays over the footfall: guts, organs, chunks of meat and pools of blood."),
     ("Crit heartbeat", "swap", ["Entities/Humanoid/Personal/Heartbeat.wav"], ["health/slowbeat.ogg", "health/fastbeat.ogg"], "_heart.dm: soft crit slowbeat, hard crit fastbeat (looped)", ""),
     ("Breathing loops", "keep", ["Entities/Humanoid/Personal/Breathing.wav", "Entities/Humanoid/Personal/HeavyBreathing.wav"], [], "none (internals_breathing1-8, not in our set)", ""),
     ("Internals on", "notinpack", ["Entities/Humanoid/Personal/Internals.ogg"], [], "sound/items/internals/internals_on.ogg / internals_off.ogg", "Not in our /tg/ clip set."),

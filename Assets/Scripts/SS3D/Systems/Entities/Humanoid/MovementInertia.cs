@@ -95,9 +95,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// target's, cut toward <see cref="MovementFeel.SharpTurnSpeedShare"/> by how far it still has to turn (all the way
         /// from <see cref="MovementFeel.FullSlowdownDegrees"/>), braking quickly while the turn is sharp. So a reversal plants
         /// and turns round in a short arc rather than swinging wide. A body not moving yet sets off along
-        /// <paramref name="facing"/> and turns from there, as a person turns into a step.
+        /// <paramref name="facing"/> and turns from there, as a person turns into a step. The heading turns no faster than
+        /// <paramref name="maxTurnRate"/> either, degrees per second (a crawl's, <see cref="MovementFeel.CrawlTurnRate"/>).
         /// </summary>
-        public static Vector3 StepTurning(Vector3 current, Vector3 target, Vector3 facing, ref State state, float deltaTime, MovementFeel feel)
+        public static Vector3 StepTurning(Vector3 current, Vector3 target, Vector3 facing, ref State state, float deltaTime, MovementFeel feel,
+            float maxTurnRate = float.PositiveInfinity)
         {
             if (deltaTime <= 0f)
             {
@@ -125,7 +127,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 // A spring on the turn, no faster than the turn rate: the body eases into a turn and settles out of it.
-                float turn = Mathf.SmoothDamp(0f, toGo, ref state.YawRate, Mathf.Max(0.001f, feel.TurnSmoothTime), feel.TurnRateAt(speed), deltaTime);
+                float turnRate = Mathf.Min(feel.TurnRateAt(speed), maxTurnRate);
+                float turn = Mathf.SmoothDamp(0f, toGo, ref state.YawRate, Mathf.Max(0.001f, feel.TurnSmoothTime), turnRate, deltaTime);
                 heading = Quaternion.AngleAxis(turn, Vector3.up) * heading;
                 float left = Mathf.Abs(toGo - turn);
                 state.TurnSign = left > 0.5f ? Mathf.Sign(toGo) : 0f;

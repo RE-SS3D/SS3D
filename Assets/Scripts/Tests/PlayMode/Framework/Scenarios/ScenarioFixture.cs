@@ -91,6 +91,9 @@ namespace SS3D.Tests
             ChangesRoom = false;
             Body = null;
             _setUpDone = false;
+            // Opening the Map Editor makes the builder invincible for the rest of the session; a scenario that
+            // follows one must still take damage, and the next opening must protect its builder again.
+            EntityInvincibility.ResetAll();
             if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture)
             {
                 Stopwatch boot = Stopwatch.StartNew();
@@ -178,9 +181,13 @@ namespace SS3D.Tests
             {
                 yield return LoadAndSetInLobby(NetworkType.Host);
             }
-            else if (ServerHelpers.CurrentRoundState != RoundState.Stopped)
+            else
             {
-                yield return ServerHelpers.StopRound();
+                // The session may come from a fixture that booted without the short end beat; a full beat
+                // outlasts every StopRound in the scenarios that follow.
+                ServerHelpers.UseTestEndBeat();
+                if (ServerHelpers.CurrentRoundState != RoundState.Stopped)
+                    yield return ServerHelpers.StopRound();
             }
 
             CopyRoomStation(StationFixture);

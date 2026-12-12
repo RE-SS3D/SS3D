@@ -1,0 +1,21 @@
+# Client side of mppm:typing-dots: sees the host write, go to the radio, pause and send; leaves; comes back while the host is
+# writing again; then writes a line itself and drops out before sending it.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_dots typing
+assert_dots radio
+assert_dots paused
+assert_dots_give_way
+disconnect
+wait_seconds 6
+reconnect
+wait_connected
+assert_embarked
+assert_dots typing
+typing_show typing
+disconnect

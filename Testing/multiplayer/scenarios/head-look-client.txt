@@ -1,0 +1,14 @@
+# Client side of mppm:head-look: looks round while the host watches, then watches the host do the same.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+wait_players 2
+walking_latency 50
+look_around
+assert_look_seen
+wait_seconds 1
+disconnect

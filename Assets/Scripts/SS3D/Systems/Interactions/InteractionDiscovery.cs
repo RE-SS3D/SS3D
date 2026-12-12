@@ -3,6 +3,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Selection;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Interactions
 {
@@ -14,6 +15,9 @@ namespace SS3D.Systems.Interactions
     {
         /// <summary>Reused by <see cref="CollectTargetsInto"/> — main-thread only, not re-entrant.</summary>
         private static readonly List<IInteractionTarget> ComponentsScratch = new(8);
+
+        /// <summary>How far off a click on open space aims (m): far enough for a direction, near enough to be in the station.</summary>
+        private const float OpenSpaceReach = 8f;
 
         public static IInteractionSource GetActiveInteractionSource(Component host)
         {
@@ -109,12 +113,39 @@ namespace SS3D.Systems.Interactions
         {
             if (source == null || current == null)
             {
-                interactionEvent = null;
-                return new List<InteractionEntry>();
+                return GetOpenSpaceInteractions(source, camera, intent, out interactionEvent);
             }
 
             bool hasPoint = SelectionTargetUtility.TryResolveInteractionPoint(camera, current, out Vector3 point, out Vector3 normal);
             return GetViableInteractionsFromTarget(source, current.gameObject, hasPoint, point, normal, intent, out interactionEvent);
+        }
+
+        /// <summary>
+        /// With nothing under the cursor: the held item's own interactions, when it can be used on open space
+        /// (<see cref="IOpenSpaceSource"/>), aimed level with it where the cursor points. The item stands in for the target.
+        /// </summary>
+        private static List<InteractionEntry> GetOpenSpaceInteractions(
+            IInteractionSource source, Camera camera, IntentType intent, out InteractionEvent interactionEvent)
+        {
+            interactionEvent = null;
+            if (source is not Component held || !held.TryGetComponent(out IOpenSpaceSource _) || camera == null || Mouse.current == null)
+            {
+                return new List<InteractionEntry>();
+            }
+
+            Ray ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Vector3 from = held.transform.position;
+            if (!new Plane(Vector3.up, from).Raycast(ray, out float distance))
+            {
+                return new List<InteractionEntry>();
+            }
+
+            Vector3 point = from + Vector3.ClampMagnitude(ray.GetPoint(distance) - from, OpenSpaceReach);
+            List<InteractionEntry> entries =
+                GetViableInteractionsFromTarget(source, held.gameObject, true, point, Vector3.up, intent, out interactionEvent);
+            // Not Drop: its place is a surface.
+            entries.RemoveAll(entry => !entry.IsSourceOnly || entry.Interaction is not IOpenSpaceInteraction);
+            return entries;
         }
 
         /// <summary>

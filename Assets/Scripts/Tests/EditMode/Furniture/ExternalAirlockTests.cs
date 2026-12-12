@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
@@ -41,6 +42,30 @@ namespace EditorTests
             Animator animator = prefab.GetComponent<Animator>();
             Assert.That(AirLockOpener.PanelMotionTimeFor(animator.runtimeAnimatorController), Is.GreaterThan(2f),
                 "an off-camera door keeps animating until the sinking door is down");
+        }
+
+        [TestCase("ExternalAirlockOpening.anim")]
+        [TestCase("ExternalAirlockClosing.anim")]
+        public void Clips_LeaveTheBlendShapesAlone(string clipName)
+        {
+            // A blend-shape curve in a door clip holds the MaintPanelOff hatch at its baked value after the first open.
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(Doors + clipName);
+            Assert.That(clip, Is.Not.Null);
+            Assert.That(AnimationUtility.GetCurveBindings(clip).Where(binding => binding.type == typeof(SkinnedMeshRenderer)), Is.Empty);
+        }
+
+        [Test]
+        public void WeldMarks_AreFour_AndHiddenUntilWelded()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            SerializedProperty marks = new SerializedObject(prefab.GetComponent<AirLockOpener>()).FindProperty("_weldMarks");
+            Assert.That(marks.arraySize, Is.EqualTo(4), "a bead down each side of each face");
+            for (int i = 0; i < marks.arraySize; i++)
+            {
+                GameObject mark = (GameObject)marks.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.That(mark, Is.Not.Null);
+                Assert.That(mark.activeSelf, Is.False, $"{mark.name} shows only once the door is welded");
+            }
         }
 
         [Test]

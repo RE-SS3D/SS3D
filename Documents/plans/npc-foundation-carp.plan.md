@@ -56,7 +56,7 @@ todos:
 
 ## Implements
 
-- Catalog row **U39** in [expected-content.md](../milestones/expected-content.md) (Unscheduled; the gate is owner question 1).
+- Catalog row **U40** in [expected-content.md](../milestones/expected-content.md) (Unscheduled; the gate is owner question 1).
 - [npcs.md](../design/npcs.md), all sections. That doc is new in this plan; its rules come from /tg/station and SS14 (decision log).
 - [admin-tools.md](../design/admin-tools.md) §5 "spawn an item or creature", the creature half, as console commands.
 - No deviations from an existing design doc. `round-config.md` §8 random events stay unbuilt; carp migration is out of scope.
@@ -78,7 +78,7 @@ todos:
 
 All answered by the owner on 2026-12-11. Each went with the recommendation:
 
-1. **Gate:** U39 stays Unscheduled and is built as owner-requested work.
+1. **Gate:** U40 stays Unscheduled and is built as owner-requested work.
 2. **Obstacle smashing:** yes, as a follow-up after flee and regenerate. Not in this slice.
 3. **Carp numbers:** agreed. 40 HP, a 12-brute slash bite every 1.5 s, chase 3.5 m/s. If the measured bite count falls outside Downed in 4–9 bites, it goes back to the owner.
 4. **Fight or flee:** kept. Combat-stance run is slower than a carp, and peaceful run is faster.

@@ -13,12 +13,34 @@ MonoBehaviour:
   m_Name: GibVfxCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.GibVfxCatalog
   _bloodSplat: {fileID: 2100000, guid: be7d06a456354d2f9487f8a26c0f1d82, type: 2}
+  _bloodFall: {fileID: 2100000, guid: 60e31640434b4bb2bb4c3bf302e62099, type: 2}
+  _chunkMaterial: {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   PoolLitres: {x: 3.4, y: 1.6, z: 0.8}
   PoolReach: {x: 1.4, y: 2.1}
+  PoolDelay: {x: 0.25, y: 0.45}
+  FallHold: 0.32
+  FallRunOut: 0.35
   BurstDrops: 12
   DropSpeed: {x: 1.5, y: 7}
   DropSize: {x: 0.025, y: 0.06}
   Lift: 2.5
+  _meatChunks:
+  - {fileID: 8762825361120385766, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: -6056873662917343413, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: 3789383605803702089, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: 6268561951336878961, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: 7875711113164219988, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  _brainChunks:
+  - {fileID: 7954196333722767020, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: 8931888864065335051, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  - {fileID: -8973291854751625996, guid: d4b61c69f4c04a6588d5de7a3840da9e, type: 3}
+  Chunks: 44
+  BrainShare: 0.22
+  ChunkSize: {x: 0.06, y: 0.2}
+  ChunkSpeed: {x: 2.5, y: 9}
+  ChunkSpin: 3
+  ChunkFlat: 0.55
+  ChunkBlood: 0.45
   GibbedBlood: {x: 0.3, y: 0.55}
   SeveredBlood: 0.12
   CutBloodReach: 0.16
