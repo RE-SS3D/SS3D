@@ -14,7 +14,7 @@ Three libraries next to `Human.prefab` hold the baked data, referenced from `Ass
 
 - `HumanKeyPoses.asset` (`HumanoidKeyPoseLibrary`): stance poses. An armed or injured stance has a standing pose, and a walking and a running pose for each of eight directions (`.Moving…`, `.Running…`), each averaged over a cycle.
 - `HumanActions.asset` (`HumanoidActionLibrary`): one-shots and loops as timed keys, picked to stay within 2 cm of the clip.
-- `HeldItemPoses.asset` (`HeldItemPoseLibrary`): how each gun and weapon sits in the hands in a combat stance, with both hands' grips and finger shapes; and any item's own grip when thrown or pointed with, and its own hand poses per `HeldItemSituation`. Those hand poses are sparse right-hand bones: carry's are absolute over the hold style's pose (the preset), the others turns on top of what the body shows ([entities](entities.md) Pitfalls).
+- `HeldItemPoses.asset` (`HeldItemPoseLibrary`): how each gun and weapon sits in the hands in a combat stance, with both hands' grips and finger shapes, a gun's own grip for one hand, and how it is held beside a second gun; and any item's own grip when thrown or pointed with, and its own hand poses per `HeldItemSituation`. Those hand poses are sparse right-hand bones: carry's are absolute over the hold style's pose (the preset), the others turns on top of what the body shows ([entities](entities.md) Pitfalls).
 
 Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnimator.controller`) playing the game's clips in `ProceduralAnimationViewer.unity`. Clip paths are under `Assets/Art/Animations/`; the clip tables named in the last column are the source of truth.
 
@@ -73,7 +73,7 @@ Harm without a gun keeps the Peaceful pose (`ShownStance`, the owner, 2026-12-08
 ## Depends on / Used by
 
 - **Depends on:** the Animator twin for every capture. Removing the Animator (the effort's Phase 6) needs another way to sample a clip.
-- **Used by:** `ProceduralHumanoidAnimator`, `ProceduralGameBody`, `HumanoidHoldPoses`.
+- **Used by:** `ProceduralHumanoidAnimator`, `ProceduralGameBody` (its `GameBodyHeldItem`, `GameBodyHandPoses` and `GameBodyOffHandGun`), `HumanoidHoldPoses`.
 
 ## Related docs
 
