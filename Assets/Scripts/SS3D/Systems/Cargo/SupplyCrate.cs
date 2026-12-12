@@ -358,6 +358,10 @@ namespace SS3D.Systems.Cargo
         [Server]
         public bool ServerTryLock(HumanInventory inventory) => ServerTrySetLocked(inventory, true);
 
+        /// <summary>Server: an admin's lock or unlock, without an ID. False on an open or unsecured crate.</summary>
+        [Server]
+        public bool ServerAdminSetLocked(bool locked) => ServerTrySetLocked(null, locked, needsId: false);
+
         /// <summary>Server: puts the lid back on, closing any storage panel showing the crate. The lock stays as it was.</summary>
         [Server]
         public bool ServerClose()
@@ -469,9 +473,9 @@ namespace SS3D.Systems.Cargo
         }
 
         [Server]
-        private bool ServerTrySetLocked(HumanInventory inventory, bool locked)
+        private bool ServerTrySetLocked(HumanInventory inventory, bool locked, bool needsId = true)
         {
-            if (!_secure.Value || _open.Value || _locked.Value == locked || !ServerAcceptsId(inventory))
+            if (!_secure.Value || _open.Value || _locked.Value == locked || (needsId && !ServerAcceptsId(inventory)))
             {
                 return false;
             }

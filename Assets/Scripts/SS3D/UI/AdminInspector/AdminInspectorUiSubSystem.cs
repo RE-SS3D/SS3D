@@ -9,6 +9,8 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.Catalog;
 using UnityEngine;
@@ -37,6 +39,8 @@ namespace SS3D.UI.AdminInspector
         private AdminInspectorSubSystem _inspector;
         private InputSubSystem _input;
         private SelectionSubSystem _selection;
+        /// <summary>The inspected tile's red square (Decision 9), drawn as the map editor draws a refused cell.</summary>
+        private MapEditorSelectionOverlay _tileOutline;
         private IInputHandle _clickHeld;
         private IInputHandle _menuKeyHeld;
         private InspectTarget _target;
@@ -75,6 +79,8 @@ namespace SS3D.UI.AdminInspector
         protected override void OnDestroyed()
         {
             CloseLocal();
+            _tileOutline?.Dispose();
+            _tileOutline = null;
             BindInspector(null);
             InspectClickInput.Armed = false;
             HoldClick(false);
@@ -390,6 +396,11 @@ namespace SS3D.UI.AdminInspector
                 }
             }
 
+            if (target.Kind == InspectTargetKind.Tile)
+            {
+                return (TileInspectorKind.NameOf(target.Tile), "hatch");
+            }
+
             NetworkObject found = ClientObject(target);
             return found != null ? (InspectHere.NameOf(found.gameObject), "cube") : ("…", "cube");
         }
@@ -404,11 +415,20 @@ namespace SS3D.UI.AdminInspector
             return InstanceFinder.ClientManager.Objects.Spawned.TryGetValue(target.ObjectId, out NetworkObject found) ? found : null;
         }
 
-        /// <summary>Holds the red outline on what the panel shows (Decision 9); default lets go.</summary>
-        private static void Outline(InspectTarget target)
+        /// <summary>Holds the red outline on what the panel shows (Decision 9), a red square on a tile; default lets go.</summary>
+        private void Outline(InspectTarget target)
         {
             NetworkObject found = ClientObject(target);
             InteractionOutlineView.SetInspected(found != null ? found.GetComponentInChildren<Selectable>() : null);
+            if (target.Kind == InspectTargetKind.Tile)
+            {
+                _tileOutline ??= new MapEditorSelectionOverlay();
+                _tileOutline.ShowPreview(new Vector2Int[] { target.Tile.Grid }, MapEditorSelectionOverlay.PreviewStyle.Inspected);
+            }
+            else
+            {
+                _tileOutline?.ClearPreview();
+            }
         }
 
         /// <summary>While the chord is claimed, the world's left click (interact, swap minds…) is held back.</summary>

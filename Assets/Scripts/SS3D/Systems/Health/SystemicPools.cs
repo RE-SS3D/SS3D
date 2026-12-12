@@ -16,4 +16,12 @@ namespace SS3D.Systems.Health
             ToxinConcentration = 0f,
         };
     }
+
+    /// <summary>One of the <see cref="SystemicPools"/>, for setting it outright (<see cref="HealthSimulation.WithPool"/>).</summary>
+    public enum SystemicPool : byte
+    {
+        Blood = 0,
+        OxyDebt = 1,
+        Toxin = 2,
+    }
 }

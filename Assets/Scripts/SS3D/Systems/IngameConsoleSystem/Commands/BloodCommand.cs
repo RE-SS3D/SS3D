@@ -29,7 +29,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             float ratio = args.Float("ratio");
-            if (!health.SetBloodVolumeRatio(ratio))
+            if (!health.SetPool(SystemicPool.Blood, ratio))
             {
                 return CommandResult.Error($"{args.Target().DisplayName} is invincible");
             }

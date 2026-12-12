@@ -12,7 +12,7 @@ Round objectives, job roles/loadouts, and character traits (e.g. ID permissions)
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Gamemodes/GamemodeSubSystem.cs` — gamemode subsystem
-- `Assets/Scripts/SS3D/Systems/Roles/RoleSubSystem.cs` — replicated job slots (`Jobs`: slots and assigned, no interest count since the lobby rebuild), lobby preferences (`JobPreferencesMessage`, read back with `PriorityOf`), assignment, ID/PDA + loadout spawn, `LoadoutEquipmentOf` for the lobby booth
+- `Assets/Scripts/SS3D/Systems/Roles/RoleSubSystem.cs` — replicated job slots (`Jobs`: slots and assigned, no interest count since the lobby rebuild), lobby preferences (`JobPreferencesMessage`, read back with `PriorityOf`), assignment, ID/PDA + loadout spawn, `LoadoutEquipmentOf` for the lobby booth; for the [admin inspector](admin-inspector.md), `ServerReassignJob` (role, counts, manifest; not the ID's access) and `ServerDressAs` (a job's worn loadout, keeping ID, PDA, pockets and hands)
 - `Assets/Scripts/SS3D/Systems/Roles/JobResolver.cs` — pure round-start (High → Medium → Low, fallback Assistant) and latejoin resolution, plus the late-join pick check (`LateJoinPickRefusal`); `JobResolverTests`
 - `Assets/Scripts/SS3D/Systems/Roles/JobRoster.cs` — the station's full job roster from the lobby canvas, with departments and one-line descriptions; `Merge` lays the server's jobs over it and locks the rest (character window Jobs tab)
 - `Assets/Scripts/SS3D/Systems/Roles/CrewManifest.cs` — the round's crew manifest rows (name, crew job; one per ckey, no antagonists), mirrored into `RoleSubSystem.Manifest`

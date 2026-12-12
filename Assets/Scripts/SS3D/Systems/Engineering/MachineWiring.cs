@@ -154,6 +154,20 @@ namespace SS3D.Systems.Engineering
 
         public bool Bolted => _bolted.Value;
 
+        /// <summary>Server: an admin drops or raises the bolts, ignoring the wires and power. False when they already are.</summary>
+        [Server]
+        public bool ServerSetBolted(bool bolted)
+        {
+            if (Bolted == bolted)
+            {
+                return false;
+            }
+
+            Board.SetBolted(bolted);
+            ServerChanged?.Invoke();
+            return true;
+        }
+
         public bool Electrified => _electrified.Value;
 
         /// <summary>Server: the timer wire isn't cut, so an opened door closes by itself.</summary>

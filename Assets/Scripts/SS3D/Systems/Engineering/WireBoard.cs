@@ -420,6 +420,16 @@ namespace SS3D.Systems.Engineering
             }
         }
 
+        /// <summary>
+        /// An admin's bolts (the admin inspector): down or up whatever the wires and power say. A cut bolt wire stays cut, and
+        /// the next pulse works on what this left.
+        /// </summary>
+        public void SetBolted(bool bolted)
+        {
+            Bolted = bolted;
+            Recompute();
+        }
+
         /// <summary>Re-derives the power and shock flags from the cut wires and running pulses, and tells the host.</summary>
         private void Recompute()
         {

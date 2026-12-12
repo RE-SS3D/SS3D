@@ -11,7 +11,7 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/IdAccess/IdAccessSubSystem.cs` — crew records, card binding, `CheckAccess`, console edits
+- `Assets/Scripts/SS3D/Systems/IdAccess/IdAccessSubSystem.cs` — crew records, card binding, `CheckAccess` (all of the required levels; `needsAll: false` takes any one, for a door an admin set so), console edits
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessCredentialResolver.cs` — finds bound ID on inventory containers and hands (direct card or PDA-inserted)
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessMask.cs` / `AccessLevel.cs` — flat bitmask model
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessLevelCatalog.cs` — editable level list for ID console UI

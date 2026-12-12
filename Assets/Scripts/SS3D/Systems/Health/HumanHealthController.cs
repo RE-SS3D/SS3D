@@ -555,18 +555,18 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Sets the blood ratio outright (0–1). Testing tool: the <c>blood</c> console command. Returns false, changing
-        /// nothing, on an invincible body.
+        /// Sets one systemic pool outright (<see cref="HealthSimulation.WithPool"/>). Testing and admin tool: the <c>blood</c>
+        /// console command, the admin inspector. Returns false, changing nothing, on an invincible body.
         /// </summary>
         [Server]
-        public bool SetBloodVolumeRatio(float ratio)
+        public bool SetPool(SystemicPool pool, float value)
         {
             if (EntityInvincibility.IsInvincible(this))
             {
                 return false;
             }
 
-            _pools.BloodVolumeRatio = Mathf.Clamp01(ratio);
+            _pools = HealthSimulation.WithPool(_pools, pool, value);
             PublishSnapshot();
             return true;
         }

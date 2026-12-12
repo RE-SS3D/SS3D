@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.UI.AdminInspector
@@ -25,8 +27,9 @@ namespace SS3D.UI.AdminInspector
 
     /// <summary>
     /// The Here row (Decision 4), built on the client: the topmost <see cref="Selectable"/>, then further ones on the same
-    /// camera ray, then what contains the top one (a held item's holder, a stored item's box). Each spawned thing shows
-    /// once, by its root network object, and the row stops at <see cref="MaxChips"/>.
+    /// camera ray, then what contains the top one (a held item's holder, a stored item's box), then the tile under the
+    /// first hit. Each spawned thing shows once, by its root network object, and the row stops at <see cref="MaxChips"/>.
+    /// A floor or plating is the tile itself, so its chip is the tile's: a click on bare floor opens the tile.
     /// </summary>
     public static class InspectHere
     {
@@ -63,14 +66,29 @@ namespace SS3D.UI.AdminInspector
                 }
             }
 
-            return FromCandidates(candidates);
+            TileCoord? tile = null;
+            if (count > 0)
+            {
+                tile = TileCoord.At(Hits[0].point, MapId());
+            }
+            else if (top != null)
+            {
+                tile = TileCoord.At(top.transform.position, MapId());
+            }
+
+            return FromCandidates(candidates, tile);
         }
 
-        /// <summary>Chips for <paramref name="candidates"/> in order: one per root network object, at most <see cref="MaxChips"/>.</summary>
-        public static List<HereChip> FromCandidates(IEnumerable<GameObject> candidates)
+        /// <summary>
+        /// Chips for <paramref name="candidates"/> in order: one per root network object, at most <see cref="MaxChips"/>, then
+        /// <paramref name="tile"/>'s. A floor or plating stands for its tile: the tile's chip takes its place.
+        /// </summary>
+        public static List<HereChip> FromCandidates(IEnumerable<GameObject> candidates, TileCoord? tile = null)
         {
             List<HereChip> chips = new();
             HashSet<NetworkObject> seen = new();
+            bool tileShown = false;
+            int room = tile.HasValue ? MaxChips - 1 : MaxChips;
             foreach (GameObject candidate in candidates)
             {
                 NetworkObject found = candidate != null ? candidate.GetComponentInParent<NetworkObject>() : null;
@@ -85,14 +103,38 @@ namespace SS3D.UI.AdminInspector
                     continue;
                 }
 
-                if (chips.Count < MaxChips)
+                PlacedTileObject placed = root.GetComponent<PlacedTileObject>();
+                if (IsGround(placed))
+                {
+                    if (!tileShown)
+                    {
+                        tileShown = true;
+                        chips.Add(TileChip(new TileCoord(placed.MapId, placed.WorldOrigin)));
+                    }
+                }
+                else if (chips.Count < room)
                 {
                     chips.Add(new HereChip(InspectTarget.ForObject(root.ObjectId), NameOf(root.gameObject), IconOf(root.gameObject)));
                 }
             }
 
+            if (!tileShown && tile.HasValue)
+            {
+                chips.Add(TileChip(tile.Value));
+            }
+
             return chips;
         }
+
+        public static HereChip TileChip(TileCoord tile) => new(InspectTarget.ForTile(tile), TileInspectorKind.NameOf(tile), "hatch");
+
+        /// <summary>A floor or plating: what a click on bare floor hits, which the tile shows as a layer.</summary>
+        private static bool IsGround(PlacedTileObject placed) =>
+            placed != null && (placed.Layer == TileLayer.Plenum
+                || (placed.Layer == TileLayer.Turf && placed.GenericType is TileObjectGenericType.Floor or TileObjectGenericType.Plenum));
+
+        private static int MapId() =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null ? tiles.CurrentMap.MapId : 0;
 
         /// <summary>The short name a chip shows: an item's name, else the object's name without "(Clone)".</summary>
         public static string NameOf(GameObject root)
