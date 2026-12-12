@@ -23,7 +23,7 @@ namespace SS3D.Systems.Npc
     /// it has no mind, job or inventory, and the systems that walk players (round end, airlock proximity, lockers) must not
     /// see it. <see cref="NpcSubSystem"/> thinks for every NPC a few times a second and moves them every network tick.
     /// </summary>
-    [RequireComponent(typeof(NpcHealth), typeof(NpcFlyerMover))]
+    [RequireComponent(typeof(NpcHealth), typeof(NpcMover))]
     public sealed class NpcActor : NetworkActor, IInteractionTarget
     {
         /// <summary>A pat's happy bark: at most one this often (s), and only this share of pats (/tg/ <c>pet_bonus</c>).</summary>
@@ -41,7 +41,7 @@ namespace SS3D.Systems.Npc
         private readonly List<NpcSeenTarget> _seen = new();
 
         private NpcHealth _health;
-        private NpcFlyerMover _mover;
+        private NpcMover _mover;
         private NpcBrain _brain;
         private NpcBite _bite;
         private NpcIntent _intent;
@@ -81,7 +81,7 @@ namespace SS3D.Systems.Npc
         {
             base.OnAwake();
             _health = GetComponent<NpcHealth>();
-            _mover = GetComponent<NpcFlyerMover>();
+            _mover = GetComponent<NpcMover>();
         }
 
         protected override void OnEnabled()

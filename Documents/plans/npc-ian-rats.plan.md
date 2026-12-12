@@ -69,8 +69,8 @@ todos:
     content: "rig — owner: Ian on a map marker feels right (pace, spin, barks, petting); rats read at floor level and are hittable with the mouse"
     status: pending
   - id: rename-mover
-    content: "blind, PR A, after RE-SS3D/SS3D#1762 merges — rename NpcFlyerMover → NpcMover (file, class, docs) as the last commit"
-    status: pending
+    content: "blind, PR A, after RE-SS3D/SS3D#1762 merges (merged 2026-12-12) — rename NpcFlyerMover → NpcMover (file, class, docs) as the last commit"
+    status: completed
 ---
 
 # Ian and rats on a walking mover
