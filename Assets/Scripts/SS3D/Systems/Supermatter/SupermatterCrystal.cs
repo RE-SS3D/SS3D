@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -16,11 +18,22 @@ namespace SS3D.Systems.Supermatter
     /// <see cref="SupermatterModel"/> against its tile's gas every half second of atmos time. Clients get the
     /// status, integrity, a power band and the countdown deadline, enough to light it, hum and examine it;
     /// the factors and the gas mix stay on the server for the monitor. It sits on the furniture layer with
-    /// <see cref="TileObjectSo.blocksWalls"/> set and has no drag or pickup, so nothing moves it.
+    /// <see cref="TileObjectSo.blocksWalls"/> set and has no drag or pickup, so nothing moves it. After each step
+    /// its arcs go out through <see cref="SupermatterArcResolver"/>, and the step's bolts reach observers in one
+    /// RPC. Shots that reach it feed it (<see cref="IHitscanAbsorber"/>, /tg/ <c>eat_bullets</c>).
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class SupermatterCrystal : NetworkActor, IAtmosTurfDevice, IExamineContentProvider
+    public sealed class SupermatterCrystal : NetworkActor, IAtmosTurfDevice, IExamineContentProvider, IHitscanAbsorber
     {
+        /// <summary>/tg/: the normal arc reaches 3 tiles from the crystal.</summary>
+        public const int NormalArcRange = 3;
+
+        /// <summary>Bolts sent per step at most; a worst-case step draws ~20 (plan decision 37).</summary>
+        public const int MaxSegmentsPerRpc = 20;
+
+        /// <summary>Height of the crystal's arc point above its tile (m).</summary>
+        private const float ArcHeight = 1f;
+
         private readonly SyncVar<SupermatterStatus> _status = new();
 
         /// <summary>Integrity in tenths of a percent.</summary>
@@ -35,6 +48,8 @@ namespace SS3D.Systems.Supermatter
 
         private readonly SupermatterTurfExchange _exchange = new();
         private readonly SupermatterCountdown _countdown = new();
+        private readonly SupermatterArcResolver _arcs = new();
+        private readonly SupermatterArcWorld _arcWorld = new();
 
         private SupermatterModel _model;
         private PlacedTileObject _tileObject;
@@ -97,9 +112,13 @@ namespace SS3D.Systems.Supermatter
 
             SupermatterModel model = Model;
             TileCoord coord = Coord;
-            int steps = _exchange.Advance(turfSimulation, coord, model, deltaTime);
-            for (int i = 0; i < steps && !_countdown.Expired; i++)
+            _exchange.AddTime(deltaTime);
+            int steps = 0;
+            while (!_countdown.Expired && _exchange.TryTakeStep())
             {
+                _exchange.Step(turfSimulation, coord, model);
+                steps++;
+                FireArcs(turfSimulation, coord, model);
                 if (_countdown.AfterStep(model))
                     _countdownDeadline.Value = _countdown.Running ? Now + _countdown.RemainingSeconds : 0d;
             }
@@ -107,12 +126,79 @@ namespace SS3D.Systems.Supermatter
             if (steps == 0)
                 return;
 
+            SendArcs();
             Publish(model);
             if (_countdown.Expired)
             {
                 Log.Warning(this, "Supermatter at {Coord} delaminated", Logs.Generic, coord.Grid);
                 Delaminated?.Invoke(this);
             }
+        }
+
+        /// <summary>Server: a beam or bullet lands on the crystal (/tg/ <c>eat_bullets</c>).</summary>
+        public void ServerAbsorbHitscan(float damage, bool ballistic)
+        {
+            if (!CanWrite())
+                return;
+
+            Model.AbsorbProjectile(damage, ballistic);
+        }
+
+        /// <summary>
+        /// The step's arcs (/tg/ process_atmos part 3 and <c>handle_high_power</c>): the normal arc reaches 3 tiles and
+        /// never hurts; the high-energy arcs reach the model's range and hurt above 7000 MeV.
+        /// </summary>
+        private void FireArcs(AtmosSimulation turfSimulation, TileCoord coord, SupermatterModel model)
+        {
+            SupermatterZapAccumulator zaps = model.Zaps;
+            if (zaps.NormalZapEnergy <= 0f && zaps.HighZapCount == 0)
+                return;
+
+            _arcWorld.Begin(turfSimulation, coord.MapId, NetworkObject);
+            var source = new SupermatterArcTarget(SupermatterArcTargetKind.Machine, this, coord.Grid,
+                transform.position + Vector3.up * ArcHeight);
+            float power = model.InternalEnergy;
+            if (zaps.NormalZapEnergy > 0f)
+            {
+                _arcs.Fire(_arcWorld, source, NormalArcRange, zaps.NormalZapEnergy, SupermatterConstants.NormalZapCutoff,
+                    power, false, model.Clock, model.Random);
+            }
+
+            bool hurts = power > SupermatterArcResolver.SeverePower;
+            for (int i = 0; i < zaps.HighZapCount; i++)
+            {
+                _arcs.Fire(_arcWorld, source, zaps.HighZapRange, zaps.HighZapEnergy(i), zaps.HighZapCutoff, power, hurts,
+                    model.Clock, model.Random);
+            }
+        }
+
+        private void SendArcs()
+        {
+            IReadOnlyList<SupermatterArcSegment> segments = _arcs.Segments;
+            if (segments.Count == 0)
+                return;
+
+            int count = Mathf.Min(segments.Count, MaxSegmentsPerRpc);
+            var from = new Vector3[count];
+            var to = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                from[i] = segments[i].From;
+                to[i] = segments[i].To;
+            }
+
+            _arcs.ClearSegments();
+            if (NetworkObject != null && NetworkObject.IsSpawned)
+                RpcArcs(from, to);
+        }
+
+        /// <summary>One step's bolts, drawn for /tg/'s half second. Late joiners don't see past arcs (plan decision 25).</summary>
+        [ObserversRpc]
+        private void RpcArcs(Vector3[] from, Vector3[] to)
+        {
+            int count = Mathf.Min(from.Length, to.Length);
+            for (int i = 0; i < count; i++)
+                EnergyWeaponVfx.Play(RangedVisualStyle.SupermatterArc, null, from[i], to[i], true, Vector3.up);
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

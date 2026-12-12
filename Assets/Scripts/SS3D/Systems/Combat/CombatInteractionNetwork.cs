@@ -311,7 +311,19 @@ namespace SS3D.Systems.Combat
             float structuralForce = weapon.Profile.ResolveStructuralForce();
 
             bool landed = false;
-            if (resolved && hitLiving && health != null)
+            if (HitscanAbsorbers.TryFind(shot, stop - start, out IHitscanAbsorber absorber, out RaycastHit absorbHit))
+            {
+                // The supermatter swallows the shot, whatever stood behind it.
+                absorber.ServerAbsorbHitscan(weapon.Profile.BruteDamage + weapon.Profile.BurnDamage,
+                    weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic);
+                hitLiving = false;
+                impactPoint = absorbHit.point;
+                impactNormal = absorbHit.normal;
+                hasImpact = true;
+                landed = true;
+                stop = start + absorbHit.distance;
+            }
+            else if (resolved && hitLiving && health != null)
             {
                 health.ServerNoteHitFrom(firePosition);
                 HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
@@ -369,39 +381,9 @@ namespace SS3D.Systems.Combat
                 hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal);
         }
 
-        /// <summary>
-        /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
-        /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
-        /// </summary>
-        public static void ServerApplyLivingHit(
-            RangedWeaponProfile profile,
-            HumanHealthController health,
-            BodyZone zone,
-            HitSide side = HitSide.Center)
-        {
-            bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
-            if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
-            {
-                health.ApplyDamage(zone, profile.ToDamagePacket(side));
-            }
-            if (profile.StaminaDamage > 0f)
-            {
-                StaminaController targetStamina = health.GetComponentInParent<StaminaController>();
-                if (targetStamina != null)
-                {
-                    float drain = profile.StaminaDamage * (stunBlocked ? RangedWeaponProfile.StunBlockedStaminaFactor : 1f);
-                    targetStamina.ServerDepleteStamina(Mathf.Min(drain, targetStamina.ServerCurrentStaminaAbsolute));
-                }
-            }
-            if (profile.KnockdownSeconds > 0f && !stunBlocked)
-            {
-                Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
-                if (targetRagdoll != null)
-                {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
-                }
-            }
-        }
+        /// <inheritdoc cref="RangedLivingHit.ServerApply"/>
+        public static void ServerApplyLivingHit(RangedWeaponProfile profile, HumanHealthController health, BodyZone zone,
+            HitSide side = HitSide.Center) => RangedLivingHit.ServerApply(profile, health, zone, side);
 
         /// <summary>Server: a client's combat one-shot plays for others only while its action is under way here.</summary>
         [Server]

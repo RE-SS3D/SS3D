@@ -52,6 +52,11 @@ namespace SS3D.Systems.Supermatter
             NormalZapEnergy = 0f;
             HighZapCount = 0;
 
+            // /tg/ calculate_internal_energy: an unpowered crystal keeps restarting the arc clock, so the first arc
+            // after it wakes comes a full interval later, not on the first powered step.
+            if (power <= 0f)
+                _lastNormalZapTime = now;
+
             NormalPool += power * transmissionRate * deltaSeconds;
             float interval = SupermatterConstants.ZapBaseIntervalSeconds - power * SupermatterConstants.ZapIntervalPerMeV;
             if (NormalPool > 0f && _lastNormalZapTime + interval < now)

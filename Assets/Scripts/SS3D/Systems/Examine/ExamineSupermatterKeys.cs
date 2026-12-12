@@ -27,8 +27,32 @@ namespace SS3D.Systems.Examine
         public const string Headache = "examine.supermatter.headache";
         public const string HeadacheFallback = "You get headaches just from looking at it.";
 
+        public const string CoilReadout = "examine.supermatter.coil_readout";
+        public const string CoilReadoutFallback = "Its display reads: generation at {0}%, {1} stored, putting out {2}.";
+
+        public const string CoilLoose = "examine.supermatter.coil_loose";
+        public const string CoilLooseFallback = "It isn't bolted down, so it catches nothing.";
+
+        public const string EmitterOff = "examine.supermatter.emitter_off";
+        public const string EmitterOffFallback = "It is switched off.";
+
+        public const string EmitterOn = "examine.supermatter.emitter_on";
+        public const string EmitterOnFallback = "It is <k=warn>firing</k>, one beam every 2 to 10 seconds.";
+
+        public const string EmitterUnpowered = "examine.supermatter.emitter_unpowered";
+        public const string EmitterUnpoweredFallback = "It is switched on, but its power light is out.";
+
+        public const string EmitterLocked = "examine.supermatter.emitter_locked";
+        public const string EmitterLockedFallback = "Its controls are locked.";
+
         public static readonly (string Key, string Value)[] All =
         {
+            (CoilReadout, CoilReadoutFallback),
+            (CoilLoose, CoilLooseFallback),
+            (EmitterOff, EmitterOffFallback),
+            (EmitterOn, EmitterOnFallback),
+            (EmitterUnpowered, EmitterUnpoweredFallback),
+            (EmitterLocked, EmitterLockedFallback),
             (Inactive, InactiveFallback),
             (Calm, CalmFallback),
             (Bright, BrightFallback),

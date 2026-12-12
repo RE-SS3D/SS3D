@@ -240,6 +240,8 @@ namespace SS3D.Systems.Combat
         }
 
         public static RangedWeaponProfile LaserRifle => Energy(RangedVisualStyle.Laser, 24f, 0f, 20, 0.3f, 40f);
+        /// <summary>/tg/ <c>beam/emitter/hitscan</c>: 30 burn, laser armour. Only its damage and style matter; an emitter isn't held.</summary>
+        public static RangedWeaponProfile EmitterBeam => Energy(RangedVisualStyle.Emitter, 30f, 0f, 1, 0f, 30f);
         public static RangedWeaponProfile IonRifle => Energy(RangedVisualStyle.Ion, 16f, 0f, 12, 0.6f, 30f);
         public static RangedWeaponProfile Taser
         {

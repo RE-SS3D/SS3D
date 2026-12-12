@@ -61,6 +61,12 @@ namespace SS3D.Systems.Supermatter
 
         public SupermatterZapAccumulator Zaps { get; } = new();
 
+        /// <summary>The crystal's own clock (s): <see cref="SupermatterConstants.StepSeconds"/> per step.</summary>
+        public float Clock => _clock;
+
+        /// <summary>Arcs pick their targets with the crystal's own random, so a seeded crystal replays.</summary>
+        public System.Random Random => _random;
+
         /// <summary>Internal energy (MeV), /tg/'s <c>internal_energy</c>.</summary>
         public float InternalEnergy { get; set; }
 

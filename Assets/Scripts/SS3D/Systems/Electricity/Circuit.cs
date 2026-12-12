@@ -103,6 +103,9 @@ namespace SS3D.Systems.Electricity
 
         public IReadOnlyList<IPowerConsumer> GetConsumers() => _consumers;
 
+        /// <summary>Something here takes power: a consumer, an SMES or an APC. A producer alone is on no grid.</summary>
+        public bool HasLoadOrStorage => _consumers.Count > 0 || _storages.Count > 0 || _apcChannelSources.Count > 0;
+
         public float GetProducerSupplyKw() => _producers.Sum(producer => producer.PowerProduction);
 
         private CircuitStats BuildStats(IPowerStorage apcCell, List<IPowerConsumer> activeConsumers)

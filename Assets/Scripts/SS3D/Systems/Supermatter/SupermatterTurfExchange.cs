@@ -22,16 +22,28 @@ namespace SS3D.Systems.Supermatter
         /// </summary>
         public int Advance(AtmosSimulation turf, TileCoord coord, SupermatterModel model, float deltaTime)
         {
-            _pendingSeconds += deltaTime;
+            AddTime(deltaTime);
             int steps = 0;
-            while (_pendingSeconds >= SupermatterConstants.StepSeconds)
+            while (TryTakeStep())
             {
-                _pendingSeconds -= SupermatterConstants.StepSeconds;
                 Step(turf, coord, model);
                 steps++;
             }
 
             return steps;
+        }
+
+        /// <summary>Banks atmos time; <see cref="TryTakeStep"/> spends it a step at a time.</summary>
+        public void AddTime(float deltaTime) => _pendingSeconds += deltaTime;
+
+        /// <summary>True, and spends a step's time, when a step is due.</summary>
+        public bool TryTakeStep()
+        {
+            if (_pendingSeconds < SupermatterConstants.StepSeconds)
+                return false;
+
+            _pendingSeconds -= SupermatterConstants.StepSeconds;
+            return true;
         }
 
         public void Step(AtmosSimulation turf, TileCoord coord, SupermatterModel model)
