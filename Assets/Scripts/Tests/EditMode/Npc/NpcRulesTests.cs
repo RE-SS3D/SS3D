@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using SS3D.Systems.Health;
 using SS3D.Systems.Npc;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace EditorTests.Npc
 {
@@ -75,5 +77,77 @@ namespace EditorTests.Npc
 
             Assert.AreEqual(0.40, chest / 10000.0, 0.02);
         }
-    }
+    
+        [Test]
+        public void BadAirTakesItsRateEverySecond_GoodAirNothing_AnAirlessCreatureNothing()
+        {
+            NpcAirExposure walker = new(1.6f);
+            bool dangerous = true;
+            Assert.AreEqual(0f, walker.Tick(0f, () => dangerous), "the first read only sets the rhythm");
+            Assert.AreEqual(0f, walker.Tick(0.5f, () => dangerous), "not due yet");
+            Assert.AreEqual(1.6f, walker.Tick(1f, () => dangerous), 0.0001f);
+            dangerous = false;
+            Assert.AreEqual(0f, walker.Tick(2f, () => dangerous));
+            dangerous = true;
+            Assert.AreEqual(1.6f, walker.Tick(3f, () => dangerous), 0.0001f);
+
+            // Ian at 32 in vacuum lasts about 20 s (npcs.md §8).
+            NpcAirExposure ian = new(1.6f);
+            float lost = 0f;
+            for (int second = 0; second <= 20; second++)
+            {
+                lost += ian.Tick(second, () => true);
+            }
+
+            Assert.AreEqual(32f, lost, 0.01f);
+            Assert.AreEqual(0f, new NpcAirExposure(0f).Tick(5f, () => true), "a carp needs no air");
+        }
+
+        [Test]
+        public void FootprintsSkipCreaturesDeadOrAlive_AndBlockLooseFurniture()
+        {
+            GameObject corpse = new("Corpse", typeof(FakeCreature));
+            GameObject crate = new("Crate");
+            try
+            {
+                corpse.GetComponent<FakeCreature>().Dead = true;
+                Assert.IsFalse(NpcFootprints.Blocks(corpse.transform), "a corpse blocks nothing (npcs.md §2)");
+                corpse.GetComponent<FakeCreature>().Dead = false;
+                Assert.IsFalse(NpcFootprints.Blocks(corpse.transform), "a living one is kept off by NpcCrowd");
+                Assert.IsTrue(NpcFootprints.Blocks(crate.transform));
+            }
+            finally
+            {
+                Object.DestroyImmediate(corpse);
+                Object.DestroyImmediate(crate);
+            }
+        }
+
+        [Test]
+        public void AFootprintCoversTheTilesItStandsOn()
+        {
+            HashSet<Vector2Int> cells = new();
+            NpcFootprints.AddCells(new Bounds(new Vector3(3f, 0.9f, 2f), new Vector3(0.8f, 1.8f, 0.6f)), cells);
+            CollectionAssert.AreEquivalent(new[] { new Vector2Int(3, 2) }, cells, "a locker on its tile");
+
+            cells.Clear();
+            NpcFootprints.AddCells(new Bounds(new Vector3(3.5f, 0.9f, 2f), new Vector3(0.8f, 1.8f, 0.6f)), cells);
+            CollectionAssert.AreEquivalent(new[] { new Vector2Int(3, 2), new Vector2Int(4, 2) }, cells, "dragged halfway");
+        }
+
+        private sealed class FakeCreature : MonoBehaviour, ICreatureHealth
+        {
+            public bool Dead;
+
+            public bool IsDead => Dead;
+
+            public Transform Root => transform;
+
+            public bool KickedUnarmed => false;
+
+            public bool HasProperName => false;
+
+            public bool ServerApplyHit(in CreatureHit hit) => false;
+        }
+}
 }

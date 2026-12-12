@@ -13,6 +13,21 @@ namespace SS3D.Systems.Tile
         {
             EvaluateTurf(map, locations, ref occupancy);
             EvaluateFirelock(locations, ref occupancy);
+            EvaluateFurniture(locations, ref occupancy);
+        }
+
+        /// <summary>
+        /// Solid furniture stops a walking creature (npcs.md §8). Not a Draggable one: a dragged object keeps its
+        /// registration here, so the NPCs read where it stands instead (NpcFootprints).
+        /// </summary>
+        private static void EvaluateFurniture(ITileLocation[] locations, ref TileOccupancy occupancy)
+        {
+            if (locations[(int)TileLayer.FurnitureBase] is SingleTileLocation location && !location.IsEmpty()
+                && location.PlacedObject.tileObjectSO != null && location.PlacedObject.tileObjectSO.blocksWalkers
+                && !location.PlacedObject.TryGetComponent(out Draggable _))
+            {
+                occupancy.BlocksWalker = true;
+            }
         }
 
         /// <summary>

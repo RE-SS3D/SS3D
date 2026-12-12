@@ -8,9 +8,11 @@ using UnityEngine;
 namespace SS3D.Systems.Npc
 {
     /// <summary>
-    /// Server: flies a creature along tile paths at hover height (npcs.md §4). Paths come from <see cref="NpcNavigator"/>;
-    /// the next steps are re-read every tick, so a door shutting in front of it makes it look for another way. Moves a
-    /// kinematic body, which the NetworkTransform sends to clients.
+    /// Server: moves a creature along tile paths (npcs.md §4, §8): a flyer at hover height, a walker on the floor
+    /// (<see cref="NavMode.Walker"/>), which never flies straight at something it found no path to. Paths come from
+    /// <see cref="NpcNavigator"/>; the next steps are re-read every tick, so a door shutting in front of it makes it look
+    /// for another way. A pet or a rat steps tile to tile instead (<see cref="NpcIntent.Local"/>), with no path search.
+    /// Moves a kinematic body, which the NetworkTransform sends to clients. Renamed NpcMover once RE-SS3D/SS3D#1762 merges.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class NpcFlyerMover : MonoBehaviour
@@ -55,6 +57,9 @@ namespace SS3D.Systems.Npc
         /// <summary>A stunned creature sinks this far (npcs.md §2).</summary>
         private const float StunDrop = 0.3f;
 
+        /// <summary>A pet's tail chase: one full turn in this long (s).</summary>
+        private const float SpinSeconds = 1.2f;
+
         /// <summary>What straight flight must see clear past: walls and solid props.</summary>
         private static int SightMask => LayerMask.GetMask("Default", "Walls");
 
@@ -81,6 +86,7 @@ namespace SS3D.Systems.Npc
 
         private NpcIntent _intent;
         private bool _lowHover;
+        private float _spinLeft;
 
         private Vector3 _stuckFrom;
         private float _stuckSince;
@@ -90,6 +96,8 @@ namespace SS3D.Systems.Npc
         public bool PathFailed { get; private set; }
 
         public Vector3 Velocity { get; private set; }
+
+        private bool IsWalker => _profile.NavMode == NavMode.Walker;
 
         /// <summary>The door or window it waits at to bite through, if any (npcs.md §5).</summary>
         public bool TryGetObstacle(out Vector2Int cell)
@@ -130,6 +138,11 @@ namespace SS3D.Systems.Npc
             _intent = intent;
             _lowHover = lowHover;
             _quarry = intent.State == NpcBrainState.Chase ? quarry : null;
+            if (intent.Spin)
+            {
+                _spinLeft = 360f;
+            }
+
             if (goalChanged)
             {
                 _needsPath = true;
@@ -155,11 +168,20 @@ namespace SS3D.Systems.Npc
             _hasObstacle = false;
             if (_intent.HasGoal && !stunned)
             {
-                velocity = Steer(now, deltaTime, position, navigator);
+                velocity = _intent.Local ? StepLocal(deltaTime, position, navigator) : Steer(now, deltaTime, position, navigator);
             }
 
-            if (!stunned)
+            if (stunned)
             {
+                _spinLeft = 0f;
+            }
+            else if (_spinLeft > 0f && velocity.sqrMagnitude < 0.0001f)
+            {
+                Spin(deltaTime);
+            }
+            else
+            {
+                _spinLeft = 0f;
                 Face(velocity, deltaTime);
             }
 
@@ -167,7 +189,8 @@ namespace SS3D.Systems.Npc
             Vector3 next = NpcCrowd.Keep(position, position + (velocity * deltaTime), _crowd, out _crowded);
             next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime, IsOpen(navigator));
 
-            float hover = (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
+            // A walker stays on the floor, at y = 0 (Pitfall: floors at other heights need the floor's height read).
+            float hover = IsWalker ? 0f : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
             next.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
             Velocity = (next - position) / Mathf.Max(deltaTime, 0.0001f);
             _body.MovePosition(next);
@@ -227,10 +250,51 @@ namespace SS3D.Systems.Npc
             return distance < 0.01f ? Vector3.zero : toward * (Mathf.Min(speed, distance / Mathf.Max(deltaTime, 0.0001f)) / distance);
         }
 
+        /// <summary>
+        /// Straight to the neighbouring tile the brain chose; running off, on to the next tile away from the danger each time
+        /// it gets there, between the brain's decisions. Stops where the tile turned out blocked.
+        /// </summary>
+        private Vector3 StepLocal(float deltaTime, Vector3 position, NpcNavigator navigator)
+        {
+            Vector2Int goal = TileCoord(_intent.Goal);
+            Vector3 aim = navigator.ToWorld(goal);
+            if (Flat(aim - position).magnitude <= NodeReached)
+            {
+                if (!_intent.AwayFromDanger
+                    || !NpcLocalStep.TryStepAway(navigator.Walkers, goal, _intent.Danger, avoidDoors: false, out Vector2Int next))
+                {
+                    return Vector3.zero;
+                }
+
+                _intent.Goal = navigator.ToWorld(next);
+                aim = _intent.Goal;
+            }
+            else if (!navigator.IsPassableNow(_profile.NavMode, goal))
+            {
+                // A locker dragged in, a door shut: the brain picks another way at its next think.
+                PathFailed = true;
+                _intent.HasGoal = false;
+                return Vector3.zero;
+            }
+
+            float speed = _intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            Vector3 toward = Flat(aim - position);
+            float distance = toward.magnitude;
+            return distance < 0.01f ? Vector3.zero : toward * (Mathf.Min(speed, distance / Mathf.Max(deltaTime, 0.0001f)) / distance);
+        }
+
+        private void Spin(float deltaTime)
+        {
+            float turn = Mathf.Min(_spinLeft, 360f / SpinSeconds * deltaTime);
+            _spinLeft -= turn;
+            _turnVelocity = 0f;
+            _body.MoveRotation(Quaternion.Euler(0f, _body.rotation.eulerAngles.y + turn, 0f));
+        }
+
         private void Repath(float now, Vector2Int here, Vector2Int goal, Vector3 position, NpcNavigator navigator)
         {
-            // Only a hunt breaks through: a wandering carp leaves doors alone.
-            bool breaksThrough = _intent.TargetId >= 0;
+            // Only a hunt breaks through, and only for a creature that bites through things: a wandering carp leaves doors alone.
+            bool breaksThrough = _intent.TargetId >= 0 && _profile.BreaksObstacles;
             if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough))
             {
                 return; // Out of budget this tick: keep the old path and ask again next tick.
@@ -248,7 +312,13 @@ namespace SS3D.Systems.Npc
                 return;
             }
 
-            // No way round: fly straight only when it's close and nothing solid is between.
+            // No way round: fly straight only when it's close and nothing solid is between. A walker can't.
+            if (IsWalker)
+            {
+                PathFailed = true;
+                return;
+            }
+
             Vector3 eye = position;
             Vector3 aim = new(_intent.Goal.x, position.y, _intent.Goal.z);
             bool worthTrying = _intent.TargetId >= 0 || navigator.IsPassableNow(_profile.NavMode, goal);
@@ -278,11 +348,16 @@ namespace SS3D.Systems.Npc
         private void GatherCrowd(float deltaTime)
         {
             _crowd.Clear();
+            if (!_profile.Solid)
+            {
+                return; // A rat runs between feet and shares tiles (npcs.md §8).
+            }
+
             IReadOnlyList<NpcActor> others = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < others.Count; i++)
             {
                 NpcActor other = others[i];
-                if (other != null && other.transform != transform && !other.IsDead)
+                if (other != null && other.transform != transform && !other.IsDead && other.Profile != null && other.Profile.Solid)
                 {
                     _crowd.Add(new NpcCrowd.Body(other.transform.position, SeparationDistance, SeparationSpeed * deltaTime,
                         _id < other.ObjectId));
@@ -356,7 +431,7 @@ namespace SS3D.Systems.Npc
                 return;
             }
 
-            float floor = _profile.CorpseHeight;
+            float floor = IsWalker ? 0f : _profile.CorpseHeight;
             if (position.y > floor)
             {
                 transform.position = new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z);
@@ -374,6 +449,10 @@ namespace SS3D.Systems.Npc
             else if (_intent.TargetId >= 0 && _intent.HasGoal && (toGoal.magnitude <= WatchDistance || look.sqrMagnitude < 0.0001f))
             {
                 look = toGoal;
+            }
+            else if (_intent.State == NpcBrainState.Scurry && look.sqrMagnitude < 0.0001f)
+            {
+                look = Flat(_intent.Danger - _body.position); // Cornered: it faces what it runs from.
             }
 
             float yaw = _body.rotation.eulerAngles.y;

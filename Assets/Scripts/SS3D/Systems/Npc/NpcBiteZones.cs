@@ -8,6 +8,12 @@ namespace SS3D.Systems.Npc
     /// </summary>
     public static class NpcBiteZones
     {
+        /// <summary>Where a bite of <paramref name="set"/> lands.</summary>
+        public static BodyZone Pick(NpcBiteZoneSet set, double roll) => set switch
+        {
+            _ => Pick(roll),
+        };
+
         /// <param name="roll">Uniform in [0, 1).</param>
         public static BodyZone Pick(double roll) => roll switch
         {

@@ -35,6 +35,12 @@ namespace SS3D.Systems.ActionMessages
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
         public const string PointAtSelf = "action.point_at_self";
+        public const string Pet = "action.pet";
+        public const string PetNamed = "action.pet_named";
+        public const string HitCreature = "action.hit_creature";
+        public const string HitCreatureNamed = "action.hit_creature_named";
+        public const string KickCreature = "action.kick_creature";
+        public const string KickCreatureNamed = "action.kick_creature_named";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -64,7 +70,23 @@ namespace SS3D.Systems.ActionMessages
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
             { PointAtSelf, "{0} is pointing at themselves." },
+            { Pet, "{0} pets the {1}." },
+            { PetNamed, "{0} pets {1}." },
+            { HitCreature, "{0} hits the {1}." },
+            { HitCreatureNamed, "{0} hits {1}." },
+            { KickCreature, "{0} kicks the {1}." },
+            { KickCreatureNamed, "{0} kicks {1}." },
         };
+
+        /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
+        public static string PetKey(bool properName) => properName ? PetNamed : Pet;
+
+        /// <summary>
+        /// An unarmed hit on a creature: a pet is kicked (/tg/ <c>_dog.dm</c> <c>response_harm_continuous</c>), anything else
+        /// hit.
+        /// </summary>
+        public static string UnarmedCreatureKey(bool kicked, bool properName) =>
+            kicked ? (properName ? KickCreatureNamed : KickCreature) : (properName ? HitCreatureNamed : HitCreature);
 
         /// <summary>
         /// The line for a point (the owner, 2026-12-05: "a chat bubble with X is pointing at Y"): a character is named bare,
