@@ -88,7 +88,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time. Its catalog entry alone puts it in the map editor's Creatures palette, named after its profile's `DisplayName` in title case (`NpcSpawnPalette`).
 - A walker sets `NavMode.Walker` on its profile; a new solid furniture asset needs `blocksWalkers` (or a place on the audit's pass list).
 
-**A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain.
+**A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain; what else it needs is in [TECH_DEBT §1.41](../TECH_DEBT.md#141-creatures-cant-take-a-mind).
 
 ## Tests
 
