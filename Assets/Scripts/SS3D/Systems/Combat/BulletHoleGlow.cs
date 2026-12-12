@@ -9,6 +9,8 @@ namespace SS3D.Systems.Combat
     /// A bullet hole that is still hot: it glows in the shape of the hole, cools from a pale orange to a dull red and is gone,
     /// leaving the cold hole it lies over. On a flat hole it is a box over the decal; on a dented one it is a second material on
     /// the dent's mesh (<see cref="BulletHoleDent"/>). It is under the hole's decal, so it goes when that is trimmed or cleared.
+    /// It cools by the clock, not by the frames it ran: a hole switched off for a while (on a door leaf in the wall, DoorwayClip)
+    /// comes back as cool as it would have been.
     /// </summary>
     public sealed class BulletHoleGlow : MonoBehaviour
     {
@@ -23,7 +25,7 @@ namespace SS3D.Systems.Combat
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _block;
         private float _coolSeconds;
-        private float _elapsed;
+        private float _hotAt;
         /// <summary>The renderer's materials once cold, or null for a glow that is its own object and goes.</summary>
         private Material[] _whenCold;
 
@@ -81,14 +83,14 @@ namespace SS3D.Systems.Combat
             glow._renderer = renderer;
             glow._block = block;
             glow._coolSeconds = coolSeconds;
+            glow._hotAt = Time.time;
             glow._whenCold = whenCold;
             glow.Apply(1f);
         }
 
         private void Update()
         {
-            _elapsed += Time.deltaTime;
-            float left = 1f - (_elapsed / _coolSeconds);
+            float left = 1f - ((Time.time - _hotAt) / _coolSeconds);
             if (left <= 0f)
             {
                 if (_whenCold == null)
