@@ -110,7 +110,12 @@ namespace EditorTests
             GameObject root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(ApcPath));
             _objects.Add(root);
             ApcController apc = root.GetComponent<ApcController>();
-            ApcCover cover = root.AddComponent<ApcCover>();
+            // The recipe has already put a cover on the prefab; a bare APC gets one.
+            if (!root.TryGetComponent(out ApcCover cover))
+            {
+                cover = root.AddComponent<ApcCover>();
+            }
+
             PrivateFields.Set(apc, "_cell", NewCell());
             BreakableDevice device = root.GetComponent<BreakableDevice>();
 

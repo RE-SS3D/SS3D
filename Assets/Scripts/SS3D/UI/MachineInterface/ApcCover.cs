@@ -22,7 +22,7 @@ namespace SS3D.UI.MachineInterface
     /// and offers its cell to anyone. Nothing locks it: "physical possession is the gate" (electricity.md §4).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ApcCover : NetworkActor, IInteractionTarget, IExamineContentProvider, IPowerCellSocket
+    public sealed class ApcCover : NetworkActor, IInteractionTarget, IGameObjectProvider, IExamineContentProvider, IPowerCellSocket
     {
         private readonly SyncVar<bool> _open = new();
 

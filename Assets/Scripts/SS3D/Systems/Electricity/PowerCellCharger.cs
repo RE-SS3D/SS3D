@@ -15,7 +15,7 @@ namespace SS3D.Systems.Electricity
     /// cell, which it refills from grid power only, never from the room's own APC cell (electricity.md §4). It takes any power
     /// cell, so a cell pulled from an APC can be charged here and put back. A cell can always be taken out, powered or not.
     /// </summary>
-    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget
+    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider
     {
         public const string ChargeExamineKey = "examine.cellcharger.charge";
         public const string ChargeExamineFallback = "Current charge: {0}%.";
