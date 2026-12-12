@@ -26,7 +26,7 @@ using UnityEngine.UIElements;
 namespace SS3D.Tests
 {
     // Guards: a spawned space carp notices, chases through an open airlock and bites a body; a shut airlock keeps it out;
-    // knife and pistol hits kill it and the corpse blocks nothing; a taser stuns it and it resumes; spawnnpc/clearnpcs
+    // knife and pistol hits kill it and the corpse blocks nothing; a shot hits the carp in the way, not the person behind; a taser stuns it and it resumes; spawnnpc/clearnpcs
     // (npcs.md) · Not cheaper because: the brain, the live tile map's doors, the mover's physics,
     // the server tick loop and the bite through ServerApplyLivingHit only meet on a running server with spawned objects
     [Category(TestCategories.Scenarios)]
@@ -120,6 +120,46 @@ namespace SS3D.Tests
                 "A shot goes past a corpse");
             yield return WaitFor(() => Plays(carp, "Death"), "its model rolls belly-up", 0.3f);
             yield return WaitFor(() => carp.transform.position.y < 0.4f, "the corpse sinks to the floor", 3f);
+        }
+
+        /// <summary>
+        /// A shot through the real hitscan resolver (<see cref="RangedHitscanResolver"/>, the path a fired gun takes) hits
+        /// the dummy it is aimed at, and a carp put on the line takes it instead (npcs.md §6).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AShot_HitsTheDummy_OrACarpInTheWay()
+        {
+            SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
+            Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
+            float lineZ = ScenarioAtmos.MainRoom.yMin + 2f;
+            Entity dummy = SpawnDummy(new Vector3(ScenarioAtmos.MainRoom.xMax - 1, Body.transform.position.y, lineZ));
+            HumanHealthController dummyHealth = dummy.GetComponentInChildren<HumanHealthController>();
+            NpcActor carp = SpawnCarp(new Vector3(ScenarioAtmos.MainRoom.xMax - 1, 0f, ScenarioAtmos.MainRoom.yMax - 1));
+            yield return Hold(0.3f);
+            try
+            {
+                Assert.AreEqual(SystemsViewSimulationResult.Paused, pause.Apply(0, true, SystemsViewSimulationAction.Pause));
+                yield return Hold(0.2f);
+
+                // The line runs at the carp's height, so it can be put on it; the dummy stands tall enough to be hit there.
+                Vector3 carpOffset = carp.GetComponentInChildren<Collider>().bounds.center - carp.transform.position;
+                Vector3 from = new(ScenarioAtmos.MainRoom.xMin, carp.transform.position.y + carpOffset.y, lineZ);
+                Ray aim = new(from, Vector3.right);
+
+                Assert.IsTrue(Shoot(aim, out HumanHealthController hitPerson, out ICreatureHealth hitCreature), "The shot lands");
+                Assert.AreSame(dummyHealth, hitPerson, "With nothing in the way, the dummy takes it");
+                Assert.IsNull(hitCreature);
+
+                carp.transform.position = new Vector3((from.x + dummy.transform.position.x) / 2f, from.y, lineZ) - carpOffset;
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(Shoot(aim, out hitPerson, out hitCreature), "The shot lands");
+                Assert.AreSame(carp.Health, hitCreature, "The carp in between takes it");
+                Assert.IsNull(hitPerson, "and the dummy behind it doesn't");
+            }
+            finally
+            {
+                pause.ResumeAll();
+            }
         }
 
         [UnityTest]
@@ -430,6 +470,10 @@ namespace SS3D.Tests
             Assert.IsNotNull(carp, "The carp spawns");
             return carp;
         }
+
+        private static bool Shoot(Ray aim, out HumanHealthController person, out ICreatureHealth creature) =>
+            RangedHitscanResolver.TryResolveShot(aim, RangedWeaponProfile.SecurityPistol, 0f, new System.Random(1), null,
+                out person, out creature, out _, out _, out bool hitLiving, out _, out _, out _, out _, out _) && hitLiving;
 
         private static bool Plays(NpcActor carp, string state) =>
             carp.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName(state);

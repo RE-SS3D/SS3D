@@ -1,6 +1,5 @@
 using FishNet.Connection;
 using FishNet.Object;
-using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -39,7 +38,6 @@ namespace SS3D.Systems.Npc
         [SerializeField]
         private NpcProfile _profile;
 
-        private readonly SyncVar<NpcBrainState> _activity = new();
         private readonly List<NpcSeenTarget> _seen = new();
 
         private NpcHealth _health;
@@ -60,9 +58,6 @@ namespace SS3D.Systems.Npc
         /// <summary>Clients: something hurt or stunned it, and it lived.</summary>
         public event Action Flinched;
 
-        /// <summary>Clients: it noticed someone and gnashes.</summary>
-        public event Action Aggro;
-
         /// <summary>Clients: someone petted this pet; it shows a heart (npcs.md §8).</summary>
         public event Action Petted;
 
@@ -74,8 +69,6 @@ namespace SS3D.Systems.Npc
         public string DisplayName => _profile != null ? _profile.DisplayName : name;
 
         public bool IsDead => _health != null && _health.IsDead;
-
-        public NpcBrainState Activity => _activity.Value;
 
         public NpcHealth Health => _health;
 
@@ -172,7 +165,6 @@ namespace SS3D.Systems.Npc
             _mover.SetIntent(_intent, lowHover, target != null ? target.transform : null);
             if (_intent.Aggro)
             {
-                RpcAggro();
                 PlaySound(_profile.AggroSoundId, 0.8f);
             }
 
@@ -190,8 +182,6 @@ namespace SS3D.Systems.Npc
             {
                 RpcBiteStarted();
             }
-
-            _activity.Value = _intent.State;
         }
 
         /// <summary>Server, every network tick: move, land a bite whose wind-up is over.</summary>
@@ -278,7 +268,6 @@ namespace SS3D.Systems.Npc
         private void HandleServerDied()
         {
             _bite.Cancel();
-            _activity.Value = NpcBrainState.Dead;
             Log.Information(this, "{npc} died at {position}", Logs.Generic, LogName, transform.position);
         }
 
@@ -290,9 +279,6 @@ namespace SS3D.Systems.Npc
 
         [ObserversRpc(RunLocally = true)]
         private void RpcFlinched() => Flinched?.Invoke();
-
-        [ObserversRpc(RunLocally = true)]
-        private void RpcAggro() => Aggro?.Invoke();
 
         [ObserversRpc(RunLocally = true)]
         private void RpcPetted() => Petted?.Invoke();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
 
@@ -14,16 +15,18 @@ namespace SS3D.Systems.Tile.MapEditor
         public const string AntagPrefix = "spawn:antag:";
         public const string CreaturePrefix = "spawn:creature:";
 
+        private static Func<IReadOnlyList<(string Id, string Name)>> CreatureSource;
+
         /// <summary>
         /// Creatures offered for authoring, as NPC catalog ids with their palette names. Tile can't see the NPC catalog,
-        /// which depends on it; <c>SpawnPointAuthoringTests</c> checks the two agree.
+        /// which depends on it, so Npc hands it over with <see cref="SetCreatureSource"/>; a new creature needs no edit here.
+        /// Empty until then.
         /// </summary>
-        public static readonly (string Id, string Name)[] Creatures =
-        {
-            ("carp", "Space Carp"),
-            ("ian", "Ian"),
-            ("corgi", "Corgi"),
-        };
+        public static IReadOnlyList<(string Id, string Name)> Creatures =>
+            CreatureSource?.Invoke() ?? Array.Empty<(string Id, string Name)>();
+
+        /// <summary>Npc, on load in players and the editor: where <see cref="Creatures"/> comes from. Read on each use.</summary>
+        public static void SetCreatureSource(Func<IReadOnlyList<(string Id, string Name)>> source) => CreatureSource = source;
 
         /// <summary>
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names
@@ -53,14 +56,29 @@ namespace SS3D.Systems.Tile.MapEditor
                 return false;
 
             string id = assetName.Substring(CreaturePrefix.Length);
-            creatureId = Array.Find(Creatures, creature => string.Equals(creature.Id, id, StringComparison.OrdinalIgnoreCase)).Id;
-            return creatureId != null;
+            foreach ((string Id, string Name) creature in Creatures)
+            {
+                if (string.Equals(creature.Id, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    creatureId = creature.Id;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static string FormatCreature(string creatureId)
         {
-            string name = Array.Find(Creatures, creature => creature.Id == creatureId).Name;
-            return name ?? creatureId;
+            foreach ((string Id, string Name) creature in Creatures)
+            {
+                if (creature.Id == creatureId)
+                {
+                    return creature.Name;
+                }
+            }
+
+            return creatureId;
         }
 
         public static bool TryDecode(string assetName, out SpawnPointKind kind, out string jobName,

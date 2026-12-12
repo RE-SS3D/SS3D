@@ -7,7 +7,7 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// What a creature can bite through to reach its prey, and how many bites each takes (npcs.md §5). /tg/ carp attack a
-    /// closed airlock, a window or a grille in their way (<c>carp.dm</c> <c>allowed_obstacle_targets</c>,
+    /// closed airlock, a firedoor, a window or a grille in their way (<c>carp.dm</c> <c>allowed_obstacle_targets</c>,
     /// <c>attack_obstacles.dm</c>) with <c>obj_damage</c> 50, less the target's melee armour. Here each bite takes
     /// the same share of the target's integrity, so the count matches /tg/ whatever our integrity numbers are. A window's
     /// empty frame doesn't stop a carp at all, so only the glass is bitten. Walls, girders and anything indestructible are
@@ -17,6 +17,9 @@ namespace SS3D.Systems.Npc
     {
         /// <summary>/tg/ airlock: 300 integrity, melee armour 30, so 35 a bite.</summary>
         public const int DoorBites = 9;
+
+        /// <summary>/tg/ firedoor: 300 integrity, melee armour 10, so 45 a bite.</summary>
+        public const int FirelockBites = 7;
 
         /// <summary>/tg/ window: 50 integrity, melee armour 50, so 25 a bite.</summary>
         public const int WindowBites = 2;
@@ -30,7 +33,17 @@ namespace SS3D.Systems.Npc
         /// <summary>Bites to break <paramref name="so"/> from whole, or 0 when a creature can't bite through it.</summary>
         public static int BitesToBreak(TileObjectSo so)
         {
-            if (so == null || so.indestructible || so.layer != TileLayer.Turf)
+            if (so == null || so.indestructible)
+            {
+                return 0;
+            }
+
+            if (so.layer == TileLayer.Firelock)
+            {
+                return FirelockBites;
+            }
+
+            if (so.layer != TileLayer.Turf)
             {
                 return 0;
             }
@@ -57,25 +70,36 @@ namespace SS3D.Systems.Npc
         /// <summary>Structural force of one bite: a share of the whole, a hair over, so the last bite breaks it.</summary>
         public static float ForcePerBite(float maxIntegrity, int bites) => bites <= 0 ? 0f : (maxIntegrity / bites) * 1.001f;
 
+        /// <summary>
+        /// The piece a bite at <paramref name="coord"/> lands on, and the bites that piece takes from whole: a shut firelock
+        /// before the airlock inside it, a glazed window's glass before its frame (<see cref="StructuralHitResolver"/>).
+        /// False when the piece hit is nothing a creature can bite through.
+        /// </summary>
+        public static bool TryGetBiteTarget(ITileQueryService query, TileCoord coord, out StructuralHitTarget target, out int bites)
+        {
+            bites = 0;
+            if (!StructuralHitResolver.TryResolve(query, coord, default, Vector3.zero, out target))
+            {
+                return false;
+            }
+
+            bites = BitesToBreak(target.Placed.tileObjectSO);
+            return bites > 0;
+        }
+
         /// <summary>Server: one bite at whatever stands in <paramref name="cell"/>. False when there's nothing it can bite.</summary>
         public static bool TryBite(NpcNavigator navigator, Vector2Int cell)
         {
             ITileQueryService query = navigator.Query;
             if (query == null || !navigator.TryGetTile(cell, out TileCoord coord)
-                || !StructuralIntegrityRules.TryGetTarget(query, coord, out PlacedTileObject placed)
+                || !TryGetBiteTarget(query, coord, out StructuralHitTarget target, out int bites)
                 || !SubSystems.TryGet(out StructuralDamageSubSystem structural))
             {
                 return false;
             }
 
-            int bites = BitesToBreak(placed.tileObjectSO);
-            if (bites <= 0)
-            {
-                return false;
-            }
-
-            // No contact point: a glazed window's glass takes it before its frame (StructuralHitResolver).
-            float force = ForcePerBite(StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO), bites);
+            // Sized from the piece the bite lands on, so a firelock in front of an airlock takes its own count.
+            float force = ForcePerBite(StructuralIntegrityRules.ResolveMaxIntegrity(target.Placed.tileObjectSO), bites);
             return structural.TryApplyStructuralDamage(coord, force, StructuralDamageSource.Creature,
                 kind: StructuralDamageKind.Slash);
         }

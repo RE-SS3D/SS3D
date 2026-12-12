@@ -1,6 +1,5 @@
 using Coimbra.Services.Events;
 using FishNet;
-using FishNet.Managing.Timing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -28,10 +27,13 @@ namespace SS3D.Systems.Npc
         /// <summary>Metres: nobody this close, nothing to do (/tg/ AI sleeps off-screen, <c>_ai_controller.dm</c>).</summary>
         public const float SleepRange = 24f;
 
+        /// <summary>The <see cref="SimulationClock"/> channel every NPC thinks and moves on (<c>SS3D.Clock.npc</c>).</summary>
+        public const string ChannelName = "npc";
+
         private readonly NpcNavigator _navigator = new();
         private readonly List<NpcActor> _scratch = new();
         private NpcMapMarkers _markers;
-        private TimeManager _timeManager;
+        private SimulationChannel _channel;
         private uint _tick;
         private bool _paused;
         private float _pausedAt;
@@ -116,14 +118,15 @@ namespace SS3D.Systems.Npc
 
         private void Update()
         {
-            // Hooks the tick once a server runs, and lets go when it stops (a host can stop and host again).
+            // Joins the clock once a server runs, and lets go when it stops (a host can stop and host again). The channel
+            // fires every network tick; a world suspension (map load, import, restore) holds it.
             bool server = InstanceFinder.IsServerStarted;
-            if (server && _timeManager == null)
+            if (server && _channel == null)
             {
-                _timeManager = InstanceFinder.TimeManager;
-                _timeManager.OnTick += HandleTick;
+                _channel = SimulationClock.GetOrCreate(ChannelName, (float)InstanceFinder.TimeManager.TickDelta, pausedByWorldSuspension: true);
+                _channel.Subscribe(HandleTick);
             }
-            else if (!server && _timeManager != null)
+            else if (!server && _channel != null)
             {
                 Unhook();
             }
@@ -132,10 +135,10 @@ namespace SS3D.Systems.Npc
         private void Unhook()
         {
             _markers?.Unbind();
-            if (_timeManager != null)
+            if (_channel != null)
             {
-                _timeManager.OnTick -= HandleTick;
-                _timeManager = null;
+                _channel.Unsubscribe(HandleTick);
+                _channel = null;
             }
         }
 
@@ -158,7 +161,7 @@ namespace SS3D.Systems.Npc
             _tick++;
             _navigator.BeginTick();
             float now = Now;
-            float tickDelta = (float)_timeManager.TickDelta;
+            float tickDelta = _channel.IntervalSeconds;
             uint ticksPerThink = (uint)Mathf.Max(1, Mathf.RoundToInt(1f / (ThinksPerSecond * tickDelta)));
             float thinkDelta = ticksPerThink * tickDelta;
 
@@ -215,8 +218,9 @@ namespace SS3D.Systems.Npc
                 ServerClearAll();
                 _markers.StopRound();
             }
-            else if (e.RoundState == RoundState.Ongoing)
+            else if (e.RoundState == RoundState.Ongoing && InstanceFinder.IsServerStarted)
             {
+                // A client sees rounds too; armed here, its markers would spawn carp the next time it hosts.
                 _markers.StartRound();
             }
         }

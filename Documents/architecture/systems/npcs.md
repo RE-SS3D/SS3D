@@ -10,7 +10,7 @@
 Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer, and Ian and the corgi, pets that walk (§8). They come from admins (`spawnnpc carp [count]`, `spawnnpc ian`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
 
 **Every frame of an NPC's life is on the server.**
-- `NpcSubSystem` is plain and process-wide (SystemsBootstrap). It hooks FishNet's server `TimeManager.OnTick` once a server runs.
+- `NpcSubSystem` is plain and process-wide (SystemsBootstrap). Once a server runs it subscribes to the `npc` channel of `SimulationClock`, which fires every network tick and stops while a world suspension (map load, import, restore) holds it. Its fires show as `SS3D.Clock.npc` in the Profiler and the `Server hitch` line. It has no Systems view, so the admin step doesn't step it; the map editor's pause holds the NPC clock (`Now`).
 - Each tick it steps every awake NPC (`NpcActor.ServerStep`: mover, then bite).
 - Five times a second, in turns spread over the ticks, each NPC thinks (`NpcActor.ServerThink`):
   1. `NpcPerception` gathers the valid people in sight from `HumanHealthController.ServerInstances`, with `VisionLineOfSight.HasSight` as the line of sight.
@@ -21,24 +21,24 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - An NPC with no living person within 24 m sleeps.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
 
-**Map markers:** `NpcMapMarkers` keeps one NPC per `SpawnPointKind.Creature` marker in `TileSubSystem.SpawnPoints` from round Ongoing to Stopped: a marker added mid-round spawns at once, a removed one despawns its NPC, and a dead or cleared NPC isn't replaced until the next round.
+**Map markers:** on the server only, `NpcMapMarkers` keeps one NPC per `SpawnPointKind.Creature` marker in `TileSubSystem.SpawnPoints` from round Ongoing to Stopped: a marker added mid-round spawns at once, a removed one despawns its NPC, and a dead or cleared NPC isn't replaced until the next round.
 
 **Clients only see the result.** They get:
 - the transform, from a server-authoritative `NetworkTransform` on a kinematic body;
 - `NpcHealth`'s health band (`SyncVar<byte>`, four steps, Dead included);
-- the brain's activity;
-- ObserversRpcs for the bite's lunge, the flinch when hurt, the aggro gnash, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart).
+- ObserversRpcs for the bite's lunge, the flinch when hurt, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart);
+- the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundId` is set (the carp has none yet).
 
 `NpcAnimationDriver` plays these on the model's Animator: `Speed`, triggers `Bite` and `Hit`, bool `Dead`. Nothing is predicted.
 
 **Navigation** (`Systems/Navigation/`, depends on Tile only) is a tile-grid A*:
-- `GridPathfinder` is 8-connected with no corner cutting. It gives up after 3000 tiles or on a path longer than 80 tiles.
+- `GridPathfinder` is 8-connected with no corner cutting. It gives up after 1500 tiles (`MaxNodes`) or on a path longer than 80 tiles.
 - `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map. A walker needs a plenum and is also blocked by `TileOccupancy.BlocksWalker`, which `TileOccupancyEvaluator` sets from a FurnitureBase tile object's `TileObjectSo.blocksWalkers` (not on a Draggable: those count where they stand). Tables, seats and floor vents leave it off, so walkers go under them (`WalkerBlockingAuditTests` holds the list).
 - A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds once a frame. A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
-- `NpcNavigator` shares one pathfinder and allows one search per tick (30 a second).
+- `NpcNavigator` shares one pathfinder and allows one search per tick (`MaxSearchesPerTick`, 30 a second).
 - Pets don't search at all: their steps are `NpcLocalStep` (best free neighbour, no corner cutting) over the navigator's `Walkers` area.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.
-- **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors and glazed windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). A window frame with no glass (`TileOccupancy.IsEmptyWindowFrame`) is open to a flyer in every grid and closed to a walker. `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force, sized so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
+- **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors, shut firelocks and glazed windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). A window frame with no glass (`TileOccupancy.IsEmptyWindowFrame`) is open to a flyer in every grid and closed to a walker. `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force to the piece `StructuralHitResolver` puts first (a shut firelock before its airlock, glass before its frame; `TryGetBiteTarget`), sized from that piece so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
 
 **Being hit:**
 - `NpcHealth` implements `Health/ICreatureHealth`. Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
@@ -65,6 +65,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - `Systems/Npc/NpcBite.cs`, `NpcBiteZones.cs` — the bite, at a person or at an obstacle
 - `Systems/Npc/NpcObstacles.cs` — what a creature bites through, bites per kind, the structural hit
 - `Systems/Npc/NpcProfile.cs`, `NpcCatalog.cs` — per-kind numbers; the spawnable list (`Assets/Resources/NpcCatalog.asset`)
+- `Systems/Npc/NpcSpawnPalette.cs` — hands the catalog to the map editor's Creatures palette (`MapEditorSpawnCatalog.SetCreatureSource`)
 - `Systems/Navigation/GridPathfinder.cs`, `TileNavGrid.cs`, `NavWalkability.cs`
 - `Systems/Npc/Editor/NpcPrefabBuilder.cs` — builds a creature from an `NpcPrefabSpec`: profile, Animator controller, examine text, prefab, FishNet and catalog registration. `SpaceCarpPrefabRecipe.cs` (carp, `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`) and `CorgiPrefabRecipe.cs` (Ian and corgi, `Art/Models/Entities/Creatures/Animals/Mammals/Corgi/Corgi.fbx`, one shared controller) are specs on it (**SS3D → NPC → Run All NPC Prefab Recipes**)
 - `Systems/IngameConsoleSystem/Commands/SpawnNpcCommand.cs`, `ClearNpcsCommand.cs`
@@ -79,7 +80,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Health's `ICreatureHealth` is the damage sink.
 
 **A new creature:**
-- Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time, plus a row in `MapEditorSpawnCatalog.Creatures` for the map editor.
+- Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time. Its catalog entry alone puts it in the map editor's Creatures palette, named after its profile's `DisplayName` in title case (`NpcSpawnPalette`).
 - A walker sets `NavMode.Walker` on its profile; a new solid furniture asset needs `blocksWalkers` (or a place on the audit's pass list).
 
 **A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain.
@@ -89,7 +90,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - EditMode (`Tests/EditMode/Npc/`):
   - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile; an empty window frame passes a flyer, not a walker; `BlocksWalker` furniture and `extraBlocked` cells stop a walker, a table doesn't.
   - `NpcBrainTests`: includes fleeing, healing back to the hunt, and a search held open while it bites a door; a pet runs from its attacker and stops at 9 tiles, keeps off door tiles, steps out of a doorway and stays put when boxed in.
-  - `NpcObstacleTests`: bites to break the real airlock, window and reinforced window assets, none for the frame and walls; the last bite breaks it; a creature bite isn't resisted.
+  - `NpcObstacleTests`: bites to break the real airlock, firelock, window and reinforced window assets, none for the frame and walls; a shut firelock alone in a doorway is breakable and takes the firelock's count, in front of an airlock too; the last bite breaks it; a creature bite isn't resisted.
   - `NpcRulesTests`: stun, bands, target validity, bite zones, bad-air damage once a second, footprints skip creatures.
 - AssetAudit `WalkerBlockingAuditTests`: every non-draggable FurnitureBase asset blocks walkers or is on the pass list, and nothing else does.
   - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner (measured: 9).
@@ -97,6 +98,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
   - chase through the test room's open airlock and bite an undressed dummy;
   - a shut airlock keeps the carp out;
   - knife and pistol kill it, and the corpse blocks nothing;
+  - a zero-spread shot through `RangedHitscanResolver` hits the dummy, and the carp instead once it's on the line;
   - a taser stuns it, then it chases again;
   - `spawnnpc` / `clearnpcs`;
   - a map marker brings one carp and takes it away again;
