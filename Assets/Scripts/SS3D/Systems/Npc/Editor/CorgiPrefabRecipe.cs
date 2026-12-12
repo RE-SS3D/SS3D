@@ -77,8 +77,8 @@ namespace SS3D.Systems.Npc.Editor
             profile.StepChancePerSecond = 0.05f;
             profile.SpinChancePerSecond = 0.02f;
             profile.BarkChancePerSecond = 0.01f;
-            profile.BarkSoundId = NpcAudioTrackIds.IanBark;
-            profile.HappySoundId = NpcAudioTrackIds.IanBarkHappy;
+            profile.BarkSoundIds = new string[] { NpcAudioTrackIds.DogBark1, NpcAudioTrackIds.DogBark2, NpcAudioTrackIds.DogBark3 };
+            profile.HappySoundIds = new string[] { NpcAudioTrackIds.SmallDogBarkHappy };
         }
 
         /// <summary>Idle, Walk and Run blend on speed; Attack is wired for the driver but a pet never bites.</summary>

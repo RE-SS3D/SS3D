@@ -198,7 +198,8 @@ namespace SS3D.Systems.Combat.Interactions
                 return;
             }
 
-            messages.Narrate(ActionMessageKeys.UnarmedCreatureKey(creature.KickedUnarmed, creature.HasProperName),
+            bool hasTraits = creature.Root.TryGetComponent(out ICreatureTraits traits);
+            messages.Narrate(ActionMessageKeys.UnarmedCreatureKey(hasTraits && traits.KickedUnarmed, hasTraits && traits.HasProperName),
                 actor.NetworkObject, target, null, ActionVisibility.Public);
         }
 

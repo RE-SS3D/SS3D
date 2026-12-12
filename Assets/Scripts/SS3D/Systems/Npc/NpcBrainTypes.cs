@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Npc
@@ -32,18 +33,18 @@ namespace SS3D.Systems.Npc
         Pet = 2,
     }
 
-    /// <summary>Which weapon profile a creature's bite uses.</summary>
-    public enum NpcBiteKind : byte
+    /// <summary>One body zone a creature's bite can land on, and its weight among the profile's others.</summary>
+    [System.Serializable]
+    public struct NpcBiteZoneWeight
     {
-        /// <summary><c>MeleeWeaponProfile.CarpBite</c>.</summary>
-        Carp = 0,
-    }
+        public BodyZone Zone;
+        public float Weight;
 
-    /// <summary>Where on a person a creature's bite lands.</summary>
-    public enum NpcBiteZoneSet : byte
-    {
-        /// <summary><see cref="NpcBiteZones.Pick"/>: chest and limbs, never the head.</summary>
-        Carp = 0,
+        public NpcBiteZoneWeight(BodyZone zone, float weight)
+        {
+            Zone = zone;
+            Weight = weight;
+        }
     }
 
     /// <summary>The numbers a brain decides with (from <see cref="NpcProfile"/>; metres, 1 tile = 1 m).</summary>

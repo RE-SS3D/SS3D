@@ -165,12 +165,12 @@ namespace SS3D.Systems.Npc
             _mover.SetIntent(_intent, lowHover, target != null ? target.transform : null);
             if (_intent.Aggro)
             {
-                PlaySound(_profile.AggroSoundId, 0.8f);
+                PlaySound(_profile.AggroSoundIds, 0.8f);
             }
 
             if (_intent.Bark)
             {
-                PlaySound(_profile.BarkSoundId, 0.7f);
+                PlaySound(_profile.BarkSoundIds, 0.7f);
             }
 
             if (stunned || IsDead)
@@ -194,15 +194,15 @@ namespace SS3D.Systems.Npc
             }
         }
 
-        /// <summary>Server: one of a profile sound field's clips at the creature (<see cref="NpcAudioTrackIds.Pick"/>).</summary>
-        private void PlaySound(string idOrSet, float volume, float pitch = 1f)
+        /// <summary>Server: one of a profile sound field's clips, at random, at the creature. None: silent.</summary>
+        private void PlaySound(string[] clips, float volume, float pitch = 1f)
         {
-            if (string.IsNullOrEmpty(idOrSet) || !SubSystems.TryGet(out AudioSubSystem audio))
+            if (clips == null || clips.Length == 0 || !SubSystems.TryGet(out AudioSubSystem audio))
             {
                 return;
             }
 
-            string clip = NpcAudioTrackIds.Pick(idOrSet, _soundRandom.NextDouble());
+            string clip = clips[_soundRandom.Next(clips.Length)];
             audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, volume: volume, pitch: pitch,
                 maxRange: BarkRange);
         }
@@ -230,7 +230,7 @@ namespace SS3D.Systems.Npc
             if (now >= _happyBarkReadyAt && _soundRandom.NextDouble() < HappyBarkChance)
             {
                 _happyBarkReadyAt = now + HappyBarkCooldown;
-                PlaySound(_profile.HappySoundId, 0.7f);
+                PlaySound(_profile.HappySoundIds, 0.7f);
             }
         }
 
@@ -260,7 +260,7 @@ namespace SS3D.Systems.Npc
                 RpcFlinched();
                 if (_profile.Temperament == NpcTemperament.Pet)
                 {
-                    PlaySound(_profile.BarkSoundId, 0.8f, YelpPitch);
+                    PlaySound(_profile.BarkSoundIds, 0.8f, YelpPitch);
                 }
             }
         }

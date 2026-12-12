@@ -230,7 +230,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 18d71755be7d5887ebd3cfeb5807c6ca, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcFlyerMover
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcMover
 --- !u!114 &289746279514958660
 MonoBehaviour:
   m_ObjectHideFlags: 0

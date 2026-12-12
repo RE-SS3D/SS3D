@@ -27,7 +27,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - the transform, from a server-authoritative `NetworkTransform` on a kinematic body;
 - `NpcHealth`'s health band (`SyncVar<byte>`, four steps, Dead included);
 - ObserversRpcs for the bite's lunge, the flinch when hurt, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart);
-- the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundId` is set (the carp has none, as /tg/'s doesn't).
+- the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundIds` has a clip (the carp has none, as /tg/'s doesn't).
 
 `NpcAnimationDriver` plays these on the model's Animator: `Speed`, triggers `Bite` and `Hit`, bool `Dead`. Nothing is predicted.
 
@@ -41,7 +41,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors, shut firelocks and glazed windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). A window frame with no glass (`TileOccupancy.IsEmptyWindowFrame`) is open to a flyer in every grid and closed to a walker. `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force to the piece `StructuralHitResolver` puts first (a shut firelock before its airlock, glass before its frame; `TryGetBiteTarget`), sized from that piece so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
 
 **Being hit:**
-- `NpcHealth` implements `Health/ICreatureHealth`. Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
+- `NpcHealth` implements `Health/ICreatureHealth`, and `Health/ICreatureTraits` for the action lines (kicked, proper name). Weapons find it through `ZoneTargetResolver.TryResolveLivingTarget`, the nearest living thing on the ray, so a carp in front of a person takes the hit.
 - The blast finds it through `SceneRegistry<ICreatureHealth>`.
 - `NpcStun` holds the stamina pool and the stun/immunity rules.
 - `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
@@ -51,7 +51,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 
 **Petting:** `NpcPetInteraction` is the help-intent, empty-hand interaction on a living creature. Its action line is "X pets the corgi" or "X pets Ian" (`NpcProfile.ProperName`, which also keeps the name's capital in action lines). On a Pet it plays the heart and, one time in three, the happy bark. An unarmed harm hit on a creature reads "hits", on a pet "kicks".
 
-**Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with `MeleeWeaponProfile.CarpBite`, then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
+**Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with the profile's `Bite` (a `MeleeWeaponProfile`; the carp's is `CarpBite`) on a zone picked by weight from its `BiteZones`, then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
 
 ## Start here
 
@@ -80,7 +80,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Health's `ICreatureHealth` is the damage sink.
 
 **A new creature:**
-- Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time. Its catalog entry alone puts it in the map editor's Creatures palette, named after its profile's `DisplayName` in title case (`NpcSpawnPalette`).
+- Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time. Its catalog entry alone puts it in the map editor's Creatures palette, named after its profile's `DisplayName` in title case (`NpcSpawnPalette`). What differs between creatures is data on the profile, never a switch to edit: the bite (`Bite`, `BiteZones`) and its sounds (clip-id arrays, one at random, ids in `NpcAudioTrackIds`).
 - A walker sets `NavMode.Walker` on its profile; a new solid furniture asset needs `blocksWalkers` (or a place on the audit's pass list).
 
 **A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain.
@@ -145,7 +145,7 @@ runs with each other, not with a release build). The `npc` channel's time per se
 - **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
 - **Dragged tile objects keep their tile registration** (`DraggedFurniture`), so occupancy still has a dragged locker at home. Walkers read where it stands from `NpcFootprints`, never from occupancy.
 - **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
-- **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureHealth.HasProperName` (2026-12-12: the client read "pets ian.").
+- **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureTraits.HasProperName` (2026-12-12: the client read "pets ian.").
 - **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.
 
 ## Depends on / Used by

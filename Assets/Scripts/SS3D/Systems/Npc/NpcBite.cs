@@ -1,4 +1,3 @@
-using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;
 using SS3D.Utils;
@@ -102,16 +101,11 @@ namespace SS3D.Systems.Npc
             }
 
             target.ServerNoteHitFrom(_self.position);
-            MeleeHitInteraction.ServerApplyLivingHit(WeaponFor(_profile.Bite), target,
+            MeleeHitInteraction.ServerApplyLivingHit(_profile.Bite, target,
                 NpcBiteZones.Pick(_profile.BiteZones, _random.NextDouble()));
             self.ServerNoteBite(target);
             return NpcBiteResult.Person;
         }
-
-        private static MeleeWeaponProfile WeaponFor(NpcBiteKind kind) => kind switch
-        {
-            _ => MeleeWeaponProfile.CarpBite,
-        };
 
         private bool InReach(Vector3 point, float reach)
         {

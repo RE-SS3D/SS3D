@@ -67,9 +67,10 @@ namespace EditorTests.Npc
         {
             int chest = 0;
             System.Random random = new(7);
+            NpcBiteZoneWeight[] zones = NpcBiteZones.CarpSpread();
             for (int i = 0; i < 10000; i++)
             {
-                BodyZone zone = NpcBiteZones.Pick(random.NextDouble());
+                BodyZone zone = NpcBiteZones.Pick(zones, random.NextDouble());
                 Assert.AreNotEqual(BodyZone.Head, zone);
                 Assert.AreNotEqual(BodyZone.Groin, zone);
                 chest += zone == BodyZone.Chest ? 1 : 0;
@@ -142,10 +143,6 @@ namespace EditorTests.Npc
             public bool IsDead => Dead;
 
             public Transform Root => transform;
-
-            public bool KickedUnarmed => false;
-
-            public bool HasProperName => false;
 
             public bool ServerApplyHit(in CreatureHit hit) => false;
         }
