@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:carp (npc-foundation-carp plan): a remote client sees the server's space carp swim, bite,
+    /// Automation steps for mppm:carp (npcs.md): a remote client sees the server's space carp swim, bite,
     /// flinch and die on its model, and one that rejoins finds the corpse already lying on the floor.
     /// </summary>
     public sealed class CarpAutomation : IRemoteProofSteps

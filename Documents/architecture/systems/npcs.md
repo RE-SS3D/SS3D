@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
 > Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, SpaceCarpPrefabRecipe
-> Status: stub
-> Verified: b8a6b3c86 — 2026-12-11
+> Status: partial
+> Verified: 5509955c4 — 2026-12-12
 
 # NPCs and navigation
 
 ## Overview
 
-Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp as the first. It comes from admins (`spawnnpc carp [count]`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plan and decision log: [npc-foundation-carp](../../plans/npc-foundation-carp.plan.md).
+Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp as the first. It comes from admins (`spawnnpc carp [count]`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plan and decision log (archived): [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md).
 
 **Every frame of an NPC's life is on the server.**
 - `NpcSubSystem` is plain and process-wide (SystemsBootstrap). It hooks FishNet's server `TimeManager.OnTick` once a server runs.
@@ -127,6 +127,6 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 ## Related docs
 
 - Design: [npcs.md](../../design/npcs.md)
-- Plan: [npc-foundation-carp](../../plans/npc-foundation-carp.plan.md)
+- Plan (archived): [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md)
 - Catalog: [expected-content.md](../../milestones/expected-content.md) U40
 

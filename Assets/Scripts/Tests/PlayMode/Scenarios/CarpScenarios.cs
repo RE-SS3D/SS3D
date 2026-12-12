@@ -27,7 +27,7 @@ namespace SS3D.Tests
 {
     // Guards: a spawned space carp notices, chases through an open airlock and bites a body; a shut airlock keeps it out;
     // knife and pistol hits kill it and the corpse blocks nothing; a taser stuns it and it resumes; spawnnpc/clearnpcs
-    // (npcs.md, npc-foundation-carp plan) · Not cheaper because: the brain, the live tile map's doors, the mover's physics,
+    // (npcs.md) · Not cheaper because: the brain, the live tile map's doors, the mover's physics,
     // the server tick loop and the bite through ServerApplyLivingHit only meet on a running server with spawned objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]

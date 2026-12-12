@@ -43,22 +43,22 @@ todos:
     status: completed
   - id: rig-verify
     content: "rig — verify the two open points: the moving carp is pickable by selection (hover, examine, Harm outline track it), and ActionMessage Name(actor) names a non-Entity actor 'space carp'; fix whichever doesn't"
-    status: pending
+    status: completed
   - id: carp-scenarios
     content: "rig — Combat scenarios (CarpScenarios): carp spawned behind a wall paths around to an undressed dummy and bites it; dies to melee; dies to a pistol; one taser shot → Stunned → back to Chase; closed airlock keeps it out; perf scenario: 50 searches on the real station logging ms/search (over 1 ms → per-search occupancy cache)"
     status: completed
   - id: hand-test
     content: "rig — hand test on a local host + remote client: spawnnpc carp 3, the remote client sees them move, bite and die, a late joiner sees the corpse; then the next playtest"
-    status: pending
+    status: completed
 ---
 
 # NPC foundation and space carp
 
 ## Implements
 
-- Catalog row **U40** in [expected-content.md](../milestones/expected-content.md) (Unscheduled; the gate is owner question 1).
-- [npcs.md](../design/npcs.md), all sections. That doc is new in this plan; its rules come from /tg/station and SS14 (decision log).
-- [admin-tools.md](../design/admin-tools.md) §5 "spawn an item or creature", the creature half, as console commands.
+- Catalog row **U40** in [expected-content.md](../../milestones/expected-content.md) (Unscheduled; the gate is owner question 1).
+- [npcs.md](../../design/npcs.md), all sections. That doc is new in this plan; its rules come from /tg/station and SS14 (decision log).
+- [admin-tools.md](../../design/admin-tools.md) §5 "spawn an item or creature", the creature half, as console commands.
 - No deviations from an existing design doc. `round-config.md` §8 random events stay unbuilt; carp migration is out of scope.
 
 ## Starting state
@@ -87,7 +87,7 @@ All answered by the owner on 2026-12-11. Each went with the recommendation:
 
 ## Design changes
 
-- New [npcs.md](../design/npcs.md) (draft). Each rule and its source:
+- New [npcs.md](../../design/npcs.md) (draft). Each rule and its source:
 
 | Rule | Section | Source |
 |---|---|---|
@@ -198,3 +198,15 @@ Follow-ups, not in this plan:
 - **Scenario teardown despawns NPCs.** `ScenarioFixture.DespawnScenarioObjects` only despawned items and entities. A leftover carp bit the host in the next fixture's scenarios and broke `InteractionAnimationScenarios`' contact-frame timings.
 - **The mover stops mid-step only on the Walls layer.** Tables and other low furniture are on Default at the height the carp hangs, so the carp flies over them (npcs.md §4). Straight flight still needs a clear line on Default and Walls.
 
+## Implementation notes
+
+Shipped on `feature/npc-foundation` (2026-12-12). The owner checked by hand: hover, examine and the Harm outline track a moving carp, and the remote-client view (also automated as `mppm:carp`). Where the result went past or away from this plan:
+
+- **Model and animation:** the owner's carp model and Animator replaced the primitive placeholder; `NpcAnimationDriver` adds a glide and turn lean.
+- **Map markers:** a map maker places carp in the map editor (**Scripts → Creatures**), and the editor's admin pause holds them (`NpcSubSystem.Now`).
+- **Bite feedback:** no action line; a teeth chip in the HUD's alert stack (`BittenChip`).
+- **Solid bodies:** one carp to a tile (`NpcCrowd`); people are pushed off living carp; a corpse blocks nothing and can be dragged.
+- **Fleeing and healing** (/tg/ `ai_flee_while_injured`, `regenerator`), first follow-up in this plan, shipped here.
+- **Biting through doors and windows** while hunting, with /tg/ bite counts; a window frame with no glass lets a carp through (owner, 2026-12-12).
+- **Catalog row** renumbered U39 → U40 when develop took U39.
+- **Later, as separate work:** carp rifts and the carp migration event; walking creatures (Ian, rats) need a walking mover.
