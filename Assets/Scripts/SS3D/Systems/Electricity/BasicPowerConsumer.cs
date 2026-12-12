@@ -82,6 +82,17 @@ namespace SS3D.Systems.Electricity
             _spendingKw += joules / 1000f / electricity.TickSeconds;
         }
 
+        /// <summary>
+        /// <see cref="UseEnergyOnce(float)"/> for a device that may have no consumer, when <paramref name="when"/> holds.
+        /// </summary>
+        public static void UseEnergyOnce(BasicPowerConsumer consumer, bool when, float joules)
+        {
+            if (when && consumer != null)
+            {
+                consumer.UseEnergyOnce(joules);
+            }
+        }
+
         // OnTick comes after the tick has handed out power, so the draw was counted once.
         private void StopSpending()
         {
