@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82399a8f97d0d8fb4ad02c36a74409da, type: 3}
+  m_Name: IanProfile
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcProfile
+  DisplayName: Ian
+  ProperName: 1
+  NavMode: 1
+  Temperament: 2
+  Solid: 1
+  BreaksObstacles: 0
+  CountsTowardCap: 0
+  CorpseItem: {fileID: 0}
+  MaxHealth: 32
+  MaxStamina: 32
+  CruiseSpeed: 1.2
+  ChaseSpeed: 4.5
+  HoverHeight: 0
+  LowHoverHeight: 0
+  CorpseHeight: 0
+  BodyRadius: 0.25
+  FleeBelow: 0
+  RegenDelay: 6
+  RegenPerSecond: 0
+  AtmosDamagePerSecond: 1.6
+  VisionRange: 9
+  LeashRange: 14
+  WanderRadius: 1
+  MinIdleSeconds: 3
+  MaxIdleSeconds: 6
+  StepChancePerSecond: 0.05
+  SpinChancePerSecond: 0.02
+  BiteCooldown: 1.5
+  BiteWindup: 0.3
+  BiteReach: 1.3
+  Bite: 0
+  BiteZones: 0
+  AggroSoundId: 
+  BarkSoundId: npc.ian.bark
+  HappySoundId: npc.ian.bark_happy
+  SqueakSoundId: 
+  BarkChancePerSecond: 0.01

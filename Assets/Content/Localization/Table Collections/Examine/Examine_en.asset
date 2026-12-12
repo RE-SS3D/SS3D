@@ -3291,6 +3291,46 @@ MonoBehaviour:
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
     m_Metadata:
       m_Items: []
+  - m_Id: 309461836749840384
+    m_Localized: Ian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461836779200512
+    m_Localized: The station's beloved corgi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007552
+    m_Localized: corgi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007553
+    m_Localized: They're a corgi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696548605952
+    m_Localized: '{0} pets the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383168
+    m_Localized: '{0} pets {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383169
+    m_Localized: '{0} hits the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383170
+    m_Localized: '{0} hits {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383171
+    m_Localized: '{0} kicks the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383172
+    m_Localized: '{0} kicks {1}.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

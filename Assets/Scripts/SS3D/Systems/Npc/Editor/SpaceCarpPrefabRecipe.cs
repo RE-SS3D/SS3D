@@ -57,6 +57,10 @@ namespace SS3D.Systems.Npc.Editor
     public static class NpcPrefabRecipes
     {
         [MenuItem("SS3D/NPC/Run All NPC Prefab Recipes")]
-        public static void RunAll() => SpaceCarpPrefabRecipe.SetupAll();
+        public static void RunAll()
+        {
+            SpaceCarpPrefabRecipe.SetupAll();
+            CorgiPrefabRecipe.SetupAll();
+        }
     }
 }

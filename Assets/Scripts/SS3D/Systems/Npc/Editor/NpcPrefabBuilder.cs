@@ -59,9 +59,12 @@ namespace SS3D.Systems.Npc.Editor
         /// <summary>Builds the Animator controller when the asset is missing; the clip lookup reads the model's clips.</summary>
         public Action<AnimatorController, NpcProfile, Func<string, AnimationClip>> BuildController;
 
+        /// <summary>The controller's stem when several creatures share one model's (Ian and the corgi). Null: <see cref="Name"/>.</summary>
+        public string ControllerName;
+
         public string PrefabPath => $"{Folder}/{Name}.prefab";
         public string ProfilePath => $"{Folder}/{Name}Profile.asset";
-        public string ControllerPath => $"{Folder}/{Name}Animator.controller";
+        public string ControllerPath => $"{Folder}/{ControllerName ?? Name}Animator.controller";
         public string ExaminePath => $"{NpcPrefabBuilder.ExamineFolder}/{Name}.asset";
     }
 
@@ -76,6 +79,7 @@ namespace SS3D.Systems.Npc.Editor
         public const string ExamineFolder = "Assets/Content/Data/Examine/String/Entities/Fauna";
         private const string FishNetPrefabs = "Assets/DefaultPrefabObjects.asset";
         private const string ExamineTable = "Examine";
+        private const string HeartPath = "Assets/Art/Icons/Heroicons/Solid/Heart.png";
 
         /// <summary>Builds the prefab and registers it. Returns the saved prefab's actor.</summary>
         public static NpcActor Build(NpcPrefabSpec spec)
@@ -144,6 +148,12 @@ namespace SS3D.Systems.Npc.Editor
 
                 NpcAnimationDriver driver = root.AddComponent<NpcAnimationDriver>();
                 SetField(driver, "_animator", animator);
+
+                if (profile.Temperament == NpcTemperament.Pet)
+                {
+                    NpcPetHeart heart = root.AddComponent<NpcPetHeart>();
+                    SetField(heart, "_heart", AssetDatabase.LoadAssetAtPath<Texture2D>(HeartPath));
+                }
 
                 root.AddComponent<Selectable>();
                 root.AddComponent<Draggable>(); // NpcHealth locks it until the creature is dead.

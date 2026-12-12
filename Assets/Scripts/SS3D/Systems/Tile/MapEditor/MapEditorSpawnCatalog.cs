@@ -18,7 +18,12 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Creatures offered for authoring, as NPC catalog ids with their palette names. Tile can't see the NPC catalog,
         /// which depends on it; <c>SpawnPointAuthoringTests</c> checks the two agree.
         /// </summary>
-        public static readonly (string Id, string Name)[] Creatures = { ("carp", "Space Carp") };
+        public static readonly (string Id, string Name)[] Creatures =
+        {
+            ("carp", "Space Carp"),
+            ("ian", "Ian"),
+            ("corgi", "Corgi"),
+        };
 
         /// <summary>
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names

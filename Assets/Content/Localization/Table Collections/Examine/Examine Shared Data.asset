@@ -3175,6 +3175,46 @@ MonoBehaviour:
     m_Key: entities.fauna.space_carp.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 309461836749840384
+    m_Key: entities.fauna.ian.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461836779200512
+    m_Key: entities.fauna.ian.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007552
+    m_Key: entities.fauna.corgi.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007553
+    m_Key: entities.fauna.corgi.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696548605952
+    m_Key: action.pet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383168
+    m_Key: action.pet_named
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383169
+    m_Key: action.hit_creature
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383170
+    m_Key: action.hit_creature_named
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383171
+    m_Key: action.kick_creature
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383172
+    m_Key: action.kick_creature_named
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
