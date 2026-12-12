@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Combat.Interactions;
 using UnityEditor;
 using UnityEngine;
@@ -222,6 +223,33 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(weapon.Magazine, "the M4 has a magazine to carry");
             Assert.IsTrue(weapon.MagazineGoesToHand, "the reload clip hands it to the left hand");
             Assert.IsNull(prefab.GetComponent<FirearmParts>(), "so the pistol's motion is not on it");
+        }
+
+        [Test]
+        public void ARiflesMagazine_HidesThroughRendererHiding_AndShowingItLeavesAStoredGunHidden()
+        {
+            GameObject magazine = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Renderer part = magazine.GetComponent<Renderer>();
+            Renderer[] parts = { part };
+            try
+            {
+                MagazineDrop.SetPartsShown(parts, false);
+                Assert.IsTrue(part.enabled, "Renderer.enabled is left alone");
+                Assert.IsTrue(RendererHiding.IsHidden(part, RendererHiding.Reason.PartAway));
+                Assert.IsTrue(part.forceRenderingOff);
+
+                // The gun goes into a bag before the new magazine shows.
+                RendererHiding.Set(part, RendererHiding.Reason.Stored, true);
+                MagazineDrop.SetPartsShown(parts, true);
+                Assert.IsFalse(RendererHiding.IsHidden(part, RendererHiding.Reason.PartAway));
+                Assert.IsTrue(part.forceRenderingOff, "the bag still hides it");
+            }
+            finally
+            {
+                RendererHiding.Set(part, RendererHiding.Reason.Stored, false);
+                RendererHiding.Set(part, RendererHiding.Reason.PartAway, false);
+                Object.DestroyImmediate(magazine);
+            }
         }
     }
 }

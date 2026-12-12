@@ -1,3 +1,4 @@
+using SS3D.Rendering.URP;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat.Interactions
@@ -119,17 +120,22 @@ namespace SS3D.Systems.Combat.Interactions
 
         private void SetShown(bool shown)
         {
-            if (_hidden == null)
+            if (_hidden != null)
             {
-                return;
+                SetPartsShown(_hidden, shown);
             }
+        }
 
-            foreach (Renderer part in _hidden)
+        /// <summary>
+        /// Hides or shows a magazine's <paramref name="parts"/> through <see cref="RendererHiding"/>, as
+        /// <see cref="FirearmParts"/> does a pistol's, not Renderer.enabled: storing the gun and the field of view hide the same
+        /// renderers, and showing the magazine again must not undo their hide.
+        /// </summary>
+        public static void SetPartsShown(Renderer[] parts, bool shown)
+        {
+            foreach (Renderer part in parts)
             {
-                if (part != null)
-                {
-                    part.enabled = shown;
-                }
+                RendererHiding.Set(part, RendererHiding.Reason.PartAway, !shown);
             }
         }
     }
