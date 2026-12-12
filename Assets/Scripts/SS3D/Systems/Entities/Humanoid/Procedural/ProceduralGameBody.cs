@@ -19,7 +19,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// it, on the hand's hold socket, and <see cref="HumanoidHoldPoses"/> poses that arm. In a combat stance an item with a
     /// grip in <see cref="HeldItemPoseLibrary"/> moves to it (the stances' arms and fingers were captured with the item
     /// there), the left hand by the mirror of the right-hand grip, as the mirrored stances expect. The item is
-    /// <see cref="GameBodyHeldItem"/>'s; this class feeds it and keeps the order of the frame's posing (<see cref="PlaceHeldItem"/>).
+    /// <see cref="GameBodyHeldItem"/>'s, a second gun <see cref="GameBodyOffHandGun"/>'s and the fade between the two
+    /// <see cref="GameBodyGunSwitch"/>'s; this class feeds them and keeps their order (<see cref="PlaceHeldItem"/>).
     /// </summary>
     /// <remarks>
     /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
@@ -52,12 +53,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Hands _hands;
         /// <summary>The body's hold poses, which move the hands' sockets: the held item is placed after them.</summary>
         private HumanoidHoldPoses _holds;
-        /// <summary>The active hand's item: its grips, markers and hand poses.</summary>
+        /// <summary>The active hand's item, the second gun of a dual wield, and the fade when what they aim changes.</summary>
         private GameBodyHeldItem _held;
+        private GameBodyOffHandGun _offHand;
+        private GameBodyGunSwitch _gunSwitch;
         private Camera _view;
-        private Vector3 _heldLocalPosition;
-        private Quaternion _heldLocalRotation;
-        private bool _heldMoved;
         /// <summary>Time since the procedural body's inputs were last read.</summary>
         private float _waitedSeconds;
 
@@ -118,6 +118,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.GroundMask = GroundMask;
             _procedural.CoverWeight = 0f;
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
+            _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);
+            _gunSwitch = new GameBodyGunSwitch(_procedural, _hands, _settings);
             if (_holds != null)
             {
                 _holds.OnPosed += PlaceHeldItem;
@@ -129,7 +131,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void OnDestroy()
         {
             UnsubscribeActions();
+            _gunSwitch?.RestoreItems();
             _held?.ReleaseAll();
+            _offHand?.Release();
             if (_holds != null)
             {
                 _holds.OnPosed -= PlaceHeldItem;
@@ -162,7 +166,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float waited = _waitedSeconds;
             _waitedSeconds = 0f;
             BodyAnimationSnapshot snapshot = _state != null ? _state.Snapshot : BodyAnimationSnapshot.Default;
+            _gunSwitch.RestoreItems();
             _held.Track();
+            _offHand.Track();
             ProceduralCombatState combat = BuildCombat(snapshot);
             FillActions(ref combat, snapshot);
             _procedural.Combat = combat;
@@ -241,16 +247,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private ProceduralCombatState BuildCombat(BodyAnimationSnapshot snapshot)
         {
+            bool dual = _offHand.IsAimed(snapshot);
             ProceduralCombatState state = new()
             {
                 Mode = snapshot.CombatMode.ShownStance(),
                 FollowsAim = snapshot.CombatMode == HumanoidCombatMode.Melee,
+                WieldsGun = _hands != null && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _),
                 ArmHold = snapshot.ArmHold,
                 PistolHold = snapshot.PistolHold,
                 WeaponInLeftHand = snapshot.MirrorUpperBody,
                 OffHandBusy = snapshot.PistolHold && snapshot.OffHandBusy,
+                // A gun aimed with one hand from the hip (any gun that is not a pistol) is held from there; a pistol held out with the other
+                // hand busy is held out on the aim line, in the standing stance.
+                OneHanded = snapshot.CombatMode == HumanoidCombatMode.Ranged && snapshot.OneHandedAim,
+                OffHandMuzzle = dual ? _offHand.Muzzle : null,
             };
-            _held.FillState(ref state, snapshot);
+            _held.FillState(ref state, snapshot, dual);
             if (_ik != null && _ik.TryGetCombatAimPoint(out Vector3 aim))
             {
                 state.HasAimPoint = true;
@@ -315,19 +327,56 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// Once the arms are posed: the held item's fingers and arm turns for what the body does, then the item moved to the grip
-        /// for it (<see cref="GameBodyHeldItem.Hang"/>). Recorded into the pose a body that poses less often shows again between
-        /// its full ones.
+        /// for it (<see cref="GameBodyHeldItem.Hang"/>) and a second gun to its hand, the other hand to its grip on the item, the
+        /// free hand of a pistol reload, and the fade when what is aimed changes. Recorded into the pose a body that poses less
+        /// often shows again between its full ones.
         /// </summary>
         private void PlaceHeldItem()
         {
             using Unity.Profiling.ProfilerMarker.AutoScope profiled = ProceduralProfiling.Bridge.Auto();
             _held.Restore();
-            if (_held.PoseHands() && _procedural != null)
+            _offHand.Restore();
+            // The arm that holds the item turns first (the item's arm turns), the item hangs from it, then the other hand reaches
+            // its grip on the item where it is now and has its own turns on top: not in one go, or the other hand would reach
+            // for where the grip was before the arm turned.
+            bool posed = _held.PoseHands(GameBodyHandPoses.HandsPosed.Holding);
+            bool hung = _held.Hang();
+            _offHand.Hang();
+            ReaimHeldGuns();
+            if (hung && posed && !_held.IsPlaced && _procedural != null)
+            {
+                _procedural.ReachSecondaryGrip();
+            }
+
+            posed |= _held.PoseHands(GameBodyHandPoses.HandsPosed.Other);
+            posed |= _procedural != null && _procedural.PoseReloadHand(_hands);
+            // Last: a change of which gun is aimed, or a second one, eases in from the pose shown before it.
+            posed |= _gunSwitch.Blend();
+            if (posed && _procedural != null)
             {
                 _procedural.RecordPose();
             }
+        }
 
-            _held.Hang();
+        /// <summary>
+        /// After the guns hang from their hands and the hand poses' arm turns are on the arms: each hand that aims a gun alone (two
+        /// guns, or a pistol held out in one hand) turns until its gun's muzzle points at the aim, so a pose authored at another aim,
+        /// or for a gun held on its own, does not leave it aimed up or down.
+        /// </summary>
+        private void ReaimHeldGuns()
+        {
+            ProceduralCombatState gun = _procedural != null ? _procedural.GunHold : default;
+            if (_procedural == null || _procedural.Rig == null || !(gun.DualWield || gun.PistolOneHanded))
+            {
+                return;
+            }
+
+            float weight = _procedural.CombatBlend * _procedural.CoverWeight;
+            _held.Reaim(gun.Muzzle, weight);
+            if (gun.DualWield)
+            {
+                _offHand.Reaim(weight);
+            }
         }
     }
 }

@@ -380,6 +380,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ac791bc41dd4265839487e58464e2d0
+    m_Address: AR Fire Selector Up
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b36754aec3f4ad4afe3f2e6ecb51408
     m_Address: Sparks1
     m_ReadOnly: 0
@@ -467,6 +472,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 66a2a83e955f4ece815b33d8fe1d684f
     m_Address: Rustle5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66c7be1399df456dab9df6d0fe70688d
+    m_Address: AR Fire Selector Down
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

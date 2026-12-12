@@ -225,7 +225,7 @@ namespace SS3D.Systems.Inventory.Containers
                 hands = GetComponentInParent<Hands>();
             }
 
-            // Two-hand rifles auto-route to RequiredHand when the off-hand is active.
+            // A hand resting on a gun held with both hands takes nothing.
             if (!TwoHandedWeaponRules.TryResolveHandForItem(hands, item, this, out Hand target) || target == null)
             {
                 return;

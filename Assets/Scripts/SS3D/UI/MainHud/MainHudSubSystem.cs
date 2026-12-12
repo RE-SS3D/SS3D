@@ -9,7 +9,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
-using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Events;
@@ -305,7 +304,7 @@ namespace SS3D.UI.MainHud
                         zoneLabel = ZoneTargetResolver.GetReticleLabel(zone);
                     }
 
-                    inRange = IsHoveredZoneInRange(zoneCollider);
+                    inRange = ReticleReadout.IsZoneInRange(_hands, zoneCollider);
                 }
             }
 
@@ -314,8 +313,8 @@ namespace SS3D.UI.MainHud
             float bloom01 = 0f;
             if (visible && harm)
             {
-                TryGetSelectedHandRecovery(out lockReadyProgress01, out recharging);
-                bloom01 = GetSelectedRangedBloom01();
+                ReticleReadout.GetRecovery(_hands, out lockReadyProgress01, out recharging);
+                bloom01 = ReticleReadout.Bloom01(_localPlayer, _hands, _stamina);
             }
 
             _view.ApplyZoneReticle(
@@ -326,7 +325,7 @@ namespace SS3D.UI.MainHud
                 lockReadyProgress01,
                 recharging,
                 bloom01,
-                ZoneReticleMode.ResolveLook(harm, TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _)),
+                ZoneReticleMode.ResolveLook(harm, ReticleReadout.AimingGun),
                 inRound);
         }
 
@@ -339,107 +338,6 @@ namespace SS3D.UI.MainHud
         private void HandleMeleeConnectHitLanded()
         {
             _view?.NotifyZoneReticleConnectHit();
-        }
-
-        private bool TryGetSelectedHandRecovery(out float readyProgress01, out bool recharging)
-        {
-            readyProgress01 = 1f;
-            recharging = false;
-
-            // Read-only (ICombatReadout): the weapon completes its own reloads; the HUD must not (tech-debt P2.1).
-            if (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
-            {
-                ICombatReadout readout = ranged;
-                recharging = readout.IsBusy;
-                readyProgress01 = readout.ReadyProgress01;
-                return true;
-            }
-
-            Hand hand = _hands?.SelectedHand;
-            if (hand == null)
-            {
-                return false;
-            }
-
-            if (!hand.TryGetComponent(out MeleeRecoveryTracker tracker))
-            {
-                return false;
-            }
-
-            recharging = tracker.IsRecovering;
-            readyProgress01 = tracker.ReadyProgress01;
-            return true;
-        }
-
-        private float GetSelectedRangedBloom01()
-        {
-            if (!TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out RangedWeaponItemExtension ranged))
-            {
-                return 0f;
-            }
-
-            float horizontalSpeed = 0f;
-            if (_localPlayer != null && _localPlayer.TryGetComponent(out CharacterController character))
-            {
-                Vector3 v = character.velocity;
-                v.y = 0f;
-                horizontalSpeed = v.magnitude;
-            }
-
-            float maxRange = Mathf.Max(1f, ranged.Profile.MaxRangeMeters);
-            float aimDistance = EstimateRangedAimDistance(maxRange);
-            float exertionPenalty = _stamina != null ? _stamina.ExertionPenalty : 0f;
-            float spread = ((ICombatReadout)ranged).CurrentSpreadDegrees(horizontalSpeed, aimDistance, exertionPenalty);
-            if (_localPlayer != null && _localPlayer.TryGetComponent(out HumanHealthController health))
-            {
-                spread *= DownedFireRules.SpreadMultiplier(health.Snapshot);
-            }
-            // Map current cone into 0–1 using a readable reference (~still + light move at mid range).
-            float bloomRef = Mathf.Max(
-                2.5f,
-                ranged.Profile.BaseSpreadDegrees
-                + (ranged.Profile.MovementBloomPerSpeed * 2f)
-                + (ranged.Profile.FalloffExtraSpreadDegrees * 0.5f));
-            return Mathf.Clamp01(spread / bloomRef);
-        }
-
-        private float EstimateRangedAimDistance(float maxRange)
-        {
-            if (!SubSystems.TryGet(out CameraSubSystem cameras)
-                || cameras.PlayerCamera == null
-                || !cameras.PlayerCamera.TryGetComponent(out Camera camera))
-            {
-                return maxRange * 0.35f;
-            }
-
-            Vector2 screenPosition = InputInterface.GetPointerScreenPosition();
-            Ray ray = camera.ScreenPointToRay(screenPosition);
-            if (Physics.Raycast(ray, out RaycastHit hit, maxRange, StationBounds.WithoutCeiling(~0), QueryTriggerInteraction.Collide))
-            {
-                return hit.distance;
-            }
-
-            return maxRange * 0.35f;
-        }
-
-        private bool IsHoveredZoneInRange(Collider zoneCollider)
-        {
-            Hand hand = _hands?.SelectedHand;
-            if (hand == null)
-            {
-                return false;
-            }
-
-            if (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _))
-            {
-                // Ranged: any resolved zone under the reticle is "in range" for the chip.
-                return zoneCollider != null;
-            }
-
-            return ZoneTargetResolver.IsMeleeZoneReachInRange(
-                hand.ReachOrigin,
-                hand.GetInteractionRange(),
-                zoneCollider);
         }
 
         private void BuildView()
@@ -778,8 +676,13 @@ namespace SS3D.UI.MainHud
             _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
-            DragRegistry.Changed += RefreshHandReservedState;
-            TwoHandedWeaponRules.ReservationChanged += RefreshHandReservedState;
+            DragRegistry.Changed += RefreshHandMarks;
+            TwoHandedWeaponRules.ReservationChanged += RefreshHandMarks;
+            if (_hands != null)
+            {
+                _hands.DualWieldChanged += RefreshHandMarks;
+            }
+
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
 
@@ -870,14 +773,20 @@ namespace SS3D.UI.MainHud
             _view?.SetInternals(false, false);
             _view?.SetMagboots(false, false);
             _view?.SetPinpointer(null, 0f);
+            _view?.SetHandsDualWield(false);
             _view?.ReleaseGameCursor();
             _localPlayer = null;
             _healthController = null;
             _evaGear = null;
             _stamina = null;
             _inventory = null;
-            DragRegistry.Changed -= RefreshHandReservedState;
-            TwoHandedWeaponRules.ReservationChanged -= RefreshHandReservedState;
+            DragRegistry.Changed -= RefreshHandMarks;
+            TwoHandedWeaponRules.ReservationChanged -= RefreshHandMarks;
+            if (_hands != null)
+            {
+                _hands.DualWieldChanged -= RefreshHandMarks;
+            }
+
             _hands = null;
             _intentProvider = null;
             _cachedIntent = null;
@@ -1088,7 +997,8 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            if (!_hands.CanSelectHand(hand))
+            // With the other hand empty, a click on the gun puts that hand on it too; on the hand resting on a gun it lets go.
+            if (_hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
             {
                 return;
             }
@@ -1432,7 +1342,7 @@ namespace SS3D.UI.MainHud
                 HandsGearStrip.HandSlot.Right,
                 HandIconAt(1),
                 HandNameAt(1));
-            RefreshHandReservedState();
+            RefreshHandMarks();
 
             SetGear(HandsGearStrip.GearSlot.Belt, ContainerType.Belt);
             SetGear(HandsGearStrip.GearSlot.Id, ContainerType.Identification);
@@ -1492,22 +1402,25 @@ namespace SS3D.UI.MainHud
 
         private string HandNameAt(int position) => HandItemAt(position)?.Name;
 
-        private void RefreshHandReservedState()
+        /// <summary>
+        /// The hand wells' marks that no container change raises on its own: a hand reserved by a grip or a drag, and the two
+        /// wells clipped together while both guns are aimed together (the flag changes, or a gun leaves a hand).
+        /// </summary>
+        private void RefreshHandMarks()
         {
             if (_view == null || _hands == null)
             {
                 return;
             }
 
-            foreach (Hand hand in _hands.PlayerHands)
-            {
-                if (hand != null)
-                {
-                    _view.SetHandReserved(hand.Side == HandSide.Left ? HandsGearStrip.HandSlot.Left : HandsGearStrip.HandSlot.Right,
-                        TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
-                }
-            }
+            _view.SetHandReserved(HandsGearStrip.HandSlot.Left, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Left)));
+            _view.SetHandReserved(HandsGearStrip.HandSlot.Right, IsHandReserved(TwoHandedWeaponRules.FindHand(_hands, HandSide.Right)));
+            _view.SetHandsDualWield(DualWieldRules.TryGet(_hands, out _, out _, out _, out _));
         }
+
+        /// <summary>The hand rests on a gun held with both hands, or holds a drag.</summary>
+        private bool IsHandReserved(Hand hand) =>
+            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
 
         private Item HandItemAt(int position)
         {

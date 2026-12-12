@@ -131,7 +131,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// Whether the pointing hand's arm rises: the hand can act (a working arm, not getting up or staggered), the arm is
         /// <paramref name="armFree"/> (no drag, reach, swing, throw, drop's aim or drag's hold has it), and no gun has it
-        /// (<paramref name="gunHasArm"/>: one aimed in Harm, or one that takes both hands). When it can't, the point is told
+        /// (<paramref name="gunHasArm"/>: one aimed in Harm, or one held with both hands). When it can't, the point is told
         /// without the arm.
         /// </summary>
         public static bool CanRaiseArm(bool handCanAct, bool armFree, bool gunHasArm) => handCanAct && armFree && !gunHasArm;

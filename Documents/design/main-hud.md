@@ -89,7 +89,7 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Hold Alt + click | Disarm attempt |
 | Middle click | Point at the spot under the cursor, in help or harm |
 | Tap R, then click | Throw the active hand's item at the clicked point |
-| Hold right mouse, with a gun wielded | Harm for as long as it's held; letting go returns to help |
+| Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held |
 
 Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or unanchored object, so it reuses existing muscle memory rather than teaching a new one (owner request 2026-12-04). Disarm moves to Alt, which no other in-round click uses.
@@ -109,7 +109,7 @@ Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or u
 
 No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
 
-**Aiming a gun is a hold** (owner request 2026-12-04). With a gun wielded, holding the right mouse button switches to harm for as long as it's held, and letting go switches back to help; a quick right click still opens the interaction menu. It moves the same help/harm state the toggle does rather than adding a third, so the stance, the reticle and firing all follow it. SS13 has no equivalent, since its combat mode is only a toggle: this is a shooter's aim button on top of that toggle, for the moment a gun comes out.
+**Aiming a gun is a hold** (owner request 2026-12-04). With a gun wielded, holding the right mouse button switches to harm for as long as it's held, and letting go switches back to help; a quick right click still opens the interaction menu. It moves the same help/harm state the toggle does rather than adding a third. With harm already on, the hold only raises the gun, and letting go lowers it and keeps harm. The raised gun, the aim reticle and firing follow the hold itself: in harm, an unaimed gun is carried and a click swings it like any held item, and only an aimed one fires (owner, 2026-12-08; `combat.md` §3). SS13 has no equivalent, since its combat mode is only a toggle: this is a shooter's aim button on top of that toggle, for the moment a gun comes out.
 
 **Looking is the same hold without a gun** (owner request 2026-12-05). In help, with no gun wielded, holding the right mouse button turns your character's head toward the spot under the cursor, and the torso part of the way, until you let go. Everyone who can see you sees where you look. A quick right click is still only the interaction menu. When the cursor goes far round to one side, the whole body turns after it, but only while you stand still with nothing else to face: walking, you face where you go, and kneeling or working on something, you stay turned to your work. Switching to harm or being knocked down ends the look. A lit flashlight in hand shines at the same spot (`rendering-lighting.md` §3). SS13 has no equivalent, since a sprite only faces one of four ways. In 3D, where someone is looking is something others can read at a glance (`vision.md` §3), so it should be theirs to choose without taking a step.
 

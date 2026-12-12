@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -127,6 +128,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             get => _frame.Combat;
             set => _frame.Combat = value;
         }
+
+        /// <summary>The combat state the held gun is posed in: the aimed one, also while the aim eases out (<see cref="AimLayer.GunHold"/>).</summary>
+        public ProceduralCombatState GunHold => _aim.GunHold(_frame);
 
         /// <summary>The limp, the injuries and the wave. Set it every frame (the viewer) or whenever the game's snapshot changes.</summary>
         public ProceduralBodyState BodyState
@@ -365,6 +369,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
         public void RecordPose() => _frame.Bones.Record(Rig);
+
+        /// <summary>
+        /// The other hand reaches the held item's second grip again: for after the arm that holds the item was turned once the
+        /// arms were posed (the item's arm turns), which moved the item and its grip with it. Not recorded; the caller records
+        /// the pose when it has finished.
+        /// </summary>
+        public void ReachSecondaryGrip() => _aim.ReachSecondaryAgain(_frame);
+
+        /// <summary>
+        /// With two guns aimed at once, once their hands are posed: the hand turns until its gun's muzzle points at the aim again
+        /// (<see cref="AimLayer.ReaimGunHand"/>). <paramref name="item"/> is the gun when it does not follow the hand by itself.
+        /// </summary>
+        public void ReaimGunHand(bool left, Transform muzzle, Transform item, float weight) => _aim.ReaimGunHand(_frame, left, muzzle, item, weight);
+
+        /// <summary>
+        /// Moves a world pose as the shot's kick moved the gun hand this frame, for a gun placed from the body instead of hung
+        /// from that hand (<see cref="Recoil.Carry"/>).
+        /// </summary>
+        public void CarryByShotKick(ref Vector3 position, ref Quaternion rotation) => _recoil.Carry(Rig.Chest, ref position, ref rotation);
+
+        /// <summary>The free hand takes a pistol's magazine out and pulls its slide back in a reload (<see cref="PistolReloadHand"/>); false when it does not.</summary>
+        public bool PoseReloadHand(Hands hands) => PistolReloadHand.Pose(_frame, hands);
 
         private bool Holds() => UpdateInterval > 0f && SlotNow() == _posedSlot && CanHoldPose;
 

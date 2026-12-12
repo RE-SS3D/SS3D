@@ -1,5 +1,6 @@
 using Coimbra;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using System.Collections.Generic;
@@ -10,8 +11,9 @@ using UnityEngine.Rendering.Universal;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props). A hole on an airlock leaf
-    /// rides the leaf and ends at the doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
+    /// Spawns capped URP bullet-hole decals on non-living ranged impacts (walls/floors/props), with the dent and the hot
+    /// glow the firing gun's <see cref="ShotEffects"/> asks for. A hole on an airlock leaf rides the leaf and ends at the
+    /// doorway with it (<see cref="DoorwayClip.Attach(DecalProjector)"/>).
     /// </summary>
     public static class BulletHoleDecalSpawner
     {
@@ -46,7 +48,11 @@ namespace SS3D.Systems.Combat
             }
         }
 
-        public static void Spawn(Vector3 point, Vector3 normal)
+        /// <summary>
+        /// <paramref name="effects"/> is the gun's, or null: then the hole is cold and flat. <paramref name="shot"/> is the way
+        /// the bullet flew, or zero when not known: then it counts as square on.
+        /// </summary>
+        public static void Spawn(Vector3 point, Vector3 normal, ShotEffects effects = null, Vector3 shot = default)
         {
             if (!IsSupported)
             {
@@ -102,6 +108,20 @@ namespace SS3D.Systems.Combat
                 projector.fadeFactor = 1f;
                 projector.uvScale = new Vector2(Random.Range(0.95f, 1.05f), Random.Range(0.95f, 1.05f));
                 projector.drawDistance = 50f;
+                if (effects != null)
+                {
+                    Texture mask = projector.material != null && projector.material.HasProperty("Base_Map")
+                        ? projector.material.GetTexture("Base_Map") : null;
+                    if (effects.Dent > 0f)
+                    {
+                        Vector3 way = Vector3.Dot(shot.normalized, -normal) > 0.1f ? shot.normalized : -normal;
+                        BulletHoleDent.Attach(projector, mask, size, depth, point, normal, way, effects);
+                    }
+                    else if (effects.HotHoles)
+                    {
+                        BulletHoleGlow.Attach(instance.transform, mask, size, depth, effects);
+                    }
+                }
             }
 
             if (door != null && hasProjector)

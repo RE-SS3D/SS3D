@@ -49,13 +49,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
                     return CommandResult.Error("you have no hands");
                 }
 
-                // A two-handed rifle only fits its grip hand, so the selected hand would refuse it and the
-                // item would stay where it spawned, at the origin. Route it the way a pickup does.
+                // The selected hand may refuse it (full, or resting on a gun held with both hands), and the item would stay
+                // where it spawned, at the origin. Ask the way a pickup does.
                 if (!TwoHandedWeaponRules.TryResolveHandForItem(hands, item.Prefab, selected, out Hand hand))
                 {
-                    return CommandResult.Error(TwoHandedWeaponRules.RequiresBothHands(item.Prefab, out _)
-                        ? $"{item.Prefab.Name} needs both hands free"
-                        : "your selected hand is not empty");
+                    return CommandResult.Error("your selected hand is not empty");
                 }
 
                 Item spawned = items.SpawnItemInContainer(item.Prefab.GameObject, hand.Container);

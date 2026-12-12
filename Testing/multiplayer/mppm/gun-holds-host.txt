@@ -1,0 +1,14 @@
+# Guards: a remote client watching another player sees a rifle held from the hip in one hand, gripped with both and let go, switched to automatic and moved to the other hand, then two pistols aimed together and fired, each spending its own rounds (the grip and dual-wield SyncVars, the snapshot's one-handed aim, the fire selector, the rounds readout) · Not cheaper because: a Play Mode host reads the server's own values; only a separate client process deserializes the replicated flags and the snapshot
+# Main editor (host) side. Player2 runs scenarios/gun-holds-client.txt. The host fires west, away from the client.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+hold_guns
+wait_seconds 4

@@ -8,6 +8,7 @@ using SS3D.Interactions;
 using SS3D.Systems.Area;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -109,7 +110,10 @@ namespace SS3D.Tests
                 "the room is lit from mains and the fixture cells are armed", 10f);
         }
 
-        /// <summary>Harm intent, an aim point at <paramref name="target"/> (the server fires from the eye), and the server fire path the trigger reaches.</summary>
+        /// <summary>
+        /// Harm intent with the gun aimed (Ranged: an unaimed gun swings), an aim point at <paramref name="target"/> (the server fires
+        /// from the eye), and the server fire path the trigger reaches.
+        /// </summary>
         private IEnumerator Fire(Vector3 target)
         {
             InteractionController controller = Body.GetComponent<InteractionController>();
@@ -117,6 +121,7 @@ namespace SS3D.Tests
             {
                 controller.RequestToggleIntent();
             }
+            Body.GetComponent<HumanoidBodyStateMachine>().CmdSetCombatMode(HumanoidCombatMode.Ranged);
 
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);

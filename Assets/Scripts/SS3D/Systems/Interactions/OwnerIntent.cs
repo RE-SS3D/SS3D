@@ -23,11 +23,14 @@ namespace SS3D.Systems.Interactions
         private readonly Action _openInteractionMenu;
         private readonly Func<CombatInteractionNetwork> _combatNetwork;
 
-        /// <summary>Right button with a gun in hand: a hold aims (Harm while held), a click opens the menu.</summary>
+        /// <summary>Right button with a gun in hand: a hold aims (Harm while held; only then is the gun raised and fired), a click opens the menu.</summary>
         private AimHold _aimHold;
 
         /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
         private bool _aimRaisedIntent;
+
+        /// <summary>The stance last asked of the server, which the synced one lags by a round trip.</summary>
+        private HumanoidCombatMode _askedStance = HumanoidCombatMode.Peaceful;
 
         /// <param name="controller">The owner's controller, whose body takes the stance.</param>
         /// <param name="sendToServer">Sends a new intent to the server (the controller's intent ServerRpc).</param>
@@ -53,6 +56,9 @@ namespace SS3D.Systems.Interactions
         }
 
         public IntentType Value { get; private set; } = IntentType.Help;
+
+        /// <summary>The right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
+        public bool IsAiming => _aimHold.IsAiming;
 
         /// <summary>Takes the replicated intent (on spawn, or when the server changes it) and the stance that goes with it.</summary>
         public void Sync(IntentType intent)
@@ -91,8 +97,9 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>
-        /// Right button with a wielded gun: held, it aims by taking Harm intent for as long as it stays down (the stance, the
-        /// reticle and the server's fire gate all follow intent); clicked, it opens the menu as without a gun.
+        /// Right button with a wielded gun: held, it aims, taking Harm intent for as long as it stays down if it was not on, and
+        /// asks for the Ranged stance (the raised gun, the aim reticle and the server's fire gate follow it); let go, the gun is
+        /// lowered and Harm swings. Clicked, it opens the menu as without a gun.
         /// </summary>
         /// <param name="viewInteractions">The right button's action.</param>
         public void TickAimHold(InputAction viewInteractions)
@@ -112,11 +119,8 @@ namespace SS3D.Systems.Interactions
                     Set(IntentType.Harm);
                     break;
                 case AimHoldEvent.End:
-                    if (_aimRaisedIntent && Value == IntentType.Harm)
-                    {
-                        Set(IntentType.Help);
-                    }
-
+                    // Harm the aim took gives Help back; Harm that was on stays, with the gun lowered.
+                    Set(_aimRaisedIntent && Value == IntentType.Harm ? IntentType.Help : Value);
                     _aimRaisedIntent = false;
                     break;
                 case AimHoldEvent.Tap:
@@ -133,18 +137,18 @@ namespace SS3D.Systems.Interactions
 
         private void Set(IntentType intent)
         {
-            if (Value == intent)
+            // The same intent still refreshes the stance: the aim hold raises and lowers the gun within Harm.
+            if (Value != intent)
             {
-                return;
+                Value = intent;
+                _sendToServer(intent);
             }
 
-            Value = intent;
-            _sendToServer(intent);
             ApplyCombatMode(intent);
         }
 
         /// <summary>
-        /// Harm always enters combat stance; Help returns to peaceful. Owner-driven Cmd.
+        /// Harm always enters combat stance, Ranged only while a gun is aimed (<see cref="AimHold"/>); Help returns to peaceful. Owner-driven Cmd.
         /// </summary>
         private void ApplyCombatMode(IntentType intent)
         {
@@ -163,18 +167,26 @@ namespace SS3D.Systems.Interactions
                 HumanoidCombatMode stance = HumanoidCombatMode.Melee;
                 if (_controller.TryGetComponent(out HumanoidBodyStateBridge bridge))
                 {
-                    stance = bridge.ResolveCombatStance();
+                    stance = bridge.ResolveCombatStance().HarmStance(_aimHold.IsAiming);
                 }
 
-                if (body.CombatMode != stance)
+                // The asked stance too, not only the synced one: a gun aimed and lowered within a round trip finds the synced
+                // stance not yet raised, and without this the server would keep the gun up (and the swing refused).
+                if (body.CombatMode != stance || _askedStance != stance)
                 {
-                    body.CmdSetCombatMode(stance);
+                    Ask(body, stance);
                 }
             }
-            else if (body.CombatMode.IsCombat())
+            else if (body.CombatMode.IsCombat() || _askedStance.IsCombat())
             {
-                body.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                Ask(body, HumanoidCombatMode.Peaceful);
             }
+        }
+
+        private void Ask(HumanoidBodyStateMachine body, HumanoidCombatMode stance)
+        {
+            _askedStance = stance;
+            body.CmdSetCombatMode(stance);
         }
     }
 }

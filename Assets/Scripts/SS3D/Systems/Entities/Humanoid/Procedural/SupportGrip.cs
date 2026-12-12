@@ -10,15 +10,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         private readonly TwoBoneChain _holding;
         private readonly TwoBoneChain _support;
-        private readonly float _supportSide;
         private readonly Vector3 _offset;
         private readonly Quaternion _turn;
 
-        private SupportGrip(TwoBoneChain holding, TwoBoneChain support, float supportSide, Vector3 offset, Quaternion turn)
+        private SupportGrip(TwoBoneChain holding, TwoBoneChain support, Vector3 offset, Quaternion turn)
         {
             _holding = holding;
             _support = support;
-            _supportSide = supportSide;
             _offset = offset;
             _turn = turn;
         }
@@ -32,20 +30,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool left = frame.Combat.WeaponInLeftHand;
             TwoBoneChain holding = left ? frame.Rig.ArmLeft : frame.Rig.ArmRight;
             TwoBoneChain support = left ? frame.Rig.ArmRight : frame.Rig.ArmLeft;
-            bool supporting = frame.Combat.SecondaryGrip != null || (frame.HoldsGun && (!frame.Combat.PistolHold || !frame.Combat.OffHandBusy));
+            // (A gun from the hip is held by the one hand.)
+            bool supporting = frame.Combat.SecondaryGrip != null
+                || (frame.HoldsGun && !frame.Combat.HipHold && (!frame.Combat.PistolHold || !frame.Combat.OffHandBusy));
             grip = supporting
-                ? new SupportGrip(holding, support, left ? 1f : -1f,
+                ? new SupportGrip(holding, support,
                     Quaternion.Inverse(holding.End.rotation) * (support.End.position - holding.End.position),
                     Quaternion.Inverse(holding.End.rotation) * support.End.rotation)
                 : default;
             return supporting;
         }
 
-        /// <summary>Puts the support hand back where it held the item, on the holding hand as it is now.</summary>
-        public void Restore(ProceduralFrame frame)
+        /// <summary>
+        /// Puts the support hand back where it held the item, on the holding hand as it is now. The arm moves from the pose it
+        /// is in (<see cref="TwoBoneChain.Shift"/>), so a kick or a hit that barely moves the item barely moves the arm.
+        /// </summary>
+        public void Restore()
         {
             Transform hand = _holding.End;
-            _support.Solve(hand.position + (hand.rotation * _offset), frame.ElbowPole(_supportSide));
+            _support.Shift(hand.position + (hand.rotation * _offset));
             _support.End.rotation = hand.rotation * _turn;
         }
     }

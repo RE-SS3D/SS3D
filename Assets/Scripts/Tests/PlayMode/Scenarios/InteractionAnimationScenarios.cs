@@ -52,13 +52,17 @@ namespace SS3D.Tests
             yield return WaitFor(() => reach.IsReaching, "the body reaches for the floor pickup", 0.3f);
             Assert.Less(Vector3.Distance(reach.Target, wrench.transform.position), 0.05f, "It reaches for the wrench itself");
             Assert.AreNotSame(wrench, hand.ItemInHand, "The wrench stays on the floor until the hand gets there");
-            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Body.transform.eulerAngles.y, 0f)), 15f, "The body turned to face the item");
 
             // The reach's contact comes sooner than the clip's own (InteractionAnimation.ReachPace).
             float contact = InteractionAnimation.ContactSeconds(InteractionAnimation.FloorPickup);
+            // The body eases round to the item while the hand reaches out (BodyMoveStep.HeldTurnSeconds; it snapped until
+            // 2026-12-08), so it faces the item by the time the hand gets there.
+            yield return WaitFor(() => Mathf.Abs(Mathf.DeltaAngle(Body.transform.eulerAngles.y, 0f)) < 15f,
+                "the body turns to face the item", contact - (Time.time - clickedAt));
             yield return WaitFor(() => hand.ItemInHand == wrench, "the wrench lands in the hand", contact + 0.5f);
             float inHandAfter = Time.time - clickedAt;
-            Debug.Log($"[InteractionAnimationScenarios] wrench in hand {inHandAfter:F2}s after the click (contact {contact:F2}s)");
+            Debug.Log($"[InteractionAnimationScenarios] wrench in hand {inHandAfter:F2}s after the click (contact {contact:F2}s, "
+                + $"frame {Time.deltaTime * 1000f:F0} ms)");
             Assert.That(inHandAfter, Is.InRange(contact - 0.05f, contact + 0.25f),
                 "It lands at the contact frame (revised Decision 15)");
             Assert.Greater(reach.Weight, 0.8f, "The hand is at the wrench when it lands");
