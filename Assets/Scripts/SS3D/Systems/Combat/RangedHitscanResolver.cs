@@ -11,12 +11,17 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class RangedHitscanResolver
     {
+        private static int _coverOcclusionMask = -1;
+
         /// <summary>
         /// Cover layers between muzzle and a limb. Must include Walls — many tile walls are not Default.
         /// Do not early-out on a full-range Default cast: Characters are excluded from that mask, so the
         /// ray passes through the target and can "block" on floor/props behind them, skipping the hit.
+        /// Looked up on first use, not in a static initializer: in a development player LayerMask throws there ("can only be
+        /// called from the main thread"), the class never initializes and every shot throws before it lands.
         /// </summary>
-        private static readonly LayerMask CoverOcclusionMask = LayerMask.GetMask("Default", "Walls");
+        private static int CoverOcclusionMask =>
+            _coverOcclusionMask != -1 ? _coverOcclusionMask : _coverOcclusionMask = LayerMask.GetMask("Default", "Walls");
 
         public static bool TryResolveShot(
             Ray aimRay,
