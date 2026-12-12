@@ -29,7 +29,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The procedural body's swings are pulled onto the selected zone.</summary>
         internal bool StrikePull { get; private set; } = true;
 
-        internal bool Visible => _showDummy && _viewer.Program == ViewerProgram.Manual && _dummyProcedural != null;
+        /// <summary>Hidden in the Item holds mode: the dummy stands between the camera and the hands.</summary>
+        internal bool Visible => _showDummy && _viewer.Program == ViewerProgram.Manual && !_viewer.HoldSetup.Active && _dummyProcedural != null;
 
         /// <summary>The selected zone's centre on the procedural body's dummy, world space.</summary>
         internal Vector3 ProceduralZonePoint => ZonePoint(_zonesProcedural);

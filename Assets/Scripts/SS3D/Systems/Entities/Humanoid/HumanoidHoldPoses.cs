@@ -68,6 +68,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private HeldItemPoseLibrary _itemPoses;
         private bool _itemPosesFound;
 
+        /// <summary>Eiko's hold guide data (HoldGuidePoses.json), which the procedural animation viewer's Item holds mode reads to pose the arms.</summary>
+        public TextAsset Guide => _guide;
+
         /// <summary>Raised once the arms and grip sockets are posed for the frame: what places a held item can follow.</summary>
         public event System.Action OnPosed;
 
