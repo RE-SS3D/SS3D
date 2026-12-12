@@ -57,6 +57,8 @@ A tank works from suit storage, a pocket if it is small enough, or a hand, but n
 
 A mask and tank without a suit buy time rather than safety: lungs and skin still take damage in vacuum.
 
+**Radiation suit.** A radiation suit and its hood keep out radiation (`health.md` §2) only when worn together, so that every part of the body is covered, as /tg/'s rule is (`code/controllers/subsystem/radiation.dm`, `wearing_rad_protected_clothing`). Either one alone gives nothing, and hardsuits and EVA suits give no radiation protection. Engineering keeps them in radiation closets, each with a suit, a hood and a geiger counter that clicks faster the more radiation reaches it.
+
 **Breach — the connective mechanism between the two systems.** A seal has its own toughness, apart from the piece's absorption and integrity. A hit on a zone it covers wears the seal only by what the seal feels of it above the piece's **breach threshold**, counted as the hit arrives, before that piece absorbs any of it. When the wear adds up to the piece's **breach strength**, the **outermost sealed piece** covering that zone punctures. Both are fixed properties of the piece and nothing is rolled, so the same hits always puncture the same suit. This is the one place combat armor and environmental gear genuinely interact rather than running in parallel.
 
 Holing a suit is not the same as hurting the person in it, so a seal feels each kind of hit differently:
@@ -86,7 +88,7 @@ Every piece has a weight value. Weight is one of the stamina inputs `stamina.md`
 ## 5. What this doesn't design
 
 - **Equip slots / the inventory screen.** How a player equips a helmet or suit is `inventory-storage.md`'s job — not re-litigated here.
-- **Radiation/genetic protection.** Not designed, because that damage type itself was never confirmed to exist — `health.md` §9 already left it explicitly out of scope. If it gets added later, it would plug into the combat-absorption model the same way burn does.
+- **Genetic protection.** Not designed; `health.md` §9 leaves genetic damage out of scope. Radiation protection is the all-or-nothing suit in §3, not a share of absorption.
 - **Repair/refill mechanics.** Patching a breach or refilling a tank is a plausible follow-up, not detailed here.
 
 ## 6. HUD touchpoints
@@ -113,7 +115,7 @@ No new permanent chrome — same discipline as everything else in this project.
 
 - Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics
-- Radiation/genetic damage protection
+- Genetic damage protection; radiation protection on hardsuits
 - Filtering masks that clean the air without a tank
 - Tanks that rupture or explode when damaged
 - Moving through open space or across the outer hull, on magboots or otherwise

@@ -19,15 +19,27 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 2. Generation
 
-**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. It's the station's baseline source in this pass, alongside solar below. The supermatter engine described next is a later pass (§11).
+**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. With solar below, it's the station's baseline and backup source. The supermatter engine described next is the station's main engine.
 
-**Supermatter engine (later pass).** Eventually a round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. Starting and keeping it running is Engineering's job at the start of every shift, and three things about it are real, physical and readable:
+**Supermatter engine.** A round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. Starting and keeping it running is Engineering's job at the start of every shift, and three things about it are real, physical and readable:
 
 - **Feeding it.** Emitters fire beams into the crystal and energize it. The more energy it holds, the more it gives off: arcs of electricity that **tesla coils** around the chamber catch and feed into the cable network (§3), plus heat and waste gas into the chamber's air.
 - **Cooling it.** The chamber's gas is pumped out through a cooling loop and back in (`atmospherics.md` §6, §8), using the same pumps, filters and pipes as the rest of the station's air. The gas mix in the chamber changes how much power the crystal makes and how hot it runs, so tuning the loop is the skill.
 - **Integrity.** A gauge on the chamber's monitor shows the crystal's integrity, and the crystal itself glows and arcs harder as it heats. Too hot, or fed while the loop is broken, and integrity falls; it recovers once the chamber is safe again.
 
-**A delamination is a physical consequence, not a percentage roll.** When integrity runs out, the crystal delaminates: a station-wide warning, then a large explosion at the engine (`explosives-destruction.md` §2) and a radiation hazard around it. Not designed here: the exact radiation-damage mechanic. Neglect and sabotage both get there, which is why a traitor in Engineering is dangerous.
+The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.dm`, `tesla/coil.dm`):
+
+- **The crystal** is fixed in place: nothing moves it, and nothing can be built on its tile. It starts inert. Each moment it draws a share of its chamber's air through itself and returns it hotter, with plasma and oxygen added as waste. What that air is made of decides how it behaves (`atmospherics.md` §3): **nitrogen** runs it cool and clean but adds no power of its own, so the emitters must keep feeding it; **carbon dioxide** stops its power draining away; **oxygen** makes the arcs stronger; **plasma** makes it far hotter and dirtier. Too many moles in the chamber, too much power, or exposure to space all wear integrity down too. A chamber that vents is an emergency.
+- **Emitters** are machines bolted down with a wrench, fed from their room's APC on the Equipment channel. Switched on, they fire bursts of beams that pass through glass and add energy to the crystal. Anyone standing in a beam is burned like a laser hit. An Engineering ID locks an emitter's switch, and a running emitter can't be unbolted. Any shot that hits the crystal feeds it, and bullets also damage it.
+- **Arcs** leap from the crystal more often and harder as its energy rises. A tesla coil in range catches most of them and turns them into steady power on the cable network (§3). An arc with no coil to take it goes to a person, a machine or anything else nearby, and its power is lost. An arc that hits a person is a shock (§7), and insulated gloves stop it.
+- **Touching it is death.** Anyone who touches the crystal, walks or crawls into it, or is dragged or thrown into it turns to ash with everything they carried (`health.md` §4). An item that hits it is consumed. Each one feeds the crystal. Something the station can't lose, such as the nuclear authentication disk, isn't consumed: it turns up somewhere else on the station.
+- **The monitor** is a console in the engine's control room. Anyone can read it: integrity, energy, the arc power it gives off, temperature against the crystal's limit, the moles it draws and its waste. Each value opens into what is raising or lowering it, and the gas mix shows what each gas is doing. It needs power, so a blackout darkens it.
+
+**A delamination is a physical consequence, not a percentage roll.** When integrity runs out, the crystal delaminates. Neglect and sabotage both get there, which is why a traitor in Engineering is dangerous. Every lever is a physical object someone can find: plasma in the chamber, a stopped pump or closed valve, a vented chamber, a freezer switched to heat.
+
+- **Warnings, as /tg/ does.** Once integrity starts to fall, the crystal reports it on the Engineering radio channel about once a minute, and when it recovers. Once it nears failure, the warnings move to the common channel. At zero, a 15-second countdown goes out on the common channel, and it stops if integrity climbs back in time. Alarms sound in the engine room as the danger grows.
+- **The blast** is a large explosion at the engine (`explosives-destruction.md` §2), larger the hotter the crystal's gas made it run: a plasma-fed delamination wrecks Engineering and its neighbours and breaches the hull, but doesn't destroy the whole station. Nothing is left of the crystal; the station runs on its SMES, generators and solar for the rest of the round.
+- **Radiation.** Everyone near the engine at the moment it delaminates is irradiated, whatever walls stand between. A running crystal also gives off radiation all the time, more as its energy rises and much more as integrity falls. Walls, reinforced walls and closed doors stop most of it from a healthy crystal; glass stops less (`health.md` §2 has what it does to a body, `armor.md` §3 what stops it).
 
 **Solar arrays.** A supplemental, zero-risk source. Physical panels that must be aimed at the sun to produce anything — either a manual rotation control or an automated tracker device, both diegetic objects in the world, not a menu toggle. Output follows a real physical cause: station rotation and eclipse periods block the sun on a predictable cycle, so solar output visibly rises and falls rather than sitting at a flat abstracted number. Solar feeds the same cable network as every other source (§3) — no separate "solar grid."
 
@@ -98,7 +110,8 @@ A live, exposed, or damaged cable (or a device with a compromised ground, e.g. a
 No new permanent chrome, same discipline as every doc in this project.
 
 - The supermatter monitor, SMES, and APC interaction use machine screens, which replace the HUD while open (`main-hud.md` §4).
-- Gauges (heat, charge, output) are physical readouts on the object itself, per §2 and §4 — nothing duplicated into a UI panel.
+- Gauges (heat, charge, output) are physical readouts on the object itself, per §2 and §4 — nothing duplicated into a UI panel. The crystal's own readout is its glow, light and sound, and examining it gives its state in words. The supermatter monitor (§2) is a console with a machine screen, not a HUD panel.
+- Being irradiated shows the radiation alert in the existing stack (`main-hud.md` §9).
 - A player losing local power gets no special power-specific alert icon; the existing lighting-state transition (`rendering-lighting.md` §10) and any equipment simply failing to respond are the feedback. Consistent with "if the world can carry the information, it should" rather than adding a fourth alert to the existing stack (`main-hud.md` §9).
 
 ## 9. Integration notes
@@ -114,7 +127,9 @@ No new permanent chrome, same discipline as every doc in this project.
 | Electrocution | `health.md` §2 (per-limb burn damage, reused not redesigned) |
 | Shuttle power | `shuttles.md` §7 (shuttle's own generator/APC — a small-scale instance of §2 and §4 here) |
 | Borg recharge dock | `ai-cyborgs.md` (dock wired to its Area's APC) |
-| Supermatter delamination hazard zone | Whatever fire/radiation hazard propagation already exists (not designed here) |
+| Supermatter cooling loop | `atmospherics.md` §6 (heat-exchange pipes, thermomachine) |
+| Supermatter blast and radiation | `explosives-destruction.md` §2; `health.md` §2 (irradiation); `armor.md` §3 (radiation suit) |
+| Touching the crystal | `health.md` §4 (turned to ash) |
 
 ## 10. Worked examples
 
@@ -141,9 +156,8 @@ No new permanent chrome, same discipline as every doc in this project.
 
 ## 11. Out of scope for this pass
 
-- The supermatter engine (§2) — emitters, tesla coils, the cooling loop and delamination; portable generators and solar carry this pass
 - Other engine types (singularity, tesla, thermoelectric generator) as map or round-config variants of the supermatter
-- The radiation-damage mechanic itself for a delamination (assumed to exist or be designed elsewhere, reused here)
+- Supermatter extras from /tg/: the singularity, tesla and cascade delaminations, anomalies, hallucinations, grounding rods, emitter lens disks, stealing a sliver, and the crystal pulling loose objects toward it
 - Exact numeric values — output curves, heat thresholds, cell capacities, breaker ratings (a balancing pass, not a design decision)
 - Station logging/camera integration for the sabotage detection trail in §6 (cross-cutting infra, not designed here)
 - Handheld battery cells for portable tools/weapons — a small item-economy question, not grid-relevant

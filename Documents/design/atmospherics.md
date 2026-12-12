@@ -116,6 +116,8 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 - **Injectors** release a line's gas into the room through a floor nozzle.
 - **Ignitors** make a spark on demand (§5).
 - **Connector ports** let a portable canister plug into a line, as both a source and a store of gas.
+- **Heat-exchange pipes** are Surface pipes that trade heat with whatever is around them, as /tg/'s do (`code/modules/atmospherics/machinery/pipes/heat_exchange/`). In a room they warm or cool its air; laid out in space they shed heat into it, slowly, so a cooling loop needs a long run of them. They join ordinary Surface pipe directly, with no junction piece, because the line already says what plugs in. Above a few hundred degrees they glow, so a hot loop is visible from a distance.
+- **Thermomachines** (freezer and heater) sit on the Surface line and pull the gas in their pipe toward a set temperature, as /tg/'s do (`code/modules/atmospherics/machinery/components/unary_devices/thermomachine.dm`). They need power from the room's APC on the Environment channel, so in a brownout they keep running after the equipment has shut down. Anyone who can reach one can set it, so switching a freezer to heat is sabotage anyone in the room can do.
 
 ### Gas canisters and large tanks
 
