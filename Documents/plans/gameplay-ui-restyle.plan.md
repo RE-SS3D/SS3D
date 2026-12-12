@@ -54,7 +54,7 @@ todos:
     content: "Phase 2: port the HUD, storage, examine, the other overlays and the bug report dialog"
     status: pending
   - id: port-radial
-    content: "Phase 2: the in-game radial menu becomes the petal wheel (owner confirmed 2026-11-30; ported 2026-12-05 with the right click opening it and staying up: RadialWheelRules, RadialWedgeElement, RadialInteractionMenuView; the in-game capture is still to take)"
+    content: "Phase 2: the in-game radial menu becomes the petal wheel (owner confirmed 2026-11-30; ported 2026-12-05, merged 2026-12-08, with the right click opening it and staying up: RadialWheelRules, RadialWedgeElement, RadialInteractionMenuView; the in-game capture is still to take)"
     status: completed
   - id: in-game-captures
     content: "Phase 2: capture each ported surface into references/in-game/gameplay/ (the cards' third image) and mark it ported, then verified"
@@ -73,7 +73,7 @@ isProject: false
 
 # Gameplay UI restyle
 
-Follows [main-menu-restyle](main-menu-restyle.plan.md) and [lobby-restyle](lobby-restyle.plan.md): the bible first, then a USS port that keeps behaviour. The [UI bible's gameplay tab](assets/ui-bible/index.html#gameplay) is the tracker; per-surface status lives there (`GAMEPLAY_SURFACES` in `bible.js`) and nowhere else.
+Follows [main-menu-restyle](main-menu-restyle.plan.md) and [lobby-restyle](lobby-restyle.plan.md): the bible first, then a USS port that keeps behaviour. The [UI bible's port status page](assets/ui-bible/index.html#gameplay) is the tracker; per-surface status lives there (`GAMEPLAY_SURFACES` in `bible.js`) and nowhere else.
 
 ## Starting state
 
@@ -108,6 +108,8 @@ The Editor scripts that took the captures and dumps were one-off and are not in 
 
 ## Phase 2: the in-game port (pending)
 
+In the game so far (2026-12-11): the radial menu (2026-12-08) and the speech bubbles (2026-12-06). Not started in the bible: the gas canister panel, the disk pinpointer chip and the paper window, which the game gained after the first pass.
+
 After the owner approves the cards. Per surface: rewrite its USS from the redraw's stylesheets, make `dress.js`'s changes in UXML and C# (icons as elements, the radial's new layout, the scanner's painters), write the motion with UiMotion and transitions with a reduced-motion setting, give labels explicit heights where the font asset's line box differs (UI Toolkit sizes them from the font), replace what USS can't say (`web-only` lines, `:last-child`, `:has`), move colours set in C# into classes, capture it in game, mark it ported then verified. Details are written when Phase 1 is approved.
 
 **Radial menu.** The owner confirmed (2026-11-30) that the in-game radial is to change to the bible’s petal wheel, later, in the simpler form of the [radial menu](assets/ui-bible/index.html#radial) specimen (`.radial-interaction-menu` in `components.css`; `widgets.js` draws the gameplay card’s copy): a 290 px black ring in place of the shipped 240 px menu of round 52 px buttons, icon over name for each verb, a white wedge that follows the pointer, and the held item in the see-through hub. The shipped close button and the badge on verbs that arm the cursor or combine with the held item go; the hub still closes the menu. It lands in `RadialInteractionMenuView.cs`, `RadialInteractionPetal.cs` and `RadialInteractionMenu.uss`.
@@ -124,12 +126,14 @@ Not a port: each needs its system or part of it. A screen is built from its card
 
 | Screen | What the game has | Built |
 |--------|-------------------|-------|
-| Out-of-character column | The column, with dead chat, admin help and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built, and its look ported from the card (2026-12-01); motion not yet |
+| Out-of-character column | The column, with dead chat, admin help and the Mute OOC setting ([OOC column plan](ooc-column.plan.md)) | Built, and its look ported from the card (2026-12-02, the bigger version 2026-12-06); motion not yet |
+| Wire panel | Hatches and wires on airlocks and vending machines | Built (2026-12-04) |
+| Ability bar, ghost jump | The bar and the ghost's jump | Built (2026-12-07) |
 | Defibrillator readout | Chest-zone defibrillation | Can start now |
 | Antagonist briefing and notes | Objectives; the briefing is a feed message | Can start now |
 | Area name | Areas | Can start now |
-| Ghost screen | The ghost (lobby Observe); dead chat in the OOC column | Free camera and nearby count now; follow-lock is a later pass |
-| Admin help, admin tools | Console commands, admin round settings in the lobby | When [admin-tools.md](../design/admin-tools.md) is scheduled |
+| Ghost screen | The ghost (lobby Observe); dead chat in the OOC column; the ability bar | Free camera and nearby count now; follow-lock is a later pass |
+| Admin help, admin tools | A first pass of admin help in the OOC column; console commands, admin round settings in the lobby | When [admin-tools.md](../design/admin-tools.md) is scheduled |
 | Chem dispenser, grinder, pill press | Substances and reactions | With the chemistry machines |
 | Planned alerts, surgery step | The alert stack, armed cursor and progress ring | With each alert's system; surgery |
 | PDA, diagnostic unit, fabricator | – (designs deferred) | With those systems |

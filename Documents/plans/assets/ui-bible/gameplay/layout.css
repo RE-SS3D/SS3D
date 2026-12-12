@@ -244,13 +244,36 @@
 .gp .gear-chip__label,
 .gp .alert-chip__label { padding: 1px 6px !important; }
 
-.gp .hands-gear-strip__gear { padding: 0 !important; }
-.gp .hands-gear-strip__divider { height: 64px !important; align-self: flex-end !important; margin: 0 8px !important; }
+/* The hands sit on the middle of the screen, a quarter bigger than the specimen's wide slot (110 × 80), and the 64 px gear
+   slots hang off their left as the EVA switches hang off their right, so neither side moves the hands (2026-12-11, owner).
+   One 6 px gap all along, no divider. */
+.gp .hands-gear-strip.gp-root,
+.gp .main-hud__zone--hands-gear.gp-root { left: 960px !important; top: auto !important; bottom: 20px !important; translate: -50% 0 !important; width: auto !important; height: auto !important; }
+.gp .hands-gear-strip__gear { position: absolute !important; right: 100%; bottom: 0; padding: 0 !important; }
+.gp .hands-gear-strip__divider { display: none !important; }
+.gp .hands-gear-strip__gear > .inventory-slot,
+.gp .hands-gear-strip__hands > .inventory-slot { margin: 0 3px !important; }
+.gp .hands-gear-strip__hands .inventory-slot__well {
+    width: 110px !important; min-width: 110px !important;
+    height: 80px !important; min-height: 80px !important;
+}
+
+/* An item fills its slot (main-hud.md §8: icons read like SS13's sprites); in a hand it keeps the same quarter over the gear's. */
+.gp .main-hud .inventory-slot__icon { width: 84% !important; height: 84% !important; }
+.gp .main-hud .inventory-slot__icon--placeholder { width: 80% !important; height: 80% !important; }
+.gp .main-hud .hands-gear-strip__hands .inventory-slot__icon:not(.inventory-slot__icon--placeholder) { width: 84% !important; height: 84% !important; }
+.gp .inventory-slot__hand-mark { position: absolute !important; }
+/* The reserved mark goes round the bigger hand glyph. */
+.gp .hands-gear-strip__hands .inventory-slot__reserved-ring { width: 54px !important; height: 54px !important; border-radius: 27px !important; }
+.gp .hands-gear-strip__hands .inventory-slot__reserved-slash { height: 50px !important; }
+.gp .inventory-slot__open-button { width: 16px !important; height: 16px !important; top: 2px !important; right: 2px !important; border-width: 0 !important; }
+.gp .inventory-slot__open-button-icon { width: 10.5px !important; height: 10.5px !important; }
 .gp .gear-toggles { top: auto !important; bottom: 0 !important; }
 
 .gp .equipment-grid.gp-root { top: auto !important; bottom: 20px !important; width: auto !important; height: auto !important; }
-.gp .equipment-grid__panel { padding: 8px 6px 6px 8px !important; margin: 0 0 6px !important; }
-.gp .equipment-grid__toggle { margin: 0 !important; }
+/* The frames nearly touch (2 px), and the toggle closes their left column at the same gap. */
+.gp .equipment-grid__panel { padding: 0 !important; margin: 0 !important; border-width: 0 !important; }
+.gp .equipment-grid__toggle { margin: 0 !important; border-width: var(--ui-hairline) !important; }
 
 .gp .intent-module.gp-root { left: auto !important; top: auto !important; right: 20px !important; bottom: 20px !important; width: auto !important; height: auto !important; }
 .gp .intent-module__hints { margin: 0 0 4px !important; padding: 0 !important; }
@@ -262,19 +285,24 @@
 .gp .main-hud-notice { padding: 4px 10px !important; margin: 0 !important; }
 
 /* ── Storage ── */
-.gp .storage-panel.gp-root { width: auto !important; height: auto !important; }
-.gp .storage-panel__header { padding: 4px 4px 4px 10px !important; }
-.gp .storage-panel__title,
-.gp .storage-panel__slot-count { margin: 0 6px 0 0 !important; padding: 0 !important; }
-.gp .storage-panel__close { width: 22px !important; height: 22px !important; min-width: 22px !important; margin: 0 !important; padding: 0 !important; }
-.gp .storage-panel__body { padding: 6px 8px 8px !important; }
-.gp .storage-panel__weight-row { margin: 0 0 2px !important; }
-.gp .storage-panel__weight-caption,
-.gp .storage-panel__weight-value { margin: 0 !important; padding: 0 !important; }
-.gp .storage-panel__weight-track { margin: 0 0 8px !important; height: 6px !important; }
-.gp .storage-panel__grid-row--spaced { margin: 0 0 6px !important; }
-.gp .storage-slot--gap-right { margin: 0 6px 0 0 !important; }
-.gp[data-surface="storage"][data-state="drag"] .storage-drag-ghost { translate: -7px -53px !important; } /* web-only: the dumped pointer */
+/* One line over the grid: icon, name, weight bar, ×. The panel hugs its grid, as the specimen's does. */
+.gp .storage-panel { width: auto !important; height: auto !important; min-width: 0 !important; padding: var(--ui-panel-pad) !important; }
+.gp .storage-panel__header { padding: 0 1px 0 6px !important; height: 22px !important; column-gap: 8px; }
+.gp .storage-panel__title { --gp-fs: 11px !important; --gp-fk: 1; flex: 0 1 auto !important; margin: 0 !important; padding: 0 !important; }
+.gp .storage-panel__weight-track { flex: 1 1 0 !important; min-width: 24px; height: 16px !important; margin: 0 !important; position: relative; justify-content: center !important; }
+.gp .storage-panel__weight-track-clip { height: 5px !important; }
+.gp .storage-panel__weight-value { --gp-fs: 10px !important; --gp-fk: 1; position: absolute !important; left: 0; right: 0; top: 0; bottom: 0; margin: 0 !important; padding: 0 !important; justify-content: center !important; text-align: center; }
+.gp .storage-panel__close { width: 18px !important; height: 18px !important; min-width: 18px !important; min-height: 18px !important; margin: 0 !important; padding: 0 !important; border-width: 0 !important; }
+.gp .storage-panel__body { padding: 0 !important; }
+.gp .storage-panel__caret { position: absolute !important; }
+.gp .storage-panel__grid-row--spaced { margin: 0 !important; }
+.gp .storage-slot { width: 48px !important; margin: var(--ui-cell-margin) !important; }
+.gp .storage-slot .inventory-slot__well { width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; border-width: var(--ui-hairline) !important; }
+.gp .storage-slot .inventory-slot__icon { width: 42px !important; height: 42px !important; }
+.gp .storage-slot .inventory-slot__open-button { width: 14px !important; height: 14px !important; top: 0 !important; right: 0 !important; }
+.gp .storage-slot .inventory-slot__open-button-icon { width: 9px !important; height: 9px !important; }
+.gp .storage-drag-ghost { width: 48px !important; height: 48px !important; border-width: var(--ui-hairline) !important; }
+.gp[data-surface="storage"][data-state="drag"] .storage-drag-ghost { translate: -58px -139px !important; } /* web-only: the dumped pointer */
 
 /* ── Examine ── */
 .gp .examine-hover-name { padding: 1px 6px !important; margin: 0 !important; }
