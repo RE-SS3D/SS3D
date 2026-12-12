@@ -21,7 +21,7 @@ namespace SS3D.Systems.Atmospherics.Editor
     /// Puts <c>GasPump</c> on the Surface line and builds the volume pump, both valves and both
     /// manifolds from it. Tier B recipe — no MenuItem.
     /// </summary>
-    public static class AtmosInlineDeviceSetup
+    public static partial class AtmosInlineDeviceSetup
     {
         private const string GasPumpPrefab = "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/GasPump/GasPump.prefab";
         private const string GasPumpTile = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/GasPump.asset";

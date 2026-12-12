@@ -33,7 +33,7 @@ namespace SS3D.Systems.Supermatter
         public const float BeamRange = 30f;
 
         /// <summary>Where the beam leaves the emitter, ahead of and above its tile centre (m).</summary>
-        private static readonly Vector3 MuzzleOffset = new(0f, 0.6f, 0.55f);
+        public static readonly Vector3 MuzzleOffset = new(0f, 0.6f, 0.55f);
 
         private readonly SyncVar<bool> _locked = new();
         private readonly SyncVar<bool> _powered = new();
@@ -139,9 +139,8 @@ namespace SS3D.Systems.Supermatter
 
             if (NetworkObject != null && NetworkObject.IsSpawned)
             {
-                // /tg/'s emitter.ogg isn't imported yet (plan art-sound); the laser rifle's report stands in.
                 if (SubSystems.TryGet(out AudioSubSystem audio))
-                    audio.PlayAudioSource(AudioType.Sfx, CombatAudioTrackIds.LaserFire[0], origin, null, false, 0.5f, 1f, 4f, 20f);
+                    audio.PlayAudioSource(AudioType.Sfx, SupermatterAudioTrackIds.EmitterShot, origin, null, false, 0.5f, 1f, 4f, 20f);
 
                 RpcBeam(origin, hit.Point, hit.Kind != EmitterBeamHitKind.None, hit.Normal);
             }

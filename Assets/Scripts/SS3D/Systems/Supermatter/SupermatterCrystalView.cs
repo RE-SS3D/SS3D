@@ -29,6 +29,18 @@ namespace SS3D.Systems.Supermatter
         private AudioSource _hum;
 
         [SerializeField]
+        [Tooltip("/tg/ sm/loops/calm.ogg, the hum while integrity holds.")]
+        private AudioClip _calmHum;
+
+        [SerializeField]
+        [Tooltip("/tg/ sm/loops/delamming.ogg, the hum once damage passes 300 of 900.")]
+        private AudioClip _delammingHum;
+
+        [SerializeField]
+        [Tooltip("/tg/ emitter2.ogg, played with each step's arcs.")]
+        private AudioClip _zapClip;
+
+        [SerializeField]
         [Tooltip("Plays the warning alarms; the hum's source if empty.")]
         private AudioSource _alarmSource;
 
@@ -40,6 +52,7 @@ namespace SS3D.Systems.Supermatter
         private MaterialPropertyBlock _block;
         private byte _shownBand = byte.MaxValue;
         private bool _shownGlow;
+        private bool _shownDelamming;
         private SupermatterStatus _shownStatus = (SupermatterStatus)byte.MaxValue;
 
         private void Awake()
@@ -47,12 +60,23 @@ namespace SS3D.Systems.Supermatter
             _crystal = GetComponent<SupermatterCrystal>();
             _block = new MaterialPropertyBlock();
             _crystal.AlarmSounded += PlayAlarm;
+            _crystal.ArcsDrawn += PlayZap;
         }
 
         private void OnDestroy()
         {
             if (_crystal != null)
+            {
                 _crystal.AlarmSounded -= PlayAlarm;
+                _crystal.ArcsDrawn -= PlayZap;
+            }
+        }
+
+        private void PlayZap()
+        {
+            AudioSource source = _alarmSource != null ? _alarmSource : _hum;
+            if (source != null && _zapClip != null)
+                source.PlayOneShot(_zapClip, SupermatterVisuals.ZapVolume);
         }
 
         private void PlayAlarm(SupermatterAlarm alarm)
@@ -68,9 +92,11 @@ namespace SS3D.Systems.Supermatter
         private void Update()
         {
             byte band = SupermatterVisuals.PowerBand(_crystal.ApproximatePower);
-            if (band == _shownBand && _crystal.IsGlowing == _shownGlow && _crystal.Status == _shownStatus)
+            bool delamming = SupermatterVisuals.Delamming(_crystal.IntegrityPercent);
+            if (band == _shownBand && _crystal.IsGlowing == _shownGlow && _crystal.Status == _shownStatus && delamming == _shownDelamming)
                 return;
 
+            _shownDelamming = delamming;
             _shownBand = band;
             _shownGlow = _crystal.IsGlowing;
             _shownStatus = _crystal.Status;
@@ -99,6 +125,13 @@ namespace SS3D.Systems.Supermatter
 
             if (_hum != null)
             {
+                AudioClip loop = _shownDelamming && _delammingHum != null ? _delammingHum : _calmHum;
+                if (loop != null && _hum.clip != loop)
+                {
+                    _hum.Stop();
+                    _hum.clip = loop;
+                }
+
                 _hum.volume = SupermatterVisuals.HumVolume(power);
                 if (active && !_hum.isPlaying)
                     _hum.Play();

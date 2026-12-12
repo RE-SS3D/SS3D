@@ -124,6 +124,8 @@ namespace EditorTests.Supermatter
             Assert.AreEqual(2f, SupermatterVisuals.LightPower(1500f));
             Assert.AreEqual(0.8f, SupermatterVisuals.HumVolume(1500f), 1e-5f);
             Assert.AreEqual(1f, SupermatterVisuals.HumVolume(5000f), 1e-5f);
+            Assert.IsFalse(SupermatterVisuals.Delamming(70f), "tg damage 270 of 900 still hums calm");
+            Assert.IsTrue(SupermatterVisuals.Delamming(66f), "tg damage 306 of 900 hums delamming");
             Assert.AreEqual(6, SupermatterVisuals.PowerBand(1500f));
         }
 

@@ -17,7 +17,8 @@ namespace SS3D.Systems.Health
     /// ordinary burn hit. Worn <see cref="RadiationProtection"/> covering all seven zones keeps radiation out.
     /// Clients learn only whether the body is irradiated, for the HUD alert.
     /// </summary>
-    [RequireComponent(typeof(HumanHealthController))]
+    // No RequireComponent on the health controller: OfflineHumanoid strips a preview body's NetworkBehaviours in
+    // component order, and the requirement would refuse to let the controller go first.
     public sealed class BodyRadiation : NetworkActor, IHealthEffectModifier
     {
         private static readonly HashSet<BodyRadiation> Irradiated = new();

@@ -69,6 +69,10 @@ namespace SS3D.Systems.Examine.Editor
             UpsertEntry(englishTable, "items.clothing.welding_mask.desc", "A dark-visored welding helmet.");
             UpsertEntry(englishTable, "items.clothing.goggles_meson.name", "Meson Goggles");
             UpsertEntry(englishTable, "items.clothing.goggles_meson.desc", "Green-lensed engineering goggles.");
+            UpsertEntry(englishTable, "items.clothing.radiation_suit.name", "Radiation Suit");
+            UpsertEntry(englishTable, "items.clothing.radiation_suit.desc", "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'");
+            UpsertEntry(englishTable, "items.clothing.radiation_hood.name", "Radiation Hood");
+            UpsertEntry(englishTable, "items.clothing.radiation_hood.desc", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'");
             UpsertEntry(englishTable, "items.clothing.jumpsuit_syndicate.name", "Tactical Turtleneck");
             UpsertEntry(englishTable, "items.clothing.jumpsuit_syndicate.desc", "Black fatigues with red bands. Nobody on the crew wears these.");
             UpsertEntry(englishTable, "items.clothing.armor_vest_syndicate.name", "Syndicate Armor Vest");

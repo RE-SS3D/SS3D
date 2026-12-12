@@ -116,6 +116,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("ShoeWorkBoots", "Engineering", Slot.Shoes, "Work Boots", "A pair of laced yellow work boots."),
             new("WeldingMask", "Engineering", Slot.Head, "Welding Helmet", "A dark-visored welding helmet."),
             new("GogglesMeson", "Engineering", Slot.Glasses, "Meson Goggles", "Green-lensed engineering goggles."),
+            // /tg/ suits/utility.dm radiation suit and hood: they keep radiation out only together (RadiationGearSetup).
+            new("RadiationSuit", "Engineering", Slot.Outer, "Radiation Suit",
+                "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'"),
+            new("RadiationHood", "Engineering", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
             new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
             new("ShoeSyndicateBoots", "Syndicate", Slot.Shoes, "Combat Boots", "A pair of black combat boots."),

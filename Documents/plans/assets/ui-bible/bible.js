@@ -5112,7 +5112,7 @@
             needs: 'Only the readout: chest-zone defibrillation is in game.',
             summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
             calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
-        { id: 'reactor', group: 'Power and wiring', name: 'Supermatter monitor', layer: MI_DOC, status: 'approved', fresh: true, design: 'electricity.md §2, §8; supermatter-engine plan', pending: true,
+        { id: 'reactor', group: 'Power and wiring', name: 'Supermatter monitor', layer: MI_DOC, status: 'ported', since: '2026-12-12, feature/supermatter-plan', fresh: true, design: 'electricity.md §2, §8; supermatter-engine plan', pending: true,
             needs: 'The console prefab (`SupermatterMonitorSetup`, the plan’s prefab recipes). Controller, snapshot and the UITK panel are built on feature/supermatter-plan.',
             summary: 'A console anyone can read: integrity, internal energy, arc power, absorbed moles, temperature against its limit and the waste multiplier, each opening into the factors that move it; the absorbed gas with what each gas does. Replaces the reactor drawn here before decision 13.',
             calls: ['Read-only and open to anyone: the emitters, the loop and the freezer are worked by hand in the room, not from this screen.',

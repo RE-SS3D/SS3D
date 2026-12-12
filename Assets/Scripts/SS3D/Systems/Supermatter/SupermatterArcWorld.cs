@@ -28,7 +28,7 @@ namespace SS3D.Systems.Supermatter
         /// <summary>How far above and below the jump point targets are looked for (m).</summary>
         private const float HalfHeight = 2f;
 
-        private readonly Collider[] _overlap = new Collider[256];
+        private Collider[] _overlap = new Collider[256];
         private readonly HashSet<Component> _seen = new();
 
         private AtmosSimulation _turf;
@@ -49,6 +49,13 @@ namespace SS3D.Systems.Supermatter
         {
             Vector3 half = new(range + 0.5f, HalfHeight, range + 0.5f);
             int count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+            // A built room's floors, walls and pipes alone can fill the buffer and cut the real targets: grow it and ask again.
+            while (count == _overlap.Length)
+            {
+                _overlap = new Collider[_overlap.Length * 2];
+                count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+            }
+
             _seen.Clear();
             for (int i = 0; i < count; i++)
             {
@@ -92,11 +99,12 @@ namespace SS3D.Systems.Supermatter
 
         /// <summary>
         /// Walks the tiles between two tiles (Bresenham, ends excluded); a wall or a shut door on any of them hides
-        /// the far one. Without a tile map everything is in sight.
+        /// the far one. Without a tile map, or on the same tile, everything is in sight.
         /// </summary>
         public bool InSight(Vector2Int from, Vector2Int to)
         {
-            if (_tiles == null)
+            // The walk steps before it compares, so a target on the source's own tile would never be reached.
+            if (_tiles == null || from == to)
                 return true;
 
             int dx = Mathf.Abs(to.x - from.x);

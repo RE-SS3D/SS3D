@@ -175,16 +175,11 @@ namespace EditorTests
         }
 
         [Test]
-        public void Geiger_ClicksFaster_AsTheDangerRises()
+        public void Geiger_PlaysOneSampleSetPerReading()
         {
-            Assert.AreEqual(0f, GeigerCounterModel.ClicksPerSecond(RadiationDanger.None));
-            float previous = 0f;
-            for (var danger = RadiationDanger.Low; danger <= RadiationDanger.Extreme; danger++)
-            {
-                float rate = GeigerCounterModel.ClicksPerSecond(danger);
-                Assert.Greater(rate, previous);
-                previous = rate;
-            }
+            Assert.AreEqual(-1, GeigerCounterModel.FirstSample(RadiationDanger.None));
+            Assert.AreEqual(0, GeigerCounterModel.FirstSample(RadiationDanger.Low));
+            Assert.AreEqual(3 * GeigerCounterModel.SamplesPerLevel, GeigerCounterModel.FirstSample(RadiationDanger.Extreme));
         }
 
         private static SystemicPools Tick(SystemicPools pools, ZoneDamageState[] zones, OrganState[] organs,

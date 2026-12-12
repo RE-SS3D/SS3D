@@ -26,6 +26,7 @@ GameObject:
   - component: {fileID: 8975477356295056700}
   - component: {fileID: 6302250017990916577}
   - component: {fileID: 3381462785699297296}
+  - component: {fileID: 8872131829650742081}
   m_Layer: 0
   m_Name: CanisterNitrogen
   m_TagString: Untagged
@@ -436,6 +437,21 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3281863399377018998}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+--- !u!114 &8872131829650742081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2654535959722313504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7e258bbb889817a96fa46cacf8ba48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CanisterPortFastener
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3281863399377018998}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &4800431133565414219
 GameObject:
   m_ObjectHideFlags: 0

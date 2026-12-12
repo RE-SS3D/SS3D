@@ -18,8 +18,8 @@ namespace SS3D.Systems.Health
     /// </summary>
     public static class HumanDusting
     {
-        /// <summary>Item id of the ash pile left behind. Without that prefab the body simply vanishes.</summary>
-        public const string AshItemId = "AshPile";
+        /// <summary>Item id of the ash pile left behind (an asset GUID, as every Items id is).</summary>
+        public const string AshItemId = Items.AshPile;
 
         /// <summary>Server: dusts the body <paramref name="health"/> belongs to; <paramref name="refusal"/> says why not.</summary>
         public static bool TryServerDust(HumanHealthController health, out string refusal)

@@ -18,7 +18,7 @@ namespace SS3D.Systems.Supermatter
         /// <summary>Half size of the shell when the crystal has no collider of its own (m).</summary>
         public static readonly Vector3 FallbackHalfExtents = new(0.55f, 1f, 0.55f);
 
-        private readonly Collider[] _hits = new Collider[32];
+        private Collider[] _hits = new Collider[32];
         private readonly HashSet<Object> _seen = new();
 
         public readonly List<HumanHealthController> Bodies = new();
@@ -56,6 +56,13 @@ namespace SS3D.Systems.Supermatter
             _seen.Clear();
             int count = Physics.OverlapBoxNonAlloc(shell.center, shell.extents, _hits, Quaternion.identity,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            // A full buffer may have cut something touching it: grow it and ask again.
+            while (count == _hits.Length)
+            {
+                _hits = new Collider[_hits.Length * 2];
+                count = Physics.OverlapBoxNonAlloc(shell.center, shell.extents, _hits, Quaternion.identity,
+                    Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            }
             for (int i = 0; i < count; i++)
             {
                 Collider hit = _hits[i];

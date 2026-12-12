@@ -57,6 +57,7 @@ GameObject:
   - component: {fileID: 7067574773864745660}
   - component: {fileID: 26506724065421778}
   - component: {fileID: 7657754847189501224}
+  - component: {fileID: 4616624137445695742}
   m_Layer: 0
   m_Name: CanisterPlasma
   m_TagString: Untagged
@@ -467,3 +468,18 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3951025273309994857}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+--- !u!114 &4616624137445695742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6057135856808267601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7e258bbb889817a96fa46cacf8ba48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CanisterPortFastener
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3951025273309994857}
+  _networkObjectCache: {fileID: 0}

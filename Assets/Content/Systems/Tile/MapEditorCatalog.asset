@@ -61,6 +61,23 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: AshPile
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: AtmosConnectorPort
+    Mode: 1
+    Subcategory: 202
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - gas pipes
   - AssetName: AtmosFilterL
     Mode: 1
     Subcategory: 202
@@ -139,6 +156,14 @@ MonoBehaviour:
     Heading: 
     Family: Mixer
     VariantLabel: Right
+    SearchTags:
+    - gas pipes
+  - AssetName: AtmosPipesHeatExchange
+    Mode: 1
+    Subcategory: 202
+    Heading: 
+    Family: 
+    VariantLabel: 
     SearchTags:
     - gas pipes
   - AssetName: AtmosPipesMixed
@@ -237,6 +262,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
+  - AssetName: AtmosThermomachine
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: AtmosValveDigital
     Mode: 1
     Subcategory: 202
@@ -732,6 +765,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Emitter
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: EngineeringAirlock
     Mode: 0
     Subcategory: 102
@@ -936,6 +977,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: GeigerCounter
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: GeneticsAirlock
     Mode: 0
     Subcategory: 102
@@ -1643,6 +1693,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: RadiationCloset
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: SMES
     Mode: 0
     Subcategory: 105
@@ -2158,6 +2216,22 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: SupermatterCrystal
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: SupermatterMonitorConsole
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: SupplyAirlock
     Mode: 0
     Subcategory: 102
@@ -2359,6 +2433,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: TeslaCoil
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: TileBar
     Mode: 0
     Subcategory: 100

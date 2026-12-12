@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
@@ -16,6 +17,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Supermatter
 {
@@ -79,6 +81,9 @@ namespace SS3D.Systems.Supermatter
 
         /// <summary>Every peer: the crystal sounded an alarm with a warning (/tg/ <c>delam_progress</c>).</summary>
         public event Action<SupermatterAlarm> AlarmSounded;
+
+        /// <summary>Every peer: a step's arcs were drawn (/tg/ plays <c>emitter2.ogg</c> with each normal arc).</summary>
+        public event Action ArcsDrawn;
 
         public SupermatterStatus Status => _status.Value;
 
@@ -237,6 +242,7 @@ namespace SS3D.Systems.Supermatter
                 return;
 
             Model.AddMatter(SupermatterConsumption.ItemMatter(item.SizeClass));
+            PlayConsume();
             Log.Information(this, "Supermatter consumed {Item}", Logs.ServerOnly, item.name);
             HumanDusting.DestroyItem(item);
         }
@@ -249,9 +255,19 @@ namespace SS3D.Systems.Supermatter
                 return;
 
             if (HumanDusting.TryServerDust(body, out string refusal))
+            {
                 Model.AddMatter(SupermatterConsumption.BodyMatter);
+                PlayConsume();
+            }
             else if (_refusedDust.Add(body))
                 Log.Warning(this, "Supermatter couldn't dust {Body}: {Refusal}", Logs.ServerOnly, body.name, refusal);
+        }
+
+        // /tg/ plays effects/supermatter.ogg on every consume.
+        private void PlayConsume()
+        {
+            if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
+                audio.PlayAudioSource(AudioType.Sfx, SupermatterAudioTrackIds.Consume, transform.position, null, false, 0.5f, 1f, 2f, 15f);
         }
 
         private void Update()
@@ -332,6 +348,8 @@ namespace SS3D.Systems.Supermatter
             int count = Mathf.Min(from.Length, to.Length);
             for (int i = 0; i < count; i++)
                 EnergyWeaponVfx.Play(RangedVisualStyle.SupermatterArc, null, from[i], to[i], true, Vector3.up);
+
+            ArcsDrawn?.Invoke();
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

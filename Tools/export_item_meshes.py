@@ -53,6 +53,8 @@ ITEMS = {
     'FireExtinguisher': ('Structures/WallMounts/FireExtinguisherCabinet', 'FireExtinguisher', [], []),
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
+    'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
+    'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
 }
 
 args = sys.argv[sys.argv.index('--') + 1:]

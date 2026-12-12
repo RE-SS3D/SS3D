@@ -21,16 +21,14 @@ namespace SS3D.Systems.Health
         /// <summary>The reading at <paramref name="now"/>: None once 5 s passed without a pulse.</summary>
         public RadiationDanger Reading(float now) => now - _lastPulse >= ResetSeconds ? RadiationDanger.None : _danger;
 
+        /// <summary>Samples per reading in /tg/'s <c>looping_sound/geiger</c>: low, med, high, ext.</summary>
+        public const int SamplesPerLevel = 4;
+
         /// <summary>
-        /// Clicks a second for a reading. /tg/ plays a busier 0.2 s sample per level; SS3D clicks faster instead.
+        /// Index of the first of the reading's <see cref="SamplesPerLevel"/> samples, or -1 for silence.
+        /// /tg/ plays one random sample of the reading's set after another.
         /// </summary>
-        public static float ClicksPerSecond(RadiationDanger danger) => danger switch
-        {
-            RadiationDanger.Low => 2f,
-            RadiationDanger.Medium => 5f,
-            RadiationDanger.High => 10f,
-            RadiationDanger.Extreme => 20f,
-            _ => 0f,
-        };
+        public static int FirstSample(RadiationDanger danger) =>
+            danger is >= RadiationDanger.Low and <= RadiationDanger.Extreme ? ((int)danger - (int)RadiationDanger.Low) * SamplesPerLevel : -1;
     }
 }

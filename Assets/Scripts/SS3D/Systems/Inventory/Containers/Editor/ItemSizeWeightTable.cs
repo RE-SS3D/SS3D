@@ -112,6 +112,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Engineering/Multitool", SizeClass.Small, 0.3f),
             new("Functional/Tools/Generic/FlashlightBlue", SizeClass.Small, 0.4f),
             new("Functional/Tools/Generic/Pinpointer", SizeClass.Small, 0.3f),
+            new("Functional/Tools/Engineering/GeigerCounter", SizeClass.Small, 0.4f),
+            new("Cosmetic/Debris/AshPile", SizeClass.Small, 0.1f),
             new("Functional/Tools/Medical/HealthScanner", SizeClass.Small, 0.4f),
             new("Functional/Tools/Medical/PortableDefibrillator", SizeClass.Normal, 2.0f),
             new("Functional/Tools/Engineering/Wrench", SizeClass.Small, 0.5f),
@@ -182,6 +184,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Clothing/CapSecurity", SizeClass.Small, 0.2f),
             new("Clothing/HelmetSecurity", SizeClass.Normal, 1.0f),
             new("Clothing/HardHatYellow", SizeClass.Normal, 0.5f),
+            // /tg/ utility.dm: the radiation hood is normal size, the suit bulky.
+            new("Clothing/RadiationHood", SizeClass.Normal, 1.0f),
+            new("Clothing/RadiationSuit", SizeClass.Bulky, 4.0f),
             new("Clothing/WeldingMask", SizeClass.Normal, 0.8f),
             new("Clothing/GlassesSecurityHud", SizeClass.Small, 0.1f),
             new("Clothing/GogglesMeson", SizeClass.Small, 0.2f),

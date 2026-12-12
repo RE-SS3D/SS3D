@@ -29,6 +29,15 @@ namespace SS3D.Systems.Supermatter
         /// <summary>Hum volume 0.5–1: /tg/'s clamp(50 + P / 50, 50, 100) out of 100.</summary>
         public static float HumVolume(float mev) => Mathf.Clamp(50f + mev / 50f, 50f, 100f) / 100f;
 
+        /// <summary>/tg/ plays the arc's <c>emitter2.ogg</c> at 70 of 100.</summary>
+        public const float ZapVolume = 0.7f;
+
+        /// <summary>
+        /// /tg/ swaps the hum for the delamming loop at damage 300 of its 900 explosion point; on SS3D's 0–100 damage
+        /// that is integrity below two thirds.
+        /// </summary>
+        public static bool Delamming(float integrityPercent) => integrityPercent < 100f - 100f * 300f / 900f;
+
         public static Color LightColour(bool glowing) => glowing ? GlowColour : CalmColour;
     }
 }

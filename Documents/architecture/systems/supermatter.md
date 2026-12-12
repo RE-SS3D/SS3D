@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Supermatter/
 > Entry points: SupermatterCrystal, SupermatterModel, SupermatterTurfExchange, SupermatterArcResolver, TeslaCoil, EmitterController, SupermatterWarnings
 > Status: partial
-> Verified: 5509955c4 — 2026-12-12
+> Verified: 4807b54b3 + rig phase (uncommitted) — 2026-12-12
 
 # Supermatter
 
 ## Overview
 
-The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), the monitor (phase 4: data and panel), and failure (phase 5: warnings, the blast, radiation, the geiger counter, touch-dust). There are no prefabs yet; they come with the plan's rig phase.
+The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), the monitor (phase 4: data and panel), failure (phase 5: warnings, the blast, radiation, the geiger counter, touch-dust), and the rig (phase 6: prefabs, art, sounds, scenarios).
 
 `SupermatterModel` is plain C#. One `Step` is one /tg/ `process_atmos` tick (0.5 s): it reads the absorbed gas (`SupermatterGasMix`, the four gases' coefficients from `SupermatterGasTable`), then works out internal energy (MeV), arc transmission and the arc pools (`SupermatterZapAccumulator`), the temperature limit and damage (0 healthy, past 100 the countdown starts), and finally writes waste heat, plasma and O₂ into the absorbed gas (`SupermatterWaste`). Each headline number keeps its named `SupermatterFactorList` for the monitor.
 
@@ -20,6 +20,8 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 `TeslaCoil` is an `IPowerProducer` on the HV grid. Bolted and on a circuit that takes power (`ElectricitySubSystem.IsOnGrid`), it keeps 25% of an arc in a `TeslaCoilAccumulator` and pays it out on the 0.2 s electricity tick by /tg/'s closed form (τ 25 s). /tg/ watts go to the grid as they are, so 1500 MeV with four coils is ~950 kW (plan **Arc and coil timing**).
 
 `EmitterController` fires on `EmitterCadence` (/tg/'s 10 s, then bursts of four 2 s apart with 2–10 s between) while it is on, bolted and its APC powers it. `EmitterBeam` resolves the shot: windows, items and triggers pass, a body takes `RangedWeaponProfile.EmitterBeam` (30 burn, laser armour), an `IHitscanAbsorber` (the crystal) swallows it. An Engineering ID locks the switch both ways (`IToggleLock` on `GenericToggleInteractionTarget`). Player guns feed the crystal through the same `IHitscanAbsorber` seam in `CombatInteractionNetwork`.
+
+Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Run Content Prefab Recipes**) builds every prefab from a template, tier B: `SupermatterMachineSetup` (crystal, emitter, tesla coil, monitor console under `Furniture/Machines/Engineering`), `RadiationGearSetup` (Geiger counter, ash pile, radiation suit and hood protection, the radiation closet) and `AtmosInlineDeviceSetup.Engine` (heat-exchange pipe, connector port, thermomachine); it registers the two sounds played by id (`SupermatterAudioTrackIds`) and gives the new furniture its damage path through `StructuralIntegrityPrefabSetup.SetupFurniture`. The crystal plays /tg/'s calm hum, swapped for the delamming hum below 66.7% integrity (`SupermatterVisuals.Delamming`), its four alarms and a zap on every `ArcsDrawn`; consuming something plays /tg/'s consume sound.
 
 ## Start here
 
@@ -59,6 +61,8 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 
 - **Radio channel ids are channel asset names.** `SendDeviceRadio` drops a line silently on an unknown or non-radio channel; the warnings use `Engineering` and `Public`.
 - **The contact shell follows the crystal's colliders.** Without one it falls back to a 1.1 m box; a collider much smaller than the tile lets people stand closer, one larger than the tile dusts people on the next tile.
+- **A target on the crystal's own tile is always in sight.** `InSight` steps before it compares, so it returns early when both ends are the same tile; without that check, an item lying on the crystal hung the server (found by the touch scenario, 2026-12-12).
+- **Overlap buffers grow.** A built room's floors, walls and pipes alone can fill a fixed `OverlapBoxNonAlloc` buffer and cut the coil from the arc candidates; `SupermatterArcWorld` and `SupermatterContact` double theirs and ask again.
 - **A delamination at a paused atmos waits.** The countdown counts crystal steps, so pausing atmos holds it, warnings included.
 
 ## Tests
@@ -71,6 +75,8 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 - `Tests/EditMode/Supermatter/SupermatterWarningsTests.cs`: radio schedule, countdown readout, blast size against /tg/
 - `Tests/EditMode/Supermatter/SupermatterTouchTests.cs`: matter values, the disk's landing rule, the contact shell
 - `Tests/EditMode/RadiationTests.cs`: the crystal's threshold and chance, with Health's radiation
+- `Tests/PlayMode/Scenarios/SupermatterScenarios.cs` (category `Supermatter`): the real prefabs on the test room's free floor: emitter → crystal → coil → SMES and the monitor panel; neglect → countdown → blast; a wrench consumed, the disk relocated, a body dusted to ash; an HE run cooling a 600 K canister
+- `mppm:supermatter` (`Testing/multiplayer/mppm/supermatter-*.txt`, `Systems/Testing/SupermatterAutomation.cs`): a remote client sees glow, arcs and the countdown start and abort, and its body takes an emitter beam's burn
 - `Tests/EditMode/Supermatter/SupermatterBalanceTests.cs` with `SupermatterEngineRig`: a real chamber with combustion and an HE loop. The 1500 MeV N₂ engine holds, a blackout doesn't delaminate, a stopped loop or unfiltered waste ends badly. The findings are in the plan's **Balance findings**.
 
 ## Depends on / Used by

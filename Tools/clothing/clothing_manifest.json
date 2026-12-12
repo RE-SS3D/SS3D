@@ -22,7 +22,9 @@
       {"name": "HardHatYellow", "src": "drive:Generic/Headwear/Helmets/#HardHats.fbx#HardHatYellow", "weights": "bone:head", "grid": true},
       {"name": "ShoeWorkBoots", "src": "drive:Sets/Departments/Engineering/WorkBootsYellow.fbx#WorkBootsYellow", "weights": "transfer:Shoes - Jackboots", "folded": "drive:Sets/Departments/Engineering/WorkBootsYellow.fbx#WorkBootsYellowItem"},
       {"name": "WeldingMask", "src": "hb:Headgear - Welding Mask Down", "weights": "keep"},
-      {"name": "GogglesMeson", "src": "drive:Generic/Eyewear/Optical Mason Scanner Goggles.fbx#MasonScannerGoggles", "weights": "bone:head", "folded": "drive:Generic/Eyewear/Optical Mason Scanner Goggles.fbx#MasonScannerGoggles_Item"}
+      {"name": "GogglesMeson", "src": "drive:Generic/Eyewear/Optical Mason Scanner Goggles.fbx#MasonScannerGoggles", "weights": "bone:head", "folded": "drive:Generic/Eyewear/Optical Mason Scanner Goggles.fbx#MasonScannerGoggles_Item"},
+      {"name": "RadiationSuit", "src": "drive:Sets/Departments/Engineering/RadiationSuit.fbx#Radsuit", "weights": "transfer:Reference Jumpsuit", "morphs": true},
+      {"name": "RadiationHood", "src": "drive:Sets/Departments/Engineering/RadiationSuit.fbx#RadsuitHood", "weights": "bone:head"}
     ],
     "Syndicate": [
       {"name": "JumpsuitSyndicate", "src": "syn:Syndicate pants+Syndicate suit up+Syndicate belt", "weights": "transfer:Reference Jumpsuit", "morphs": true, "folded": "auto"},

@@ -10,7 +10,7 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// The geiger counter (armor.md §8, /tg/ <c>geiger_counter.dm</c>): an item that reads every radiation pulse that
     /// reaches the tile it is on, held or not, as danger 1–4, and clears after 5 s without one. Every peer sees the
-    /// reading in its examine text and hears it click faster as it climbs; the click clip comes with the art step.
+    /// reading in its examine text and hears /tg/'s click samples for it, busier as it climbs.
     /// </summary>
     public sealed class GeigerCounter : NetworkActor, IRadiationSensor, IExamineContentProvider
     {
@@ -21,9 +21,10 @@ namespace SS3D.Systems.Health
         private AudioSource _clicks;
 
         [SerializeField]
-        private AudioClip _click;
+        [Tooltip("/tg/'s geiger samples, four per reading: low, med, high, ext.")]
+        private AudioClip[] _samples = new AudioClip[4 * GeigerCounterModel.SamplesPerLevel];
 
-        private float _nextClick;
+        private float _nextSample;
 
         public RadiationDanger Reading => _reading.Value;
 
@@ -64,12 +65,16 @@ namespace SS3D.Systems.Health
 
         private void Click()
         {
-            float rate = GeigerCounterModel.ClicksPerSecond(_reading.Value);
-            if (rate <= 0f || _clicks == null || _click == null || Time.time < _nextClick)
+            int first = GeigerCounterModel.FirstSample(_reading.Value);
+            if (first < 0 || _clicks == null || first + GeigerCounterModel.SamplesPerLevel > _samples.Length || Time.time < _nextSample)
                 return;
 
-            _clicks.PlayOneShot(_click);
-            _nextClick = Time.time + Random.Range(0.5f, 1.5f) / rate;
+            AudioClip sample = _samples[first + Random.Range(0, GeigerCounterModel.SamplesPerLevel)];
+            if (sample == null)
+                return;
+
+            _clicks.PlayOneShot(sample);
+            _nextSample = Time.time + sample.length;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
