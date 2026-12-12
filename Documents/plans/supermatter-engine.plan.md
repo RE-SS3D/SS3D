@@ -18,14 +18,14 @@ todos:
     content: "blind — Atmospherics/Pipes: ConnectorPort, a unary Surface device (model already in PipeMachinery.fbx); wrench a canister standing on it to fasten (tg portable_atmospherics.dm connect / wrench_act): the canister's gas joins the line as part of its pooled volume and evens out, the canister can't move; wrench again or moving it unfastens. EditMode: fasten pools gas both ways, unfasten splits by volume, one canister per port"
     status: in_progress
   - id: sm-model
-    content: "blind — Systems/Supermatter/SupermatterModel (plain C#): tg five factor lists by name (internal energy, zap, temp limit, damage, waste), O2/N2/CO2/plasma coefficients verbatim, no pluoxium; status codes; 15% absorption; waste heat/plasma/O2; space exposure; external power/damage inputs; zap accumulator. EditMode against hand-computed tg values per factor"
-    status: pending
+    content: "blind — Systems/Supermatter/SupermatterModel (plain C#): tg five factor lists by name (internal energy, zap, temp limit, damage, waste), O2/N2/CO2/plasma coefficients verbatim, no pluoxium; status codes; 15% absorption; waste heat/plasma/O2; space exposure; external power/damage inputs; zap accumulator. EditMode against hand-computed tg values per factor. Built: SupermatterModel + GasMix, Waste, FactorList, ZapAccumulator (normal and high-energy pools, integrated over real seconds); no waste returned when it took in no gas"
+    status: completed
   - id: sm-crystal
-    content: "blind — SupermatterCrystal NetworkBehaviour: IAtmosTurfDevice stepping the model every 0.5 s of atmos time (fixed-step accumulator, so atmos pause holds it); remove 15% of the tile, merge back with waste; SyncVars status / integrity (0.1%) / power band / countdown deadline; client view: light range and colour by tg formula, emissive, hum volume; examine bands; `smstatus` console command printing the factors; Tile 'blocks walls' flag + new BuildFailReason so no wall builds on its tile; immovable"
-    status: pending
+    content: "blind — SupermatterCrystal NetworkBehaviour: IAtmosTurfDevice stepping the model every 0.5 s of atmos time (fixed-step accumulator, so atmos pause holds it); remove 15% of the tile, merge back with waste; SyncVars status / integrity (0.1%) / power band / countdown deadline; client view: light range and colour by tg formula, emissive, hum volume; examine bands; `smstatus` console command printing the factors; Tile 'blocks walls' flag + new BuildFailReason so no wall builds on its tile; immovable. Built: SupermatterCrystal (NetworkActor, SceneRegistry), SupermatterTurfExchange shared with the balance tests, SupermatterCountdown (counts crystal steps; raises Delaminated for warnings-delam), SupermatterCrystalView, ExamineSupermatterKeys (table regen in the rig), TileObjectSo.blocksWalls → BuildFailReason.TileBlocksWalls for walls, windows and doors; immovable = no drag or pickup component on the prefab"
+    status: completed
   - id: balance-tests
-    content: "blind — EditMode on a real AtmosSimulation chamber grid with combustion, the pipe loop, HE and thermomachine models: (1) N2 at 1500 MeV holds integrity; (2) blackout: emitters and freezer off, HE only, integrity stays above 50% while power decays; (3) loop stopped reaches delamination; (4) unfiltered waste ignites the chamber and integrity falls. Tunes the HE constant (target: the standard loop holds 1500 MeV N2 with margin)"
-    status: pending
+    content: "blind — EditMode on a real AtmosSimulation chamber grid with combustion, the pipe loop, HE and thermomachine models: (1) N2 at 1500 MeV holds integrity; (2) blackout: emitters and freezer off, HE only, integrity stays above 50% while power decays; (3) loop stopped reaches delamination; (4) unfiltered waste ignites the chamber and integrity falls. Tunes the HE constant (target: the standard loop holds 1500 MeV N2 with margin). Built: SupermatterEngineRig + SupermatterBalanceTests, all four pass; HE constant stays at tg's 0.1 (see Balance findings)"
+    status: completed
   - id: emitter
     content: "blind — Systems/Supermatter/EmitterController: FloorBolts wrench, no weld; area-APC consumer on Equipment; tg cadence (4 shots 2 s apart, then 2–10 s); Engineering ID lock on the switch, on or off; no unbolting while on; starts off and unlocked; beam through RangedHitscanResolver + EnergyWeaponVfx with an emitter-only mask that passes windows (read the window layer first); 30 burn to people in the beam. Combat seam IHitscanAbsorber the crystal implements: every hit adds damage × 2 power, bullets also damage × 0.2 capped below emergency. EditMode: cadence, lock, power gating"
     status: pending
@@ -240,10 +240,27 @@ Each blind step ends with `Testing/ui/validate.sh --steps compile,editmode`, and
 | Canisters wrenched onto connector ports fill the loop | blind + rig | EditMode + PlayMode | `connector-port`, `scenarios` |
 | Two engineers start a cold engine on Firststation within ~10 min, and it carries the load | rig | hand test (no automated tier can judge a cold start by players) | `map-engine-room`, `tune` |
 
+## Balance findings
+
+From `SupermatterBalanceTests` and a throwaway probe on the same rig (3×3 N₂ chamber at 200 mol a tile, 1500 mol N₂ loop, 20 HE segments in space, a volume pump at 500 L/s, freezer at 73 K), 2026-12-12:
+
+| Setup | Result |
+|---|---|
+| HE + freezer + filter, 1500 MeV | holds; chamber 288 K against a 626 K limit, loop 120 K, integrity 100% after 10 min |
+| Freezer only, no HE, 1500 MeV | holds; chamber 256 K |
+| HE only (freezer lost), emitters still firing | the crystal's tile reaches 373 K, waste plasma ignites, chamber burns at ~1150 K; integrity 84% at 6 min, 57% at 15 min |
+| HE run of 10, 20 or 40 segments | barely differs: the pump's throughput and the waste fire limit the loop, not the pipe area |
+| Blackout (emitters and freezer off) | power decays to ~225 MeV in 10 min, integrity 100% |
+| Loop stopped (pump, filter, freezer off) | waste ignites within a minute; delamination at ~13 min |
+| Filter off, loop running | the crystal's tile ignites at ~5 min; integrity below 90% at ~6.5 min |
+
+So the HE constant stays at /tg/'s 0.1. The freezer is what keeps the waste below ignition, which matches decision 7 (freezer power is an intended stake): in a brownout, engineers have minutes to stop the emitters. SS3D's fire energy (`AtmosFluxConstants.FireEnergyPerMole`, 500 kJ) dwarfs the crystal's own waste heat (~76 kW at 1500 MeV), so ignition decides most outcomes.
+
 ## Risks
 
 1. **Art imports need Blender,** which the rig host doesn't have. Shows early: the first `art-sound` attempt. Stand-ins keep every blind step unblocked.
 2. **Balance in SS3D units:** /tg/'s numbers assume its pipe volumes, and with /tg/ watts the engine will dwarf today's station load. Shows early: `balance-tests` failing to hold 1500 MeV with a reasonable HE run.
 3. **CO₂ without its pluoxium cost** may make a CO₂ engine trivially safe and strong. Shows early: a balance-test variant with CO₂.
 4. **A hot loop can't rupture** (`atmospherics.md` §8 is unbuilt), so over-pressurising has no penalty. Shows early: playtesters running the loop at extreme pressure.
-5. **Arc and radiation cost at Metastation scale** (line walks and target searches each step). Shows early: the ProfilerMarkers in `arcs-coils` and `radiation` during the MPPM run.
+5. **A burning chamber decides the outcome** (Balance findings): a lost freezer means a fire, not a slow warm-up. Shows early: the playtest brownout.
+6. **Arc and radiation cost at Metastation scale** (line walks and target searches each step). Shows early: the ProfilerMarkers in `arcs-coils` and `radiation` during the MPPM run.

@@ -121,8 +121,20 @@ namespace SS3D.Systems.Tile
                 }
             }
 
+            if (IsSolidTurf(tileObjectSo)
+                && (BlocksWalls(tileLocations[(int)TileLayer.FurnitureBase]) || BlocksWalls(tileLocations[(int)TileLayer.FurnitureTop])))
+            {
+                failures.Add(BuildFailReason.TileBlocksWalls);
+            }
+
             return failures.Count == 0 ? EmptyFailures : failures.ToArray();
         }
+
+        private static bool BlocksWalls(ITileLocation furniture) =>
+            furniture is SingleTileLocation single
+            && !single.IsEmpty()
+            && single.PlacedObject.tileObjectSO != null
+            && single.PlacedObject.tileObjectSO.blocksWalls;
 
         /// <summary>
         /// Wreckage blocks construction on its cell and layer (D9 of 2026-11_construction-mvp1). Not part of
