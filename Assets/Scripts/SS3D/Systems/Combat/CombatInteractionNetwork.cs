@@ -468,7 +468,6 @@ namespace SS3D.Systems.Combat
 
             TargetNotifyRangedFireState(
                 Owner,
-                weapon.Profile.FireCooldownSeconds,
                 weapon.RoundsRemaining,
                 weapon.RecoilStacks,
                 landed,
@@ -524,7 +523,6 @@ namespace SS3D.Systems.Combat
         [TargetRpc]
         private void TargetNotifyRangedFireState(
             NetworkConnection connection,
-            float cooldownSeconds,
             int rounds,
             float recoilStacks,
             bool landed,
@@ -535,7 +533,14 @@ namespace SS3D.Systems.Combat
         {
             if (TryGetFiringWeapon(offHand, out RangedWeaponItemExtension weapon))
             {
-                weapon.BeginLocalFireCooldown();
+                // The wielded gun's cooldown began when this client sent the shot (TryRunRangedFirePrimary): restarting it here,
+                // a round trip later, would slow held fire by the ping. The second gun of a dual wield sent nothing of its own,
+                // and a host shares the server's copy of the gun, whose cooldown is already running.
+                if (offHand && !IsServerInitialized)
+                {
+                    weapon.BeginLocalFireCooldown();
+                }
+
                 weapon.ClientSetRounds(rounds);
                 weapon.ClientSetRecoil(recoilStacks);
             }
