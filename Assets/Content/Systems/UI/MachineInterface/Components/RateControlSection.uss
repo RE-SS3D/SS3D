@@ -118,6 +118,8 @@
     background-color: var(--ss3d-surface-inset);
     color: var(--ss3d-text-secondary);
     font-size: 12px;
+    margin: 0;
+    -unity-text-align: middle-center;
 }
 
 .rate-control__max {

@@ -12,7 +12,7 @@ todos:
     content: "PR 3: lay cable from a coil, cut it with wirecutters (shock when live), the multitool reads power off a cable or machine"
     status: pending
   - id: apc
-    content: "PR 4: APC maintenance panel, wires, breaker reset, cover and cell swap"
+    content: "PR 4: APC maintenance panel, wires, breaker reset, and the rule that the cover and the wire panel are never open together (the cover and cell swap are in power-cells.plan.md)"
     status: pending
   - id: wrench
     content: "PR 5: wrench to anchor and unanchor machines and lockers (done); connect canisters to ports (pending)"
@@ -77,7 +77,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 - The screwdriver opens the APC's panel with the same `MaintenancePanel`.
 - Behind it is an APC wire set in the existing wire panel: main power, backup power, AI control and ID scan. This is /tg/'s APC wire set, without the duds.
 - A tripped breaker is reset by hand from the panel.
-- The crowbar takes the cover off. The cell can then be swapped by hand (`PowerCell` exists).
+- The crowbar cover and the cell swap are planned in [power-cells.plan.md](power-cells.plan.md). This PR adds the rule that the wire panel and the cover are never open together (/tg/ `apc_tool_act.dm` `crowbar_act` refuses while the panel is open).
 - Engineers know the APC wiring, as they do airlock wiring (/tg/ `TRAIT_KNOW_ENGI_WIRES`).
 
 **Wrench (PR 5).** The anchoring half is built (owner, 2026-12-10; `construction.md` §2, Securing furniture). Canisters are the rest: in /tg/ a wrench connects them to a port, and they are not anchored otherwise.

@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 8423553807158611063}
   - component: {fileID: 2728738507427774926}
   - component: {fileID: 7060074557507134006}
+  - component: {fileID: 6718957881725114784}
   m_Layer: 0
   m_Name: APC
   m_TagString: Untagged
@@ -42,7 +43,8 @@ Transform:
   m_LocalPosition: {x: -2, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1100960676937005558}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &171083310264975561
@@ -122,7 +124,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.5011511, y: 0.4030912, z: 0.17517908}
-  m_Center: {x: 0.0036267638, y: 1.429552, z: 0.26029274}
+  m_Center: {x: 0.0036267713, y: 1.429552, z: 0.26029274}
 --- !u!114 &873307975506040153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181,7 +183,13 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8822334455667788990}
+  - {fileID: 8822334455667788991}
+  - {fileID: 8822334455667788992}
+  - {fileID: 2728738507427774926}
+  - {fileID: 6718957881725114784}
+  - {fileID: 2066353262380075715}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -266,9 +274,8 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
   _title: APC
-  _maxCapacityKwh: 5
-  _maxDischargeRateKw: 10
-  _maxChargeRateKw: 10
+  _cellSlot: {fileID: 2066353262380075715}
+  _startingCell: {fileID: 361770122432281181, guid: 27ee0289ca44ee548b8c6f798f4201d1, type: 3}
 --- !u!114 &-3535122389528252537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317,6 +324,8 @@ MonoBehaviour:
   _maxIntegrity: 20
   _emissiveRenderers:
   - {fileID: 5864608339448331312}
+  _sparksOnBreak: 1
+  _ownerDescribesDamage: 0
 --- !u!114 &7060074557507134006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329,3 +338,90 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
+--- !u!114 &6718957881725114784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5287103069661579500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9813efbf37eaf7b4fae5324af23767a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.ApcCover
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: -5633820156739102180}
+  _networkObjectCache: {fileID: -5633820156739102180}
+  _cellSlot: {fileID: 2066353262380075715}
+--- !u!1 &8025410490753897461
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1100960676937005558}
+  - component: {fileID: 2066353262380075715}
+  m_Layer: 0
+  m_Name: CellSlot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1100960676937005558
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8025410490753897461}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9152662315921357567}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2066353262380075715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8025410490753897461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: -5633820156739102180}
+  _networkObjectCache: {fileID: -5633820156739102180}
+  _saveContents: 0
+  _automaticContainerSetUp: 0
+  ContainerInteractive: {fileID: 0}
+  ContainerItemDisplay: {fileID: 0}
+  _attachmentOffset: {x: 0, y: 0, z: 0}
+  _onlyStoreWhenOpen: 0
+  _openWhenContainerViewed: 0
+  _attachItems: 1
+  _initialized: 0
+  _maxDistance: 5
+  _isOpenable: 0
+  _isInteractive: 0
+  _hasUi: 0
+  _hasCustomInteraction: 0
+  _hasCustomDisplay: 0
+  _displays: []
+  _numberDisplay: 0
+  _displayAsSlotInUI: 0
+  _size: {x: 1, y: 1}
+  _hideItems: 1
+  _type: 0
+  _startFilter: {fileID: 0}
+  _maxSizeClass: 1
+  _maxWeight: 1

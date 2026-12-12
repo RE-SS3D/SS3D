@@ -90,6 +90,9 @@ namespace SS3D.UI.MachineInterface
             return _interactions;
         }
 
+        // The wires are worked by hand: cutting a machine's power must not lock its own wire panel.
+        public override bool ScreenPowered => true;
+
         protected override bool ApplyControl(byte controlId, bool value) => false;
 
         /// <summary>A live panel shocks the hand reaching into it (/tg/ wires interact on an electrified machine).</summary>

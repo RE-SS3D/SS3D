@@ -125,13 +125,15 @@ namespace EditorTests
             }
         }
 
-        [TestCase(ApcControlFlags.All, true, 5f, true)]
-        [TestCase(ApcControlFlags.Lighting, true, 5f, false)]
-        [TestCase(ApcControlFlags.All, false, 5f, false)]
-        [TestCase(ApcControlFlags.All, true, 0f, false)]
-        public void EquipmentPowerNeedsTheChannelAndTheGrid(ApcControlFlags channels, bool gridMeetsLoad, float supply, bool expected)
+        [TestCase(ApcControlFlags.All, true, 5f, 0f, true)]
+        [TestCase(ApcControlFlags.Lighting, true, 5f, 1f, false)]
+        [TestCase(ApcControlFlags.All, false, 5f, 0.5f, true)]
+        [TestCase(ApcControlFlags.All, false, 5f, 0f, false)]
+        [TestCase(ApcControlFlags.All, true, 0f, 0f, false)]
+        public void EquipmentPowerNeedsTheChannelAndTheGridOrTheCell(
+            ApcControlFlags channels, bool gridMeetsLoad, float supply, float charge, bool expected)
         {
-            CircuitStats stats = new() { GridMeetsLoad = gridMeetsLoad, TotalSupplyKw = supply, ApcBatteryCharge = 10f };
+            CircuitStats stats = new() { GridMeetsLoad = gridMeetsLoad, TotalSupplyKw = supply, ApcBatteryCharge = charge };
             Assert.AreEqual(expected, AreaLightingStateDeriver.DeriveEquipmentPowered(stats, channels));
         }
     }

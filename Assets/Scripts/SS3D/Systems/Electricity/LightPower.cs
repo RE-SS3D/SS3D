@@ -50,10 +50,10 @@ namespace SS3D.Systems.Electricity
         private LightFixtureBulb _bulb;
         [SerializeField]
         [Tooltip("How long the fixture's own cell keeps it on emergency light once its APC can't.")]
-        private float _cellRunSeconds = 120f;
+        private float _cellRunSeconds = 600f;
         [SerializeField]
         [Tooltip("How long a flat fixture cell takes to fill again while lit from mains.")]
-        private float _cellRechargeSeconds = 60f;
+        private float _cellRechargeSeconds = 600f;
 
         private readonly SyncVar<FixtureVisual> _fixtureVisual = new();
 

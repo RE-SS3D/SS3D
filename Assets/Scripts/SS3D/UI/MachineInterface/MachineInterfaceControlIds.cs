@@ -11,6 +11,10 @@ namespace SS3D.UI.MachineInterface
             public const byte Environment = 2;
 
             public const byte ReadId = 3;
+
+            public const byte MainBreaker = 4;
+
+            public const byte ChargeMode = 5;
         }
 
         public static class Smes

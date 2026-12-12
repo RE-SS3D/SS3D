@@ -140,6 +140,12 @@ namespace SS3D.Data.Generated
         public const string MedicalAirlockGlass = "0aa92b8443a89b7db9c67cc91ffe857e";
         public const string MedicalPatch = "2332a158259900e4f8a237fa8daff266";
         public const string Medkit = "1e64a1c37be1f7c44a5d242d6ec6da10";
+        public const string Megacell = "557a8504c19a16746bebbcac71ffe5f5";
+        public const string MegacellBluespace = "8fb0e460fde272f47a8d29e30b656f69";
+        public const string MegacellHigh = "fd0327f34fda074469661b2367954728";
+        public const string MegacellHyper = "b8409366fae907c449f9d54c5fd45a50";
+        public const string MegacellSuper = "4be972a464dcb57468b8811a9e55e095";
+        public const string MegacellUpgraded = "27ee0289ca44ee548b8c6f798f4201d1";
         public const string MicroLaser = "84cec183559b4954c883b11f20f767c9";
         public const string Microwave = "11d64ed349b96ec4780c4dda0ad89daf";
         public const string Mirror = "a777a6da30f0704478e25312963a8151";
@@ -165,7 +171,11 @@ namespace SS3D.Data.Generated
         public const string PosterVertical = "0d6ab6288624c7348bdcbfb81d07088f";
         public const string PowerCell = "de67200a4c96d444f800399a033ddfef";
         public const string PowerCellAdmin = "c69ed93dc225ea049bbf1a02662c48c0";
+        public const string PowerCellBluespace = "6a6b0557f82291448952b41ac501eb9b";
         public const string PowerCellCharger = "d32855055305ce5489c69379e2219a7d";
+        public const string PowerCellHigh = "40a0ca892165fab4e8cabb2a6e8e7331";
+        public const string PowerCellHyper = "e83030e95d3af9a478dc390e5e491123";
+        public const string PowerCellSuper = "9c65c1ceb048acd4aaa7549f5a577922";
         public const string ScienceAirlock = "c3da5210125827b9a9dabc7443118c6d";
         public const string ScienceAirlockGlass = "7e85976b50e3a49b9929c8546023653d";
         public const string ScrewdriverBlue = "9c8363ee7f934bd4b8ee5a2e30da1269";

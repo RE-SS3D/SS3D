@@ -1,16 +1,34 @@
+using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// Script for SMES battery, mostly to handle displaying visual indicators on the SMES models.
+    /// An SMES. As in /tg/, it is built with five high-capacity megacells inside and holds what they add up to; the numbers
+    /// it syncs are their totals. Nothing takes them out yet. The rest drives the indicators on the model.
     /// </summary>
-    public class SmesBattery : BasicBattery, IAmbientLoopState
+    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate
     {
+        /// <summary>/tg/ circuitboard/machine/smes: five megacells.</summary>
+        public const int CellCount = 5;
+
+        // Nothing takes a megacell out of the bank, the inventory's container commands included.
+        public bool AllowsStorageAccess => false;
+
+        [SerializeField]
+        [Tooltip("The hidden slots its megacells sit in.")]
+        private AttachedContainer _cellBank;
+
+        [SerializeField]
+        [Tooltip("The megacell it is built with, five of them.")]
+        private GameObject _startingCell;
+
         [FormerlySerializedAs("SmesSkinnedMesh")]
         [SerializeField]
         private SkinnedMeshRenderer _smesSkinnedMesh;
@@ -31,6 +49,23 @@ namespace SS3D.Systems.Electricity
         private int _updateCount = 0;
 
         public bool IsLoopRunning => _isOn.Value && StoredEnergyKwh > 0f;
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            PackStartingCells();
+        }
+
+        public override void OnStopServer()
+        {
+            // An SMES that leaves its floor takes its cells with it.
+            if (InstanceFinder.IsServerStarted)
+            {
+                ContainerContentsSetup.DeleteAllContents(gameObject);
+            }
+
+            base.OnStopServer();
+        }
 
         public override void OnStartClient()
         {
@@ -134,9 +169,48 @@ namespace SS3D.Systems.Electricity
         {
             float energyRemoved = Mathf.Max(_previousEnergyStored - StoredEnergyKwh, 0f);
             float removedKw = ElectricityUnits.KwhToKw(energyRemoved);
-            float relativeRate = Mathf.Floor(10f * removedKw / MaxDischargeRateKw);
+            // The strip has ten output lights, and the panel can set the rating to 0.
+            _lightOutputTarget = MaxDischargeRateKw > 0f ? Mathf.Clamp((int)(10f * removedKw / MaxDischargeRateKw), 0, 10) : 0;
+        }
 
-            _lightOutputTarget = (int)relativeRate; 
+        // The charge lives in the cells, filled one after another.
+        protected override void OnStoredEnergyChanged()
+        {
+            if (_cellBank == null)
+            {
+                return;
+            }
+
+            float left = StoredEnergyKwh;
+            foreach (Item item in _cellBank.Items)
+            {
+                if (item != null && item.TryGetComponent(out PowerCellItem cell))
+                {
+                    cell.ServerSetStoredEnergyKwh(left);
+                    left = Mathf.Max(0f, left - cell.MaxCapacityKwh);
+                }
+            }
+        }
+
+        // New cells come full, so a new SMES does too.
+        private void PackStartingCells()
+        {
+            if (_cellBank == null || !_cellBank.Empty || _startingCell == null || !SubSystems.TryGet(out ItemSubSystem items))
+            {
+                return;
+            }
+
+            float capacityKwh = 0f;
+            for (int i = 0; i < CellCount; i++)
+            {
+                Item item = items.SpawnItemInContainer(_startingCell, _cellBank);
+                if (item != null && item.TryGetComponent(out PowerCellItem cell))
+                {
+                    capacityKwh += cell.MaxCapacityKwh;
+                }
+            }
+
+            Init(MaxDischargeRateKw, capacityKwh, capacityKwh, MaxChargeRateKw);
         }
 
         protected override void HandleSyncEnabled(bool oldValue, bool newValue, bool asServer)

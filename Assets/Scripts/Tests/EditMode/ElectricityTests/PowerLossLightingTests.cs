@@ -74,6 +74,9 @@ namespace EditorTests
             _instantiated.Add(root);
             ApcController apc = root.GetComponent<ApcController>();
             BreakableDevice device = root.GetComponent<BreakableDevice>();
+            GameObject cellObject = new("PowerCellTest");
+            _instantiated.Add(cellObject);
+            SS3D.Tests.PrivateFields.Set(apc, "_cell", cellObject.AddComponent<PowerCellItem>());
             Assert.AreNotEqual(ApcControlFlags.None, apc.Channels);
 
             bool broke = false;
@@ -88,6 +91,7 @@ namespace EditorTests
             Assert.AreEqual(ApcControlFlags.None, apc.Channels, "every channel is off");
             Assert.AreEqual(0f, apc.MaxDeliverableKw(0.2f), "its cell can't discharge");
             Assert.AreEqual(0f, apc.AddPowerKw(5f, 0.2f), "or charge");
+            Assert.IsTrue(apc.CellPresent, "a broken APC keeps its cell, for anyone to take");
             Assert.IsEmpty(apc.CreateTargetInteractions(new InteractionEvent(null, apc)), "nothing to open on a dead panel");
 
             device.ServerRepair();

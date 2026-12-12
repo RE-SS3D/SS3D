@@ -11,6 +11,9 @@ namespace SS3D.UI.MachineInterface.Components
 
         public event Action<float> RateDeltaRequested;
 
+        // One press of + or −: the SMES runs from 0 to 200 kW.
+        private const float StepKw = 10f;
+
         private readonly ToggleSwitch _toggle;
         private readonly VisualElement _fill;
         private readonly Label _currentLabel;
@@ -69,7 +72,7 @@ namespace SS3D.UI.MachineInterface.Components
             VisualElement stepper = new();
             stepper.AddToClassList("rate-control__stepper");
 
-            Button decButton = new(() => RateDeltaRequested?.Invoke(-1f)) { text = "−" };
+            Button decButton = new(() => RateDeltaRequested?.Invoke(-StepKw)) { text = "−" };
             decButton.AddToClassList("rate-control__stepper-button");
             decButton.AddToClassList("font-terminal");
 
@@ -77,7 +80,7 @@ namespace SS3D.UI.MachineInterface.Components
             _maxLabel.AddToClassList("rate-control__max");
             _maxLabel.AddToClassList("font-terminal");
 
-            Button incButton = new(() => RateDeltaRequested?.Invoke(1f)) { text = "+" };
+            Button incButton = new(() => RateDeltaRequested?.Invoke(StepKw)) { text = "+" };
             incButton.AddToClassList("rate-control__stepper-button");
             incButton.AddToClassList("font-terminal");
 

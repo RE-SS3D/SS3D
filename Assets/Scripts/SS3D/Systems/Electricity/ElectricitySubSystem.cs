@@ -38,6 +38,9 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         public event Action OnTick;
 
+        /// <summary>Seconds of power one tick accounts for.</summary>
+        public float TickSeconds => _tickRate;
+
         public bool IsReady { get; private set; }
 
         private bool _graphIsDirty;
@@ -330,9 +333,14 @@ namespace SS3D.Systems.Electricity
                     }
 
                     IReadOnlyList<IPowerConsumer> areaConsumers = GetIndexedConsumersForApc(apc);
+                    float gridAvailableKw = GetAvailableGridSupplyForApc(apcDevice);
+                    if (apc is IApcLoadShedder shedder)
+                    {
+                        shedder.ServerShedForCellCharge();
+                    }
+
                     AreaApcPowerDistribution.FillActiveConsumers(areaConsumers, apc.Channels, _areaActiveConsumersScratch);
                     float demandKw = AreaApcPowerDistribution.SumPowerNeeded(_areaActiveConsumersScratch);
-                    float gridAvailableKw = GetAvailableGridSupplyForApc(apcDevice);
                     float gridDrawKw = Math.Min(demandKw, gridAvailableKw);
                     _lastApcGridAvailableKw[apc] = gridAvailableKw;
                     _lastApcGridInputKw[apc] = gridDrawKw;
@@ -347,6 +355,7 @@ namespace SS3D.Systems.Electricity
                         _areaPoweredConsumersScratch,
                         _areaPoweredSetScratch);
                 }
+                ApcCellRefill.Run(this, areas, _tickRate);
             }
         }
 
@@ -447,7 +456,7 @@ namespace SS3D.Systems.Electricity
         }
 
         [Server]
-        private Circuit TryGetCircuitForDevice(IElectricDevice device)
+        internal Circuit TryGetCircuitForDevice(IElectricDevice device)
         {
             if (device == null || !_circuitByDevice.TryGetValue(device, out Circuit circuit))
             {
@@ -554,7 +563,7 @@ namespace SS3D.Systems.Electricity
         /// Accessing <see cref="IElectricDevice.TileObject"/> on a destroyed <see cref="ApcController"/>
         /// throws MissingReferenceException — check UnityEngine.Object first.
         /// </summary>
-        private static bool TryGetLiveTileObject(IElectricDevice device, out PlacedTileObject tileObject)
+        internal static bool TryGetLiveTileObject(IElectricDevice device, out PlacedTileObject tileObject)
         {
             tileObject = null;
             if (device == null)

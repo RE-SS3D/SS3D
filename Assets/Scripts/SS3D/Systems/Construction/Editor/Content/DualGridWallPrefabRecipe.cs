@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FishNet.Managing.Object;
 using FishNet.Object;
+using SS3D.Editor.PrefabKit;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
@@ -538,7 +539,7 @@ namespace SS3D.Systems.Construction.Editor
 
                 if (root.TryGetComponent(out NetworkObject networkObject))
                 {
-                    RebuildNetworkBehaviours(networkObject);
+                    NetworkPrefabBehaviours.Rebuild(networkObject);
                     if (copied)
                     {
                         // A copy carries the source's prefab id; let FishNet assign the copy its own.
@@ -597,7 +598,7 @@ namespace SS3D.Systems.Construction.Editor
                     return false;
 
                 if (root.TryGetComponent(out NetworkObject networkObject))
-                    RebuildNetworkBehaviours(networkObject);
+                    NetworkPrefabBehaviours.Rebuild(networkObject);
 
                 PrefabUtility.SaveAsPrefabAsset(root, kind.PrefabPath);
                 return true;
@@ -757,41 +758,6 @@ namespace SS3D.Systems.Construction.Editor
             catalog.Entries = MapEditorCatalogGeneration.BuildEntries();
             EditorUtility.SetDirty(catalog);
             DB.SaveAssetIfDirty(catalog);
-        }
-
-        /// <summary>FishNet's UpdateNetworkBehaviours for prefab assets (same as GirderStageRecipe).</summary>
-        private static void RebuildNetworkBehaviours(NetworkObject networkObject)
-        {
-            List<NetworkBehaviour> behaviours = new();
-            CollectNetworkBehaviours(networkObject.transform, behaviours);
-
-            SerializedObject nobSo = new(networkObject);
-            // FishNet 4 serializes the list as NetworkBehaviours (FishNet 3: _networkBehaviours).
-            SerializedProperty listProp = nobSo.FindProperty("NetworkBehaviours") ?? nobSo.FindProperty("_networkBehaviours");
-            listProp.arraySize = behaviours.Count;
-            for (int i = 0; i < behaviours.Count; i++)
-            {
-                listProp.GetArrayElementAtIndex(i).objectReferenceValue = behaviours[i];
-
-                SerializedObject behaviourSo = new(behaviours[i]);
-                behaviourSo.FindProperty("_addedNetworkObject").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_networkObjectCache").objectReferenceValue = networkObject;
-                behaviourSo.FindProperty("_componentIndexCache").intValue = i;
-                behaviourSo.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            nobSo.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void CollectNetworkBehaviours(Transform transform, List<NetworkBehaviour> behaviours)
-        {
-            behaviours.AddRange(transform.GetComponents<NetworkBehaviour>());
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform child = transform.GetChild(i);
-                if (!child.TryGetComponent(out NetworkObject _))
-                    CollectNetworkBehaviours(child, behaviours);
-            }
         }
 
         private readonly struct Kind

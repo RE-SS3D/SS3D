@@ -118,6 +118,23 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnSmes_PutsOutItsRatingOnceATick_HoweverManyRoomsDraw()
+        {
+            BasicBattery smes = CreateBasicBattery(10f, 100f, 100f);
+            Circuit circuit = CreateCircuit(smes);
+            circuit.UpdateCableDistributionOnly(TestTickSeconds);
+
+            circuit.DrawGridPowerForArea(8f, TestTickSeconds);
+            Assert.That(circuit.GetAvailableGridSupplyForArea(TestTickSeconds), Is.EqualTo(2f).Within(Tolerance), "what is left of 10 kW");
+            circuit.DrawGridPowerForArea(2f, TestTickSeconds);
+            Assert.That(circuit.GetAvailableGridSupplyForArea(TestTickSeconds), Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(smes.StoredEnergyKwh, Is.EqualTo(90f).Within(Tolerance));
+
+            circuit.UpdateCableDistributionOnly(TestTickSeconds);
+            Assert.That(circuit.GetAvailableGridSupplyForArea(TestTickSeconds), Is.EqualTo(10f).Within(Tolerance), "a new tick");
+        }
+
+        [Test]
         public void GetAvailableGridSupplyForArea_IncludesProducerSurplusAfterCableDemand()
         {
             BasicPowerGenerator generator = CreateBasicGenerator(10f);

@@ -180,6 +180,28 @@ namespace SS3D.Systems.Examine.Editor
                 UpsertEntry(englishTable, key, value);
             }
 
+            // The bigger power cells (PowerCellPrefabSetup.Tiers).
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_high.name", "High-Capacity Power Cell");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_high.desc", "Holds ten times what a standard cell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_super.name", "Super-Capacity Power Cell");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_super.desc", "Holds twenty times what a standard cell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_hyper.name", "Hyper-Capacity Power Cell");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_hyper.desc", "Holds thirty times what a standard cell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_bluespace.name", "Bluespace Power Cell");
+            UpsertEntry(englishTable, "items.parts.power_cells.power_cell_bluespace.desc", "Holds forty times what a standard cell does, more than should fit.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell.name", "Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell.desc", "The big cell that runs an APC. It does not fit a cell charger.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_upgraded.name", "Upgraded Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_upgraded.desc", "Holds two and a half times what a megacell does. APCs come with one.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_high.name", "High-Capacity Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_high.desc", "Holds ten times what a megacell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_super.name", "Super-Capacity Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_super.desc", "Holds twenty times what a megacell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_hyper.name", "Hyper-Capacity Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_hyper.desc", "Holds thirty times what a megacell does.");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_bluespace.name", "Bluespace Megacell");
+            UpsertEntry(englishTable, "items.parts.power_cells.megacell_bluespace.desc", "Holds forty times what a megacell does, more than should fit.");
+
             foreach ((string key, string value) in ExamineWeaponKeys.All)
             {
                 UpsertEntry(englishTable, key, value);
