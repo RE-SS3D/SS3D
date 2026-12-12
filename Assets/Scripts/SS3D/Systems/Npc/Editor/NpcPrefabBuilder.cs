@@ -4,7 +4,6 @@ using FishNet.Object;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Selection;
-using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Vision;
 using System;
 using System.Collections.Generic;
@@ -100,7 +99,6 @@ namespace SS3D.Systems.Npc.Editor
             RegisterFishNet(prefab.GetComponent<NetworkObject>());
             NpcActor actor = prefab.GetComponent<NpcActor>();
             RegisterCatalog(spec.CatalogId, actor);
-            CheckMapEditorRow(spec.CatalogId);
             AssetDatabase.SaveAssets();
             Debug.Log($"[NpcPrefabBuilder] Built {spec.PrefabPath}");
             return actor;
@@ -404,15 +402,6 @@ namespace SS3D.Systems.Npc.Editor
 
             catalog.SetEntries(entries);
             EditorUtility.SetDirty(catalog);
-        }
-
-        /// <summary>The map editor's creature list is code (Tile can't see the catalog): say so when a row is missing.</summary>
-        private static void CheckMapEditorRow(string id)
-        {
-            if (Array.FindIndex(MapEditorSpawnCatalog.Creatures, row => row.Id == id) < 0)
-            {
-                Debug.LogWarning($"[NpcPrefabBuilder] '{id}' has no row in MapEditorSpawnCatalog.Creatures, so no map marker offers it");
-            }
         }
 
         /// <summary>FishNet's UpdateNetworkBehaviours for a prefab asset (DualGridWallPrefabRecipe does the same).</summary>
