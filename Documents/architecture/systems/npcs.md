@@ -1,20 +1,22 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
-> Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, SpaceCarpPrefabRecipe
+> Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, NpcPrefabBuilder
 > Status: partial
-> Verified: 5509955c4 — 2026-12-12
+> Verified: 060633ffb — 2026-12-12
 
 # NPCs and navigation
 
 ## Overview
 
-Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp as the first. It comes from admins (`spawnnpc carp [count]`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plan and decision log (archived): [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md).
+Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer, and Ian and the corgi, pets that walk (§8). They come from admins (`spawnnpc carp [count]`, `spawnnpc ian`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
 
 **Every frame of an NPC's life is on the server.**
 - `NpcSubSystem` is plain and process-wide (SystemsBootstrap). It hooks FishNet's server `TimeManager.OnTick` once a server runs.
 - Each tick it steps every awake NPC (`NpcActor.ServerStep`: mover, then bite).
 - Five times a second, in turns spread over the ticks, each NPC thinks (`NpcActor.ServerThink`):
   1. `NpcPerception` gathers the valid people in sight from `HumanHealthController.ServerInstances`, with `VisionLineOfSight.HasSight` as the line of sight.
-  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Dead) turns that into an `NpcIntent`. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
+  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Scurry, Dead) turns that into an `NpcIntent`, by the profile's `Temperament`:
+     - **Hostile** (carp): wanders and hunts. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
+     - **Pet** (Ian, corgi): potters by single tile steps (`StepChancePerSecond`), spins after its tail, barks, and never bites. A hit sends it into Scurry: running from the seen person nearest where the hit came from, by local steps, until 9 tiles away or 3 s unseen. Its idle steps keep off door tiles and the tiles beside them, and it steps out of a doorway it finds itself in.
   3. The mover and the bite act on the intent.
 - An NPC with no living person within 24 m sleeps.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
@@ -25,14 +27,16 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - the transform, from a server-authoritative `NetworkTransform` on a kinematic body;
 - `NpcHealth`'s health band (`SyncVar<byte>`, four steps, Dead included);
 - the brain's activity;
-- three ObserversRpcs: the bite's lunge, the flinch when hurt and the aggro gnash.
+- ObserversRpcs for the bite's lunge, the flinch when hurt, the aggro gnash, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart).
 
 `NpcAnimationDriver` plays these on the model's Animator: `Speed`, triggers `Bite` and `Hit`, bool `Dead`. Nothing is predicted.
 
 **Navigation** (`Systems/Navigation/`, depends on Tile only) is a tile-grid A*:
 - `GridPathfinder` is 8-connected with no corner cutting. It gives up after 3000 tiles or on a path longer than 80 tiles.
-- `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map.
-- `NpcNavigator` shares one pathfinder and allows two searches per tick.
+- `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map. A walker needs a plenum and is also blocked by `TileOccupancy.BlocksWalker`, which `TileOccupancyEvaluator` sets from a FurnitureBase tile object's `TileObjectSo.blocksWalkers` (not on a Draggable: those count where they stand). Tables, seats and floor vents leave it off, so walkers go under them (`WalkerBlockingAuditTests` holds the list).
+- A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds once a frame. A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
+- `NpcNavigator` shares one pathfinder and allows one search per tick (30 a second).
+- Pets don't search at all: their steps are `NpcLocalStep` (best free neighbour, no corner cutting) over the navigator's `Walkers` area.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.
 - **Breaking through** (npcs.md §4): while the intent has a target, the mover searches a second grid (`TileNavGrid` with `breaksThrough`) where closed doors and glazed windows (`NavWalkability.IsBreakable`) pass at `BreakTileCost` (20 steps). A window frame with no glass (`TileOccupancy.IsEmptyWindowFrame`) is open to a flyer in every grid and closed to a walker. `INavGrid.BreakCost` carries that cost; `GridPathfinder` never takes a diagonal touching such a tile. When the next path tile is still shut, the mover waits on the tile before it and reports it (`TryGetObstacle`); `NpcActor` starts an obstacle bite on it every `NpcObstacles.BiteSeconds`, and `NpcObstacles.TryBite` applies `StructuralDamageSource.Creature` force, sized so the bite count matches /tg/ (`BitesToBreak`). The source isn't resisted. A target that refuses (indestructible) makes the mover give up on that way (`GiveUpOnObstacle` → `PathFailed`). While it waits at one, `NpcSenses.Breaking` keeps a Search from timing out.
 
@@ -43,20 +47,26 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
 - On death, `NpcHealth` moves every collider to Ignore Raycast with `excludeLayers` full, so a corpse blocks nothing, and `IDragLock` releases its `Draggable` ([dragging](dragging.md)). The collider stays on: `RopeDrag` sweeps it for walls.
 
+**Walkers** (`NpcProfile.NavMode` Walker): the same mover (`NpcFlyerMover`, to be renamed `NpcMover`) keeps them at y = 0, alive or dead, with no straight-flight fallback and no breaking through unless `BreaksObstacles`. A creature that isn't `Solid` skips `NpcCrowd` both ways. One that needs air (`AtmosDamagePerSecond` > 0) takes that much brute each second its tile reads Danger (`AirHazard.TileIsDangerous`), timed by `NpcAirExposure` on `NpcSubSystem.Now`.
+
+**Petting:** `NpcPetInteraction` is the help-intent, empty-hand interaction on a living creature. Its action line is "X pets the corgi" or "X pets Ian" (`NpcProfile.ProperName`, which also keeps the name's capital in action lines). On a Pet it plays the heart and, one time in three, the happy bark. An unarmed harm hit on a creature reads "hits", on a pet "kicks".
+
 **Biting:** `NpcBite` calls `MeleeHitInteraction.ServerApplyLivingHit` with `MeleeWeaponProfile.CarpBite`, then sends the victim's client `TargetBitten`, which raises `NpcActor.LocalPlayerBitten`; the HUD's `BittenChip` shows it.
 
 ## Start here
 
 - `Systems/Npc/NpcSubSystem.cs` — tick loop, think turns, sleep, spawn/clear, round-stop cleanup
 - `Systems/Npc/NpcActor.cs` — one NPC: senses → brain → mover/bite; RPCs, logs
-- `Systems/Npc/NpcBrain.cs`, `NpcBrainTypes.cs` — decisions, pure
-- `Systems/Npc/NpcFlyerMover.cs`, `NpcClearance.cs`, `NpcCrowd.cs` — path following, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
+- `Systems/Npc/NpcBrain.cs`, `NpcBrainTypes.cs` — decisions, pure; `NpcLocalStep.cs` — one-tile steps for pets
+- `Systems/Npc/NpcFootprints.cs` — where Draggables block walkers
+- `Systems/Npc/NpcPetInteraction.cs`, `NpcPetHeart.cs`, `NpcAudioTrackIds.cs`, `NpcAirExposure.cs` — petting, the heart, barks, bad air
+- `Systems/Npc/NpcFlyerMover.cs`, `NpcClearance.cs`, `NpcCrowd.cs` — path following, walker steps, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
 - `Systems/Npc/NpcHealth.cs`, `NpcStun.cs`, `NpcHealthBand.cs` — health, stun, bands, corpse
 - `Systems/Npc/NpcBite.cs`, `NpcBiteZones.cs` — the bite, at a person or at an obstacle
 - `Systems/Npc/NpcObstacles.cs` — what a creature bites through, bites per kind, the structural hit
 - `Systems/Npc/NpcProfile.cs`, `NpcCatalog.cs` — per-kind numbers; the spawnable list (`Assets/Resources/NpcCatalog.asset`)
 - `Systems/Navigation/GridPathfinder.cs`, `TileNavGrid.cs`, `NavWalkability.cs`
-- `Systems/Npc/Editor/SpaceCarpPrefabRecipe.cs` — builds the carp from `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`, its Animator controller, profile, examine text, FishNet and catalog registration (**SS3D → NPC → Run All NPC Prefab Recipes**)
+- `Systems/Npc/Editor/NpcPrefabBuilder.cs` — builds a creature from an `NpcPrefabSpec`: profile, Animator controller, examine text, prefab, FishNet and catalog registration. `SpaceCarpPrefabRecipe.cs` (carp, `Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx`) and `CorgiPrefabRecipe.cs` (Ian and corgi, `Art/Models/Entities/Creatures/Animals/Mammals/Corgi/Corgi.fbx`, one shared controller) are specs on it (**SS3D → NPC → Run All NPC Prefab Recipes**)
 - `Systems/IngameConsoleSystem/Commands/SpawnNpcCommand.cs`, `ClearNpcsCommand.cs`
 
 (Paths under `Assets/Scripts/SS3D/`.)
@@ -69,18 +79,19 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - Health's `ICreatureHealth` is the damage sink.
 
 **A new creature:**
-- Write a recipe like `SpaceCarpPrefabRecipe`, with an `NpcProfile` asset and a catalog entry, plus a row in `MapEditorSpawnCatalog.Creatures` for the map editor.
-- A walker needs `NavMode.Walker` and a walking mover. Only the flyer exists.
+- Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time, plus a row in `MapEditorSpawnCatalog.Creatures` for the map editor.
+- A walker sets `NavMode.Walker` on its profile; a new solid furniture asset needs `blocksWalkers` (or a place on the audit's pass list).
 
 **A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain.
 
 ## Tests
 
 - EditMode (`Tests/EditMode/Npc/`):
-  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile; an empty window frame passes a flyer, not a walker.
-  - `NpcBrainTests`: includes fleeing, healing back to the hunt, and a search held open while it bites a door.
+  - `GridPathfinderTests`: walls, doors, corners, space, caps, worst-case timing; breaking through doors and windows, going round when it's short, no corners through a breakable tile; an empty window frame passes a flyer, not a walker; `BlocksWalker` furniture and `extraBlocked` cells stop a walker, a table doesn't.
+  - `NpcBrainTests`: includes fleeing, healing back to the hunt, and a search held open while it bites a door; a pet runs from its attacker and stops at 9 tiles, keeps off door tiles, steps out of a doorway and stays put when boxed in.
   - `NpcObstacleTests`: bites to break the real airlock, window and reinforced window assets, none for the frame and walls; the last bite breaks it; a creature bite isn't resisted.
-  - `NpcRulesTests`: stun, bands, target validity, bite zones.
+  - `NpcRulesTests`: stun, bands, target validity, bite zones, bad-air damage once a second, footprints skip creatures.
+- AssetAudit `WalkerBlockingAuditTests`: every non-draggable FurnitureBase asset blocks walkers or is on the pass list, and nothing else does.
   - `CarpBiteOutcomeTests`: Downed in 4–9 chest bites, pinned with the owner (measured: 9).
 - Scenarios (`validate.sh --steps scenarios:Combat`, `CarpScenarios`):
   - chase through the test room's open airlock and bite an undressed dummy;
@@ -94,6 +105,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - the map editor's pause holds a carp, and resuming lets it go;
   - a carp in space bites through the test room's west window (a single-piece `SteelWindow`) and comes in;
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
+- Scenarios (`scenarios:Combat`, `NpcWalkerScenarios`): Ian runs from a hit round a locker dragged into his way; holds the airlock open but steps out of its doorway; a pat gives the line and the heart; three pistol rounds kill him into a draggable corpse on the floor; a vented room hurts him.
+- `mppm:walkers` (`WalkerAutomation`): a remote client watching the host pet Ian reads "… pets Ian." and sees the heart.
 - `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
 
 ## Pitfalls
@@ -108,6 +121,9 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 - **The controller isn't rebuilt on a rerun.** `SpaceCarpPrefabRecipe` keeps an existing `SpaceCarpAnimator.controller`, so its GUID survives. After changing clips, speeds or the bite wind-up, delete it and rerun.
 
 - **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
+- **Dragged tile objects keep their tile registration** (`DraggedFurniture`), so occupancy still has a dragged locker at home. Walkers read where it stands from `NpcFootprints`, never from occupancy.
+- **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
+- **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureHealth.HasProperName` (2026-12-12: the client read "pets ian.").
 - **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.
 
 ## Depends on / Used by
@@ -120,6 +136,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - [fov](fov.md) (`VisionLineOfSight`, `VisionCulledBody`)
   - [action-messages](action-messages.md)
   - [audio](audio.md)
+  - [atmospherics](atmospherics.md) (`AirHazard`)
+  - [interactions-runtime](interactions-runtime.md) (petting)
   - [dragging](dragging.md) (`Draggable`, `IDragLock`)
   - [rounds-lobby](rounds-lobby.md) (round state)
 - **Used by:** [ingame-console](ingame-console.md) (`spawnnpc`, `clearnpcs`); combat, the blast and airlocks through the hooks above
@@ -127,6 +145,6 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
 ## Related docs
 
 - Design: [npcs.md](../../design/npcs.md)
-- Plan (archived): [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md)
-- Catalog: [expected-content.md](../../milestones/expected-content.md) U40
+- Plans: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md)
+- Catalog: [expected-content.md](../../milestones/expected-content.md) U40, U41
 

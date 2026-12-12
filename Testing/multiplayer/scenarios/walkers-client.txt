@@ -1,0 +1,11 @@
+# Client side of mppm:walkers: watches the host pet Ian and must read the line and see the heart.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_pet_seen
+wait_seconds 2
+disconnect

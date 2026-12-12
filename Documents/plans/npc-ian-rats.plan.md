@@ -4,31 +4,31 @@ overview: The second and third kinds of server-run creature, on a walking mover 
 todos:
   - id: prefab-builder
     content: "blind, PR A — pull NpcPrefabBuilder out of SpaceCarpPrefabRecipe (model import, Animator controller kept by GUID if present, colliders, NetworkObject + NetworkTransform, profile, examine, NpcCatalog + MapEditorSpawnCatalog.Creatures registration). SpaceCarpPrefabRecipe becomes a thin caller. First commit of PR A, reviewable alone"
-    status: pending
+    status: completed
   - id: profile-fields
     content: "blind, PR A — NpcProfile gains Temperament {Hostile, Timid, Pet}, Solid (default true), BreaksObstacles (default true; walkers false), CountsTowardCap (true for hostiles), CorpseItem (item prefab or null), AtmosDamagePerSecond (0 = immune; walkers 1.6), BarkSoundId/HappySoundId/SqueakSoundId, Bite profile id and BiteZones choice; wander pacing (idle seconds, StepChancePerSecond 0.05, SpinChancePerSecond 0.02) into NpcBrainSettings per profile. Carp profile values unchanged"
-    status: pending
+    status: completed
   - id: nav-walker
     content: "blind, PR A — TileObjectSo.blocksWalkers (default false); TileOccupancy.BlocksWalker set by TileOccupancyEvaluator from the FurnitureBase layer; NavWalkability Walker branch also refuses BlocksWalker (BlockedEdges and the Flyer branch untouched). INavGrid/TileNavGrid take an optional Func<Vector2Int,bool> extraBlocked from the caller, so Navigation stays Tile-only"
-    status: pending
+    status: completed
   - id: npc-footprints
     content: "blind, PR A — Npc/NpcFootprints: cells covered by SceneRegistry<Draggable> transform bounds (lockers, crates, canisters, the bomb), skipping any Draggable on a dead ICreatureHealth root (a corpse blocks nothing, npcs.md §2); rebuilt at most once a tick, only when a walker asks. NpcNavigator passes it as extraBlocked to Walker grids, and IsPassableNow uses it, so a dragged locker blocks from the tick it arrives"
-    status: pending
+    status: completed
   - id: mover-walker
     content: "blind, PR A — NpcFlyerMover gets the Walker mode (class rename waits, see rename-mover): y = floor 0, corpse lies at 0, no straight-flight fallback, BreaksObstacles gates the break-through grid. Adds a local step (best passable 8-neighbour without corner cutting, toward or away from a point) used for Pet/Timid idle steps and Scurry; Pet/Timid never call A*. Non-solid creatures skip NpcCrowd both ways"
-    status: pending
+    status: completed
   - id: brain-temperaments
     content: "blind, PR A (Timid in PR B) — NpcBrain reads Temperament. Hostile: today's machine. Pet: Idle with a 5%/s one-tile step and a 2%/s tail-chase spin; on WasHit it Scurries from the attacker (HitFrom, then the attacker's position while seen) at run speed 4.5 until 9 tiles away or 3 s unseen, never searches or bites (owner 2026-12-12; /tg/ DEFAULT_BASIC_FLEE_DISTANCE 9); never steps onto or stops on a door tile or a tile orthogonally next to one, and steps off one at the next think when a free neighbour exists (stays put if none). Timid: new Scurry state with Danger = nearest seen person within 3 tiles or HitFrom; releases after 1 s with nobody within 3; cornered = stays and faces the danger. WasHit → Search stays Hostile-only"
-    status: pending
+    status: in_progress
   - id: pet-interaction
     content: "blind, PR A — Npc/NpcPetInteraction: the help-mode primary interaction on a living creature with an empty active hand (Downed allowed, reach rules as any hand verb); action message 'X pets <name>' to onlookers; Pet temperament adds ObserversRpc PetReaction (heart effect + 33% happy bark, 1 s cooldown). Unarmed harm hit line reads 'kicks' on a Pet creature, 'hits' otherwise"
-    status: pending
+    status: completed
   - id: ian-sounds
     content: "blind, PR A — import SS14 CC0 dog_bark1–3 and small_dog_bark_happy (Resources/Audio/Animals, attributions into the audio credits); ObserversRpc random bark at 1%/s (/tg/ BB_SPEAK_CHANCE 1), pitched-up bark as the hurt yelp. Sound ids npc.ian.bark, npc.ian.bark_happy"
-    status: pending
+    status: completed
   - id: atmos-damage
     content: "blind, PR A — walkers with AtmosDamagePerSecond > 0 sample their tile once a second on NpcSubSystem.Now (AtmosAreaSampler.TrySampleTile, as HumanHealthController) and take that brute per second while AirHazard.Evaluate(sample) is Danger. Paused with the editor pause; sleeping walkers aren't sampled (Pitfall)"
-    status: pending
+    status: completed
   - id: catalog-caps
     content: "blind, PR B — NpcCatalog entries get Variants (NpcActor[]); TryGet keeps its signature and returns a random variant (UnityEngine.Random, server only, no determinism needed). NpcSubSystem: only creatures with CountsTowardCap count toward MaxLiving 30 (carp + hostile rats, as today); rats, Ian and corgis are uncapped until perf-capture shows a need (owner 2026-12-12). Marker overflow past the hostile cap logs one warning per round"
     status: pending
@@ -43,25 +43,25 @@ todos:
     status: pending
   - id: recipes-code
     content: "blind, PR A (corgi) / PR B (rats) — CorgiPrefabRecipe (Ian, corgi: Corgi.fbx, Speed blend Idle/Walk, Attack→Bite unused, Hit, Death→Dead) and RatPrefabRecipe (RatGrey/RatBrown × rat/hostile rat, hit capsule ~0.3 m on Characters; DeadRat item prefabs from the Death end pose via SkinnedMeshRenderer.BakeMesh), on NpcPrefabBuilder; examine texts per decision 29; MapEditorSpawnCatalog.Creatures rows ian, corgi, rat, hostilerat"
-    status: pending
+    status: in_progress
   - id: editmode-tests
     content: "blind — GridPathfinderTests (walker blocked by BlocksWalker, passes under a table, extraBlocked cell, flyer grid unchanged by BlocksWalker); NpcBrainTests (Pet ignores hits, Pet steps avoid door-adjacent tiles and leave one, Pet stays when boxed in; Timid scurry from nearest, from HitFrom, release after 1 s, cornered); NpcRulesTests (atmos Danger damage, hostile rat zones standing/Downed, rat dies to one fist, two batons, only CountsTowardCap creatures count; Pet scurries from its attacker to 9 tiles and stops); NpcFootprints skips a corpse; AssetAudit WalkerBlockingAuditTests: every non-draggable FurnitureBase TileObjectSo is blocksWalkers or on the pass list (tables, chairs, beds), and no Draggable tile object has blocksWalkers"
-    status: pending
+    status: in_progress
   - id: docs
     content: "blind — npcs.md §8 and revisions (done on this branch); system map: walker, temperaments, footprints, caps, corpse items, fix '2 searches per tick' to 1, Pitfalls (sleeping walkers take no atmos damage; dragged tile objects keep registration, so footprints read transforms); catalog U41 SS3D column; INDEX coverage"
-    status: pending
+    status: in_progress
   - id: art-import
     content: "rig — copy SS3D-Art-main Assets/Models/Entities/Creatures/Animals/Mammals/Corgi-Unity and Rat-Unity into Assets/Art/Models/Entities/Creatures/Animals/Mammals/Corgi and Rat; import settings (rig Generic, clips Idle/Walk/Run/Attack/Hit/Death, loop flags)"
-    status: pending
+    status: in_progress
   - id: run-recipes
     content: "rig — run SS3D → NPC → Run All NPC Prefab Recipes; carp prefab, SpaceCarpAnimator.controller and profile show no git diff (prefab-builder proof); set blocksWalkers on solid non-draggable furniture assets until WalkerBlockingAuditTests passes; audio entries"
-    status: pending
+    status: completed
   - id: scenarios
     content: "rig — NpcWalkerScenarios under scenarios:Combat: Ian walks round a locker dragged into his path; Ian holds an airlock but never idles in its doorway; petting line + heart; Ian dies to 2 pistol shots and leaves a draggable corpse; a rat passes under a table; a rat flees the host to 3 tiles; a rat dies to one punch and leaves a DeadRat; a pistol kills a rat on the floor at 2 m; a hostile rat bites an undressed dummy's leg; a walker in a vented room loses health"
-    status: pending
+    status: in_progress
   - id: mppm-walkers
     content: "rig — mppm:walkers (beside CarpAutomation): a remote client sees the pet line and heart and the rat's death swap; after rejoining, the DeadRat item is there and the NPC isn't"
-    status: pending
+    status: in_progress
   - id: perf-capture
     content: "rig — measure what NPCs cost (owner 2026-12-12: prove it rather than set a cap): server tick time and client bandwidth on Firststation with 10, 30, 60 and 100 awake rats, plus the same counts of carp, pinned clocks (perf-capture-method). Record per-NPC cost in the system map; a cap or a distance ObserverCondition only if the numbers call for it"
     status: pending
@@ -150,6 +150,14 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 33 | No ObserverCondition now; capture decides | low-confidence | client-hitch AOI finding; `perf-capture` |
 | 34 | Editor pause freezes atmos damage, squeaks, swap timer; DeadRat placeable as an item | code | system map Pitfall on `NpcSubSystem.Now` |
 | 35 | Two PRs stacked on #1762: A = walker + Ian, B = rats | taste | — |
+| 36 | Office chairs are Draggable but walkers pass under them, so `blocksWalkers` may sit on a Draggable: occupancy ignores it there and `NpcFootprints` uses it where the object stands; a loose Draggable (crate, bomb, girder) always blocks. Replaces "no Draggable has blocksWalkers" in `editmode-tests` | code | `WalkerBlockingAuditTests`; office chair prefab |
+| 37 | Footprints skip every creature, living or dead (a living one is already kept off by `NpcCrowd`) | code | decision 18 widened |
+| 38 | Ian's scurry may cross door tiles, so he can hold an airlock while running; idle steps keep off them and step off at the next think | taste | decision 25 |
+| 39 | Walker pass list: tables and frames, plastic and office chairs, the dinner booth, floor vents, injector, scrubber intake, cargo pad, meter. Sleeper, disposal outlet, plants, grilles and machines block | tg + taste | /tg/ sofas aren't dense; `WalkerBlockingAuditTests.WalkersPass` |
+| 40 | Air read with `AirHazard.TileIsDangerous` on `AtmosSubSystem.Simulation`, not `AtmosAreaSampler` (same Danger rule, no sample object) | code | `NpcActor.IsAirDangerous` |
+| 41 | An unarmed hit on any creature now has a public line ("hits"; "kicks" on a pet); there was none before | taste | decision 8 |
+| 42 | The heart is Heroicons Solid `Heart.png`, tinted pink, rising 0.5 m over 1.2 s | taste | `NpcPetHeart` |
+| 43 | Proper names keep their capital in action lines ("pets Ian."); found by `mppm:walkers` | code | `ActionMessageSubSystem.Name` |
 
 ## Phases
 

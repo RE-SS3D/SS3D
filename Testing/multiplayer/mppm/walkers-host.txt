@@ -1,0 +1,14 @@
+# Guards: a remote client watching the host pet Ian reads the pet line and sees the heart (npcs.md §8) · Not cheaper because: the line is an action message and the heart an ObserversRpc, both of which a host reads from itself
+# Main editor (host) side. Player2 runs scenarios/walkers-client.txt.
+wait_timeout 60
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+ian_petted
+wait_seconds 8
