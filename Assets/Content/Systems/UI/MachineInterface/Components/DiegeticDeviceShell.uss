@@ -80,13 +80,54 @@
     overflow: hidden;
 }
 
+/* No power: a dark pane over the whole screen. */
+.diegetic-device-shell__off {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(5, 6, 8);
+}
+
+.diegetic-device-shell--off .diegetic-device-shell__off {
+    display: flex;
+}
+
+.diegetic-device-shell__off-bolt {
+    width: 28px;
+    height: 44px;
+    margin-bottom: 12px;
+    color: rgba(255, 255, 255, 0.2);
+}
+
+.diegetic-device-shell__off-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.3);
+}
+
 .diegetic-device-shell__scroll {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
 }
 
+/* The panel theme has none of Unity's default control styles, so the scroll view's layout is stated here: without it the
+   scroll bar is laid out under the content, a stub in the corner lying over the last lines. */
+.diegetic-device-shell__scroll .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
 .diegetic-device-shell__scroll .unity-scroll-view__content-viewport {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
     padding-right: 0;
 }
 
@@ -98,15 +139,41 @@
 .diegetic-device-shell__scroll .unity-scroller--vertical {
     width: 8px;
     margin-left: 4px;
+    flex-shrink: 0;
+}
+
+.diegetic-device-shell__scroll .unity-scroller__low-button,
+.diegetic-device-shell__scroll .unity-scroller__high-button {
+    display: none;
+}
+
+.diegetic-device-shell__scroll .unity-scroller__slider,
+.diegetic-device-shell__scroll .unity-base-slider__input,
+.diegetic-device-shell__scroll .unity-base-slider__drag-container {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.diegetic-device-shell__scroll .unity-base-slider__dragger-border {
+    display: none;
 }
 
 .diegetic-device-shell__scroll .unity-base-slider__tracker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 8px;
+    height: 100%;
     background-color: var(--ss3d-diegetic-inset);
     border-radius: 4px;
     border-width: 0;
 }
 
 .diegetic-device-shell__scroll .unity-base-slider__dragger {
+    position: absolute;
+    left: 0;
+    width: 8px;
     background-color: var(--ss3d-diegetic-border-default);
     border-radius: 4px;
     border-width: 0;

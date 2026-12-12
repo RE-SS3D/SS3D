@@ -40,6 +40,9 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         public event Action OnTick;
 
+        /// <summary>Seconds of power one tick accounts for.</summary>
+        public float TickSeconds => _tickRate;
+
         public bool IsReady { get; private set; }
 
         private record VerticeCoordinates(short X, short Y, byte Layer, byte Direction);
@@ -334,9 +337,14 @@ namespace SS3D.Systems.Electricity
                     }
 
                     IReadOnlyList<IPowerConsumer> areaConsumers = GetIndexedConsumersForApc(apc);
+                    float gridAvailableKw = GetAvailableGridSupplyForApc(apcDevice);
+                    if (apc is IApcLoadShedder shedder)
+                    {
+                        shedder.ServerShedForCellCharge();
+                    }
+
                     AreaApcPowerDistribution.FillActiveConsumers(areaConsumers, apc.Channels, _areaActiveConsumersScratch);
                     float demandKw = AreaApcPowerDistribution.SumPowerNeeded(_areaActiveConsumersScratch);
-                    float gridAvailableKw = GetAvailableGridSupplyForApc(apcDevice);
                     float gridDrawKw = Math.Min(demandKw, gridAvailableKw);
                     _lastApcGridAvailableKw[apc] = gridAvailableKw;
                     _lastApcGridInputKw[apc] = gridDrawKw;

@@ -65,6 +65,21 @@ namespace EditorTests
         }
 
         [Test]
+        public void ApcFillsItsCell_ByAtMostOnePercentASecond()
+        {
+            ApcController apc = NewApc();
+            PowerCellItem megacell = NewCell();
+            PrivateFields.Set(megacell, "_maxCapacityKwh", 1000f / 3600f);
+            PrivateFields.Set(megacell, "_maxChargeRateKw", 1000f);
+            Insert(apc, megacell);
+            megacell.ServerSetStoredEnergyKwh(0f);
+
+            Assert.That(apc.MaxChargeRateKw, Is.EqualTo(10f).Within(Tolerance), "1% of 1 MJ a second");
+            Assert.That(apc.AddPowerKw(100f, 1f), Is.EqualTo(10f).Within(Tolerance), "however much the grid has");
+            Assert.That(megacell.StoredEnergyKwh, Is.EqualTo(10f / 3600f).Within(Tolerance));
+        }
+
+        [Test]
         public void ApcWithAnEmptyCell_PowersNothingFromItAndIsSilent()
         {
             ApcController apc = NewApc();
@@ -142,7 +157,10 @@ namespace EditorTests
         {
             GameObject go = new("PowerCellTest");
             _objects.Add(go);
-            return go.AddComponent<PowerCellItem>();
+            // The sums below are for 5 kWh, whatever a standard cell holds.
+            PowerCellItem cell = go.AddComponent<PowerCellItem>();
+            PrivateFields.Set(cell, "_maxCapacityKwh", 5f);
+            return cell;
         }
 
         // The slot's container needs a spawned network; EditMode sets the facade's cached cell, as its change event would.

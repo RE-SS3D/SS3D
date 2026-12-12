@@ -806,6 +806,11 @@ namespace SS3D.Systems.Furniture
 
         private void OnOpenChanged(bool _, bool __, bool asServer)
         {
+            if (asServer && IsPowered && _powerConsumer != null)
+            {
+                _powerConsumer.UseEnergyOnce(50f); // /tg/: an airlock spends 50 J to open and 50 J to close.
+            }
+
             UpdateAnimator();
             NotifyTileStateChanged();
         }

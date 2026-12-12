@@ -204,6 +204,34 @@ namespace EditorTests
         }
 
         [Test]
+        public void GridOnly_AShareThatExactlyFits_IsFundedDespiteFloatRounding()
+        {
+            // A live room's loads in kW: as floats, the total minus the regular loads lands a hair under two idle shares.
+            TestConsumer[] regular =
+            {
+                new(0.3f, PowerChannel.Environment), new(0.25f, PowerChannel.Lighting),
+                new(0.15f, PowerChannel.Environment), new(0.3f, PowerChannel.Environment),
+                new(0.25f, PowerChannel.Lighting), new(0.05f, PowerChannel.Lighting),
+                new(0.2f, PowerChannel.Environment), new(0.2f, PowerChannel.Environment),
+            };
+            TestGridOnly first = new TestGridOnly(0.01f);
+            TestGridOnly second = new TestGridOnly(0.01f);
+            List<IPowerConsumer> room = new(regular) { first, second };
+            TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 10f);
+
+            AreaApcPowerDistribution.PowerAreaConsumers(
+                apc,
+                apc,
+                gridSupplyKw: AreaApcPowerDistribution.SumPowerNeeded(room),
+                room,
+                room,
+                TestTickSeconds);
+
+            Assert.AreEqual(PowerStatus.Powered, first.PowerStatus, "the first idle charger");
+            Assert.AreEqual(PowerStatus.Powered, second.PowerStatus, "the second idle charger");
+        }
+
+        [Test]
         public void BuildApcStats_GridOnlyLoadShowsInTheTotalsButNotInTheGridOrBatteryReadings()
         {
             TestGridOnly charger = new TestGridOnly(10f);

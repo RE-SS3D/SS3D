@@ -25,6 +25,13 @@ namespace SS3D.Systems.Electricity
 
         private float _pendingProducerSurplus;
 
+        // kW each SMES has put out so far this tick. Cables, rooms and APC cells share one output rating between them, as
+        // /tg/'s SMES adds exactly its output level to the powernet.
+        private readonly Dictionary<IPowerStorage, float> _outputKw = new();
+
+        // Float slack before a draw counts as more than the SMES units can give.
+        private const float OverdrawKw = 0.001f;
+
         public Circuit()
         {
             _consumers = new();
@@ -141,6 +148,7 @@ namespace SS3D.Systems.Electricity
         /// </summary>
         public void UpdateCableDistributionOnly(float tickSeconds = ElectricityUnits.DefaultTickSeconds)
         {
+            _outputKw.Clear();
             FillActiveConsumers(_activeConsumersScratch);
             _pendingProducerSurplus = ConsumePower(
                 _activeConsumersScratch,
@@ -178,25 +186,13 @@ namespace SS3D.Systems.Electricity
                     continue;
                 }
 
-                storageSupply += storage.MaxDeliverableKw(tickSeconds);
+                storageSupply += DeliverableKw(storage, tickSeconds);
             }
 
             return Math.Max(0f, _pendingProducerSurplus + storageSupply);
         }
 
         public float PendingProducerSurplus => _pendingProducerSurplus;
-
-        /// <summary>
-        /// Takes up to <paramref name="requestedKw"/> of this tick's producer surplus (never storage output) for a load
-        /// that must not lean on an SMES, such as an APC refilling its cell. Runs before <see cref="ChargePendingProducerSurplus"/>.
-        /// </summary>
-        /// <returns>kW actually taken.</returns>
-        public float TakeProducerSurplus(float requestedKw)
-        {
-            float taken = Math.Min(Math.Max(0f, requestedKw), _pendingProducerSurplus);
-            _pendingProducerSurplus -= taken;
-            return taken;
-        }
 
         /// <summary>
         /// Draw power from producers and non-APC storages on this circuit for area-scoped consumers.
@@ -273,7 +269,7 @@ namespace SS3D.Systems.Electricity
             float batterySupply = 0f;
             for (int i = 0; i < storageScratch.Count; i++)
             {
-                batterySupply += storageScratch[i].MaxDeliverableKw(tickSeconds);
+                batterySupply += DeliverableKw(storageScratch[i], tickSeconds);
             }
 
             float totalBudget = producerSupply + batterySupply;
@@ -311,27 +307,28 @@ namespace SS3D.Systems.Electricity
             float availableKw = 0f;
             for (int i = 0; i < storages.Count; i++)
             {
-                availableKw += storages[i].MaxDeliverableKw(tickSeconds);
+                availableKw += DeliverableKw(storages[i], tickSeconds);
             }
 
-            if (powerKw > availableKw)
+            if (powerKw > availableKw + OverdrawKw)
             {
                 Log.Error(this, "Energy requested for draining batteries is greater than available energy in batteries." +
                     "This will result in creating some free energy.");
             }
 
+            powerKw = Math.Min(powerKw, availableKw);
             float equalAmount = powerKw / storages.Count;
             for (int i = 0; i < storages.Count; i++)
             {
-                float deliverable = storages[i].MaxDeliverableKw(tickSeconds);
+                float deliverable = DeliverableKw(storages[i], tickSeconds);
                 if (equalAmount > deliverable)
                 {
-                    powerKw -= storages[i].RemovePowerKw(deliverable, tickSeconds);
+                    powerKw -= Discharge(storages[i], deliverable, tickSeconds);
                     equalAmount = storages.Count - i - 1 > 0 ? powerKw / (storages.Count - i - 1) : 0f;
                 }
                 else
                 {
-                    powerKw -= storages[i].RemovePowerKw(equalAmount, tickSeconds);
+                    powerKw -= Discharge(storages[i], equalAmount, tickSeconds);
                 }
             }
         }
@@ -448,22 +445,37 @@ namespace SS3D.Systems.Electricity
                     continue;
                 }
 
-                if (storage.MaxDeliverableKw(tickSeconds) > 0f)
+                if (DeliverableKw(storage, tickSeconds) > 0f)
                 {
                     results.Add(storage);
                 }
             }
         }
 
-        private static void SortStoragesByDeliverableAscending(List<IPowerStorage> storages, float tickSeconds)
+        /// <summary>What an SMES can still put out this tick.</summary>
+        private float DeliverableKw(IPowerStorage storage, float tickSeconds)
+        {
+            _outputKw.TryGetValue(storage, out float usedKw);
+            return Math.Max(0f, Math.Min(storage.MaxDeliverableKw(tickSeconds), storage.MaxDischargeRateKw - usedKw));
+        }
+
+        private float Discharge(IPowerStorage storage, float kw, float tickSeconds)
+        {
+            float removedKw = storage.RemovePowerKw(kw, tickSeconds);
+            _outputKw.TryGetValue(storage, out float usedKw);
+            _outputKw[storage] = usedKw + removedKw;
+            return removedKw;
+        }
+
+        private void SortStoragesByDeliverableAscending(List<IPowerStorage> storages, float tickSeconds)
         {
             // Insertion sort — storage lists are tiny; avoids Comparison<> alloc from List.Sort lambda.
             for (int i = 1; i < storages.Count; i++)
             {
                 IPowerStorage current = storages[i];
-                float currentDeliverable = current.MaxDeliverableKw(tickSeconds);
+                float currentDeliverable = DeliverableKw(current, tickSeconds);
                 int j = i - 1;
-                while (j >= 0 && storages[j].MaxDeliverableKw(tickSeconds) > currentDeliverable)
+                while (j >= 0 && DeliverableKw(storages[j], tickSeconds) > currentDeliverable)
                 {
                     storages[j + 1] = storages[j];
                     j--;

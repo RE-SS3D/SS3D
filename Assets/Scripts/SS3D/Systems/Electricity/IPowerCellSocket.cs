@@ -15,6 +15,9 @@ namespace SS3D.Systems.Electricity
         /// <summary>A power cell can be put in now: the slot is reachable, empty, and the machine can hold one.</summary>
         bool AcceptsCell { get; }
 
+        /// <summary>Whether this slot takes a cell of that size at all.</summary>
+        bool Fits(PowerCellItem cell);
+
         /// <summary>The cell in the slot can be taken out now.</summary>
         bool ReleasesCell { get; }
 

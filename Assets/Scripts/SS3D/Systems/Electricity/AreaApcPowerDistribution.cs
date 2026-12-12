@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Area;
+using System;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Electricity
@@ -11,6 +12,10 @@ namespace SS3D.Systems.Electricity
     public static class AreaApcPowerDistribution
     {
         // Server main thread only. Reused so an area with a grid-only machine allocates nothing per tick.
+        // The grid left for grid-only machines is a difference of float sums, which can land a hair under a share that
+        // exactly fits: without this slack a 10 W idle charger reads unpowered.
+        private const float GridRoundingKw = 0.0001f;
+
         private static readonly List<IPowerConsumer> RegularScratch = new();
         private static readonly List<IPowerConsumer> GridOnlyScratch = new();
         private static readonly List<IPowerConsumer> FundedScratch = new();
@@ -240,7 +245,7 @@ namespace SS3D.Systems.Electricity
             float tickSeconds,
             List<IPowerConsumer> poweredConsumers)
         {
-            PowerConsumerAllocation.AllocateUnderBudget(gridOnly, budgetKw, FundedScratch);
+            PowerConsumerAllocation.AllocateUnderBudget(gridOnly, budgetKw + GridRoundingKw, FundedScratch);
             float spentKw = 0f;
             for (int i = 0; i < FundedScratch.Count; i++)
             {
@@ -254,21 +259,40 @@ namespace SS3D.Systems.Electricity
         }
 
         /// <summary>
-        /// Refills an APC's cell from the circuit's producer surplus, up to the cell's charge rate and headroom, and takes
-        /// exactly that much from the surplus. Never touches storage output (an SMES keeps serving loads in an outage).
+        /// Refills an APC's cell from what its circuit can spare, generator surplus first and then SMES output, as far as
+        /// <paramref name="upToCharge"/> of the cell and at most <paramref name="maxKw"/>.
         /// </summary>
         /// <returns>kW the cell absorbed.</returns>
-        public static float RefillCellFromSurplus(IPowerStorage cell, Circuit circuit, float tickSeconds)
+        public static float RefillCell(
+            IPowerStorage cell,
+            Circuit circuit,
+            float tickSeconds,
+            float upToCharge = 1f,
+            float maxKw = float.PositiveInfinity)
         {
-            if (cell == null || circuit == null || circuit.PendingProducerSurplus <= 0f || cell.RemainingCapacityKwh <= 0f)
+            if (cell == null || circuit == null)
             {
                 return 0f;
             }
 
-            float absorbedKw = cell.AddPowerKw(circuit.PendingProducerSurplus, tickSeconds);
+            float roomKwh = (cell.MaxCapacityKwh * upToCharge) - cell.StoredEnergyKwh;
+            if (roomKwh <= 0f)
+            {
+                return 0f;
+            }
+
+            float requestKw = Math.Min(
+                Math.Min(maxKw, ElectricityUnits.KwhToKw(roomKwh, tickSeconds)),
+                circuit.GetAvailableGridSupplyForArea(tickSeconds));
+            if (requestKw <= 0f)
+            {
+                return 0f;
+            }
+
+            float absorbedKw = cell.AddPowerKw(requestKw, tickSeconds);
             if (absorbedKw > 0f)
             {
-                circuit.TakeProducerSurplus(absorbedKw);
+                circuit.DrawGridPowerForArea(absorbedKw, tickSeconds);
             }
 
             return absorbedKw;

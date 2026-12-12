@@ -11,9 +11,10 @@ using UnityEngine;
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// A cell charger (/tg/ <c>/obj/machinery/cell_charger</c>): a machine on the Equipment channel with a slot for one power
-    /// cell, which it refills from grid power only, never from the room's own APC cell (electricity.md §4). It takes any power
-    /// cell, so a cell pulled from an APC can be charged here and put back. A cell can always be taken out, powered or not.
+    /// A cell charger (/tg/ <c>/obj/machinery/cell_charger</c>): a machine on the Equipment channel with a slot for one small
+    /// power cell, which it refills from grid power only, never from the room's own APC cell (electricity.md §4). A megacell
+    /// doesn't fit: an APC refills its own. A cell goes in and comes out powered or not; it only gains charge while the grid
+    /// funds the charger.
     /// </summary>
     public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider
     {
@@ -23,6 +24,10 @@ namespace SS3D.Systems.Electricity
         [SerializeField]
         [Tooltip("The 1x1 slot that holds the cell being charged.")]
         private AttachedContainer _cellSlot;
+
+        [SerializeField]
+        [Tooltip("The charger's leads, drawn only while a cell is clipped to them.")]
+        private GameObject _leads;
 
         private PowerCellItem _cell;
         private BreakableDevice _breakable;
@@ -46,13 +51,11 @@ namespace SS3D.Systems.Electricity
 
         public bool IsBroken => (_breakable != null ? _breakable : _breakable = GetComponent<BreakableDevice>()) is { IsBroken: true };
 
-        /// <summary>
-        /// /tg/ refuses a cell when the charger is broken, occupied, or its equipment power is off ("blinks red"). A funded
-        /// charger reads Powered: the channel is on and the grid has something to spare.
-        /// </summary>
-        public bool AcceptsCell => _cellSlot != null && PowerCellRules.ChargerAcceptsCell(Cell == null, IsBroken, PowerStatus == PowerStatus.Powered);
+        public bool AcceptsCell => _cellSlot != null && PowerCellRules.ChargerAcceptsCell(Cell == null, IsBroken);
 
         public bool ReleasesCell => Cell != null;
+
+        public bool Fits(PowerCellItem cell) => cell != null && !cell.IsMegacell;
 
         // Offline (EditMode) the object owns itself; spawned, only the server writes.
         private bool CanWriteState => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
@@ -63,6 +66,7 @@ namespace SS3D.Systems.Electricity
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleSlotChanged;
+                _cellSlot.OnItemAttached += HandleCellAttached;
             }
         }
 
@@ -71,6 +75,7 @@ namespace SS3D.Systems.Electricity
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged -= HandleSlotChanged;
+                _cellSlot.OnItemAttached -= HandleCellAttached;
             }
 
             base.OnDestroyed();
@@ -113,7 +118,7 @@ namespace SS3D.Systems.Electricity
 
         public bool ServerInsertCell(Item cell)
         {
-            if (!CanWriteState || !AcceptsCell || cell == null || !cell.TryGetComponent(out PowerCellItem _))
+            if (!CanWriteState || !AcceptsCell || cell == null || !cell.TryGetComponent(out PowerCellItem powerCell) || !Fits(powerCell))
             {
                 return false;
             }
@@ -134,6 +139,12 @@ namespace SS3D.Systems.Electricity
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ChargeExamineKey, ChargeExamineFallback, cell.Percent)));
             }
+        }
+
+        // The slot shows its cell. Attaching sets only the position, so a cell from a hand would keep the hand's tilt.
+        private static void HandleCellAttached(object sender, Item item)
+        {
+            item.transform.localRotation = Quaternion.identity;
         }
 
         private PowerCellItem ResolveCell(Item leaving)
@@ -159,6 +170,12 @@ namespace SS3D.Systems.Electricity
         private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
             _cell = ResolveCell(type == ContainerChangeType.Remove ? oldItem : null);
+            // Every peer: the slot's change reaches clients too, a late joiner's included.
+            if (_leads != null)
+            {
+                _leads.SetActive(_cell != null);
+            }
+
             if (IsServerInitialized)
             {
                 isIdle = _cell == null || _cell.IsFull;

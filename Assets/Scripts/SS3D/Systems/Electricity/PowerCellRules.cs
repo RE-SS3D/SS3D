@@ -26,15 +26,15 @@ namespace SS3D.Systems.Electricity
         public static bool CanTakeCell(bool slotReleasesCell, bool handEmpty, bool actorCanAct) =>
             slotReleasesCell && handEmpty && actorCanAct;
 
-        /// <summary>A held power cell goes into a reachable, empty slot.</summary>
-        public static bool CanInsertCell(bool slotAcceptsCell, bool itemIsPowerCell, bool actorCanAct) =>
-            slotAcceptsCell && itemIsPowerCell && actorCanAct;
+        /// <summary>A held power cell of a size the slot takes goes into a reachable, empty slot.</summary>
+        public static bool CanInsertCell(bool slotAcceptsCell, bool cellFitsSlot, bool actorCanAct) =>
+            slotAcceptsCell && cellFitsSlot && actorCanAct;
 
         /// <summary>
-        /// A charger takes a cell into a free slot while it works and is powered: /tg/ refuses a broken charger, a taken slot
-        /// and a charger whose equipment power is off ("blinks red"). Taking a cell out is never refused.
+        /// A charger takes a cell into a free slot unless it is broken. Power is not a gate (unlike /tg/, which refuses a cell
+        /// while the charger's power is off): the cell sits there and charges once the grid reaches it. Taking one out is never
+        /// refused.
         /// </summary>
-        public static bool ChargerAcceptsCell(bool slotFree, bool broken, bool powered) =>
-            slotFree && !broken && powered;
+        public static bool ChargerAcceptsCell(bool slotFree, bool broken) => slotFree && !broken;
     }
 }

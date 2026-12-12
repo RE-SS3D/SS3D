@@ -141,7 +141,10 @@ namespace EditorTests
         private PowerCellItem NewCell()
         {
             _cellObject = new GameObject("PowerCellTest");
-            return _cellObject.AddComponent<PowerCellItem>();
+            // The sums below are for 5 kWh, whatever a standard cell holds.
+            PowerCellItem cell = _cellObject.AddComponent<PowerCellItem>();
+            PrivateFields.Set(cell, "_maxCapacityKwh", 5f);
+            return cell;
         }
     }
 }

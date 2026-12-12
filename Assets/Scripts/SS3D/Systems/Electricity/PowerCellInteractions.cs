@@ -44,7 +44,7 @@ namespace SS3D.Systems.Electricity
             Item held = interactionEvent.Source as Item;
             return PowerCellRules.CanInsertCell(
                        socket.AcceptsCell,
-                       held != null && held.TryGetComponent(out PowerCellItem _),
+                       held != null && held.TryGetComponent(out PowerCellItem cell) && socket.Fits(cell),
                        PowerCellInteractionContext.ActorCanAct(interactionEvent))
                    && InteractionExtensions.RangeCheck(interactionEvent);
         }

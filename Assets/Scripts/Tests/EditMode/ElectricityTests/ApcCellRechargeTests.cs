@@ -6,8 +6,9 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// An APC's cell refills from the circuit's producer surplus, in a second pass after every load: first come first
-    /// served, never from SMES output, and before the surplus reaches the SMES (electricity.md §4).
+    /// An APC's cell refills after every load, from the circuit's producer surplus and then SMES output, as /tg/'s do from
+    /// the powernet: first come first served, within the SMES's output rate, and before the surplus reaches the SMES
+    /// (electricity.md §4).
     /// </summary>
     public class ApcCellRechargeTests
     {
@@ -18,12 +19,12 @@ namespace EditorTests
         public void Surplus_RefillsTheCell_AndFallsByExactlyTheChargeTaken()
         {
             FakeProducer generator = new(3f);
-            FakeCell cell = new(stored: 1f, capacity: 5f, rateKw: 10f);
+            FakeCell cell = new FakeApcCell(stored: 1f, capacity: 5f, rateKw: 10f);
             Circuit circuit = CircuitOf(generator, cell);
             circuit.UpdateCableDistributionOnly(OneHour);
             Assert.That(circuit.PendingProducerSurplus, Is.EqualTo(3f).Within(Tolerance));
 
-            float absorbed = AreaApcPowerDistribution.RefillCellFromSurplus(cell, circuit, OneHour);
+            float absorbed = AreaApcPowerDistribution.RefillCell(cell, circuit, OneHour);
 
             Assert.That(absorbed, Is.EqualTo(3f).Within(Tolerance));
             Assert.That(cell.StoredEnergyKwh, Is.EqualTo(4f).Within(Tolerance));
@@ -34,11 +35,11 @@ namespace EditorTests
         public void Refill_IsCappedByTheCellsChargeRate()
         {
             FakeProducer generator = new(50f);
-            FakeCell cell = new(stored: 0f, capacity: 100f, rateKw: 10f);
+            FakeCell cell = new FakeApcCell(stored: 0f, capacity: 100f, rateKw: 10f);
             Circuit circuit = CircuitOf(generator, cell);
             circuit.UpdateCableDistributionOnly(OneHour);
 
-            float absorbed = AreaApcPowerDistribution.RefillCellFromSurplus(cell, circuit, OneHour);
+            float absorbed = AreaApcPowerDistribution.RefillCell(cell, circuit, OneHour);
 
             Assert.That(absorbed, Is.EqualTo(10f).Within(Tolerance));
             Assert.That(circuit.PendingProducerSurplus, Is.EqualTo(40f).Within(Tolerance));
@@ -48,43 +49,73 @@ namespace EditorTests
         public void ShortSurplus_GoesFirstComeFirstServed()
         {
             FakeProducer generator = new(4f);
-            FakeCell first = new(stored: 0f, capacity: 5f, rateKw: 3f);
-            FakeCell second = new(stored: 0f, capacity: 5f, rateKw: 3f);
+            FakeCell first = new FakeApcCell(stored: 0f, capacity: 5f, rateKw: 3f);
+            FakeCell second = new FakeApcCell(stored: 0f, capacity: 5f, rateKw: 3f);
             Circuit circuit = CircuitOf(generator, first, second);
             circuit.UpdateCableDistributionOnly(OneHour);
 
-            AreaApcPowerDistribution.RefillCellFromSurplus(first, circuit, OneHour);
-            AreaApcPowerDistribution.RefillCellFromSurplus(second, circuit, OneHour);
+            AreaApcPowerDistribution.RefillCell(first, circuit, OneHour);
+            AreaApcPowerDistribution.RefillCell(second, circuit, OneHour);
 
             Assert.That(first.StoredEnergyKwh, Is.EqualTo(3f).Within(Tolerance), "the first cell takes its full rate");
             Assert.That(second.StoredEnergyKwh, Is.EqualTo(1f).Within(Tolerance), "the second gets what is left");
         }
 
         [Test]
-        public void SmesOutput_NeverRefillsACell()
+        public void SmesOutput_RefillsCells_UpToItsOutputRate()
         {
-            FakeCell cell = new(stored: 0f, capacity: 5f, rateKw: 10f);
-            FakeCell smes = new(stored: 50f, capacity: 50f, rateKw: 50f);
-            Circuit circuit = CircuitOf(smes, cell);
+            FakeCell first = new FakeApcCell(stored: 0f, capacity: 20f, rateKw: 6f);
+            FakeCell second = new FakeApcCell(stored: 0f, capacity: 20f, rateKw: 6f);
+            FakeCell smes = new(stored: 50f, capacity: 50f, rateKw: 8f);
+            Circuit circuit = CircuitOf(smes, first, second);
             circuit.UpdateCableDistributionOnly(OneHour);
 
-            float absorbed = AreaApcPowerDistribution.RefillCellFromSurplus(cell, circuit, OneHour);
+            AreaApcPowerDistribution.RefillCell(first, circuit, OneHour);
+            AreaApcPowerDistribution.RefillCell(second, circuit, OneHour);
 
-            Assert.AreEqual(0f, absorbed);
-            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(0f).Within(Tolerance));
-            Assert.That(smes.StoredEnergyKwh, Is.EqualTo(50f).Within(Tolerance), "the SMES kept its charge for the loads");
+            Assert.That(first.StoredEnergyKwh, Is.EqualTo(6f).Within(Tolerance));
+            Assert.That(second.StoredEnergyKwh, Is.EqualTo(2f).Within(Tolerance), "what is left of the SMES's 8 kW");
+            Assert.That(smes.StoredEnergyKwh, Is.EqualTo(42f).Within(Tolerance));
+        }
+
+        [Test]
+        public void GeneratorSurplus_GoesBeforeSmesOutput()
+        {
+            FakeProducer generator = new(4f);
+            FakeCell cell = new FakeApcCell(stored: 0f, capacity: 20f, rateKw: 6f);
+            FakeCell smes = new(stored: 50f, capacity: 50f, rateKw: 50f);
+            Circuit circuit = CircuitOf(generator, smes, cell);
+            circuit.UpdateCableDistributionOnly(OneHour);
+
+            AreaApcPowerDistribution.RefillCell(cell, circuit, OneHour);
+
+            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(6f).Within(Tolerance));
+            Assert.That(smes.StoredEnergyKwh, Is.EqualTo(48f).Within(Tolerance), "only the 2 kW the generator couldn't give");
+        }
+
+        [Test]
+        public void AStage_FillsACellOnlyThatFar()
+        {
+            FakeProducer generator = new(50f);
+            FakeCell cell = new FakeApcCell(stored: 0f, capacity: 5f, rateKw: 10f);
+            Circuit circuit = CircuitOf(generator, cell);
+            circuit.UpdateCableDistributionOnly(OneHour);
+
+            AreaApcPowerDistribution.RefillCell(cell, circuit, OneHour, upToCharge: 0.2f);
+
+            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(1f).Within(Tolerance));
         }
 
         [Test]
         public void WhatTheCellsDontTake_ReachesTheSmes()
         {
             FakeProducer generator = new(8f);
-            FakeCell cell = new(stored: 3f, capacity: 5f, rateKw: 10f);
+            FakeCell cell = new FakeApcCell(stored: 3f, capacity: 5f, rateKw: 10f);
             FakeCell smes = new(stored: 0f, capacity: 50f, rateKw: 50f);
             Circuit circuit = CircuitOf(generator, cell, smes);
             circuit.UpdateCableDistributionOnly(OneHour);
 
-            AreaApcPowerDistribution.RefillCellFromSurplus(cell, circuit, OneHour);
+            AreaApcPowerDistribution.RefillCell(cell, circuit, OneHour);
             circuit.ChargePendingProducerSurplus(OneHour);
 
             Assert.That(cell.StoredEnergyKwh, Is.EqualTo(5f).Within(Tolerance), "the room's cell fills first");
@@ -95,14 +126,14 @@ namespace EditorTests
         public void AFullCell_AndNoCell_TakeNothing()
         {
             FakeProducer generator = new(5f);
-            FakeCell full = new(stored: 5f, capacity: 5f, rateKw: 10f);
-            FakeCell none = new(stored: 0f, capacity: 0f, rateKw: 0f);
+            FakeCell full = new FakeApcCell(stored: 5f, capacity: 5f, rateKw: 10f);
+            FakeCell none = new FakeApcCell(stored: 0f, capacity: 0f, rateKw: 0f);
             Circuit circuit = CircuitOf(generator, full, none);
             circuit.UpdateCableDistributionOnly(OneHour);
 
-            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCellFromSurplus(full, circuit, OneHour));
-            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCellFromSurplus(none, circuit, OneHour));
-            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCellFromSurplus(null, circuit, OneHour));
+            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCell(full, circuit, OneHour));
+            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCell(none, circuit, OneHour));
+            Assert.AreEqual(0f, AreaApcPowerDistribution.RefillCell(null, circuit, OneHour));
             Assert.That(circuit.PendingProducerSurplus, Is.EqualTo(5f).Within(Tolerance));
         }
 
@@ -131,7 +162,18 @@ namespace EditorTests
             public PlacedTileObject TileObject => null;
         }
 
-        /// <summary>An APC cell or an SMES: the circuit tells them apart by IApcChannelSource, which this one doesn't carry.</summary>
+        /// <summary>An APC's cell: the circuit tells it from an SMES by IApcChannelSource.</summary>
+        private sealed class FakeApcCell : FakeCell, IApcChannelSource
+        {
+            public FakeApcCell(float stored, float capacity, float rateKw)
+                : base(stored, capacity, rateKw)
+            {
+            }
+
+            public ApcControlFlags Channels => ApcControlFlags.All;
+        }
+
+        /// <summary>An SMES.</summary>
         private class FakeCell : IPowerStorage
         {
             private readonly float _rateKw;

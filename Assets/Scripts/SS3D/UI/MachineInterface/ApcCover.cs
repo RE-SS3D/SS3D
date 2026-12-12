@@ -43,6 +43,9 @@ namespace SS3D.UI.MachineInterface
 
         public bool ReleasesCell => IsOpen && Cell != null;
 
+        // Either size, as /tg/'s APC does; a small cell just runs the room for seconds.
+        public bool Fits(PowerCellItem cell) => cell != null;
+
         // Offline (EditMode) the object owns itself; spawned, only the server writes.
         private bool CanWriteState => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
 

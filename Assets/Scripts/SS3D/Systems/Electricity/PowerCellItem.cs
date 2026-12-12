@@ -9,8 +9,9 @@ using UnityEngine;
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// A power cell: an item that holds charge (/tg/ <c>/obj/item/stock_parts/power_store</c>). It lives in an APC's slot or a
-    /// cell charger's, or in a hand. The server holds the charge as a float; clients read a percent that rounds up while any
+    /// A power cell: an item that holds charge (/tg/ <c>/obj/item/stock_parts/power_store</c>), in /tg/'s two sizes: a small
+    /// cell, which the cell charger takes, and a megacell, an APC's, a hundred times as big. An APC's slot takes either. It
+    /// lives in one of those slots or in a hand. The server holds the charge as a float; clients read a percent that rounds up while any
     /// charge is left, so "0%" always means empty (electricity.md §4). The math is <see cref="PowerStorageMath"/>, as an SMES's.
     /// </summary>
     public sealed class PowerCellItem : NetworkActor, IChargeStore, IExamineContentProvider, IInteractionSourceExtension
@@ -21,7 +22,11 @@ namespace SS3D.Systems.Electricity
         public const string ChargeExamineFallback = "Its charge reads {0}%.";
 
         [SerializeField]
-        private float _maxCapacityKwh = 5f;
+        [Tooltip("The big size, an APC's (/tg/ battery). The cell charger takes only small cells.")]
+        private bool _isMegacell;
+
+        [SerializeField]
+        private float _maxCapacityKwh = 10f / 3600f;
 
         [SerializeField]
         private float _maxDischargeRateKw = 10f;
@@ -37,6 +42,8 @@ namespace SS3D.Systems.Electricity
 
         private float _storedEnergyKwh;
         private bool _initialized;
+
+        public bool IsMegacell => _isMegacell;
 
         public float MaxCapacityKwh => _maxCapacityKwh;
 

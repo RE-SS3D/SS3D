@@ -275,7 +275,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -5633820156739102180}
   _title: APC
   _cellSlot: {fileID: 2066353262380075715}
-  _startingCell: {fileID: 2402587210622244651, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+  _startingCell: {fileID: 361770122432281181, guid: 27ee0289ca44ee548b8c6f798f4201d1, type: 3}
 --- !u!114 &-3535122389528252537
 MonoBehaviour:
   m_ObjectHideFlags: 0

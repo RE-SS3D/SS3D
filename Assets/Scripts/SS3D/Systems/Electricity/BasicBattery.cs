@@ -34,7 +34,11 @@ namespace SS3D.Systems.Electricity
         public float StoredEnergyKwh
         {
             get => _storedEnergyKwh.Value;
-            set => _storedEnergyKwh.Value = Mathf.Clamp(value, 0f, MaxCapacityKwh);
+            set
+            {
+                _storedEnergyKwh.Value = Mathf.Clamp(value, 0f, MaxCapacityKwh);
+                OnStoredEnergyChanged();
+            }
         }
 
         public float MaxCapacityKwh => _maxCapacityKwh.Value;
@@ -84,6 +88,7 @@ namespace SS3D.Systems.Electricity
                 tickSeconds,
                 _isOn.Value);
             _storedEnergyKwh.Value = stored;
+            OnStoredEnergyChanged();
             return added;
         }
 
@@ -97,9 +102,13 @@ namespace SS3D.Systems.Electricity
                 tickSeconds,
                 _isOn.Value);
             _storedEnergyKwh.Value = stored;
+            OnStoredEnergyChanged();
             return removed;
         }
 
         protected virtual void HandleSyncEnabled(bool oldValue, bool newValue, bool asServer) { }
+
+        /// <summary>Server: the stored energy was written, for a battery that keeps it in something.</summary>
+        protected virtual void OnStoredEnergyChanged() { }
     }
 }

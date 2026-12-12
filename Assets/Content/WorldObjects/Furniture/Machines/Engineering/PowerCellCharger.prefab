@@ -228,9 +228,10 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3714168549636017425}
   _networkObjectCache: {fileID: 3714168549636017425}
   _powerConsumptionIdle: 0.01
-  _powerConsumptionInUse: 10
+  _powerConsumptionInUse: 2.5
   isIdle: 1
   _cellSlot: {fileID: 1844984838143475955}
+  _leads: {fileID: 6771393178447219702}
 --- !u!114 &5170254402964814858
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,8 +460,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8384465142815078511}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0, y: 0.10942804, z: -0.0008327945}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -500,7 +501,7 @@ MonoBehaviour:
   _numberDisplay: 0
   _displayAsSlotInUI: 0
   _size: {x: 1, y: 1}
-  _hideItems: 1
+  _hideItems: 0
   _type: 0
   _startFilter: {fileID: 0}
   _maxSizeClass: 1

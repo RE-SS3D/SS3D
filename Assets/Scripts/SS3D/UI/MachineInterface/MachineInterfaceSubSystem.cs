@@ -106,6 +106,21 @@ namespace SS3D.UI.MachineInterface
             Refresh(viewModel);
         }
 
+        /// <summary>The server's word on whether the open machine's screen is on; ignored for a panel that isn't open.</summary>
+        public void SetScreenFromNetwork(IMachineInterfaceClientBridge bridge, bool powered)
+        {
+            if (!IsOpen || _clientBridge != bridge)
+            {
+                return;
+            }
+
+            MachineInterfaceHost host = GetHost();
+            if (host != null)
+            {
+                host.SetScreenPowered(powered);
+            }
+        }
+
         public void CloseFromNetwork(IMachineInterfaceClientBridge bridge)
         {
             if (_clientBridge != bridge)

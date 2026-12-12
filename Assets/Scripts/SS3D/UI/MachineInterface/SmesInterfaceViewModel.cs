@@ -6,7 +6,7 @@ namespace SS3D.UI.MachineInterface
 
         public string ModelLabel { get; set; } = "SMES-02 · magnetic energy storage bank";
 
-        public string DeviceTitle { get; set; } = "SMES-02";
+        public string DeviceTitle { get; set; } = "SMES";
 
         public const string DefaultDeviceKind = "Substation Storage Bank";
 

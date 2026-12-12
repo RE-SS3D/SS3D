@@ -25,8 +25,13 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
+    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
     {
+        private const float ChargePerSecond = 0.01f;
+
+        // /tg/ start_charge: a placed APC's cell starts at 90%.
+        private const float StartingCharge = 0.9f;
+
         [SerializeField]
         [Tooltip("Title prefix; the panel shows \"APC · {ROOM NAME}\" once the APC has a room.")]
         private string _title = "APC";
@@ -39,7 +44,14 @@ namespace SS3D.UI.MachineInterface
         [Tooltip("The power cell prefab the APC is packed with when it spawns with an empty slot (a placed APC always has one).")]
         private GameObject _startingCell;
 
-        private readonly SyncVar<ApcControlFlags> _channels = new(ApcControlFlags.All);
+        private readonly SyncVar<ApcBreakers> _breakers = new(ApcBreakers.AllAuto);
+
+        // Cut for a low cell (ApcLoadShedding); the switches above keep what the player set.
+        private readonly SyncVar<ApcControlFlags> _shed = new(ApcControlFlags.None);
+
+        private readonly SyncVar<bool> _mainBreaker = new(true);
+
+        private readonly SyncVar<bool> _chargeMode = new(true);
 
         private bool _multipleApcsInArea;
 
@@ -54,8 +66,52 @@ namespace SS3D.UI.MachineInterface
 
         protected override byte ReadIdControlId => MachineInterfaceControlIds.Apc.ReadId;
 
-        /// <summary>A broken APC, or one with no cell, feeds nothing: every channel reads off, whatever its breakers say.</summary>
-        public ApcControlFlags Channels => IsBroken || !CellPresent ? ApcControlFlags.None : _channels.Value;
+        /// <summary>The room's main switch: off, it feeds nothing and its cell stops charging (/tg/ <c>operating</c>).</summary>
+        public bool MainBreakerOn => _mainBreaker.Value;
+
+        /// <summary>Whether the cell may charge from the grid (/tg/ <c>chargemode</c>).</summary>
+        public bool ChargeModeOn => _chargeMode.Value;
+
+        /// <summary>What the APC feeds now. Nothing when broken, without a cell or with the main breaker off.</summary>
+        public ApcControlFlags Channels => IsBroken || !CellPresent || !MainBreakerOn
+            ? ApcControlFlags.None
+            : _breakers.Value.Feeding(_shed.Value);
+
+        public ApcChannelSetting SettingOf(ApcControlFlags channel) => _breakers.Value.SettingOf(channel);
+
+        public void ServerSetChannel(ApcControlFlags channel, ApcChannelSetting setting) =>
+            _breakers.Value = _breakers.Value.With(channel, setting);
+
+        public void ServerShedForCellCharge()
+        {
+            PowerCellItem cell = Cell;
+            bool hasCell = cell != null && cell.MaxCapacityKwh > 0f;
+            float charge = hasCell ? cell.StoredEnergyKwh / cell.MaxCapacityKwh : 0f;
+            if (charge <= 0f && _breakers.Value.Forced != ApcControlFlags.None)
+            {
+                _breakers.Value = _breakers.Value.WithForcedOff();
+            }
+
+            ApcControlFlags shed = hasCell ? ApcLoadShedding.Shed(charge, _shed.Value) : ApcControlFlags.None;
+            if (_shed.Value != shed)
+            {
+                _shed.Value = shed;
+            }
+        }
+
+        public override bool ScreenPowered
+        {
+            get
+            {
+                CircuitStats stats = default;
+                if (SubSystems.TryGet(out ElectricitySubSystem electricitySystem))
+                {
+                    electricitySystem.TryGetApcCircuitStats(this, this, out stats);
+                }
+
+                return ApcStatusDeriver.PanelPowered(IsBroken, CellPresent, StoredEnergyKwh, stats.GridAvailableKw);
+            }
+        }
 
         public AttachedContainer CellSlot => _cellSlot;
 
@@ -107,7 +163,8 @@ namespace SS3D.UI.MachineInterface
 
         public float MaxDischargeRateKw => Cell != null ? Cell.MaxDischargeRateKw : 0f;
 
-        public float MaxChargeRateKw => Cell != null ? Cell.MaxChargeRateKw : 0f;
+        // /tg/ CHARGELEVEL: an APC fills its cell by at most 1% of capacity a second, whatever the cell could take.
+        public float MaxChargeRateKw => Cell != null ? Mathf.Min(Cell.MaxChargeRateKw, Cell.MaxCapacityKwh * ChargePerSecond * 3600f) : 0f;
 
         public bool IsOn => true;
 
@@ -125,7 +182,9 @@ namespace SS3D.UI.MachineInterface
         protected override void OnAwake()
         {
             base.OnAwake();
-            _channels.OnChange += OnChannelsChanged;
+            _breakers.OnChange += OnBreakersChanged;
+            _shed.OnChange += OnShedChanged;
+            _mainBreaker.OnChange += OnMainBreakerChanged;
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleCellSlotChanged;
@@ -174,10 +233,10 @@ namespace SS3D.UI.MachineInterface
 
         public float AddPowerKw(float requestedKw, float tickSeconds)
         {
-            if (IsBroken)
+            if (IsBroken || !MainBreakerOn || !ChargeModeOn)
                 return 0f;
 
-            return Cell != null ? Cell.AddPowerKw(requestedKw, tickSeconds) : 0f;
+            return Cell != null ? Cell.AddPowerKw(Mathf.Min(requestedKw, MaxChargeRateKw), tickSeconds) : 0f;
         }
 
         public float RemovePowerKw(float requestedKw, float tickSeconds)
@@ -200,28 +259,67 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (!AccessGranted || IsBroken || !CellPresent)
+            if (!CanOperate)
             {
                 return false;
             }
 
-            ApcControlFlags flag = controlId switch
+            switch (controlId)
             {
-                MachineInterfaceControlIds.Apc.Lighting => ApcControlFlags.Lighting,
-                MachineInterfaceControlIds.Apc.Environment => ApcControlFlags.Environment,
-                MachineInterfaceControlIds.Apc.Equipment => ApcControlFlags.Equipment,
-                _ => ApcControlFlags.None,
-            };
+                case MachineInterfaceControlIds.Apc.MainBreaker:
+                {
+                    _mainBreaker.Value = value;
+                    break;
+                }
 
-            if (flag == ApcControlFlags.None)
+                case MachineInterfaceControlIds.Apc.ChargeMode:
+                {
+                    _chargeMode.Value = value;
+                    break;
+                }
+
+                default:
+                {
+                    return false;
+                }
+            }
+
+            ConfirmControl();
+            return true;
+        }
+
+        protected override bool ApplyActionControl(byte controlId, int value)
+        {
+            ApcControlFlags channel = ChannelFor(controlId);
+            if (channel == ApcControlFlags.None)
+            {
+                return base.ApplyActionControl(controlId, value);
+            }
+
+            if (!CanOperate || value < (int)ApcChannelSetting.Off || value > (int)ApcChannelSetting.Auto)
             {
                 return false;
             }
 
-            _channels.Value = value ? _channels.Value | flag : _channels.Value & ~flag;
+            ServerSetChannel(channel, (ApcChannelSetting)value);
+            ConfirmControl();
+            return true;
+        }
+
+        private bool CanOperate => AccessGranted && !IsBroken && CellPresent;
+
+        private static ApcControlFlags ChannelFor(byte controlId) => controlId switch
+        {
+            MachineInterfaceControlIds.Apc.Lighting => ApcControlFlags.Lighting,
+            MachineInterfaceControlIds.Apc.Environment => ApcControlFlags.Environment,
+            MachineInterfaceControlIds.Apc.Equipment => ApcControlFlags.Equipment,
+            _ => ApcControlFlags.None,
+        };
+
+        private void ConfirmControl()
+        {
             ConsoleAudio.ServerPlay(ConsoleAudio.Click, transform.position);
             RefreshAllViewers();
-            return true;
         }
 
         // Unregister here, not in OnDestroyed: FishNet clears IsServer during despawn, before Unity's
@@ -275,7 +373,12 @@ namespace SS3D.UI.MachineInterface
         private static ApcBatteryState DeriveBatteryState(CircuitStats stats) =>
             ApcStatusDeriver.DeriveBatteryState(stats);
 
-        private static void ApplyDiagnostics(ref ApcInterfaceSnapshot snapshot, CircuitStats stats, ApcPowerState powerState, ApcBatteryState batteryState)
+        private static void ApplyDiagnostics(
+            ref ApcInterfaceSnapshot snapshot,
+            CircuitStats stats,
+            ApcPowerState powerState,
+            ApcBatteryState batteryState,
+            ApcControlFlags cut)
         {
             List<ApcDiagnosticSnapshot> diagnostics = new();
 
@@ -286,6 +389,35 @@ namespace SS3D.UI.MachineInterface
                     Glyph = "X",
                     Text = "No power cell installed.",
                     Tone = (byte)StatusTone.Danger,
+                });
+            }
+
+            if (!snapshot.MainBreakerOn)
+            {
+                diagnostics.Add(new ApcDiagnosticSnapshot
+                {
+                    Glyph = "!",
+                    Text = "Main breaker off.",
+                    Tone = (byte)StatusTone.Warning,
+                });
+            }
+            else if (!snapshot.ChargeModeOn)
+            {
+                diagnostics.Add(new ApcDiagnosticSnapshot
+                {
+                    Glyph = ">",
+                    Text = "Cell charging switched off.",
+                    Tone = (byte)StatusTone.Info,
+                });
+            }
+
+            if (cut != ApcControlFlags.None)
+            {
+                diagnostics.Add(new ApcDiagnosticSnapshot
+                {
+                    Glyph = "!",
+                    Text = DescribeCut(cut, snapshot.BatteryCharge),
+                    Tone = (byte)StatusTone.Warning,
                 });
             }
 
@@ -363,6 +495,22 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
+        private static string DescribeCut(ApcControlFlags cut, float charge)
+        {
+            if (charge <= 0f)
+            {
+                return "Cell empty: everything cut.";
+            }
+
+            bool lights = (cut & ApcControlFlags.Lighting) != 0;
+            if ((cut & ApcControlFlags.Equipment) != 0)
+            {
+                return lights ? "Cell low: lights and equipment cut." : "Cell low: equipment cut.";
+            }
+
+            return lights ? "Cell low: lights cut." : "Cell low: air cut.";
+        }
+
         private static void SetDiagnostic(ref ApcInterfaceSnapshot snapshot, int index, ApcDiagnosticSnapshot diagnostic)
         {
             switch (index)
@@ -427,6 +575,10 @@ namespace SS3D.UI.MachineInterface
 
             ApcPowerState powerState = DerivePowerState(stats);
             ApcBatteryState batteryState = DeriveBatteryState(stats);
+            if (batteryState == ApcBatteryState.Charging && !(MainBreakerOn && ChargeModeOn))
+            {
+                batteryState = ApcBatteryState.NotCharging;
+            }
 
             string areaName = MachineAreaLabel.GetAreaNameOrNull(this);
             ApcInterfaceSnapshot snapshot = new()
@@ -435,7 +587,10 @@ namespace SS3D.UI.MachineInterface
                 InterfaceId = InterfaceId,
                 Title = ComposeTitle(areaName),
                 AreaName = areaName ?? string.Empty,
-                Channels = Channels,
+                Breakers = _breakers.Value,
+                Powered = Channels,
+                MainBreakerOn = MainBreakerOn,
+                ChargeModeOn = ChargeModeOn,
                 PowerState = (byte)powerState,
                 GridInputKw = stats.TotalSupplyKw,
                 LoadOutputKw = stats.TotalDemandKw,
@@ -451,7 +606,11 @@ namespace SS3D.UI.MachineInterface
                 AccessDenied = AccessDenied,
             };
 
-            ApplyDiagnostics(ref snapshot, stats, powerState, batteryState);
+            // Switched on but not fed, with the main breaker closed: that is what a low cell has cut.
+            ApcControlFlags cut = MainBreakerOn && CellPresent && !IsBroken
+                ? _breakers.Value.Enabled & ~Channels
+                : ApcControlFlags.None;
+            ApplyDiagnostics(ref snapshot, stats, powerState, batteryState, cut);
             return snapshot;
         }
 
@@ -489,7 +648,13 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        private void OnChannelsChanged(ApcControlFlags oldValue, ApcControlFlags newValue, bool asServer)
+        private void OnBreakersChanged(ApcBreakers oldValue, ApcBreakers newValue, bool asServer) => RefreshOnServer(asServer);
+
+        private void OnShedChanged(ApcControlFlags oldValue, ApcControlFlags newValue, bool asServer) => RefreshOnServer(asServer);
+
+        private void OnMainBreakerChanged(bool oldValue, bool newValue, bool asServer) => RefreshOnServer(asServer);
+
+        private void RefreshOnServer(bool asServer)
         {
             if (asServer)
             {
@@ -507,6 +672,10 @@ namespace SS3D.UI.MachineInterface
 
             items.SpawnItemInContainer(_startingCell, _cellSlot);
             _cell = ResolveCell(null);
+            if (_cell != null)
+            {
+                _cell.ServerSetStoredEnergyKwh(_cell.MaxCapacityKwh * StartingCharge);
+            }
         }
 
         /// <summary>The power cell now in the slot, read from the container's own list, never from the item's container field.</summary>

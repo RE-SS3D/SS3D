@@ -11,7 +11,7 @@ namespace EditorTests
 {
     /// <summary>
     /// The cell charger refills the cell in its slot from grid power alone, idles when the cell is full or gone, and refuses
-    /// a cell when it is broken, occupied or unpowered (electricity.md §4).
+    /// a cell only when it is broken or occupied (electricity.md §4).
     /// </summary>
     public class PowerCellChargerTests
     {
@@ -103,12 +103,23 @@ namespace EditorTests
         }
 
         [Test]
-        public void AcceptsCell_Rules_RefuseBrokenOccupiedOrUnpowered()
+        public void AcceptsCell_Rules_RefuseOnlyBrokenOrOccupied()
         {
-            Assert.IsTrue(PowerCellRules.ChargerAcceptsCell(slotFree: true, broken: false, powered: true));
-            Assert.IsFalse(PowerCellRules.ChargerAcceptsCell(slotFree: false, broken: false, powered: true), "occupied");
-            Assert.IsFalse(PowerCellRules.ChargerAcceptsCell(slotFree: true, broken: true, powered: true), "broken");
-            Assert.IsFalse(PowerCellRules.ChargerAcceptsCell(slotFree: true, broken: false, powered: false), "blinks red");
+            Assert.IsTrue(PowerCellRules.ChargerAcceptsCell(slotFree: true, broken: false), "powered or not");
+            Assert.IsFalse(PowerCellRules.ChargerAcceptsCell(slotFree: false, broken: false), "occupied");
+            Assert.IsFalse(PowerCellRules.ChargerAcceptsCell(slotFree: true, broken: true), "broken");
+        }
+
+        [Test]
+        public void TakesASmallCell_NeverAMegacell()
+        {
+            PowerCellCharger charger = NewCharger();
+            PowerCellItem small = NewCell(stored: 1f);
+            PowerCellItem megacell = NewCell(stored: 1f);
+            PrivateFields.Set(megacell, "_isMegacell", true);
+
+            Assert.IsTrue(charger.Fits(small));
+            Assert.IsFalse(charger.Fits(megacell), "an APC refills its own");
         }
 
         [Test]
@@ -164,6 +175,8 @@ namespace EditorTests
             GameObject go = new("PowerCellTest");
             _objects.Add(go);
             PowerCellItem cell = go.AddComponent<PowerCellItem>();
+            // The sums below are for 5 kWh, whatever a standard cell holds.
+            PrivateFields.Set(cell, "_maxCapacityKwh", 5f);
             cell.ServerSetStoredEnergyKwh(stored);
             return cell;
         }

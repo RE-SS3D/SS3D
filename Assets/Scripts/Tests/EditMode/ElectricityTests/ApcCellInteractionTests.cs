@@ -77,10 +77,10 @@ namespace EditorTests
         [Test]
         public void InsertCell_NeedsAFreeSlot_APowerCell_AndAnActor()
         {
-            Assert.IsTrue(PowerCellRules.CanInsertCell(slotAcceptsCell: true, itemIsPowerCell: true, actorCanAct: true));
-            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: false, itemIsPowerCell: true, actorCanAct: true), "cover shut, slot taken or APC broken");
-            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: true, itemIsPowerCell: false, actorCanAct: true), "only cells fit");
-            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: true, itemIsPowerCell: true, actorCanAct: false));
+            Assert.IsTrue(PowerCellRules.CanInsertCell(slotAcceptsCell: true, cellFitsSlot: true, actorCanAct: true));
+            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: false, cellFitsSlot: true, actorCanAct: true), "cover shut, slot taken or APC broken");
+            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: true, cellFitsSlot: false, actorCanAct: true), "only cells fit");
+            Assert.IsFalse(PowerCellRules.CanInsertCell(slotAcceptsCell: true, cellFitsSlot: true, actorCanAct: false));
         }
 
         // ---------- the cover ----------
@@ -188,7 +188,10 @@ namespace EditorTests
         {
             GameObject go = new("PowerCellTest");
             _objects.Add(go);
-            return go.AddComponent<PowerCellItem>();
+            // The sums below are for 5 kWh, whatever a standard cell holds.
+            PowerCellItem cell = go.AddComponent<PowerCellItem>();
+            PrivateFields.Set(cell, "_maxCapacityKwh", 5f);
+            return cell;
         }
 
         private static string ExamineLine(IExamineContentProvider provider)
