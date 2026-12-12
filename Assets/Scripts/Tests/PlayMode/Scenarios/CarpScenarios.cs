@@ -378,9 +378,9 @@ namespace SS3D.Tests
             yield return WaitFor(() => lunged, "it bites at the window", 6f);
             yield return WaitFor(() => query.TryGetOccupancy(cell, out TileOccupancy now) && !now.IsAirtight,
                 "two bites break the glass (/tg/: 50 a bite against 50 integrity, half armour)", 10f);
-            yield return WaitFor(() => carp.transform.position.x > window.x + 0.5f, "it swims in through the empty frame", 6f);
-            Assert.IsTrue(query.TryGetOccupancy(cell, out TileOccupancy after) && after.IsEmptyWindowFrame && after.HasWall,
-                "It never bit the frame: it still stands, and still stops a person");
+            // The test room's window is a single-piece SteelWindow, so nothing stands once the glass goes. A dual-grid
+            // window leaves its empty frame, which a carp swims through (GridPathfinderTests).
+            yield return WaitFor(() => carp.transform.position.x > window.x + 0.5f, "it swims in through the broken window", 6f);
         }
 
         [UnityTest]

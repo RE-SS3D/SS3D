@@ -92,7 +92,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)), with the space carp
   - a bite shows the HUD's bitten chip, which fades;
   - three carp after one person stay apart and still get at them; a living carp pushes a body out, a dead one doesn't, and only a dead one can be dragged;
   - the map editor's pause holds a carp, and resuming lets it go;
-  - a carp in space bites through the test room's west window and swims in through the empty frame, which still stands;
+  - a carp in space bites through the test room's west window (a single-piece `SteelWindow`) and comes in;
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
 
