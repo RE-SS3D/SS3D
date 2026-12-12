@@ -47,7 +47,7 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 4. The APC — local node
 
-The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with a real panel that opens (screwdriver) to expose its breaker and cell — matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7).
+The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with two things that open: a **cover** (crowbar) that exposes its cell, and a **wire panel** (screwdriver) that exposes its breaker and wires. Only one is open at a time. Neither is locked: anyone holding the tool can open it, matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7). Prying the cover takes a couple of seconds and stops if the engineer moves or is hurt, so sabotage has a visible window. A broken APC has its cover knocked off.
 
 **Three independent channels**, each separately toggleable and separately shed under load:
 - **Lighting** — feeds the Key-tier fixtures `rendering-lighting.md` already defines.
@@ -55,6 +55,10 @@ The object every other doc already assumes exists (`APC-ENG-03` in the lighting 
 - **Environment** — atmospherics-adjacent hardware (heaters, coolers, air pumps) — treated here exactly the way Area treats atmospherics generally: a real consumer of this system, not redesigned by it (`area.md` §4).
 
 **Own internal cell.** Charges from the network when supply exceeds local demand, discharges to cover the gap when it doesn't. This is the literal mechanism behind the lighting doc's existing worked example step 3 ("Backup battery kicks in") — that battery was always the APC's own cell, this doc just names it. Cell capacity is finite and visible on the APC's own gauge, same diegetic-readout rule as the supermatter monitor.
+
+The cell is a real power cell item in a slot behind the cover. It refills from generator surplus only, never from SMES output, so an outage's stored power serves loads first. **With no cell the APC powers nothing**: lights, equipment and air all drop, and the gauge says so. A broken APC keeps its cell for anyone to take, but an APC that leaves its wall takes the cell with it. Swapping a cell does not shock.
+
+**Cell charger.** A charger on the Equipment channel refills the cell in its slot from grid power only, never from the APC's own cell, and it takes any power cell, so an engineer can pull a drained cell from an APC, charge it, and put it back. Its slot can be emptied even while the charger has no power, and it refuses a cell while its channel is off, the slot is full or it is broken.
 
 **Priority shedding order under insufficient supply:** Equipment sheds first, Environment second, Lighting last — an engineer with a specific room to keep equipment-heavy can override this per-channel from the panel, but the default protects light before anything else, consistent with darkness already being the load-bearing diegetic signal `rendering-lighting.md` builds its entire Normal/Emergency/Dark model around.
 
@@ -144,6 +148,6 @@ No new permanent chrome, same discipline as every doc in this project.
 - The radiation-damage mechanic itself for a delamination (assumed to exist or be designed elsewhere, reused here)
 - Exact numeric values — output curves, heat thresholds, cell capacities, breaker ratings (a balancing pass, not a design decision)
 - Station logging/camera integration for the sabotage detection trail in §6 (cross-cutting infra, not designed here)
-- Handheld battery cells for portable tools/weapons — a small item-economy question, not grid-relevant
+- Handheld battery cells for portable tools/weapons — a small item-economy question, not grid-relevant. The power cell item now exists for the APC and the charger (§4); using it in tools and weapons stays out
 - Editor tooling for authoring cable topology — see `creative-mode.md`
 
