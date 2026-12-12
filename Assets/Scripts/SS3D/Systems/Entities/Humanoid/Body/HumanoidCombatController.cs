@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
@@ -130,7 +131,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // F twice quickly puts the other hand on the gun (or aims the second one), or takes it off: the intent does not change at
             // all. With nothing for the other hand to do, a press toggles the intent at once, as it always did; with something, the
             // first press waits for the second (and toggles the intent when none comes).
-            bool canDouble = TryGetComponent(out Hands hands) && hands.NextOtherHandAction() != Hands.OtherHandAction.None;
+            bool canDouble = TryGetComponent(out Hands hands) && OtherHandRules.Next(hands) != OtherHandAction.None;
             switch (_toggleIntentTap.Press(now, canDouble))
             {
                 case TapKind.Single:

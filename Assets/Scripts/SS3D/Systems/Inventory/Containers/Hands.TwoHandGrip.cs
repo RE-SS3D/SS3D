@@ -45,21 +45,13 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         public bool TryRequestGripFromHandClick(Hand clicked)
         {
-            if (!IsOwner || !enabled || clicked == null)
+            if (!IsOwner || !enabled || !OtherHandRules.TryReadWellClick(this, clicked, out bool grip))
             {
                 return false;
             }
 
-            bool letGo = TwoHandedWeaponRules.IsHandReserved(clicked, this);
-            Hand selected = SelectedHand;
-            bool grip = !letGo && selected != null && selected != clicked && selected.IsEmpty()
-                && TwoHandedWeaponRules.TryFindGripCandidate(this, out Hand gunHand, out _, out _) && gunHand == clicked;
-            if (letGo || grip)
-            {
-                CmdSetTwoHandGrip(grip);
-            }
-
-            return letGo || grip;
+            CmdSetTwoHandGrip(grip);
+            return true;
         }
 
         [ServerRpc]
