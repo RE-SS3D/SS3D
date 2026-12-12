@@ -85,7 +85,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _identity.Subtitle = model.Subtitle;
             }
 
-            _statusChip?.SetContent(model.StatusText, model.StatusText.ToUpperInvariant(), model.StatusTone, model.StatusDetail);
+            _statusChip?.SetContent(model.StatusText, model.StatusBadge, model.StatusTone, model.StatusDetail);
             BindCountdown(model);
 
             bool showData = model.Powered && model.HasCrystal;

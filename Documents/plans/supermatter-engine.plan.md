@@ -57,7 +57,7 @@ todos:
     content: "rig — tier-B static setup classes, no YAML hand edits: SupermatterCrystalSetup, EmitterSetup, TeslaCoilSetup, thermomachine and HE pipe entries in AtmosInlineDeviceSetup's family, SupermatterMonitorSetup (ClassicComputers), GeigerCounterSetup, RadSuitSetup (suit + hood + radiation closet), ash pile; examine strings + AssetDatabasesCodeGenerator; Map Editor catalog regen"
     status: pending
   - id: monitor-ui-port
-    content: "rig, after the owner approves the bible card — SupermatterMonitor UITK panel through MachineUiAssetCatalog, factor rows expandable, gas mix; bible card status → built"
+    content: "rig, after the owner approves the bible card — SupermatterMonitor UITK panel through MachineUiAssetCatalog, factor rows expandable, gas mix; bible card status → built. Panel built 2026-12-12 (template, USS, SupermatterMonitorBinder, catalog rebuilt) and checked in a look-dev round with a stepped model (artifacts/sm-monitor/); left: the console prefab (SupermatterMonitorSetup in prefab-recipes), then the bible status goes to ported"
     status: pending
   - id: map-engine-room
     content: "rig — a test engine room the scenarios load (chamber behind reinforced windows seen from the control room, emitters outside firing in, 4 coils inside, loop with pump, filter (plasma and O2 to waste), thermomachine, connector ports with 2 N2 canisters, HE array to space, 2 radiation closets, monitor console). The owner places the engine on Firststation by hand once it works (owner, 2026-12-12); the engine-room SMES there starts partly charged (~10–15 min of station load)"

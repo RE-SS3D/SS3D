@@ -7,7 +7,7 @@
 
 ## Overview
 
-The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), and the monitor's data (phase 4). The monitor's panel, warnings, the blast, radiation and touch-dust come in later phases; there are no prefabs yet.
+The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), and the monitor (phase 4: data and panel; its console prefab comes with the prefab recipes). Warnings, the blast, radiation and touch-dust come in later phases; there are no prefabs yet.
 
 `SupermatterModel` is plain C#. One `Step` is one /tg/ `process_atmos` tick (0.5 s): it reads the absorbed gas (`SupermatterGasMix`, the four gases' coefficients from `SupermatterGasTable`), then works out internal energy (MeV), arc transmission and the arc pools (`SupermatterZapAccumulator`), the temperature limit and damage (0 healthy, past 100 the countdown starts), and finally writes waste heat, plasma and O₂ into the absorbed gas (`SupermatterWaste`). Each headline number keeps its named `SupermatterFactorList` for the monitor.
 
@@ -31,7 +31,7 @@ After every step the crystal fires what `Model.Zaps` discharged through `Superma
 - `Assets/Scripts/SS3D/Systems/Supermatter/EmitterController.cs`, `EmitterCadence.cs`, `EmitterBeam.cs`: the emitter
 - `Assets/Scripts/SS3D/UI/MachineInterface/SupermatterMonitorController.cs` and `SupermatterMonitorSnapshotBuilder.cs`: the monitor's data
 
-`SupermatterMonitorController` (in `UI/MachineInterface`) is the monitor console: read-only, no ID gate, an Equipment consumer. It reads the nearest crystal (`SceneRegistry<SupermatterCrystal>`) and, while a panel is open, sends a `SupermatterMonitorSnapshot` once per crystal step. `SupermatterMonitorSnapshotBuilder` turns the model into display units (factors per second, integrity as damage negated, arc power in W with /tg/'s monitor-only High Energy Bonus above 5000 MeV); `SupermatterMonitorSnapshotMapper` gives the rows, tones and wording of the UI bible's approved card. Status puts Inactive before Notify while the crystal has no energy (owner, plan decision 65).
+`SupermatterMonitorController` (in `UI/MachineInterface`) is the monitor console: read-only, no ID gate, an Equipment consumer. It reads the nearest crystal (`SceneRegistry<SupermatterCrystal>`) and, while a panel is open, sends a `SupermatterMonitorSnapshot` once per crystal step. `SupermatterMonitorSnapshotBuilder` turns the model into display units (factors per second, integrity as damage negated, arc power in W with /tg/'s monitor-only High Energy Bonus above 5000 MeV); `SupermatterMonitorSnapshotMapper` gives the rows, tones and wording of the UI bible's approved card, and `SupermatterMonitorBinder` draws them in `SupermatterMonitorInterface.uxml`. Status puts Inactive before Notify while the crystal has no energy (owner, plan decision 65).
 
 ## Extension points
 

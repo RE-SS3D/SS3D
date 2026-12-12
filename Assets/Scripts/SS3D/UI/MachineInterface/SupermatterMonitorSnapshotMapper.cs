@@ -53,13 +53,13 @@ namespace SS3D.UI.MachineInterface
         {
             if (!snapshot.Powered)
             {
-                Set(model, StatusTone.Danger, "No power", string.Empty);
+                Set(model, StatusTone.Danger, "No power", string.Empty, "OFF");
                 return;
             }
 
             if (!snapshot.HasCrystal)
             {
-                Set(model, StatusTone.Neutral, "No crystal", "None in range");
+                Set(model, StatusTone.Neutral, "No crystal", "None in range", "NONE");
                 return;
             }
 
@@ -67,36 +67,37 @@ namespace SS3D.UI.MachineInterface
             switch ((SupermatterStatus)snapshot.Status)
             {
                 case SupermatterStatus.Inactive:
-                    Set(model, StatusTone.Neutral, "Inactive", "No energy");
+                    Set(model, StatusTone.Neutral, "Inactive", "No energy", "IDLE");
                     break;
                 case SupermatterStatus.Notify:
-                    Set(model, StatusTone.Warning, "Near limit", "Gas above 80 %");
+                    Set(model, StatusTone.Warning, "Near limit", "Gas above 80 %", "HOT");
                     break;
                 case SupermatterStatus.Warning:
-                    Set(model, StatusTone.Warning, "Warning", "Integrity falling");
+                    Set(model, StatusTone.Warning, "Warning", "Integrity falling", "WARN");
                     break;
                 case SupermatterStatus.Danger:
-                    Set(model, StatusTone.Danger, "Danger", integrity);
+                    Set(model, StatusTone.Danger, "Danger", integrity, "DANGER");
                     break;
                 case SupermatterStatus.Emergency:
-                    Set(model, StatusTone.Danger, "Emergency", integrity);
+                    Set(model, StatusTone.Danger, "Emergency", integrity, "EMERG");
                     break;
                 case SupermatterStatus.Delaminating:
                     int seconds = Mathf.CeilToInt(Mathf.Max(0f, snapshot.CountdownSeconds));
-                    Set(model, StatusTone.Danger, "Delaminating", $"{seconds} s");
+                    Set(model, StatusTone.Danger, "Delaminating", $"{seconds} s", "DELAM");
                     model.CountdownVisible = snapshot.CountdownSeconds >= 0f;
                     model.CountdownTitle = $"Delamination in {seconds} s";
                     model.CountdownWords = "Stops if integrity climbs back above 0 %";
                     model.CountdownPercent = Mathf.Clamp01(snapshot.CountdownSeconds / SupermatterCountdown.DurationSeconds) * 100f;
                     break;
                 default:
-                    Set(model, StatusTone.Success, "Normal", string.Empty);
+                    Set(model, StatusTone.Success, "Normal", string.Empty, "NOMINAL");
                     break;
             }
         }
 
-        private static void Set(SupermatterMonitorViewModel model, StatusTone tone, string text, string detail)
+        private static void Set(SupermatterMonitorViewModel model, StatusTone tone, string text, string detail, string badge)
         {
+            model.StatusBadge = badge;
             model.StatusTone = tone;
             model.StatusText = text;
             model.StatusDetail = detail;
@@ -295,7 +296,9 @@ namespace SS3D.UI.MachineInterface
                 index++;
             }
 
-            return watts.ToString(index == 0 ? "F0" : "0.##", Invariant) + prefixes[index];
+            // Three significant figures: 1.44 MW, 13.2 MW, 780 kW.
+            string format = index == 0 || watts >= 100f ? "0" : watts >= 10f ? "0.#" : "0.##";
+            return watts.ToString(format, Invariant) + prefixes[index];
         }
 
         public static string SentenceCase(string name)

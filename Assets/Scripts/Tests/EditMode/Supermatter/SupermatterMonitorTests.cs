@@ -167,6 +167,7 @@ namespace EditorTests.Supermatter
             snapshot.Powered = true;
             SupermatterMonitorViewModel view = SupermatterMonitorSnapshotMapper.ToViewModel(snapshot);
             Assert.AreEqual("Delaminating", view.StatusText);
+            Assert.AreEqual("DELAM", view.StatusBadge);
             Assert.IsTrue(view.CountdownVisible);
             Assert.AreEqual("Delamination in 9 s", view.CountdownTitle);
 
@@ -182,6 +183,8 @@ namespace EditorTests.Supermatter
             Assert.AreEqual("1.44 MW", SupermatterMonitorSnapshotMapper.Watts(1.44e6f));
             Assert.AreEqual("132 MW", SupermatterMonitorSnapshotMapper.Watts(132e6f));
             Assert.AreEqual("0 W", SupermatterMonitorSnapshotMapper.Watts(0f));
+            Assert.AreEqual("780 kW", SupermatterMonitorSnapshotMapper.Watts(779.51e3f));
+            Assert.AreEqual("13.2 MW", SupermatterMonitorSnapshotMapper.Watts(13.24e6f));
             Assert.AreEqual("1 350", SupermatterMonitorSnapshotMapper.Grouped(1350f));
             Assert.AreEqual("313", SupermatterMonitorSnapshotMapper.Grouped(313.15f));
             Assert.AreEqual("−0.10", SupermatterMonitorSnapshotMapper.Signed(-0.1f, "F2"));

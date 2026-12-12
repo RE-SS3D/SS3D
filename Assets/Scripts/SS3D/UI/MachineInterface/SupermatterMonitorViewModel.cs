@@ -75,6 +75,9 @@ namespace SS3D.UI.MachineInterface
 
         public string StatusDetail { get; set; } = string.Empty;
 
+        /// <summary>The chip's short code beside the headline, as the other panels' (NOMINAL, OVER …).</summary>
+        public string StatusBadge { get; set; } = "NONE";
+
         public bool CountdownVisible { get; set; }
 
         public string CountdownTitle { get; set; } = string.Empty;
