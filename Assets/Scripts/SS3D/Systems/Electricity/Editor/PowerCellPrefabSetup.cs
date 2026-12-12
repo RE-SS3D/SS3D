@@ -307,10 +307,14 @@ namespace SS3D.Systems.Electricity.Editor
             try
             {
                 AttachedContainer slot = EnsureSlot(root.transform);
-                if (!root.TryGetComponent(out ApcCover _))
+                if (!root.TryGetComponent(out ApcCover cover))
                 {
-                    root.AddComponent<ApcCover>();
+                    cover = root.AddComponent<ApcCover>();
                 }
+
+                SerializedObject coverObject = new(cover);
+                coverObject.FindProperty("_cellSlot").objectReferenceValue = slot;
+                coverObject.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject apc = new(root.GetComponent<ApcController>());
                 apc.FindProperty("_cellSlot").objectReferenceValue = slot;

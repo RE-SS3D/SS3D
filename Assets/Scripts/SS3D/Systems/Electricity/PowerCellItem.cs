@@ -18,9 +18,6 @@ namespace SS3D.Systems.Electricity
     {
         private static readonly InsertPowerCellInteraction InsertInteraction = new();
 
-        public const string ChargeExamineKey = "examine.powercell.charge";
-        public const string ChargeExamineFallback = "Its charge reads {0}%.";
-
         [SerializeField]
         [Tooltip("The big size, an APC's (/tg/ battery). The cell charger takes only small cells.")]
         private bool _isMegacell;
@@ -149,7 +146,7 @@ namespace SS3D.Systems.Electricity
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            sections.Add(new ExamineSection(ExamineText.Get(ChargeExamineKey, ChargeExamineFallback, Percent)));
+            sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.PowerCellCharge, ExamineDeviceKeys.PowerCellChargeFallback, Percent)));
         }
 
         /// <summary>Held, the cell offers Insert on an APC with its cover open and on a charger with a free slot.</summary>

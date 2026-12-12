@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -18,9 +19,6 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider, IStorageAccessGate
     {
-        public const string ChargeExamineKey = "examine.cellcharger.charge";
-        public const string ChargeExamineFallback = "Current charge: {0}%.";
-
         [SerializeField]
         [Tooltip("The 1x1 slot that holds the cell being charged.")]
         private AttachedContainer _cellSlot;
@@ -94,7 +92,11 @@ namespace SS3D.Systems.Electricity
         public override void OnStopServer()
         {
             // A charger that leaves its floor takes the cell in it (/tg/ Destroy: QDEL_NULL(charging)).
-            ContainerContentsSetup.DeleteAllContents(gameObject);
+            if (InstanceFinder.IsServerStarted)
+            {
+                ContainerContentsSetup.DeleteAllContents(gameObject);
+            }
+
             base.OnStopServer();
         }
 
@@ -107,7 +109,7 @@ namespace SS3D.Systems.Electricity
         public void ServerOnFunded(float kw, float tickSeconds)
         {
             PowerCellItem cell = Cell;
-            if (cell == null)
+            if (cell == null || IsBroken)
             {
                 isIdle = true;
                 return;
@@ -141,7 +143,7 @@ namespace SS3D.Systems.Electricity
             PowerCellItem cell = Cell;
             if (cell != null)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ChargeExamineKey, ChargeExamineFallback, cell.Percent)));
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineDeviceKeys.CellChargerCharge, ExamineDeviceKeys.CellChargerChargeFallback, cell.Percent)));
             }
         }
 

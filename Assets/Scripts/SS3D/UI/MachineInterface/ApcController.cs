@@ -1,3 +1,4 @@
+using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -331,7 +332,10 @@ namespace SS3D.UI.MachineInterface
 
             // An APC that leaves its wall takes its cell (/tg/ APC Destroy: QDEL_NULL(cell)). Despawned here, with the APC
             // still spawned, so the cell leaves the network cleanly instead of as a destroyed child.
-            ContainerContentsSetup.DeleteAllContents(gameObject);
+            if (InstanceFinder.IsServerStarted)
+            {
+                ContainerContentsSetup.DeleteAllContents(gameObject);
+            }
 
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
@@ -596,7 +600,6 @@ namespace SS3D.UI.MachineInterface
                 LoadOutputKw = stats.TotalDemandKw,
                 BatteryCharge = stats.ApcBatteryCharge,
                 BatteryState = (byte)batteryState,
-                CellPresent = CellPresent,
                 LightingLoadKw = stats.LightingLoadKw,
                 EquipmentLoadKw = stats.EquipmentLoadKw,
                 EnvironmentLoadKw = stats.EnvironmentLoadKw,

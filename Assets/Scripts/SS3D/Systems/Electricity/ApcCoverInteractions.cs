@@ -2,12 +2,11 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Construction;
-using SS3D.Systems.Electricity;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Electricity
 {
     /// <summary>
     /// A crowbar pries an APC's cover open (/tg/ <c>crowbar_act</c>). /tg/ opens it at once; here it takes two seconds and

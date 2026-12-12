@@ -88,8 +88,8 @@ namespace EditorTests
         [Test]
         public void Cover_StartsShut_ThenOpensAndShuts_AndGivesTheCellOnlyWhileOpen()
         {
-            (ApcController apc, ApcCover cover) = NewApcWithCover();
-            PrivateFields.Set(apc, "_cell", NewCell());
+            (_, ApcCover cover) = NewApcWithCover();
+            PrivateFields.Set(cover, "_cell", NewCell());
 
             Assert.IsFalse(cover.IsOpen);
             Assert.IsFalse(cover.ReleasesCell, "shut, the cell can't be reached");
@@ -109,14 +109,13 @@ namespace EditorTests
         {
             GameObject root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(ApcPath));
             _objects.Add(root);
-            ApcController apc = root.GetComponent<ApcController>();
             // The recipe has already put a cover on the prefab; a bare APC gets one.
             if (!root.TryGetComponent(out ApcCover cover))
             {
                 cover = root.AddComponent<ApcCover>();
             }
 
-            PrivateFields.Set(apc, "_cell", NewCell());
+            PrivateFields.Set(cover, "_cell", NewCell());
             BreakableDevice device = root.GetComponent<BreakableDevice>();
 
             Assert.IsFalse(cover.IsOpen);
@@ -132,11 +131,11 @@ namespace EditorTests
         [Test]
         public void Cover_Examine_SaysCoverAndCell()
         {
-            (ApcController apc, ApcCover cover) = NewApcWithCover();
+            (_, ApcCover cover) = NewApcWithCover();
 
             Assert.AreEqual("Its cover is closed and the power cell is missing.", ExamineLine(cover));
 
-            PrivateFields.Set(apc, "_cell", NewCell());
+            PrivateFields.Set(cover, "_cell", NewCell());
             cover.ServerSetOpen(true);
             Assert.AreEqual("Its cover is open and the power cell is installed.", ExamineLine(cover));
         }

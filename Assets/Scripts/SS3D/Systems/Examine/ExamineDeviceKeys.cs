@@ -14,13 +14,17 @@ namespace SS3D.Systems.Examine
         public const string UnpoweredFallback = "<k=warn>Unpowered</k>.";
         public const string ApcCoverState = "examine.apc.cover";
         public const string ApcCoverStateFallback = "Its cover is {0} and the power cell is {1}.";
+        public const string PowerCellCharge = "examine.powercell.charge";
+        public const string PowerCellChargeFallback = "Its charge reads {0}%.";
+        public const string CellChargerCharge = "examine.cellcharger.charge";
+        public const string CellChargerChargeFallback = "Current charge: {0}%.";
 
         public static readonly (string Key, string English)[] All =
         {
             (Powered, PoweredFallback), (Unpowered, UnpoweredFallback),
             (ApcCoverState, ApcCoverStateFallback),
-            (SS3D.Systems.Electricity.PowerCellItem.ChargeExamineKey, SS3D.Systems.Electricity.PowerCellItem.ChargeExamineFallback),
-            (SS3D.Systems.Electricity.PowerCellCharger.ChargeExamineKey, SS3D.Systems.Electricity.PowerCellCharger.ChargeExamineFallback),
+            (PowerCellCharge, PowerCellChargeFallback),
+            (CellChargerCharge, CellChargerChargeFallback),
         };
 
         /// <summary>The power line for a device with a power consumer.</summary>

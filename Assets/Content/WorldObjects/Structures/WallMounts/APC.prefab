@@ -349,10 +349,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9813efbf37eaf7b4fae5324af23767a2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ApcCover
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.ApcCover
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: -5633820156739102180}
   _networkObjectCache: {fileID: -5633820156739102180}
+  _cellSlot: {fileID: 2066353262380075715}
 --- !u!1 &8025410490753897461
 GameObject:
   m_ObjectHideFlags: 0

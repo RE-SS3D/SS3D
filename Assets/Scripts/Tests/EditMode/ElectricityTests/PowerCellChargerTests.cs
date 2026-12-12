@@ -4,6 +4,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Tests;
 using UnityEngine;
 
@@ -88,6 +89,24 @@ namespace EditorTests
 
             charger.ServerOnFunded(10f, 3600f);
 
+            Assert.IsTrue(charger.isIdle);
+        }
+
+        [Test]
+        public void FundedWhileBroken_LeavesTheCell_AndIdles()
+        {
+            PowerCellCharger charger = NewCharger();
+            PowerCellItem cell = NewCell(stored: 1f);
+            PrivateFields.Set(charger, "_cell", cell);
+            BreakableDevice device = charger.gameObject.AddComponent<BreakableDevice>();
+            device.ServerApplyDamage(12f, StructuralDamageSource.Melee);
+            device.ServerApplyDamage(12f, StructuralDamageSource.Melee);
+            Assert.IsTrue(charger.IsBroken);
+            charger.isIdle = false;
+
+            charger.ServerOnFunded(10f, 3600f);
+
+            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(1f).Within(Tolerance));
             Assert.IsTrue(charger.isIdle);
         }
 

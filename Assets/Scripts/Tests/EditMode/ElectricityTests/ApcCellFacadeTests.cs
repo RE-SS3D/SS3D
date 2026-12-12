@@ -110,7 +110,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void SnapshotRoundTrip_CarriesTheCellFlag_AndThePanelSaysNoCell()
+        public void SnapshotRoundTrip_CarriesTheMissingCell_AndThePanelSaysNoCell()
         {
             ApcInterfaceSnapshot snapshot = new()
             {
@@ -118,7 +118,6 @@ namespace EditorTests
                 Title = "APC",
                 AreaName = "Engineering",
                 BatteryState = (byte)ApcBatteryState.Missing,
-                CellPresent = false,
                 PowerState = (byte)ApcPowerState.Critical,
             };
 
@@ -129,21 +128,12 @@ namespace EditorTests
             reader.Store();
             writer.Store();
 
-            Assert.IsFalse(read.CellPresent);
             Assert.AreEqual((byte)ApcBatteryState.Missing, read.BatteryState);
 
             ApcInterfaceViewModel model = ApcInterfaceSnapshotMapper.ToViewModel(read);
             Assert.AreEqual("NO CELL", model.BatteryStateText);
             Assert.AreEqual("NO POWER CELL", model.StatusHeadline);
             Assert.AreEqual(0f, model.BatteryCharge);
-
-            read.CellPresent = true;
-            writer = WriterPool.Retrieve();
-            writer.WriteApcInterfaceSnapshot(read);
-            reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
-            Assert.IsTrue(reader.ReadApcInterfaceSnapshot().CellPresent);
-            reader.Store();
-            writer.Store();
         }
 
         private ApcController NewApc()

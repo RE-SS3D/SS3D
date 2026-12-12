@@ -5,16 +5,14 @@ using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
-using SS3D.Systems.Engineering;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Electricity;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Electricity
 {
     /// <summary>
     /// The cover over an APC's power cell (/tg/ <c>opened</c>). A crowbar pries it open, a hand or a crowbar shuts it, and while
@@ -24,24 +22,40 @@ namespace SS3D.UI.MachineInterface
     [DisallowMultipleComponent]
     public sealed class ApcCover : NetworkActor, IInteractionTarget, IGameObjectProvider, IExamineContentProvider, IPowerCellSocket, IStorageAccessGate
     {
+        public const string CoverSoundId = "ad29110d81908efdf8efa944c2965c2b";
+
         private readonly SyncVar<bool> _open = new();
 
-        private ApcController _apc;
+        [SerializeField]
+        private AttachedContainer _cellSlot;
+
+        private PowerCellItem _cell;
         private BreakableDevice _breakable;
         private IInteraction[] _interactions;
 
         /// <summary>Open, or broken: a smashed APC's cover is off.</summary>
         public bool IsOpen => _open.Value || IsBroken;
 
-        public bool IsBroken => Apc != null && Apc.IsBroken;
+        public bool IsBroken => Breakable != null && Breakable.IsBroken;
 
         // The cell moves only through this machine's own interactions. The inventory's container commands would
         // skip the cover and the pry.
         public bool AllowsStorageAccess => false;
 
-        public AttachedContainer CellSlot => Apc != null ? Apc.CellSlot : null;
+        public AttachedContainer CellSlot => _cellSlot;
 
-        public PowerCellItem Cell => Apc != null ? Apc.Cell : null;
+        public PowerCellItem Cell
+        {
+            get
+            {
+                if (_cell == null && _cellSlot != null && _cellSlot.ItemCount > 0)
+                {
+                    _cell = PowerCellSlotOps.CellIn(_cellSlot);
+                }
+
+                return _cell;
+            }
+        }
 
         public bool AcceptsCell => IsOpen && !IsBroken && CellSlot != null && Cell == null;
 
@@ -53,14 +67,19 @@ namespace SS3D.UI.MachineInterface
         // Offline (EditMode) the object owns itself; spawned, only the server writes.
         private bool CanWriteState => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
 
-        private ApcController Apc => _apc != null ? _apc : _apc = GetComponent<ApcController>();
+        private BreakableDevice Breakable => _breakable != null ? _breakable : _breakable = GetComponent<BreakableDevice>();
 
         protected override void OnAwake()
         {
             base.OnAwake();
-            if (TryGetComponent(out _breakable))
+            if (Breakable != null)
             {
-                _breakable.OnBrokenChanged += HandleBrokenChanged;
+                Breakable.OnBrokenChanged += HandleBrokenChanged;
+            }
+
+            if (_cellSlot != null)
+            {
+                _cellSlot.OnContentsChanged += HandleCellSlotChanged;
             }
         }
 
@@ -69,6 +88,11 @@ namespace SS3D.UI.MachineInterface
             if (_breakable != null)
             {
                 _breakable.OnBrokenChanged -= HandleBrokenChanged;
+            }
+
+            if (_cellSlot != null)
+            {
+                _cellSlot.OnContentsChanged -= HandleCellSlotChanged;
             }
 
             base.OnDestroyed();
@@ -105,7 +129,7 @@ namespace SS3D.UI.MachineInterface
             _open.Value = open;
             if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, MaintenancePanel.PanelSoundId, transform.position, NetworkObject, false, 0.7f, 1f, 1f, 6f);
+                audio.PlayAudioSource(AudioType.Sfx, CoverSoundId, transform.position, NetworkObject, false, 0.7f, 1f, 1f, 6f);
             }
         }
 
@@ -141,6 +165,11 @@ namespace SS3D.UI.MachineInterface
             {
                 _open.Value = true;
             }
+        }
+
+        private void HandleCellSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
+        {
+            _cell = type == ContainerChangeType.Remove ? null : PowerCellSlotOps.CellIn(_cellSlot);
         }
     }
 }

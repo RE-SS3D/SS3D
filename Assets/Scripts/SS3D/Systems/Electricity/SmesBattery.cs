@@ -1,3 +1,4 @@
+using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Audio;
@@ -58,7 +59,11 @@ namespace SS3D.Systems.Electricity
         public override void OnStopServer()
         {
             // An SMES that leaves its floor takes its cells with it.
-            ContainerContentsSetup.DeleteAllContents(gameObject);
+            if (InstanceFinder.IsServerStarted)
+            {
+                ContainerContentsSetup.DeleteAllContents(gameObject);
+            }
+
             base.OnStopServer();
         }
 

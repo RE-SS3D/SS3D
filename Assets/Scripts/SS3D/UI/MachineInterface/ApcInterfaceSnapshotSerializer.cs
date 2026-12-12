@@ -20,7 +20,6 @@ namespace SS3D.UI.MachineInterface
             writer.WriteSingle(snapshot.LoadOutputKw);
             writer.WriteSingle(snapshot.BatteryCharge);
             writer.WriteUInt8Unpacked(snapshot.BatteryState);
-            writer.WriteBoolean(snapshot.CellPresent);
             writer.WriteSingle(snapshot.LightingLoadKw);
             writer.WriteSingle(snapshot.EquipmentLoadKw);
             writer.WriteSingle(snapshot.EnvironmentLoadKw);
@@ -63,7 +62,6 @@ namespace SS3D.UI.MachineInterface
                 LoadOutputKw = reader.ReadSingle(),
                 BatteryCharge = reader.ReadSingle(),
                 BatteryState = reader.ReadUInt8Unpacked(),
-                CellPresent = reader.ReadBoolean(),
                 LightingLoadKw = reader.ReadSingle(),
                 EquipmentLoadKw = reader.ReadSingle(),
                 EnvironmentLoadKw = reader.ReadSingle(),
