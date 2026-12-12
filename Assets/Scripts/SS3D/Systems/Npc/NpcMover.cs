@@ -12,10 +12,10 @@ namespace SS3D.Systems.Npc
     /// (<see cref="NavMode.Walker"/>), which never flies straight at something it found no path to. Paths come from
     /// <see cref="NpcNavigator"/>; the next steps are re-read every tick, so a door shutting in front of it makes it look
     /// for another way. A pet or a rat steps tile to tile instead (<see cref="NpcIntent.Local"/>), with no path search.
-    /// Moves a kinematic body, which the NetworkTransform sends to clients. Renamed NpcMover once RE-SS3D/SS3D#1762 merges.
+    /// Moves a kinematic body, which the NetworkTransform sends to clients.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class NpcFlyerMover : MonoBehaviour
+    public sealed class NpcMover : MonoBehaviour
     {
         /// <summary>Re-path when the goal has moved this far (tiles) from where the path ends.</summary>
         private const int GoalDriftTiles = 2;

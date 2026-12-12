@@ -70,7 +70,7 @@ todos:
     status: in_progress
   - id: rename-mover
     content: "blind, PR A, after RE-SS3D/SS3D#1762 merges (merged 2026-12-12) — rename NpcFlyerMover → NpcMover (file, class, docs) as the last commit"
-    status: pending
+    status: completed
 ---
 
 # Ian and rats on a walking mover

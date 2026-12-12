@@ -50,7 +50,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - `NpcHealth.ServerTick` heals `RegenPerSecond` once `RegenDelay` has passed since the last brute or burn (/tg/ regenerator), and moves the band with it.
 - On death, `NpcHealth` moves every collider to Ignore Raycast with `excludeLayers` full, so a corpse blocks nothing, and `IDragLock` releases its `Draggable` ([dragging](dragging.md)). The collider stays on: `RopeDrag` sweeps it for walls.
 
-**Walkers** (`NpcProfile.NavMode` Walker): the same mover (`NpcFlyerMover`, to be renamed `NpcMover`) keeps them at y = 0, alive or dead, with no straight-flight fallback and no breaking through unless `BreaksObstacles`. A creature that isn't `Solid` skips `NpcCrowd` both ways. One that needs air (`AtmosDamagePerSecond` > 0) takes that much brute each second its tile reads Danger (`AirHazard.TileIsDangerous`), timed by `NpcAirExposure` on `NpcSubSystem.Now`. A walker looks and bites from 0.2 m up, so its lines of sight don't skim the floor.
+**Walkers** (`NpcProfile.NavMode` Walker): the same mover (`NpcMover`) keeps them at y = 0, alive or dead, with no straight-flight fallback and no breaking through unless `BreaksObstacles`. A creature that isn't `Solid` skips `NpcCrowd` both ways. One that needs air (`AtmosDamagePerSecond` > 0) takes that much brute each second its tile reads Danger (`AirHazard.TileIsDangerous`), timed by `NpcAirExposure` on `NpcSubSystem.Now`. A walker looks and bites from 0.2 m up, so its lines of sight don't skim the floor.
 
 **Rats** aren't `Solid`: besides skipping `NpcCrowd`, they report `ICreatureHealth.IsSolid` false, so `BodySoftContact` doesn't push people off them, and their prefabs get no `AirlockDoorwayBlocker` and no `Draggable` (which would also hold an airlock). `NpcActor.ServerStep` squeaks (`SqueakSoundId`) when a body's feet come within 0.3 m (edge-triggered, 1 s apart), and every hit or death squeaks too. A creature with a `CorpseItem` plays Death for `NpcActor.CorpseItemSeconds` (1 s on `NpcSubSystem.Now`; the controller plays the clip at that speed), then the server spawns the item at the corpse's place and yaw and despawns the NPC. `NpcMapMarkers` keeps the marker's entry, so it isn't refilled this round. The items are `DeadRatGrey`/`DeadRatBrown` (Tiny, 0.2 kg), meshes baked from each model's last Death frame by `RatPrefabRecipe`.
 
@@ -65,7 +65,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - `Systems/Npc/NpcBrain.cs`, `NpcBrainTypes.cs` — decisions, pure; `NpcLocalStep.cs` — one-tile steps for pets
 - `Systems/Npc/NpcFootprints.cs` — where Draggables block walkers
 - `Systems/Npc/NpcPetInteraction.cs`, `NpcPetHeart.cs`, `NpcAudioTrackIds.cs`, `NpcAirExposure.cs` — petting, the heart, barks, bad air
-- `Systems/Npc/NpcFlyerMover.cs`, `NpcClearance.cs`, `NpcCrowd.cs` — path following, walker steps, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
+- `Systems/Npc/NpcMover.cs`, `NpcClearance.cs`, `NpcCrowd.cs` — path following, walker steps, re-path rules, straight-flight fallback, easing turns, separation, stuck, corpse sink; staying out of solid tiles
 - `Systems/Npc/NpcHealth.cs`, `NpcStun.cs`, `NpcHealthBand.cs` — health, stun, bands, corpse
 - `Systems/Npc/NpcBite.cs`, `NpcBiteZones.cs` — the bite, at a person or at an obstacle
 - `Systems/Npc/NpcObstacles.cs` — what a creature bites through, bites per kind, the structural hit

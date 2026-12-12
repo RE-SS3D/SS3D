@@ -131,7 +131,7 @@ namespace SS3D.Systems.Npc.Editor
                 transformSo.ApplyModifiedPropertiesWithoutUndo();
 
                 root.AddComponent<NpcHealth>();
-                root.AddComponent<NpcFlyerMover>();
+                root.AddComponent<NpcMover>();
                 NpcActor actor = root.AddComponent<NpcActor>();
                 SetField(actor, "_profile", profile);
                 root.AddComponent<VisionCulledBody>();
