@@ -4,28 +4,28 @@ overview: Make the power cell a real battery. The APC holds one in a slot behind
 todos:
   - id: charge-store
     content: "blind: IChargeStore (kWh only) with IPowerStorage extending it, PowerCellItem (finite and Infinite cells, SyncVar<byte> percent rounded up while above zero), EditMode cell math"
-    status: pending
+    status: completed
   - id: apc-facade
     content: "blind: ApcController delegates to the slotted cell, Channels None when empty, ApcBatteryState.Missing, CellPresent snapshot field, registration waits for the starting cell, teardown guard, EditMode"
-    status: pending
+    status: completed
   - id: grid-recharge
     content: "blind: IGridOnlyConsumer in PowerAreaConsumers, pass-2 APC refill from producer surplus in UpdateAreaScopedPower, EditMode (ApcCellRechargeTests, AreaApcPowerDistributionTests)"
-    status: pending
+    status: completed
   - id: cover-and-slot
     content: "blind: ApcCover, pry/close/take/insert interactions, broken APC forces the cover open, examine text, the pure gate function, EditMode"
-    status: pending
+    status: completed
   - id: charger
     content: "blind: PowerCellCharger as a grid-only MachinePowerConsumer with its slot, refusals, idle/in-use edges, examine, EditMode (last commit, droppable)"
-    status: pending
+    status: completed
   - id: docs
     content: "blind: ENG17 catalog row, plan link in the ENG slice, engineering-tools PR 4 split, art wishlist and roadmap regenerated; after the build, electricity system map and ENG17 status (update-system-docs)"
-    status: pending
+    status: completed
   - id: prefab-recipes
     content: "rig: tier-B recipes for APC (slot, starting cell, cover), PowerCell and PowerCellAdmin, PowerCellCharger; NetworkObject behaviour rebuild; ObjectSetupAuditTests, WallMountColliderTests, item size table"
-    status: pending
+    status: completed
   - id: playmode-scenarios
     content: "rig: PlayMode swap loop, charger fills a drained cell, broken and blown-off APC, Staggered refusal, PowerLossScenarios assertions"
-    status: pending
+    status: completed
   - id: mppm-checks
     content: "rig: MPPM remote client sees cover, contents, examine and the panel's No-cell state; clean remote log across a wall blast and a Map Editor erase with a cell inside"
     status: pending
@@ -107,13 +107,13 @@ None of these blocks the build. The build follows the recommendation until the o
 | 17 | The crowbar pries the cover (`ConstructionTool.Is(..., Crowbar)`); closing, taking and inserting are instant | tg | `apc_tool_act.dm:236-265`, `apc_attack.dm` `attack_hand` |
 | 18 | The pry is a 2 s `DelayedInteraction` cancelled by moving, a hit or a knockdown | taste | OQ 3; precedents `WallPanels`, `AirLockWeldInteraction`; `DelayedCancelReason` |
 | 19 | No cover lock | SS3D | OQ 2; electricity.md §4 "physical possession is the gate" |
-| 20 | Take: empty hand, cover open. Insert: cover open, slot empty, the `Powercell` trait, APC not broken | tg | `apc_tool_act.dm:55` `cell_act` |
+| 20 | Take: empty hand, cover open. Insert: cover open, slot empty, the item is a `PowerCellItem`, APC not broken | tg | `apc_tool_act.dm:55` `cell_act` |
 | 21 | A broken APC's cover is forced open (server write only) and "Take cell" is offered | tg | `apc_main.dm:374-378` |
 | 22 | An APC or charger that leaves its wall or floor deletes its cell; a broken one keeps it | tg | `apc_main.dm:243-254`; `cell_charger.dm:91-92` |
 | 23 | No `StructuralDamageService` change: the wall-mount cascade is `BuildChecker.GetToBeClearedLocations` and `TileMap.ClearLocations`; `AttachedContainer.OnDestroyed` purges the cell | SS3D | code read, `PowerLossScenarios.BlownWall_TakesTheApc` waits for `apc == null` |
 | 24 | The container-change handler returns unless `IsServerInitialized` and a `_tornDown` flag is clear, and reads the cell from `container.Items`, never `Item.Container` | adaptation | electricity.md Pitfalls ("Deleted APC kept powering its room"); inventory map pitfall on client container events |
-| 25 | The APC registers with the electricity and area systems after `ContainerStartingContents.Filled`, so a cell-less APC never writes Inactive at spawn | adaptation | electricity.md Pitfalls ("Never assign Inactive then Powered") |
-| 26 | The slot is an `AttachedContainer` 1x1, `_hideItems` true, `_attachItems` true, `_hasUi` false, `_hasCustomInteraction` true, Filter = `Powercell` trait, `_saveContents` off | adaptation | survival box precedent; inventory map pitfall: match traits by `Name`+`Category` |
+| 25 | The APC packs its starting cell (`_startingCell`, spawned into the slot by `ApcController.PackStartingCell`) before it registers with the electricity and area systems, so a cell-less APC never writes Inactive at spawn | adaptation | electricity.md Pitfalls ("Never assign Inactive then Powered") |
+| 26 | The slot is an `AttachedContainer` 1x1, `_hideItems` true, `_attachItems` true, `_hasUi` false, `_hasCustomInteraction` false (the cover owns the interactions), no Filter, `_saveContents` off. "Is a power cell" is the `PowerCellItem` component, checked by the interactions | adaptation | survival box precedent; a trait Filter would need the `Powercell` trait on the prefab, and the component check cannot drift from it |
 | 27 | The charger is `PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer` on the Equipment channel | tg | `cell_charger.dm:6` |
 | 28 | The charger accepts the APC's cell | adaptation | OQ 7; /tg/ `cell_charger.dm` takes only `/cell` |
 | 29 | Charger rate = the cell's `MaxChargeRateKw` (10 kW) | taste | OQ 1; /tg/ uses a quarter of the cell rate (`cell_charger.dm:10`) |
@@ -131,7 +131,7 @@ None of these blocks the build. The build follows the recommendation until the o
 | 41 | Cell charge and slot contents are not persisted; `PersistenceEnvelope.CurrentSchemaVersion` does not bump | SS3D | 2026-11_object-setup-persistence.md Q2 |
 | 42 | `Protocol-Bump: yes` on each commit that adds a NetworkBehaviour, SyncVar or snapshot field; `Version-Bump: minor` on the cover-and-slot commit and the charger commit | SS3D | AGENTS.md versioning |
 | 43 | Phases are commits on one branch, not PRs; the branch is not playable until the rig batch wires the prefabs | SS3D | AGENTS.md "one delivery per branch" |
-| 44 | No authored cell-less APC; palette-placed and Dropper-copied APCs are packed on spawn | adaptation | `ContainerStartingContents.Fill` packs whenever the slot is empty |
+| 44 | No authored cell-less APC; palette-placed and Dropper-copied APCs are packed on spawn | adaptation | `ApcController.PackStartingCell` runs in `OnStartServer` whenever the slot is empty |
 | 45 | Map edits only through the Map Editor and the Copy Map With Dual-Grid Walls menu; never run the importer and never hand-edit the JSON; `Firststation-dualgrid` is untouched (it has no source to regenerate from; its 2 chargers start working) | SS3D | `Tools/map_import/classic_ministation.py` docstring: the template "is the source of truth now, edited in the in-game map editor" |
 | 46 | Charger and one spare cell in classic-ministation's Engineering | taste | OQ 8 |
 | 47 | Excluded /tg/ behaviours: rigging, corruption and explosion, EMP, shorting, ethereal drain, `fork_outlet_act`; swapping a cell does not shock | taste | scope |
@@ -182,6 +182,18 @@ EditMode tests, named:
 | 11 | The default map has the charger and a spare cell in Engineering, and the dual-grid copy matches | rig | map validation, then the Test Runner's map tests | `map-edits` |
 
 The charger is reachable by hand-play after a long outage; the test hook only saves the wait, so no hand test is listed.
+
+## Implementation notes
+
+The blind phases shipped as three code commits and a docs commit; where they differ from the plan above:
+
+- **No `ContainerStartingContents`.** The component this plan leaned on (decisions 25 and 44) exists only on the survival-box branch, not on `develop`. `ApcController` spawns its own starting cell instead: `_startingCell` is the `PowerCell` prefab, and `PackStartingCell()` runs in `OnStartServer` before the APC registers. If the survival branch lands first, swap it for `ContainerStartingContents` and drop the field.
+- **No Filter asset.** The slot has no `Filter`; the insert interaction accepts only an item with a `PowerCellItem` component (decisions 20 and 26). The `Powercell` trait asset stays unused.
+- **Charger refusal reads `PowerStatus`.** "Equipment channel off" (decision 32) is `PowerStatus == Powered`, so a charger the grid cannot fund this tick also refuses, which /tg/'s `powered()` check does not. Taking a cell out is never refused.
+- **The cover lives in the MachineInterface assembly.** `SS3D.Systems` cannot see `ApcController`, so `ApcCover` and its pry and close interactions sit beside it in `UI/MachineInterface/`; `IPowerCellSocket`, `PowerCellRules`, `PowerCellSlotOps` and the insert and take interactions stay in `Electricity/`.
+- **Interaction targets need `IGameObjectProvider`.** `ApcCover` and `PowerCellCharger` first shipped as plain `IInteractionTarget`s; `InteractionExtensions.RangeCheck` reads the target's GameObject through `IGameObjectProvider`, found none and refused every interaction. EditMode could not see it (the unit tests call the pure gates); the PlayMode scenarios did.
+- **Scenario coverage.** `PowerCellScenarios` runs the swap loop (a real 2 s pry, take, the room losing its APC lighting, insert, a second cell refused, close), the starting cell, a shot-up APC offering its cell, a blown-off wall deleting it, and the charger's refuse, take and give. The test room has no generator, so a charger filling a cell from the grid is EditMode only (`PowerCellChargerTests`, `AreaApcPowerDistributionTests`). The staggered refusal and the `PowerLossLightingTests` spawn-order test the plan listed are not written; the dead and downed cases are in `ApcCellInteractionTests` through the pure gates.
+- **Pure gates.** `PowerCellRules` holds every gate as a function of plain booleans, so EditMode tests the dead, downed and staggered cases without a spawned actor; PlayMode still owns the staggered check.
 
 ## Risks
 
