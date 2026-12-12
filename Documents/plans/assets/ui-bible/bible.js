@@ -468,7 +468,10 @@
     // Side by side puts the reference layer (same size, same scale) to the right of the canvas.
     // data-max-scale caps the zoom (a small surface isn't blown up to the column's width); the stage is then centred.
     // The room a stage may take: the window's height less its own bars and the page's heading.
-    const stageRoom = (stage, vp) => Math.max(300, window.innerHeight - (vp.getBoundingClientRect().top - stage.getBoundingClientRect().top) - 140);
+    const stageRoom = (stage, vp) => {
+        const under = $$(':scope > .cmp-caps, :scope > .cmp-tune', stage).reduce((sum, e) => sum + e.offsetHeight, 0);
+        return Math.max(300, window.innerHeight - (vp.getBoundingClientRect().top - stage.getBoundingClientRect().top) - under - 140);
+    };
 
     function fitStage(stage) {
         const vp = $('.stage__viewport', stage);
@@ -480,8 +483,8 @@
         const [cw, ch] = stageSize(stage);
         const wide = cw * (side ? 2 : 1);
         const tall = ch + (mode && mode !== 'ui' && !beside && stage._cmp ? stage._cmp.extra || 0 : 0);
-        const fs = document.fullscreenElement === vp;
-        const whole = beside && document.fullscreenElement === stage;
+        const fs = document.fullscreenElement === stage;
+        if (fs) vp.style.height = '100%'; // the bars keep their height, the drawing takes the rest
         const w = vp.clientWidth;
         const cap = Number(stage.dataset.maxScale) || Infinity;
         const theirs = beside ? $('.gp-beside__live', stage) : null;
@@ -494,14 +497,6 @@
             s = Math.min(w / wide, hh / tall);
             x = (w - wide * s) / 2;
             y = (hh - tall * s) / 2;
-        } else if (whole) {
-            const note = $('.gp-state-note', stage);
-            const used = vp.getBoundingClientRect().top - stage.getBoundingClientRect().top;
-            const room = stage.clientHeight - used - (note ? note.offsetHeight : 0);
-            s = Math.min(w / wide, room / tall);
-            x = (w - wide * s) / 2;
-            y = (room - tall * s) / 2;
-            vp.style.height = room + 'px';
         } else {
             const actual = stage.dataset.zoom === '1' && !beside;
             s = actual ? 1 : Math.min(w / wide, stageRoom(stage, vp) / tall, cap);
@@ -545,13 +540,25 @@
         const fsBtn = $('[data-fullscreen]', stage);
         if (fsBtn) fsBtn.addEventListener('click', () => {
             if (document.fullscreenElement) document.exitFullscreen();
-            else (stage.dataset.cmpMode === 'ss13' ? stage : vp).requestFullscreen().catch(() => toast('full screen is blocked here'));
+            else stage.requestFullscreen().catch(() => toast('full screen is blocked here'));
         });
     }
 
     function wireStages() {
         $$('.stage').forEach(wireStage);
-        document.addEventListener('fullscreenchange', () => $$('.stage').forEach(fitStage));
+        document.addEventListener('fullscreenchange', () => {
+            $$('.stage').forEach(stage => {
+                fitStage(stage);
+                placeRef(stage);
+                const b = $('[data-fullscreen]', stage);
+                if (b) b.textContent = document.fullscreenElement === stage ? 'leave full screen' : 'full screen';
+            });
+        });
+        // A drawing fits the window's height too, which its own width doesn't show.
+        window.addEventListener('resize', () => $$('.stage').filter(shown).forEach(stage => {
+            fitStage(stage);
+            placeRef(stage);
+        }));
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -949,7 +956,7 @@
         const refs = CMP[host.dataset.cmp];
         if (!refs || host._cmp) return;
         const isStage = host.classList.contains('stage');
-        const st = { key: host.dataset.cmp, refs, i: 0, mode: 'ui', isStage };
+        const st = { key: host.dataset.cmp, refs, i: 0, mode: 'ui', want: 'ui', isStage };
         host._cmp = st;
         host.dataset.cmpMode = 'ui';
         host.style.setProperty('--cmp-alpha', cmpAlpha);
@@ -958,81 +965,116 @@
         st.img = document.createElement('img');
         st.img.alt = '';
         st.img.draggable = false;
-        st.img.addEventListener('load', () => placeRef(host));
+        st.img.addEventListener('load', () => {
+            st.img.style.visibility = '';
+            placeRef(host);
+        });
         st.layer.append(st.img);
         (isStage ? $('.stage__viewport', host) : $('.spec__stage', host)).append(st.layer);
 
-        const bar = h('div', 'cmp-bar' + (refs.every(r => !r.img) ? ' cmp-bar--bare' : ''));
+        // Three places: how to look at it (top left), its states (a row of their own), and under the drawing the controls
+        // that only a comparison has, so nothing above moves when they come and go.
         const old = refs[0].old;
-        const modes = h('div', 'cmp-bar__group cmp-bar__modes');
-        const modeList = old ? [['ui', 'new'], ['old', 'old'], ['side', 'side by side'], ['overlay', 'overlay']]
-            : [['ui', 'drawing'], ['side', 'beside the reference'], ['overlay', 'over the reference']];
+        const captured = refs.some(r => r.img);
         const theirs = !!$('.gp-beside', host);
-        if (theirs) modeList.push(['ss13', 'SS13']);
+        const modeList = [['ui', 'new', 'The drawing alone']];
+        if (captured && old) modeList.push(['old', 'old', 'The UI as it was before the redraw']);
+        if (captured) modeList.push(['side', 'side by side', old ? 'New on the left, old on the right' : 'Beside the reference screenshot'], ['overlay', 'overlay', old ? 'New over old' : 'Over the reference screenshot']);
+        if (theirs) modeList.push(['ss13', 'vs SS13', 'Beside the same thing in SS13']);
+        const modes = h('div', 'seg');
+        modes.setAttribute('role', 'group');
+        modes.setAttribute('aria-label', 'View');
         st.modes = modes;
-        modeList.forEach(([m, text]) => {
-            const b = h('button', 'chip-btn' + (m === 'ui' ? ' is-on' : ''), { text });
+        modeList.forEach(([m, text, title]) => {
+            const b = h('button', 'seg__btn', { text });
             b.type = 'button';
+            b.title = b.dataset.title = title;
             b.dataset.cmpModeChip = m;
             b.addEventListener('click', () => {
+                st.want = m;
+                if (host.onRef) gp.view = m; // the next screen opens the same way
                 pickMode(host, m);
-                // The next card opens the same way, so a run through the screens stays beside SS13.
-                if (theirs) store.set('gp-beside', m === 'ss13');
             });
             modes.append(b);
         });
-        bar.append(modes);
-        // The menus' own state chips pick the old capture (syncOld), so these would say it twice.
-        if (refs.length > 1 && (host.onRef || !old)) {
-            // Gameplay cards: these chips are the surface's states, and the redraw follows them (host.onRef).
+        const head = $('.spec__bar', host);
+        if (modeList.length > 1) head.insertBefore(modes, isStage ? head.firstChild : $('.spec__tools', head));
+
+        const pick = label => {
+            const row = h('div', 'cmp-bar');
             st.refChips = h('div', 'cmp-bar__group');
             refs.forEach((r, i) => {
-                const b = h('button', 'chip-btn' + (i === 0 ? ' is-on' : ''), { text: r.tab || r.img });
+                const b = h('button', 'chip-btn', { text: r.tab || r.img.replace(/-/g, ' ') });
                 b.type = 'button';
                 b.addEventListener('click', () => setRef(host, i));
                 st.refChips.append(b);
             });
-            if (host.onRef) st.refChips.classList.add('mm-chips');
-            bar.append(st.refChips);
-        }
-        bar.append(cmpControl('cmp-bar__ctl--overlay', 'ui opacity', 0, 1, 0.05, cmpAlpha, v => {
+            row.append(h('span', 'cmp-bar__label', { text: label }), st.refChips);
+            return row;
+        };
+        // The menus have their own state chips, which pick the old capture (syncOld).
+        if (refs.length > 1 && host.onRef) head.after(pick('state'));
+
+        const tune = h('div', 'cmp-tune');
+        if (refs.length > 1 && !old) tune.append(...pick('screenshot').childNodes);
+        const alpha = cmpControl('cmp-tune__overlay', old ? 'old' : 'reference', 0, 1, 0.05, cmpAlpha, v => {
             cmpAlpha = v;
             store.set('cmp-alpha', v);
             $$('[data-cmp]').forEach(x => x.style.setProperty('--cmp-alpha', v));
-            $$('.cmp-bar__ctl--overlay input').forEach(x => { x.value = v; });
-        }));
-        const scale = cmpControl('cmp-bar__ctl--tune', 'scale', 0.8, 1.2, 0.005, 1, v => {
+            $$('.cmp-tune__overlay input').forEach(x => { x.value = v; });
+        });
+        alpha.append(h('span', '', { text: 'new' }));
+        const scale = cmpControl('', 'size', 0.8, 1.2, 0.005, 1, v => {
             nudgeOf(st).s = v;
             saveNudges();
             placeRef(host);
         });
         st.scaleInput = $('input', scale);
-        const reset = h('button', 'chip-btn cmp-bar__ctl cmp-bar__ctl--tune', { text: 'reset' });
-        reset.type = 'button';
-        reset.addEventListener('click', () => resetNudge(host));
+        st.reset = h('button', 'chip-btn', { text: 'reset position' });
+        st.reset.type = 'button';
+        st.reset.addEventListener('click', () => resetNudge(host));
         // Low res: blur the UI by the screenshot's own softness, so both sides are judged at the same resolution.
-        const low = h('button', 'chip-btn cmp-bar__ctl cmp-bar__ctl--tune' + (cmpLowRes ? ' is-on' : ''), { text: 'low res' });
+        const low = h('button', 'chip-btn' + (cmpLowRes ? ' is-on' : ''), { text: 'low res' });
         low.type = 'button';
-        low.title = "Blur the UI by the screenshot's own softness";
+        low.title = "Blur the new one by the screenshot's own softness";
+        low.dataset.lowres = '';
         low.addEventListener('click', () => {
             cmpLowRes = !cmpLowRes;
             store.set('cmp-lowres', cmpLowRes);
-            $$('[data-cmp]').forEach(x => {
-                x.toggleAttribute('data-cmp-lowres', cmpLowRes);
-                $$('.cmp-bar .chip-btn[title^="Blur"]', x).forEach(b => b.classList.toggle('is-on', cmpLowRes));
-            });
+            $$('[data-cmp]').forEach(x => x.toggleAttribute('data-cmp-lowres', cmpLowRes));
+            $$('[data-lowres]').forEach(b => b.classList.toggle('is-on', cmpLowRes));
         });
         host.toggleAttribute('data-cmp-lowres', cmpLowRes);
-        bar.append(low, scale, reset, h('span', 'cmp-bar__hint', { text: 'drag to nudge, double-click to reset' }));
-        $('.spec__bar', host).after(bar);
+        tune.append(alpha, scale, low, h('span', 'cmp-tune__hint', { text: `drag the ${old ? 'old one' : 'screenshot'} to line it up` }), st.reset);
+        if (captured) ($('.stage__panes', host) || $('.stage__viewport', host) || $('.spec__stage', host)).after(tune);
 
+        // Which side is which, under each.
+        const caps = h('div', 'cmp-caps');
+        st.tags = [h('span'), h('span')];
+        caps.append(...st.tags);
+        ($('.stage__panes', host) || $('.stage__viewport', host) || $('.spec__stage', host)).after(caps);
+
+        st.want = host.onRef && modeList.some(([m]) => m === gp.view) ? gp.view : 'ui';
         wireRefDrag(host);
         setRef(host, 0);
-        if (theirs && store.get('gp-beside')) pickMode(host, 'ss13');
     }
 
     function pickMode(host, mode) {
-        $$('[data-cmp-mode-chip]', host._cmp.modes).forEach(x => x.classList.toggle('is-on', x.dataset.cmpModeChip === mode));
+        const st = host._cmp;
+        const ref = st.refs[st.i];
+        $$('[data-cmp-mode-chip]', st.modes).forEach(x => {
+            x.classList.toggle('is-on', x.dataset.cmpModeChip === mode);
+            x.setAttribute('aria-pressed', x.dataset.cmpModeChip === mode);
+        });
+        const old = ref.old ? 'old' : 'reference';
+        // A menu's capture is the nearest one there is, so it says which.
+        const which = ref.old && !host.onRef && ref.tab ? old + ': ' + ref.tab : old;
+        const lost = mode !== st.want;
+        const [a, b] = { old: [which], side: ['new', which], ss13: [''] }[mode] || [lost ? 'new (no old capture of this state)' : ''];
+        st.tags[0].textContent = a;
+        st.tags[1].textContent = b || '';
+        st.tags[1].hidden = !b;
+        st.tags[0].parentElement.hidden = !a;
         setMode(host, mode);
     }
 
@@ -1078,17 +1120,22 @@
         st.scaleInput.value = (nudges[nudgeKey(st)] || {}).s || 1;
         if (host.onRef) host.onRef(i);
         setBlur(host);
-        // A state that couldn't be captured has no old image: only the redraw shows (the card says why).
+        // A state that couldn't be captured has no old image: only the new one shows, until a state that has one.
         const missing = !st.refs[i].img;
-        $$('[data-cmp-mode-chip]', st.modes).forEach(b => { b.disabled = missing && !['ui', 'ss13'].includes(b.dataset.cmpModeChip); });
-        if (missing) {
-            st.img.removeAttribute('src');
-            pickMode(host, st.mode === 'ss13' ? 'ss13' : 'ui');
-            return;
+        const needs = m => !['ui', 'ss13'].includes(m);
+        $$('[data-cmp-mode-chip]', st.modes).forEach(b => {
+            b.disabled = missing && needs(b.dataset.cmpModeChip);
+            b.title = b.disabled ? 'This state has no old capture' : b.dataset.title;
+        });
+        if (missing) st.img.removeAttribute('src');
+        else {
+            const src = REF_DIR + st.refs[i].img + '.jpg';
+            if (!st.img.src.endsWith(src)) {
+                st.img.style.visibility = 'hidden'; // not the last state's picture while this one loads
+                st.img.src = src;
+            }
         }
-        const src = REF_DIR + st.refs[i].img + '.jpg';
-        if (!st.img.src.endsWith(src)) st.img.src = src;
-        else placeRef(host);
+        pickMode(host, missing && needs(st.want) ? 'ui' : st.want);
     }
 
     function resetNudge(host) {
@@ -1107,14 +1154,17 @@
 
     function placeRef(host) {
         const st = host._cmp;
-        if (!st || st.mode === 'ui' || st.mode === 'ss13' || !st.img.naturalWidth || !shown(host)) return;
+        if (!st || st.mode === 'ui' || st.mode === 'ss13' || !st.img.complete || !st.img.naturalWidth || !shown(host)) return;
         const ref = st.refs[st.i];
-        const n = nudges[nudgeKey(st)] || { dx: 0, dy: 0, s: 1 };
+        const none = { dx: 0, dy: 0, s: 1 };
+        const moved = nudges[nudgeKey(st)] || none;
+        st.reset.hidden = !moved.dx && !moved.dy && moved.s === 1;
+        const n = st.mode === 'old' ? none : moved;
         const put = (k, x, y) => Object.assign(st.img.style, { width: st.img.naturalWidth * k + 'px', left: x + 'px', top: y + 'px' });
         if (st.isStage) {
             // Canvas px; the reference layer carries the same scale transform as the canvas.
             const cv = $('.stage__canvas', host);
-            const p = local($(ref.to, cv), cv);
+            const p = local($(ref.to, cv) || cv, cv); // the character window is the canvas itself
             const k = 1 / ref.scale * n.s;
             const top = p.y - ref.at[1] * k + n.dy;
             put(k, p.x - ref.at[0] * k + n.dx, top);
@@ -1139,6 +1189,7 @@
         const st = host._cmp;
         let drag = null;
         st.layer.addEventListener('pointerdown', e => {
+            if (st.mode === 'old') return;
             drag = { x: e.clientX, y: e.clientY, dx: nudgeOf(st).dx, dy: nudgeOf(st).dy, u: cmpUnit(host) };
             st.layer.setPointerCapture(e.pointerId);
             st.layer.style.cursor = 'grabbing';
@@ -1159,7 +1210,7 @@
         };
         st.layer.addEventListener('pointerup', end);
         st.layer.addEventListener('pointercancel', end);
-        st.layer.addEventListener('dblclick', () => resetNudge(host));
+        st.layer.addEventListener('dblclick', () => { if (st.mode !== 'old') resetNudge(host); });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -4580,7 +4631,7 @@
     const AS_SHELL = ['Shell, identity, sections, buttons, switches, bars', 'see shell and shared parts', 'see [shell and shared parts](#gameplay/machine-shell)'];
     const GAMEPLAY_SURFACES = [
         // ── Machines ──
-        { id: 'machine-shell', group: 'Machines', name: 'Shell and shared parts', layer: MI_DOC, status: 'redrawn',
+        { id: 'machine-shell', group: 'Control and shared parts', name: 'Shell and shared parts', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Components/MachineWindow.uxml', uss: [MI + 'MachineInterfaceTheme.uss', MI + 'Tokens/diegetic-*.uss', MI + 'Components/*.uss'], view: 'UI/MachineInterface/Components/*.cs, MachineInterfaceHost.cs' },
             summary: 'The device every panel draws in (`DiegeticDeviceShell`, on a dimmed and blurred world) and the parts the panels share. The states show the shipped component preview template; each panel card shows the parts in use.',
             changed: [
@@ -4610,7 +4661,7 @@
                 'The shipped rust (accent, picked tabs, gas bars) goes: selection is a white line or plate, a highlighted gas is info.',
                 'Colours that are data stay as code sets them: gas swatches and mix segments, the scanner doll’s wound tints.',
             ] },
-        { id: 'apc', group: 'Machines', name: 'APC', layer: MI_DOC, status: 'redrawn',
+        { id: 'apc', group: 'Power and wiring', name: 'APC', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/ApcPowerController.uxml', uss: MI + 'Templates/ApcPowerController.uss', view: 'UI/MachineInterface/Bindings/ApcPowerControllerBinder.cs' },
             summary: 'Grid and load, battery and diagnostics on the left; the ID-gated connected systems on the right. Sample view models through `MachineInterfaceSubSystem`, as the dev harness does.',
             changed: [AS_SHELL,
@@ -4621,7 +4672,7 @@
                 ['Connected systems', 'Rust left edge when on, green dot', 'An ok edge and dot when on, faint when off; names in Disket'],
                 ['Gated column', '#171a1e box with a raised border', 'A tint, so the gate and the unlocked list share one plate'],
             ] },
-        { id: 'smes', group: 'Machines', name: 'SMES', layer: MI_DOC, status: 'redrawn',
+        { id: 'smes', group: 'Power and wiring', name: 'SMES', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/SmesUnitInterface.uxml', uss: MI + 'Templates/SmesUnitInterface.uss', view: 'UI/MachineInterface/Bindings/SmesUnitBinder.cs' },
             summary: 'Status banner, storage cells and power flow, input and output rates.',
             changed: [AS_SHELL,
@@ -4630,7 +4681,7 @@
                 ['Power flow', 'Inset node boxes, glyph arrows', 'Near-black tiles; the core one tinted and outlined; arrows in state colour'],
                 ['Rate controls', 'Bar, stepper, rust toggle', 'The shared bar, stepper cells and switch'],
             ] },
-        { id: 'air-alarm', group: 'Machines', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
+        { id: 'air-alarm', group: 'Atmospherics', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/AirAlarmInterface.uxml', uss: MI + 'Templates/AirAlarmInterface.uss', view: 'UI/MachineInterface/Bindings/AirAlarmInterfaceBinder.cs' },
             summary: 'ID reader, zone readings and gas bars, preset modes, connected devices with a detail panel.',
             changed: [AS_SHELL,
@@ -4641,7 +4692,7 @@
                 ['Device detail', 'Inset box, rust toggles and filters', 'Near-black box, ok switches'],
             ],
             calls: ['The running preset is the white plate (active is the plate, as a picked tab); Panic keeps its red and Fill its blue as filled plates.'] },
-        { id: 'scrubber', group: 'Machines', name: 'Scrubber', layer: MI_DOC, status: 'redrawn',
+        { id: 'scrubber', group: 'Atmospherics', name: 'Scrubber', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/ScrubberUnitInterface.uxml', uss: MI + 'Templates/ScrubberUnitInterface.uss', view: 'UI/MachineInterface/Bindings/ScrubberInterfaceBinder.cs' },
             summary: 'ID reader, status chip, input mix, power and the per-gas filter toggles.',
             changed: [AS_SHELL,
@@ -4649,7 +4700,7 @@
                 ['Filter toggles', 'Inset toggle, rust thumb', 'The compact switch: ok when filtering'],
                 ['Section rules', 'Grey hairlines', '`--ui-cell-edge`'],
             ] },
-        { id: 'vent', group: 'Machines', name: 'Vent', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
+        { id: 'vent', group: 'Atmospherics', name: 'Vent', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
             files: { uxml: MI + 'Templates/VentUnitInterface.uxml', uss: MI + 'Templates/VentUnitInterface.uss', view: 'UI/MachineInterface/Bindings/VentInterfaceBinder.cs' },
             summary: 'ID reader, status chip, pressure readout, power and the target pressure.',
             changed: [AS_SHELL,
@@ -4657,7 +4708,7 @@
                 ['Target', 'Stepper in inset squares', 'Stepper cells'],
             ],
             calls: [PRESSURE_BUG] },
-        { id: 'filter', group: 'Machines', name: 'Gas filter', layer: MI_DOC, status: 'redrawn',
+        { id: 'filter', group: 'Atmospherics', name: 'Gas filter', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/FilterUnitInterface.uxml', uss: MI + 'Templates/FilterUnitInterface.uss', view: 'UI/MachineInterface/Bindings/FilterInterfaceBinder.cs' },
             summary: 'ID reader, status chip, the three ports with their mixes, flow controls and the gas filter list.',
             changed: [AS_SHELL,
@@ -4665,14 +4716,14 @@
                 ['Gas filter rows', 'Rust border, thumb and percent when filtering', 'Ok border, switch and percent'],
                 ['Mix bars', 'Coloured segments on an inset track', 'The same segment colours on near-black'],
             ] },
-        { id: 'mixer', group: 'Machines', name: 'Gas mixer', layer: MI_DOC, status: 'redrawn',
+        { id: 'mixer', group: 'Atmospherics', name: 'Gas mixer', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/MixerUnitInterface.uxml', uss: MI + 'Templates/MixerUnitInterface.uss', view: 'UI/MachineInterface/Bindings/MixerInterfaceBinder.cs' },
             summary: 'ID reader, status chip, two inputs and the outlet, flow controls and the mix ratio.',
             changed: [AS_SHELL,
                 ['Port cards', 'Inset bordered cards', 'Near-black cards; warnings outlined warn'],
                 ['Ratio bar', 'Inset bar with a strong border', 'Near-black track; the segments keep their gas colours'],
             ] },
-        { id: 'pump', group: 'Machines', name: 'Gas pump, volume pump, digital valve', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
+        { id: 'pump', group: 'Atmospherics', name: 'Gas pump, volume pump, digital valve', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
             files: { uxml: MI + 'Templates/PumpUnitInterface.uxml', uss: MI + 'Templates/PumpUnitInterface.uss', view: 'UI/MachineInterface/Bindings/PumpInterfaceBinder.cs' },
             summary: 'The same panel drives gas pumps, volume pumps and digital valves (the valve hides the set point). Sample pump states.',
             changed: [AS_SHELL,
@@ -4680,7 +4731,7 @@
                 ['Set point', 'Stepper in inset squares', 'Stepper cells'],
             ],
             calls: [PRESSURE_BUG] },
-        { id: 'meter', group: 'Machines', name: 'Gas meter', layer: MI_DOC, status: 'redrawn',
+        { id: 'meter', group: 'Atmospherics', name: 'Gas meter', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/GasMeterInterface.uxml', uss: MI + 'Templates/GasMeterInterface.uss', view: 'UI/MachineInterface/Bindings/MeterInterfaceBinder.cs' },
             summary: 'No ID gate: pressure with its safe band, history, stats, the gas composition and Next line.',
             changed: [AS_SHELL,
@@ -4691,10 +4742,10 @@
                 ['Composition rows', 'Hairlines, amber hazard percent', 'Rules in `--ui-cell-edge`, warn hazard'],
             ],
             calls: ['Shipped bug, not fixed: `MeterInterfaceBinder` sets the chassis power light from the line’s state, so a line over pressure or contaminated reads “NO PWR”. Drawn as shipped.'] },
-        { id: 'canister', group: 'Machines', name: 'Gas canister', layer: MI_DOC, status: 'not-started', notes: 'In the game since 2026-12-09 (PR #1702) in the old machine look; never captured or redrawn here.',
+        { id: 'canister', group: 'Atmospherics', name: 'Gas canister', layer: MI_DOC, status: 'not-started', notes: 'In the game since 2026-12-09 (PR #1702) in the old machine look; never captured or redrawn here.',
             files: { uxml: MI + 'Templates/GasCanisterInterface.uxml', uss: MI + 'Templates/GasCanisterInterface.uss', view: 'UI/MachineInterface/Bindings/CanisterInterfaceBinder.cs' },
             summary: 'Tank pressure and contents, a release valve and its pressure. Added to the game after this page was drawn.' },
-        { id: 'vending', group: 'Machines', name: 'Vending machine', layer: MI_DOC, status: 'redrawn',
+        { id: 'vending', group: 'Supply', name: 'Vending machine', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/VendingMachineInterface.uxml', uss: MI + 'Templates/VendingMachineInterface.uss', view: 'UI/MachineInterface/Bindings/VendingMachineBinder.cs' },
             summary: 'Products with stock, the dispense tray. No ID gate.',
             changed: [AS_SHELL,
@@ -4702,7 +4753,7 @@
                 ['Lock badge, vending', 'Raised round badge; blue dot on a dim overlay', 'The same on tokens: info dot'],
                 ['Tray', '#050505 box, raised rows', 'Near-black well, tinted rows'],
             ] },
-        { id: 'id-console', group: 'Machines', name: 'ID console', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: its sections draw empty.',
+        { id: 'id-console', group: 'Control and shared parts', name: 'ID console', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: its sections draw empty.',
             files: { uxml: MI + 'Templates/IdConsoleInterface.uxml', uss: MI + 'Templates/IdConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/IdConsoleBinder.cs' },
             summary: 'The debug ID console: prompt and target card, access levels with toggle pills, the edit log.',
             changed: [AS_SHELL,
@@ -4715,7 +4766,7 @@
                 'The console’s green terminal text goes neutral (prompt dim, target white, log faint): colour is kept for state.',
                 'Shipped bug, not fixed (the task is the bible only): `PanelSection` calls `Add` for its own tree, which goes to its content container, so every `ss3d:PanelSection` draws empty (this console and the component preview). Both are shown: as shipped, and patched at runtime.',
             ] },
-        { id: 'health-scanner', group: 'Machines', name: 'Health scanner', layer: MI_DOC, status: 'redrawn',
+        { id: 'health-scanner', group: 'Medical and chemistry', name: 'Health scanner', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/HealthScannerInterface.uxml', uss: MI + 'Templates/HealthScannerInterface.uss', view: 'UI/MachineInterface/Bindings/HealthScanBinder.cs, Components/HealthScan*.cs' },
             summary: 'The handheld scanner: vitals monitor, body doll and organs, shock and wounds. `HealthScanViewModel.CreatePreview` samples.',
             changed: [AS_SHELL,
@@ -4728,7 +4779,7 @@
                 ['Wound rows', 'Inset, BRUTE n BURN n BLEEDING in words; pinned with a rust border', 'Near-black; a fist and a flame with numbers, a blinking drop for bleeding; pinned with a white line'],
                 ['Doll', 'Harm masks tinted in code', 'Unchanged: the tints are the reading (data)'],
             ] },
-        { id: 'uplink', group: 'Machines', name: 'Operative uplink', layer: MI_DOC, status: 'redrawn',
+        { id: 'uplink', group: 'Supply', name: 'Operative uplink', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/OperativeUplinkInterface.uxml', uss: MI + 'Templates/OperativeUplinkInterface.uss', view: 'UI/MachineInterface/Bindings/OperativeUplinkBinder.cs' },
             summary: 'The telecrystal shop on a held item: category tabs, listings, detail and balance, delivery line, ledger. Sample squad balance on the shipped catalog.',
             changed: [AS_SHELL,
@@ -4741,7 +4792,7 @@
                 ['Facts, balance, delivery', 'Near-black boxes', 'Black wells; delivery to hand ok, to feet warn'],
             ],
             calls: ['The uplink’s warm chassis becomes the shared plate with a danger top edge: operatives are danger, as on the lobby’s Last Round.'] },
-        { id: 'cargo-console', group: 'Machines', name: 'Cargo console', layer: MI_DOC, status: 'redrawn',
+        { id: 'cargo-console', group: 'Supply', name: 'Cargo console', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/CargoConsoleInterface.uxml', uss: MI + 'Templates/CargoConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/CargoConsoleBinder.cs' },
             summary: 'The supply ordering console: station budget, catalog by category, orders awaiting approval and the credit ledger. Sample snapshot on the shipped catalog. In game since 2026-11-28; the first redraw pass missed it.',
             changed: [AS_SHELL,
@@ -5026,20 +5077,20 @@
             calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
                 'Each tier colours the device: crew blue, engineer yellow, hacker red.',
                 'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
-        { id: 'chem-dispenser', group: 'Machines', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
+        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
             needs: 'The dispenser machine. Substances and reactions are in game.',
             summary: 'Base reagents as tiles in their own colour, an amount, Dispense, and the beaker drawn as bands of what it holds.',
             calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
                 'Twelve base reagents and their colours are examples; the data gives each reagent its colour.'] },
-        { id: 'grinder', group: 'Machines', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
+        { id: 'grinder', group: 'Medical and chemistry', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
             needs: 'The grinder machine, and items worth grinding.',
             summary: 'One item in, its reagent out into a beaker.',
             calls: ['SS13 does this with a radial and no window; the design asks for a screen.'] },
-        { id: 'pill-press', group: 'Machines', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
+        { id: 'pill-press', group: 'Medical and chemistry', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
             needs: 'The press and pill casings.',
             summary: 'A source beaker, a fill per pill, and the batch filling.',
             calls: ['The pill count is worked out from the volume and the fill; there is nothing more to enter.'] },
-        { id: 'wire-panel', group: 'Machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
+        { id: 'wire-panel', group: 'Power and wiring', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
             needs: 'Nothing: hatches, wire sets and the cutter and multitool work are in the game, on airlocks and vending machines (`WirePanelInterface.uss`).',
             summary: 'The wires behind a machine’s hatch, on the airlock and a vending machine. It works: cutters snip a wire where you click and both halves pull back; drag a cut wire’s node onto its other node to mend it; a multitool pulses one. The lights on the right follow what the wires do.',
             calls: ['Mending is a drag between the wire’s own two nodes, with any tool or none. /tg/ mends with the cutters: should mending need them?',
@@ -5049,24 +5100,24 @@
                 'Wire jobs follow /tg/: airlock 9 wires (one dud), vending 6 (one dud). Lamp names are plain words, not /tg/’s “the test light”.',
                 'Touching a live (electrified) panel, or cutting a power or shock wire, zaps you unless you wear insulated gloves. The sparks fly either way.',
                 'Who can name the wires, after /tg/: engineers (and borgs and drones) know airlock and APC wiring; atmos techs know air and fire alarms; anyone holding the station blueprints knows any machine whose wires aren’t shuffled. Nobody knows a vending machine’s by trade. Which SS3D jobs know what?'] },
-        { id: 'fabricator', group: 'Machines', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
+        { id: 'fabricator', group: 'Supply', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
             needs: 'Fabricators, a material silo and research unlocks (design deferred, crafting purged).',
             summary: 'Designs with cost and time, materials, a running job, a stall that leaves the part in the tray.',
             calls: ['Categories, the silo and locked designs follow §3–§4. The design’s believable first pass is one lathe fed by hand with everything unlocked.'] },
-        { id: 'cloning-pod', group: 'Machines', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
+        { id: 'cloning-pod', group: 'Medical and chemistry', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
             needs: 'DNA records and cloning (no effort yet). The clone prompt also needs ghost possession.',
             summary: 'Records, biomass and power checks, growth, a visible stall, and the reduced brain function a clone wakes with.',
             calls: ['DNA records are listed on the pod. §4 puts them on a genetics console or the crew records: does the pod show them, or a console of their own?'] },
-        { id: 'defib', group: 'Machines', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
+        { id: 'defib', group: 'Medical and chemistry', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
             needs: 'Only the readout: chest-zone defibrillation is in game.',
             summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
             calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
-        { id: 'reactor', group: 'Machines', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
+        { id: 'reactor', group: 'Power and wiring', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
             needs: 'The reactor (a later pass; first power is generators and solar).',
             summary: 'Throttle, fuel rods and a state word. A variant adds heat and output gauges.',
             calls: ['§8 asks for a machine screen and also keeps heat and output on the reactor housing, “nothing duplicated”. The screen follows that; the last state shows the gauges on screen. Which?',
                 'The dial stands for the physical throttle: §2 rules out a slider in a menu.'] },
-        { id: 'helm', group: 'Machines', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
+        { id: 'helm', group: 'Control and shared parts', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
             calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
@@ -5276,7 +5327,7 @@
         'cargo-console': [['Wording', '“Station budget”, “350 CR”, “Needs approval”, a heading under each tab', '“Budget”, coins and a number, “Approval”; icons on tabs, buttons and states'], ['Motion', '–', 'Cards and rows rise in turn; a banner shakes']],
     };
 
-    const gp = { current: null, host: null };
+    const gp = { current: null, host: null, view: 'ui' };
 
     function gpStatusChip(status) {
         return h('span', 'gp-status gp-status--' + status, { text: GP_STATUS_LABEL[status] || status });
@@ -5290,7 +5341,42 @@
         return a;
     }
 
-    const gpGroups = () => [...new Set(GAMEPLAY_SURFACES.map(s => s.group))];
+    // The sidebar's colour code: [group, hue, { page or screen: icon }]. A machine's hue is its category's, as on its screen.
+    // The order is the sidebar's and the tracker's.
+    const LOOK = [
+        ['Start', '#e6e5df', { overview: 'grid4', pending: 'eye', gameplay: 'checklist' }],
+        ['Foundations', 'var(--ui-cat-sweet)', { colour: 'drop', type: 'pencil', icons: 'cube' }],
+        ['Components', 'var(--ui-cat-scripts)', { inventory: 'backpack', radial: 'pie', menu: 'sliders', states: 'click', kit: 'gears' }],
+        ['Menus', 'var(--ui-tool-select)', { mainmenu: 'list', lobby: 'users', charwin: 'user', editor: 'wrench', settings: 'sliders', 'map-editor': 'wrench' }],
+        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', smes: 'battery', reactor: 'reactor', 'wire-panel': 'cutters' }],
+        ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
+        ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
+        ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
+        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel' }],
+        ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat', 'area-name': 'door',
+            'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
+        ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand', throw: 'send', 'progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
+            'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
+        ['Handhelds', 'var(--ui-dept-civilian)', { paper: 'pencil', pda: 'chip', fdu: 'multitool' }],
+        ['AI, admin, ghost', 'var(--ui-gas-plasma)', { 'ai-cameras': 'cctv', 'ai-laws': 'robot', notes: 'crown', 'admin-help': 'megaphone', 'admin-tools': 'badge', ghost: 'ghost', 'clone-prompt': 'dna',
+            'ghost-jump': 'teleport', inspect: 'search' }],
+        ['Reference', '#b9b3a6', { questions: 'check', port: 'swap' }],
+        ['Not porting', '#85847e', {}],
+    ];
+    const gpHue = group => (LOOK.find(l => l[0] === group) || [])[1] || '';
+    const gpGroups = () => LOOK.map(l => l[0]).filter(g => GAMEPLAY_SURFACES.some(s => s.group === g));
+
+    // An icon in the hue around it.
+    function hueIcon(group, id) {
+        const i = window.GpDress.icon((LOOK.find(l => l[0] === group) || [])[2]?.[id] || 'minus', 'hue-icon');
+        i.setAttribute('aria-hidden', 'true');
+        return i;
+    }
+
+    // Port status in the sidebar: the tracker's colour, and a shape that tells it from a group's hue (full in the game,
+    // half drawn here, empty not drawn).
+    const gpMark = status => ({ ported: 'full', verified: 'full', 'not-started': 'none', captured: 'none' })[status] || 'half';
 
     // The first sentence of a note; the whole of it is in the card's background.
     function firstSentence(text) {
@@ -5321,6 +5407,7 @@
         });
         gpGroups().forEach(group => {
             const body = h('tbody');
+            body.style.setProperty('--hue', gpHue(group));
             const title = h('tr', 'gp-table__group');
             const th = h('th', '', { text: group });
             th.colSpan = 3;
@@ -5330,7 +5417,7 @@
                 const tr = h('tr');
                 tr.dataset.status = s.status;
                 const name = h('td', 'gp-cell-name');
-                name.append(gpLink(gpHref(s), s.name));
+                name.append(hueIcon(group, s.id), gpLink(gpHref(s), s.name));
                 const st = h('td', 'gp-cell-status');
                 st.append(gpStatusChip(s.status));
                 tr.append(name, st, gpRich(h('td', 'gp-cell-notes'), gpInGame(s) ? 'Since ' + s.since : firstSentence(s.reason || s.notes || s.needs)));
@@ -5341,22 +5428,38 @@
         pick('all');
     }
 
-    // The in-round screens in the sidebar: one folding group each, a dot per screen in its status colour. The menus have
-    // their own links, and what won't be ported is only in the tracker.
+    // The in-round screens in the sidebar: one folding group each, a mark per screen for its port status. The menus have
+    // their own links, and what won't be ported is only in the tracker. Then every group takes its hue and icons.
     function buildGameplayNav() {
         gpGroups().filter(g => g !== 'Menus' && g !== 'Not porting').forEach(group => {
             const box = h('details', 'nav__group');
             box.append(h('summary', '', { text: group }));
             GAMEPLAY_SURFACES.filter(s => s.group === group && s.status !== 'not-porting').forEach(s => {
                 const a = gpLink('#gameplay/' + s.id);
-                a.dataset.find = s.id + ' ' + (s.summary || '');
-                const dot = h('i', 'nav__dot gp-status--' + s.status);
+                a.dataset.find = s.id + ' ' + group + ' ' + (s.summary || '');
+                const dot = h('i', `nav__dot nav__dot--${gpMark(s.status)} gp-status--${s.status}`);
                 dot.title = GP_STATUS_LABEL[s.status];
                 a.append(h('span', '', { text: s.name }), dot);
                 box.append(a);
             });
             $('#nav-screens').append(box);
         });
+        $$('.nav__group').forEach(box => {
+            const group = ($('summary', box) || { textContent: 'Start' }).textContent;
+            box.dataset.group = group;
+            box.style.setProperty('--hue', gpHue(group));
+            $$('a', box).forEach(a => {
+                if (!$('span', a)) a.replaceChildren(h('span', '', { text: a.textContent }));
+                a.prepend(hueIcon(group, a.getAttribute('href').split('/').pop().replace('#', '')));
+            });
+        });
+        const key = h('p', 'nav__key');
+        GP_STATUS.filter(([id]) => GAMEPLAY_SURFACES.some(s => s.status === id) && id !== 'not-porting').reverse().forEach(([id, label]) => {
+            const k = h('span');
+            k.append(h('i', `nav__dot nav__dot--${gpMark(id)} gp-status--${id}`), label);
+            key.append(k);
+        });
+        $('#nav-foot').prepend(key);
     }
 
     // A <code> span for every `backticked` part of a note, and a link for every [text](#hash).
@@ -5718,8 +5821,8 @@
     // A row of one chip per face and the chosen face's note. `bar` makes it a compare-bar row on a card's stage.
     function bubbleFontPicker(bar) {
         const row = h('div', bar ? 'cmp-bar' : 'pend-fonts');
-        row.append(h('span', '', { text: 'bubble font' }));
-        const group = h('div', 'cmp-bar__group mm-chips');
+        row.append(h('span', 'cmp-bar__label', { text: 'font' }));
+        const group = h('div', 'cmp-bar__group');
         BUBBLE_FONTS.forEach(f => {
             const b = h('button', 'chip-btn', { text: f.name });
             b.type = 'button';
@@ -5741,10 +5844,12 @@
         const stage = h('div', 'stage gp-stage');
         stage.dataset.cmp = 'gp-' + s.id;
         const bar = h('div', 'spec__bar');
-        bar.append(h('span', 'spec__src gp-stage__size'), h('span', 'spec__src stage__scale'));
         const tools = h('div', 'spec__tools');
+        const zooms = h('div', 'seg gp-zoom');
+        zooms.setAttribute('role', 'group');
+        zooms.setAttribute('aria-label', 'Size');
         [['fit', ''], ['1:1', '1']].forEach(([label, zoom]) => {
-            const b = h('button', 'chip-btn', { text: label });
+            const b = h('button', 'seg__btn', { text: label });
             b.type = 'button';
             b.title = zoom ? 'One screen pixel per UI pixel, as in the game' : 'The whole drawing in the window';
             b.dataset.gpZoom = zoom;
@@ -5754,19 +5859,21 @@
                 fitStage(stage);
                 placeRef(stage);
             });
-            tools.append(b);
+            zooms.append(b);
         });
         const fsBtn = h('button', 'chip-btn', { text: 'full screen' });
         fsBtn.type = 'button';
         fsBtn.dataset.fullscreen = '';
-        tools.append(fsBtn);
-        tools.prepend(replayChip(() => $('.stage__canvas', stage)));
+        tools.append(h('span', 'spec__src stage__scale'), zooms, replayChip(() => $('.stage__canvas', stage)), fsBtn);
         bar.append(tools);
         const vp = h('div', 'stage__viewport');
         vp.append(h('div', 'stage__canvas ui gp'));
+        const panes = h('div', 'stage__panes');
+        panes.append(vp);
         const note = h('div', 'spec__notes gp-state-note');
         const beside = gpBeside(s);
-        stage.append(bar, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), vp, ...(beside ? [beside] : []), note);
+        if (beside) panes.append(beside);
+        stage.append(bar, panes, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), note);
         stage.onRef = i => gpShowState(stage, s, states[i]);
         return stage;
     }
@@ -5783,7 +5890,7 @@
         stage.dataset.h = hh;
         stage.dataset.fitMax = w < 460 && hh < 340 ? '2' : '1';
         gpZoom(stage);
-        $('.gp-stage__size', stage).textContent = `${w} × ${hh}`;
+        $('.stage__scale', stage).title = `${w} × ${hh} px in the game`;
         const cv = $('.stage__canvas', stage);
         cv.replaceChildren();
         window.GpRender.render(cv, state, s);
@@ -6608,6 +6715,15 @@
             if (on) {
                 const group = on.closest('details');
                 if (group) group.open = true;
+                // The page wears its group's hue, and its icon beside the title.
+                const box = on.closest('.nav__group');
+                page.style.setProperty('--hue', box.style.getPropertyValue('--hue'));
+                const head = $$('.page-head', page).find(x => x.getClientRects().length);
+                if (head && !$('.page-head__icon', head)) {
+                    const tile = h('span', 'page-head__icon');
+                    tile.append($('.hue-icon', on).cloneNode(true));
+                    head.prepend(tile);
+                }
                 const list = $('.nav__list');
                 const r = on.getBoundingClientRect();
                 const b = list.getBoundingClientRect();
@@ -6629,7 +6745,10 @@
                 if (!a) return '';
                 const l = h('a', cls);
                 l.href = a.getAttribute('href');
-                l.append(h('span', '', { text: dir }), ($('span', a) || a).textContent);
+                l.style.setProperty('--hue', a.closest('.nav__group').style.getPropertyValue('--hue'));
+                const to = h('b');
+                to.append($('.hue-icon', a).cloneNode(true), ($('span', a) || a).textContent);
+                l.append(h('span', '', { text: dir }), to);
                 return l;
             };
             $('#pager').replaceChildren(...(i < 0 ? [] : [link(links[i - 1], '', 'previous'), link(links[i + 1], 'pager__next', 'next')]));

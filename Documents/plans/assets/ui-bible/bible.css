@@ -98,17 +98,34 @@ code {
     scrollbar-color: #3a3a3d transparent;
 }
 
+/* Each group has a hue (LOOK in bible.js): its name, its icons and the page you are on. */
+.hue-icon {
+    flex: none;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-color: var(--hue, var(--pg-faint));
+    -webkit-mask: center / contain no-repeat;
+    mask: center / contain no-repeat;
+}
+
 .nav__group {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .nav__group summary {
-    padding: 8px 12px 5px;
+    padding: 6px 12px;
     border-radius: 6px;
+    background: color-mix(in srgb, var(--hue) 13%, transparent);
     font-size: 13px;
-    color: var(--pg-faint);
+    font-weight: 600;
+    color: var(--hue);
     cursor: pointer;
     list-style: none;
+}
+
+.nav__group[open] summary {
+    margin-bottom: 3px;
 }
 
 .nav__group summary::-webkit-details-marker {
@@ -131,7 +148,7 @@ code {
 }
 
 .nav__group summary:hover {
-    color: #f2f2f0;
+    background: color-mix(in srgb, var(--hue) 24%, transparent);
 }
 
 .nav__group a {
@@ -147,23 +164,47 @@ code {
 }
 
 .nav__group a:hover {
-    background: var(--pg-card);
+    background: color-mix(in srgb, var(--hue) 9%, transparent);
     color: #f2f2f0;
 }
 
 .nav__group a[aria-current] {
-    background: #2a2a2c;
+    background: color-mix(in srgb, var(--hue) 22%, transparent);
+    box-shadow: inset 3px 0 var(--hue);
     color: #fff;
 }
 
-/* Port status. The tracker and the page's own chip say it in words. */
+/* Port status, in the tracker's colour (--gp-c): full in the game, half drawn here, empty not drawn. The tracker and the page say it in words. */
 .nav__dot {
     flex: none;
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     margin-left: auto;
+    border: 1.5px solid var(--gp-c);
     border-radius: 50%;
-    background: var(--gp-c, var(--pg-faint));
+}
+
+.nav__dot--full {
+    background: var(--gp-c);
+}
+
+.nav__dot--half {
+    background: linear-gradient(90deg, var(--gp-c) 50%, transparent 50%);
+}
+
+.nav__key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--pg-dim);
+}
+
+.nav__key span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .nav a[data-count]::after {
@@ -283,6 +324,16 @@ main > section,
     scroll-margin-top: 64px; /* the browser also jumps to the hash on load: leave the heading in view */
 }
 
+/* Nothing until bible.js has picked the page; after 8 s without it, everything. */
+html:not([data-tabbed]) main > section {
+    animation: boot-wait 8s step-end;
+}
+
+@keyframes boot-wait {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
+
 [data-tabbed] main > section:not(.is-active) {
     display: none;
 }
@@ -305,6 +356,20 @@ main > section,
 
 .page-head h1 {
     font-size: 48px;
+}
+
+.page-head__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--hue) 18%, transparent);
+}
+
+.page-head__icon .hue-icon {
+    width: 24px;
+    height: 24px;
 }
 
 .sec-lede {
@@ -412,6 +477,15 @@ h4 {
     display: block;
     font-size: 13px;
     color: var(--pg-faint);
+}
+
+.pager b {
+    font-weight: 400;
+}
+
+.pager .hue-icon {
+    margin-right: 8px;
+    vertical-align: -3px;
 }
 
 .pager__next {
@@ -625,6 +699,36 @@ h4 {
     border-color: #e4e3de;
 }
 
+/* One choice out of a few: the view, the size. */
+.seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: #0b0b0c;
+}
+
+.seg__btn {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--pg-dim);
+    font: 13px/1.4 var(--pg-sans);
+    cursor: pointer;
+}
+
+.seg__btn:hover:not(:disabled) {
+    background: #232326;
+    color: #f2f2f0;
+}
+
+.seg__btn.is-on {
+    background: #e4e3de !important;
+    color: #111 !important;
+}
+
 .spec__stage {
     position: relative;
     overflow: auto;
@@ -675,54 +779,101 @@ h4 {
 }
 
 /* ── Compare with the reference: side by side, or the UI laid over it ──── */
+/* The states, in a row of their own; the one on screen wears the page's hue. */
 .cmp-bar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 6px 12px;
-    padding: 6px 12px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--pg-line);
-    background: var(--pg-card-2);
-    font: 12px var(--pg-mono);
+    background: var(--pg-card);
+}
+
+.cmp-bar:has(.cmp-bar__note) {
+    flex-wrap: wrap;
+}
+
+.cmp-bar[hidden] {
+    display: none;
+}
+
+.cmp-bar__label {
+    flex: none;
+    min-width: 34px;
+    font-size: 13px;
     color: var(--pg-faint);
 }
 
 .cmp-bar__group {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     gap: 4px;
-}
-
-.cmp-bar__modes + .cmp-bar__group {
     min-width: 0;
-    padding-left: 12px;
-    border-left: 1px solid #3a3a3d;
+    max-width: calc(100% - 46px);
 }
 
-.cmp-bar__ctl {
+.cmp-bar__group .chip-btn.is-on,
+.cmp-tune .chip-btn.is-on {
+    border-color: var(--hue, #e4e3de);
+    background: color-mix(in srgb, var(--hue, #e4e3de) 20%, transparent);
+    color: #fff;
+}
+
+/* Under the drawing, only while comparing. */
+.cmp-tune {
     display: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 6px 16px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--pg-line);
+    background: var(--pg-card);
+    font-size: 13px;
+    color: var(--pg-dim);
 }
 
-.cmp-bar__ctl input[type="range"] {
-    width: 90px;
-    accent-color: #e4e3de;
-}
-
-.cmp-bar__hint {
-    display: none;
-}
-
-[data-cmp-mode="side"] .cmp-bar__ctl--tune,
-[data-cmp-mode="overlay"] .cmp-bar__ctl--tune,
-[data-cmp-mode="overlay"] .cmp-bar__ctl--overlay {
+[data-cmp-mode="side"] > .cmp-tune,
+[data-cmp-mode="overlay"] > .cmp-tune {
     display: flex;
 }
 
-[data-cmp-mode="side"] .cmp-bar__hint,
-[data-cmp-mode="overlay"] .cmp-bar__hint {
-    display: inline;
+.cmp-tune label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cmp-tune input[type="range"] {
+    width: 110px;
+    accent-color: #e4e3de;
+}
+
+:not([data-cmp-mode="overlay"]) > .cmp-tune .cmp-tune__overlay {
+    display: none;
+}
+
+.cmp-tune__hint {
+    color: var(--pg-faint);
+}
+
+/* Which side is which. */
+.cmp-caps {
+    display: flex;
+    padding: 5px 12px;
+    border-top: 1px solid var(--pg-line);
+    background: var(--pg-card);
+    font-size: 13px;
+    text-align: center;
+    color: #f2f2f0;
+}
+
+.cmp-caps[hidden] {
+    display: none;
+}
+
+.cmp-caps span {
+    flex: 1 1 0;
 }
 
 .cmp-ref,
@@ -778,8 +929,8 @@ h4 {
 }
 
 /* Low res: the UI blurred by the screenshot's own softness (--cmp-blur, set per reference in bible.js). */
-[data-cmp-lowres] .spec__zoom,
-[data-cmp-lowres] .stage__canvas {
+:is([data-cmp-mode="side"], [data-cmp-mode="overlay"])[data-cmp-lowres] .spec__zoom,
+:is([data-cmp-mode="side"], [data-cmp-mode="overlay"])[data-cmp-lowres] .stage__canvas {
     filter: blur(var(--cmp-blur, 0px));
 }
 
@@ -859,7 +1010,7 @@ h4 {
 }
 
 /* 1:1: a drawing bigger than the card scrolls. */
-.stage[data-zoom="1"]:not([data-cmp-mode="ss13"]) .stage__viewport {
+.stage[data-zoom="1"]:not([data-cmp-mode="ss13"], :fullscreen) .stage__viewport {
     overflow: auto hidden;
 }
 
@@ -880,10 +1031,24 @@ h4 {
     overflow: hidden;
 }
 
-.stage__viewport:fullscreen {
+/* Full screen keeps the bars, so the view and the state still switch. */
+.stage:fullscreen {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    width: 100vw;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.stage:fullscreen > * {
+    flex: none;
+}
+
+.stage:fullscreen > .stage__viewport,
+.stage:fullscreen > .stage__panes {
+    flex: 1 1 0;
+    min-height: 0;
 }
 
 .zone {
@@ -1504,10 +1669,6 @@ table.port th {
 }
 
 /* ── Main menu tab: the state chips wrap ── */
-.mm-chips {
-    flex-wrap: wrap;
-}
-
 /* ── In-round screens: tracker and cards ── */
 .gp-counts {
     display: flex;
@@ -1543,11 +1704,11 @@ table.port th {
     color: #f2f2f0;
 }
 
-.gp-status--captured { --gp-c: rgb(190, 124, 255); }
+.gp-status--captured { --gp-c: rgb(200, 160, 120); }
 .gp-status--redrawn { --gp-c: var(--ui-info); }
-.gp-status--drawn { --gp-c: var(--ui-cat-access); }
+.gp-status--drawn { --gp-c: rgb(200, 134, 255); } /* clear of redrawn's blue at a dot's size */
 .gp-status--approved { --gp-c: var(--ui-warn); }
-.gp-status--ported { --gp-c: rgb(120, 200, 180); }
+.gp-status--ported { --gp-c: rgb(72, 214, 160); }
 .gp-status--verified { --gp-c: var(--ui-ok); }
 .gp-status--not-started,
 .gp-status--not-porting { --gp-c: #85847e; }
@@ -1564,6 +1725,14 @@ table.port th {
 
 .gp-table__group th {
     padding-top: 24px !important;
+    border-bottom-color: var(--hue) !important;
+    font-weight: 600;
+    color: var(--hue) !important;
+}
+
+.gp-cell-name .hue-icon {
+    margin-right: 10px;
+    vertical-align: -3px;
 }
 
 .gp-cell-name {
@@ -1648,6 +1817,11 @@ table.gp-changed td:nth-child(2) {
     list-style: none;
     font-size: 14px;
     color: var(--pg-faint);
+}
+
+/* Beside SS13 and in full screen the drawing always fits. */
+.gp-stage:is([data-cmp-mode="ss13"], :fullscreen) .gp-zoom {
+    display: none;
 }
 
 .gp-stage .stage__viewport {
@@ -1843,10 +2017,6 @@ table.gp-changed td:nth-child(2) {
     background-position: center bottom;
 }
 
-/* A screen with nothing old to compare against: only its states. */
-.cmp-bar--bare > :not(.mm-chips):not(.cmp-bar__state):not(.cmp-bar__modes) { display: none; }
-.cmp-bar--bare [data-cmp-mode-chip]:not([data-cmp-mode-chip="ui"]):not([data-cmp-mode-chip="ss13"]) { display: none; }
-
 /* ── To review (#pending): one folding card per change ── */
 .pend-left {
     margin: 0 0 10px;
@@ -1985,6 +2155,6 @@ table.gp-changed td:nth-child(2) {
 
 .cmp-bar__note {
     flex: 1 1 260px;
-    font: 12px var(--pg-mono);
+    font-size: 13px;
     color: var(--pg-faint);
 }

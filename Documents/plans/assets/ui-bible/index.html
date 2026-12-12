@@ -401,8 +401,8 @@
     <div class="page-head"><h2>Main menu</h2><span class="gp-status gp-status--ported">in the game</span></div>
     <p class="sec-lede">Live: type a name, open Join or Settings, join a server. <b>Esc</b> goes back.</p>
     <div class="stage" id="mm-stage" data-cmp="mainmenu">
-        <div class="spec__bar"><span class="spec__name">main-menu</span><span class="spec__src">MainMenu.uss</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
-        <div class="cmp-bar"><span>state</span><div class="cmp-bar__group mm-chips" data-mm-chips></div></div>
+        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">MainMenu.uss</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="cmp-bar"><span class="cmp-bar__label">state</span><div class="cmp-bar__group" data-mm-chips></div></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui" id="mm-canvas"></div>
         </div>
@@ -428,9 +428,9 @@
     <div class="page-head"><h2>Lobby</h2><span class="gp-status gp-status--ported">in the game</span></div>
     <p class="sec-lede">Live: ready up, open the tabs, switch characters, pick a job, chat. <b>Esc</b> closes the top thing.</p>
     <div class="stage" id="lb-stage" data-cmp="lobby">
-        <div class="spec__bar"><span class="spec__name">lobby</span><span class="spec__src">Lobby.uss</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
-        <div class="cmp-bar"><span>state</span><div class="cmp-bar__group mm-chips" data-lb-chips></div></div>
-        <div class="cmp-bar" data-lb-chat hidden><span>chat</span><div class="cmp-bar__group"><button class="chip-btn" data-lb-incoming="1">incoming line</button><button class="chip-btn" data-lb-incoming="3">3 lines</button></div><span class="cmp-bar__note">scroll the log up first: it stays put and counts what came in</span></div>
+        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">Lobby.uss</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="cmp-bar"><span class="cmp-bar__label">state</span><div class="cmp-bar__group" data-lb-chips></div></div>
+        <div class="cmp-bar" data-lb-chat hidden><span class="cmp-bar__label">chat</span><div class="cmp-bar__group"><button class="chip-btn" data-lb-incoming="1">incoming line</button><button class="chip-btn" data-lb-incoming="3">3 lines</button></div><span class="cmp-bar__note">scroll the log up first: it stays put and counts what came in</span></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui" id="lb-canvas"></div>
         </div>
@@ -458,7 +458,7 @@
     <div class="page-head"><h2>Character</h2><span class="gp-status gp-status--ported">in the game</span></div>
     <p class="sec-lede">Live: tabs, sliders, swatches, styles, job levels and the antag switch all work.</p>
     <div class="stage" id="cw-stage" data-cmp="charwin">
-        <div class="spec__bar"><span class="spec__name">character</span><span class="spec__src">CharacterWindow.uss</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">CharacterWindow.uss</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui bd-menu cs cw" id="cw-canvas">
                 <div class="zone" style="left:102px;top:24px"><div class="screen-title">character setup</div></div>
@@ -592,7 +592,7 @@
     <details class="fold" id="setup"><summary>The reference it comes from</summary>
     <p class="sec-lede">Character setup from the old build, live.</p>
     <div class="stage" id="cs-stage" data-cmp="setup">
-        <div class="spec__bar"><span class="spec__name">character-setup</span><span class="spec__src">the original</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">the original</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui bd-menu cs" id="cs-canvas">
                 <!-- Positions measured on the screenshots: a centred layout with ~100 px side margins. -->
@@ -675,7 +675,7 @@
     <div class="page-head"><h2>Map editor</h2><span class="gp-status gp-status--ported">in the game</span></div>
     <p class="sec-lede">Live: click tools, tabs and slots. Over the screen, <b>1</b> to <b>5</b> pick a tool and <b>V</b> steps a variant.</p>
     <div class="stage" id="me-stage">
-        <div class="spec__bar"><span class="spec__name">map-editor</span><span class="spec__src">MapEditor.uss</span><div class="spec__tools"><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">MapEditor.uss</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui" id="me-canvas"></div>
         </div>

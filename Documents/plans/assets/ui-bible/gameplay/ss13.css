@@ -25,21 +25,21 @@
 
 /* "vs SS13": our drawing on the left, theirs on the right, sharing the card. */
 .gp-beside { display: none; }
-.gp-stage[data-cmp-mode="ss13"] {
+.gp-stage[data-cmp-mode="ss13"] > .stage__panes {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(360px, 42%);
 }
-.gp-stage[data-cmp-mode="ss13"] > * { grid-column: 1 / -1; }
-.gp-stage[data-cmp-mode="ss13"] > .stage__viewport { grid-column: 1; }
-.gp-stage[data-cmp-mode="ss13"] > .gp-beside { grid-column: 2; display: block; position: relative; border-left: 1px solid var(--pg-line); }
+.gp-stage[data-cmp-mode="ss13"] .gp-beside { display: block; position: relative; border-left: 1px solid var(--pg-line); }
 .gp-beside__scroll { position: absolute; inset: 0; overflow: auto; padding: 12px 10px; }
 .gp-beside__live { margin-left: auto; margin-right: auto; }
 .gp-beside table.port { margin: 0; }
 .gp-beside table.port th,
 .gp-beside table.port td { padding: 5px 8px 5px 0; font-size: 12px; }
 .gp-beside table.gp-changed td:nth-child(2) { width: 36%; }
-.gp-stage[data-cmp-mode="ss13"]:fullscreen { width: 100vw; margin: 0; border-radius: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.gp-stage[data-cmp-mode="ss13"]:fullscreen > .stage__panes { grid-template-rows: minmax(0, 1fr); }
 @media (max-width: 1180px) {
-    .gp-stage[data-cmp-mode="ss13"] { grid-template-columns: minmax(0, 1fr); }
-    .gp-stage[data-cmp-mode="ss13"] > .gp-beside { grid-column: 1; height: 480px; border-left: 0; border-top: 1px solid var(--pg-line); }
+    .gp-stage[data-cmp-mode="ss13"] > .stage__panes { grid-template-columns: minmax(0, 1fr); }
+    .gp-stage[data-cmp-mode="ss13"] .gp-beside { height: 480px; border-left: 0; border-top: 1px solid var(--pg-line); }
+    .gp-stage[data-cmp-mode="ss13"]:fullscreen > .stage__panes { grid-template-rows: minmax(0, 1fr) 45%; }
+    .gp-stage[data-cmp-mode="ss13"]:fullscreen .gp-beside { height: auto; }
 }
