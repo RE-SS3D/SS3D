@@ -6,7 +6,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 {
     /// <summary>
     /// The Liquids tab's popover: how many litres a click places or Delete takes away, 1 L to a flood on a slider that is finer
-    /// low down. The wheel sets them too, while a click is held on the map.
+    /// low down. The wheel over the map sets them too.
     /// </summary>
     internal static class MapEditorLiquidForm
     {
@@ -17,7 +17,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             Action<float> show = MapEditorSliderRow.Add(container, "Amount", viewModel.LiquidLitres, MapEditorLiquids.LeastLitres,
                 MapEditorLiquids.MostLitres, " L", litres => viewModel.LiquidLitres = litres, MapEditorLiquids.Round);
 
-            Label hint = new("Or hold a click and scroll");
+            Label hint = new("Or scroll over the map");
             hint.AddToClassList("map-editor-popover-hint");
             container.Add(hint);
 

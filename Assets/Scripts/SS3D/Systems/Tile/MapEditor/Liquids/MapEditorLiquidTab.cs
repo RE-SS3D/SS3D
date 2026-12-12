@@ -9,8 +9,7 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
 {
     /// <summary>
     /// Upper › Liquids (creative-mode.md §2): holds a liquid and how many litres a click places or Delete takes away, for
-    /// <see cref="MapEditorSubSystem"/>. The ghost is a ball of that many litres. While the click is held on the map the wheel
-    /// changes the litres, as it counts items into a locker.
+    /// <see cref="MapEditorSubSystem"/>. The ghost is a ball of that many litres. Over the map the wheel changes the litres.
     /// </summary>
     public sealed class MapEditorLiquidTab
     {
@@ -22,7 +21,7 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         private string _labelLiquid;
         private float _labelLitres;
 
-        // Wheel turned while the click is held, short of a whole notch.
+        // Wheel turned over the map, short of a whole notch.
         private float _wheel;
 
         // "Remove 10 L", for the litres it was written for.
@@ -99,16 +98,16 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         }
 
         /// <summary>
-        /// Runs every frame. While a click that places or takes away liquid is held on the map, the wheel changes how many
-        /// litres it will (<see cref="MapEditorLiquids.Scrolled"/>; Shift: ten steps a notch) instead of zooming. True while it
-        /// counts, so the camera leaves the wheel alone.
+        /// Runs every frame. While a liquid is held (or Delete or Ctrl takes liquid away) with the cursor over the map, the wheel
+        /// changes how many litres a click places or takes away (<see cref="MapEditorLiquids.Scrolled"/>; Shift: ten steps a
+        /// notch) instead of zooming. True while it counts, so the camera leaves the wheel alone.
         /// </summary>
         public bool Scroll(bool mouseOverUI)
         {
             Mouse mouse = Mouse.current;
-            bool counts = !mouseOverUI && mouse != null && _holograms.IsPressHeld
-                          && _viewModel.CurrentSubcategory == MapEditorSubcategory.Liquids
-                          && (IsRemoving || MapEditorLiquidCatalog.TryDecode(_viewModel.SelectedEntry?.AssetName, out _));
+            bool counts = !mouseOverUI && mouse != null && _viewModel.CurrentSubcategory == MapEditorSubcategory.Liquids
+                          && (IsRemoving || (_viewModel.CurrentTool == MapEditorTool.Edit
+                                             && MapEditorLiquidCatalog.TryDecode(_viewModel.SelectedEntry?.AssetName, out _)));
             if (!counts)
             {
                 _wheel = 0f;
