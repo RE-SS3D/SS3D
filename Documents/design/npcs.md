@@ -1,8 +1,8 @@
-# NPCs & hostile fauna — design document
+# NPCs, hostile fauna, pets and vermin — design document
 
 > Status: draft
 
-Sets the rules for creatures the server controls. A creature is not a crew member: no player plays it, it has no job, mind or inventory, and it exists to make the station more dangerous. Until now every threat in a round came from a player or from the station itself (a breach, a fire, a blast). Hostile fauna adds a third kind: something that hunts the crew on its own, so a quiet shift can still turn into a fight and a playtest has a reason to pick up a weapon. The first creature is SS13's **space carp** (/tg/ `code/modules/mob/living/basic/space_fauna/carp/carp.dm`). Other creatures (mice, pets, slimes, xenos) reuse these rules later.
+Sets the rules for creatures the server controls. A creature is not a crew member: no player plays it, and it has no job, mind or inventory. Some creatures hunt the crew; others only live on the station, like a pet or vermin (§8). The hostile ones exist to make the station more dangerous. Until now every threat in a round came from a player or from the station itself (a breach, a fire, a blast). Hostile fauna adds a third kind: something that hunts the crew on its own, so a quiet shift can still turn into a fight and a playtest has a reason to pick up a weapon. §3–§6 describe hostile creatures; §8 says what changes for pets and vermin. The first creature is SS13's **space carp** (/tg/ `code/modules/mob/living/basic/space_fauna/carp/carp.dm`). Other creatures (mice, pets, slimes, xenos) reuse these rules later.
 
 ## 1. Design philosophy
 
@@ -17,7 +17,7 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 - A creature has **health** as one pool, not the crew's body zones and organs (`health.md` does not apply to it). It dies when the pool is empty.
 - It has **stamina**. Stamina damage that empties the pool, or a hit that would knock a person down, **stuns** it for a few seconds: it stops, sinks a little and can't act. Right after a stun it can't be stunned again for 3 s. Precedent: SS14 `Resources/Prototypes/Entities/Mobs/NPCs/carp.yml` (`Stamina`, `baseCritThreshold: 100`); /tg/ carp also have stamina (`carp.dm` `max_stamina`).
 - It **heals**: 6 s after the last hit that hurt it, it regains health steadily, a full carp's worth in about 12 s (/tg/ `code/datums/components/regenerator.dm`: 2 of a carp's 25 a second, scaled to SS3D's 40). A stamina-only hit doesn't put healing off. No glow yet; examine shows the health band rising.
-- Its **corpse** stays where it died until the round ends. It falls to the floor under gravity, and stays where it is in space. A corpse blocks nothing: not people, not shots, not sight. It can be dragged away like a crate (owner, 2026-12-11); a living carp can't. /tg/ keeps the dead carp (`icon_dead`).
+- Its **corpse** stays where it died until the round ends, except a rat's, which becomes a small item (§8). It falls to the floor under gravity, and stays where it is in space. A corpse blocks nothing: not people, not shots, not sight. It can be dragged away like a crate (owner, 2026-12-11); a living carp can't. /tg/ keeps the dead carp (`icon_dead`).
 
 ## 3. Perceiving and choosing a target
 
@@ -57,6 +57,22 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 
 **On the map.** A map maker can place a creature in the map editor (`creative-mode.md` §2), as /tg/ maps do. It is there when the round starts, and doesn't come back that round once it is dead. Deleting the marker removes the creature. While an admin has the round paused in the editor, creatures hold still, so they can't attack whoever is building. Sandbox players can't place them (`sandbox-server.md` §5).
 
+## 8. Pets and vermin
+
+Walking creatures that aren't there to hunt anyone. **Ian** is the station's corgi and **rats** are its vermin; an admin can also bring in a **hostile rat**, which hunts like a small, slow carp (/tg/ `code/modules/mob/living/basic/pets/dog/corgi.dm` `/mob/living/basic/pet/dog/corgi/ian`; `code/modules/mob/living/basic/vermin/mouse.dm` `/mob/living/basic/mouse` and `/mouse/rat`). Rats play the part /tg/ gives mice.
+
+**Where they come from.** A map maker places them, and an admin spawns them, as for the carp (§7). There's no Head of Personnel yet, so Ian lives wherever the map puts him. A generic **corgi** is the same dog without the name. A server keeps at most 64 rats alive (/tg/ `RATCAP`), apart from the hostile creatures' cap.
+
+**Walking.** They walk on floors and never step into space or through an empty window frame. They can't open doors, but they can slip through one someone holds open. They go round lockers, crates, canisters, counters and machines, including one dragged into the way, and under tables, chairs and beds: a table in 3D is open underneath, where /tg/'s tile isn't (`vision.md` §3). Walkers don't bite through doors or windows. Ian never settles in a doorway, so he doesn't keep an airlock open by idling in it.
+
+**Ian** potters about: mostly he stands, now and then he takes a step or chases his tail, and once in a while he barks (/tg/ `code/datums/ai/dog/dog_bt.dm` `idle_dog`). He is solid, like a person, and holds an airlock open while he stands in it. Clicking him in help with an empty hand **pets** him: everyone nearby sees it, a heart pops up, and he often woofs (/tg/ `pet_bonus`). Hurting him makes him flinch and yelp, but he doesn't run or bite back (/tg/'s dog has no retaliation). Hitting him unarmed reads as a kick.
+
+**Rats** scurry about at random and run from anyone who comes within 3 tiles, much faster than a person can run: you corner one or shoot it (/tg/ `BB_BASIC_MOB_FLEE_DISTANCE` 3; SS14 `MobMouse` speed). They aren't solid: you walk over them and they squeak, and several fit a tile (/tg/ `density = FALSE`, `on_entered`). Any hit kills one. A dead rat becomes a **dead rat**, a tiny item you can pick up, pocket or bin (/tg/ `/obj/item/food/deadmouse`); it isn't food.
+
+**Hostile rats** hunt like a carp (§3, §5) at 3.5 m/s, so a running person gets away. They bite a standing person's legs, or anywhere on someone lying Downed, for a small slashing wound (SS14 `MobRatServant` Slash 5 + Piercing 3). They don't flee when hurt.
+
+**Health.** Sizes are /tg/'s, scaled as the carp's (§2): Ian 32, a rat 8, a hostile rat 24. None of them heal on their own. A taser or a baton stuns them like a carp; two baton hits kill a rat. Unlike the carp, they need air: in vacuum, in fire or in air bad enough to set off an air alarm they lose /tg/'s 1 health a second (scaled), so a rat in a breach dies in about 5 s and Ian in about 20 s (/tg/ `basic.dm` `habitable_atmos`, `unsuitable_atmos_damage`). A corgi's corpse stays and can be dragged, like a carp's.
+
 ## Worked examples
 
 **Carp in the corridor.** An engineer walks into a corridor where an admin spawned two carp. One spots her at six tiles and gnashes. She draws a wrench and backs off, but in combat stance she's slower than the carp, which bites her arm. She turns and runs, outpaces both, and gets an airlock shut behind her. The carp start biting at it: nine bites, about 18 seconds, before it gives. She uses them to reach security.
@@ -82,5 +98,9 @@ Admins can spawn creatures in front of themselves, alive or as a ghost, and remo
 - Carp rifts and teleporting, taming and riding, eating, megacarp, magicarp, and the carp migration event.
 - Butchering a corpse, picking it up or putting it in a container.
 - Thrown objects, fire and napalm hurting a creature.
-- Onlookers' lines about a bite, idle sounds and speech.
-- Creatures that walk, open doors or use items.
+- Onlookers' lines about a bite, and speech. Ian's barks and a rat's squeak are in (§8); other idle sounds are not.
+- Creatures that open doors or use items.
+- Airlocks crushing a creature: a door closing on one pushes it out of the doorway instead.
+- Rats chewing cables. It comes with cutting and laying cable in the round (`electricity.md` §2), so an engineer can mend what a rat breaks (/tg/ `mouse.dm` `try_bite_cable`, `minor_mapping.dm` roundstart mice on exposed wires).
+- Picking up or holding a living creature (/tg/ `can_be_held`), pet commands, taming, fetch and tricks, breeding, Ian's hats and collar, the regal rat.
+- Wind pushing a walking creature.
