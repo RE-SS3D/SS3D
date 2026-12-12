@@ -24,10 +24,18 @@ namespace SS3D.Systems.Cleaning
         // Below this (m/s) not even lube slips: shuffling, as with a banana peel.
         private const float LeastSpeed = 0.6f;
 
-        /// <summary>The worst of what slips in <paramref name="mix"/>.</summary>
-        public static FloorLiquidSlip SlipOf(IReadOnlyList<FloorLiquidTraits> kinds, in FloorLiquidMix mix, float dryness)
+        /// <summary>
+        /// The worst of what slips in <paramref name="mix"/>. Where enough of it is <paramref name="frozen"/>, that is ice,
+        /// whatever froze (/tg/'s <c>TURF_WET_ICE</c>).
+        /// </summary>
+        public static FloorLiquidSlip SlipOf(IReadOnlyList<FloorLiquidTraits> kinds, in FloorLiquidMix mix, float dryness, float frozen = 0f)
         {
             float litres = math.csum(mix.Litres);
+            if (litres * frozen >= LeastLitres && frozen >= LeastShare)
+            {
+                return FloorLiquidSlip.Ice;
+            }
+
             for (FloorLiquidSlip slip = FloorLiquidSlip.Ice; slip > FloorLiquidSlip.None; slip--)
             {
                 float slippery = 0f;

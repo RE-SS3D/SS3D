@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T19:38:11.216792+00:00",
+  "generated_at": "2026-12-12T13:42:20.510743+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5897
+      "file_count": 5902
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 5897,
+    "in_game_files": 5902,
     "ss3d_art_files": 2480,
-    "unique_assets": 8070,
-    "imported": 307,
-    "in_game_only": 5600,
-    "ss3d_art_only": 2163,
-    "available_for_import": 1948,
+    "unique_assets": 8074,
+    "imported": 308,
+    "in_game_only": 5604,
+    "ss3d_art_only": 2162,
+    "available_for_import": 1947,
     "artwork_only": 215
   },
   "categories": [
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 190,
+      "in_game": 191,
       "ss3d_art": 749,
-      "imported": 95,
+      "imported": 96,
       "in_game_only": 95,
-      "ss3d_art_only": 654
+      "ss3d_art_only": 653
     },
     {
       "path": "Sound",
-      "in_game": 394,
+      "in_game": 398,
       "ss3d_art": 218,
       "imported": 89,
-      "in_game_only": 305,
+      "in_game_only": 309,
       "ss3d_art_only": 129
     },
     {
@@ -1355,11 +1355,11 @@
     },
     {
       "path": "Models/Furniture/Generic",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 10,
-      "imported": 4,
+      "imported": 5,
       "in_game_only": 0,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 5
     },
     {
       "path": "Models/Furniture/Generic/Barricades",
@@ -2187,10 +2187,10 @@
     },
     {
       "path": "Sound/Entities/Humanoid/Footsteps",
-      "in_game": 55,
+      "in_game": 59,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 55,
+      "in_game_only": 59,
       "ss3d_art_only": 0
     },
     {
@@ -3373,9 +3373,9 @@
   "extensions": {
     "svg": 4257,
     "png": 2170,
-    "blend": 659,
-    "fbx": 384,
-    "ogg": 344,
+    "blend": 658,
+    "fbx": 385,
+    "ogg": 348,
     "wav": 161,
     "ttf": 31,
     "mp3": 18,
@@ -71259,15 +71259,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Drain.blend",
+      "name": "Drain.fbx",
       "stem": "drain",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Generic",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Generic/Drain.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Generic/Drain.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/Drain.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Generic/Drain.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Fireplace.blend",
@@ -79602,6 +79602,50 @@
       "extension": "ogg",
       "category": "Sound/Entities/Humanoid/Footsteps",
       "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepPlating5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWater1.ogg",
+      "stem": "footstepwater1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWater1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWater2.ogg",
+      "stem": "footstepwater2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWater2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWater3.ogg",
+      "stem": "footstepwater3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWater3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "FootstepWater4.ogg",
+      "stem": "footstepwater4",
+      "extension": "ogg",
+      "category": "Sound/Entities/Humanoid/Footsteps",
+      "in_game_path": "Assets/Art/Sound/Entities/Humanoid/Footsteps/FootstepWater4.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

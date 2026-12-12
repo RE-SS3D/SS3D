@@ -4,53 +4,34 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Client: bodies wading through deep floor liquid push it about (liquids.md, Stirring). A body's <c>BodySoles</c> adds
-    /// it on every client. Once a frame the bodies standing in liquid, nearest the camera first, go to the liquid shader as
-    /// globals (<c>StationLiquid.shader</c>), which lifts a bow wave ahead of each moving one and a trough behind it; and as
-    /// each goes it leaves rings behind it that spread and fade. Nothing of it is sent: each client stirs its own water.
+    /// Client: bodies wading through deep floor liquid push it about (liquids.md, Waves). A body's <c>BodySoles</c> adds it
+    /// on every client. Once a frame the bodies standing in liquid, nearest the camera first, push the waves
+    /// (<see cref="FloorLiquidWaves"/>) up ahead of them and down behind as they move, and the waves run on from there. A
+    /// spill landing in deep liquid dents it (<see cref="Dent"/>). Nothing of it is sent: each client stirs its own water.
     /// </summary>
     public static class FloorLiquidStir
     {
-        /// <summary>Bodies the water is stirred round at once: past that, the nearest the camera.</summary>
+        /// <summary>Bodies that push the water at once: past that, the nearest the camera.</summary>
         public const int MostBodies = 8;
 
-        /// <summary>Rings spreading at once: a new one takes the oldest's place.</summary>
-        public const int MostRings = 24;
-
-        /// <summary>Metres the stirred surface may stand over or under its mesh, for culling.</summary>
+        /// <summary>Metres the moving surface may stand over or under its mesh, for culling.</summary>
         internal const float MostRise = 0.2f;
-
-        // Metres a body goes between the rings it leaves.
-        private const float RingEvery = 0.4f;
 
         // Metres a pool stands over its film under which a body stirs nothing: a film isn't stirred.
         private const float LeastLevel = 0.02f;
 
-        // How quickly a body's velocity follows how it moves, per second, and the speed of its strongest rings.
+        // How quickly a body's velocity follows how it moves, per second.
         private const float VelocityEase = 10f;
-        private const float FullSpeed = 2f;
-
-        // Seconds a ring is still sent for after it began: longer than the shader's longest.
-        private const float RingsLast = 4f;
-
-        private static readonly int BodiesId = Shader.PropertyToID("_LiquidStirBodies");
-        private static readonly int RingsId = Shader.PropertyToID("_LiquidStirRings");
 
         private static readonly List<Stirrer> Stirrers = new();
         private static readonly List<Stirrer> Wading = new();
-        private static readonly Vector4[] Bodies = new Vector4[MostBodies];
-        private static readonly Vector4[] Rings = new Vector4[MostRings];
         private static readonly System.Comparison<Stirrer> NearestFirst = (a, b) => a.Away.CompareTo(b.Away);
-        private static int NextRing;
-        private static float LastRing = float.NegativeInfinity;
-        private static bool IsSent;
 
         private sealed class Stirrer
         {
             public Transform Body;
             public Vector3 Last;
             public Vector2 Velocity;
-            public float SinceRing;
             public float Away;
         }
 
@@ -74,6 +55,20 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>
+        /// Client: something hit the liquid at <paramref name="at"/> (a spill's drops landing), so its surface dents there and
+        /// the dent runs out as a wave, deeper the nearer <paramref name="strength"/> is to 1. Nothing where it is shallower
+        /// than wading.
+        /// </summary>
+        public static void Dent(Vector3 at, float strength)
+        {
+            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
+            if (catalog != null && strength > 0f && FloorLiquidView.LevelAt(at, catalog) >= LeastLevel)
+            {
+                FloorLiquidWaves.Drop(at, strength);
+            }
+        }
+
         internal static void Tick(float deltaTime)
         {
             Wading.Clear();
@@ -83,43 +78,19 @@ namespace SS3D.Systems.Liquids
                 Follow(catalog, deltaTime);
             }
 
-            bool ringsLast = Time.timeSinceLevelLoad - LastRing < RingsLast;
-            if (Wading.Count == 0 && !ringsLast)
-            {
-                if (IsSent)
-                {
-                    System.Array.Clear(Bodies, 0, MostBodies);
-                    System.Array.Clear(Rings, 0, MostRings);
-                    Send();
-                    IsSent = false;
-                }
-
-                return;
-            }
-
             Wading.Sort(NearestFirst);
-            for (int i = 0; i < MostBodies; i++)
+            for (int i = 0; i < Wading.Count && i < MostBodies; i++)
             {
-                if (i < Wading.Count)
-                {
-                    Stirrer stirrer = Wading[i];
-                    Bodies[i] = new Vector4(stirrer.Last.x, stirrer.Velocity.x, stirrer.Last.z, stirrer.Velocity.y);
-                }
-                else
-                {
-                    Bodies[i] = Vector4.zero;
-                }
+                FloorLiquidWaves.Push(Wading[i].Last, Wading[i].Velocity);
             }
 
-            Send();
-            IsSent = true;
+            FloorLiquidWaves.Tick(deltaTime, Wading.Count > 0 ? Wading[0].Last : null);
         }
 
         private static void Follow(FloorLiquidCatalog catalog, float deltaTime)
         {
             Camera camera = Camera.main;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
-            float now = Time.timeSinceLevelLoad;
             float ease = 1f - Mathf.Exp(-VelocityEase * deltaTime);
             for (int i = Stirrers.Count - 1; i >= 0; i--)
             {
@@ -139,29 +110,12 @@ namespace SS3D.Systems.Liquids
                 stirrer.Velocity = Vector2.Lerp(stirrer.Velocity, flat, ease);
                 if (FloorLiquidView.LevelAt(at, catalog) < LeastLevel)
                 {
-                    stirrer.SinceRing = 0f;
                     continue;
-                }
-
-                float speed = stirrer.Velocity.magnitude;
-                stirrer.SinceRing += speed * deltaTime;
-                if (stirrer.SinceRing >= RingEvery)
-                {
-                    stirrer.SinceRing = 0f;
-                    Rings[NextRing] = new Vector4(at.x, at.z, now, Mathf.Clamp01(speed / FullSpeed));
-                    NextRing = (NextRing + 1) % MostRings;
-                    LastRing = now;
                 }
 
                 stirrer.Away = (at - eye).sqrMagnitude;
                 Wading.Add(stirrer);
             }
-        }
-
-        private static void Send()
-        {
-            Shader.SetGlobalVectorArray(BodiesId, Bodies);
-            Shader.SetGlobalVectorArray(RingsId, Rings);
         }
 
         private static int IndexOf(Transform body)
@@ -182,11 +136,6 @@ namespace SS3D.Systems.Liquids
         {
             Stirrers.Clear();
             Wading.Clear();
-            System.Array.Clear(Bodies, 0, MostBodies);
-            System.Array.Clear(Rings, 0, MostRings);
-            NextRing = 0;
-            LastRing = float.NegativeInfinity;
-            IsSent = false;
         }
     }
 }

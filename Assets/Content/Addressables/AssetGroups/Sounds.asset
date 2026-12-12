@@ -70,6 +70,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c9e4c95729590c429975328911c9700
+    m_Address: FootstepWater1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 10541495d24059f8889b16a9de27424a
     m_Address: TgRatchet
     m_ReadOnly: 0
@@ -142,6 +147,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1cdb5e0ad1be17115aebbf08a33b52c0
     m_Address: PistolCock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1cf0218259c8af642b48195413077bb7
+    m_Address: FootstepWater2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -455,6 +465,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 62357f31969cbec448c8664bb432791c
+    m_Address: FootstepWater3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 62c553d19d774207bfaccd70adc5ff2b
     m_Address: FootstepHardBarefoot1
     m_ReadOnly: 0
@@ -542,6 +557,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 762218e71c4b4521936af533b2ee6998
     m_Address: Assets/Art/Sound/Entities/Humanoid/Footsteps/Shoes.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77c1f4dbfd8c86145bc35539f04b2afa
+    m_Address: FootstepWater4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

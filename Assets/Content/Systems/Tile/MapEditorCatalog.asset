@@ -347,6 +347,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: Bucket
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: BurnPatch
     Mode: 2
     Subcategory: 303
@@ -816,6 +825,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: FloorDrain
+    Mode: 0
+    Subcategory: 104
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: FloorTile
     Mode: 2
     Subcategory: 301
@@ -1328,6 +1345,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Mop
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Mug
     Mode: 2
     Subcategory: 304
@@ -1750,6 +1776,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ShoeGaloshes
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ShoeHiTops
     Mode: 2
     Subcategory: 302

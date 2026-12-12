@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T19:38:11.216792+00:00",
+  "generated_at": "2026-12-12T13:42:20.510743+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1948,
+  "count": 1947,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6986,15 +6986,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Generic/BoxingRing.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Generic/BoxingRing.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/BoxingRing.blend"
-    },
-    {
-      "name": "Drain.blend",
-      "stem": "drain",
-      "extension": "blend",
-      "category": "Models/Furniture/Generic",
-      "ss3d_art_path": "Assets/Models/Furniture/Generic/Drain.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Generic/Drain.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/Drain.blend"
     },
     {
       "name": "Fireplace.blend",

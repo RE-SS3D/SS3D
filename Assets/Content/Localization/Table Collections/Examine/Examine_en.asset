@@ -3327,6 +3327,14 @@ MonoBehaviour:
     m_Localized: '{0} poops in the {2}.'
     m_Metadata:
       m_Items: []
+  - m_Id: 309469928360058880
+    m_Localized: Floor drain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309469928406196224
+    m_Localized: A grate in the floor. Liquid runs to it and away.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

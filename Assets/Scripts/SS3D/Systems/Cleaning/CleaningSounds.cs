@@ -15,9 +15,6 @@ namespace SS3D.Systems.Cleaning
         /// <summary>SinkFaucet.ogg: a tap running (/tg/ <c>sound/machines/sink-faucet.ogg</c>).</summary>
         public const string Faucet = "796ddb1a26b440868b7f926ca039bd92";
 
-        /// <summary>Splash.ogg: a container's worth hitting the floor (/tg/ <c>sound/effects/splash.ogg</c>).</summary>
-        public const string Splash = "7f4c83fdc9b4475dab8e156db6e5c728";
-
         /// <summary>Pour.ogg: a thin stream onto the floor (/tg/ <c>sound/effects/liquid_pour/liquid_pour1.ogg</c>).</summary>
         public const string Pour = "1d9a566df1514c918c38e22d08d38cfd";
 

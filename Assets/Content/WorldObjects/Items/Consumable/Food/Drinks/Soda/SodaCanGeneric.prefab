@@ -349,7 +349,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5958074810027370513}
   _networkObjectCache: {fileID: 5958074810027370513}
   _initialMixture:
-  - ReagentId: soda
+  - ReagentId: space_cola
     VolumeMl: 330
   _defaultVolumeMl: 330
 --- !u!114 &26888054055148692

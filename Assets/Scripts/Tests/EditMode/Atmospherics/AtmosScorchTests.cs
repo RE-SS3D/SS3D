@@ -45,6 +45,43 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(new Vector2Int(x, z), AtmosScorch.Unpack(AtmosScorch.Pack(x, z)));
         }
 
+        /// <summary>A fire atmos doesn't run, such as burning liquid on the floor, chars the same shared scorch.</summary>
+        [Test]
+        public void Char_FromAnotherFire_BuildsToFull_AndNeverFades()
+        {
+            var scorch = new AtmosScorch();
+            var coord = new TileCoord(1, 4, 7);
+            scorch.Char(coord, 0f);
+            Assert.AreEqual(0, scorch.Count, "no char, no cell");
+
+            scorch.Char(coord, 0.25f);
+            Assert.AreEqual(0.25f, scorch.LevelAt(coord), 1e-5f);
+            Assert.IsTrue(scorch.Dirty, "a new level is news for the clients");
+
+            scorch.MarkSent();
+            scorch.Char(coord, 0.0001f);
+            Assert.IsFalse(scorch.Dirty, "less than a byte step isn't");
+
+            scorch.Char(coord, 2f);
+            Assert.AreEqual(1f, scorch.LevelAt(coord), "it stops at fully charred");
+            scorch.Char(coord, -1f);
+            Assert.AreEqual(1f, scorch.LevelAt(coord), "and never fades");
+        }
+
+        [Test]
+        public void Char_PastTheCellCap_LeavesNewCellsClean()
+        {
+            var scorch = new AtmosScorch();
+            for (int i = 0; i < AtmosScorch.MaxCells; i++)
+                scorch.Char(new TileCoord(1, i, 0), 0.1f);
+
+            scorch.Char(new TileCoord(1, -1, -1), 0.1f);
+            Assert.AreEqual(AtmosScorch.MaxCells, scorch.Count);
+            Assert.AreEqual(0f, scorch.LevelAt(new TileCoord(1, -1, -1)));
+            scorch.Char(new TileCoord(1, 0, 0), 0.1f);
+            Assert.AreEqual(0.2f, scorch.LevelAt(new TileCoord(1, 0, 0)), 1e-5f, "a charred cell still chars on");
+        }
+
         [Test]
         public void PlasmaFire_CharsTheRoom_AndCharNeverFades()
         {

@@ -20,7 +20,8 @@ namespace SS3D.Systems.Cleaning
     /// What a body's feet do on a wet floor (cleaning.md §2, §3). The server listens to the gait: a foot that lands in a pool
     /// picks some up, and one that lands on a dry floor after that leaves a print. What is on the soles belongs to the shoes,
     /// so it goes with them when they come off. The server also slips a body that runs onto a wet floor. Every client draws
-    /// the dirt on the shoes or bare feet (<see cref="SoleDirtView"/>). On <c>Human.prefab</c> through
+    /// the dirt on the shoes or bare feet (<see cref="SoleDirtView"/>), and the body wet up to how deep it waded
+    /// (<see cref="WetLegsView"/>). On <c>Human.prefab</c> through
     /// <c>FootstepContentSetup.WireHuman</c>.
     /// </summary>
     [DefaultExecutionOrder(20000)]
@@ -52,6 +53,7 @@ namespace SS3D.Systems.Cleaning
         private ProceduralGameBody _gameBody;
         private ProceduralHumanoidAnimator _gait;
         private SoleDirtView _view;
+        private WetLegsView _wet;
         private Vector2Int? _slippedOn;
 
         private void Awake()
@@ -63,6 +65,7 @@ namespace SS3D.Systems.Cleaning
             _evaGear = GetComponent<EvaGearController>();
             // The bones still stand as the prefab has them, flat on their soles.
             _view = new SoleDirtView(transform);
+            _wet = new WetLegsView(transform);
         }
 
         // Every client stirs the floor liquid round the body as it wades.
@@ -90,6 +93,7 @@ namespace SS3D.Systems.Cleaning
             if (IsClientInitialized)
             {
                 _view.Draw(_feetDirt.Value, _clothes);
+                _wet.Draw(Time.deltaTime);
             }
         }
 
@@ -227,7 +231,8 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness);
+            float frozen = FloorLiquidHazards.Server != null ? FloorLiquidHazards.Server.FrozenShareAt(feet) : 0f;
+            FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness, frozen);
             if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || (slip == FloorLiquidSlip.Water && WearsGaloshes()) || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
             {
                 return;

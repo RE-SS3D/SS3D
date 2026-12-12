@@ -14,6 +14,15 @@ namespace SS3D.Systems.Liquids
         private const float DriedShade = 0.42f;
         private const float DriedGloss = 0.1f;
 
+        // How far a fizzy liquid dries before its bubbles are gone: half a minute for a drink drying in four.
+        private const float FizzGoneAt = 0.12f;
+
+        // How far one that stains dries before its rim is as dark as it goes: the rest catches up as it dries on.
+        private const float RingDarkAt = 0.35f;
+
+        // How much of a stain's dried shade one that dries darkest (FloorLiquidTraits.DriesDarker) takes off.
+        private const float DarkestDried = 0.65f;
+
         // The most a liquid can hide, short of all: one that hides everything would colour a mix alone.
         private const float MostHidden = 0.98f;
 
@@ -33,9 +42,24 @@ namespace SS3D.Systems.Liquids
         /// <summary>How thick it lies, in times the catalog's.</summary>
         public float Thickness;
 
-        public static FloorLiquidLook Of(FloorLiquidKinds kinds, in FloorLiquidMix mix, float dryness)
+        /// <summary>How mixed the colours of its lumps are (<see cref="FloorLiquidTraits.Speckle"/>).</summary>
+        public float Speckle;
+
+        /// <summary>
+        /// What marks it (<see cref="FloorLiquidTraits"/>): x its sheen, y its fizz while fresh, z its spatter, w how dark
+        /// its rim has gone drying.
+        /// </summary>
+        public float4 Marks;
+
+        /// <summary>How streaked it is, and how much it holds together as one sheet.</summary>
+        public float2 Sheet;
+
+        /// <summary>How much of it is frozen, and how strongly it burns, 0 to 1 (<see cref="FloorLiquidHeat"/>).</summary>
+        public float2 Heat;
+
+        public static FloorLiquidLook Of(FloorLiquidKinds kinds, in FloorLiquidMix mix, float dryness, float frozen = 0f, float burning = 0f)
         {
-            FloorLiquidLook look = default;
+            FloorLiquidLook look = new() { Heat = new float2(frozen, burning) };
             float total = math.max(mix.Total, 1e-6f);
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
@@ -50,11 +74,16 @@ namespace SS3D.Systems.Liquids
                 Color deep = traits.Deep(reagent.Color);
                 Color thin = traits.Thin(reagent.Color);
                 float dried = traits.Drying == FloorLiquidDrying.Stains ? dryness : 0f;
-                float shade = math.lerp(1f, DriedShade, dried);
+                float shade = math.lerp(1f, DriedShade * (1f - DarkestDried * traits.DriesDarker), dried);
                 look.Deep += Ink(deep, shade) * share;
                 look.Thin += Ink(thin, shade) * share;
                 look.Surface += new float4(traits.Gloss * math.lerp(1f, DriedGloss, dried), traits.Lumps, traits.Glow, 0f) * share;
                 look.Thickness += traits.Thickness * share;
+                look.Speckle += traits.Speckle * share;
+                float fresh = math.saturate(1f - dryness / FizzGoneAt);
+                float rim = math.saturate(dried / RingDarkAt);
+                look.Marks += new float4(traits.Sheen, traits.Fizz * fresh, traits.Spatter, traits.Ring * rim) * share;
+                look.Sheet += new float2(traits.Streaks, traits.Cohesion) * share;
             }
 
             look.Deep = Colour(look.Deep);
@@ -72,6 +101,10 @@ namespace SS3D.Systems.Liquids
                 Thin = math.lerp(from.Thin, to.Thin, share),
                 Surface = math.lerp(from.Surface, to.Surface, share),
                 Thickness = math.lerp(from.Thickness, to.Thickness, share),
+                Speckle = math.lerp(from.Speckle, to.Speckle, share),
+                Marks = math.lerp(from.Marks, to.Marks, share),
+                Sheet = math.lerp(from.Sheet, to.Sheet, share),
+                Heat = math.lerp(from.Heat, to.Heat, share),
             };
         }
 
@@ -79,7 +112,8 @@ namespace SS3D.Systems.Liquids
         public static float Difference(in FloorLiquidLook a, in FloorLiquidLook b)
         {
             float4 most = math.max(math.max(math.abs(a.Deep - b.Deep), math.abs(a.Thin - b.Thin)), math.abs(a.Surface - b.Surface));
-            return math.max(math.cmax(most), math.abs(a.Thickness - b.Thickness));
+            most = math.max(most, math.max(math.abs(a.Marks - b.Marks), new float4(math.abs(a.Sheet - b.Sheet), 0f, 0f)));
+            return math.max(math.max(math.cmax(most), math.abs(a.Thickness - b.Thickness)), math.cmax(math.abs(a.Heat - b.Heat)));
         }
 
         // As much ink as hides what the liquid hides, and what it takes out of the light. Inks add up as paints do, so blood

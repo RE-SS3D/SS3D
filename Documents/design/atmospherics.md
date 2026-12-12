@@ -53,6 +53,7 @@ The station keeps its own air breathable, room by room.
 - **A fire stops when it runs out of something.** Vent the room to space, scrub the plasma, or let it eat the oxygen, and it goes out.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
 - **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
+- **Burning liquid is a source too.** Welding fuel or oil burning on the floor lights plasma in the air over it, and the same sparks, blasts and flames that light plasma light fuel lying on the floor (`cleaning.md` §2).
 - **A tile that catches burns at its source's temperature**, as a /tg/ hotspot does, not just past the ignition point: a tile lifted only just past 373 K would lose the heat to its neighbours before it burned.
 
 The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
@@ -72,7 +73,7 @@ The response to a fire is to contain it, then take away what it needs: firelocks
 
 ### Fire extinguishers
 
-A handheld extinguisher, kept in wall cabinets along corridors and in departments. Spraying it covers a short cone of tiles in front of you: it puts out the fire on those tiles, cools their air, and leaves the floor wet (`cleaning.md` §3). It doesn't remove the fuel, so plasma left hot enough can catch again; a fire is out for good only when the room is vented, scrubbed, or cooled below burning. An extinguisher holds a limited charge, refilled from a water tank. Sprayed while floating in zero gravity, it pushes you the opposite way.
+A handheld extinguisher, kept in wall cabinets along corridors and in departments. Spraying it covers a short cone of tiles in front of you: it puts out the fire on those tiles, burning liquid on the floor included, cools their air, and leaves the floor wet (`cleaning.md` §3). It doesn't remove the fuel, so plasma left hot enough, or fuel on the floor, can catch again; a fire is out for good only when the room is vented, scrubbed, or cooled below burning. An extinguisher holds a limited charge, refilled from a water tank. Sprayed while floating in zero gravity, it pushes you the opposite way.
 
 ## 6. Pipe networks — bulk flow vs. open diffusion
 
@@ -201,13 +202,13 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 ## 12. Out of scope for this pass
 
-- **Liquids and solids on tiles, and phase changes** — reagents boiling into gas, gas condensing into puddles, freezing into deposits, and the per-tile phase checks that would drive them. A later pass; it would also bring liquid plumbing and pipe clogs.
+- **Phase changes between liquid and gas** — reagents boiling into gas, gas condensing into puddles, and solid deposits. Liquid on the floor does freeze, thaw and boil away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. A later pass; it would also bring liquid plumbing and pipe clogs.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.
 - **Fire damaging floors and clothes** — scorch and soot are cosmetic (§9); /tg/'s burnt floor tiles and clothing wear come later.
 - **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.
-- **People catching fire** — burning stays heat exposure from the tile you stand in (§5).
+- **People catching fire in burning air** — a gas fire stays heat exposure from the tile you stand in (§5). Burning liquid on the floor does set people alight (`cleaning.md` §2).
 - **Perception-altering gases** — need an effect target in health or combat that hasn't been decided.
 - **Exact numeric values** — molar masses, ignition temperatures, pump ratings, pipe pressure ratings (a balancing pass, not a design decision).
 - **Floor/ceiling and multi-level exposure** — no z-level system exists anywhere in this project.

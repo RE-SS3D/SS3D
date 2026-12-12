@@ -9,7 +9,8 @@ namespace SS3D.Systems.Liquids
     /// The liquid on the station's floor tiles, as the server keeps it: a mix a tile (<see cref="FloorLiquidMix"/>), running
     /// to the tiles beside it like air through atmos's open edges. A tile keeps a film, as thick as its mix lies, and gives
     /// what it holds over that to neighbours holding less over theirs, faster the bigger the difference and the thinner the
-    /// liquid, each edge at its own fixed pace so a pool spreads unevenly rather than in a plus. What runs on is the tile's
+    /// liquid, each edge at its own fixed pace so a pool spreads unevenly rather than in a plus, and through the gap where two
+    /// walls meet only corner to corner (<see cref="FloorLiquidEdges.Of"/>). What runs on is the tile's
     /// mix, so water carries the blood in it. A tile with no floor takes what runs into it and keeps none. Wind drives all
     /// of it, the film too, from tile to tile downwind, so a pool near a breach streams out of it. Once every wet tile is
     /// down to its film nothing moves, and quiet tiles cost nothing until liquid is poured on them, a neighbour runs into
@@ -93,6 +94,9 @@ namespace SS3D.Systems.Liquids
 
             // Bit per side: shut by a whole tile, a wall or a shut door, rather than by an edge with floor beyond.
             public byte Solids;
+
+            // Bit per corner: a pinch between two walls, which liquid runs through to the floor beyond (FloorLiquidEdges.Of).
+            public byte Pinches;
             public byte Quiet;
 
             // Metres per second the wind drives it at.
@@ -130,6 +134,9 @@ namespace SS3D.Systems.Liquids
         }
 
         public int Count => _tiles.Count;
+
+        /// <summary>What heat makes of the liquid (<see cref="FloorLiquidHeat"/>): what is frozen stays put.</summary>
+        public IFloorLiquidHeat Heat { get; set; }
 
         public bool IsSettled => _awake.Count == 0;
 
@@ -213,9 +220,9 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            if (IsShutAllRound(tile))
+            if (FloorLiquidEdges.IsShutAllRound(_terrain, tile))
             {
-                int side = OutOfDoor(tile, at);
+                int side = FloorLiquidEdges.OutOfDoor(_terrain, tile, at);
                 return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix);
             }
 
@@ -264,7 +271,7 @@ namespace SS3D.Systems.Liquids
                 return default;
             }
 
-            float dry = wet.Litres * wet.Dryness;
+            float dry = wet.Litres * (1f - Loose(tile, wet));
             float taken = Mathf.Min(litres, wet.Litres - dry);
             if (taken < DryLitres)
             {
@@ -405,13 +412,13 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                (byte floors, byte spills, byte solids) = Edges(coord);
-                if (floors == tile.Floors && spills == tile.Spills && solids == tile.Solids)
+                (byte floors, byte spills, byte solids, byte pinches) = FloorLiquidEdges.Of(_terrain, coord);
+                if (floors == tile.Floors && spills == tile.Spills && solids == tile.Solids && pinches == tile.Pinches)
                 {
                     continue;
                 }
 
-                if (floors == 0 && spills == 0 && IsShutAllRound(coord) && SqueezeOut(coord, tile))
+                if (floors == 0 && spills == 0 && FloorLiquidEdges.IsShutAllRound(_terrain, coord) && SqueezeOut(coord, tile))
                 {
                     changed = true;
                     continue;
@@ -420,6 +427,7 @@ namespace SS3D.Systems.Liquids
                 tile.Floors = floors;
                 tile.Spills = spills;
                 tile.Solids = solids;
+                tile.Pinches = pinches;
                 tile.Quiet = 0;
                 Store(coord, tile);
                 WakeAround(coord);
@@ -429,12 +437,53 @@ namespace SS3D.Systems.Liquids
             return changed;
         }
 
+        /// <summary>Every wet tile, into <paramref name="coords"/>.</summary>
+        public void CopyCoords(List<TileCoord> coords)
+        {
+            coords.Clear();
+            coords.AddRange(_tiles.Keys);
+        }
+
+        /// <summary>Heat changed a tile (it froze, thawed, caught or went out): it is sent again, and wakes to run on.</summary>
+        public void Touch(TileCoord coord)
+        {
+            if (_tiles.ContainsKey(coord))
+            {
+                _awake.Add(coord);
+                _touched.Add(coord);
+            }
+        }
+
+        /// <summary>Leaves a tile only <paramref name="left"/> of its mix: heat boiled or burnt the rest. Dry, it is gone.</summary>
+        public void Spend(TileCoord coord, in FloorLiquidMix left)
+        {
+            if (!_tiles.TryGetValue(coord, out Tile tile))
+            {
+                return;
+            }
+
+            tile.Mix = left;
+            Measure(ref tile);
+            tile.Quiet = 0;
+            if (tile.Litres < DryLitres)
+            {
+                Remove(coord);
+            }
+            else
+            {
+                Store(coord, tile);
+            }
+
+            WakeAround(coord);
+        }
+
         public void Clear()
         {
             _tiles.Clear();
             _awake.Clear();
             _sent.Clear();
             _touched.Clear();
+            Heat?.Clear();
         }
 
         /// <summary>Every wet tile, for a client that has none of them yet.</summary>
@@ -485,7 +534,7 @@ namespace SS3D.Systems.Liquids
             return changes.Count > 0;
         }
 
-        private static FloorLiquidTileSnapshot SnapshotOf(TileCoord coord, in Tile tile)
+        private FloorLiquidTileSnapshot SnapshotOf(TileCoord coord, in Tile tile)
         {
             FloorLiquidTileSnapshot snapshot = new()
             {
@@ -499,6 +548,8 @@ namespace SS3D.Systems.Liquids
                 Solid = tile.Solids,
                 RunX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.x / MostRun, -1f, 1f) * 127f),
                 RunZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.y / MostRun, -1f, 1f) * 127f),
+                Frozen = Heat == null ? (byte)0 : (byte)Mathf.CeilToInt(Mathf.Min(Heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f) * 255f),
+                Burning = Heat == null ? (byte)0 : Heat.FireAt(coord),
             };
             snapshot.SetMix(tile.Mix);
             return snapshot;
@@ -519,8 +570,8 @@ namespace SS3D.Systems.Liquids
 
         private Tile NewTile(TileCoord coord, float floorY, Vector2 entry)
         {
-            (byte floors, byte spills, byte solids) = Edges(coord);
-            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills, Solids = solids };
+            (byte floors, byte spills, byte solids, byte pinches) = FloorLiquidEdges.Of(_terrain, coord);
+            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills, Solids = solids, Pinches = pinches };
         }
 
         // Works out what a tile's mix makes of it, after the mix changed.
@@ -546,6 +597,10 @@ namespace SS3D.Systems.Liquids
             tile.Flow = flow / total;
         }
 
+        // The share of a tile's liquid that may run: not what has dried or frozen.
+        private float Loose(TileCoord coord, in Tile tile) =>
+            (1f - tile.Dryness) * (Heat == null ? 1f : 1f - Mathf.Min(Heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f));
+
         // How fast the wind over a tile drives its liquid: not at all in a breeze or once it has dried, slower the more
         // slowly it runs, and never over MostRun.
         private Vector2 RunAt(TileCoord coord, in Tile tile)
@@ -554,7 +609,7 @@ namespace SS3D.Systems.Liquids
             float speed = wind.magnitude;
             return speed <= _windFrom
                 ? Vector2.zero
-                : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun) * Mathf.Min(tile.Flow, 1f) * (1f - tile.Dryness));
+                : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun) * Mathf.Min(tile.Flow, 1f) * Loose(coord, tile));
         }
 
         // The wind over every wet tile, sleeping ones too: one whose wind rose, fell or turned wakes. True if any did.
@@ -587,17 +642,18 @@ namespace SS3D.Systems.Liquids
         {
             float rest = tile.Litres;
             float head = tile.Litres - tile.Film;
-            float share = Mathf.Min(_flow * tile.Flow, MostFlow) * (1f - tile.Dryness);
-            for (int side = 0; side < 4 && head > 0f; side++)
+            float share = Mathf.Min(_flow * tile.Flow, MostFlow) * Loose(coord, tile);
+            // The four sides, then the four corners, which it passes only through a pinch between two walls.
+            for (int way = 0; way < 8 && head > 0f; way++)
             {
-                int bit = 1 << side;
-                bool toFloor = (tile.Floors & bit) != 0;
-                if (!toFloor && (tile.Spills & bit) == 0)
+                int bit = 1 << (way & 3);
+                bool toFloor = way >= 4 || (tile.Floors & bit) != 0;
+                TileCoord next = way < 4 ? Beside(coord, way) : FloorLiquidEdges.Diagonal(coord, way - 4);
+                if (way < 4 ? !toFloor && (tile.Spills & bit) == 0 : (tile.Pinches & bit) == 0)
                 {
                     continue;
                 }
 
-                TileCoord next = Beside(coord, side);
                 bool nextWet = _tiles.TryGetValue(next, out Tile other);
                 float nextHead = toFloor && nextWet ? Mathf.Max(other.Litres - other.Film, 0f) : 0f;
                 float flow = share * Pace(coord, next) * (head - nextHead);
@@ -609,7 +665,8 @@ namespace SS3D.Systems.Liquids
                 }
 
                 rest -= flow;
-                Give(coord, tile, next, toFloor, flow, (Vector2)Sides[(side + 2) % 4] * EntryInset, false);
+                Vector2 from = way < 4 ? Sides[(way + 2) % 4] : -FloorLiquidEdges.Corner(way - 4);
+                Give(coord, tile, next, toFloor, flow, from * EntryInset, false);
             }
 
             return rest;
@@ -783,36 +840,6 @@ namespace SS3D.Systems.Liquids
             return changed;
         }
 
-        // The sides open to a floor and to space, and the sides shut by a whole tile: a wall or window, or a floor tile shut on
-        // every side, which is a shut door. A pool is drawn on into those, out of sight (FloorLiquidBlob.Solid); a side shut
-        // by an edge, with floor beyond it, isn't one.
-        private (byte Floors, byte Spills, byte Solids) Edges(TileCoord coord)
-        {
-            byte floors = 0;
-            byte spills = 0;
-            byte solids = 0;
-            for (int side = 0; side < 4; side++)
-            {
-                TileCoord beside = Beside(coord, side);
-                FloorLiquidTileKind next = _terrain.KindAt(beside);
-                bool open = _terrain.IsOpen(coord, side);
-                if (open && next == FloorLiquidTileKind.Floor)
-                {
-                    floors |= (byte)(1 << side);
-                }
-                else if (open && next == FloorLiquidTileKind.Space)
-                {
-                    spills |= (byte)(1 << side);
-                }
-                else if (next == FloorLiquidTileKind.Wall || (next == FloorLiquidTileKind.Floor && IsShutAllRound(beside)))
-                {
-                    solids |= (byte)(1 << side);
-                }
-            }
-
-            return (floors, spills, solids);
-        }
-
         // A door that shut on liquid pushes it out onto the floor either side, most to the side holding most: where it came
         // from. Shut in, it would stand up out of the door on both sides. False if there is no floor beside to take it.
         private bool SqueezeOut(TileCoord door, in Tile tile)
@@ -842,41 +869,9 @@ namespace SS3D.Systems.Liquids
             return true;
         }
 
-        // The side of a shut door nearest a point on it (metres from its middle) with floor beyond, or -1 if none has.
-        private int OutOfDoor(TileCoord door, Vector2 at)
-        {
-            int best = -1;
-            for (int side = 0; side < 4; side++)
-            {
-                if (OutWeight(door, side) > 0f && (best < 0 || Vector2.Dot(at, Sides[side]) > Vector2.Dot(at, Sides[best])))
-                {
-                    best = side;
-                }
-            }
-
-            return best;
-        }
-
         // How much of a shut door's liquid goes out at a side: by the litres beside, a litre more so a dry floor takes some.
-        // None where there is no floor beyond, or another shut door.
-        private float OutWeight(TileCoord door, int side)
-        {
-            TileCoord beside = Beside(door, side);
-            return _terrain.KindAt(beside) == FloorLiquidTileKind.Floor && !IsShutAllRound(beside) ? LitresAt(beside) + 1f : 0f;
-        }
-
-        private bool IsShutAllRound(TileCoord tile)
-        {
-            for (int side = 0; side < 4; side++)
-            {
-                if (_terrain.IsOpen(tile, side))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
+        private float OutWeight(TileCoord door, int side) =>
+            FloorLiquidEdges.CanTakeOut(_terrain, door, side) ? LitresAt(Beside(door, side)) + 1f : 0f;
 
         private void WakeAround(TileCoord coord)
         {
@@ -885,10 +880,11 @@ namespace SS3D.Systems.Liquids
                 _awake.Add(coord);
             }
 
-            for (int side = 0; side < 4; side++)
+            // And the tile past a corner, if a pinch leads from it back here.
+            for (int way = 0; way < 8; way++)
             {
-                TileCoord next = Beside(coord, side);
-                if (_tiles.ContainsKey(next))
+                TileCoord next = way < 4 ? Beside(coord, way) : FloorLiquidEdges.Diagonal(coord, way - 4);
+                if (_tiles.TryGetValue(next, out Tile beyond) && (way < 4 || (beyond.Pinches & (1 << ((way - 2) % 4))) != 0))
                 {
                     _awake.Add(next);
                 }

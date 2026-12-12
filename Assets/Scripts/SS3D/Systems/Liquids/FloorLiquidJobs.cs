@@ -28,6 +28,48 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Tiles a chunk's cells lie on, its own and one round it for the border: 3 × 3.</summary>
         public const int CellTiles = 9;
+
+        /// <summary>
+        /// Chunks are packed into regions this many tiles a side, one mesh and one draw a region, each chunk a block of its
+        /// vertices: one draw a chunk cost 0.49 ms a frame for 884 of them (2026-12-12).
+        /// </summary>
+        public const int RegionSide = 4;
+
+        public const int RegionChunks = RegionSide * RegionSide;
+
+        private static ushort[] SharedIndices;
+
+        /// <summary>Every region's triangles: in each chunk's block, two a cell between four vertex middles, wound to face up.</summary>
+        public static ushort[] Indices()
+        {
+            if (SharedIndices != null)
+            {
+                return SharedIndices;
+            }
+
+            const int side = FloorLiquidMeshJob.VertexSide;
+            SharedIndices = new ushort[RegionChunks * CellCount * 6];
+            int n = 0;
+            for (int block = 0; block < RegionChunks; block++)
+            {
+                int first = block * FloorLiquidMeshJob.VertexCount;
+                for (int cell = 0; cell < CellCount; cell++)
+                {
+                    ushort here = (ushort)(first + cell / Side * side + cell % Side);
+                    ushort right = (ushort)(here + 1);
+                    ushort front = (ushort)(here + side);
+                    ushort frontRight = (ushort)(front + 1);
+                    SharedIndices[n++] = here;
+                    SharedIndices[n++] = front;
+                    SharedIndices[n++] = frontRight;
+                    SharedIndices[n++] = here;
+                    SharedIndices[n++] = frontRight;
+                    SharedIndices[n++] = right;
+                }
+            }
+
+            return SharedIndices;
+        }
     }
 
     /// <summary>The liquid on one wet tile as drawn: a mound round where it lies, its outline lobed by the tile.</summary>
@@ -63,6 +105,12 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public byte Solid;
 
+        /// <summary>
+        /// How much of it lies whole, as a puddle: 1 while the tiles beside are dry, 0 once they hold as much (a film run thin
+        /// over the floor, which breaks into patches).
+        /// </summary>
+        public float Whole;
+
         public FloorLiquidLook Look;
     }
 
@@ -73,8 +121,11 @@ namespace SS3D.Systems.Liquids
         public float3 Position;
         public float3 Normal;
 
-        /// <summary>x: metres of liquid here; y, z: how fast the wind drives it along world X and Z, in metres per second.</summary>
-        public float3 Data;
+        /// <summary>
+        /// x: metres of liquid here; y, z: how fast the wind drives it along world X and Z, in metres per second; w: how much of
+        /// it is frozen, less how strongly it burns (<see cref="FloorLiquidLook.Heat"/>).
+        /// </summary>
+        public float4 Data;
 
         /// <summary>
         /// The look of the mounds here (<see cref="FloorLiquidLook"/>), each times how much of it lies here: the sum of that is
@@ -84,6 +135,16 @@ namespace SS3D.Systems.Liquids
         public half4 Deep;
         public half4 Thin;
         public half4 Surface;
+
+        /// <summary>
+        /// x: how mixed the colours of its lumps are, y: how much of it lies whole (<see cref="FloorLiquidBlob.Whole"/>), z: how
+        /// streaked it is, w: how much it holds together (<see cref="FloorLiquidLook.Sheet"/>); each times how much lies here,
+        /// as <see cref="Surface"/>.
+        /// </summary>
+        public half4 Bits;
+
+        /// <summary>What marks it (<see cref="FloorLiquidLook.Marks"/>), times how much lies here, as <see cref="Surface"/>.</summary>
+        public half4 Marks;
     }
 
     /// <summary>
@@ -121,6 +182,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Per chunk: world X and Z of its −X−Z corner.</summary>
         [ReadOnly] public NativeArray<float2> Origin;
+
+        /// <summary>Per chunk: metres from its region's −X−Z corner to its own (<see cref="FloorLiquidCells.RegionSide"/>).</summary>
+        [ReadOnly] public NativeArray<float2> Offset;
 
         /// <summary>Per chunk: the wet tiles in the 5 × 5 round it, row by row from −2, −2.</summary>
         [ReadOnly] public NativeArray<FloorLiquidBlob> Blobs;
@@ -168,10 +232,15 @@ namespace SS3D.Systems.Liquids
             public float Level;
             public float2 Run;
 
+            // Frozen and burning, as the run is: by how high each mound stands.
+            public float2 Heat;
+
             // The looks of the mounds here, each times how high it stands, and the sum of those heights in Surface's w.
             public float4 Deep;
             public float4 Thin;
             public float4 Surface;
+            public float4 Bits;
+            public float4 Marks;
         }
 
         public void Execute(int index)
@@ -206,6 +275,7 @@ namespace SS3D.Systems.Liquids
             float deepest = 0f;
             int first = index * VertexCount;
             const float twoCells = 2f * CellSize;
+            float2 offset = Offset[index];
 
             for (int vz = 0; vz < VertexSide; vz++)
             {
@@ -225,12 +295,14 @@ namespace SS3D.Systems.Liquids
 
                     Vertices[first + vz * VertexSide + vx] = new FloorLiquidVertex
                     {
-                        Position = new float3((vx + 0.5f) * CellSize, y, (vz + 0.5f) * CellSize),
+                        Position = new float3(offset.x + (vx + 0.5f) * CellSize, y, offset.y + (vz + 0.5f) * CellSize),
                         Normal = normal,
-                        Data = new float3(here.Depth, here.Run),
+                        Data = new float4(here.Depth, here.Run, here.Heat.x - here.Heat.y),
                         Deep = new half4(here.Deep),
                         Thin = new half4(here.Thin),
                         Surface = new half4(here.Surface),
+                        Bits = new half4(here.Bits),
+                        Marks = new half4(here.Marks),
                     };
                 }
             }
@@ -307,9 +379,12 @@ namespace SS3D.Systems.Liquids
                 levelWeight += height;
                 cell.Level += level * height;
                 cell.Run += blob.Run * height;
+                cell.Heat += blob.Look.Heat * height;
                 cell.Deep += blob.Look.Deep * height;
                 cell.Thin += blob.Look.Thin * height;
                 cell.Surface += blob.Look.Surface * height;
+                cell.Bits += BitsOf(blob) * height;
+                cell.Marks += blob.Look.Marks * height;
             }
 
             // The pools' levels, each as much as it lies here, standing inside the cut edge so a deep pool is no wider and its
@@ -317,6 +392,7 @@ namespace SS3D.Systems.Liquids
             cell.Level = cell.Level / math.max(levelWeight, 1e-5f) * math.smoothstep(LevelFrom, LevelFrom + LevelBank, levelWeight);
             cell.Depth = sum * PeakDepth + cell.Level;
             cell.Run /= math.max(sum, 1e-5f);
+            cell.Heat /= math.max(sum, 1e-5f);
             return cell;
         }
 
@@ -411,7 +487,9 @@ namespace SS3D.Systems.Liquids
         // A cell with no floor under it: the sheets of the pools that spill over a side toward it, run on out over the void.
         // Each is the pool where it leaves the floor, straight back from here on its tile's edge row, so it goes on from
         // there without a step, thinning outward in tongues (FloorLiquidOutflow) and running outward for its streaks; the
-        // deepest where two meet. Its ground is that floor, sunk the further out it lies.
+        // deepest where two meet. Its ground is that floor, sunk the further out it lies. A sheet runs on over a second
+        // tile, whose chunk can't read that edge row: from FloorLiquidOutflow.HandOver out it is the pool's own blob where
+        // it leaves the floor (Leaving) on every chunk, so the two tiles' parts meet without a step.
         private Cell OffTheEdge(int index, int x, int z, float ground, float fallback)
         {
             Cell best = default;
@@ -446,26 +524,29 @@ namespace SS3D.Systems.Liquids
                     float2 brinkAt = middle + toward * inset + across * math.clamp(along, -inset, inset);
                     int brinkX = (int)math.floor((brinkAt.x - corner.x) / CellSize);
                     int brinkZ = (int)math.floor((brinkAt.y - corner.y) / CellSize);
-                    if (brinkX < -Side || brinkX >= 2 * Side || brinkZ < -Side || brinkZ >= 2 * Side)
-                    {
-                        continue;
-                    }
-
-                    float2 brinkGround = GroundAt(index, brinkX, brinkZ, fallback);
+                    bool isNear = brinkX >= -Side && brinkX < 2 * Side && brinkZ >= -Side && brinkZ < 2 * Side;
+                    float2 brinkGround = isNear ? GroundAt(index, brinkX, brinkZ, fallback) : new float2(fallback, 1f);
                     if (brinkGround.y <= 0f)
                     {
                         continue;
                     }
 
+                    float handOver = isNear ? math.smoothstep(FloorLiquidOutflow.HandOver.x, FloorLiquidOutflow.HandOver.y, past) : 1f;
                     float share = math.saturate(past / FloorLiquidOutflow.TongueReach(math.dot(at, across), math.dot(middle, toward)));
-                    float sunk = brinkGround.x - FloorLiquidOutflow.Sunk(share);
+                    float sunk = math.lerp(brinkGround.x, fallback, handOver) - FloorLiquidOutflow.Sunk(share);
                     if (!grounded)
                     {
                         best.Ground = sunk;
                         grounded = true;
                     }
 
-                    Cell brink = share < 1f ? LiquidAt(index, brinkX, brinkZ) : default;
+                    Cell brink = default;
+                    if (share < 1f)
+                    {
+                        brink = Leaving(blob, brinkAt, middle);
+                        brink = handOver < 1f ? Blend(LiquidAt(index, brinkX, brinkZ), brink, handOver) : brink;
+                    }
+
                     float taper = math.smoothstep(FloorLiquidOutflow.Taper, 0f, beyond);
                     float depth = brink.Depth > 0f ? FloorLiquidOutflow.Depth(brink.Depth, share, edgeCut) * taper : 0f;
                     if (depth <= best.Depth)
@@ -482,6 +563,45 @@ namespace SS3D.Systems.Liquids
             }
 
             return best;
+        }
+
+        // A blob's own cell where it leaves the floor at brinkAt, from it alone: its mound, unlobed, and its level drawn down
+        // there, as LiquidAt finds it on its own tile.
+        private Cell Leaving(in FloorLiquidBlob blob, float2 brinkAt, float2 middle)
+        {
+            float height = math.max(Mound(brinkAt, blob.Centre, blob.Radius), 0.05f);
+            float level = blob.Level * FloorLiquidOutflow.DrawnDown(blob.Spill, brinkAt - middle);
+            return new Cell
+            {
+                Depth = height * PeakDepth + level,
+                Level = level,
+                Run = blob.Run,
+                Heat = blob.Look.Heat,
+                Deep = blob.Look.Deep * height,
+                Thin = blob.Look.Thin * height,
+                Surface = blob.Look.Surface * height,
+                Bits = BitsOf(blob) * height,
+                Marks = blob.Look.Marks * height,
+            };
+        }
+
+        private static float4 BitsOf(in FloorLiquidBlob blob) => new(blob.Look.Speckle, blob.Whole, blob.Look.Sheet.x, blob.Look.Sheet.y);
+
+        private static Cell Blend(in Cell from, in Cell to, float share)
+        {
+            return new Cell
+            {
+                Ground = math.lerp(from.Ground, to.Ground, share),
+                Depth = math.lerp(from.Depth, to.Depth, share),
+                Level = math.lerp(from.Level, to.Level, share),
+                Run = math.lerp(from.Run, to.Run, share),
+                Heat = math.lerp(from.Heat, to.Heat, share),
+                Deep = math.lerp(from.Deep, to.Deep, share),
+                Thin = math.lerp(from.Thin, to.Thin, share),
+                Surface = math.lerp(from.Surface, to.Surface, share),
+                Bits = math.lerp(from.Bits, to.Bits, share),
+                Marks = math.lerp(from.Marks, to.Marks, share),
+            };
         }
 
         private static float Mound(float2 at, float2 centre, float radius)

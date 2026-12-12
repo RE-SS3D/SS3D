@@ -42,12 +42,19 @@ namespace SS3D.Systems.Liquids
         public sbyte RunX;
         public sbyte RunZ;
 
+        /// <summary>How much of it is frozen, in 255ths (<see cref="FloorLiquidHeat"/>); any at all is 1 or more.</summary>
+        public byte Frozen;
+
+        /// <summary>How strongly it burns, in 255ths; 0 when it doesn't.</summary>
+        public byte Burning;
+
         // What must change before the tile is sent again: less doesn't show. Litres, and as a share of the tile's; 255ths
-        // of the mix; 255ths of drying; 127ths of half a metre and of the most run.
+        // of the mix; 255ths of drying and of frost, and an eighth of fire's; 127ths of half a metre and of the most run.
         private const float LeastLitres = 0.01f;
         private const float LeastShare = 0.05f;
         private const int LeastMix = 6;
         private const int LeastDrying = 16;
+        private const int LeastFire = 32;
         private const int LeastPlace = 3;
 
         public void SetMix(in FloorLiquidMix mix)
@@ -70,6 +77,12 @@ namespace SS3D.Systems.Liquids
             bool stillOrNot = (RunX == 0 && RunZ == 0) != (sent.RunX == 0 && sent.RunZ == 0);
             if (stillOrNot || math.abs(RunX - sent.RunX) >= LeastPlace || math.abs(RunZ - sent.RunZ) >= LeastPlace
                 || math.abs(EntryX - sent.EntryX) >= LeastPlace || math.abs(EntryZ - sent.EntryZ) >= LeastPlace)
+            {
+                return true;
+            }
+
+            if ((Burning == 0) != (sent.Burning == 0) || math.abs(Burning - sent.Burning) >= LeastFire
+                || (Frozen == 0) != (sent.Frozen == 0) || math.abs(Frozen - sent.Frozen) >= LeastDrying || (Frozen == 255 && sent.Frozen != 255))
             {
                 return true;
             }
