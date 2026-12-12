@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Performance and stability run of the floor liquids in a player build: the floor flooded more and more, one big spill
+spreading, people walking through deep water, and flooding and clearing over and over.
+
+    python Testing/performance/liquid_perf.py build
+    python Testing/performance/liquid_perf.py run
+    python Testing/performance/liquid_perf.py report <results folder>
+
+The player is the one procedural_perf.py builds. See Testing/performance/README.md, Floor liquids.
+"""
+import argparse
+import statistics
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import procedural_perf as shared  # noqa: E402  (the build, the player's path and waiting on it)
+
+# Budgets: first ones, not targets from a design. A flood of hundreds of tiles is rare; a few pools are not.
+STEADY_SCRIPTS_BUDGET_MS = 2.0   # the liquid's own scripts a frame, client and server, at the most tiles flooded
+STEADY_GROWTH_BUDGET_MS = 4.0    # what the most tiles flooded add to the mean frame
+FLOOD_HITCH_BUDGET_MS = 50.0     # a spill's worst frame while it spreads, over the frames before it
+FLOOD_SCRIPTS_BUDGET_MS = 3.0    # the liquid's own scripts a frame while a spill spreads
+WADE_SCRIPTS_BUDGET_MS = 1.5     # the liquid's own scripts a frame with the most people wading
+CHURN_WARMUP_CYCLES = 3
+MEMORY_GROWTH_MB_PER_CYCLE = 0.25
+# The liquid's own scripts: the client's frame (view, stirring, drawing) and the server's step.
+SCRIPT_MARKERS = ["SS3D.Liquid.Frame", "SS3D.Liquid.Step"]
+# Shown beside them: parts of the client's frame.
+VIEW_MARKERS = ["FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes"]
+BREAKDOWN_MARKERS = 45           # how many markers the breakdown lists
+SNAPSHOT_BYTES = 32              # a wet tile's snapshot on the wire, about (FloorLiquidTileSnapshot's fields)
+
+
+def scenario(result, args):
+    lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", "ready", "start_round", "wait_round Ongoing",
+             "embark", "wait_seconds 15", f"liquid_output {result.as_posix()}"]
+    if args.steady:
+        lines.append(f"liquid_steady {args.warmup} {args.seconds} {args.litres} {' '.join(map(str, args.steady))}")
+    if args.floods > 0:
+        lines.append(f"liquid_flood {args.floods} {args.flood_litres} {args.after}")
+    if args.wade:
+        lines.append(f"liquid_wade {args.wade_warmup} {args.seconds} {args.wade_litres} {' '.join(map(str, args.wade))}")
+    if args.churn > 0:
+        lines.append(f"liquid_churn {args.churn} {args.churn_tiles} {args.litres}")
+    return "\n".join(lines) + "\n"
+
+
+def run(args):
+    exe = Path(args.exe) if args.exe else shared.player_path(args.release)
+    if not exe.exists():
+        sys.exit(f"No player at {exe}; run the build step first")
+    out = Path(args.out).resolve() if args.out else shared.REPO / "Logs" / "perf" / "liquid" / datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    result, script, log = out / "host.json", out / "host.txt", out / "host.log"
+    script.write_text(scenario(result, args), encoding="utf-8")
+    command = [str(exe), f"-testscript={script.as_posix()}", "-skipintro", "-logFile", str(log), "-host", "-port=1179",
+               "-ckey=hostingUser", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0"]
+
+    expected = (len(args.steady or []) * (1 + args.warmup + args.seconds + 6) + args.floods * (3 + args.after) + 6
+                + len(args.wade or []) * (1.5 + args.wade_warmup + args.seconds) + 4 + args.churn * 6 + 120)
+    print(f"Running the host (about {expected / 60:.0f} min); log: {log}")
+    log.unlink(missing_ok=True)
+    result.unlink(missing_ok=True)
+    shared.wait(subprocess.Popen(command, cwd=exe.parent), "host", log, expected * 2 + 300)
+    passed = write_report(out)
+    sys.exit(0 if passed else 1)
+
+
+def marker(window, name, key="totalMs"):
+    found = next((m for m in window["markers"] if m["name"] == name), None)
+    if found is None:
+        return 0.0
+    return found["totalMs"] if key == "totalMs" else found["ms"][key]
+
+
+def scripts(window):
+    """The liquid's own scripts, ms a frame."""
+    return sum(marker(window, name, "mean") for name in SCRIPT_MARKERS)
+
+
+def window_cells(window, development):
+    cells = [f"{window['frameMs']['mean']:.2f}", f"{window['frameMs']['p95']:.2f}", f"{window['frameMs']['max']:.1f}",
+             f"{window['mainThreadMs']['mean']:.2f}"]
+    if development:
+        cells += [f"{marker(window, name, 'mean'):.3f}" for name in SCRIPT_MARKERS + VIEW_MARKERS]
+        cells += [f"{marker(window, name, 'max'):.2f}" for name in SCRIPT_MARKERS]
+    cells += [f"{window['allocatedBytes']['p50']:.0f}", str(window["collections"])]
+    return cells
+
+
+def window_heads(development):
+    heads = ["Frame mean (ms)", "p95", "Worst", "Main thread"]
+    if development:
+        heads += [name.replace("SS3D.Liquid.", "").replace("FloorLiquidView.", "") for name in SCRIPT_MARKERS + VIEW_MARKERS]
+        heads += ["Frame worst", "Step worst"]
+    return heads + ["Allocated a frame (B, p50)", "Collections"]
+
+
+def table(heads, rows):
+    return ["| " + " | ".join(heads) + " |", "|" + "---|" * len(heads)] + ["| " + " | ".join(row) + " |" for row in rows]
+
+
+def breakdown_rows(base, most):
+    """What grew between two points: the markers (inclusive, so a parent holds its children), then the counters."""
+    rows = []
+    for time, limit, least in ((True, BREAKDOWN_MARKERS, 0.03), (False, 20, 1)):
+        before = {(m["category"], m["name"]): m["mean"] for m in base["breakdown"] if m["time"] == time}
+        after = {(m["category"], m["name"]): m["mean"] for m in most["breakdown"] if m["time"] == time}
+        grown = sorted(((after[k] - before.get(k, 0.0), k) for k in after), reverse=True)
+        form = "{:.3f}" if time else "{:.0f}"
+        for growth, k in [g for g in grown if g[0] >= least][:limit]:
+            rows.append(f"| {k[0]} | {k[1]} | {form.format(before.get(k, 0.0))} | {form.format(after[k])} | +{form.format(growth)} |")
+    return rows
+
+
+def report(data):
+    development = data["development"]
+    lines = [f"{'Development' if development else 'Release'} player, Unity {data['unity']}. "
+             f"{data['cpu']}, {data['gpu']}, {data['screen']}. The host is a client and the server in one.", "",
+             "Marker times are the mean a frame, Step averaged over every frame (the server steps 5 times a second). "
+             "Frame is the client's: the view, stirring and drawing; Sample and BuildMeshes are parts of it. Sent a second is "
+             f"wet tiles sent to each client, about {SNAPSHOT_BYTES} bytes each.", ""]
+    checks = []
+    messages = []
+
+    steady = data.get("steady") or []
+    if steady:
+        lines += ["## The floor flooded", "",
+                  f"The nearest floor tiles round the host are flooded, {steady[0]['litres']:.0f} L each (one in four blood, the "
+                  "rest water), left to spread, then measured. Wet tiles is how many tiles the liquid reached.", ""]
+        heads = ["Tiles flooded", "Wet tiles", "Liquid meshes", "Sent a second"] + window_heads(development) + ["Errors"]
+        rows = [[str(p["tiles"]), str(p["wetTiles"]), str(p["liquidMeshes"]), f"{p['sentTilesASecond']:.0f}"]
+                + window_cells(p["window"], development) + [str(p["errors"])] for p in steady]
+        lines += table(heads, rows)
+        base, most = steady[0], steady[-1]
+        if base["tiles"] == 0 and most["tiles"] > 0:
+            growth = most["window"]["frameMs"]["mean"] - base["window"]["frameMs"]["mean"]
+            checks.append((growth <= STEADY_GROWTH_BUDGET_MS,
+                           f"{most['tiles']} tiles flooded add {growth:+.2f} ms to the mean frame (budget {STEADY_GROWTH_BUDGET_MS} ms)"))
+        if development:
+            cost = scripts(most["window"])
+            checks.append((cost <= STEADY_SCRIPTS_BUDGET_MS,
+                           f"with {most['tiles']} tiles flooded the liquid takes {cost:.3f} ms a frame (budget {STEADY_SCRIPTS_BUDGET_MS} ms)"))
+        if len(steady) > 1 and base.get("breakdown") and most.get("breakdown"):
+            lines += ["", f"### What {most['tiles']} tiles flooded add to the main thread", "",
+                      "Every Profiler marker, in a window of its own after the one above: ms a frame, children included, then "
+                      "the render and physics counters. Recording them all slows the frame, so compare the rows, not the totals.", "",
+                      f"| Category | Marker | {base['tiles']} tiles | {most['tiles']} tiles | Growth |", "|---|---|---|---|---|"]
+            lines += breakdown_rows(base, most)
+        errors = sum(p["errors"] for p in steady)
+        checks.append((errors == 0, f"{errors} errors logged with the floor flooded"))
+        messages += [m.splitlines()[0] for p in steady for m in p.get("errorSamples") or []]
+
+    floods = data.get("floods") or []
+    if floods:
+        lines += ["", "## One big spill spreading", "",
+                  f"{floods[0]['litres']:.0f} L of water spilled on one tile, measured while it spreads. Worst over before is the "
+                  "worst frame after the spill over the mean frame before it.", ""]
+        heads = ["Repeat", "Wet tiles at the end", "Sent a second", "Frame before (ms)", "Worst over before"] \
+            + window_heads(development) + ["Errors"]
+        rows = [[str(s["repeat"]), str(s["wetTiles"]), f"{s['sentTilesASecond']:.0f}", f"{s['baseline']['frameMs']['mean']:.2f}",
+                 f"{s['after']['frameMs']['max'] - s['baseline']['frameMs']['mean']:.1f}"]
+                + window_cells(s["after"], development) + [str(s["errors"])] for s in floods]
+        lines += table(heads, rows)
+        hitch = statistics.fmean(s["after"]["frameMs"]["max"] - s["baseline"]["frameMs"]["mean"] for s in floods)
+        checks.append((hitch <= FLOOD_HITCH_BUDGET_MS,
+                       f"a spreading spill's worst frame is {hitch:.1f} ms over the frames before it (budget {FLOOD_HITCH_BUDGET_MS} ms)"))
+        if development:
+            cost = statistics.fmean(scripts(s["after"]) for s in floods)
+            checks.append((cost <= FLOOD_SCRIPTS_BUDGET_MS,
+                           f"while a spill spreads the liquid takes {cost:.3f} ms a frame (budget {FLOOD_SCRIPTS_BUDGET_MS} ms)"))
+        errors = sum(s["errors"] for s in floods)
+        checks.append((errors == 0, f"{errors} errors logged round spills"))
+        messages += [m.splitlines()[0] for s in floods for m in s.get("errorSamples") or []]
+
+    wade = data.get("wade") or []
+    if wade:
+        lines += ["", "## People walking through deep water", "",
+                  "The floor round the host is flooded deep, and more and more people walk round circles in it. Wading is how "
+                  "many stood in liquid at the end.", ""]
+        heads = ["Bodies", "Wading", "Wet tiles", "Sent a second"] + window_heads(development) + ["Errors"]
+        rows = [[str(p["bodies"]), str(p["wading"]), str(p["wetTiles"]), f"{p['sentTilesASecond']:.0f}"]
+                + window_cells(p["window"], development) + [str(p["errors"])] for p in wade]
+        lines += table(heads, rows)
+        most = wade[-1]
+        checks.append((most["wading"] >= most["bodies"] * 0.75,
+                       f"{most['wading']} of {most['bodies']} bodies stood in the water"))
+        if development:
+            cost = scripts(most["window"])
+            checks.append((cost <= WADE_SCRIPTS_BUDGET_MS,
+                           f"with {most['bodies']} people wading the liquid takes {cost:.3f} ms a frame (budget {WADE_SCRIPTS_BUDGET_MS} ms)"))
+        errors = wade[-1]["errors"]
+        checks.append((errors == 0, f"{errors} errors logged with people wading"))
+        messages += [m.splitlines()[0] for m in wade[-1].get("errorSamples") or []]
+
+    churn = data.get("churn") or []
+    if churn:
+        lines += ["", f"## Flooding and clearing {len(churn) - 1} times", "",
+                  "After each cycle the floor is cleared and what is left is counted.", ""]
+        heads = ["After cycle", "Total memory (MB)", "Managed (MB)", "GameObjects", "Meshes", "Wet tiles", "Liquid meshes"]
+        rows = [[str(p["cycle"]), f"{p['totalMemoryMb']:.0f}", f"{p['managedMb']:.1f}", str(p["gameObjects"]), str(p["meshes"]),
+                 str(p["wetTiles"]), str(p["liquidMeshes"])] for p in churn]
+        lines += table(heads, rows)
+        last = churn[-1]
+        checks.append((last["wetTiles"] == 0, f"wet tiles left after the last clear: {last['wetTiles']}"))
+        if len(churn) > CHURN_WARMUP_CYCLES + 2:
+            # Against the first cycle, not the start: the first flood makes the shared buffers and meshes.
+            first = churn[1]
+            for key, what in (("gameObjects", "GameObjects"), ("meshes", "meshes"), ("liquidMeshes", "liquid meshes")):
+                checks.append((last[key] <= first[key], f"{what} left after cycle {last['cycle']}: {last[key]} (after cycle 1: {first[key]})"))
+            settled = churn[CHURN_WARMUP_CYCLES:]
+            slope = statistics.linear_regression([p["cycle"] for p in settled], [p["managedMb"] for p in settled]).slope
+            checks.append((slope <= MEMORY_GROWTH_MB_PER_CYCLE,
+                           f"managed memory grows {slope:+.2f} MB a cycle (limit {MEMORY_GROWTH_MB_PER_CYCLE})"))
+        else:
+            lines += ["", f"Too few cycles to judge leaks (at least {CHURN_WARMUP_CYCLES + 3})."]
+        errors = data.get("churnErrors", 0)
+        checks.append((errors == 0, f"{errors} errors logged while flooding and clearing"))
+        messages += [m.splitlines()[0] for m in data.get("churnErrorSamples") or []]
+
+    if messages:
+        lines += ["", "## Errors seen (first line each; the full text is in the JSON)", ""]
+        lines += [f"- {message}" for message in dict.fromkeys(messages)]
+    return lines, checks
+
+
+def write_report(out):
+    data = shared.load(out / "host.json")
+    body, checks = report(data) if data else ([], [])
+    head = [f"# Floor liquid performance, {out.name}", "", "## Checks", ""]
+    head += [f"- {'PASS' if ok else 'FAIL'}: {text}" for ok, text in checks] or ["- no results"]
+    path = out / "report.md"
+    path.write_text("\n".join(head + [""] + body), encoding="utf-8")
+    print("\n".join(head))
+    print(f"\nReport: {path}")
+    return bool(checks) and all(ok for ok, _ in checks)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    builder = commands.add_parser("build", help="build the player in a copy of the project (procedural_perf.py's)")
+    builder.add_argument("--release", action="store_true", help="a release player: frame times only")
+    builder.add_argument("--fresh-library", action="store_true", help="copy the import cache again")
+    runner = commands.add_parser("run", help="run the player as a host and write the report")
+    runner.add_argument("--release", action="store_true")
+    runner.add_argument("--exe", help="a player to run instead of the one the build step made")
+    runner.add_argument("--out", help="results folder (default Logs/perf/liquid/<time>)")
+    runner.add_argument("--steady", nargs="*", type=int, default=[0, 100, 300, 800], help="floor tiles flooded at each measurement")
+    runner.add_argument("--litres", type=float, default=30, help="litres poured on each tile flooded")
+    runner.add_argument("--warmup", type=float, default=8, help="seconds the flood spreads before a steady measurement")
+    runner.add_argument("--seconds", type=float, default=6, help="seconds of each steady and wading measurement")
+    runner.add_argument("--floods", type=int, default=3, help="big spills measured (0: none)")
+    runner.add_argument("--flood-litres", type=float, default=600, help="litres in each big spill")
+    runner.add_argument("--after", type=float, default=6, help="seconds measured after each big spill")
+    runner.add_argument("--wade", nargs="*", type=int, default=[0, 10, 20], help="people walking through deep water at each measurement")
+    runner.add_argument("--wade-litres", type=float, default=40, help="litres poured on each tile round the host for wading")
+    runner.add_argument("--wade-warmup", type=float, default=3, help="seconds people walk before each wading measurement")
+    runner.add_argument("--churn", type=int, default=10, help="flood-and-clear cycles (0: none; at least 6 to be judged)")
+    runner.add_argument("--churn-tiles", type=int, default=200)
+    reporter = commands.add_parser("report", help="write the report again from a results folder")
+    reporter.add_argument("folder")
+    args = parser.parse_args()
+
+    if args.command == "build":
+        shared.build(args)
+    elif args.command == "run":
+        run(args)
+    else:
+        sys.exit(0 if write_report(Path(args.folder).resolve()) else 1)
+
+
+if __name__ == "__main__":
+    main()

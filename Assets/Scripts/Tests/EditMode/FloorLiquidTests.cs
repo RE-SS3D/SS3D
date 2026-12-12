@@ -180,6 +180,47 @@ namespace SS3D.Tests.EditMode
             Assert.That(_tiles.Count, Is.EqualTo(0));
         }
 
+        // A door (1, 0) between two floors, shut on every side.
+        private void ADoor()
+        {
+            _terrain.Floor(0, 0, 2, 0);
+            _terrain.WallRing(-1, -1, 3, 1);
+            for (int side = 0; side < 4; side++)
+            {
+                _terrain.Block(1, 0, side);
+            }
+        }
+
+        [Test]
+        public void Recheck_ADoorShutOnLiquid_PushesItOutToBothSides_MostWhereMostIs()
+        {
+            _terrain.Floor(0, 0, 2, 0);
+            _terrain.WallRing(-1, -1, 3, 1);
+            Pour(Tile(0, 0), 30f);
+            Pour(Tile(1, 0), 20f);
+            float before = _tiles.TotalLitres;
+            ADoor();
+
+            Assert.That(_tiles.Recheck(), Is.True);
+
+            Assert.That(_tiles.LitresAt(Tile(1, 0)), Is.EqualTo(0f), "the shut door holds none");
+            Assert.That(_tiles.TotalLitres, Is.EqualTo(before).Within(1e-3f));
+            Assert.That(_tiles.LitresAt(Tile(2, 0)), Is.GreaterThan(0f), "the dry side takes some");
+            Assert.That(_tiles.LitresAt(Tile(0, 0)) - 30f, Is.GreaterThan(_tiles.LitresAt(Tile(2, 0))), "most goes back to the wet side");
+        }
+
+        [Test]
+        public void Pour_OnAShutDoor_LandsOnTheFloorOnTheSideItFellToward()
+        {
+            ADoor();
+
+            Assert.That(_tiles.Pour(Tile(1, 0), new Vector2(0.2f, 0f), 0f, new FloorLiquidMix(Blood, 2f)), Is.True);
+
+            Assert.That(_tiles.LitresAt(Tile(1, 0)), Is.EqualTo(0f));
+            Assert.That(_tiles.LitresAt(Tile(2, 0)), Is.EqualTo(2f).Within(1e-5f));
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(0f));
+        }
+
         [Test]
         public void Recheck_AnOpenedEdge_LetsItRun()
         {

@@ -25,11 +25,14 @@ namespace SS3D.Systems.Liquids
         // Floor tiles sampled a frame at most: a big pour shows over a few frames instead of one long one.
         private const int MostSampledAFrame = 6;
 
-        // Litres a tile must move by on screen before the meshes round it are built again.
+        // Litres a tile must move by on screen before the meshes round it are built again, where its litres show only as
+        // such: running off into space. Elsewhere they show as its mound's reach and level and its middle (ShapeOf).
         private const float ShownChange = 0.002f;
 
-        // Metres it must slide by, and metres per second its run must change by, for the same.
+        // Metres it must slide or reach further by, metres its level must rise by, and metres per second its run must change
+        // by, for the same.
         private const float ShownSlide = 0.004f;
+        private const float ShownRise = 0.001f;
         private const float ShownRun = 0.02f;
 
         // How much its look must change by, for the same.
@@ -74,6 +77,9 @@ namespace SS3D.Systems.Liquids
         private static readonly Dictionary<Vector2Int, Wet> Tiles = new();
         private static readonly Dictionary<Vector2Int, Chunk> Chunks = new();
 
+        // Each wet tile's mound and the tiles round it that it may lie on, worked out once a build for the 25 meshes round it.
+        private static readonly Dictionary<Vector2Int, (FloorLiquidBlob Blob, int Reaches)> Sources = new();
+
         /// <summary>Wet tiles this client knows of, and the tile meshes drawn for them (the performance run's leak check).</summary>
         internal static int WetTileCount => Tiles.Count;
 
@@ -95,6 +101,9 @@ namespace SS3D.Systems.Liquids
             public float Target;
             public float Litres;
             public float Built;
+
+            // What its litres showed as when its meshes were last built (ShapeOf).
+            public Vector4 BuiltShape;
             public bool Changed;
             public Vector2 Entry;
             public Vector2 BuiltEntry;
@@ -328,10 +337,14 @@ namespace SS3D.Systems.Liquids
                 wet.Run = Ease(wet.Run, wet.TargetRun, ease);
                 EaseLook(kinds, wet, ease);
 
-                // Once eased, what is left of the change doesn't show, unless the tile has just dried.
-                if (wet.Changed || wet.HasMoved || Mathf.Abs(wet.Litres - wet.Built) >= ShownChange || (wet.Litres <= 0f && wet.Built > 0f))
+                // Once eased, what is left of the change doesn't show, unless the tile has just dried. A deep pool's litres
+                // change all the time without showing: its level and reach are at their most.
+                Vector4 shape = ShapeOf(catalog, wet);
+                if (wet.Changed || wet.HasMoved || IsReshaped(shape, wet.BuiltShape) || (wet.Litres <= 0f && wet.Built > 0f)
+                    || (wet.Spill != 0 && Mathf.Abs(wet.Litres - wet.Built) >= ShownChange))
                 {
                     wet.Built = wet.Litres;
+                    wet.BuiltShape = shape;
                     wet.BuiltEntry = wet.Entry;
                     wet.BuiltRun = wet.Run;
                     wet.BuiltLook = wet.Look;
@@ -407,6 +420,21 @@ namespace SS3D.Systems.Liquids
 
         private static Vector2 Ease(Vector2 from, Vector2 to, float ease) =>
             (to - from).sqrMagnitude < 1e-6f ? to : from + (to - from) * ease;
+
+        // What a tile's litres show as: how far its mound reaches, how high its level stands, and where its middle lies.
+        private static Vector4 ShapeOf(FloorLiquidCatalog catalog, Wet wet)
+        {
+            float thickness = wet.Look.Thickness;
+            Vector2 centre = FloorLiquidMound.Centre(catalog, wet.Entry, wet.Litres, thickness, Mathf.Clamp01(wet.Run.magnitude / FullRun));
+            return new Vector4(FloorLiquidMound.Reach(catalog, wet.Litres, thickness), FloorLiquidMound.Level(catalog, wet.Litres, thickness),
+                centre.x, centre.y);
+        }
+
+        private static bool IsReshaped(Vector4 shape, Vector4 built)
+        {
+            return Mathf.Abs(shape.x - built.x) >= ShownSlide || Mathf.Abs(shape.y - built.y) >= ShownRise
+                || new Vector2(shape.z - built.z, shape.w - built.w).sqrMagnitude >= ShownSlide * ShownSlide;
+        }
 
         // A tile's look follows what lies there as its litres do; one newly wet has it at once.
         private static void EaseLook(FloorLiquidKinds kinds, Wet wet, float ease)
@@ -562,6 +590,7 @@ namespace SS3D.Systems.Liquids
             }
 
             using ProfilerMarker.AutoScope scope = MeshMarker.Auto();
+            Sources.Clear();
             int count = Building.Count;
             NativeArray<int> around = new(count * 9, Allocator.TempJob);
             NativeArray<float> baseY = new(count, Allocator.TempJob);
@@ -684,13 +713,18 @@ namespace SS3D.Systems.Liquids
                         continue;
                     }
 
-                    blobs[firstBlob + b] = Blob(source, wet, catalog, cutAt);
-                    for (int vz = -1; vz <= 1; vz++)
+                    if (!Sources.TryGetValue(source, out (FloorLiquidBlob Blob, int Reaches) known))
                     {
-                        for (int vx = -1; vx <= 1; vx++)
+                        known = (Blob(source, wet, catalog, cutAt), ReachesRound(source, wet.Open));
+                        Sources[source] = known;
+                    }
+
+                    blobs[firstBlob + b] = known.Blob;
+                    for (int vz = Mathf.Max(-1, sz - 1); vz <= Mathf.Min(1, sz + 1); vz++)
+                    {
+                        for (int vx = Mathf.Max(-1, sx - 1); vx <= Mathf.Min(1, sx + 1); vx++)
                         {
-                            if (FloorLiquidMound.Reaches(wet.Open, OpenAt(source.x + vx - sx, source.y),
-                                    OpenAt(source.x, source.y + vz - sz), vx - sx, vz - sz))
+                            if ((known.Reaches & (1 << ((vz - sz + 1) * 3 + vx - sx + 1))) != 0)
                             {
                                 allowed[firstTile + (vz + 1) * 3 + vx + 1] |= 1 << b;
                             }
@@ -702,6 +736,24 @@ namespace SS3D.Systems.Liquids
 
         // A tile's open sides, none if it is dry.
         private static byte OpenAt(int x, int z) => Tiles.TryGetValue(new Vector2Int(x, z), out Wet wet) ? wet.Open : (byte)0;
+
+        // A bit for each of the 3 × 3 tiles round a wet tile, itself in the middle, that its mound may lie on.
+        private static int ReachesRound(Vector2Int tile, byte open)
+        {
+            int reaches = 0;
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (FloorLiquidMound.Reaches(open, OpenAt(tile.x + dx, tile.y), OpenAt(tile.x, tile.y + dz), dx, dz))
+                    {
+                        reaches |= 1 << ((dz + 1) * 3 + dx + 1);
+                    }
+                }
+            }
+
+            return reaches;
+        }
 
         private static FloorLiquidBlob Blob(Vector2Int tile, Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {

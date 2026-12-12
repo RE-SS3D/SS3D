@@ -26,9 +26,13 @@ namespace SS3D.Systems.Liquids
 
         private static readonly ProfilerMarker StepMarker = new(ProfilerCategory.Scripts, StepMarkerName);
 
+        /// <summary>Wet tiles sent to clients so far, each to every observer: read by the performance run (Testing/performance/).</summary>
+        internal static long SentTiles { get; private set; }
+
         private readonly List<FloorLiquidTileSnapshot> _changes = new();
 
         private FloorLiquidTiles _tiles;
+        private TileFloorLiquidTerrain _terrain;
         private int _steps;
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
@@ -59,6 +63,8 @@ namespace SS3D.Systems.Liquids
         {
             Channel.Unsubscribe(TickServer);
             _tiles = null;
+            _terrain?.StopWatching();
+            _terrain = null;
             _marks = null;
             ForgetBalls();
             base.OnStopServer();
@@ -206,14 +212,18 @@ namespace SS3D.Systems.Liquids
 
             if (++_steps % RecheckEvery == 0)
             {
+                // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
+                _terrain.Remember();
                 _tiles.Recheck();
                 RecheckMarks();
+                _terrain.Forget();
                 _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
             }
 
             _tiles.Step();
             if (_tiles.TakeChanges(_changes))
             {
+                SentTiles += _changes.Count;
                 ObserversSync(_changes.ToArray());
             }
         }
@@ -235,7 +245,8 @@ namespace SS3D.Systems.Liquids
                     return false;
                 }
 
-                _tiles = new FloorLiquidTiles(new TileFloorLiquidTerrain(tileSystem), kinds.Traits, catalog.FilmLitres, catalog.Flow,
+                _terrain = new TileFloorLiquidTerrain(tileSystem);
+                _tiles = new FloorLiquidTiles(_terrain, kinds.Traits, catalog.FilmLitres, catalog.Flow,
                     catalog.WindFrom, catalog.WindPull);
             }
 

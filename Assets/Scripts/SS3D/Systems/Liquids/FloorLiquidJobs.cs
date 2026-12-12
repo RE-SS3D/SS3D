@@ -154,9 +154,10 @@ namespace SS3D.Systems.Liquids
         // on the other side.
         private const float EdgePast = 0.05f;
 
-        // Metres from an open side over which a level held in by the other sides lets go, so it runs on smoothly into the
-        // tile beside rather than stepping down at the side.
-        private const float HeldFade = 0.5f;
+        // Metres either side of an open side over which a level held in by the other sides hands over to the tile beside, so
+        // it runs on smoothly rather than stepping down there. Along a wall the two holds add up to the whole across the side,
+        // so the level stays up against the wall rather than dipping at every tile's side.
+        private const float HeldOverlap = 0.25f;
 
         private struct Cell
         {
@@ -251,7 +252,7 @@ namespace SS3D.Systems.Liquids
             float levelWeight = 0f;
             for (int b = 0; b < Sources; b++)
             {
-                // A blob lies on its own tile and on past its sides (SolidPast, EdgePast), and on the tiles it is allowed.
+                // A blob lies on its own tile and on past its sides (IsOnOwn), and on the tiles it is allowed.
                 FloorLiquidBlob blob = Blobs[index * Sources + b];
                 if (blob.Radius <= 0f)
                 {
@@ -259,9 +260,7 @@ namespace SS3D.Systems.Liquids
                 }
 
                 float2 middle = Origin[index] + new float2(b % 5 - 1.5f, b / 5 - 1.5f);
-                float2 from = at - middle;
-                bool onOwn = from.x <= 0.5f + Past(blob, 2) && -from.x <= 0.5f + Past(blob, 8)
-                             && from.y <= 0.5f + Past(blob, 1) && -from.y <= 0.5f + Past(blob, 4);
+                bool onOwn = IsOnOwn(index, b, blob, at - middle);
                 if (!onOwn && (allowed & (1 << b)) == 0)
                 {
                     continue;
@@ -321,13 +320,51 @@ namespace SS3D.Systems.Liquids
             return cell;
         }
 
+        // Whether a point (from a blob's tile's middle) is on the blob's own tile as it is drawn: the tile, on past its shut
+        // sides (SolidPast, EdgePast), and over its open sides by HeldOverlap, where the tile beside takes its level over. A
+        // corner past a wall one way and an open side the other is the wall beside the next tile, so only where that tile
+        // has the same wall: else it may be floor, in another room.
+        private bool IsOnOwn(int index, int b, in FloorLiquidBlob blob, float2 from)
+        {
+            int sideX = from.x > 0.5f ? 2 : from.x < -0.5f ? 8 : 0;
+            int sideZ = from.y > 0.5f ? 1 : from.y < -0.5f ? 4 : 0;
+            if ((sideX != 0 && math.abs(from.x) > 0.5f + Reach(blob, sideX)) || (sideZ != 0 && math.abs(from.y) > 0.5f + Reach(blob, sideZ)))
+            {
+                return false;
+            }
+
+            if (sideX == 0 || sideZ == 0)
+            {
+                return true;
+            }
+
+            bool openX = (blob.Open & sideX) != 0;
+            bool openZ = (blob.Open & sideZ) != 0;
+            if (openX == openZ)
+            {
+                // Inside the walls round a corner; past two open sides it holds nothing (HeldIn).
+                return !openX;
+            }
+
+            int column = b % 5 + (openX ? (sideX == 2 ? 1 : -1) : 0);
+            int row = b / 5 + (openZ ? (sideZ == 1 ? 1 : -1) : 0);
+            if (column < 0 || column > 4 || row < 0 || row > 4)
+            {
+                return false;
+            }
+
+            FloorLiquidBlob beside = Blobs[index * Sources + row * 5 + column];
+            return beside.Radius > 0f && (beside.Solid & (openX ? sideZ : sideX)) != 0;
+        }
+
         // Metres a blob's tile is drawn on past one side (a bit of Open's).
-        private static float Past(in FloorLiquidBlob blob, int side) => (blob.Solid & side) != 0 ? SolidPast : EdgePast;
+        private static float Reach(in FloorLiquidBlob blob, int side) =>
+            (blob.Open & side) != 0 ? HeldOverlap : (blob.Solid & side) != 0 ? SolidPast : EdgePast;
 
         // A deep pool shut in by its tile's sides stands against them: its mound mirrored across the closed side nearest on
         // each axis, and across the corner between two, so its level reaches the walls and corners rather than sinking where
-        // its own mound runs out, and on past them (SolidPast, EdgePast). The hold lets go toward the tile's open sides
-        // (HeldFade), where the tile beside, held or not, takes the level on without a step.
+        // its own mound runs out, and on past them (SolidPast, EdgePast). The hold hands over across the tile's open sides
+        // (HeldOverlap), where the tile beside, held or not, takes the level on without a step.
         private static float HeldIn(in FloorLiquidBlob blob, float2 middle, float2 at)
         {
             bool towardX = at.x > middle.x;
@@ -341,10 +378,10 @@ namespace SS3D.Systems.Liquids
 
             float2 from = at - middle;
             float fade = 1f;
-            fade *= (blob.Open & 2) != 0 ? math.smoothstep(0f, HeldFade, 0.5f - from.x) : 1f;
-            fade *= (blob.Open & 8) != 0 ? math.smoothstep(0f, HeldFade, 0.5f + from.x) : 1f;
-            fade *= (blob.Open & 1) != 0 ? math.smoothstep(0f, HeldFade, 0.5f - from.y) : 1f;
-            fade *= (blob.Open & 4) != 0 ? math.smoothstep(0f, HeldFade, 0.5f + from.y) : 1f;
+            fade *= (blob.Open & 2) != 0 ? math.smoothstep(-HeldOverlap, HeldOverlap, 0.5f - from.x) : 1f;
+            fade *= (blob.Open & 8) != 0 ? math.smoothstep(-HeldOverlap, HeldOverlap, 0.5f + from.x) : 1f;
+            fade *= (blob.Open & 1) != 0 ? math.smoothstep(-HeldOverlap, HeldOverlap, 0.5f - from.y) : 1f;
+            fade *= (blob.Open & 4) != 0 ? math.smoothstep(-HeldOverlap, HeldOverlap, 0.5f + from.y) : 1f;
             if (fade <= 0f)
             {
                 return 0f;
