@@ -189,17 +189,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Two guns aimed at once, once the item hung from each hand and the arm turns of its hand pose were laid on the arms: the
-        /// hand turns about the wrist until the gun's muzzle points at the aim again (and the gun with it, <paramref name="item"/>
-        /// when it is not a child of the hand). The arm turns are authored on a hand held on its own, and the grips are spread
-        /// to each side here, so without this a gun's muzzle ends up pitched or yawed off the aim by whatever they add. Only
-        /// the aim is taken back: the roll and the fingers are as the pose has them.
+        /// A gun that hangs from the hand that aims it (two guns aimed at once, or a pistol held out in one hand), once the item hung
+        /// from the hand and the arm turns of its hand pose were laid on the arm: the hand turns about the wrist until the gun's
+        /// muzzle points at the aim again (and the gun with it, <paramref name="item"/> when it is not a child of the hand). The arm
+        /// turns come after the arm was aimed and are authored at one aim (for two guns, on a hand held on its own, the grips spread
+        /// to each side here), so without this a gun's muzzle ends up pitched or yawed off the aim by whatever they add. Only the
+        /// aim is taken back: the roll and the fingers are as the pose has them.
         /// </summary>
         public void ReaimGunHand(ProceduralFrame frame, bool left, Transform muzzle, Transform item, float weight)
         {
             ProceduralCombatState state = frame.Combat;
             weight *= _pistolBlend;
-            if (muzzle == null || weight <= 0.001f || !state.DualWield || !state.Mode.IsCombat())
+            if (muzzle == null || weight <= 0.001f || !(state.DualWield || state.PistolOneHanded) || !state.Mode.IsCombat())
             {
                 return;
             }

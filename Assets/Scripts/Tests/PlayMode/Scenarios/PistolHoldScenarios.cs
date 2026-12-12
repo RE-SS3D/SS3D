@@ -26,7 +26,6 @@ namespace SS3D.Tests
         {
             Hands hands = Body.GetComponent<Hands>();
             Hand gunHand = TwoHandedWeaponRules.FindHand(hands, side);
-            Hand offHand = hands.PlayerHands.First(hand => hand != gunHand);
             hands.ServerSelectHand(gunHand);
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
             Item taserItem = items.SpawnItem(Taser, Body.transform.position, Quaternion.identity);
@@ -59,6 +58,8 @@ namespace SS3D.Tests
             hands.ServerSetTwoHandGrip(false);
             yield return WaitFor(() => body.Snapshot.OffHandBusy, "the other hand comes off it");
 
+            // The taser stays in its grip hand after the other hand lets go, so the free hand is the one without it.
+            Hand offHand = hands.PlayerHands.First(hand => hand.ItemInHand != taserItem);
             Assert.IsTrue(offHand.Container.AddItem(items.SpawnItem(Taser, Body.transform.position, Quaternion.identity)), "A second item fills the off-hand");
             yield return WaitFor(() => body.Snapshot.OffHandBusy, "the snapshot carries the full off-hand");
             yield return Hold(0.5f);

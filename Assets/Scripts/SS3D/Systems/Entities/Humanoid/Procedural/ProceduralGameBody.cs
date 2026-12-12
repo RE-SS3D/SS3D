@@ -341,7 +341,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool posed = _held.PoseHands(GameBodyHandPoses.HandsPosed.Holding);
             bool hung = _held.Hang();
             _offHand.Hang();
-            ReaimDualGuns();
+            ReaimHeldGuns();
             if (hung && posed && !_held.IsPlaced && _procedural != null)
             {
                 _procedural.ReachSecondaryGrip();
@@ -358,19 +358,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// After both guns hang from their hands and the hand poses' arm turns are on the arms: each hand turns until its gun's muzzle
-        /// points at the aim, so a pose authored for a gun held on its own does not leave the two aimed up or down.
+        /// After the guns hang from their hands and the hand poses' arm turns are on the arms: each hand that aims a gun alone (two
+        /// guns, or a pistol held out in one hand) turns until its gun's muzzle points at the aim, so a pose authored at another aim,
+        /// or for a gun held on its own, does not leave it aimed up or down.
         /// </summary>
-        private void ReaimDualGuns()
+        private void ReaimHeldGuns()
         {
-            if (_procedural == null || _procedural.Rig == null || !_procedural.Combat.DualWield)
+            ProceduralCombatState gun = _procedural != null ? _procedural.Combat : default;
+            if (_procedural == null || _procedural.Rig == null || !(gun.DualWield || gun.PistolOneHanded))
             {
                 return;
             }
 
             float weight = _procedural.CombatBlend * _procedural.CoverWeight;
-            _held.Reaim(_procedural.Combat.Muzzle, weight);
-            _offHand.Reaim(weight);
+            _held.Reaim(gun.Muzzle, weight);
+            if (gun.DualWield)
+            {
+                _offHand.Reaim(weight);
+            }
         }
     }
 }
