@@ -4,8 +4,8 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// How much deep liquid slows a body wading through it: a film not at all, belly deep (the catalog's
-    /// <see cref="FloorLiquidCatalog.MostLevel"/>) down to <see cref="FloorLiquidCatalog.DeepestWadeSpeed"/> (owner,
-    /// 2026-12-11). Read from the liquid this client draws, where the body moves: its owner slows it, and every client
+    /// <see cref="FloorLiquidCatalog.DeepestWadeLevel"/>) and deeper down to <see cref="FloorLiquidCatalog.DeepestWadeSpeed"/>
+    /// (owner, 2026-12-11). Read from the liquid this client draws, where the body moves: its owner slows it, and every client
     /// drawing the same pool slows its feet alike.
     /// </summary>
     public static class FloorLiquidWading
@@ -17,7 +17,7 @@ namespace SS3D.Systems.Liquids
         public static float SpeedFactor(Vector3 position)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || catalog.MostLevel <= 0f || !FloorLiquidView.HasAny)
+            if (catalog == null || catalog.DeepestWadeLevel <= 0f || !FloorLiquidView.HasAny)
             {
                 return 1f;
             }
@@ -32,7 +32,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>Share of its speed a body keeps in liquid standing <paramref name="level"/> metres over its film.</summary>
         public static float SpeedFactorAt(FloorLiquidCatalog catalog, float level)
         {
-            return 1f - (1f - catalog.DeepestWadeSpeed) * Mathf.Clamp01(level / catalog.MostLevel);
+            return 1f - (1f - catalog.DeepestWadeSpeed) * Mathf.Clamp01(level / catalog.DeepestWadeLevel);
         }
     }
 }

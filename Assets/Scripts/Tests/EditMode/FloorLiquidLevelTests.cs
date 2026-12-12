@@ -51,7 +51,7 @@ namespace SS3D.Tests.EditMode
             FloorLiquidCatalog catalog = ScriptableObject.CreateInstance<FloorLiquidCatalog>();
             try
             {
-                catalog.MostLevel = 0.9f;
+                catalog.DeepestWadeLevel = 0.9f;
                 catalog.DeepestWadeSpeed = 0.4f;
 
                 Assert.That(FloorLiquidWading.SpeedFactorAt(catalog, 0f), Is.EqualTo(1f), "a film");
