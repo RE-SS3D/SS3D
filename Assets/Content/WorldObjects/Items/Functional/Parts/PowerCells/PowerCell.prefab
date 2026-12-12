@@ -410,7 +410,8 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 1602098408367427586}
   _networkObjectCache: {fileID: 1602098408367427586}
-  _maxCapacityKwh: 5
+  _isMegacell: 0
+  _maxCapacityKwh: 0.0027777778
   _maxDischargeRateKw: 10
   _maxChargeRateKw: 10
   _infinite: 0
