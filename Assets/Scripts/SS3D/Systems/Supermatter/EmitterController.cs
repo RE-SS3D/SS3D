@@ -32,8 +32,8 @@ namespace SS3D.Systems.Supermatter
         /// <summary>How far a beam reaches (m).</summary>
         public const float BeamRange = 30f;
 
-        /// <summary>Where the beam leaves the emitter, ahead of and above its tile centre (m).</summary>
-        public static readonly Vector3 MuzzleOffset = new(0f, 0.6f, 0.55f);
+        /// <summary>Where the beam leaves the emitter: just ahead of the lit lens at the top of its front face (m).</summary>
+        public static readonly Vector3 MuzzleOffset = new(0f, 1.21f, 0.45f);
 
         private readonly SyncVar<bool> _locked = new();
         private readonly SyncVar<bool> _powered = new();

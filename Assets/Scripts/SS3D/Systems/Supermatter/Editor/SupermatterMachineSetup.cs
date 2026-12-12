@@ -45,6 +45,9 @@ namespace SS3D.Systems.Supermatter.Editor
         private const string ConsoleScreenOff = "Assets/Art/Models/Furniture/Machines/Computers/ConsoleScreenOff.mat";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
 
+        /// <summary>How high the crystal stops beams and touches (m): a quarter metre over the emitter's muzzle.</summary>
+        private static readonly float CrystalHitHeight = EmitterController.MuzzleOffset.y + 0.25f;
+
         /// <summary>/tg/ supermatter: a yellow crystal that lights the room orange-yellow.</summary>
         private static readonly Color CrystalColour = new(1f, 0.82f, 0.25f);
 
@@ -70,8 +73,9 @@ namespace SS3D.Systems.Supermatter.Editor
                 Material crystal = CrystalMaterial();
                 MeshRenderer renderer = SetMesh(root, mesh, new Material[] { crystal });
 
-                // On Default so a gun's cover cast sees it (supermatter map, Pitfalls); the contact shell follows it.
-                FitBox(root, mesh.bounds);
+                // On Default so a gun's cover cast sees it (supermatter map, Pitfalls); the contact shell follows it. The
+                // shard is shorter than the emitter's lens, so the box reaches above the beam, or the beam would pass over.
+                FitBox(root, CrystalBox(mesh.bounds));
                 root.layer = 0;
 
                 Light light = Child(root, "Light").gameObject.GetOrAdd<Light>();
@@ -282,6 +286,15 @@ namespace SS3D.Systems.Supermatter.Editor
             MeshRenderer renderer = root.GetOrAdd<MeshRenderer>();
             renderer.sharedMaterials = materials;
             return renderer;
+        }
+
+        /// <summary>The shard's bounds, raised to <see cref="CrystalHitHeight"/> from the floor.</summary>
+        private static Bounds CrystalBox(Bounds bounds)
+        {
+            float top = Mathf.Max(bounds.max.y, CrystalHitHeight);
+            Bounds box = new();
+            box.SetMinMax(bounds.min, new Vector3(bounds.max.x, top, bounds.max.z));
+            return box;
         }
 
         private static void FitBox(GameObject root, Bounds bounds)
