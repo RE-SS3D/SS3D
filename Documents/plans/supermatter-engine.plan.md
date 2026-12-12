@@ -14,6 +14,9 @@ todos:
   - id: thermomachine
     content: "blind — Atmospherics/Pipes: AtmosThermomachineController, unary Surface device, target temperature, freezer/heater mode, T1 values (5000 J/K, 73.15–573.15 K), equalises with a virtual body once per atmos tick (tg thermomachine.dm); area-APC consumer on Environment; machine panel with no ID gate (snapshot + GasPanelReadings). EditMode: reaches target, stops unpowered, heater mode"
     status: pending
+  - id: connector-port
+    content: "blind — Atmospherics/Pipes: ConnectorPort, a unary Surface device (model already in PipeMachinery.fbx); wrench a canister standing on it to fasten (tg portable_atmospherics.dm connect / wrench_act): the canister's gas joins the line as part of its pooled volume and evens out, the canister can't move; wrench again or moving it unfastens. EditMode: fasten pools gas both ways, unfasten splits by volume, one canister per port"
+    status: pending
   - id: sm-model
     content: "blind — Systems/Supermatter/SupermatterModel (plain C#): tg five factor lists by name (internal energy, zap, temp limit, damage, waste), O2/N2/CO2/plasma coefficients verbatim, no pluoxium; status codes; 15% absorption; waste heat/plasma/O2; space exposure; external power/damage inputs; zap accumulator. EditMode against hand-computed tg values per factor"
     status: pending
@@ -27,7 +30,7 @@ todos:
     content: "blind — Systems/Supermatter/EmitterController: FloorBolts wrench, no weld; area-APC consumer on Equipment; tg cadence (4 shots 2 s apart, then 2–10 s); Engineering ID lock on the switch, on or off; no unbolting while on; starts off and unlocked; beam through RangedHitscanResolver + EnergyWeaponVfx with an emitter-only mask that passes windows (read the window layer first); 30 burn to people in the beam. Combat seam IHitscanAbsorber the crystal implements: every hit adds damage × 2 power, bullets also damage × 0.2 capped below emergency. EditMode: cadence, lock, power gating"
     status: pending
   - id: arcs-coils
-    content: "blind — zap target registry (coils, machines, living bodies) with tg ladder (coil 70% > mob 20% > machine 40% > object), range 3, tile-grid line of sight, recursion to cutoff, 5% fork, high-power bands (2/3/4 extra zaps, mob damage above 7000 MeV); one batched ObserversRpc per crystal step; ProfilerMarker. TeslaCoil : IPowerProducer with tg accumulator (25% capture, dE/dt = −0.04E − 2000 W closed form), advanced server-only on the electricity tick, one linear watts→kW scale constant. Electrocution.ServerArcShock (glove check via IsInsulated, chest burn, sparks). EditMode: ladder, accumulator curve, gloves"
+    content: "blind — zap target registry (coils, machines, living bodies) with tg ladder (coil 70% > mob 20% > machine 40% > object), range 3, tile-grid line of sight, recursion to cutoff, 5% fork, high-power bands (2/3/4 extra zaps, mob damage above 7000 MeV); one batched ObserversRpc per crystal step; ProfilerMarker. TeslaCoil : IPowerProducer with tg accumulator (25% capture, dE/dt = −0.04E − 2000 W closed form), advanced server-only on the electricity tick, /tg/ watts carried over as they are (W → kW for the grid), owner 2026-12-12. Electrocution.ServerArcShock (glove check via IsInsulated, chest burn, sparks). EditMode: ladder, accumulator curve, gloves"
     status: pending
   - id: bible-card
     content: "blind — UI bible: rework gameplay/new.js `reactor` card into the supermatter monitor (fresh surface, status drawn): rows integrity, internal energy, zap transmission, absorbed moles, temperature vs limit, waste multiplier, each expandable to its factors; gas mix with per-gas effects; states inactive, normal, warning, emergency, delaminating, unpowered; PENDING card for the owner; keep the vs-SS13 comparison against Supermatter.tsx; reuse GasMixBar / GasPanelReadings classes"
@@ -57,13 +60,13 @@ todos:
     content: "rig, after the owner approves the bible card — SupermatterMonitor UITK panel through MachineUiAssetCatalog, factor rows expandable, gas mix; bible card status → built"
     status: pending
   - id: map-engine-room
-    content: "rig, blocked on owner questions 1 and 2 — engine room on the station map: chamber behind reinforced windows seen from the control room, emitters outside firing in, 4 coils inside, loop with pump, filter (plasma and O2 to waste), thermomachine, HE array on the hull, ~4 N2 canisters (confirm against a tg map), 2 radiation closets, monitor console; engine-room SMES starting charge per owner question 1"
+    content: "rig — a test engine room the scenarios load (chamber behind reinforced windows seen from the control room, emitters outside firing in, 4 coils inside, loop with pump, filter (plasma and O2 to waste), thermomachine, connector ports with 2 N2 canisters, HE array to space, 2 radiation closets, monitor console). The owner places the engine on Firststation by hand once it works (owner, 2026-12-12); the engine-room SMES there starts partly charged (~10–15 min of station load)"
     status: pending
   - id: scenarios
     content: "rig — PlayMode: emitter → crystal → coil → circuit power on the grid; delam: warnings → countdown → ResolveBlast with the resolve frame under 100 ms, every slice within 8 ms and the drain done within 2.5 s at the cap; touch-dust (body and item, disk relocates); HE loop cools a hot canister's gas. MPPM: remote client sees glow, arcs and countdown; remote client in the beam takes the burn"
     status: pending
   - id: tune
-    content: "rig — measure the station map's peak load; set the coil watts→kW scale so a 1500 MeV N2 engine with 4 coils gives ~1.5× it; set the blast cap from the scenario's drain time; playtest the cold start"
+    content: "rig — check the /tg/ power numbers in play (stations barely draw load today, so no load-matching); set the blast cap from the scenario's drain time; playtest the cold start"
     status: pending
   - id: docs-sync
     content: "each PR — update-system-docs: new system map systems/supermatter.md; atmospherics, electricity, health, machine-interface maps; INDEX coverage; CE2 / ENG17 status"
@@ -101,14 +104,18 @@ isProject: false
 
 ## Owner questions
 
-1. **Does the engine become the round opener?** (blocking for `map-engine-room` only) Recommendation: start the engine-room SMES partly charged, with about 10–15 minutes of station load, as /tg/'s drains in about ten. PACMANs and solars stay as backup, so starting the crystal is the engineers' first job. This changes ENG1's MVP2 opener (decision 8). Until you answer, the map keeps today's fully charged SMES and the engine is a bonus. Touches `map-engine-room`, `tune`.
-2. **Which map gets the engine room?** (blocking for `map-engine-room` only) Recommendation: classic-ministation, the current station template. Touches `map-engine-room`, `tune`, `scenarios`.
-3. **How big is the worst blast?** (taste) Recommendation: a plasma-fed delamination wrecks Engineering and its neighbours and breaches the hull, but doesn't end the station. The cap is whatever drains within a Syndicate bomb's ~2 s. /tg/'s uncapped version reaches ~39 tiles, most of a ministation. Touches `warnings-delam`, `tune`.
-4. **How much power does a well-run engine give?** (low-confidence) Recommendation: about 1.5× the station's peak load at 1500 MeV on nitrogen with 4 coils, so the SMES recharges. It's one scale constant, set once the load is measured. Touches `arcs-coils`, `tune`.
-5. **Radiation as its own condition** (taste, already written into `health.md` §2) Recommendation: irradiation is a separate condition that wears off over minutes and drives toxin and burn blisters. It isn't /tg/'s "until toxin is healed", because SS3D's liver would clear that in seconds. No mutations. Touches `radiation`.
-6. **Emitter lock** (taste) Recommendation: the Engineering lock works whether the emitter is on or off; /tg/'s works only while it's on. Touches `emitter`.
-7. **Cuts** (taste) Recommendation: out for now are the other delamination types, anomalies, hallucinations, grounding rods, lens disks, sliver theft, the crystal's pull, and explosive and stun arcs. Touches nothing; listed in `electricity.md` §11.
-8. **Starting canisters** (low-confidence) Recommendation: 4 N₂ canisters (~15,000 mol) beside an empty loop. The /tg/ maps weren't in the checkout; confirm against one in phase 6. Touches `map-engine-room`.
+Answered by the owner on 2026-12-12. All the recommendations hold, with these specifics:
+
+1. **The engine becomes the round opener: yes.** The engine-room SMES starts partly charged, with about 10–15 minutes of station load. PACMANs and solars stay as backup. This changes ENG1's MVP2 opener (decision 8). Touches `map-engine-room`.
+2. **Map: Firststation.** The owner places the engine there by hand once it works. Agents build only the scenarios' test engine room. Touches `map-engine-room`, `scenarios`.
+3. **Blast cap: agreed.** A plasma delamination wrecks Engineering and breaches the hull but doesn't end the station. The cap is what drains within ~2 s. Touches `warnings-delam`, `tune`.
+4. **Power: rough /tg/ numbers.** Stations barely draw any load yet, so there's nothing to match against. /tg/ watts carry over unchanged. Touches `arcs-coils`, `tune`.
+5. **Radiation as its own condition: agreed.** Touches `radiation`.
+6. **Emitter lock on or off: agreed.** Touches `emitter`.
+7. **Cuts: agreed.**
+8. **2 N₂ canisters, wrenched onto connector ports.** Connector ports aren't built yet, so they join phase 1 (`connector-port`) and are written into `atmospherics.md` §6. Touches `connector-port`, `map-engine-room`.
+
+None is open.
 
 ## Design changes
 
@@ -126,6 +133,7 @@ isProject: false
 | electricity.md §8 | The crystal's readout is glow, light, sound and examine text; the monitor is a machine screen; radiation alert while irradiated | tg light/overlay states; `main-hud.md` §9 |
 | electricity.md §9, §11 | Integration rows for the loop, blast and touch. The supermatter and radiation lines are removed from out of scope; /tg/ extras listed instead | this plan |
 | atmospherics.md §6 | Heat-exchange pipes: Surface pipes that trade heat with a room or with space, no junction, glow when hot | tg `pipes/heat_exchange/he_pipes.dm`; junction cut (adaptation) |
+| atmospherics.md §6 | Connector ports: a wrench fastens a canister on a port; its gas joins the line; it can't move while fastened | tg `portable/portable_atmospherics.dm` connect, wrench_act |
 | atmospherics.md §6 | Thermomachines: freezer or heater on the Surface line, powered on Environment, open to anyone who can reach them | tg `unary_devices/thermomachine.dm` (no req_access); Environment channel is an adaptation (C3) |
 | health.md §2 | Radiation leaves you irradiated: toxin outpaces the liver, burn blisters, wears off over minutes, antitoxin shortens it, a scanner shows it. No mutations | tg `status_effects/debuffs/radiation.dm`; own condition is an adaptation (owner question 5) |
 | health.md §4 | Turned to ash: instant death, nothing left; not a gib | tg `mob/living/death.dm` dust |
@@ -137,7 +145,7 @@ isProject: false
 | # | Decision | Tag | Source |
 |---|---|---|---|
 | 1 | Done when: two engineers start a cold engine in ~10 min; it carries the load and recharges the SMES; neglect brings warnings, countdown, blast and radiation | taste | electricity.md §2; tg `jobs/job_types/station_engineer.dm` |
-| 2 | Engine-room SMES starts partly charged so the engine is the opener; PACMANs and solars stay | low-confidence | tg `power/smes.dm` smes/engineering; owner question 1 |
+| 2 | Engine-room SMES starts partly charged so the engine is the opener; PACMANs and solars stay | owner | owner 2026-12-12; tg `power/smes.dm` smes/engineering |
 | 3 | In scope: explosive delam, emitters, coils, 4 gases, CO₂ decay negation, space exposure, touch-dust, continuous and delam radiation, high-power zap bands with mob damage above 7000 MeV | tg | `SM/` files |
 | 4 | Out: singularity, tesla and cascade delams; anomalies; hallucination and psychologist; pull; diode disks; sliver; destabilizing crystal; explosive and stun zaps; grounding rods; coil discharge; other gases; pluoxium; shard | taste / SS3D | electricity.md §11; atmospherics.md §3, §12 |
 | 5 | Phase order kept; phases 1 and 2 built together as EditMode models, the heat sink tuned against the crystal model | taste | — |
@@ -159,7 +167,7 @@ isProject: false
 | 21 | New folder `Systems/Supermatter`, one-way into Atmospherics, Electricity, StructuralDamage, Comms, Health, Combat, Engineering, IdAccess, Tile, Items; seams in the lower folders | SS3D | `SystemsFolderCycleTests` |
 | 22 | Space exposure ports; closed-turf melt replaced by a build refusal on the crystal's tile | tg + adaptation | `SM/supermatter.dm`; `BuildChecker` |
 | 23 | Crystal immovable | tg | `supermatter_variants.dm` |
-| 24 | Empty loop, ~4 N₂ canisters | low-confidence | tg `portable/canister.dm` (3,740 mol each); maps not read |
+| 24 | Empty loop, 2 N₂ canisters wrenched onto connector ports | owner | owner 2026-12-12; tg `portable_atmospherics.dm` wrench_act |
 | 25 | Synced: status, integrity, power band, countdown deadline; factors and gas mix only in the monitor snapshot; late joiners see the countdown, not past arcs | implementation | — |
 | 26 | tg light and colour scaling and hum in phase 2; alarms phase 5; rays shader with the monitor; tg sounds under CC BY-SA 3.0 in ATTRIBUTIONS.md | tg | `SM/supermatter.dm` lights; tg README line 62 |
 | 27 | Emitter bolted with a wrench, no weld | adaptation | construction.md §2 vs `emitter.dm` |
@@ -169,7 +177,7 @@ isProject: false
 | 31 | Beam passes glass via an emitter-only mask; window layer read in phase 3 | tg | `beams.dm` PASSGLASS |
 | 32 | Combat `IHitscanAbsorber` seam; all hits add damage × 2 power, bullets damage × 0.2 below emergency | tg | `SM/supermatter_hit_procs.dm` eat_bullets |
 | 33 | Coil is an `IPowerProducer` with tg's accumulator at 25%, advanced server-only on the electricity tick | tg | `tesla/coil.dm`, `energy_accumulator.dm` |
-| 34 | One linear watts→kW scale, ~1.5× peak load at 1500 MeV N₂ with 4 coils | low-confidence | owner question 4 |
+| 34 | /tg/ watts carried over unchanged; no load matching while stations draw little | owner | owner 2026-12-12 |
 | 35 | Arc ladder coil 70% > mob 20% > machine 40% > object, range 3, no rods | tg | `SM/supermatter.dm` supermatter_zap |
 | 36 | Arc on a mob is a shock through `Electrocution.ServerArcShock`; insulated gloves block it | tg | `SM/supermatter.dm:1068`, `human_defense.dm:385` |
 | 37 | Worst case ~10.4 zaps/s, one batched RPC per step (~2/s, ≤ 0.5 KB) per observer in range | tg + implementation | `supermatter_extra_effects.dm` handle_high_power |
@@ -193,7 +201,7 @@ isProject: false
 | 55 | Layout: chamber behind reinforced windows, emitters outside, coils inside, HE array on the hull | taste | vision.md §3 |
 | 56 | All sabotage levers physical; none traitor-only; Engineering access is the gate | SS3D + tg | electricity.md §2 |
 | 57 | Engineering access for the room door and emitter lock; the monitor is open; ENG17 added at MVP3 | tg + low-confidence | `emitter.dm` ACCESS_ENGINE_EQUIP |
-| 58 | Station map: classic-ministation | low-confidence | owner question 2 |
+| 58 | Firststation, placed by the owner by hand; agents build a scenario test room | owner | owner 2026-12-12 |
 | 59 | Edge cases: no power keeps it inert; breach causes space-exposure damage; simultaneous toggles, last wins; closed valve causes heat damage; remote client in the beam takes the hit; ghosts exempt; dragged body dusted | tg | per Q49 |
 | 60 | Tests: EditMode models and real-AtmosSimulation balance tests; PlayMode wiring only; MPPM for remote visuals and the beam | implementation | testing philosophy |
 | 61 | Tier-B setup classes for every prefab; imports by phase; Blender needed | SS3D | agent-first composition |
@@ -203,7 +211,7 @@ isProject: false
 **Blind** (no running game; EditMode; buildable without the editor):
 
 1. `design-docs`, `catalog` (done on this branch).
-2. Heat sink and crystal together: `he-pipes`, `thermomachine`, `sm-model`, `sm-crystal`, then `balance-tests`.
+2. Heat sink and crystal together: `he-pipes`, `thermomachine`, `connector-port`, `sm-model`, `sm-crystal`, then `balance-tests`.
 3. Feed and output: `emitter`, `arcs-coils`.
 4. Monitor: `bible-card` first (owner review), then `monitor-data`.
 5. Failure: `warnings-delam`, `radiation`, `geiger`, `touch-dust`.
@@ -212,7 +220,7 @@ Each blind step ends with `Testing/ui/validate.sh --steps compile,editmode`, and
 
 **Rig** (one batch on the owner's machine, Unity editor):
 
-6. `art-sound`, `prefab-recipes`, `monitor-ui-port` (after the card is approved), `map-engine-room` (after owner questions 1 and 2), `scenarios`, `tune`. Then `validate.sh` with the scenario and mppm steps, plus `visual` for the crystal, the monitor and the HE glow.
+6. `art-sound`, `prefab-recipes`, `monitor-ui-port` (after the card is approved), `map-engine-room` (the test room), `scenarios`, `tune`. Then `validate.sh` with the scenario and mppm steps, plus `visual` for the crystal, the monitor and the HE glow.
 
 `docs-sync` runs with every PR.
 
@@ -229,12 +237,13 @@ Each blind step ends with `Testing/ui/validate.sh --steps compile,editmode`, and
 | Touching it dusts a body and consumes an item; the disk relocates | blind + rig | EditMode + PlayMode | `touch-dust`, `scenarios` |
 | A remote client sees the glow, arcs and countdown, and takes the beam's burn | rig | MPPM | `sm-crystal`, `arcs-coils`, `scenarios` |
 | The monitor shows integrity, energy, arc power, moles, temperature against the limit, waste, factor breakdowns and the gas mix | blind + rig | bible card approved + EditMode snapshot + visual | `bible-card`, `monitor-data`, `monitor-ui-port` |
-| Two engineers start a cold engine on the station map within ~10 min, and it carries the load | rig | hand test (no automated tier can judge a cold start by players) | `map-engine-room`, `tune` |
+| Canisters wrenched onto connector ports fill the loop | blind + rig | EditMode + PlayMode | `connector-port`, `scenarios` |
+| Two engineers start a cold engine on Firststation within ~10 min, and it carries the load | rig | hand test (no automated tier can judge a cold start by players) | `map-engine-room`, `tune` |
 
 ## Risks
 
 1. **Art imports need Blender,** which the rig host doesn't have. Shows early: the first `art-sound` attempt. Stand-ins keep every blind step unblocked.
-2. **Balance in SS3D units:** /tg/'s numbers assume its pipe volumes and power scale. Shows early: `balance-tests` failing to hold 1500 MeV with a reasonable HE run, or the power scale making PACMANs irrelevant.
+2. **Balance in SS3D units:** /tg/'s numbers assume its pipe volumes, and with /tg/ watts the engine will dwarf today's station load. Shows early: `balance-tests` failing to hold 1500 MeV with a reasonable HE run.
 3. **CO₂ without its pluoxium cost** may make a CO₂ engine trivially safe and strong. Shows early: a balance-test variant with CO₂.
 4. **A hot loop can't rupture** (`atmospherics.md` §8 is unbuilt), so over-pressurising has no penalty. Shows early: playtesters running the loop at extreme pressure.
 5. **Arc and radiation cost at Metastation scale** (line walks and target searches each step). Shows early: the ProfilerMarkers in `arcs-coils` and `radiation` during the MPPM run.
