@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 03795177b02f1bdb0861116303b79ae0
+    m_Address: DogBark3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0408b455421f4086b5fb72841edc3767
     m_Address: FootstepGrass1
     m_ReadOnly: 0
@@ -165,6 +170,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 24887720cd5e04dc5a0feacf9d32e99c
+    m_Address: DogBark2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 25fdf8aac0b3481a9870abda9b728b20
     m_Address: FootstepAsteroid4
     m_ReadOnly: 0
@@ -207,6 +217,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2bca2e4f45a94ebd817c5b5dc9daa7ef
     m_Address: GlassHit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c1ced5d8d05dc7e7bdf4d9560d71ec1
+    m_Address: SmallDogBarkHappy
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -712,6 +727,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a0f2dbb7371042cdbeb202925d41ab58
     m_Address: FootstepFloor2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2173ea454db21a5283c7cf0029cc435
+    m_Address: DogBark1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

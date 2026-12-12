@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using System.Linq;
+using AssetAudit;
+using NUnit.Framework;
+using SS3D.Systems.Tile;
+using UnityEditor;
+
+namespace SS3D.Tests.AssetAudit
+{
+    /// <summary>
+    /// Every piece of furniture (FurnitureBase) either stops a walking creature (<see cref="TileObjectSo.blocksWalkers"/>)
+    /// or is written down here as one it walks under or over (npcs.md §8). A new machine nobody thought about fails here
+    /// rather than letting Ian walk through it. A Draggable one blocks where it stands (NpcFootprints), not by its tile.
+    /// </summary>
+    public sealed class WalkerBlockingAuditTests
+    {
+        /// <summary>What a corgi or a rat passes: under tables and seats (/tg/ PASSTABLE; a 3D table is open underneath), over
+        /// what lies flat on the floor. Everything else on FurnitureBase blocks.</summary>
+        private static readonly HashSet<string> WalkersPass = new()
+        {
+            // Tables and their frames
+            "TableGlass", "TablePoker", "TableSteel", "TableWood", "TableFrameSteel", "TableFrameWood",
+            // Seats (/tg/ chairs and sofas aren't dense)
+            "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
+            "DinnerBooth",
+            // Flat on the floor, or small on a pipe
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter",
+        };
+
+        [Test]
+        public void EveryFurniture_BlocksWalkersOrIsOnThePassList()
+        {
+            TileObjectSo[] furniture = AssetAuditUtilities.AllTileObjectSo()
+                .Where(so => so.layer == TileLayer.FurnitureBase).ToArray();
+            Assert.IsNotEmpty(furniture);
+            var problems = new List<string>();
+            foreach (TileObjectSo so in furniture)
+            {
+                bool passes = WalkersPass.Contains(so.name);
+                string path = AssetDatabase.GetAssetPath(so);
+                if (passes && so.blocksWalkers)
+                    problems.Add($"{path}: on WalkersPass but blocksWalkers is set; pick one");
+                else if (!passes && !so.blocksWalkers)
+                    problems.Add($"{path}: set blocksWalkers, or add it to WalkersPass if a corgi walks under or over it");
+            }
+
+            IEnumerable<string> stale = WalkersPass.Except(furniture.Select(so => so.name));
+            problems.AddRange(stale.Select(name => $"WalkersPass lists {name}, which no FurnitureBase tile object is called"));
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        [Test]
+        public void OnlyFurniture_BlocksWalkers()
+        {
+            string[] elsewhere = AssetAuditUtilities.AllTileObjectSo()
+                .Where(so => so.blocksWalkers && so.layer != TileLayer.FurnitureBase)
+                .Select(AssetDatabase.GetAssetPath).ToArray();
+            Assert.IsEmpty(elsewhere, "blocksWalkers is read on FurnitureBase only:\n" + string.Join("\n", elsewhere));
+        }
+    }
+}

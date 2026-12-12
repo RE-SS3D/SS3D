@@ -2,9 +2,15 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
+using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Health;
+using SS3D.Systems.Navigation;
+using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -17,27 +23,43 @@ namespace SS3D.Systems.Npc
     /// it has no mind, job or inventory, and the systems that walk players (round end, airlock proximity, lockers) must not
     /// see it. <see cref="NpcSubSystem"/> thinks for every NPC a few times a second and moves them every network tick.
     /// </summary>
-    [RequireComponent(typeof(NpcHealth), typeof(NpcFlyerMover))]
-    public sealed class NpcActor : NetworkActor
+    [RequireComponent(typeof(NpcHealth), typeof(NpcMover))]
+    public sealed class NpcActor : NetworkActor, IInteractionTarget
     {
+        /// <summary>A pat's happy bark: at most one this often (s), and only this share of pats (/tg/ <c>pet_bonus</c>).</summary>
+        private const float HappyBarkCooldown = 1f;
+        private const double HappyBarkChance = 0.33;
+
+        /// <summary>A hurt pet yelps: its bark, pitched up.</summary>
+        private const float YelpPitch = 1.5f;
+
+        private const float BarkRange = 15f;
+
         [SerializeField]
         private NpcProfile _profile;
 
         private readonly List<NpcSeenTarget> _seen = new();
 
         private NpcHealth _health;
-        private NpcFlyerMover _mover;
+        private NpcMover _mover;
         private NpcBrain _brain;
         private NpcBite _bite;
         private NpcIntent _intent;
         private bool _wasHit;
         private Vector3 _hitFrom;
+        private NpcAirExposure _air;
+        private Func<bool> _airIsDangerous;
+        private System.Random _soundRandom;
+        private float _happyBarkReadyAt;
 
         /// <summary>Clients: a bite's lunge started.</summary>
         public event Action BiteStarted;
 
         /// <summary>Clients: something hurt or stunned it, and it lived.</summary>
         public event Action Flinched;
+
+        /// <summary>Clients: someone petted this pet; it shows a heart (npcs.md §8).</summary>
+        public event Action Petted;
 
         /// <summary>Client: something bit this player, by its name. The HUD shows the bitten chip (npcs.md §5).</summary>
         public static event Action<string> LocalPlayerBitten;
@@ -59,7 +81,7 @@ namespace SS3D.Systems.Npc
         {
             base.OnAwake();
             _health = GetComponent<NpcHealth>();
-            _mover = GetComponent<NpcFlyerMover>();
+            _mover = GetComponent<NpcMover>();
         }
 
         protected override void OnEnabled()
@@ -81,6 +103,9 @@ namespace SS3D.Systems.Npc
             _brain = new NpcBrain(_profile.BrainSettings, seed);
             _bite = new NpcBite(_profile, transform, seed * 31);
             _mover.Init(_profile);
+            _air = new NpcAirExposure(_profile.AtmosDamagePerSecond);
+            _airIsDangerous = IsAirDangerous;
+            _soundRandom = new System.Random(seed * 17);
             _health.ServerHit += HandleServerHit;
             _health.ServerDied += HandleServerDied;
         }
@@ -93,9 +118,18 @@ namespace SS3D.Systems.Npc
         }
 
         /// <summary>Server, a few times a second: look, decide.</summary>
-        public void ServerThink(float now, float deltaTime)
+        public void ServerThink(float now, float deltaTime, NpcNavigator navigator)
         {
             _health.ServerTick(now, deltaTime);
+            if (!IsDead)
+            {
+                float airDamage = _air.Tick(now, _airIsDangerous);
+                if (airDamage > 0f)
+                {
+                    _health.ServerApplyAirDamage(airDamage, now);
+                }
+            }
+
             bool stunned = _health.IsStunned(now);
             NpcSenses senses = new()
             {
@@ -109,6 +143,7 @@ namespace SS3D.Systems.Npc
                 HitFrom = _hitFrom,
                 PathFailed = _mover.ConsumePathFailed(),
                 Breaking = _mover.TryGetObstacle(out _),
+                Area = _profile.NavMode == NavMode.Walker ? navigator.Walkers : null,
             };
 
             _wasHit = false;
@@ -130,7 +165,12 @@ namespace SS3D.Systems.Npc
             _mover.SetIntent(_intent, lowHover, target != null ? target.transform : null);
             if (_intent.Aggro)
             {
-                PlayAggroSound();
+                PlaySound(_profile.AggroSoundId, 0.8f);
+            }
+
+            if (_intent.Bark)
+            {
+                PlaySound(_profile.BarkSoundId, 0.7f);
             }
 
             if (stunned || IsDead)
@@ -154,14 +194,48 @@ namespace SS3D.Systems.Npc
             }
         }
 
-        private void PlayAggroSound()
+        /// <summary>Server: one of a profile sound field's clips at the creature (<see cref="NpcAudioTrackIds.Pick"/>).</summary>
+        private void PlaySound(string idOrSet, float volume, float pitch = 1f)
         {
-            if (!string.IsNullOrEmpty(_profile.AggroSoundId) && SubSystems.TryGet(out AudioSubSystem audio))
+            if (string.IsNullOrEmpty(idOrSet) || !SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, _profile.AggroSoundId, transform.position, NetworkObject, volume: 0.8f,
-                    maxRange: 15f);
+                return;
+            }
+
+            string clip = NpcAudioTrackIds.Pick(idOrSet, _soundRandom.NextDouble());
+            audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, volume: volume, pitch: pitch,
+                maxRange: BarkRange);
+        }
+
+        /// <summary>Its tile's air is bad enough to set off an air alarm (npcs.md §8; <see cref="AirHazard"/>).</summary>
+        private bool IsAirDangerous()
+        {
+            return SubSystems.TryGet(out AtmosSubSystem atmos)
+                && AirHazard.TileIsDangerous(atmos.Simulation, TileCoord.At(transform.position), withMargin: false);
+        }
+
+        /// <summary>
+        /// Server: someone petted it (<see cref="NpcPetInteraction"/>). A pet shows a heart, and a third of the time
+        /// barks happily, at most once a second.
+        /// </summary>
+        public void ServerPetted()
+        {
+            if (IsDead || _profile.Temperament != NpcTemperament.Pet)
+            {
+                return;
+            }
+
+            RpcPetted();
+            float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
+            if (now >= _happyBarkReadyAt && _soundRandom.NextDouble() < HappyBarkChance)
+            {
+                _happyBarkReadyAt = now + HappyBarkCooldown;
+                PlaySound(_profile.HappySoundId, 0.7f);
             }
         }
+
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
+            IsDead ? Array.Empty<IInteraction>() : new IInteraction[] { new NpcPetInteraction(this) };
 
         /// <summary>Server: a bite landed. Logs it and tells the bitten player.</summary>
         public void ServerNoteBite(HumanHealthController target)
@@ -184,6 +258,10 @@ namespace SS3D.Systems.Npc
             if (!IsDead)
             {
                 RpcFlinched();
+                if (_profile.Temperament == NpcTemperament.Pet)
+                {
+                    PlaySound(_profile.BarkSoundId, 0.8f, YelpPitch);
+                }
             }
         }
 
@@ -201,5 +279,8 @@ namespace SS3D.Systems.Npc
 
         [ObserversRpc(RunLocally = true)]
         private void RpcFlinched() => Flinched?.Invoke();
+
+        [ObserversRpc(RunLocally = true)]
+        private void RpcPetted() => Petted?.Invoke();
     }
 }

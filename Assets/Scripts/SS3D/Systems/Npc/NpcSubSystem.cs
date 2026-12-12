@@ -182,7 +182,7 @@ namespace SS3D.Systems.Npc
 
                 if ((_tick + (uint)i) % ticksPerThink == 0)
                 {
-                    npc.ServerThink(now, thinkDelta);
+                    npc.ServerThink(now, thinkDelta, _navigator);
                 }
 
                 npc.ServerStep(now, tickDelta, _navigator);

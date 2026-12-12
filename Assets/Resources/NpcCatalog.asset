@@ -15,3 +15,7 @@ MonoBehaviour:
   _entries:
   - Id: carp
     Prefab: {fileID: 364917893629490505, guid: 97925bd3d2ca7e2a5a6672df452aa4cb, type: 3}
+  - Id: ian
+    Prefab: {fileID: 289746279514958660, guid: 714221ccfa9463cd189a4aaaeab622e1, type: 3}
+  - Id: corgi
+    Prefab: {fileID: 7575301616104914264, guid: b960cdb1d69a024b1aac5e02ebe6b60c, type: 3}
