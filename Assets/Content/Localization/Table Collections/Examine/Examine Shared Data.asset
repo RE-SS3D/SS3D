@@ -3259,6 +3259,14 @@ MonoBehaviour:
     m_Key: structures.doors.firelock_glass.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 309081249282289664
+    m_Key: entities.fauna.space_carp.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309081249408118784
+    m_Key: entities.fauna.space_carp.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

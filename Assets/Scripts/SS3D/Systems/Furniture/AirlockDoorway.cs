@@ -66,7 +66,7 @@ namespace SS3D.Systems.Furniture
 
     /// <summary>
     /// What lies where an airlock's closed panels would be: bodies (players standing there, and any body lying there,
-    /// dead or alive, dragged or not) and draggable furniture (lockers, crates). Ghosts have no footprint (observer.md §3).
+    /// dead or alive, dragged or not) and draggable furniture (lockers, crates), and any <see cref="AirlockDoorwayBlocker"/> (a carp). Ghosts have no footprint (observer.md §3).
     /// Server-side; the door asks before every close.
     /// </summary>
     public sealed class AirlockDoorway
@@ -122,6 +122,14 @@ namespace SS3D.Systems.Furniture
             for (int i = 0; i < furniture.Count && !HasObject; i++)
             {
                 HasObject = furniture[i] != null && Contains(volume, furniture[i].FootprintPosition);
+            }
+
+            IReadOnlyList<AirlockDoorwayBlocker> blockers = SceneRegistry<AirlockDoorwayBlocker>.All;
+            for (int i = 0; i < blockers.Count && !HasObject; i++)
+            {
+                // A blocker may hover (a carp at chest height): test its footprint on the door's floor.
+                Vector3 position = blockers[i] != null ? blockers[i].transform.position : default;
+                HasObject = blockers[i] != null && Contains(volume, new Vector3(position.x, volume.bounds.min.y, position.z));
             }
 
             return AirlockCloseRules.Decide(safetiesOn, _bodies.Count > 0, HasObject);
