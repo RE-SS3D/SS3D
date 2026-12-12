@@ -29,6 +29,9 @@ namespace SS3D.Systems.Interactions
         /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
         private bool _aimRaisedIntent;
 
+        /// <summary>The stance last asked of the server, which the synced one lags by a round trip.</summary>
+        private HumanoidCombatMode _askedStance = HumanoidCombatMode.Peaceful;
+
         /// <param name="controller">The owner's controller, whose body takes the stance.</param>
         /// <param name="sendToServer">Sends a new intent to the server (the controller's intent ServerRpc).</param>
         /// <param name="openInteractionMenu">Opens the interaction menu, for a click of the right button.</param>
@@ -167,15 +170,23 @@ namespace SS3D.Systems.Interactions
                     stance = bridge.ResolveCombatStance().HarmStance(_aimHold.IsAiming);
                 }
 
-                if (body.CombatMode != stance)
+                // The asked stance too, not only the synced one: a gun aimed and lowered within a round trip finds the synced
+                // stance not yet raised, and without this the server would keep the gun up (and the swing refused).
+                if (body.CombatMode != stance || _askedStance != stance)
                 {
-                    body.CmdSetCombatMode(stance);
+                    Ask(body, stance);
                 }
             }
-            else if (body.CombatMode.IsCombat())
+            else if (body.CombatMode.IsCombat() || _askedStance.IsCombat())
             {
-                body.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                Ask(body, HumanoidCombatMode.Peaceful);
             }
+        }
+
+        private void Ask(HumanoidBodyStateMachine body, HumanoidCombatMode stance)
+        {
+            _askedStance = stance;
+            body.CmdSetCombatMode(stance);
         }
     }
 }

@@ -612,7 +612,8 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (!hit.CanStartSwing(hand))
+            // An aimed gun fires and an unaimed one swings (ServerMayFire): the owner's client never sends a swing while aimed.
+            if (!hit.CanStartSwing(hand) || (ServerMayFire() && TryGetHeldRangedWeapon(out _, out _)))
             {
                 _interactionController.RejectInteractionForOwner();
                 return;
