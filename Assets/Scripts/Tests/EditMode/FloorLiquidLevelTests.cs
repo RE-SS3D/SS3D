@@ -97,6 +97,20 @@ namespace SS3D.Tests.EditMode
             Assert.That(DepthAt(depths, Middle, Middle), Is.EqualTo(0f), "and no further than the middle of it");
         }
 
+        // Owner, 2026-12-11: "weird seams in between tiles on the walls. the liquid just dips down". A corridor of deep pools
+        // along Z, walled at ±X: the level stays up against the wall and inside it across every tile's side.
+        [Test]
+        public void ADeepCorridor_StaysLevelAlongItsWall_AcrossItsTiles()
+        {
+            float[] depths = Draw(new Pool(0, -1, Level, 5), new Pool(0, 0, Level, 5), new Pool(0, 1, Level, 5));
+
+            foreach (int z in new[] { 0, Middle, Last, Beyond })
+            {
+                Assert.That(DepthAt(depths, Last, z), Is.GreaterThan(Level * 0.95f), $"against the wall, row {z}");
+                Assert.That(DepthAt(depths, Beyond, z), Is.GreaterThan(Level * 0.95f), $"inside it, row {z}");
+            }
+        }
+
         // An edge (a window on it) shuts the pool in, with floor beyond it: none of the level shows on the other side.
         [Test]
         public void ADeepPool_ShutInByAnEdge_StopsJustPastIt()

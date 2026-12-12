@@ -203,7 +203,7 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Puts <paramref name="mix"/> on a floor tile, lying round <paramref name="at"/> (metres from the tile's middle).
-        /// False where there is no floor to hold it.
+        /// False where there is no floor to hold it. A shut door holds none: it lands on the floor on the side it fell toward.
         /// </summary>
         public bool Pour(TileCoord tile, Vector2 at, float floorY, in FloorLiquidMix mix)
         {
@@ -211,6 +211,12 @@ namespace SS3D.Systems.Liquids
             if (litres < DryLitres || _terrain.KindAt(tile) != FloorLiquidTileKind.Floor)
             {
                 return false;
+            }
+
+            if (IsShutAllRound(tile))
+            {
+                int side = OutOfDoor(tile, at);
+                return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix);
             }
 
             at = new Vector2(Mathf.Clamp(at.x, -0.45f, 0.45f), Mathf.Clamp(at.y, -0.45f, 0.45f));
@@ -402,6 +408,12 @@ namespace SS3D.Systems.Liquids
                 (byte floors, byte spills, byte solids) = Edges(coord);
                 if (floors == tile.Floors && spills == tile.Spills && solids == tile.Solids)
                 {
+                    continue;
+                }
+
+                if (floors == 0 && spills == 0 && IsShutAllRound(coord) && SqueezeOut(coord, tile))
+                {
+                    changed = true;
                     continue;
                 }
 
@@ -799,6 +811,58 @@ namespace SS3D.Systems.Liquids
             }
 
             return (floors, spills, solids);
+        }
+
+        // A door that shut on liquid pushes it out onto the floor either side, most to the side holding most: where it came
+        // from. Shut in, it would stand up out of the door on both sides. False if there is no floor beside to take it.
+        private bool SqueezeOut(TileCoord door, in Tile tile)
+        {
+            float weights = 0f;
+            for (int side = 0; side < 4; side++)
+            {
+                weights += OutWeight(door, side);
+            }
+
+            if (weights <= 0f)
+            {
+                return false;
+            }
+
+            Remove(door);
+            for (int side = 0; side < 4; side++)
+            {
+                float weight = OutWeight(door, side);
+                if (weight > 0f)
+                {
+                    Pour(Beside(door, side), -(Vector2)Sides[side], tile.FloorY, tile.Mix.Share(tile.Mix.Total * weight / weights));
+                }
+            }
+
+            WakeAround(door);
+            return true;
+        }
+
+        // The side of a shut door nearest a point on it (metres from its middle) with floor beyond, or -1 if none has.
+        private int OutOfDoor(TileCoord door, Vector2 at)
+        {
+            int best = -1;
+            for (int side = 0; side < 4; side++)
+            {
+                if (OutWeight(door, side) > 0f && (best < 0 || Vector2.Dot(at, Sides[side]) > Vector2.Dot(at, Sides[best])))
+                {
+                    best = side;
+                }
+            }
+
+            return best;
+        }
+
+        // How much of a shut door's liquid goes out at a side: by the litres beside, a litre more so a dry floor takes some.
+        // None where there is no floor beyond, or another shut door.
+        private float OutWeight(TileCoord door, int side)
+        {
+            TileCoord beside = Beside(door, side);
+            return _terrain.KindAt(beside) == FloorLiquidTileKind.Floor && !IsShutAllRound(beside) ? LitresAt(beside) + 1f : 0f;
         }
 
         private bool IsShutAllRound(TileCoord tile)

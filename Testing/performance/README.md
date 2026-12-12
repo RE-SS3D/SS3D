@@ -125,3 +125,73 @@ frame, but it must not stall visibly, and its remains must cost little while the
   so its pools and blasts would have nowhere to go.
 - The explode's decompression goes on after its window: later measurements would see the wind, hence last.
 - GPU time is not separated: a frame's time includes it while the GPU is the slower side.
+
+## Floor liquids
+
+`liquid_perf.py` measures what the floor liquids cost in a built player: more and more of the floor flooded, one big spill
+spreading, people walking through deep water, and flooding and clearing over and over. It runs the player
+`procedural_perf.py build` makes (`liquid_perf.py build` is the same step), as a host playing a round on the station:
+
+```
+python Testing/performance/liquid_perf.py build
+python Testing/performance/liquid_perf.py run
+```
+
+- `run` takes about 6 minutes and writes `Logs/perf/liquid/<time>/` with `report.md`, `host.json` and the player's log.
+  It exits non-zero when a check fails. Leave the window visible, as for the procedural run.
+- `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
+- `run --steady 0 100 --floods 1 --wade 0 10 --churn 6 --churn-tiles 50` is a two-minute spot check.
+
+### What it measures
+
+The test script's `liquid_steady`, `liquid_flood`, `liquid_wade` and `liquid_churn` opcodes (`LiquidPerfAutomation`) run
+on the host, round its own body. Rooms are shut, so a flood stays in the rooms it was poured in.
+
+- **The floor flooded:** the nearest 0, 100, 300 and 800 floor tiles round the host are flooded with 30 L each (one in
+  four blood, the rest water: where they meet they mix), left 8 s to spread, then 6 s of frames are measured. A
+  development player then records every Profiler marker for 4 s (the report lists what the most tiles add) and writes a
+  1.5 s Profiler capture, `steady_<tiles>.raw`, beside the JSON.
+- **One big spill:** 600 L of water on one tile 2.5 m or more from the host, 3 times, each from a dry floor. The 1.5 s
+  before and the 6 s after, while it spreads, are measured. A development player then spills once more and writes a
+  capture of it, `flood.raw`.
+- **Wading:** the floor within 4.5 m of the host is flooded with 40 L a tile, and 0, 10 and 20 combat dummies walk round
+  0.8 m circles in it at 1.4 m/s, stirring it. The report says how many stood in the water. A development player writes
+  `wade_<bodies>.raw` at the end.
+- **Flood and clear:** 10 times, 200 tiles are flooded and cleared 3 s later. Memory, GameObjects, meshes, wet tiles and
+  liquid meshes are counted after each.
+
+A cleared floor dries up on screen over a few seconds. Every clear waits until it has (up to 15 s), so each measurement
+starts dry: runs before `2026-12-11_2027` waited 1 s, so their spills' frames before and the churn's wet tiles counted
+the last flood drying.
+
+The liquid's own time comes from its markers: `SS3D.Liquid.Frame`, the client's frame (the view, stirring and drawing,
+with `FloorLiquidView.Sample` and `FloorLiquidView.BuildMeshes` inside it), and `SS3D.Liquid.Step`, the server's step,
+5 times a second. Each table also gives the wet tiles sent to each client a second (`FloorLiquidSubSystem.SentTiles`),
+about 32 bytes each.
+
+### Checks
+
+| Check | Limit |
+|---|---|
+| The liquid's scripts a frame (Frame and Step), at the most tiles flooded | 2 ms |
+| What the most tiles flooded add to the mean frame | 4 ms |
+| A spreading spill's worst frame, over the mean frame before it | 50 ms |
+| The liquid's scripts a frame while a spill spreads | 3 ms |
+| The liquid's scripts a frame with the most people wading | 1.5 ms |
+| Bodies standing in the water, with the most people wading | at least three in four |
+| Wet tiles after the last clear | none |
+| GameObjects, meshes and liquid meshes after the last cycle | none gained over cycle 1 |
+| Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
+| Errors | none, in any part |
+
+These limits are first budgets, not targets from a design: a flood of hundreds of tiles is rare, but a few pools and
+people wading through them are not.
+
+### What it does not cover
+
+- Only the host. A joining client does the client's half (Frame) without the server's step, and receives the tiles sent.
+- Network cost is counted in tiles sent, not measured on the wire, and no remote client is connected.
+- Liquid running into space: the station's rooms are shut, so no pool here spills over an edge.
+- The dummies have no input: the script moves them and their procedural bodies step, so they track prints and stir, but
+  they never run, slip or fall.
+- GPU time is not separated: a frame's time includes it while the GPU is the slower side.
