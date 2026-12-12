@@ -1,6 +1,6 @@
 namespace SS3D.Systems.Examine
 {
-    /// <summary>Examine lines for the supermatter crystal (supermatter-engine.plan.md, electricity.md §8).</summary>
+    /// <summary>Examine lines for the supermatter engine and its geiger counter (supermatter-engine.plan.md, electricity.md §8).</summary>
     public static class ExamineSupermatterKeys
     {
         public const string Inactive = "examine.supermatter.inactive";
@@ -45,8 +45,29 @@ namespace SS3D.Systems.Examine
         public const string EmitterLocked = "examine.supermatter.emitter_locked";
         public const string EmitterLockedFallback = "Its controls are locked.";
 
+        // Geiger counter (/tg/ geiger_counter.dm examine).
+        public const string GeigerClear = "examine.supermatter.geiger_clear";
+        public const string GeigerClearFallback = "Ambient radiation level count reports that all is well.";
+
+        public const string GeigerLow = "examine.supermatter.geiger_low";
+        public const string GeigerLowFallback = "Ambient radiation levels slightly above average.";
+
+        public const string GeigerMedium = "examine.supermatter.geiger_medium";
+        public const string GeigerMediumFallback = "Ambient radiation levels <k=warn>above average</k>.";
+
+        public const string GeigerHigh = "examine.supermatter.geiger_high";
+        public const string GeigerHighFallback = "Ambient radiation levels <k=danger>highly above average</k>.";
+
+        public const string GeigerExtreme = "examine.supermatter.geiger_extreme";
+        public const string GeigerExtremeFallback = "Ambient radiation levels <k=danger>reaching critical level!</k>";
+
         public static readonly (string Key, string Value)[] All =
         {
+            (GeigerClear, GeigerClearFallback),
+            (GeigerLow, GeigerLowFallback),
+            (GeigerMedium, GeigerMediumFallback),
+            (GeigerHigh, GeigerHighFallback),
+            (GeigerExtreme, GeigerExtremeFallback),
             (CoilReadout, CoilReadoutFallback),
             (CoilLoose, CoilLooseFallback),
             (EmitterOff, EmitterOffFallback),

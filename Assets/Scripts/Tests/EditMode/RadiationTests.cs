@@ -161,6 +161,32 @@ namespace EditorTests
             Assert.AreEqual(RadiationDanger.Medium, RadiationPulse.PerceivedDanger(3f, 0.3f, 0.7f));
         }
 
+        [Test]
+        public void Geiger_ShowsTheLastPulse_ThenClearsAfterFiveSeconds()
+        {
+            var geiger = new GeigerCounterModel();
+            Assert.AreEqual(RadiationDanger.None, geiger.Reading(0f));
+
+            geiger.Sense(RadiationDanger.High, 10f);
+            Assert.AreEqual(RadiationDanger.High, geiger.Reading(14.9f));
+            geiger.Sense(RadiationDanger.Low, 12f);
+            Assert.AreEqual(RadiationDanger.Low, geiger.Reading(16.9f), "the last pulse wins and restarts the clock");
+            Assert.AreEqual(RadiationDanger.None, geiger.Reading(17f));
+        }
+
+        [Test]
+        public void Geiger_ClicksFaster_AsTheDangerRises()
+        {
+            Assert.AreEqual(0f, GeigerCounterModel.ClicksPerSecond(RadiationDanger.None));
+            float previous = 0f;
+            for (var danger = RadiationDanger.Low; danger <= RadiationDanger.Extreme; danger++)
+            {
+                float rate = GeigerCounterModel.ClicksPerSecond(danger);
+                Assert.Greater(rate, previous);
+                previous = rate;
+            }
+        }
+
         private static SystemicPools Tick(SystemicPools pools, ZoneDamageState[] zones, OrganState[] organs,
             ref RadiationState state, System.Random random)
         {
