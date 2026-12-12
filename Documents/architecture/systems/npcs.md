@@ -27,7 +27,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - the transform, from a server-authoritative `NetworkTransform` on a kinematic body;
 - `NpcHealth`'s health band (`SyncVar<byte>`, four steps, Dead included);
 - ObserversRpcs for the bite's lunge, the flinch when hurt, a sound by id (`NpcAudioTrackIds`: barks, the yelp) and a pat (`NpcActor.Petted`, which `NpcPetHeart` shows as a heart);
-- the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundId` is set (the carp has none yet).
+- the aggro sound, played through `AudioSubSystem` when `NpcProfile.AggroSoundId` is set (the carp has none, as /tg/'s doesn't).
 
 `NpcAnimationDriver` plays these on the model's Animator: `Speed`, triggers `Bite` and `Hit`, bool `Dead`. Nothing is predicted.
 
