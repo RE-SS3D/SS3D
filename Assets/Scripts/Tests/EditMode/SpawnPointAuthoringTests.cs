@@ -92,6 +92,24 @@ namespace EditorTests
         }
 
         [Test]
+        public void EveryCreatureButTheCarp_HasItsOwnLibraryIcon()
+        {
+            MapEditorIconsSo icons = UnityEditor.AssetDatabase.LoadAssetAtPath<MapEditorIconsSo>(
+                "Assets/Content/Systems/UI/MapEditor/MapEditorIcons.asset");
+            UnityEngine.UIElements.VectorImage tabIcon = icons.GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+            Assert.IsNotNull(tabIcon);
+            foreach ((string id, string _) in MapEditorSpawnCatalog.Creatures)
+            {
+                UnityEngine.UIElements.VectorImage icon = icons.GetSpawnIcon(MapEditorSpawnCatalog.EncodeCreature(id));
+                Assert.IsNotNull(icon, id);
+                if (id == "carp")
+                    Assert.AreSame(tabIcon, icon, "the carp keeps the Creatures tab's piranha");
+                else
+                    Assert.AreNotSame(tabIcon, icon, $"{id} shows the carp's piranha");
+            }
+        }
+
+        [Test]
         public void ACreatureMarker_IsNeverACrewSpawn()
         {
             var registry = new SpawnPointRegistry();

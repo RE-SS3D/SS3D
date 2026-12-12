@@ -110,6 +110,9 @@ namespace SS3D.Editor.MapEditor
             ("_spawnTraitor", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnTraitor),
             ("_spawnMalfunctioningAI", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnMalfunctioningAI),
             ("_spawnNuclearOperatives", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnNuclearOperatives),
+            ("_creatureDog", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.CreatureDog),
+            ("_creatureRat", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.CreatureRat),
+            ("_creatureHostileRat", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.CreatureHostileRat),
         };
     }
 }
