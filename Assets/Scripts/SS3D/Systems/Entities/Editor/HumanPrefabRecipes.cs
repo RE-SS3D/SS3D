@@ -47,6 +47,7 @@ namespace SS3D.Systems.Entities.Editor
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -66,6 +67,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
                 $"CharacterSoot: {(sootWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
+                $"BodyRadiation: {(radiationAdded ? "added" : "already present")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -91,6 +93,7 @@ namespace SS3D.Systems.Entities.Editor
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -109,6 +112,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
                 $"CharacterSoot {(sootWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
+                $"BodyRadiation {(radiationAdded ? "added" : "already present")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

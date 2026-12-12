@@ -27,6 +27,16 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public byte BlockedEdges;
 
+        /// <summary>
+        /// Share of radiation the tile stops, 1 − /tg/'s <c>rad_insulation</c> (walls 0.3, reinforced 0.4, windows
+        /// 0.1, reinforced windows 0.2, shut doors 0.3, girders 0.1). Stored as absorption so an empty cell's default
+        /// lets everything through.
+        /// </summary>
+        public float RadiationAbsorption;
+
+        /// <summary>/tg/ <c>rad_insulation</c>: the share of a pulse that passes, 1 for open floor.</summary>
+        public readonly float RadiationInsulation => 1f - RadiationAbsorption;
+
         public float GetDirectionalOpacity(Direction direction)
         {
             int edgeIndex = direction switch

@@ -41,6 +41,8 @@ namespace SS3D.UI.MachineInterface
             {
                 writer.WriteUInt8Unpacked((byte)snapshot.ZoneSeverity[i]);
             }
+
+            writer.WriteBoolean(snapshot.Irradiated);
         }
 
         public static HealthScanSnapshot ReadHealthScanSnapshot(this Reader reader)
@@ -81,6 +83,7 @@ namespace SS3D.UI.MachineInterface
                 snapshot.ZoneSeverity[i] = (WoundSeverity)reader.ReadUInt8Unpacked();
             }
 
+            snapshot.Irradiated = reader.ReadBoolean();
             return snapshot;
         }
 

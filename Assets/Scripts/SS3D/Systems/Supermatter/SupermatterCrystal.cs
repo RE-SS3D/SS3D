@@ -9,6 +9,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Health;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -54,6 +55,7 @@ namespace SS3D.Systems.Supermatter
         private readonly SupermatterArcWorld _arcWorld = new();
         private readonly SupermatterWarnings _warnings = new();
         private readonly List<SupermatterRadioLine> _radioLines = new();
+        private readonly RadiationPulseWorld _radiation = new();
 
         private SupermatterModel _model;
         private PlacedTileObject _tileObject;
@@ -134,6 +136,7 @@ namespace SS3D.Systems.Supermatter
                 _exchange.Step(turfSimulation, coord, model);
                 steps++;
                 FireArcs(turfSimulation, coord, model);
+                EmitRadiation(coord, model);
                 alarm = (SupermatterAlarm)Mathf.Max((int)alarm, (int)Warn(model, damageBefore));
             }
 
@@ -148,6 +151,17 @@ namespace SS3D.Systems.Supermatter
 
             if (_countdown.Expired)
                 Delaminate(coord, model);
+        }
+
+        /// <summary>/tg/ <c>emit_radiation</c>, every step.</summary>
+        private void EmitRadiation(TileCoord coord, SupermatterModel model)
+        {
+            float threshold = SupermatterRadiation.Threshold(model.InternalEnergy, model.Damage);
+            if (threshold >= 1f)
+                return;
+
+            _radiation.Pulse(coord, SupermatterRadiation.Range, threshold, SupermatterRadiation.ChancePercent(model.Damage),
+                RadiationSimulation.PulseDose, model.Random);
         }
 
         /// <summary>The countdown and the radio after one step; returns the alarm that step sounds.</summary>
@@ -185,6 +199,7 @@ namespace SS3D.Systems.Supermatter
             float yield = SupermatterDelamination.BlastYield(model.Gas.HeatPowerGeneration);
             Log.Warning(this, "Supermatter at {Coord} delaminated, blast yield {Yield}", Logs.Generic, coord.Grid, yield);
             Delaminated?.Invoke(this);
+            _radiation.IrradiateAround(coord, SupermatterDelamination.RadiationRange, RadiationSimulation.FullDose);
 
             if (SubSystems.TryGet(out StructuralDamageSubSystem structural))
                 structural.ResolveBlast(coord, yield, SupermatterDelamination.BlastFalloff);

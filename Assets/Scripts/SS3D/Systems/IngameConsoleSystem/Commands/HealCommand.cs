@@ -49,6 +49,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
                 health.RestoreSystemicPools();
                 health.RestoreOrgans();
+                if (health.TryGetComponent(out BodyRadiation radiation))
+                {
+                    radiation.ServerClear();
+                }
+
                 return CommandResult.Success("Player fully healed");
             }
 

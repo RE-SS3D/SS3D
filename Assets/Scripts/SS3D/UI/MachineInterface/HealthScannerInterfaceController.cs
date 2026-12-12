@@ -163,6 +163,7 @@ namespace SS3D.UI.MachineInterface
             snapshot.ModelLabel = _modelLabel;
             snapshot.DeviceTitle = _deviceTitle;
             snapshot.Live = live;
+            snapshot.Irradiated = patient.TryGetComponent(out BodyRadiation radiation) && radiation.IsIrradiated;
             return snapshot;
         }
 

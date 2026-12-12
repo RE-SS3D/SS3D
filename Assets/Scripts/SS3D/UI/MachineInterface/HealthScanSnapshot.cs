@@ -69,5 +69,8 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Function percent per organ, 0–100.</summary>
         public float[] OrganFunction;
+
+        /// <summary>The patient carries radiation (health.md §2, /tg/ <c>on_healthscan</c>).</summary>
+        public bool Irradiated;
     }
 }
