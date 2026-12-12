@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82399a8f97d0d8fb4ad02c36a74409da, type: 3}
+  m_Name: HostileRatBrownProfile
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcProfile
+  DisplayName: hostile rat
+  ProperName: 0
+  NavMode: 1
+  Temperament: 0
+  Solid: 1
+  BreaksObstacles: 0
+  CountsTowardCap: 1
+  CorpseItem: {fileID: 0}
+  MaxHealth: 24
+  MaxStamina: 24
+  CruiseSpeed: 1.5
+  ChaseSpeed: 3.5
+  HoverHeight: 0
+  LowHoverHeight: 0
+  CorpseHeight: 0
+  BodyRadius: 0.15
+  FleeBelow: 0
+  RegenDelay: 6
+  RegenPerSecond: 0
+  AtmosDamagePerSecond: 1.6
+  VisionRange: 7
+  LeashRange: 14
+  WanderRadius: 6
+  MinIdleSeconds: 3
+  MaxIdleSeconds: 6
+  StepChancePerSecond: 0.05
+  SpinChancePerSecond: 0.02
+  BiteCooldown: 2
+  BiteWindup: 0.3
+  BiteReach: 0.9
+  Bite: 1
+  BiteZones: 1
+  AggroSoundId: 
+  BarkSoundId: 
+  HappySoundId: 
+  SqueakSoundId: npc.rat.squeak
+  BarkChancePerSecond: 0

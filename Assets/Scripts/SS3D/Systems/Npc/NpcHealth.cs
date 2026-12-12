@@ -36,6 +36,12 @@ namespace SS3D.Systems.Npc
 
         public Transform Root => transform;
 
+        public bool KickedUnarmed => Profile.Temperament == NpcTemperament.Pet;
+
+        public bool HasProperName => Profile.ProperName;
+
+        public bool IsSolid => Profile.Solid;
+
         /// <summary>Only a dead one can be dragged (npcs.md §2).</summary>
         public bool DragLocked => !IsDead;
 
@@ -109,6 +115,27 @@ namespace SS3D.Systems.Npc
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Server: what bad air took this second (<see cref="NpcAirExposure"/>). Not a hit: nothing to flinch at or run
+        /// from, and no healing while it lasts.
+        /// </summary>
+        public void ServerApplyAirDamage(float amount, float now)
+        {
+            if (!IsServerInitialized || IsDead || amount <= 0f)
+            {
+                return;
+            }
+
+            _lastHurtAt = now;
+            _health = Mathf.Max(0f, _health - amount);
+            _band.Value = (byte)NpcHealthBands.For(_health, Profile.MaxHealth);
+            if (IsDead)
+            {
+                BecomeCorpse();
+                ServerDied?.Invoke();
+            }
         }
 
         /// <summary>

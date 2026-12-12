@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T18:44:24.667096+00:00",
+  "generated_at": "2026-12-12T15:26:06.245501+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1985,
+  "count": 1947,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6232,15 +6232,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend"
     },
     {
-      "name": "SpaceCarp.blend",
-      "stem": "spacecarp",
-      "extension": "blend",
-      "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend"
-    },
-    {
       "name": "Spiders.blend",
       "stem": "spiders",
       "extension": "blend",
@@ -8093,15 +8084,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Chemical/Drugs/Smokes.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Chemical/Drugs/Smokes.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Chemical/Drugs/Smokes.blend"
-    },
-    {
-      "name": "AutoinjectorPen.blend",
-      "stem": "autoinjectorpen",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Chemical/Medications",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Chemical/Medications/AutoinjectorPen.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/AutoinjectorPen.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Chemical/Medications/AutoinjectorPen.blend"
     },
     {
       "name": "Bandages.blend",
@@ -11011,15 +10993,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Energy/EnergyRifles/XRayRifle.blend"
     },
     {
-      "name": "DartGun.blend",
-      "stem": "dartgun",
-      "extension": "blend",
-      "category": "Models/Items/Weapons/Ranged/Other",
-      "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Other/DartGun.blend",
-      "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Other/DartGun.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Other/DartGun.blend"
-    },
-    {
       "name": "SquirtGuns.blend",
       "stem": "squirtguns",
       "extension": "blend",
@@ -11045,6 +11018,15 @@
       "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/SpearGun.blend",
       "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/SpearGun.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/SpearGun.blend"
+    },
+    {
+      "name": "SyndicateDartGun.blend",
+      "stem": "syndicatedartgun",
+      "extension": "blend",
+      "category": "Models/Items/Weapons/Ranged/Physical",
+      "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/SyndicateDartGun.blend",
+      "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/SyndicateDartGun.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/SyndicateDartGun.blend"
     },
     {
       "name": "HandgunAmmo.blend",
@@ -11155,15 +11137,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/Handguns/Enforcer.blend"
     },
     {
-      "name": "FrontierDefenseAutopistol.blend",
-      "stem": "frontierdefenseautopistol",
-      "extension": "blend",
-      "category": "Models/Items/Weapons/Ranged/Physical/Handguns",
-      "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/Handguns/FrontierDefenseAutopistol.blend",
-      "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/Handguns/FrontierDefenseAutopistol.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/Handguns/FrontierDefenseAutopistol.blend"
-    },
-    {
       "name": "Glock.blend",
       "stem": "glock",
       "extension": "blend",
@@ -11270,15 +11243,6 @@
       "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/Rifles/Browning50Cal.blend",
       "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/Rifles/Browning50Cal.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/Rifles/Browning50Cal.blend"
-    },
-    {
-      "name": "FALBattleRifle.blend",
-      "stem": "falbattlerifle",
-      "extension": "blend",
-      "category": "Models/Items/Weapons/Ranged/Physical/Rifles",
-      "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/Rifles/FALBattleRifle.blend",
-      "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/Rifles/FALBattleRifle.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/Rifles/FALBattleRifle.blend"
     },
     {
       "name": "L105Rifle.blend",
@@ -12991,42 +12955,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Zippo Strike.wav"
     },
     {
-      "name": "Drill1.wav",
-      "stem": "drill1",
-      "extension": "wav",
-      "category": "Sound/Items/Functional/Tools/Construction Tools",
-      "ss3d_art_path": "Assets/Sound/Items/Functional/Tools/Construction Tools/Drill1.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill1.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill1.wav"
-    },
-    {
-      "name": "Drill2.wav",
-      "stem": "drill2",
-      "extension": "wav",
-      "category": "Sound/Items/Functional/Tools/Construction Tools",
-      "ss3d_art_path": "Assets/Sound/Items/Functional/Tools/Construction Tools/Drill2.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill2.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill2.wav"
-    },
-    {
-      "name": "Drill3.wav",
-      "stem": "drill3",
-      "extension": "wav",
-      "category": "Sound/Items/Functional/Tools/Construction Tools",
-      "ss3d_art_path": "Assets/Sound/Items/Functional/Tools/Construction Tools/Drill3.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill3.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill3.wav"
-    },
-    {
-      "name": "Drill4.wav",
-      "stem": "drill4",
-      "extension": "wav",
-      "category": "Sound/Items/Functional/Tools/Construction Tools",
-      "ss3d_art_path": "Assets/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/Tools/Construction Tools/Drill4.wav"
-    },
-    {
       "name": "EnergySwordOff.ogg",
       "stem": "energyswordoff",
       "extension": "ogg",
@@ -13043,249 +12971,6 @@
       "ss3d_art_path": "Assets/Sound/Items/Weapons/EnergySwordOn.ogg",
       "import_target_path": "Assets/Art/Sound/Items/Weapons/EnergySwordOn.ogg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/EnergySwordOn.ogg"
-    },
-    {
-      "name": "Gun Firing3.wav",
-      "stem": "gun firing3",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing3.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing3.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing3.wav"
-    },
-    {
-      "name": "Gun Firing4.wav",
-      "stem": "gun firing4",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing4.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing4.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing4.wav"
-    },
-    {
-      "name": "Gun Firing5.wav",
-      "stem": "gun firing5",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing5.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing5.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing5.wav"
-    },
-    {
-      "name": "Gun Firing6.wav",
-      "stem": "gun firing6",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing6.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing6.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing6.wav"
-    },
-    {
-      "name": "Gun Firing7.wav",
-      "stem": "gun firing7",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing7.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing7.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing7.wav"
-    },
-    {
-      "name": "Gun Firing8.wav",
-      "stem": "gun firing8",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Gun Firing8.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Gun Firing8.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Gun Firing8.wav"
-    },
-    {
-      "name": "AK Charging Handle Pulled Back.wav",
-      "stem": "ak charging handle pulled back",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Pulled Back.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Pulled Back.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Pulled Back.wav"
-    },
-    {
-      "name": "AK Charging Handle Released.wav",
-      "stem": "ak charging handle released",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Released.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Released.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging Handle Released.wav"
-    },
-    {
-      "name": "AK Charging.wav",
-      "stem": "ak charging",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Charging.wav"
-    },
-    {
-      "name": "AK Handling IDLE.wav",
-      "stem": "ak handling idle",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Handling IDLE.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Handling IDLE.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Handling IDLE.wav"
-    },
-    {
-      "name": "AK Magazine In.wav",
-      "stem": "ak magazine in",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine In.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine In.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine In.wav"
-    },
-    {
-      "name": "AK Magazine Out.wav",
-      "stem": "ak magazine out",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine Out.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine Out.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Magazine Out.wav"
-    },
-    {
-      "name": "AK Selector Down.wav",
-      "stem": "ak selector down",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Down.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Down.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Down.wav"
-    },
-    {
-      "name": "AK Selector Up.wav",
-      "stem": "ak selector up",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AKM-AK47",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav"
-    },
-    {
-      "name": "FAL Charging Handle Pulled Back.wav",
-      "stem": "fal charging handle pulled back",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Pulled Back.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Pulled Back.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Pulled Back.wav"
-    },
-    {
-      "name": "FAL Charging Handle Released.wav",
-      "stem": "fal charging handle released",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Released.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Released.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging Handle Released.wav"
-    },
-    {
-      "name": "FAL Charging.wav",
-      "stem": "fal charging",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Charging.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Charging.wav"
-    },
-    {
-      "name": "FAL Handling IDLE.wav",
-      "stem": "fal handling idle",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Handling IDLE.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Handling IDLE.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Handling IDLE.wav"
-    },
-    {
-      "name": "FAL Magazine In.wav",
-      "stem": "fal magazine in",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Magazine In.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Magazine In.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Magazine In.wav"
-    },
-    {
-      "name": "FAL Magazine Out.wav",
-      "stem": "fal magazine out",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Magazine Out.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Magazine Out.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Magazine Out.wav"
-    },
-    {
-      "name": "FAL Selector down.wav",
-      "stem": "fal selector down",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Selector down.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Selector down.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Selector down.wav"
-    },
-    {
-      "name": "FAL Selector Up.wav",
-      "stem": "fal selector up",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/FAL",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/FAL/FAL Selector Up.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/FAL/FAL Selector Up.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/FAL/FAL Selector Up.wav"
-    },
-    {
-      "name": "Mosin Nagant Cycle In.wav",
-      "stem": "mosin nagant cycle in",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/Mosin Nagant",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle In.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle In.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle In.wav"
-    },
-    {
-      "name": "Mosin Nagant Cycle Out.wav",
-      "stem": "mosin nagant cycle out",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/Mosin Nagant",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle Out.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle Out.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle Out.wav"
-    },
-    {
-      "name": "Mosin Nagant Cycle.wav",
-      "stem": "mosin nagant cycle",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/Mosin Nagant",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Cycle.wav"
-    },
-    {
-      "name": "Mosin Nagant Dry Fire.wav",
-      "stem": "mosin nagant dry fire",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/Mosin Nagant",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Dry Fire.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Dry Fire.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Dry Fire.wav"
-    },
-    {
-      "name": "Mosin Nagant Round In.wav",
-      "stem": "mosin nagant round in",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/Mosin Nagant",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Round In.wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Round In.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/Mosin Nagant/Mosin Nagant Round In.wav"
     },
     {
       "name": "Airlock Bolt Drop.wav",
@@ -13331,33 +13016,6 @@
       "ss3d_art_path": "Assets/Sound/World/Ambience/Air/Pipe Hiss Low.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Air/Pipe Hiss Low.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Air/Pipe Hiss Low.wav"
-    },
-    {
-      "name": "Punch1.wav",
-      "stem": "punch1",
-      "extension": "wav",
-      "category": "Sound/World/Collisions/Combat",
-      "ss3d_art_path": "Assets/Sound/World/Collisions/Combat/Punch1.wav",
-      "import_target_path": "Assets/Art/Sound/World/Collisions/Combat/Punch1.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Collisions/Combat/Punch1.wav"
-    },
-    {
-      "name": "Punch2.wav",
-      "stem": "punch2",
-      "extension": "wav",
-      "category": "Sound/World/Collisions/Combat",
-      "ss3d_art_path": "Assets/Sound/World/Collisions/Combat/Punch2.wav",
-      "import_target_path": "Assets/Art/Sound/World/Collisions/Combat/Punch2.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Collisions/Combat/Punch2.wav"
-    },
-    {
-      "name": "Punch3.wav",
-      "stem": "punch3",
-      "extension": "wav",
-      "category": "Sound/World/Collisions/Combat",
-      "ss3d_art_path": "Assets/Sound/World/Collisions/Combat/Punch3.wav",
-      "import_target_path": "Assets/Art/Sound/World/Collisions/Combat/Punch3.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Collisions/Combat/Punch3.wav"
     },
     {
       "name": "Dropping Metal Thin11.wav",

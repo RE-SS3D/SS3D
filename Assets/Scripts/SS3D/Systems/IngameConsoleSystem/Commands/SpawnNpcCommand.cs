@@ -28,7 +28,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         public override string Name => "spawnnpc";
         public override CommandCategory Category => CommandCategory.Admin;
-        public override string Description => "Spawn server-run creatures (carp) in front of you";
+        public override string Description => "Spawn server-run creatures (carp, rat, ian) in front of you";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.Administrator;
         public override CommandType Type => CommandType.Server;
         public override IReadOnlyList<CommandParameter> Parameters => Params;
@@ -50,10 +50,15 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             NpcSubSystem npcs = SubSystems.Get<NpcSubSystem>();
-            int wanted = Mathf.Min(args.Int("count"), NpcSubSystem.MaxLiving - NpcSubSystem.CountLiving());
+            int wanted = args.Int("count");
+            if (NpcSubSystem.CountsTowardCap(prefab.Profile))
+            {
+                wanted = Mathf.Min(wanted, NpcSubSystem.MaxLiving - NpcSubSystem.CountLiving());
+            }
+
             if (wanted <= 0)
             {
-                return CommandResult.Error($"there are already {NpcSubSystem.MaxLiving} living NPCs; clearnpcs removes them");
+                return CommandResult.Error($"there are already {NpcSubSystem.MaxLiving} living hostile NPCs; clearnpcs removes them");
             }
 
             Transform caller = entity.transform;
@@ -63,8 +68,10 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             int spawned = 0;
             foreach (Vector2Int cell in cells)
             {
-                Vector3 position = new(cell.x, prefab.Profile.HoverHeight, cell.y);
-                if (npcs.ServerSpawn(prefab, position, facing) != null)
+                // Each one picks its own look (a grey or a brown rat).
+                catalog.TryGet(type, out NpcActor each);
+                Vector3 position = new(cell.x, each.Profile.HoverHeight, cell.y);
+                if (npcs.ServerSpawn(each, position, facing) != null)
                 {
                     spawned++;
                 }

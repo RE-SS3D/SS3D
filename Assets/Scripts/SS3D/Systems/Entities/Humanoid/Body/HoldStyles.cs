@@ -66,6 +66,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Multitool", HoldStyle.Soda },
             { "Pen", HoldStyle.Soda },
             { "Stamp", HoldStyle.Soda },
+            { "DeadRatGrey", HoldStyle.Soda },
+            { "DeadRatBrown", HoldStyle.Soda },
         };
 
         /// <summary>

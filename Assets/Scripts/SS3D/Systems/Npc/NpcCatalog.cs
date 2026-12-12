@@ -19,6 +19,9 @@ namespace SS3D.Systems.Npc
             public string Id;
 
             public NpcActor Prefab;
+
+            [Tooltip("Other looks of the same creature (a brown rat beside the grey): each spawn picks one of Prefab and these at random.")]
+            public NpcActor[] Variants;
         }
 
         [SerializeField]
@@ -65,13 +68,19 @@ namespace SS3D.Systems.Npc
             }
         }
 
+        /// <summary>
+        /// The prefab to spawn for <paramref name="id"/>: one of its looks at random (server only; no need to be
+        /// repeatable), so a rat is grey or brown each time (/tg/ mouse <c>body_color</c>).
+        /// </summary>
         public bool TryGet(string id, out NpcActor prefab)
         {
             foreach (Entry entry in _entries)
             {
                 if (string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase) && entry.Prefab != null)
                 {
-                    prefab = entry.Prefab;
+                    int variants = entry.Variants?.Length ?? 0;
+                    int pick = variants == 0 ? 0 : UnityEngine.Random.Range(0, variants + 1);
+                    prefab = pick == 0 || entry.Variants[pick - 1] == null ? entry.Prefab : entry.Variants[pick - 1];
                     return true;
                 }
             }

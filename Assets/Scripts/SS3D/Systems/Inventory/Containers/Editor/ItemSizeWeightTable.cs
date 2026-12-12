@@ -73,6 +73,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             // /tg/: grown produce is small, the peel tiny (code/modules/hydroponics/grown/banana.dm).
             new("Consumable/Food/General/Fruit/Banana", SizeClass.Small, 0.2f),
             new("Consumable/Food/General/Fruit/BananaPeel", SizeClass.Tiny, 0.1f),
+            // /tg/ deadmouse: a tiny item (npcs.md §8).
+            new("Consumable/Food/General/Vermin/DeadRatGrey", SizeClass.Tiny, 0.2f),
+            new("Consumable/Food/General/Vermin/DeadRatBrown", SizeClass.Tiny, 0.2f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
             new("Functional/Generic/Paper/Paper", SizeClass.Tiny, 0.1f),

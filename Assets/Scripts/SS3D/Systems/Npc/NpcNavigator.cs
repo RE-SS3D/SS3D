@@ -8,7 +8,8 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Server: paths for every NPC, under a budget of <see cref="MaxSearchesPerTick"/> search a tick; an NPC that misses
-    /// out asks again next tick. Binds to the current map lazily and again when a new map replaces it.
+    /// out asks again next tick. Binds to the current map lazily and again when a new map replaces it. Walker grids add
+    /// <see cref="NpcFootprints"/>, so a dragged locker blocks from the tick it arrives.
     /// </summary>
     public sealed class NpcNavigator
     {
@@ -20,6 +21,7 @@ namespace SS3D.Systems.Npc
         private TileMap _boundMap;
         private ITileQueryService _query;
         private int _searchesLeft = MaxSearchesPerTick;
+        private WalkerArea _walkerArea;
 
         public ITileQueryService Query => Bind() ? _query : null;
 
@@ -50,6 +52,13 @@ namespace SS3D.Systems.Npc
         /// <summary>A closed door or a window, right now, that a creature could bite through.</summary>
         public bool IsBreakableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false).IsBreakableNow(cell);
 
+        /// <summary>A door stands on <paramref name="cell"/> right now, open or shut.</summary>
+        public bool IsDoorNow(Vector2Int cell) =>
+            Bind() && _query.TryGetOccupancy(new TileCoord(_boundMap.MapId, cell), out TileOccupancy occupancy) && occupancy.IsDoor;
+
+        /// <summary>The tiles as a walker's local step reads them (<see cref="NpcLocalStep"/>).</summary>
+        public INpcArea Walkers => _walkerArea ??= new WalkerArea(this);
+
         /// <summary>The live map's tile for <paramref name="cell"/>; false with no map.</summary>
         public bool TryGetTile(Vector2Int cell, out TileCoord coord)
         {
@@ -75,7 +84,9 @@ namespace SS3D.Systems.Npc
         {
             if (!_grids.TryGetValue((mode, breaksThrough), out TileNavGrid grid))
             {
-                grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough);
+                // A walker also goes round movable furniture where it stands now, which the tile map can't say.
+                System.Func<Vector2Int, bool> extraBlocked = mode == NavMode.Walker ? NpcFootprints.IsBlocked : null;
+                grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough, extraBlocked);
                 _grids.Add((mode, breaksThrough), grid);
             }
 
@@ -97,6 +108,17 @@ namespace SS3D.Systems.Npc
             }
 
             return true;
+        }
+
+        private sealed class WalkerArea : INpcArea
+        {
+            private readonly NpcNavigator _navigator;
+
+            public WalkerArea(NpcNavigator navigator) => _navigator = navigator;
+
+            public bool CanStand(Vector2Int cell) => _navigator.IsPassableNow(NavMode.Walker, cell);
+
+            public bool IsDoor(Vector2Int cell) => _navigator.IsDoorNow(cell);
         }
     }
 }

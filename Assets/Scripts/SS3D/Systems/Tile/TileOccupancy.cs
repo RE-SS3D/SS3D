@@ -17,6 +17,9 @@ namespace SS3D.Systems.Tile
 
         public bool IsDoor;
 
+        /// <summary>Solid furniture a walking creature can't pass (<see cref="TileObjectSo.blocksWalkers"/>); a flyer goes over.</summary>
+        public bool BlocksWalker;
+
         /// <summary>
         /// When true the door blocks vision. Open doors will set this false once door state exists.
         /// </summary>

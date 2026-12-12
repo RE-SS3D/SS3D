@@ -1,0 +1,39 @@
+using System;
+
+namespace SS3D.Systems.Npc
+{
+    /// <summary>
+    /// A creature that needs air (npcs.md §8): once a second it reads its tile, and while the air there is dangerous
+    /// (<c>AirHazard</c> Danger: low oxygen, toxins, bad pressure or temperature, vacuum) it loses
+    /// <see cref="NpcProfile.AtmosDamagePerSecond"/> for that second (/tg/ <c>basic.dm</c> <c>unsuitable_atmos_damage</c>).
+    /// Timed by <c>NpcSubSystem.Now</c>, so the editor pause holds it; a sleeping creature isn't read at all.
+    /// </summary>
+    public sealed class NpcAirExposure
+    {
+        public const float SampleSeconds = 1f;
+
+        private readonly float _damagePerSecond;
+        private float _nextSampleAt = float.NegativeInfinity;
+
+        public NpcAirExposure(float damagePerSecond)
+        {
+            _damagePerSecond = damagePerSecond;
+        }
+
+        public bool NeedsAir => _damagePerSecond > 0f;
+
+        /// <summary>The brute to apply now: one second's worth when a sample is due and the air is dangerous, else 0.</summary>
+        public float Tick(float now, Func<bool> isDangerous)
+        {
+            if (!NeedsAir || now < _nextSampleAt)
+            {
+                return 0f;
+            }
+
+            // The first read sets the rhythm; one that comes late (a creature that slept) isn't paid back.
+            bool first = float.IsNegativeInfinity(_nextSampleAt);
+            _nextSampleAt = now + SampleSeconds;
+            return !first && isDangerous() ? _damagePerSecond * SampleSeconds : 0f;
+        }
+    }
+}

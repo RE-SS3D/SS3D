@@ -7,6 +7,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Vision;
@@ -234,10 +235,16 @@ namespace SS3D.Systems.ActionMessages
                 return item.Name.ToLowerInvariant();
             }
 
-            // A wall, door or machine: its examine name, lower-cased to sit mid-sentence.
+            // A wall, door, machine or creature: its examine name, lower-cased to sit mid-sentence unless it's a proper
+            // name (Ian).
             IExaminable examinable = subject.GetComponentInChildren<IExaminable>();
             string examined = examinable != null ? new ExamineContentResolver().Resolve(examinable).Name : null;
-            return string.IsNullOrEmpty(examined) ? subject.name : examined.ToLowerInvariant();
+            if (string.IsNullOrEmpty(examined))
+            {
+                return subject.name;
+            }
+
+            return subject.TryGetComponent(out ICreatureHealth creature) && creature.HasProperName ? examined : examined.ToLowerInvariant();
         }
 
         private static string ItemName(NetworkObject item) =>

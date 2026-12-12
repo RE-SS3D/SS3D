@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Navigation;
 using UnityEngine;
 
@@ -13,7 +14,25 @@ namespace SS3D.Systems.Npc
         [Tooltip("Name used in lines, examine and logs.")]
         public string DisplayName = "space carp";
 
+        [Tooltip("DisplayName is a proper name (Ian): lines say \"pets Ian\", not \"pets the Ian\".")]
+        public bool ProperName;
+
         public NavMode NavMode = NavMode.Flyer;
+
+        [Tooltip("Hostile hunts people (carp); Pet potters and runs off when hurt (Ian); Timid scurries from anyone near (npcs.md §8).")]
+        public NpcTemperament Temperament = NpcTemperament.Hostile;
+
+        [Tooltip("Others go round it, and it holds an airlock open while in the doorway. A rat isn't: people walk over it.")]
+        public bool Solid = true;
+
+        [Tooltip("While it hunts, it bites through closed doors and windows (npcs.md §5). Walkers don't.")]
+        public bool BreaksObstacles = true;
+
+        [Tooltip("It counts toward NpcSubSystem.MaxLiving. Hostiles do; pets and vermin are uncapped until measured.")]
+        public bool CountsTowardCap = true;
+
+        [Tooltip("What its corpse turns into after the Death clip (a dead rat). Null: the corpse stays, as a carp's.")]
+        public Item CorpseItem;
 
         [Header("Health")]
         public float MaxHealth = 40f;
@@ -21,6 +40,8 @@ namespace SS3D.Systems.Npc
 
         [Header("Movement (m/s, m)")]
         public float CruiseSpeed = 2.5f;
+
+        [Tooltip("Hurrying: chasing for a hostile, running off for a pet or a rat.")]
         public float ChaseSpeed = 3.5f;
         public float HoverHeight = 1.1f;
 
@@ -39,19 +60,49 @@ namespace SS3D.Systems.Npc
         public float RegenDelay = 6f;
         [Tooltip("Health back a second while it heals: /tg/'s 2 of a carp's 25, scaled to this pool.")]
         public float RegenPerSecond = 3.2f;
+
+        [Header("Air")]
+        [Tooltip("Brute a second while its tile's air is dangerous (AirHazard Danger): /tg/ unsuitable_atmos_damage, scaled. 0: immune, as a carp.")]
+        public float AtmosDamagePerSecond;
+
         [Header("Senses (tiles)")]
         public float VisionRange = 7f;
         public float LeashRange = 14f;
         public float WanderRadius = 6f;
+
+        [Header("Pottering (pets and vermin; s, chance a second)")]
+        public float MinIdleSeconds = NpcBrainSettings.DefaultMinIdleSeconds;
+        public float MaxIdleSeconds = NpcBrainSettings.DefaultMaxIdleSeconds;
+
+        [Tooltip("Chance a second it takes one step to a free neighbouring tile (/tg/ idle_dog).")]
+        public float StepChancePerSecond = 0.05f;
+
+        [Tooltip("Chance a second it chases its tail (/tg/ idle_dog).")]
+        public float SpinChancePerSecond = 0.02f;
 
         [Header("Bite (s, m)")]
         public float BiteCooldown = 1.5f;
         public float BiteWindup = 0.3f;
         public float BiteReach = 1.3f;
 
+        public NpcBiteKind Bite = NpcBiteKind.Carp;
+        public NpcBiteZoneSet BiteZones = NpcBiteZoneSet.Carp;
+
         [Header("Sound")]
         [Tooltip("Sounds database id played when it notices someone (the carp's gnash). Empty: silent.")]
         public string AggroSoundId;
+
+        [Tooltip("Idle bark, now and then (Ian). Its pitched-up copy is the yelp when hurt. Empty: silent.")]
+        public string BarkSoundId;
+
+        [Tooltip("The happy bark a pat often gets. Empty: none.")]
+        public string HappySoundId;
+
+        [Tooltip("A rat's squeak when stepped over, hurt or killed. Empty: none.")]
+        public string SqueakSoundId;
+
+        [Tooltip("Chance a second it barks while idle (/tg/ BB_SPEAK_CHANCE 1).")]
+        public float BarkChancePerSecond = 0.01f;
 
         public NpcBrainSettings BrainSettings => new()
         {
@@ -60,6 +111,12 @@ namespace SS3D.Systems.Npc
             WanderRadius = WanderRadius,
             BiteReach = BiteReach,
             FleeBelow = FleeBelow,
+            Temperament = Temperament,
+            MinIdleSeconds = MinIdleSeconds,
+            MaxIdleSeconds = MaxIdleSeconds,
+            StepChancePerSecond = StepChancePerSecond,
+            SpinChancePerSecond = SpinChancePerSecond,
+            BarkChancePerSecond = string.IsNullOrEmpty(BarkSoundId) ? 0f : BarkChancePerSecond,
         };
     }
 }

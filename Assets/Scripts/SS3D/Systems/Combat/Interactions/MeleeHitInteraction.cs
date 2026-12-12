@@ -5,6 +5,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -187,6 +188,20 @@ namespace SS3D.Systems.Combat.Interactions
             return true;
         }
 
+        /// <summary>"X kicks Ian." / "X hits the space carp.": a fist on a creature, said to onlookers (npcs.md §8).</summary>
+        private static void NarrateUnarmedCreatureHit(Hand hand, ICreatureHealth creature)
+        {
+            Entity actor = hand.GetComponentInParent<Entity>();
+            if (actor == null || !creature.Root.TryGetComponent(out NetworkObject target)
+                || !SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                return;
+            }
+
+            messages.Narrate(ActionMessageKeys.UnarmedCreatureKey(creature.KickedUnarmed, creature.HasProperName),
+                actor.NetworkObject, target, null, ActionVisibility.Public);
+        }
+
         /// <summary>
         /// Connect-frame resolve: living zone first, else structural turf. Used by Harm primary
         /// (controller-scheduled) and by DelayedInteraction StartDelayed for discovered Hits.
@@ -203,6 +218,10 @@ namespace SS3D.Systems.Combat.Interactions
             if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
                 landed = ServerApplyCreatureHit(_profile, target.Creature, hand.transform.position);
+                if (landed && _profile.Unarmed)
+                {
+                    NarrateUnarmedCreatureHit(hand, target.Creature);
+                }
             }
             else if (target.Human != null)
             {

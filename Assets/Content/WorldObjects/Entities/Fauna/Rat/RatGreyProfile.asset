@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82399a8f97d0d8fb4ad02c36a74409da, type: 3}
+  m_Name: RatGreyProfile
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcProfile
+  DisplayName: rat
+  ProperName: 0
+  NavMode: 1
+  Temperament: 1
+  Solid: 0
+  BreaksObstacles: 0
+  CountsTowardCap: 0
+  CorpseItem: {fileID: 3938643034119177363, guid: a11ead72123cca07caf34aa6ee3564cf, type: 3}
+  MaxHealth: 8
+  MaxStamina: 8
+  CruiseSpeed: 1.5
+  ChaseSpeed: 5
+  HoverHeight: 0
+  LowHoverHeight: 0
+  CorpseHeight: 0
+  BodyRadius: 0.15
+  FleeBelow: 0
+  RegenDelay: 6
+  RegenPerSecond: 0
+  AtmosDamagePerSecond: 1.6
+  VisionRange: 3
+  LeashRange: 14
+  WanderRadius: 6
+  MinIdleSeconds: 3
+  MaxIdleSeconds: 6
+  StepChancePerSecond: 0.25
+  SpinChancePerSecond: 0
+  BiteCooldown: 1.5
+  BiteWindup: 0.3
+  BiteReach: 1.3
+  Bite: 0
+  BiteZones: 0
+  AggroSoundId: 
+  BarkSoundId: 
+  HappySoundId: 
+  SqueakSoundId: npc.rat.squeak
+  BarkChancePerSecond: 0

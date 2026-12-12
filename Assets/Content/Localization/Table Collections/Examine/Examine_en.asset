@@ -3291,6 +3291,71 @@ MonoBehaviour:
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
     m_Metadata:
       m_Items: []
+  - m_Id: 309461836749840384
+    m_Localized: Ian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461836779200512
+    m_Localized: The station's beloved corgi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007552
+    m_Localized: corgi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309461838394007553
+    m_Localized: They're a corgi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696548605952
+    m_Localized: '{0} pets the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383168
+    m_Localized: '{0} pets {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383169
+    m_Localized: '{0} hits the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383170
+    m_Localized: '{0} hits {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383171
+    m_Localized: '{0} kicks the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309462696565383172
+    m_Localized: '{0} kicks {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497772149809152
+    m_Localized: dead rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497772166586368
+    m_Localized: They look like somebody dropped the bass on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629504
+    m_Localized: rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497774196629505
+    m_Localized: This cute little guy scurries off whenever anyone comes near. Isn't
+      he adorable?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151744
+    m_Localized: hostile rat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309497776021151745
+    m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

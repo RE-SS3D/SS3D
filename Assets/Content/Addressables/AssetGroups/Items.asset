@@ -1170,6 +1170,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a11ead72123cca07caf34aa6ee3564cf
+    m_Address: DeadRatGrey
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a1a7407e08bb2914c97f431063bf83e2
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/GlassSheetReinforced.prefab
     m_ReadOnly: 0
@@ -1772,6 +1777,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: feea20a91ee07ca20931c4c3e4f152de
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SurgeryAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ff2fb09c5214e823986ed93c69b54bb1
+    m_Address: DeadRatBrown
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

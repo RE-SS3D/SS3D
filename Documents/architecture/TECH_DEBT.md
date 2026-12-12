@@ -704,6 +704,31 @@ which `RestoreSetup` goes past), and
 review blocker (November Decision 2), and once an owner lands, `[SingleWriter]` makes it a compile error
 ([contributor-scale debt](2026-12_contributor-scale-debt.md) A6).
 
+### 1.41 Creatures can't take a mind
+
+**Blast radius: medium (every system that reads `Entity` as "a person") — trend: stable until ghost roles are designed**
+
+NPCs (`Systems/Npc/`, [npcs.md](systems/npcs.md)) are server-run and not `Entity`s: no `Mind`, no owner, no input. That
+was deliberate, as the full humanoid stack is too heavy for a rat, but ghost roles (`observer.md` §9: mice, drones,
+hostile mobs) will want a player in some of them. What is already ready, and what isn't:
+
+- **Ready:** the brain's only output is an `NpcIntent` (goal, hurry, target, bite), which the mover and bite act on.
+  A player driver can fill the same struct on the server from input, so the mover, bite, health and corpse code stay.
+- **Not ready:** `Entity` stands for "a person" in about 55 files (interactions, comms, vision, health, gamemodes) and
+  `EntitySubSystem.SpawnedPlayers` in about a dozen (round end, gamemode win checks, `GhostJumpRoster`, airlock
+  proximity, `TileAoiVisibility`, `LockerDoor`). A creature that became an `Entity` would be counted as crew, open
+  airlocks, and get the humanoid HUD. Possession also needs: a mind swap into the creature and back out on death
+  (`SwapMinds`), a camera and FOV from its `ViewPoint`, a creature HUD, owner input sent to the server (the NPC mover
+  is server-run, so no prediction), bite-by-click, reconnect reclaim, and a creature that keeps its brain off while a
+  mind is in it.
+
+**Fix, when ghost roles get a design:** keep `NpcActor` as the body, and add a small possession seam rather than the
+humanoid stack: a mind slot on the creature (an `Entity` split into "controllable body" and "crew member", or a separate
+`IControllable` the mind code accepts), and a server-side input-to-`NpcIntent` driver that replaces the brain while a
+player is in. Before that lands, the `SpawnedPlayers` and `Entity` readers that mean "crew" need an explicit crew
+query, so a possessed rat doesn't end the round or count as a survivor. Raised by the owner 2026-12-12; not building
+it now, as there is no ghost-role design to build to and the seam above keeps it cheap later.
+
 ---
 
 ## 2. Hot-path GC / performance debt (tracked, partially paid down)

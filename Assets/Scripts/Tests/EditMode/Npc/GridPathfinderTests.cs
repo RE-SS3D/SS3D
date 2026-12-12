@@ -11,7 +11,9 @@ namespace EditorTests.Npc
     {
         /// <summary>
         /// A map drawn in text, top row = highest y: '#' wall, 'D' closed door, 'd' open door, 'W' window, 'F' window frame with no glass, '.' floor,
+        /// 'L' solid furniture (a counter, a machine: <see cref="TileOccupancy.BlocksWalker"/>), 'T' a table (floor to a walker),
         /// ' ' space. With <see cref="BreaksThrough"/>, closed doors and windows pass at a cost, as for a hunting carp.
+        /// <see cref="ExtraBlocked"/> stands in for the NPCs' furniture footprints, as <c>TileNavGrid</c> applies them.
         /// </summary>
         private sealed class TextGrid : INavGrid
         {
@@ -27,6 +29,8 @@ namespace EditorTests.Npc
             public int Reads { get; private set; }
 
             public bool BreaksThrough { get; set; }
+
+            public HashSet<Vector2Int> ExtraBlocked { get; } = new();
 
             public void BeginSearch() { }
 
@@ -53,14 +57,15 @@ namespace EditorTests.Npc
                 bool hasCell = c != ' ';
                 TileOccupancy occupancy = new()
                 {
-                    HasPlenum = c is '.' or 'd' or 'D' or 'W' or 'F',
+                    HasPlenum = c is '.' or 'd' or 'D' or 'W' or 'F' or 'L' or 'T',
+                    BlocksWalker = c == 'L',
                     HasWall = c is '#' or 'W' or 'F',
                     IsWindow = c is 'W' or 'F',
                     IsEmptyWindowFrame = c == 'F',
                     IsDoor = c is 'd' or 'D',
                     BlockedEdges = c is 'D' or 'W' ? (byte)0b1111 : (byte)0,
                 };
-                open = NavWalkability.IsPassable(hasCell, occupancy, _mode);
+                open = NavWalkability.IsPassable(hasCell, occupancy, _mode) && !ExtraBlocked.Contains(cell);
                 breakable = NavWalkability.IsBreakable(hasCell, occupancy);
                 return true;
             }
@@ -139,6 +144,41 @@ namespace EditorTests.Npc
                 _finder.FindPath(new TextGrid(NavMode.Flyer, frame), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
             Assert.AreEqual(NavResult.NoPath,
                 _finder.FindPath(new TextGrid(NavMode.Walker, frame), new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+        }
+
+        [Test]
+        public void AWalkerGoesRoundSolidFurniture_AFlyerOverIt()
+        {
+            string[] counter = { "#####", ".LLL.", "....." };
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Walker, counter), new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
+            CollectionAssert.DoesNotContain(_path, new Vector2Int(2, 1));
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Flyer, counter), new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
+            Assert.AreEqual(4, _path.Count, "a flyer goes straight over the counter");
+        }
+
+        [Test]
+        public void AWalkerPassesUnderATable()
+        {
+            string[] table = { "#####", ".TTT.", "#####" };
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Walker, table), new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
+            Assert.AreEqual(4, _path.Count);
+        }
+
+        [Test]
+        public void AWalkerGoesRoundAnExtraBlockedTile()
+        {
+            // A locker dragged into the room's middle: the tile map can't see it, the footprints can.
+            TextGrid grid = new(NavMode.Walker, "...", "...", "...");
+            grid.ExtraBlocked.Add(new Vector2Int(1, 1));
+            Assert.AreEqual(NavResult.Found, _finder.FindPath(grid, new Vector2Int(0, 1), new Vector2Int(2, 1), _path));
+            CollectionAssert.DoesNotContain(_path, new Vector2Int(1, 1));
+
+            TextGrid corridor = new(NavMode.Walker, "#####", ".....", "#####");
+            corridor.ExtraBlocked.Add(new Vector2Int(2, 1));
+            Assert.AreEqual(NavResult.NoPath, _finder.FindPath(corridor, new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
         }
 
         private static TextGrid Hunter(params string[] rows) => new(NavMode.Flyer, rows) { BreaksThrough = true };

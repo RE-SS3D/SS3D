@@ -71,3 +71,6 @@ MonoBehaviour:
   _spawnTraitor: {fileID: 7388822144124034973, guid: d9cefe08cafd7c20192fe4a0a44e5e4d, type: 3}
   _spawnMalfunctioningAI: {fileID: 7388822144124034973, guid: 96f2ac857b908dd2a8917fa7f4e86097, type: 3}
   _spawnNuclearOperatives: {fileID: 7388822144124034973, guid: fcd3a7ef92f963580bf0c458a48ef77e, type: 3}
+  _creatureDog: {fileID: 7388822144124034973, guid: 72733145eb26202fe9006e8a7dc7da27, type: 3}
+  _creatureRat: {fileID: 7388822144124034973, guid: eb740f088deb3be18a0ecb80865b2f23, type: 3}
+  _creatureHostileRat: {fileID: 7388822144124034973, guid: bc204a1186cbeb112b7a89b82fdd670f, type: 3}
