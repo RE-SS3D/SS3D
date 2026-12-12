@@ -1,0 +1,10 @@
+# Client side of mppm:npc-budget: one remote body, so the host sends NPC state to a real connection.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+wait_seconds 170
+disconnect

@@ -42,6 +42,12 @@ namespace SS3D.Systems.Npc
 
         /// <summary>How fast overlapping creatures ease apart (m/s).</summary>
         private const float SeparationSpeed = 1.5f;
+
+        /// <summary>
+        /// Others further than this (m, flat) can't touch one tick's move, so they aren't gathered: the separation plus well
+        /// over a tick's step at any speed. Gathering everyone made the crowd cost grow with the square of the count.
+        /// </summary>
+        private const float CrowdReach = SeparationDistance + 1f;
         private const float HeightSpeed = 1.5f;
 
         /// <summary>It swings round in about this long (s), easing in and out, and never faster than this (degrees/s).</summary>
@@ -353,14 +359,22 @@ namespace SS3D.Systems.Npc
                 return; // A rat runs between feet and shares tiles (npcs.md §8).
             }
 
+            Vector3 here = transform.position;
             IReadOnlyList<NpcActor> others = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < others.Count; i++)
             {
                 NpcActor other = others[i];
-                if (other != null && other.transform != transform && !other.IsDead && other.Profile != null && other.Profile.Solid)
+                if (other == null || other.transform == transform)
                 {
-                    _crowd.Add(new NpcCrowd.Body(other.transform.position, SeparationDistance, SeparationSpeed * deltaTime,
-                        _id < other.ObjectId));
+                    continue;
+                }
+
+                Vector3 there = other.transform.position;
+                float dx = there.x - here.x;
+                float dz = there.z - here.z;
+                if ((dx * dx) + (dz * dz) < CrowdReach * CrowdReach && !other.IsDead && other.Profile != null && other.Profile.Solid)
+                {
+                    _crowd.Add(new NpcCrowd.Body(there, SeparationDistance, SeparationSpeed * deltaTime, _id < other.ObjectId));
                 }
             }
 

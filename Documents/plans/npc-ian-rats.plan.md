@@ -63,8 +63,8 @@ todos:
     content: "rig — mppm:walkers (beside CarpAutomation): a remote client sees the pet line and heart and the rat's death swap; after rejoining, the DeadRat item is there and the NPC isn't"
     status: in_progress
   - id: perf-capture
-    content: "rig — measure what NPCs cost (owner 2026-12-12: prove it rather than set a cap): server tick time and client bandwidth on Firststation with 10, 30, 60 and 100 awake rats, plus the same counts of carp, pinned clocks (perf-capture-method). Record per-NPC cost in the system map; a cap or a distance ObserverCondition only if the numbers call for it"
-    status: pending
+    content: "rig — measure what NPCs cost (owner 2026-12-12: prove it rather than set a cap): server tick time and client bandwidth on Firststation with 10, 30, 60 and 100 awake rats, plus the same counts of carp, pinned clocks (perf-capture-method). Record per-NPC cost in the system map; a cap or a distance ObserverCondition only if the numbers call for it. Done for corgis and carp 2026-12-12 (npcs.md Performance; crowd gather fixed); rerun with rats in PR B"
+    status: in_progress
   - id: hand-test
     content: "rig — owner: Ian on a map marker feels right (pace, spin, barks, petting); rats read at floor level and are hittable with the mouse"
     status: pending

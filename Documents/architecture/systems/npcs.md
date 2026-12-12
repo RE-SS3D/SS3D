@@ -109,7 +109,27 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - Scenarios (`scenarios:Combat`, `NpcWalkerScenarios`): Ian runs from a hit round a locker dragged into his way; holds the airlock open but steps out of its doorway; a pat gives the line and the heart; three pistol rounds kill him into a draggable corpse on the floor; a vented room hurts him.
 - `mppm:walkers` (`WalkerAutomation`): a remote client watching the host pet Ian reads "… pets Ian." and sees the heart.
+- `mppm:npc-budget` (`NpcBudgetAutomation`, on demand): the cost table under Performance, logged as `[npc-budget]`.
 - `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
+
+## Performance
+
+Measured with `mppm:npc-budget` (`NpcBudgetAutomation`, `npc_budget <id> <count> <seconds>`): creatures spawned on
+the ~80 open tiles around the host on Firststation, all awake, one remote client, in the editor (dev overhead; compare
+runs with each other, not with a release build). The `npc` channel's time per server tick, 2026-12-12, after the crowd fix:
+
+| Awake | Corgis (walk, pet) | Carp (fly, hunt) | Sent, corgis / carp |
+|---:|---:|---:|---:|
+| 10 | 0.33 ms | 0.49 ms | 10 / 15 KB/s |
+| 30 | 0.81 ms | 1.15 ms | 12 / 30 KB/s |
+| 60 | 2.1 ms | 2.6 ms | 23 / 47 KB/s |
+| 100 | 4.3 ms | 4.8 ms | 34 / 70 KB/s |
+
+- About 30–50 µs per awake creature, a tick at 30 Hz. A sleeping one (nobody within 24 m) costs only its distance check.
+- The rise per creature with the count is the test packing up to 100 into ~80 tiles: each one's crowd is denser. Before
+  the fix every solid creature gathered every other one each tick (`GatherCrowd`), 6.5–6.8 ms at 100.
+- Non-solid creatures (timid rats) skip the crowd entirely.
+- No cap beyond `MaxLiving` is needed for these numbers; rerun with rats once they exist.
 
 ## Pitfalls
 
