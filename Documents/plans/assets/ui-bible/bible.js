@@ -208,11 +208,26 @@
     const anchorRoots = () => $$('.anchor-root');
     const reanchor = () => {
         $$('[data-cmp]').forEach(fitSide);
+        $$('.spec').forEach(fitSpec);
+        $$('.stage').filter(shown).forEach(fitStage);
         anchorRoots().forEach(anchorAll);
         $$('[data-cmp]').forEach(placeRef);
+        if ($('#kit.is-active')) $$('.kit-stage').forEach(st => st.classList.toggle('is-wide', st.firstChild.offsetWidth > st.clientWidth));
         const parts = $('#parts-table');
         if (parts && shown(parts)) refreshParts(parts);
     };
+
+    // A specimen wider than its card zooms out until it fits (side by side does its own fitting).
+    function fitSpec(spec) {
+        const stage = $('.spec__stage', spec);
+        if (!stage || !shown(stage) || (spec._cmp && spec._cmp.mode === 'side')) return;
+        spec.style.removeProperty('--spec-zoom');
+        let zoom = parseFloat(getComputedStyle(spec).getPropertyValue('--spec-zoom')) || 1;
+        for (let i = 0; i < 3 && stage.scrollWidth > stage.clientWidth + 1 && zoom > 0.6; i++) {
+            zoom = Math.max(0.6, zoom * stage.clientWidth / stage.scrollWidth * 0.98);
+            spec.style.setProperty('--spec-zoom', zoom.toFixed(3));
+        }
+    }
 
     // Clicking a container toggles its panel (a stand-in for the radial's Open); closing a panel closes the chain above it.
     function wireContainers(root) {
@@ -408,25 +423,31 @@
     // ══════════════════════════════════════════════════════════════════════
     // Specimen chrome: backdrop switcher + uxml copy
     // ══════════════════════════════════════════════════════════════════════
-    const BACKDROPS = ['floor', 'floor-green', 'dark', 'menu'];
+    const BACKDROPS = [['floor', 'light floor'], ['floor-green', 'green floor'], ['dark', 'dark'], ['menu', 'menu blur']];
 
     function wireSpecs() {
         $$('.spec').forEach(spec => {
             const tools = $('.spec__tools', spec);
             const stage = $('.spec__stage', spec);
             if (!tools || !stage) return;
-            const current = BACKDROPS.find(b => stage.classList.contains('bd-' + b));
-            BACKDROPS.forEach(b => {
-                const btn = h('button', 'chip-btn' + (b === current ? ' is-on' : ''), { text: b });
+            const dots = h('div', 'bd-dots');
+            dots.setAttribute('role', 'group');
+            dots.setAttribute('aria-label', 'Background');
+            BACKDROPS.forEach(([b, label]) => {
+                const btn = h('button', 'bd-dot bd-dot--' + b);
                 btn.type = 'button';
+                btn.title = 'Background: ' + label;
+                btn.setAttribute('aria-label', btn.title);
+                btn.setAttribute('aria-pressed', stage.classList.contains('bd-' + b));
                 btn.addEventListener('click', () => {
-                    BACKDROPS.forEach(x => stage.classList.remove('bd-' + x));
+                    BACKDROPS.forEach(([x]) => stage.classList.remove('bd-' + x));
                     stage.classList.add('bd-' + b);
-                    $$('.chip-btn', tools).forEach(x => x.classList.toggle('is-on', x === btn));
+                    $$('.bd-dot', dots).forEach(x => x.setAttribute('aria-pressed', x === btn));
                 });
-                tools.append(btn);
+                dots.append(btn);
             });
-            const ux = h('button', 'chip-btn', { text: 'uxml' });
+            tools.append(dots);
+            const ux = h('button', 'chip-btn', { text: 'copy UXML' });
             ux.type = 'button';
             ux.title = 'Copy this specimen as UXML';
             ux.addEventListener('click', () => {
@@ -446,6 +467,9 @@
 
     // Side by side puts the reference layer (same size, same scale) to the right of the canvas.
     // data-max-scale caps the zoom (a small surface isn't blown up to the column's width); the stage is then centred.
+    // The room a stage may take: the window's height less its own bars and the page's heading.
+    const stageRoom = (stage, vp) => Math.max(300, window.innerHeight - (vp.getBoundingClientRect().top - stage.getBoundingClientRect().top) - 140);
+
     function fitStage(stage) {
         const vp = $('.stage__viewport', stage);
         const cv = $('.stage__canvas', stage);
@@ -479,19 +503,22 @@
             y = (room - tall * s) / 2;
             vp.style.height = room + 'px';
         } else {
-            s = Math.min(w / wide, cap);
+            const actual = stage.dataset.zoom === '1' && !beside;
+            s = actual ? 1 : Math.min(w / wide, stageRoom(stage, vp) / tall, cap);
             // A screen of theirs drawn from their own code, beside ours at about game size, shares one scale, so the two
             // sizes compare. A zoomed-out frame or a HUD scene put together from sprites fits its own column instead.
             const column = beside && w < stage.clientWidth - 5;
             match = column && !!theirs && !!theirs.dataset.match && s >= 0.75;
             if (match) s = Math.min(s, roomFor(theirs) / theirs.dataset.w);
-            x = (w - wide * s) / 2;
+            x = Math.max(0, (w - wide * s) / 2);
             // A short surface still gets a row tall enough to read theirs in.
             const room = column ? Math.max(tall * s, 560) : tall * s;
             y = (room - tall * s) / 2;
             vp.style.height = room + 'px';
         }
         if (theirs) sizeLive(theirs, match ? s : Math.min(1, roomFor(theirs) / theirs.dataset.w));
+        const pct = $('.stage__scale', stage);
+        if (pct) pct.textContent = Math.round(s * 100) + ' %';
         const put = (el, left) => Object.assign(el.style, { transform: `scale(${s})`, left: left + 'px', top: y + 'px' });
         put(cv, x);
         cv.style.width = cw + 'px';
@@ -540,7 +567,7 @@
 
     function wireMenus() {
         document.addEventListener('click', e => {
-            // The states tab shows fixed states: its controls don't change on click.
+            // The states page shows fixed states: its controls don't change on click.
             if (e.target.closest('[data-states]')) return;
             const tab = e.target.closest('[data-tabs] > .menu-tab');
             if (tab && !tab.classList.contains('menu-tab--disabled')) {
@@ -588,7 +615,7 @@
     function wireSliders() {
         $$('.menu-slider').forEach(sl => {
             setSlider(sl, Number(sl.dataset.value || 0.5));
-            if (sl.closest('[data-states]')) return; // the states tab shows fixed states
+            if (sl.closest('[data-states]')) return; // the states page shows fixed states
             const fromEvent = e => {
                 const r = sl.getBoundingClientRect();
                 setSlider(sl, (e.clientX - r.left) / r.width);
@@ -717,11 +744,12 @@
     const TOKEN_GROUPS = [
         ['Surfaces over the world', [['--ui-well', 'slot fill'], ['--ui-well-hover', 'slot hover'], ['--ui-well-faint', 'equipment slot fill'], ['--ui-panel', 'container panel'], ['--ui-panel-edge', 'panel border'], ['--ui-cell-edge', 'container cell outline'], ['--ui-sheet', 'search sheet'], ['--ui-plate', 'pile picker'], ['--ui-radial-hub', 'radial hub'], ['--ui-float', 'dropdown list, popover, hint, device'], ['--ui-hud-panel', 'gameplay container'], ['--ui-hud-well', 'gameplay slot'], ['--ui-hud-well-hover', 'gameplay slot, hover'], ['--ui-section', 'section on a plate']]],
         ['Lines', [['--ui-line-active', 'active hand'], ['--ui-line-frame', 'slot outline'], ['--ui-sheet-line', 'search sheet slot'], ['--ui-line-frame-hover', 'slot outline, hover']]],
-        ['Text', [['--ui-text', 'primary, active hand mark'], ['--ui-mark', 'idle hand mark'], ['--ui-text-faint', 'placeholder'], ['--ui-text-on-light', 'on white plates']]],
+        ['Text', [['--ui-text', 'primary, active hand mark'], ['--ui-mark', 'idle hand mark'], ['--ui-text-dim', 'secondary'], ['--ui-text-faint', 'placeholder'], ['--ui-text-on-light', 'on white plates']]],
         ['Menus', [['--ui-menu-tab', 'idle tab, segmented'], ['--ui-menu-field', 'inputs'], ['--ui-menu-selected', 'selected, primary button'], ['--ui-menu-rule', 'title rule'], ['--ui-frame-outer', 'preview frame line'], ['--ui-frame-mat', 'preview frame mat']]],
-        ['Map editor severity (new)', [['--ui-danger', 'error'], ['--ui-warn', 'warning'], ['--ui-ok', 'clear']]],
-        ['State and news (new)', [['--ui-info', 'news: an update, a changed setting, a countdown, LOOC']]],
-        ['Departments (lobby)', ['command', 'security', 'engineering', 'medical', 'science', 'cargo', 'service', 'civilian'].map(d => ['--ui-dept-' + d, d])],
+        ['State', [['--ui-ok', 'fine, on'], ['--ui-warn', 'warning'], ['--ui-danger', 'error, danger'], ['--ui-info', 'news: an update, a countdown']]],
+        ['Departments', ['command', 'security', 'engineering', 'medical', 'science', 'cargo', 'service', 'civilian'].map(d => ['--ui-dept-' + d, d])],
+        ['Machine categories', [['--ui-cat-power', 'power'], ['--ui-cat-atmos', 'atmos'], ['--ui-cat-access', 'access'], ['--ui-cat-medical', 'medical'], ['--ui-cat-trade', 'goods'], ['--ui-cat-sweet', 'sweet']]],
+        ['Gases and blood', [['--ui-gas-o2', 'O2'], ['--ui-gas-n2', 'N2'], ['--ui-gas-co2', 'CO2'], ['--ui-gas-plasma', 'plasma'], ['--ui-gas-toxins', 'toxins'], ['--ui-blood', 'blood']]],
     ];
 
     function buildSwatches() {
@@ -815,6 +843,16 @@
             });
             host.append(grid);
         });
+        host.append(h('h3', '', { text: 'Machines and HUD · Heroicons and game-icons.net (CC BY 3.0: credit them)' }));
+        const hud = h('div', 'ui gp kit-icons');
+        Object.entries(window.GpDress.ICONS).forEach(([name, file]) => {
+            const cell = h('figure', 'kit-icon');
+            cell.append(window.GpDress.icon(name), h('figcaption', '', { text: name }));
+            cell.title = file;
+            cell.addEventListener('click', () => copy(file, file));
+            hud.append(cell);
+        });
+        host.append(hud);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -926,12 +964,11 @@
 
         const bar = h('div', 'cmp-bar' + (refs.every(r => !r.img) ? ' cmp-bar--bare' : ''));
         const old = refs[0].old;
-        bar.append(h('span', '', { text: old ? 'design' : 'reference' }));
         const modes = h('div', 'cmp-bar__group cmp-bar__modes');
         const modeList = old ? [['ui', 'new'], ['old', 'old'], ['side', 'side by side'], ['overlay', 'overlay']]
-            : [['ui', 'ui only'], ['side', 'side by side'], ['overlay', 'overlay']];
+            : [['ui', 'drawing'], ['side', 'beside the reference'], ['overlay', 'over the reference']];
         const theirs = !!$('.gp-beside', host);
-        if (theirs) modeList.push(['ss13', 'vs SS13']);
+        if (theirs) modeList.push(['ss13', 'SS13']);
         st.modes = modes;
         modeList.forEach(([m, text]) => {
             const b = h('button', 'chip-btn' + (m === 'ui' ? ' is-on' : ''), { text });
@@ -945,9 +982,9 @@
             modes.append(b);
         });
         bar.append(modes);
-        if (refs.length > 1) {
+        // The menus' own state chips pick the old capture (syncOld), so these would say it twice.
+        if (refs.length > 1 && (host.onRef || !old)) {
             // Gameplay cards: these chips are the surface's states, and the redraw follows them (host.onRef).
-            if (host.onRef) bar.append(h('span', 'cmp-bar__state', { text: 'state' }));
             st.refChips = h('div', 'cmp-bar__group');
             refs.forEach((r, i) => {
                 const b = h('button', 'chip-btn' + (i === 0 ? ' is-on' : ''), { text: r.tab || r.img });
@@ -974,7 +1011,7 @@
         reset.type = 'button';
         reset.addEventListener('click', () => resetNudge(host));
         // Low res: blur the UI by the screenshot's own softness, so both sides are judged at the same resolution.
-        const low = h('button', 'chip-btn' + (cmpLowRes ? ' is-on' : ''), { text: 'low res' });
+        const low = h('button', 'chip-btn cmp-bar__ctl cmp-bar__ctl--tune' + (cmpLowRes ? ' is-on' : ''), { text: 'low res' });
         low.type = 'button';
         low.title = "Blur the UI by the screenshot's own softness";
         low.addEventListener('click', () => {
@@ -986,7 +1023,7 @@
             });
         });
         host.toggleAttribute('data-cmp-lowres', cmpLowRes);
-        bar.append(low, scale, reset, h('span', 'cmp-bar__hint', { text: 'drag the reference to nudge it · double-click resets' }));
+        bar.append(low, scale, reset, h('span', 'cmp-bar__hint', { text: 'drag to nudge, double-click to reset' }));
         $('.spec__bar', host).after(bar);
 
         wireRefDrag(host);
@@ -1003,9 +1040,6 @@
         const st = host._cmp;
         st.mode = mode;
         host.dataset.cmpMode = mode;
-        // Beside our drawing, their side isn't repeated under the stage.
-        const card = host.closest('.gp-card');
-        if (card) card.classList.toggle('is-beside', mode === 'ss13');
         if (st.isStage) fitStage(host);
         // Measuring forces layout, so this runs straight away (no frame wait; frames pause in hidden tabs).
         layoutCompare(host);
@@ -1362,7 +1396,7 @@
         settings: Object.fromEntries(ME_SETTINGS), check: { filter: 'all', open: -1, ignored: new Set() },
     };
 
-    // ── The camera dial: the radial menu's disc, hub and wedge at 80 px. Also built by the states tab (data-point). ──
+    // ── The camera dial: the radial menu's disc, hub and wedge at 80 px. Also built by the states page (data-point). ──
     function buildCameraDial(el) {
         const d = h('div', 'map-editor-camera-dial');
         d.append(h('div', 'map-editor-camera-dial__ring'));
@@ -3844,6 +3878,8 @@
     }
 
     function lbRender() {
+        const chatRow = $('[data-lb-chat]');
+        if (chatRow) chatRow.hidden = lb.tab !== 'chat';
         const cv = $('#lb-canvas');
         if (!cv) return;
         const focus = document.activeElement && cv.contains(document.activeElement) ? document.activeElement : null;
@@ -3869,7 +3905,6 @@
         if (lb.switcher) lbPlaceSwitcher(root, lbSwitcher(root));
         if (lb.prompt) lbPrompt(root);
         $$('[data-lb-chip]').forEach(c => c.classList.toggle('is-on', c.dataset.lbChip === lb.chip));
-        $$('[data-lb-layout]').forEach(c => c.classList.toggle('is-on', c.dataset.lbLayout === lb.layout));
         // The log follows new lines only if you were at its bottom (or opened it, or sent a line, or pressed the pill);
         // read further up, it stays where you were and the pill counts what came in below.
         const log = $('#chat-log', root);
@@ -4364,12 +4399,7 @@
             b.addEventListener('click', () => lbState(name));
             chips.append(b);
         });
-        lb.layout = store.get('lobby-layout') === 'a' ? 'a' : 'b';
-        $$('[data-lb-layout]').forEach(b => b.addEventListener('click', () => {
-            lb.layout = b.dataset.lbLayout;
-            store.set('lobby-layout', lb.layout);
-            lbRender();
-        }));
+        lb.layout = 'b';
         lb.chat = LB_CHAT.slice();
         lb.chatSeen = lb.chat.length;
         $$('[data-lb-incoming]').forEach(b => b.addEventListener('click', () => lbIncoming(Number(b.dataset.lbIncoming) || 1)));
@@ -4531,21 +4561,17 @@
     const PRESSURE_BUG = 'Shipped bug: `PressureFlowReadout` adds both of the pipe node’s class names as one string, so neither matches and the node has no style in game. The redraw shows it fixed.';
 
     const GP_STATUS = [
-        ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn'],
-        ['drawn', 'drawn, not in game'], ['approved', 'approved (owner)'], ['ported', 'in the game'], ['verified', 'verified in game'],
-        ['not-porting', 'not porting'],
+        ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn, not ported'],
+        ['drawn', 'new, not built'], ['approved', 'approved'], ['ported', 'in the game'], ['verified', 'checked in the game'],
+        ['not-porting', 'won’t port'],
     ];
     const GP_STATUS_LABEL = Object.fromEntries(GP_STATUS);
-    // On a screen's tab and in its status steps.
-    const GP_STATUS_SHORT = { ...GP_STATUS_LABEL, drawn: 'drawn', approved: 'approved', ported: 'ported', verified: 'verified' };
-    // A new screen isn't ported but built: the same status under the word that fits.
-    const gpStatusShort = s => (s.fresh && s.status === 'ported' ? 'built' : GP_STATUS_SHORT[s.status] || s.status);
     const gpInGame = s => ['ported', 'verified'].includes(s.status);
 
     // One row per surface: this array draws the tracker and the cards. A status change is a one-line edit here.
     // files: uxml and uss under Assets/Content/Systems/UI/, view under Assets/Scripts/SS3D/. The card's states come
-    // from gameplay/trees.js; changed rows are [part, now, restyled]; calls are the judgement calls (also listed on
-    // the open questions tab); ingame names a capture in references/in-game/gameplay/ once the port lands.
+    // from gameplay/trees.js; changed rows are [part, now, restyled]; calls are its notes (the decisions page links to
+    // them); ingame names a capture in references/in-game/gameplay/ once the port lands.
     const MI = 'MachineInterface/';
     const MI_DOC = 'Machine document (own, order 100)';
     const HUD_DOC = 'Main HUD document (own, order −10)';
@@ -4966,7 +4992,7 @@
             changed: [['Label', '13 px light green or red, shadow, set in code', 'Kode in `--ui-ok` / `--ui-danger` with the shadow (C#: classes instead of inline colours)']] },
 
         // ── Modal ──
-        { id: 'bug-report', group: 'Modal', name: 'Bug report dialog and toast', layer: 'Shell · Modal', status: 'redrawn',
+        { id: 'bug-report', group: 'Overlays', name: 'Bug report dialog and toast', layer: 'Shell · Modal', status: 'redrawn',
             files: { uxml: 'BugReport/BugReport.uxml', uss: 'BugReport/BugReport.uss', view: 'Systems/BugReports/BugReportView.cs' },
             summary: 'F8 or /bug. Captured from SS3D → UI → Preview Bug Report’s states.',
             changed: [
@@ -5000,20 +5026,20 @@
             calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
                 'Each tier colours the device: crew blue, engineer yellow, hacker red.',
                 'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
-        { id: 'chem-dispenser', group: 'New machines', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
+        { id: 'chem-dispenser', group: 'Machines', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
             needs: 'The dispenser machine. Substances and reactions are in game.',
             summary: 'Base reagents as tiles in their own colour, an amount, Dispense, and the beaker drawn as bands of what it holds.',
             calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
                 'Twelve base reagents and their colours are examples; the data gives each reagent its colour.'] },
-        { id: 'grinder', group: 'New machines', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
+        { id: 'grinder', group: 'Machines', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
             needs: 'The grinder machine, and items worth grinding.',
             summary: 'One item in, its reagent out into a beaker.',
             calls: ['SS13 does this with a radial and no window; the design asks for a screen.'] },
-        { id: 'pill-press', group: 'New machines', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
+        { id: 'pill-press', group: 'Machines', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
             needs: 'The press and pill casings.',
             summary: 'A source beaker, a fill per pill, and the batch filling.',
             calls: ['The pill count is worked out from the volume and the fill; there is nothing more to enter.'] },
-        { id: 'wire-panel', group: 'New machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
+        { id: 'wire-panel', group: 'Machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
             needs: 'Nothing: hatches, wire sets and the cutter and multitool work are in the game, on airlocks and vending machines (`WirePanelInterface.uss`).',
             summary: 'The wires behind a machine’s hatch, on the airlock and a vending machine. It works: cutters snip a wire where you click and both halves pull back; drag a cut wire’s node onto its other node to mend it; a multitool pulses one. The lights on the right follow what the wires do.',
             calls: ['Mending is a drag between the wire’s own two nodes, with any tool or none. /tg/ mends with the cutters: should mending need them?',
@@ -5023,24 +5049,24 @@
                 'Wire jobs follow /tg/: airlock 9 wires (one dud), vending 6 (one dud). Lamp names are plain words, not /tg/’s “the test light”.',
                 'Touching a live (electrified) panel, or cutting a power or shock wire, zaps you unless you wear insulated gloves. The sparks fly either way.',
                 'Who can name the wires, after /tg/: engineers (and borgs and drones) know airlock and APC wiring; atmos techs know air and fire alarms; anyone holding the station blueprints knows any machine whose wires aren’t shuffled. Nobody knows a vending machine’s by trade. Which SS3D jobs know what?'] },
-        { id: 'fabricator', group: 'New machines', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
+        { id: 'fabricator', group: 'Machines', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
             needs: 'Fabricators, a material silo and research unlocks (design deferred, crafting purged).',
             summary: 'Designs with cost and time, materials, a running job, a stall that leaves the part in the tray.',
             calls: ['Categories, the silo and locked designs follow §3–§4. The design’s believable first pass is one lathe fed by hand with everything unlocked.'] },
-        { id: 'cloning-pod', group: 'New machines', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
+        { id: 'cloning-pod', group: 'Machines', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
             needs: 'DNA records and cloning (no effort yet). The clone prompt also needs ghost possession.',
             summary: 'Records, biomass and power checks, growth, a visible stall, and the reduced brain function a clone wakes with.',
             calls: ['DNA records are listed on the pod. §4 puts them on a genetics console or the crew records: does the pod show them, or a console of their own?'] },
-        { id: 'defib', group: 'New machines', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
+        { id: 'defib', group: 'Machines', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
             needs: 'Only the readout: chest-zone defibrillation is in game.',
             summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
             calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
-        { id: 'reactor', group: 'New machines', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
+        { id: 'reactor', group: 'Machines', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
             needs: 'The reactor (a later pass; first power is generators and solar).',
             summary: 'Throttle, fuel rods and a state word. A variant adds heat and output gauges.',
             calls: ['§8 asks for a machine screen and also keeps heat and output on the reactor housing, “nothing duplicated”. The screen follows that; the last state shows the gauges on screen. Which?',
                 'The dial stands for the physical throttle: §2 rules out a slider in a menu.'] },
-        { id: 'helm', group: 'New machines', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
+        { id: 'helm', group: 'Machines', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
             calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
@@ -5091,7 +5117,7 @@
                 'Links to other things (the APC a door draws from, a player’s account) open in the same panel, with a back arrow.',
                 'Only Administrator and up: for anyone else the chord does nothing special, and the server refuses a forged request.',
             ] },
-        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
+        { id: 'ooc-column', group: 'Inventory and HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
             needs: 'Nothing. `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
             summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. F5 writes in OOC from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
             changed: [
@@ -5110,18 +5136,18 @@
                 'A tab, not a bare column: it gives the hover something to find and the player something to drag. Open is shown by lines (the tab’s and the panel’s frame), not a fill.',
                 'The compose box is drawn where the game opens it, over your character, not under the column.',
                 'Dead chat lives in this column, so the ghost card’s own dead-chat panel goes when the two are approved.'] },
-        { id: 'area-name', group: 'New HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
+        { id: 'area-name', group: 'Inventory and HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
             needs: 'The display. Areas are in game.',
             summary: 'The area’s name for a moment as you cross into it.',
             calls: ['The design gives no place or duration: drawn top centre, about 4 s.'] },
-        { id: 'new-alerts', group: 'New HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
+        { id: 'new-alerts', group: 'Inventory and HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
             needs: 'Each alert’s system: sealed gear, drug overdose, disease, shuttle flight, charges.',
             summary: 'The alerts later systems add to the shipped stack, in its two severities.',
             calls: ['The glyphs are from game-icons.net, as proposals for each alert’s sprite.'] },
-        { id: 'surgery-chip', group: 'New HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
+        { id: 'surgery-chip', group: 'Inventory and HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
             needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
             summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
-        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'main-hud.md §8a, observer.md §3',
+        { id: 'ability-bar', group: 'Inventory and HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'main-hud.md §8a, observer.md §3',
             needs: 'Nothing (`AbilityBarView`, `AbilityBar.uss`). Its first ability is the ghost’s jump. The game still has the near-solid slot; the 50 % fill drawn here comes with the [inventory change](#pending/slots-and-storage).',
             summary: 'One reusable row of key-bound slots for every ability: bottom-centre, over the hands + gear strip for the living and at the strip’s height for a ghost. Hidden when empty.',
             calls: [
@@ -5132,16 +5158,16 @@
                 'The respawn prompt keeps its shipped place, which already clears a ghost’s bar; the open picker covers it.',
             ] },
 
-        { id: 'mainmenu', group: 'Already ported', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#mainmenu',
+        { id: 'mainmenu', group: 'Menus', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uxml: 'MainMenu/MainMenu.uxml', uss: 'MainMenu/MainMenu.uss', view: 'UI/Shell/MainMenu/MainMenuView.cs' } },
-        { id: 'settings', group: 'Already ported', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', since: '2026-11-21', link: '#mainmenu',
+        { id: 'settings', group: 'Menus', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uss: 'SettingsPanel/Resources/PlayerSettingsPanel.uss', view: 'UI/SettingsPanel/PlayerSettingsPanel.cs' } },
-        { id: 'lobby', group: 'Already ported', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#lobby',
+        { id: 'lobby', group: 'Menus', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#lobby',
             files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/LobbyPlayers.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
             notes: 'Its Last Round tab still draws with RoundEnd.uss, redrawn on the round-end card.' },
-        { id: 'charwin', group: 'Already ported', name: 'Character window', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#charwin',
+        { id: 'charwin', group: 'Menus', name: 'Character window', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#charwin',
             files: { uxml: 'Lobby/CharacterWindow.uxml', uss: 'Lobby/CharacterWindow.uss', view: 'UI/Lobby/CharacterWindowView.cs' } },
-        { id: 'map-editor', group: 'Already ported', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', since: '2026-11-20', link: '#editor',
+        { id: 'map-editor', group: 'Menus', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', since: '2026-11-20', link: '#editor',
             files: { uxml: 'MapEditor/MapEditor.uxml', uss: 'MapEditor/MapEditor.uss', view: 'Systems/Tile/MapEditor/UI/MapEditorView.cs' } },
 
         // ── Not porting ──
@@ -5165,40 +5191,19 @@
             reason: 'Not porting: developer readouts and viewers. The component preview template serves only as the shell card’s parts sample.' },
     ];
 
-    // Tokens the redraw added to tokens.css: [name, value, why]. The same list is on the open questions tab.
-    const GP_TOKENS = [
-        ['--ui-text-dim', 'rgba(255, 255, 255, 0.55)', 'Secondary text (subtitles, values, faint captions need two steps). The game’s `ui-tokens.uss` already has it; the bible’s didn’t.'],
-        ['--ui-hud-panel', 'rgba(16, 16, 16, 0.93)', 'Containers over the world (search sheet, speech chips, radial disc): near-solid, as the owner asked. The inventory went back to the specimens’ `--ui-panel` and `--ui-well` (owner, 2026-12-11).'],
-        ['--ui-hud-well', 'rgba(18, 18, 17, 0.86)', 'Chips straight over the world.'],
-        ['--ui-hud-well-hover', 'rgba(44, 43, 41, 0.94)', 'The same, hovered: it lifts instead of darkening.'],
-        ['--ui-section', 'rgba(255, 255, 255, 0.095)', 'A container on a plate (panel sections, lists, result blocks): a step stronger than `--ui-editor-button`.'],
-        ['--ui-cat-power', 'rgb(255, 204, 60)', 'Category colour, power. With `--ui-cat-atmos`, `-access`, `-medical`, `-trade` and `-sweet`, what a thing is.'],
-        ['--ui-gas-o2', 'rgb(111, 159, 216)', 'A gas in the colour its data gives it: `--ui-gas-n2`, `-co2`, `-plasma` and `-toxins` too.'],
-        ['--ui-blood', 'rgb(188, 34, 52)', 'The blood bag’s liquid.'],
-    ];
-
-    // Judgement calls that cover every gameplay surface: [title, text]. Surface calls are in GAMEPLAY_SURFACES.
-    const GP_CALLS = [
-        ['Starts from the shipped tree', 'Each redraw is the shipped visual tree (dumped from the running game), laid out by the shipped USS converted to CSS (`gameplay/shipped.css`), with the look in `gameplay/skin.css`, the spacing in `gameplay/layout.css` and the changes below on top. Machine and HUD states come from the view models’ samples or the views’ own setters. Old and new no longer line up pixel for pixel in the overlay.'],
-        ['Size', 'Gameplay panels are constant physical size at 96 dpi: 1 USS px is 1 screen px at UI Scale 1, so the HUD draws far smaller than the menus (laid out at 1200 × 675 and scaled 1.6×). The redraw keeps the shipped sizes. Should the HUD and machines move to `UiReferenceScale` and the menus’ size? That is a redesign, so it isn’t drawn.'],
-        ['Type', 'Disket Mono Bold for labels, Kode Mono for text, as the menus and the map editor: shipped titling and arcade fonts become Disket (Gurajada × 0.64, OdeToIdleGaming × 1), Liberation Sans and Spessman become Kode (× 0.84), and sentences set in Gurajada go to Kode. Some classes set their own factor (`gameplay/skin.css`), and no label goes under 9 px. The port writes the resulting px per class. This departs from `main-hud.md` §1 (sans chrome), as the menus already do.'],
-        ['Wider faces', 'Disket and Kode are wider than Gurajada and Liberation Sans, so boxes sized by their text (badges, chips, tooltips, speech) grow or shrink by some tens of px.'],
-        ['Spacing and alignment', 'Padding is cut throughout (the device’s three frames go from 42 px a side to about 23, and section and row padding roughly halves), and rows are realigned where that reads better: names beside their switches, columns that end level, shared baselines, one bottom line for the HUD (owner, 2026-11-30). Gear slots and switches keep their size; the hands and the storage cells take the specimens’ shapes (owner, 2026-12-11). Each card’s table says what moved.'],
-        ['Colours set in code', 'State colours that C# writes inline (health values, vials, construction label, stock text) show as the matching `--ui-*` token; the port moves them into classes or reads the tokens in code. Data colours (gases, departments, body tints) stay.'],
-        ['Line boxes', 'Labels take the new fonts’ line boxes (about 1.3 × the size). UI Toolkit sizes a label from its font asset, so the port sets explicit heights where the two differ.'],
-        ['Colour', 'No accent: the shipped rust goes. A white line marks what is active, the white plate what is picked or the main action, and colour says state (`--ui-ok` / `--ui-warn` / `--ui-danger`), news (`--ui-info`), category (`--ui-cat-*`) and data. These are the bible’s clearer state colours, not the muted ones `main-hud.md` §1 describes.'],
-        ['Surfaces', 'Containers are near-solid (owner, 2026-11-30): machine and dialog plates `--ui-float` (96 %), containers over the world `--ui-hud-panel` (93 %), chips `--ui-hud-well` (86 %). The inventory is the exception (owner, 2026-12-11): its slots, switches and storage panels use the component tabs’ reference-measured `--ui-well` (50 %) and `--ui-panel` (55 %). The port retunes these for UI Toolkit’s linear blending, where a dark fill over a bright floor reads lighter.'],
-        ['Shipped bugs drawn fixed', 'The machine scrollbar (bottom-left in game) and the vent and pump pipe node (unstyled in game) show as intended. The ID console’s empty sections show both ways. The gas meter’s “No power” over pressure or contaminated is drawn as shipped.'],
-        ['Wording', 'Cut to what an icon, a title or the header doesn’t already say: model names, footers, “all fine” sentences, hints. Every string is in `gameplay/dress.js`; the port changes them in UXML and C#. Check that nothing you rely on went.'],
-        ['Icons', 'From the project’s own sets: Heroicons, and game-icons.net (CC BY 3.0, so it needs a credit, as the job icons do). The [kit](#kit) lists every one.'],
-        ['Category colour', 'A second colour layer for what a thing is (power, atmos, access, medical, goods, each gas, each department), beside the state colours. State still wins where something is wrong.'],
-        ['Merged rows', 'A machine’s connection line joined its header, its name and state share a row, and the ID reader lost its header: small changes to the tree, not only to the style.'],
-        ['Drawn from scratch', 'The scanner’s blood bag, toxin ring, heart monitor and organ rings replace the shipped vial, needle gauge and trace (`gameplay/widgets.js`). The trace’s beats are made from the rhythm word, not the game’s samples.'],
-        ['Radial wheel', 'The bible’s [radial menu](#radial) specimen replaces the shipped round buttons, in the redraw only: the game is unchanged.'],
-        ['Motion', 'Things arrive once; only what is working or wrong keeps moving. It is web-only (`gameplay/motion.css`): the port writes it with UiMotion, USS transitions and repainting painters, and should offer a reduced-motion setting. The page ignores the system’s, so motion shows with Windows animation effects off; the motion chip stops it.'],
-        ['Screens the game doesn’t have', 'Drawn for every screen the design documents ask for that wasn’t built (four are by now: the side chat, the ability bar, the ghost jump and the wire panel), from the same shared parts as the machines (`gameplay/new.js`, `new.css`). Names, numbers and text in them are examples. Layouts are proposals, not settled designs.'],
-        ['Next to SS13', 'Each card compares its screen with /tg/station’s, read from its source on 2026-11-30 (`gameplay/ss13.js`). Their windows and chat are their own code built on this machine with made-up data; their HUD, which isn’t HTML, is put together from their sprites (`ss13-live/`, built by `D:\\Projects\\ss13-render`). Their code is AGPL-3.0 and their art CC BY-SA 3.0, so the build is not in git.'],
-        ['Not porting, beyond the brief', 'The log indicator (the third-party console’s uGUI popup), the character quick look (never shown), the storage move view (3D, not UI) and the map editor’s marker pins. Each card says why.'],
+    // Rules that cover every in-round screen: [title, text]. A screen's own notes are its `calls` in GAMEPLAY_SURFACES.
+    const GP_RULES = [
+        ['Colour', 'A white line marks what is active, the white plate what is picked or the main action. Colour says state, news, category or data. The old rust is gone.'],
+        ['Surfaces', 'Machines and dialogs are nearly solid (`--ui-float`), containers over the world 93 % (`--ui-hud-panel`). The inventory is see-through: slots 50 %, panels 55 %. UI Toolkit blends dark fills lighter, so the port retunes these.'],
+        ['Type', 'Disket Mono Bold for labels, never under 9 px, and Kode Mono for text. Both are wider than the old fonts, so boxes sized by their text change a little.'],
+        ['Spacing', 'Padding is about half of the old one, and rows line up. Gear slots and switches keep their size.'],
+        ['Wording', 'What an icon, title or header already says is cut. Every string is in `gameplay/dress.js`.'],
+        ['Icons', 'Heroicons and game-icons.net. The second needs a credit (CC BY 3.0).'],
+        ['Motion', 'Things arrive once; only what is working or wrong keeps moving. The game should offer a reduced-motion setting.'],
+        ['Colours set in C#', 'Health, vials and stock text move into classes or read the tokens. Gas, department and body colours stay data.'],
+        ['Old bugs', 'Drawn fixed: the machine scrollbar, and the vent and pump pipe node.'],
+        ['New screens', 'Their layouts, names and numbers are proposals, not settled designs.'],
+        ['SS13', 'Their code is AGPL and their art CC BY-SA, so their screens are built on your machine and never go in git.'],
     ];
 
     // What moved when the spacing was tightened (gameplay/layout.css): rows added to each card's table.
@@ -5285,169 +5290,73 @@
         return a;
     }
 
+    const gpGroups = () => [...new Set(GAMEPLAY_SURFACES.map(s => s.group))];
+
+    // The first sentence of a note; the whole of it is in the card's background.
+    function firstSentence(text) {
+        const parts = String(text || '').split(/(?<=[.!?])\s+(?=[A-Z`“[])/);
+        let out = parts.shift() || '';
+        while (parts.length && out.split('`').length % 2 === 0) out += ' ' + parts.shift();
+        return out;
+    }
+
+    // One row per screen, grouped; the counts above filter it.
     function buildGameplayTracker() {
         const counts = $('#gp-counts');
-        GP_STATUS.forEach(([id, label]) => {
-            const n = GAMEPLAY_SURFACES.filter(s => s.status === id).length;
-            const box = h('div', 'gp-count gp-count--' + id + (n ? '' : ' gp-count--none'));
-            box.append(h('b', '', { text: String(n) }), h('span', '', { text: label }));
-            counts.append(box);
-        });
-
         const table = $('#gp-tracker');
-        const head = h('tr');
-        ['Group', 'Surface', 'Layer', 'Shipped files', 'Status', 'Bible', 'SS13', 'Notes'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-        let group = null;
-        GAMEPLAY_SURFACES.forEach(s => {
-            const tr = h('tr', s.group !== group ? 'gp-row--first' : '');
-            tr.append(h('td', 'gp-cell-group', { text: s.group !== group ? s.group : '' }));
-            group = s.group;
-            tr.append(h('td', 'gp-cell-name', { text: s.name }));
-            tr.append(h('td', 'gp-cell-layer', { text: s.layer || '' }));
-            const files = h('td', 'gp-cell-files');
-            [['uxml', s.files && s.files.uxml], ['uss', s.files && s.files.uss], ['view', s.files && s.files.view]]
-                .forEach(([kind, value]) => {
-                    if (!value) return;
-                    const line = h('div');
-                    line.append(h('span', 'gp-file-kind', { text: kind }), h('span', '', { text: [].concat(value).join(', ') }));
-                    files.append(line);
-                });
-            tr.append(files);
-            const st = h('td');
-            st.append(gpStatusChip(s.status));
-            if (s.since) st.append(h('div', 'gp-since', { text: s.since }));
-            tr.append(st);
-            const link = h('td', 'gp-cell-link');
-            link.append(gpLink(gpHref(s), s.link ? s.link.slice(1) : 'card'));
-            (s.specimen || []).forEach(sp => link.append(gpLink('#' + sp, sp + ' specimen')));
-            tr.append(link);
-            const theirs = h('td');
-            const compared = (window.GP_SS13 || {})[s.id];
-            if (compared) theirs.append(ss13Chip(compared.kind));
-            tr.append(theirs, gpRich(h('td', 'gp-cell-notes'), s.notes || s.needs || ''));
-            table.append(tr);
-        });
-    }
-
-    // The page's own tabs: a row of groups, then one tab per screen of the open group, each with its port status.
-    // A screen's tab is #gameplay/<id>; #gameplay/overview is the tracker.
-    function buildGameplayTabs() {
-        const host = $('#gp-tabs');
-        const groupRow = h('div', 'gp-tabs__groups');
-        const screenRows = h('div', 'gp-tabs__screens');
-        const tab = (cls, href) => {
-            const a = gpLink(href);
-            a.className = cls;
-            a.setAttribute('role', 'tab');
-            return a;
+        const pick = id => {
+            $$('button', counts).forEach(b => b.setAttribute('aria-pressed', b.dataset.status === id));
+            $$('[data-status]', table).forEach(tr => { tr.hidden = id !== 'all' && tr.dataset.status !== id; });
+            $$('tbody', table).forEach(body => { body.hidden = !$$('[data-status]', body).some(tr => !tr.hidden); });
         };
-        const overview = tab('gp-group-tab', '#gameplay/overview');
-        overview.dataset.gpGroup = 'overview';
-        overview.append(h('span', '', { text: 'overview' }));
-        groupRow.append(overview);
-        [...new Set(GAMEPLAY_SURFACES.map(s => s.group))].forEach(group => {
-            const screens = GAMEPLAY_SURFACES.filter(s => s.group === group);
-            const g = tab('gp-group-tab', '#gameplay/' + screens[0].id);
-            g.dataset.gpGroup = group;
-            g.append(h('span', '', { text: group.toLowerCase() }));
-            // How many of the group's screens stand at each status.
-            GP_STATUS.forEach(([id, label]) => {
-                const n = screens.filter(s => s.status === id).length;
-                if (!n) return;
-                const tally = h('span', 'gp-tally gp-status--' + id, { text: String(n) });
-                tally.title = `${n} ${label}`;
-                g.append(tally);
+        [['all', 'all'], ...GP_STATUS].forEach(([id, label]) => {
+            const n = id === 'all' ? GAMEPLAY_SURFACES.length : GAMEPLAY_SURFACES.filter(s => s.status === id).length;
+            if (!n) return;
+            const b = h('button', 'gp-count gp-status--' + id);
+            b.type = 'button';
+            b.dataset.status = id;
+            b.append(h('b', '', { text: String(n) }), h('span', '', { text: label }));
+            b.addEventListener('click', () => pick(id));
+            counts.append(b);
+        });
+        gpGroups().forEach(group => {
+            const body = h('tbody');
+            const title = h('tr', 'gp-table__group');
+            const th = h('th', '', { text: group });
+            th.colSpan = 3;
+            title.append(th);
+            body.append(title);
+            GAMEPLAY_SURFACES.filter(s => s.group === group).forEach(s => {
+                const tr = h('tr');
+                tr.dataset.status = s.status;
+                const name = h('td', 'gp-cell-name');
+                name.append(gpLink(gpHref(s), s.name));
+                const st = h('td', 'gp-cell-status');
+                st.append(gpStatusChip(s.status));
+                tr.append(name, st, gpRich(h('td', 'gp-cell-notes'), gpInGame(s) ? 'Since ' + s.since : firstSentence(s.reason || s.notes || s.needs)));
+                body.append(tr);
             });
-            groupRow.append(g);
+            table.append(body);
+        });
+        pick('all');
+    }
 
-            const row = h('div', 'gp-screen-row');
-            row.dataset.gpGroup = group;
-            row.setAttribute('role', 'tablist');
-            row.setAttribute('aria-label', group);
-            screens.forEach(s => {
-                const a = tab('gp-tab', '#gameplay/' + s.id);
-                a.dataset.gpPick = s.id;
-                a.append(h('span', 'gp-tab__name', { text: s.name }),
-                    h('span', 'gp-tab__status gp-status--' + s.status, { text: gpStatusShort(s) }));
-                row.append(a);
+    // The in-round screens in the sidebar: one folding group each, a dot per screen in its status colour. The menus have
+    // their own links, and what won't be ported is only in the tracker.
+    function buildGameplayNav() {
+        gpGroups().filter(g => g !== 'Menus' && g !== 'Not porting').forEach(group => {
+            const box = h('details', 'nav__group');
+            box.append(h('summary', '', { text: group }));
+            GAMEPLAY_SURFACES.filter(s => s.group === group && s.status !== 'not-porting').forEach(s => {
+                const a = gpLink('#gameplay/' + s.id);
+                a.dataset.find = s.id + ' ' + (s.summary || '');
+                const dot = h('i', 'nav__dot gp-status--' + s.status);
+                dot.title = GP_STATUS_LABEL[s.status];
+                a.append(h('span', '', { text: s.name }), dot);
+                box.append(a);
             });
-            screenRows.append(row);
+            $('#nav-screens').append(box);
         });
-        groupRow.setAttribute('role', 'tablist');
-        groupRow.setAttribute('aria-label', 'Screen groups');
-        host.append(groupRow, screenRows);
-
-        // Left and right arrows move along whichever row has the focus.
-        host.addEventListener('keydown', e => {
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            const row = e.target.closest('[role="tablist"]');
-            if (!step || !row) return;
-            const tabs = $$('[role="tab"]', row);
-            const next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
-            e.preventDefault();
-            next.focus();
-            next.click();
-        });
-
-        // The tabs stick under the page's own tab bar.
-        const nav = $('.nav');
-        const stick = () => host.style.setProperty('--gp-top', nav.offsetHeight + 'px');
-        window.addEventListener('resize', stick);
-        stick();
-    }
-
-    function gpMarkTabs(s) {
-        const group = s ? s.group : 'overview';
-        const mark = (el, on) => {
-            el.classList.toggle('is-current', on);
-            el.setAttribute('aria-selected', on);
-            el.tabIndex = on ? 0 : -1;
-        };
-        $$('.gp-group-tab').forEach(a => mark(a, a.dataset.gpGroup === group));
-        $$('[data-gp-pick]').forEach(a => mark(a, !!s && a.dataset.gpPick === s.id));
-        $$('.gp-screen-row').forEach(r => { r.hidden = r.dataset.gpGroup !== group; });
-        $('.gp-tabs__screens').hidden = !s;
-        // A group opens on the screen last looked at in it.
-        if (s) $$('.gp-group-tab').find(a => a.dataset.gpGroup === group).setAttribute('href', '#gameplay/' + s.id);
-    }
-
-    // A screen's port status: the steps it has been through, in order.
-    // `skipped`: in the game before the owner approved it, so that step stays open.
-    function gpSteps(status, fresh, skipped) {
-        const skip = ['not-started', 'not-porting'].concat(fresh ? ['captured', 'redrawn'] : ['drawn']);
-        const steps = GP_STATUS.map(([id]) => id).filter(id => !skip.includes(id));
-        const at = steps.indexOf(status);
-        const list = h('ol', 'gp-steps');
-        list.setAttribute('aria-label', 'Port status: ' + (GP_STATUS_LABEL[status] || status));
-        steps.forEach((id, i) => {
-            const text = fresh && id === 'ported' ? 'built' : GP_STATUS_SHORT[id];
-            const li = h('li', 'gp-status--' + id + (i <= at && !(skipped && id === 'approved') ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text });
-            list.append(li);
-        });
-        return list;
-    }
-
-    function buildGameplayTokens() {
-        const table = $('#gp-tokens');
-        const head = h('tr');
-        ['Token', 'Value', 'Why'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-        GP_TOKENS.forEach(([name, value, why]) => {
-            const tr = h('tr');
-            const sw = h('td');
-            const code = h('code', '', { text: name });
-            sw.append(h('span', 'gp-swatch', { style: { background: `var(${name})` } }), code);
-            tr.append(sw, h('td', '', { text: value }), gpRich(h('td'), why));
-            table.append(tr);
-        });
-        if (!GP_TOKENS.length) {
-            const tr = h('tr');
-            const td = h('td', '', { text: 'None.' });
-            td.colSpan = 3;
-            tr.append(td);
-            table.append(tr);
-        }
     }
 
     // A <code> span for every `backticked` part of a note, and a link for every [text](#hash).
@@ -5467,16 +5376,15 @@
     const SS13_KIND = { window: 'SS13: window', sprites: 'SS13: sprites', chat: 'SS13: chat', none: 'SS13: nothing like it' };
     const ss13Chip = kind => h('span', 'gp-kind gp-kind--' + kind, { text: SS13_KIND[kind] || kind });
 
-    // Under the stage, with its heading. Hidden while the same is beside the drawing.
+    // Folded, for a card with no drawing to put it beside.
     function gpSS13(s) {
         const c = (window.GP_SS13 || {})[s.id];
-        if (!c) return [];
-        const block = h('div', 'gp-ss13-below');
-        block.append(h('h4', '', { text: 'next to SS13' }), ...gpSS13Parts(s, c, 'gp-ss13__live'));
-        // Under the stage their screen is at its own size, smaller only where the card is narrower.
+        if (!c) return null;
+        const block = fold('Next to SS13', 0, ...gpSS13Parts(s, c, 'gp-ss13__live'));
+        // Their screen at its own size, smaller only where the card is narrower.
         const live = $('.gp-ss13__live', block);
         if (live) new ResizeObserver(() => block.clientWidth && sizeLive(live, Math.min(1, roomFor(live) / live.dataset.w))).observe(block);
-        return [block];
+        return block;
     }
 
     // Their screens as built from their own source by D:\Projects\ss13-render (ss13-live/, not in git: see the README).
@@ -5549,8 +5457,6 @@
             else if (panel.dataset.live) return void panels.delete(panel);
 
             const job = (info && info.job) || { state: 'idle', lines: [] };
-            const pins = info && info.pins
-                ? Object.entries(info.pins).map(([name, pin]) => `${name} ${pin.label}`).join(', ') : '';
             const kids = [];
             const say = (text, cls) => kids.push(h('p', cls || '', { text }));
             const button = (label, onClick) => {
@@ -5592,15 +5498,15 @@
                 button('Reload to show them', () => location.reload());
             } else if (!info.downloaded) {
                 title = 'SS13 screens: not downloaded';
-                say(`They are /tg/station’s own screens, built from its source with made-up data. That source is AGPL code and CC BY-SA art, so it stays out of git: it goes into the ignored ss13-source/ and ss13-live/ folders beside this page. About 55 MB from github.com/tgstation (${pins}). The screens are then built from it by the ss13-render tool: ${info.tool === 'here' ? 'it is in ss13-source/ss13-render' : info.tool === 'copy' ? `the copy at ${info.toolFrom} is copied in` : 'it wasn’t found, so put a copy at ss13-source/ss13-render'}.`);
+                say(`/tg/station’s own screens, live with made-up data. It takes about 55 MB, kept out of git.${info.tool ? '' : ' Building them needs the ss13-render tool: put a copy at ss13-source/ss13-render.'}`);
                 button('Download required SS13 assets', () => ask(true));
             } else if (!info.tool) {
                 title = 'SS13 screens: downloaded, not built';
-                say(`Downloaded into ss13-source/ (${pins}). Building the screens needs the ss13-render tool, which isn’t in this repo and wasn’t found: put a copy at ss13-source/ss13-render, or keep one in a folder above this repo (or set SS13_RENDER), then check again.`);
+                say('Building them needs the ss13-render tool: put a copy at ss13-source/ss13-render, then check again.');
                 button('Check again', () => ask(false));
             } else {
                 title = 'SS13 screens: downloaded, not built';
-                say(`Downloaded into ss13-source/ (${pins}). The ss13-render tool is there.`);
+                say('Everything needed is here.');
                 button('Build the SS13 screens', () => ask(true));
             }
             if (info && (job.state === 'running' || job.state === 'failed') && job.lines.length) {
@@ -5658,88 +5564,93 @@
         return out;
     }
 
+    // A folded block: its title, how many things are in it, and the content.
+    function fold(title, count, ...content) {
+        const box = h('details', 'fold');
+        const head = h('summary', '', { text: title });
+        if (count) head.append(h('span', '', { text: String(count) }));
+        box.append(head, ...content);
+        return box;
+    }
+
+    const rowsTable = (heads, rows) => {
+        const table = h('table', 'port gp-changed');
+        const th = h('tr');
+        heads.forEach(t => th.append(h('th', '', { text: t })));
+        table.append(th);
+        rows.forEach(cols => {
+            const tr = h('tr');
+            cols.forEach(c => tr.append(gpRich(h('td'), c)));
+            table.append(tr);
+        });
+        return table;
+    };
+
+    // A screen: its name and status, one line, the live drawing, then the rest folded.
     function gpCard(s) {
         const card = h('div', 'gp-card');
         card.dataset.gpSurface = s.id;
-        const head = h('div', 'gp-card__head');
-        // A change drawn here and not approved yet: the pending tab has what was asked and what is open.
+        const head = h('div', 'page-head');
+        head.append(h('h2', '', { text: s.name }), gpStatusChip(s.status));
         const pending = PENDING.find(p => [].concat(p.surface).includes(s.id));
-        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh, pending && !pending.approved));
         if (pending) {
-            const a = gpLink('#pending/' + pending.id, 'pending change: review');
-            a.className = 'pend__link pend__link--card';
+            const a = gpLink('#pending/' + pending.id, 'to review');
+            a.className = 'pend__link';
             head.append(a);
         }
         card.append(head);
+        const about = s.reason || s.summary;
+        const lede = firstSentence(about);
+        if (lede) card.append(gpRich(h('p', 'sec-lede'), lede));
 
-        const meta = h('div', 'gp-card__meta');
+        const states = GP_TREES[s.id];
+        const drawn = !s.link && states && states.length;
+        if (s.link) {
+            const note = h('p', 'sec-lede', { text: 'It has its own page: ' });
+            note.append(gpLink(s.link, s.name.toLowerCase()));
+            card.append(note);
+        } else if (drawn) card.append(gpStage(s, states));
+        else if (s.status !== 'not-porting') card.append(h('p', 'gp-empty', { text: 'Not drawn yet.' }));
+
+        if (s.ingame) {
+            const img = document.createElement('img');
+            img.className = 'gp-ingame';
+            img.alt = s.name + ' in the game';
+            img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
+            card.append(fold('In the game', 0, img));
+        }
+        if (s.calls && s.calls.length) {
+            const list = h('ul', 'gp-calls');
+            s.calls.forEach(c => list.append(gpRich(h('li'), c)));
+            card.append(fold('Notes', s.calls.length, list));
+        }
+        // Rows that only point at the shared parts say nothing about this screen.
+        const changed = (s.changed || []).concat(GP_SPACING[s.id] || [], GP_DRESS[s.id] || []).filter(c => !/^see /.test(c[1]));
+        if (changed.length) card.append(fold('What changed', changed.length, rowsTable(['Part', 'Before', 'Now'], changed)));
+        const ss13 = drawn ? null : gpSS13(s);
+        if (ss13) card.append(ss13);
+
+        const meta = h('dl', 'gp-meta');
         const row = (label, content) => {
             if (!content || (Array.isArray(content) && !content.length)) return;
-            const line = h('div', 'gp-meta-row');
-            line.append(h('span', '', { text: label }));
-            const value = h('div');
+            const value = h('dd');
             [].concat(content).forEach((c, i) => {
                 if (i) value.append(document.createTextNode(', '));
                 value.append(typeof c === 'string' ? h('code', '', { text: c }) : c);
             });
-            line.append(value);
-            meta.append(line);
+            meta.append(h('dt', '', { text: label }), value);
         };
-        row('layer', s.layer ? document.createTextNode(s.layer) : null);
+        const text = t => (t ? gpRich(h('span'), t) : null);
+        row('about', about && about !== lede ? text(about) : null);
+        row('in the game', text(s.since && 'since ' + s.since));
+        row('still needs', text(s.needs));
+        row('layer', text(s.layer));
         row('design', s.design);
-        row('in game', s.since ? document.createTextNode('since ' + s.since) : null);
-        row('needs', s.needs ? gpRich(h('span'), s.needs) : null);
         row('uxml', s.files && s.files.uxml);
         row('uss', s.files && s.files.uss);
         row('view', s.files && s.files.view);
-        row('specimen', (s.specimen || []).map(sp => gpLink('#' + sp, sp)));
-        card.append(meta);
-        if (s.summary) card.append(gpRich(h('p', 'sec-lede gp-card__summary'), s.summary));
-        if (s.reason) card.append(gpRich(h('p', 'gp-card__reason'), s.reason));
-        if (s.fresh) card.append(h('p', 'gp-new-note', { text: gpInGame(s) ? 'In the game, built from this drawing. Names, numbers and text here are examples.' : 'Not in the game. Drawn from the design with the shared parts; names, numbers and text are examples.' }));
-
-        // A screen redrawn before this page has its redraw on a tab of its own.
-        const states = GP_TREES[s.id];
-        if (s.link) {
-            const note = h('p', 'sec-lede', { text: 'Redrawn on its own tab: ' });
-            note.append(gpLink(s.link, s.link.slice(1)));
-            card.append(note);
-        } else if (states && states.length) card.append(gpStage(s, states));
-        else if (s.status !== 'not-porting') card.append(h('p', 'sec-lede', { text: 'Not captured yet.' }));
-        card.append(...gpSS13(s));
-
-        if (s.calls && s.calls.length) {
-            card.append(h('h4', '', { text: 'judgement calls' }));
-            const list = h('ul', 'gp-calls');
-            s.calls.forEach(c => list.append(gpRich(h('li'), c)));
-            card.append(list);
-        }
-        const changed = (s.changed || []).concat(GP_SPACING[s.id] || [], GP_DRESS[s.id] || []);
-        if (changed.length) {
-            card.append(h('h4', '', { text: 'what changed' }));
-            const table = h('table', 'port gp-changed');
-            const th = h('tr');
-            ['Part', gpInGame(s) ? 'Before' : 'Now', gpInGame(s) ? 'Now' : 'Restyled'].forEach(t => th.append(h('th', '', { text: t })));
-            table.append(th);
-            changed.forEach(cols => {
-                const tr = h('tr');
-                cols.forEach(c => tr.append(gpRich(h('td'), c)));
-                table.append(tr);
-            });
-            card.append(table);
-        }
-        if (s.status !== 'not-porting' && !s.link) {
-            card.append(h('h4', '', { text: 'in game' }));
-            if (s.ingame) {
-                const img = document.createElement('img');
-                img.className = 'gp-ingame';
-                img.alt = s.name + ' in game';
-                img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
-                card.append(img);
-            } else {
-                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: (gpInGame(s) ? 'In the game, no screenshot taken yet: ' : s.fresh ? 'Filled once built: ' : 'Filled after the port: ') + 'references/in-game/gameplay/' + s.id + '.jpg' }));
-            }
-        }
+        row('component', (s.specimen || []).map(sp => gpLink('#' + sp, sp)));
+        if (meta.children.length) card.append(fold('Files and background', 0, meta));
         return card;
     }
 
@@ -5747,11 +5658,16 @@
     function setMotion(on) {
         document.documentElement.dataset.motion = on ? 'on' : 'off';
         store.set('motion', on ? 'on' : 'off');
-        $$('[data-motion-chip]').forEach(b => b.classList.toggle('is-on', on));
+        $$('[data-motion-chip]').forEach(b => {
+            b.textContent = on ? 'Animations: on' : 'Animations: off';
+            b.setAttribute('aria-pressed', on);
+        });
     }
 
     function motionChip() {
-        const b = h('button', 'chip-btn' + (store.get('motion') === 'off' ? '' : ' is-on'), { text: 'motion' });
+        const off = store.get('motion') === 'off';
+        const b = h('button', 'chip-btn', { text: off ? 'Animations: off' : 'Animations: on' });
+        b.setAttribute('aria-pressed', !off);
         b.type = 'button';
         b.dataset.motionChip = '';
         b.addEventListener('click', () => setMotion(document.documentElement.dataset.motion === 'off'));
@@ -5773,7 +5689,7 @@
 
     // ── The speech bubbles' font picker (2026-12-04, owner: "you can add a font selector with a few options") ──
     // One face for a bubble's line and the compose chip's text, on trial. It sets --ui-font-bubble and --ui-bubble-fk on
-    // the page (tokens.css), so every bubble drawn anywhere, the pending tab's too, follows; the pick is remembered per
+    // the page (tokens.css), so every bubble drawn anywhere, the review page's too, follows; the pick is remembered per
     // browser. `fk` scales the dump's 21 px line so each face sits at about the same x-height as Kode Mono at 0.84: faces
     // differ, and equal font-size would favour the tall ones. All but the project's own come from Google Fonts (OFL).
     const BUBBLE_FONTS = [
@@ -5825,14 +5741,15 @@
         const stage = h('div', 'stage gp-stage');
         stage.dataset.cmp = 'gp-' + s.id;
         const bar = h('div', 'spec__bar');
-        bar.append(h('span', 'spec__name', { text: s.id }), h('span', 'spec__src gp-stage__size'));
+        bar.append(h('span', 'spec__src gp-stage__size'), h('span', 'spec__src stage__scale'));
         const tools = h('div', 'spec__tools');
-        [['1×', '1'], ['2×', '2'], ['fit', '']].forEach(([label, max]) => {
+        [['fit', ''], ['1:1', '1']].forEach(([label, zoom]) => {
             const b = h('button', 'chip-btn', { text: label });
             b.type = 'button';
-            b.dataset.gpZoom = max;
+            b.title = zoom ? 'One screen pixel per UI pixel, as in the game' : 'The whole drawing in the window';
+            b.dataset.gpZoom = zoom;
             b.addEventListener('click', () => {
-                stage.dataset.zoom = max;
+                stage.dataset.zoom = zoom;
                 gpZoom(stage);
                 fitStage(stage);
                 placeRef(stage);
@@ -5843,7 +5760,7 @@
         fsBtn.type = 'button';
         fsBtn.dataset.fullscreen = '';
         tools.append(fsBtn);
-        tools.prepend(motionChip(), replayChip(() => $('.stage__canvas', stage)));
+        tools.prepend(replayChip(() => $('.stage__canvas', stage)));
         bar.append(tools);
         const vp = h('div', 'stage__viewport');
         vp.append(h('div', 'stage__canvas ui gp'));
@@ -5854,21 +5771,19 @@
         return stage;
     }
 
-    // 1× is a screen pixel per UI px, as in game; 2× doubles it; fit fills the column.
+    // Fit shows the whole drawing (a small one up to 2×); 1:1 is a screen pixel per UI px, as in game.
     function gpZoom(stage) {
-        const zoom = stage.dataset.zoom != null ? stage.dataset.zoom : stage.dataset.zoomDefault;
-        if (zoom) stage.dataset.maxScale = zoom;
-        else delete stage.dataset.maxScale;
-        $$('[data-gp-zoom]', stage).forEach(b => b.classList.toggle('is-on', b.dataset.gpZoom === (zoom || '')));
+        stage.dataset.maxScale = stage.dataset.fitMax;
+        $$('[data-gp-zoom]', stage).forEach(b => b.classList.toggle('is-on', b.dataset.gpZoom === (stage.dataset.zoom || '')));
     }
 
     function gpShowState(stage, s, state) {
         const [, , w, hh] = state.crop;
         stage.dataset.w = w;
         stage.dataset.h = hh;
-        stage.dataset.zoomDefault = w < 460 && hh < 340 ? '2' : '1';
+        stage.dataset.fitMax = w < 460 && hh < 340 ? '2' : '1';
         gpZoom(stage);
-        $('.gp-stage__size', stage).textContent = `${w} × ${hh} px of the 1920 × 1080 frame`;
+        $('.gp-stage__size', stage).textContent = `${w} × ${hh}`;
         const cv = $('.stage__canvas', stage);
         cv.replaceChildren();
         window.GpRender.render(cv, state, s);
@@ -5879,58 +5794,64 @@
         fitStage(stage);
     }
 
-    // One screen's tab, or the overview (any other id).
-    function gpShow(id, scroll) {
+    // One screen, or the tracker (any other id).
+    function gpShow(id) {
         const s = GAMEPLAY_SURFACES.find(x => x.id === id);
         const key = s ? s.id : 'overview';
-        if (gp.current !== key) {
-            gp.current = key;
-            gpMarkTabs(s);
-            $('#gp-overview').hidden = !!s;
-            const host = $('#gp-card');
-            host.replaceChildren();
-            if (s) {
-                const card = gpCard(s);
-                host.append(card);
-                const stage = $('.gp-stage', card);
-                if (stage) {
-                    wireCompareHost(stage);
-                    wireStage(stage);
-                }
-            }
-        }
-        // Bring the tabs back to the top if the page is scrolled past them, or a link came from elsewhere.
-        if (scroll) {
-            const top = $('#gp-anchor').getBoundingClientRect().top + window.scrollY - $('.nav').offsetHeight;
-            window.scrollTo({ top, behavior: 'instant' });
+        if (gp.current === key) return;
+        gp.current = key;
+        $('#gp-overview').hidden = !!s;
+        const host = $('#gp-card');
+        host.replaceChildren();
+        if (!s) return;
+        const card = gpCard(s);
+        host.append(card);
+        const stage = $('.gp-stage', card);
+        if (stage) {
+            wireCompareHost(stage);
+            wireStage(stage);
         }
     }
 
-    // The open questions tab: every judgement call, the ones across surfaces first, then each card's.
-    function buildGameplayQuestions() {
-        const list = $('#gp-questions');
-        if (!list) return;
-        const item = (title, text, href) => {
+    // The decisions page: the rules every in-round screen follows, and links to the screens that have notes.
+    function buildGameplayRules() {
+        GP_RULES.forEach(([title, text]) => $('#gp-rules').append(h('dt', '', { text: title }), gpRich(h('dd'), text)));
+        GAMEPLAY_SURFACES.filter(s => (s.calls || []).length).forEach(s => {
             const li = h('li');
-            const b = h('b');
-            if (href) b.append(gpLink(href, title));
-            else b.textContent = title;
-            li.append(b, document.createTextNode('. '));
-            gpRich(li, text);
-            list.append(li);
-        };
-        GP_CALLS.forEach(([title, text]) => item(title, text));
-        GP_TOKENS.forEach(([name, value, why]) => item('New token', `\`${name}\`: ${value}. ${why}`));
-        GAMEPLAY_SURFACES.forEach(s => (s.calls || []).forEach(c => item(s.name, c, gpHref(s))));
+            li.append(gpLink('#gameplay/' + s.id, s.name), ` ${s.calls.length}`);
+            $('#gp-questions').append(li);
+        });
+    }
+
+    // The overview's two cards: what waits for a look, and how far the port is.
+    function buildHome() {
+        const review = gpLink('#pending');
+        review.className = 'home__card';
+        const left = h('span');
+        left.dataset.pendLeft = '';
+        review.append(h('b', '', { text: 'To review' }), left);
+        const port = gpLink('#gameplay');
+        port.className = 'home__card';
+        const bar = h('div', 'home__bar');
+        const rest = GAMEPLAY_SURFACES.filter(s => s.status !== 'not-porting');
+        const key = h('div', 'home__key');
+        GP_STATUS.map(([id]) => id).reverse().forEach(id => {
+            const n = rest.filter(s => s.status === id).length;
+            if (!n) return;
+            bar.append(h('i', 'gp-status--' + id, { style: { flexGrow: n } }));
+            const k = h('span', 'gp-status--' + id);
+            k.append(h('b', '', { text: String(n) }), ' ' + GP_STATUS_LABEL[id]);
+            key.append(k);
+        });
+        port.append(h('b', '', { text: `Port status: ${rest.filter(gpInGame).length} of ${rest.length} screens in the game` }), bar, key);
+        $('#home').append(review, port);
     }
 
     function buildGameplay() {
-        if (!$('#gp-tracker')) return;
-        if (!window.GP_SS13_LIVE) $('#gp-ss13-get').append(ss13Get.panel(false));
         buildGameplayTracker();
-        buildGameplayTabs();
-        buildGameplayTokens();
-        buildGameplayQuestions();
+        buildGameplayNav();
+        buildGameplayRules();
+        buildHome();
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -6127,14 +6048,13 @@
         const state = ((window.GP_TREES || {})[surfaceId] || []).find(x => x.id === stateId);
         if (!s || !state) return null;
         const [, , w, hh] = state.crop;
-        const cap = w < 460 && hh < 340 ? 2 : 1;
+        const scale = Math.min(w < 460 && hh < 340 ? 2 : 1, 320 / hh);
         const fig = h('figure', 'pend-shot');
-        fig.style.flexBasis = w > 900 ? '100%' : Math.min(w * cap, 520) + 'px'; // a wide scene gets its own row, at game size
-        fig.style.maxWidth = w * cap + 'px';
+        fig.style.width = Math.round(w * scale) + 'px';
         const stage = h('div', 'stage pend-stage');
         stage.dataset.w = w;
         stage.dataset.h = hh;
-        stage.dataset.maxScale = String(cap);
+        stage.dataset.maxScale = String(scale);
         const vp = h('div', 'stage__viewport');
         const cv = h('div', 'stage__canvas ui gp');
         vp.append(cv);
@@ -6144,116 +6064,90 @@
         return fig;
     }
 
+    const pendDone = p => (store.get('pending-reviewed') || {})[p.id] === p.rev;
+
+    function pendSync() {
+        const left = PENDING.filter(p => !pendDone(p)).length;
+        $('.nav a[href="#pending"]').dataset.count = String(left);
+        $$('[data-pend-left]').forEach(el => { el.textContent = left ? `${left} of ${PENDING.length} changes wait for your look` : 'Nothing waits for your look'; });
+        $('#pend-left').textContent = left ? `${left} of ${PENDING.length} left` : 'All reviewed';
+        PENDING.forEach(p => {
+            const card = $('#pend-' + p.id);
+            if (!card) return;
+            const on = pendDone(p);
+            card.classList.toggle('is-reviewed', on);
+            const b = $('.pend__tick', card);
+            b.classList.toggle('is-on', on);
+            b.textContent = on ? 'reviewed ✓' : 'mark reviewed';
+        });
+    }
+
+    // One folding card per change. Its drawings are made when it first opens.
     function buildPending() {
         const list = $('#pend-list');
-        const table = $('#pend-summary');
-        if (!list || !table) return;
-        const done = () => store.get('pending-reviewed') || {};
-        const isDone = p => done()[p.id] === p.rev;
-        const nav = $('.nav__tabs a[href="#pending"]');
-        const sync = () => {
-            const left = PENDING.filter(p => !isDone(p)).length;
-            if (nav) nav.dataset.count = String(left);
-            $('#pend-left').textContent = left ? `${left} of ${PENDING.length} not reviewed yet.` : 'All reviewed.';
-            PENDING.forEach(p => {
-                const on = isDone(p);
-                $$(`[data-pend-tick="${p.id}"]`).forEach(b => {
-                    b.classList.toggle('is-on', on);
-                    b.textContent = on ? 'reviewed ✓' : 'mark reviewed';
-                });
-                $('#pend-' + p.id).classList.toggle('is-reviewed', on);
-            });
-        };
-        const tick = p => {
-            const b = h('button', 'chip-btn pend__tick');
-            b.type = 'button';
-            b.dataset.pendTick = p.id;
-            b.addEventListener('click', () => {
-                const now = done();
-                if (isDone(p)) delete now[p.id];
+        PENDING.forEach(p => {
+            const card = h('details', 'pend');
+            card.id = 'pend-' + p.id;
+            const head = h('summary');
+            const tick = h('button', 'chip-btn pend__tick');
+            tick.type = 'button';
+            tick.addEventListener('click', e => {
+                e.preventDefault(); // the summary would open or close the card
+                const now = store.get('pending-reviewed') || {};
+                if (pendDone(p)) delete now[p.id];
                 else now[p.id] = p.rev;
                 store.set('pending-reviewed', now);
-                sync();
+                pendSync();
             });
-            return b;
-        };
-
-        const head = h('tr');
-        ['', 'Change', 'Where', 'In the game', 'Calls open', 'Reviewed'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-
-        PENDING.forEach((p, i) => {
-            const tr = h('tr');
-            const name = h('td');
-            name.append(gpLink('#pending/' + p.id, p.title));
-            if (p.approved) name.append(' ', h('span', 'pend__approved', { text: 'approved: ' + p.approved }));
-            const where = h('td');
-            where.append(h('span', 'pend__area pend__area--' + p.area, { text: p.area }));
-            const mark = h('td');
-            mark.append(tick(p));
-            tr.append(h('td', 'pend-summary__n', { text: String(i + 1) }), name, where, h('td', '', { text: p.ported ? 'since ' + p.ported : p.partly || 'not yet' }), h('td', '', { text: String(p.decide.length) }), mark);
-            table.append(tr);
-
-            const card = h('article', 'pend');
-            card.id = 'pend-' + p.id;
-            const top = h('div', 'pend__head');
-            top.append(h('span', 'pend__n', { text: String(i + 1) }), h('h3', '', { text: p.title }), h('span', 'pend__area pend__area--' + p.area, { text: p.area }), tick(p));
-            const quote = (label, words) => {
-                const q = h('blockquote', 'pend__asked');
-                q.append(h('span', '', { text: label }), h('p', '', { text: '“' + words + '”' }));
-                return q;
+            const facts = [p.area, p.ported ? 'in the game since ' + p.ported : p.partly || 'not in the game yet'];
+            if (p.decide.length) facts.push(p.decide.length + (p.decide.length === 1 ? ' question' : ' questions'));
+            const title = h('div', 'pend__title');
+            title.append(h('b', '', { text: p.title }), h('span', '', { text: facts.join(' · ') }));
+            head.append(title, tick);
+            card.append(head);
+            const fill = () => {
+                if (card.children.length > 1) return;
+                card.append(...pendBody(p));
+                $$('.pend-stage', card).forEach(stage => { wireStage(stage); fitStage(stage); });
             };
-            card.append(top);
-            if (p.approved || p.ported) card.append(h('p', 'pend__approved pend__approved--card', { text: (p.approved ? 'Approved: ' + p.approved + '. ' : '') + (p.ported ? 'In the game since ' + p.ported + '. It stays here until you have looked at it and settled what is open.' : 'It stays here until it is ported.') }));
-            card.append(quote('you asked', p.asked));
-            if (p.then) card.append(quote('then you said', p.then));
-
-            card.append(h('h4', '', { text: 'what changed' }));
-            const changes = h('table', 'port gp-changed');
-            const th = h('tr');
-            ['Part', 'Before', 'Now'].forEach(t => th.append(h('th', '', { text: t })));
-            changes.append(th);
-            p.changed.forEach(cols => {
-                const row = h('tr');
-                cols.forEach(c => row.append(gpRich(h('td'), c)));
-                changes.append(row);
-            });
-            card.append(changes);
-
-            card.append(h('h4', '', { text: 'look' }));
-            if (p.picker) card.append(bubbleFontPicker(false));
-            if (p.shots) {
-                const shots = h('div', 'pend__shots');
-                p.shots.forEach(([surface, state, caption]) => {
-                    const fig = pendShot(surface, state, caption);
-                    if (fig) shots.append(fig);
-                });
-                card.append(shots);
-            }
-            const links = h('div', 'pend__links');
-            p.look.forEach(([text, href]) => {
-                const a = gpLink(href, text);
-                a.className = 'pend__link';
-                links.append(a);
-            });
-            card.append(links);
-
-            card.append(h('h4', '', { text: 'for you to decide' }));
-            if (p.decide.length) {
-                const qs = h('ol', 'qs');
-                p.decide.forEach(t => qs.append(gpRich(h('li'), t)));
-                card.append(qs);
-            } else {
-                card.append(h('p', 'pend__none', { text: 'Nothing open.' }));
-            }
-
-            card.append(h('h4', '', { text: p.ported ? 'in code, ported ' + p.ported : 'in code, once you approve' }));
-            const code = h('ul', 'gp-calls');
-            p.code.forEach(t => code.append(gpRich(h('li'), t)));
-            card.append(code);
+            card._fill = fill; // a link to the change fills it before scrolling there
+            card.addEventListener('toggle', () => card.open && fill());
             list.append(card);
         });
-        sync();
+        pendSync();
+    }
+
+    function pendBody(p) {
+        const out = [];
+        if (p.picker) out.push(bubbleFontPicker(false));
+        if (p.shots) {
+            const shots = h('div', 'pend__shots');
+            p.shots.forEach(([surface, state, caption]) => {
+                const fig = pendShot(surface, state, caption);
+                if (fig) shots.append(fig);
+            });
+            out.push(shots);
+        }
+        const links = h('div', 'pend__links');
+        links.append(h('span', '', { text: 'Open' }));
+        p.look.forEach(([text, href]) => {
+            const a = gpLink(href, text);
+            a.className = 'pend__link';
+            links.append(a);
+        });
+        out.push(links);
+        if (p.decide.length) {
+            const qs = h('ol', 'qs');
+            p.decide.forEach(t => qs.append(gpRich(h('li'), t)));
+            out.push(h('h4', '', { text: 'For you to decide' }), qs);
+        }
+        const words = h('div');
+        [p.asked, p.then].filter(Boolean).forEach(t => words.append(h('blockquote', 'pend__asked', { text: t })));
+        const code = h('ul', 'gp-calls');
+        p.code.forEach(t => code.append(gpRich(h('li'), t)));
+        out.push(fold('What changed', p.changed.length, rowsTable(['Part', 'Before', 'Now'], p.changed)),
+            fold('What you asked', 0, words), fold('In code', 0, code));
+        return out;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -6596,29 +6490,6 @@
     ];
 
     // Shared containers and colours: [token, what it fills].
-    const KIT_SURFACES = [
-        ['--ui-float', 'device, dialog and floating plates'],
-        ['--ui-hud-panel', 'containers over the world'],
-        ['--ui-panel', 'storage panels'],
-        ['--ui-well', 'inventory slots and switches'],
-        ['--ui-hud-well', 'chips over the world'],
-        ['--ui-hud-well-hover', 'the same, hovered'],
-    ];
-    const KIT_ON_PLATE = [
-        ['--ui-section', 'a section on a plate'],
-        ['--ui-menu-field', 'a tile or track inside a section'],
-        ['--ui-menu-selected', 'picked, or the main action'],
-    ];
-    const KIT_CATEGORIES = [
-        ['--ui-cat-power', 'power'], ['--ui-cat-atmos', 'atmos'], ['--ui-cat-access', 'access'], ['--ui-cat-medical', 'medical'],
-        ['--ui-cat-trade', 'goods'], ['--ui-gas-o2', 'O2'], ['--ui-gas-n2', 'N2'], ['--ui-gas-co2', 'CO2'], ['--ui-gas-plasma', 'plasma'],
-        ['--ui-gas-toxins', 'toxins'], ['--ui-blood', 'blood'],
-    ];
-    const KIT_COLOURS = [
-        ['--ui-text', 'text'], ['--ui-text-dim', 'secondary'], ['--ui-text-faint', 'captions'], ['--ui-ok', 'ok'],
-        ['--ui-warn', 'warning'], ['--ui-danger', 'danger'], ['--ui-info', 'news'],
-    ];
-
     const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
     // The surfaces whose dumped trees carry a class.
@@ -6643,58 +6514,19 @@
             host.append(box);
             return box;
         };
-        const swatches = (box, title, rows, over) => {
-            const item = h('div', 'kit-item');
-            item.append(h('div', 'kit-item__head', { text: title }));
-            const row = h('div', 'kit-variants');
-            rows.forEach(([token, use]) => {
-                const v = h('figure', 'kit-variant');
-                const stage = h('div', 'kit-swatch kit-on--' + over);
-                stage.append(h('span', '', { style: { background: `var(${token})` } }));
-                const cap = h('figcaption');
-                cap.append(h('code', '', { text: token }), document.createTextNode(use));
-                v.append(stage, cap);
-                row.append(v);
-            });
-            item.append(row);
-            box.append(item);
-        };
-
-        const base = group('Surfaces, colour, type');
-        swatches(base, 'Containers, over the world', KIT_SURFACES, 'world');
-        swatches(base, 'Fills on a plate', KIT_ON_PLATE, 'plate');
-        swatches(base, 'Text and state colours', KIT_COLOURS, 'plate');
-        swatches(base, 'Categories and gases', KIT_CATEGORIES, 'plate');
-        const type = h('div', 'kit-item');
-        type.append(h('div', 'kit-item__head', { text: 'Type' }));
-        const samples = h('div', 'kit-type kit-on--plate');
-        [['--ui-font-label', 18, 'DEVICE TITLE · DISKET MONO BOLD 18'], ['--ui-font-label', 11, 'BUTTON AND SECTION · DISKET 11'],
-            ['--ui-font-label', 9, 'CAPTION · DISKET 9, THE SMALLEST'], ['--ui-font-text', 14, 'Speech and body · Kode Mono 14'],
-            ['--ui-font-text', 11, 'Values and hints · Kode Mono 11 · 101.3 kPa']].forEach(([font, size, text]) => {
-            samples.append(h('div', '', { text, style: { fontFamily: `var(${font})`, fontSize: size + 'px' } }));
-        });
-        type.append(samples);
-        base.append(type);
-
-        const iconBox = group('Icons');
-        const grid = h('div', 'ui gp kit-icons');
-        Object.keys(window.GpDress.ICONS).forEach(name => {
-            const cell = h('figure', 'kit-icon');
-            cell.append(window.GpDress.icon(name), h('figcaption', '', { text: name }));
-            cell.title = window.GpDress.ICONS[name];
-            grid.append(cell);
-        });
-        iconBox.append(h('p', 'sec-lede', { text: 'Every icon the redraw uses, from the project’s own sets (Heroicons, and game-icons.net, CC BY 3.0). Hover one for its file.' }), grid);
-
         KIT.forEach(([groupName, items]) => {
             const box = group(groupName);
             items.forEach(([name, cls, on, variants]) => {
                 const item = h('div', 'kit-item');
                 const head = h('div', 'kit-item__head', { text: name });
                 head.append(h('code', '', { text: '.' + cls }));
-                const uses = h('span', 'kit-item__uses');
-                kitUses(cls).forEach(s => uses.append(gpLink('#gameplay/' + s.id, s.name)));
-                head.append(uses);
+                const screens = kitUses(cls);
+                if (screens.length) {
+                    const uses = h('details', 'kit-item__uses');
+                    uses.append(h('summary', '', { text: `on ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}` }));
+                    screens.forEach(s => uses.append(gpLink('#gameplay/' + s.id, s.name)));
+                    head.append(uses);
+                }
                 const row = h('div', 'kit-variants');
                 // A function builds a drawn part from plain values; the rest copy an element from a surface.
                 variants.forEach(([caption, surface, state, find, options]) => {
@@ -6718,7 +6550,7 @@
 
         window.GpRender.release();
         const section = $('#kit');
-        $('.kit-zoom', section).prepend(motionChip(), replayChip(() => $$('.kit-canvas', section)));
+        $('.kit-zoom', section).prepend(replayChip(() => $$('.kit-canvas', section)));
         $$('[data-kit-zoom]', section).forEach(b => b.addEventListener('click', () => {
             section.style.setProperty('--kit-zoom', b.dataset.kitZoom);
             $$('[data-kit-zoom]', section).forEach(o => o.classList.toggle('is-on', o === b));
@@ -6726,112 +6558,141 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Tabs + boot
+    // Pages + boot
     // ══════════════════════════════════════════════════════════════════════
-    // Each nav link is a tab showing one section. The hash names the tab, so links, reloads and back/forward work;
-    // with no hash the last tab viewed comes back.
-    function wireTabs() {
-        const tabs = $$('.nav__tabs a[href^="#"]');
-        const ids = tabs.map(a => a.getAttribute('href').slice(1));
-        const panels = new Map(ids.map(id => [id, document.getElementById(id)]));
-        let current = null;
+    // Each section of main is a page, named by the hash. A hash can also name a part of one (#storage is on the
+    // inventory page), a screen (#gameplay/apc), a change (#pending/speech) or a lobby state (#lobby/chat). With no hash
+    // the last page comes back. Without this script the page stays one long list.
+    const LAZY = { pending: ['changes to review', buildPending], kit: ['kit', buildKit] };
 
-        tabs.forEach((a, i) => {
-            a.id = 'tab-' + ids[i];
-            a.setAttribute('role', 'tab');
-            a.setAttribute('aria-controls', ids[i]);
-            const p = panels.get(ids[i]);
-            p.setAttribute('role', 'tabpanel');
-            p.setAttribute('aria-labelledby', a.id);
-            // Previous / next at the bottom, so the tabs can be stepped through like the old long page.
-            const pager = document.createElement('nav');
-            pager.className = 'pager';
-            pager.setAttribute('aria-label', 'More sections');
-            const link = (j, cls, dir) => {
-                if (j < 0 || j >= ids.length) return;
-                const l = document.createElement('a');
-                l.className = cls;
-                l.href = '#' + ids[j];
-                const tag = document.createElement('span');
-                tag.textContent = dir;
-                l.append(tag, tabs[j].textContent);
-                pager.append(l);
-            };
-            link(i - 1, 'pager__prev', '← previous');
-            link(i + 1, 'pager__next', 'next →');
-            p.append(pager);
-        });
-
-        // Scroll only the tab row, never the page: scrollIntoView would also drag the window sideways when a specimen
-        // is wider than the screen.
-        const row = $('.nav__tabs');
-        function keepInView(a) {
-            const r = a.getBoundingClientRect();
-            const b = row.getBoundingClientRect();
-            if (r.left < b.left || r.right > b.right) row.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
-        }
-
-        // A hash is a tab, or a tab and a card in it (#gameplay/apc).
-        const tabOf = hash => String(hash || '').split('/')[0];
+    function wirePages(step) {
+        const nav = $('.nav');
+        const links = $$('.nav__list a');
+        const sections = $$('main > section');
+        let current = '';
 
         function show(hash, how) {
-            let [id, sub] = String(hash || '').split('/');
-            if (!panels.has(id)) { id = ids[0]; sub = undefined; }
-            const same = id === current;
-            if (same && sub === undefined && how !== 'push' && id !== 'gameplay') return;
-            current = id;
-            panels.forEach((p, k) => p.classList.toggle('is-active', k === id));
-            tabs.forEach(a => {
-                const on = a.getAttribute('href') === '#' + id;
-                a.classList.toggle('is-current', on);
-                a.setAttribute('aria-selected', on);
-                a.tabIndex = on ? 0 : -1;
-                if (on) keepInView(a);
-            });
-            const full = sub ? id + '/' + sub : id;
+            let [id, ...rest] = String(hash || '').split('/');
+            const sub = decodeURIComponent(rest.join('/'));
+            const el = id ? document.getElementById(id) : null;
+            const home = el && el.closest('main > section');
+            const page = home || $('#overview');
+            if (!home) id = page.id;
+            const part = home && el !== page ? el : null;
+            const full = id + (sub && home ? '/' + sub : '');
             store.set('tab', full);
             if (how === 'push' && location.hash !== '#' + full) history.pushState(null, '', '#' + full);
-            else if (how === 'replace') history.replaceState(null, '', '#' + full);
-            if (how !== 'boot' && !same) window.scrollTo({ top: 0, behavior: 'instant' });
-            // Back to a bare #gameplay is back to the overview; a nav click keeps the screen that was open.
-            if (id === 'gameplay') gpShow(sub || (how ? gp.current : 'overview'), !!sub);
-            // #lobby/chat opens the lobby on that state chip (the pending tab links to the ones it asks about).
-            if (id === 'lobby' && sub && LB_STATES[decodeURIComponent(sub)]) lbState(decodeURIComponent(sub));
+            const moved = full !== current;
+            current = full;
+
+            sections.forEach(s => s.classList.toggle('is-active', s === page));
+            if (LAZY[page.id]) {
+                const [name, build] = LAZY[page.id];
+                delete LAZY[page.id];
+                step(name, build);
+            }
+            if (page.id === 'gameplay') gpShow(sub);
+            if (page.id === 'lobby' && moved && LB_STATES[sub]) lbState(sub);
+            if (part) for (let d = part.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+            let target = part;
+            if (page.id === 'pending' && sub) {
+                target = document.getElementById('pend-' + sub);
+                if (target) { target.open = true; target._fill(); }
+            }
+
+            const here = '#' + (page.id === 'gameplay' && gp.current !== 'overview' ? 'gameplay/' + gp.current : page.id);
+            let on = null;
+            links.forEach(a => {
+                if (a.getAttribute('href') === here) { on = a; a.setAttribute('aria-current', 'page'); } else a.removeAttribute('aria-current');
+            });
+            if (on) {
+                const group = on.closest('details');
+                if (group) group.open = true;
+                const list = $('.nav__list');
+                const r = on.getBoundingClientRect();
+                const b = list.getBoundingClientRect();
+                if (r.top < b.top || r.bottom > b.bottom) list.scrollTop += r.top - b.top - b.height / 3;
+            }
+            const name = on ? ($('span', on) || on).textContent : ($('h2', page) || {}).textContent || '';
+            $('#topbar-name').textContent = name;
+            document.title = name + ' · SS3D UI Bible';
+            pager(on);
+            toggleNav(false);
             reanchor();
-            // The previews were laid out while this tab was hidden (no width): fit them now it shows.
-            if (id === 'pending') $$('.pend-stage').forEach(fitStage);
-            // #pending/<id> scrolls to that change.
-            const target = id === 'pending' && sub ? document.getElementById('pend-' + sub) : null;
-            if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - $('.nav').offsetHeight - 8, behavior: 'instant' });
+            if (moved || how) window.scrollTo({ top: target ? target.getBoundingClientRect().top + window.scrollY - $('.topbar').offsetHeight - 12 : 0, behavior: 'instant' });
         }
 
-        // Any in-page link to a tab (nav, pager, notes) switches tabs instead of scrolling.
+        // Previous and next, in the sidebar's order.
+        function pager(on) {
+            const i = links.indexOf(on);
+            const link = (a, cls, dir) => {
+                if (!a) return '';
+                const l = h('a', cls);
+                l.href = a.getAttribute('href');
+                l.append(h('span', '', { text: dir }), ($('span', a) || a).textContent);
+                return l;
+            };
+            $('#pager').replaceChildren(...(i < 0 ? [] : [link(links[i - 1], '', 'previous'), link(links[i + 1], 'pager__next', 'next')]));
+        }
+
+        // The sidebar is a drawer in a narrow window.
+        const toggle = $('[data-nav-toggle]');
+        function toggleNav(open) {
+            nav.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', open);
+        }
+        toggle.addEventListener('click', () => toggleNav(!nav.classList.contains('is-open')));
+        document.addEventListener('click', e => { if (!e.target.closest('.nav, .topbar')) toggleNav(false); });
+
+        // Find: filters the links, and Enter opens the first.
+        const find = $('.nav__search');
+        const groups = $$('.nav__group', nav);
+        let before = null; // which groups were open when the search began
+        find.addEventListener('input', () => {
+            const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            if (words.length && !before) before = groups.map(g => g.open);
+            links.forEach(a => {
+                const text = (a.textContent + ' ' + (a.dataset.find || '')).toLowerCase();
+                a.hidden = !words.every(w => text.includes(w));
+            });
+            groups.forEach((g, i) => {
+                g.hidden = !$$('a', g).some(a => !a.hidden);
+                if (g.tagName === 'DETAILS' && before) g.open = words.length ? true : before[i];
+            });
+            if (!words.length) before = null;
+            $('.nav__none').hidden = links.some(a => !a.hidden);
+        });
+        find.addEventListener('keydown', e => {
+            const clear = () => { find.value = ''; find.dispatchEvent(new Event('input')); };
+            if (e.key === 'Escape') { clear(); find.blur(); }
+            if (e.key !== 'Enter' || !find.value.trim()) return;
+            const first = links.find(a => !a.hidden);
+            if (!first) return;
+            clear();
+            show(first.getAttribute('href').slice(1), 'push');
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
+            e.preventDefault();
+            if ($('.topbar').offsetHeight) toggleNav(true);
+            find.focus();
+        });
+
+        // Links inside the page go through show, so nothing jumps under the pointer.
         document.addEventListener('click', e => {
             const a = e.target.closest('a[href^="#"]');
             if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-            const id = a.getAttribute('href').slice(1);
-            if (!panels.has(tabOf(id))) return;
             e.preventDefault();
-            show(id, 'push');
+            show(a.getAttribute('href').slice(1), 'push');
         });
         window.addEventListener('popstate', () => show(location.hash.slice(1)));
         window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+        // What was folded had no size: lay it out when it opens.
+        document.addEventListener('toggle', e => { if (e.target.open && e.target.matches('.fold')) reanchor(); }, true);
 
-        // Left and right arrows move along the tab row.
-        $('.nav__tabs').addEventListener('keydown', e => {
-            const i = ids.indexOf(current);
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            let j = step ? i + step : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
-            if (j < 0 && !step) return;
-            j = (j + ids.length) % ids.length;
-            e.preventDefault();
-            show(ids[j], 'replace');
-            tabs[j].focus();
-        });
-
+        $('#nav-foot').append(motionChip());
         document.documentElement.dataset.tabbed = '';
-        const start = location.hash.slice(1);
-        show(panels.has(tabOf(start)) ? start : store.get('tab'), 'boot');
+        show(location.hash.slice(1) || store.get('tab'), 'boot');
     }
 
     function boot() {
@@ -6871,8 +6732,7 @@
         step('gameplay', buildGameplay);
         step('motion', () => setMotion(store.get('motion') !== 'off'));
         step('bubble font', () => applyBubbleFont(store.get('bubble-font') || BUBBLE_FONTS[0].id));
-        step('pending changes', buildPending);
-        step('kit', buildKit);
+        step('review count', pendSync);
         step('slots', expandSlots);
         step('icons', () => $$('[data-icon]').forEach(el => setIcon(el, el.dataset.icon)));
         step('hair styles', buildStyles);
@@ -6891,13 +6751,17 @@
         step('sliders', wireSliders);
         step('colour picker', wireColorPicker);
         step('containers', () => anchorRoots().forEach(wireContainers));
-        step('tabs', wireTabs);
+        step('pages', () => wirePages(step));
 
         const nameField = $('#cs-canvas [data-bind="name"]');
         if (nameField) nameField.addEventListener('input', updateCode);
 
-        step('layout', reanchor);
-        window.addEventListener('resize', reanchor);
+        // Once a frame while the window is being dragged.
+        let queued = 0;
+        window.addEventListener('resize', () => {
+            cancelAnimationFrame(queued);
+            queued = requestAnimationFrame(reanchor);
+        });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(reanchor);
     }
 

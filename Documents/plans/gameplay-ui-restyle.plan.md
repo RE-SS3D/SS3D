@@ -73,7 +73,7 @@ isProject: false
 
 # Gameplay UI restyle
 
-Follows [main-menu-restyle](main-menu-restyle.plan.md) and [lobby-restyle](lobby-restyle.plan.md): the bible first, then a USS port that keeps behaviour. The [UI bible's gameplay tab](assets/ui-bible/index.html#gameplay) is the tracker; per-surface status lives there (`GAMEPLAY_SURFACES` in `bible.js`) and nowhere else.
+Follows [main-menu-restyle](main-menu-restyle.plan.md) and [lobby-restyle](lobby-restyle.plan.md): the bible first, then a USS port that keeps behaviour. The [UI bible's port status page](assets/ui-bible/index.html#gameplay) is the tracker; per-surface status lives there (`GAMEPLAY_SURFACES` in `bible.js`) and nowhere else.
 
 ## Starting state
 
