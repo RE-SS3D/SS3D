@@ -20,6 +20,7 @@ namespace SS3D.Systems.Examine
             (Powered, PoweredFallback), (Unpowered, UnpoweredFallback),
             (ApcCoverState, ApcCoverStateFallback),
             (SS3D.Systems.Electricity.PowerCellItem.ChargeExamineKey, SS3D.Systems.Electricity.PowerCellItem.ChargeExamineFallback),
+            (SS3D.Systems.Electricity.PowerCellCharger.ChargeExamineKey, SS3D.Systems.Electricity.PowerCellCharger.ChargeExamineFallback),
         };
 
         /// <summary>The power line for a device with a power consumer.</summary>

@@ -29,5 +29,12 @@ namespace SS3D.Systems.Electricity
         /// <summary>A held power cell goes into a reachable, empty slot.</summary>
         public static bool CanInsertCell(bool slotAcceptsCell, bool itemIsPowerCell, bool actorCanAct) =>
             slotAcceptsCell && itemIsPowerCell && actorCanAct;
+
+        /// <summary>
+        /// A charger takes a cell into a free slot while it works and is powered: /tg/ refuses a broken charger, a taken slot
+        /// and a charger whose equipment power is off ("blinks red"). Taking a cell out is never refused.
+        /// </summary>
+        public static bool ChargerAcceptsCell(bool slotFree, bool broken, bool powered) =>
+            slotFree && !broken && powered;
     }
 }
