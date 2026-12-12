@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// Picks the hold for an item, as Space Station 3D Deluxe's <c>HumanPoser.HoldFor</c> does from tg paths: the
     /// item's own <see cref="ItemHoldStyle"/>, else this table by prefab name (prefix), else by size (huge things
     /// under the arm held wide, bulky ones under the arm, the rest hanging at the side). Only things with a business
-    /// end or holding a fluid are held upright in the fist (Soda).
+    /// end or holding a fluid are held upright in the fist (Soda); the pistols hang at the side, weight forward.
     /// </summary>
     public static class HoldStyles
     {
@@ -45,14 +45,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "LaserRifle", HoldStyle.ShoulderCarry },
             { "IonRifle", HoldStyle.ShoulderCarry },
             { "Flamethrower", HoldStyle.ShoulderCarry },
+            // Hangs at the side, weight forward of the grip: pistols (each also sets it on its own ItemHoldStyle).
+            { "SecurityPistol", HoldStyle.BriefcaseFrontHeavy },
+            { "Stechkin", HoldStyle.BriefcaseFrontHeavy },
             // Upright in the fist: things with a business end, and things holding a fluid. Everything else small
             // enough hangs at the side (ForSize).
             { "SodaCan", HoldStyle.Soda },
             { "Mug", HoldStyle.Soda },
             { "EmergencyOxygenTank", HoldStyle.Soda },
             { "EpinephrineMedipen", HoldStyle.Soda },
-            { "SecurityPistol", HoldStyle.Soda },
-            { "Stechkin", HoldStyle.Soda },
             { "Taser", HoldStyle.Soda },
             { "StunBaton", HoldStyle.Soda },
             { "KitchenKnife", HoldStyle.Soda },

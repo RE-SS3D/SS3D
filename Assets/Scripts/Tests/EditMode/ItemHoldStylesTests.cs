@@ -62,7 +62,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("EmergencyOxygenTank", HoldStyle.Soda)]
         [TestCase("SodaCanCola", HoldStyle.Soda)]
         [TestCase("Mug", HoldStyle.Soda)]
-        [TestCase("SecurityPistol", HoldStyle.Soda)]
+        [TestCase("SecurityPistol", HoldStyle.BriefcaseFrontHeavy)]
         [TestCase("ScrewdriverBlue", HoldStyle.Soda)]
         [TestCase("Poster", HoldStyle.Briefcase)]
         [TestCase("FlashlightBlue", HoldStyle.Briefcase)]

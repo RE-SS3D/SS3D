@@ -178,6 +178,7 @@ namespace SS3D.Tests
         }
 
         private const string Taser = "b35a2498ed516c0ad8a703bd70069a85";
+        private const string M4 = "b25f51097d8c9b35ba76f8697fefa2ca";
         /// <summary>How far off the game's aim point the muzzle may point at a spot 1.2 m ahead, degrees.</summary>
         private const float MaxMuzzleError = 8f;
 
@@ -235,6 +236,44 @@ namespace SS3D.Tests
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editor;
             Assert.Less(gripGap, 0.15f, "Both hands hold the grip (the item's second-hand grip)");
+            EmptyHands(Body);
+        }
+
+        /// <summary>
+        /// The saved M4 is held from the chest: in Harm it sits at its place there with the hands on its grips. A reload takes the
+        /// hands off the grips, and the rifle goes with the holding hand instead of staying in the air where it was placed.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ProceduralBody_KeepsAChestHeldRifleInTheHand_ThroughAReload()
+        {
+            Hands hands = Body.GetComponent<Hands>();
+            Hand gunHand = TwoHandedWeaponRules.FindHand(hands, HandSide.Right);
+            hands.ServerSelectHand(gunHand);
+            Item rifle = SubSystems.Get<ItemSubSystem>().SpawnItem(M4, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(gunHand.Container.AddItem(rifle), "The M4 goes in the hand");
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            state.CmdSetCombatMode(HumanoidCombatMode.Ranged);
+            ProceduralGameBody body = null;
+            yield return TurnOn(state, found => body = found);
+            yield return Hold(1.3f);
+
+            Transform hand = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+            Assert.IsTrue(body.Covered, "The procedural body draws the rifle stance");
+            float aimed = Vector3.Distance(hand.position, rifle.transform.position);
+            Body.GetComponent<HumanoidCombatController>().RequestAttack(AnimationTriggerId.Reload);
+            float taken = 0f;
+            float worst = 0f;
+            float start = Time.time;
+            while (Time.time - start < 2.5f)
+            {
+                yield return null;
+                taken = Mathf.Max(taken, body.Procedural.ArmTaken(false));
+                worst = Mathf.Max(worst, Mathf.Abs(Vector3.Distance(hand.position, rifle.transform.position) - aimed));
+            }
+
+            Debug.Log($"[ProceduralBodyScenarios] M4 reload: hand to rifle {aimed:F3} m aimed, at most {worst:F3} m off that, arm taken {taken:F2}");
+            Assert.Greater(taken, 0.5f, "The reload takes the gun arm");
+            Assert.Less(worst, 0.1f, "The rifle stays in the hand while the reload has the hand off its grip");
             EmptyHands(Body);
         }
 
