@@ -15,6 +15,7 @@
 // The colours come from one global texture with a texel per square, looked up
 // by world position (FloorPaintView builds it), so paint costs no per-floor
 // property and the squares stay where they are whichever way a floor faces.
+// Only floors laid on the map read it (FLOOR_PAINT_RENDERING_LAYER below).
 //
 // Lines are filtered against the pixel footprint (after Ben Golus, "The Best
 // Darn Grid Shader (Yet)"): never drawn thinner than a pixel, faded by coverage
@@ -98,9 +99,18 @@ SAMPLER(sampler_FloorPaintMap);
 // xy: the texture's first texel in world half-tiles; zw: 1 / texture size in texels.
 float4 _FloorPaintRect;
 
+// Matches DecalRenderingLayers.ReceiveWorldDecals: a floor laid on the map has it
+// (PlacedTileObject stamps it, AirlockFloorVisual its floor halves). A loose floor
+// tile item shares the floor's material but not the bit, so it never shows the
+// paint of the squares it passes over.
+#define FLOOR_PAINT_RENDERING_LAYER 2u
+
 // The paint on the square under positionWS: rgb colour, a = 1 when painted.
 half4 FloorTile_Paint(float3 positionWS)
 {
+    if ((GetMeshRenderingLayer() & FLOOR_PAINT_RENDERING_LAYER) == 0u)
+        return half4(0.0, 0.0, 0.0, 0.0);
+
     // A square is half a tile; tile (x, z) is centred on the integer point (x, z).
     float2 texel = floor((positionWS.xz + 0.5) * 2.0) - _FloorPaintRect.xy;
     float2 uv = (texel + 0.5) * _FloorPaintRect.zw;
