@@ -870,7 +870,7 @@
     Object.entries(GP_TREES).forEach(([surface, states]) => {
         CMP['gp-' + surface] = states.map(s => ({
             img: s.img ? 'old/gameplay/' + s.img : null, tab: s.label || s.id, scale: s.scale || 1, blur: 0.5,
-            at: [0, 0], to: '.gp-origin', old: true,
+            at: (s.at || [0, 0]).map(v => v * (s.scale || 1)), to: '.gp-origin', old: true,
         }));
     });
 
@@ -4532,12 +4532,15 @@
 
     const GP_STATUS = [
         ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn'],
-        ['drawn', 'drawn, not in game'], ['approved', 'approved (owner)'], ['ported', 'ported in game'], ['verified', 'verified in game'],
+        ['drawn', 'drawn, not in game'], ['approved', 'approved (owner)'], ['ported', 'in the game'], ['verified', 'verified in game'],
         ['not-porting', 'not porting'],
     ];
     const GP_STATUS_LABEL = Object.fromEntries(GP_STATUS);
     // On a screen's tab and in its status steps.
     const GP_STATUS_SHORT = { ...GP_STATUS_LABEL, drawn: 'drawn', approved: 'approved', ported: 'ported', verified: 'verified' };
+    // A new screen isn't ported but built: the same status under the word that fits.
+    const gpStatusShort = s => (s.fresh && s.status === 'ported' ? 'built' : GP_STATUS_SHORT[s.status] || s.status);
+    const gpInGame = s => ['ported', 'verified'].includes(s.status);
 
     // One row per surface: this array draws the tracker and the cards. A status change is a one-line edit here.
     // files: uxml and uss under Assets/Content/Systems/UI/, view under Assets/Scripts/SS3D/. The card's states come
@@ -4662,6 +4665,9 @@
                 ['Composition rows', 'Hairlines, amber hazard percent', 'Rules in `--ui-cell-edge`, warn hazard'],
             ],
             calls: ['Shipped bug, not fixed: `MeterInterfaceBinder` sets the chassis power light from the line’s state, so a line over pressure or contaminated reads “NO PWR”. Drawn as shipped.'] },
+        { id: 'canister', group: 'Machines', name: 'Gas canister', layer: MI_DOC, status: 'not-started', notes: 'In the game since 2026-12-09 (PR #1702) in the old machine look; never captured or redrawn here.',
+            files: { uxml: MI + 'Templates/GasCanisterInterface.uxml', uss: MI + 'Templates/GasCanisterInterface.uss', view: 'UI/MachineInterface/Bindings/CanisterInterfaceBinder.cs' },
+            summary: 'Tank pressure and contents, a release valve and its pressure. Added to the game after this page was drawn.' },
         { id: 'vending', group: 'Machines', name: 'Vending machine', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/VendingMachineInterface.uxml', uss: MI + 'Templates/VendingMachineInterface.uss', view: 'UI/MachineInterface/Bindings/VendingMachineBinder.cs' },
             summary: 'Products with stock, the dispense tray. No ID gate.',
@@ -4729,44 +4735,54 @@
                 ['Parts', 'Opaque #161616 chrome, rust accent', 'See-through wells and panels, white for active: each part’s card']] },
         { id: 'hands-strip', group: 'Inventory and HUD', name: 'Hands + gear strip', layer: HUD_DOC, status: 'redrawn', specimen: ['strip', 'slot'],
             files: { uss: ['MainHud/Components/HandsGearStrip.uss', MI + 'Components/InventorySlot.uss'], view: 'UI/MainHud/Components/HandsGearStrip.cs, UI/MachineInterface/Components/InventorySlot.cs' },
-            summary: 'Belt, ID, pocket and back, a divider, the two hands. The specimen’s slot look on the shipped layout.',
+            summary: 'The two hands on the middle of the screen, a quarter bigger than the rest; belt, ID, pocket and back on their left.',
             changed: [
-                ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', '`--ui-hud-well` (near-solid), 2 px line at 0.38, 15 % corner (hands 9 px)'],
+                ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', 'The specimen’s `--ui-well` (50 %), 2 px line at 0.38, 15 % corner (hands 6 px)'],
+                ['Place', 'The whole strip centred', 'The hands centred; the gear hangs off their left as the EVA switches hang off their right, so neither moves the hands (owner, 2026-12-11)'],
+                ['Hands', '96 × 96 px', 'The specimen’s wide slot a quarter bigger, 110 × 80 px beside 64 px gear (owner, 2026-12-11), with L and R in the inner top corners (C#: a label in the well; `HandsGearStrip` sizes the well 96)'],
+                ['Item size', '38 px in a gear slot, 72 px in a hand', '50 px in a gear slot, 61 px in a hand'],
                 ['Active hand', '2 px rust', 'The same line in `--ui-line-active`'],
                 ['Hover', 'Border brightens (slot label shows)', 'Well and line brighten'],
-                ['Divider', '1 px #2a2d35', 'The same line in `--ui-cell-edge`'],
+                ['Divider', '1 px #2a2d35', 'Gone: one 6 px gap all along; the bigger slots tell the hands apart'],
                 ['Hand glyphs', 'At 65 %', 'At the placeholder alpha 0.48'],
                 ['Hover name', 'Grey chip', 'A floating plate, white Kode'],
-                ['Open button', 'Black at 55 %; rust when open', 'A cell on `--ui-float`; white line when open'],
+                ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 10.5 px (was 14; owner, 2026-12-11), at 0.7; full white under the pointer and while open'],
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],
                 ['Reserved off hand', 'Rust ring and slash', 'Faded, a dim-white ring and slash'],
-                ['Stack count', 'Black chip, styled inline in code', 'A `--ui-menu-tab` chip in Kode (C#: `InventorySlot`’s inline styles move to USS)'],
+                ['Stack count', 'Black chip, styled inline in code', 'Bare Kode with a soft shadow, no chip (owner, 2026-12-11; C#: `InventorySlot`’s inline styles move to USS)'],
             ],
             calls: [
-                'The specimen’s L / R hand marks aren’t drawn: the shipped strip has none, and adding them would change content. Add them in the port?',
-                'The specimen’s one even gap and two gear slots lose to the shipped strip: four gear slots, a divider, 96 px hands.',
+                'The shipped four gear slots stay (belt, ID, pocket, back); the specimen shows two.',
+                'With the hands centred the strip is heavier on the left until EVA gear adds its switches on the right.',
                 'A reserved off hand is faded with a neutral ban badge, not a warning colour: it is unavailable, not wrong.',
             ] },
         { id: 'eva-switches', group: 'Inventory and HUD', name: 'EVA switches (internals, magboots)', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/GearToggleChip.cs' },
             summary: 'Right of the hands while their gear is worn.',
             changed: [
-                ['Well', '#161616, 2 px grey', '`--ui-hud-well`, 2 px line at 0.38, gear corner'],
+                ['Well', '#161616, 2 px grey', '`--ui-well`, 2 px line at 0.38, gear corner'],
                 ['Off', 'Grey glyph', 'Dim glyph'],
                 ['On', 'Green border and glyph', '`--ui-ok` line, soft fill and glyph'],
                 ['Locked', 'At 45 %', 'Unchanged'],
                 ['Hover name', 'Grey caps chip', 'Floating plate, Disket'],
             ] },
+        { id: 'pinpointer', group: 'Inventory and HUD', name: 'Disk pinpointer chip', layer: HUD_DOC, status: 'not-started', notes: 'In the game since 2026-12-01 (PR #1582) in the old HUD look; never captured or redrawn here.',
+            files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/PinpointerChip.cs' },
+            summary: 'Above the hands while one holds a pinpointer: an arrow toward the disk and how near it is. Added to the game after this page was drawn.' },
         { id: 'equipment', group: 'Inventory and HUD', name: 'Equipment grid', layer: HUD_DOC, status: 'redrawn', specimen: ['equipment'],
             files: { uss: 'MainHud/Components/EquipmentGrid.uss', view: 'UI/MainHud/Components/EquipmentGrid.cs' },
             summary: 'The worn-gear doll behind its toggle, bottom left.',
             changed: [
-                ['Panel', '#171a1e at 75 %, 1 px edge', 'The storage panel’s dark 2 px edge on a near-solid plate (`--ui-hud-panel`)'],
-                ['Wells', 'Inset #0a0b0d', 'Light tint cells with the 2 px line'],
+                ['Panel', '#171a1e at 75 %, 1 px edge', 'None: the frames sit straight over the world, as the specimen’s'],
+                ['Slots', 'Inset #0a0b0d wells', 'The specimen’s frames: a 2 px line, 6 px corner, 2 px apart, on the strip’s `--ui-well`'],
+                ['Item and glyph size', '38 px', '50 px, 48 px for an empty slot’s glyph'],
                 ['Empty glyphs', 'At 65 %', 'At 0.48'],
                 ['Toggle', '#161616; rust line when open', 'A well; white line when open'],
             ],
-            calls: ['The specimen draws frames straight over the world; the shipped grid has a panel behind it, so the panel stays, in the storage panel’s plate.'] },
+            calls: [
+                'The specimen’s fill is faint (15 %). The slots take the strip’s 50 % instead, so every slot of the inventory has one fill.',
+                'Back, pocket, ID and belt are in the specimen’s grid but stay on the strip, where they are always in view, so those places are empty here. Suit storage takes the belt’s.',
+            ] },
         { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/Components/IntentModule.uss', view: 'UI/MainHud/Components/IntentModule.cs' },
             summary: 'Help / Harm as two icons, bottom right, with the F hint.',
@@ -4802,16 +4818,22 @@
             changed: [['Plate', 'Amber-tinted box and border', 'Near-black plate with a 2 px warn edge; Kode']] },
         { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'],
             files: { uss: 'StoragePanel/StoragePanel.uss', view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs' },
-            summary: 'One panel per open container: header, weight, grid; drag ghost.',
+            summary: 'One panel per open container, above the slot it came from with a caret on it: one line with the icon, name and weight bar, then the bare grid.',
             changed: [
-                ['Panel', 'Opaque #171a1e, a raised header band', 'A near-solid plate (`--ui-hud-panel`) with the specimen’s dark edge; the title in Disket over a rule'],
-                ['Close', 'Grey square', 'A cell outlined on hover'],
-                ['Slot count, breadcrumb, weight', 'Grey, blue value', 'Faint and dim Kode'],
-                ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a near-black track'],
-                ['Slots', '72 px raised wells, 1.5 px', 'Cells at 72 px with 15 % corners: filled ones on a light tint, empty ones outline only'],
+                ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
+                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'One 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
+                ['Weight numbers', 'Always shown', 'In the bar’s place while it is pointed at'],
+                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the caret the origin'],
+                ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a light track, 5 px'],
+                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, outline only, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes'],
+                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot with a caret in the panel’s colour; neighbours move apart; a nested box stacks above its parent'],
                 ['Drag ghost', 'Raised square', 'A floating square with a white line'],
             ],
-            calls: ['The weight line stays (shipped, and `inventory-storage.md` §6), unlike the specimen’s bare grid.'] },
+            calls: [
+                'Cells are 48 px, not the specimen’s 37: gameplay UI draws at screen size, and 37 px would shrink the items.',
+                'The caret is the panel’s colour drawn solid: at the panel’s 55 % so small an arrow is lost on a dark floor.',
+                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the first three show where the redraw puts them.',
+            ] },
         { id: 'examine-hover', group: 'Inventory and HUD', name: 'Examine: hover name and detail', layer: OVERLAY, status: 'redrawn',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/GenericExamineHoverView.cs' },
             summary: 'The name at the cursor; Shift opens the detail text or image.',
@@ -4837,14 +4859,20 @@
         { id: 'quick-look', group: 'Inventory and HUD', name: 'Character quick look', layer: OVERLAY, status: 'not-porting',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/CharacterQuickLookView.cs' },
             reason: 'Not porting: never shown. `ExamineOverlaySubSystem` only calls its `Hide()` (hovering a character shows the name; the sheet is Search only). Dead code to delete, not restyle.' },
-        { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: '—', status: 'not-porting', specimen: ['pile'], files: {},
-            reason: 'Not porting: the game has no pile picker. Only the bible’s specimen, drawn from the old build’s screenshots, exists.' },
+        { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
+            design: 'the old build’s many-items screenshot; owner, 2026-12-11',
+            needs: 'New in game: nothing lists everything under the cursor today (the pick returns the topmost item only), so it needs that query and a small panel.',
+            summary: 'Several items on one floor spot, as a 3-wide grid over it: pick the one you meant.',
+            calls: [
+                'The specimen’s plate and bare cells, at the storage cell’s 48 px so an item is as big as in an open bag.',
+                'Only loose items are listed, not people, machines or the floor.',
+            ] },
         { id: 'storage-move', group: 'Inventory and HUD', name: 'Storage move view', layer: '3D, not UI', status: 'not-porting',
             files: { view: 'Systems/Inventory/Containers/StorageMoveView.cs' },
             reason: 'Not UI: it is the hand’s reach and the item’s shrink in the 3D world. Its UI side, the dimmed moving slot, is on the strip and storage cards.' },
 
         // ── Overlays ──
-        { id: 'radial', group: 'Overlays', name: 'Radial interaction menu', layer: OVERLAY, status: 'redrawn', specimen: ['radial'],
+        { id: 'radial', group: 'Overlays', name: 'Radial interaction menu', layer: OVERLAY, status: 'ported', since: '2026-12-08, PR #1699', specimen: ['radial'],
             files: { uss: 'Interactions/RadialInteractionMenu/RadialInteractionMenu.uss', view: 'Systems/Interactions/UI/RadialInteractionMenuView.cs, RadialInteractionPetal.cs' },
             summary: 'The [radial menu](#radial) specimen’s wheel: icon and name for each verb, a white wedge under the pointer, the held item in the see-through hub (click closes). Move the pointer round it.',
             changed: [
@@ -4855,7 +4883,7 @@
                 ['Motion', 'Scale in', 'Scale in'],
             ],
             calls: [
-                'The game’s radial has round buttons; this is the bible’s first specimen instead, which the owner prefers as the simpler one (2026-11-30). The port changes `RadialInteractionMenuView` (size 290, petal layout) and paints the wedge with Painter2D.',
+                'The game’s radial has round buttons; this is the bible’s first specimen instead, which the owner prefers as the simpler one (2026-11-30). In the game since 2026-12-08 (`RadialInteractionMenuView`, with the wedge painted by `RadialWedgeElement`). Its wedge is 20 % white there, not this card’s 41 %: UI Toolkit blends in linear space, where the same value reads far whiter.',
                 'Nothing marks a verb that arms the cursor or combines with the held item any more: the specimen has no such mark. Say if one should come back.',
                 'The × is gone; clicking the hub still closes the menu. The hub shows the held item (a crowbar here) and is empty with empty hands.',
                 'The wedge spans an even share of the wheel (at most 60°, as the specimen), so any number of verbs fits; the game caps at 12.',
@@ -4883,9 +4911,9 @@
                 ['Caption', 'White 13 px with a shadow', 'Kode with the same shadow'],
             ],
             calls: ['A dark disc goes under the ring (new part) for contrast; drop it if the ring should stay bare.'] },
-        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'ported', pending: true, picker: 'bubble-font',
+        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'ported', since: '2026-12-06, PR #1634', pending: true, picker: 'bubble-font',
             files: { uss: 'Comms/LocalSpeechBubbles/LocalSpeechBubble.uss', view: 'Systems/Comms/UI/LocalSpeechBubbleView.cs' },
-            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field. **Changed 2026-12-04** (owner: more colour coded, tighter, try another font; then: Chakra Petch, a bit smaller, a little more padding, the name in an action line coloured too): the speaker’s department colours the name and an edge, the line is Chakra Petch, and the picker above the stage keeps the other faces for comparison.',
+            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field. Changed 2026-12-04 (owner: more colour coded, tighter, try another font; then: Chakra Petch, a bit smaller, a little more padding, the name in an action line coloured too): the speaker’s department colours the name and an edge, the line is Chakra Petch, and the picker above the stage keeps the other faces for comparison.',
             changed: [
                 ['Chips', 'Black at 42 %, 10 px corner', '`--ui-hud-panel` with the panel corner; aged and whispered ones `--ui-hud-well`'],
                 ['Padding', 'Chip 6 / 14 / 7 px', '3 / 9 / 4 px, about half of what ships. A first cut to 2.25 / 7.5 / 3 px (25 % under this card’s old 3 / 10 / 4 px) was too tight, so it is back near that. The compose chip: 3.75 / 9 / 4.5 px'],
@@ -4898,11 +4926,12 @@
                 ['Someone typing', 'Nothing shows until the line lands', 'Three dots in a small chip over the writer’s head (the typing states above)'],
             ],
             calls: [
-                'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (what ships), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. Only Liberation, Spessman and SquareDeal are in the project: Chakra Petch needs its TTF in `Assets/Art/Font/Fonts/` and a baked SDF asset (it is a Google Fonts face, OFL). The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
+                'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (the old face), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. The game uses Chakra Petch too; of the others only Liberation, Spessman and SquareDeal are in the project. The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
                 'Who beats how: the edge and the name are the speaker’s department, and the mode lives in the icon and the outline, so a shout from an engineer is a warn outline with a yellow name. The other way round (mode on the edge, speaker nowhere) loses who is talking in a crowd.',
-                'The department has to reach the chip: `LocalSpeechBubbleView` would add a class from the speaker’s job (the lobby’s manifest already maps a job to a department). A ghost or an unknown speaker keeps the grey edge.',
+                'In the game the department is the job on the ID the speaker presents. A ghost or anyone without an ID keeps the grey edge.',
+                'Not drawn here: the voice typing chip (hold V, in the game since 2026-12-10), which borrows this look.',
                 'The padding went 3 / 10 / 4 → 2.25 / 7.5 / 3 (the 25 % cut) → 3 / 9 / 4 once the face was smaller and the owner asked for more. Next to the shipped chip (6 / 14 / 7 px) it is still about half.',
-                'The action line’s name is coloured by the department in the line itself (a rich-text span in C#, as `<color>` in the string); it only works if the view knows which words are the speaker’s name.',
+                'The action line’s name is coloured by the department in the line itself (in the game it is a label of its own).',
             ] },
         { id: 'comms-feed', group: 'Overlays', name: 'Comms feed (radio, announcements)', layer: 'Shell · Hud', status: 'redrawn',
             files: { uss: 'Comms/Feed/CommsFeed.uss', view: 'Systems/Comms/UI/CommsFeedView.cs' },
@@ -4956,6 +4985,9 @@
         // ── Designed, not in the game ──
         // `fresh`: no shipped screen to compare with; drawn from the design (gameplay/new.js). `needs` is what the game
         // lacks before the screen can be built.
+        { id: 'paper', group: 'Handhelds', name: 'Paper window', layer: 'Shell · Modal', status: 'not-started', notes: 'In the game since 2026-12-01 (PR #1571), styled in C#; never captured or redrawn here.',
+            files: { view: 'Systems/Paper/PaperEditorView.cs, PaperUiStyle.cs (inline styles)' },
+            summary: 'Read, write, draw on or stamp a page, and turn it over. Added to the game after this page was drawn.' },
         { id: 'pda', group: 'Handhelds', name: 'PDA', layer: 'Shell · Overlay (proposed)', status: 'drawn', fresh: true, design: 'pda.md §2–§7',
             needs: 'The PDA itself (design deferred). The combined ID / PDA slot is in game.',
             summary: 'A held device with the ID in it: comms log, ID and access, crew manifest, messages, construction guide, and two tabs only antagonists see. A momentary chip when a message arrives.',
@@ -4981,8 +5013,8 @@
             needs: 'The press and pill casings.',
             summary: 'A source beaker, a fill per pill, and the batch filling.',
             calls: ['The pill count is worked out from the volume and the fill; there is nothing more to enter.'] },
-        { id: 'wire-panel', group: 'New machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'built', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
-            needs: 'Maintenance hatches (screwdriver), per-machine wire sets, the wirecutters and multitool interactions. `hacking-interface.md` §7 rules wire puzzles out; it needs rewriting before this ships.',
+        { id: 'wire-panel', group: 'New machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
+            needs: 'Nothing: hatches, wire sets and the cutter and multitool work are in the game, on airlocks and vending machines (`WirePanelInterface.uss`).',
             summary: 'The wires behind a machine’s hatch, on the airlock and a vending machine. It works: cutters snip a wire where you click and both halves pull back; drag a cut wire’s node onto its other node to mend it; a multitool pulses one. The lights on the right follow what the wires do.',
             calls: ['Mending is a drag between the wire’s own two nodes, with any tool or none. /tg/ mends with the cutters: should mending need them?',
                 'A loose end dropped on another wire’s node springs back. Cross-wiring (red top to yellow bottom) isn’t a thing yet.',
@@ -5025,7 +5057,7 @@
             summary: 'The private spawn briefing, and the Notes list kept in the Escape menu.',
             calls: ['The review (Q29) puts Notes in the Escape menu before the PDA exists.'] },
         { id: 'admin-help', group: 'AI, admin, ghost', name: 'Admin help', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §3',
-            needs: 'Tickets. Today players can’t write to admin chat.',
+            needs: 'Tickets: claiming, kept threads, and a channel in the Chat tab. The first pass is in the game, in the side chat: players write to admins (AHELP), admins answer, and the answer is pinned and bwoinks.',
             summary: 'A player’s thread with the admins, and the admins’ queue with claiming.',
             calls: ['Drawn as its own panel. The design puts the channel in the Chat tab of the lobby and Escape menu, so the thread and compose box go there.'] },
         { id: 'admin-tools', group: 'AI, admin, ghost', name: 'Admin tools', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §4–§7, round-config.md §5',
@@ -5033,15 +5065,15 @@
             summary: 'Players with observe, intervene and moderate; round controls and history; presentation and roles; the action log.',
             calls: ['Out of fiction, as the lobby and map editor are.', 'Round settings already live in the lobby; only the map-fits-mode check and the history are added.'] },
         { id: 'ghost', group: 'AI, admin, ghost', name: 'Ghost screen', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'observer.md §3–§4 (partly later)',
-            needs: 'The ghost exists (lobby Observe); it has no screen. Dead chat and follow-lock are later passes.',
+            needs: 'The nearby-ghost count, the speed readout and follow-lock. Dead chat is in the game, in the side chat, and a ghost has the ability bar with its jump.',
             summary: 'Dead chat and a nearby-ghost count, nothing else; speed and follow show for a moment.',
             calls: ['`observer.md` §3 gives dead chat its own slim panel; `comms.md` §7 puts it in the out-of-character column. Drawn as the panel: which?'] },
         { id: 'clone-prompt', group: 'AI, admin, ghost', name: 'Clone and possession prompt', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §5, observer.md §5 (later)',
             needs: 'Cloning and possession.',
             summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
             calls: ['It never moves the ghost’s camera; “Not now” closes it.'] },
-        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'observer.md §3',
-            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `GhostJumpPickerView` and `AbilityBar.uss` (MainHud/Abilities). The fade in (n-rise) waits for UiMotion.',
+        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'observer.md §3',
+            needs: 'Nothing (`GhostJumpPickerView`, `AbilityBar.uss`). Its fade in is left for later.',
             summary: 'The ghost’s first ability: a list of players by group (Alive, Dead, Ghosts; Antagonists only while respawn is off), searched by name or job; a pick moves the ghost onto them.',
             calls: [
                 'Non-modal, above the ability bar: the ghost keeps flying while it is open. It closes on a pick, on Escape or on the key again.',
@@ -5050,7 +5082,7 @@
                 'A momentary line answers the pick (“Jumped to X”, or “X is no longer there” when the body despawned since the list was sent). No camera lock afterwards: that is follow-lock, a later pass.',
             ] },
         { id: 'inspect', group: 'AI, admin, ghost', name: 'Admin inspector (Ctrl+Shift+click)', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §4–§5; the admin-inspector effort', pending: true,
-            needs: 'Admin roles and the logged action pipe (admin-tools.md §1–§2), a field registry per component, and a world pick that returns everything under the mouse. Console commands and the F1 debug menu cover some of it today.',
+            needs: 'The panel itself and the world pick. Its server side (sessions, edits, the log with undo) is written on its own branch, not merged yet (2026-12-11).',
             summary: 'Ctrl+Shift+click on any door, person, container or tile opens one panel beside the mouse: Overview has that kind of thing’s own controls, in the machines’ sections; All fields has every field of every component, edited by its type; Log has what admins did to it, with undo.',
             calls: [
                 'Non-modal: the world keeps running and the camera keeps moving. One panel at a time; Ctrl+Shift+click on something else retargets it. It closes on × or Escape.',
@@ -5059,16 +5091,16 @@
                 'Links to other things (the APC a door draws from, a player’s account) open in the same panel, with a back arrow.',
                 'Only Administrator and up: for anyone else the chord does nothing special, and the server refuses a forged request.',
             ] },
-        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'comms.md §7', pending: true,
-            needs: 'Built in game (the `ooc-column` plan, PR #1585) and ported from this card (OocColumn.uss, 2026-12-01). Its motion (slide in, the pinned line’s ring) waits for UiMotion; the compose box took the frame and plate but not the tag icon. **Redrawn again 2026-12-04** (bigger, F5, chips on top; sizes approved): `OocColumn.uss` and the F5 binding are not changed in the game yet.',
-            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. **F5 writes in OOC** from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
+        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
+            needs: 'Nothing. `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
+            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. F5 writes in OOC from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
             changed: [
                 ['Words', '11 px', '15 px (name 10 → 13, channel tag 9 → 12): the lines were the smallest text on the HUD'],
                 ['A line', '380 px wide at most, 5 / 8 px padding, a 2 px channel edge', '500 px, 7 / 11 px, a 3 px edge: a sentence takes one or two lines, not four'],
                 ['Tab', '26 × 50 px, the “OOC” caption at 9 px', '40 × 56 px, a 17 px icon and “OOC”. No key cap (owner: keep the UI small, say F5 once)'],
                 ['Open panel', 'Lines, then the filters', 'The filter chips on top, the lines under them, then a hint row: F5 write in OOC, Tab switch channel. The same order when the tab is dragged to the top of the screen'],
                 ['Filter chips', '9 px', '12 px, 13 px icons'],
-                ['Compose box', 'A 420 px box', '520 px, text 17 px, a hint row under it: **Enter** send, **Tab** channel, **Esc** cancel'],
+                ['Compose box', 'A 420 px box', '520 px, text 17 px, a hint row under it: Enter send, Tab channel, Esc cancel'],
                 ['Hotkey', 'The “talk OOC” action exists and is unbound', 'F5 by default: it opens compose already on OOC, from anywhere in the round'],
             ],
             calls: [
@@ -5089,27 +5121,27 @@
         { id: 'surgery-chip', group: 'New HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
             needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
             summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
-        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'main-hud.md §8a, observer.md §3',
-            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `AbilityBarView`, `AbilityBarUiSubSystem` and `AbilityBar.uss` (MainHud/Abilities), keys Ability 1–9. Its first ability is the ghost’s jump.',
+        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'main-hud.md §8a, observer.md §3',
+            needs: 'Nothing (`AbilityBarView`, `AbilityBar.uss`). Its first ability is the ghost’s jump. The game still has the near-solid slot; the 50 % fill drawn here comes with the [inventory change](#pending/slots-and-storage).',
             summary: 'One reusable row of key-bound slots for every ability: bottom-centre, over the hands + gear strip for the living and at the strip’s height for a ghost. Hidden when empty.',
             calls: [
                 'A slot is the strip’s 64 px well with the ability’s icon (accent blue) and its key in the corner; active is the active hand’s white line, not a colour. Only available and active are drawn: no cooldown, charges or unavailable yet.',
-                'Keys are per slot (Ability 1–9 on the digits, rebindable) and do nothing while typing or in the map editor.',
+                'Keys are per slot (the first is J, the rest the digits from 2; 1 and 3 snap the camera, so the third has none; all rebindable) and do nothing while typing or in the map editor.',
                 'Slot order is fixed, by when the ability was granted; no dragging.',
                 'The bar hides under a machine screen, the map editor and the Escape menu, as the rest of the HUD does.',
                 'The respawn prompt keeps its shipped place, which already clears a ghost’s bar; the open picker covers it.',
             ] },
 
-        { id: 'mainmenu', group: 'Already ported', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', link: '#mainmenu',
+        { id: 'mainmenu', group: 'Already ported', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uxml: 'MainMenu/MainMenu.uxml', uss: 'MainMenu/MainMenu.uss', view: 'UI/Shell/MainMenu/MainMenuView.cs' } },
-        { id: 'settings', group: 'Already ported', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', link: '#mainmenu',
+        { id: 'settings', group: 'Already ported', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uss: 'SettingsPanel/Resources/PlayerSettingsPanel.uss', view: 'UI/SettingsPanel/PlayerSettingsPanel.cs' } },
-        { id: 'lobby', group: 'Already ported', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', link: '#lobby',
-            files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
+        { id: 'lobby', group: 'Already ported', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#lobby',
+            files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/LobbyPlayers.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
             notes: 'Its Last Round tab still draws with RoundEnd.uss, redrawn on the round-end card.' },
-        { id: 'charwin', group: 'Already ported', name: 'Character window', layer: 'Shell · Modal', status: 'ported', link: '#charwin',
+        { id: 'charwin', group: 'Already ported', name: 'Character window', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#charwin',
             files: { uxml: 'Lobby/CharacterWindow.uxml', uss: 'Lobby/CharacterWindow.uss', view: 'UI/Lobby/CharacterWindowView.cs' } },
-        { id: 'map-editor', group: 'Already ported', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', link: '#editor',
+        { id: 'map-editor', group: 'Already ported', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', since: '2026-11-20', link: '#editor',
             files: { uxml: 'MapEditor/MapEditor.uxml', uss: 'MapEditor/MapEditor.uss', view: 'Systems/Tile/MapEditor/UI/MapEditorView.cs' } },
 
         // ── Not porting ──
@@ -5136,8 +5168,8 @@
     // Tokens the redraw added to tokens.css: [name, value, why]. The same list is on the open questions tab.
     const GP_TOKENS = [
         ['--ui-text-dim', 'rgba(255, 255, 255, 0.55)', 'Secondary text (subtitles, values, faint captions need two steps). The game’s `ui-tokens.uss` already has it; the bible’s didn’t.'],
-        ['--ui-hud-panel', 'rgba(16, 16, 16, 0.93)', 'Containers over the world (storage, equipment, search sheet, speech chips, radial disc): near-solid, as the owner asked.'],
-        ['--ui-hud-well', 'rgba(18, 18, 17, 0.86)', 'Slots, switches and chips straight over the world.'],
+        ['--ui-hud-panel', 'rgba(16, 16, 16, 0.93)', 'Containers over the world (search sheet, speech chips, radial disc): near-solid, as the owner asked. The inventory went back to the specimens’ `--ui-panel` and `--ui-well` (owner, 2026-12-11).'],
+        ['--ui-hud-well', 'rgba(18, 18, 17, 0.86)', 'Chips straight over the world.'],
         ['--ui-hud-well-hover', 'rgba(44, 43, 41, 0.94)', 'The same, hovered: it lifts instead of darkening.'],
         ['--ui-section', 'rgba(255, 255, 255, 0.095)', 'A container on a plate (panel sections, lists, result blocks): a step stronger than `--ui-editor-button`.'],
         ['--ui-cat-power', 'rgb(255, 204, 60)', 'Category colour, power. With `--ui-cat-atmos`, `-access`, `-medical`, `-trade` and `-sweet`, what a thing is.'],
@@ -5151,11 +5183,11 @@
         ['Size', 'Gameplay panels are constant physical size at 96 dpi: 1 USS px is 1 screen px at UI Scale 1, so the HUD draws far smaller than the menus (laid out at 1200 × 675 and scaled 1.6×). The redraw keeps the shipped sizes. Should the HUD and machines move to `UiReferenceScale` and the menus’ size? That is a redesign, so it isn’t drawn.'],
         ['Type', 'Disket Mono Bold for labels, Kode Mono for text, as the menus and the map editor: shipped titling and arcade fonts become Disket (Gurajada × 0.64, OdeToIdleGaming × 1), Liberation Sans and Spessman become Kode (× 0.84), and sentences set in Gurajada go to Kode. Some classes set their own factor (`gameplay/skin.css`), and no label goes under 9 px. The port writes the resulting px per class. This departs from `main-hud.md` §1 (sans chrome), as the menus already do.'],
         ['Wider faces', 'Disket and Kode are wider than Gurajada and Liberation Sans, so boxes sized by their text (badges, chips, tooltips, speech) grow or shrink by some tens of px.'],
-        ['Spacing and alignment', 'Padding is cut throughout (the device’s three frames go from 42 px a side to about 23, and section and row padding roughly halves), and rows are realigned where that reads better: names beside their switches, columns that end level, shared baselines, one bottom line for the HUD (owner, 2026-11-30). Slot and switch sizes stay. Each card’s table says what moved.'],
+        ['Spacing and alignment', 'Padding is cut throughout (the device’s three frames go from 42 px a side to about 23, and section and row padding roughly halves), and rows are realigned where that reads better: names beside their switches, columns that end level, shared baselines, one bottom line for the HUD (owner, 2026-11-30). Gear slots and switches keep their size; the hands and the storage cells take the specimens’ shapes (owner, 2026-12-11). Each card’s table says what moved.'],
         ['Colours set in code', 'State colours that C# writes inline (health values, vials, construction label, stock text) show as the matching `--ui-*` token; the port moves them into classes or reads the tokens in code. Data colours (gases, departments, body tints) stay.'],
         ['Line boxes', 'Labels take the new fonts’ line boxes (about 1.3 × the size). UI Toolkit sizes a label from its font asset, so the port sets explicit heights where the two differ.'],
         ['Colour', 'No accent: the shipped rust goes. A white line marks what is active, the white plate what is picked or the main action, and colour says state (`--ui-ok` / `--ui-warn` / `--ui-danger`), news (`--ui-info`), category (`--ui-cat-*`) and data. These are the bible’s clearer state colours, not the muted ones `main-hud.md` §1 describes.'],
-        ['Surfaces', 'Containers are near-solid (owner, 2026-11-30): machine and dialog plates `--ui-float` (96 %), containers over the world `--ui-hud-panel` (93 %), slots and switches `--ui-hud-well` (86 %). The component tabs keep their reference-measured see-through values. The port retunes these for UI Toolkit’s linear blending, where a dark fill over a bright floor reads lighter.'],
+        ['Surfaces', 'Containers are near-solid (owner, 2026-11-30): machine and dialog plates `--ui-float` (96 %), containers over the world `--ui-hud-panel` (93 %), chips `--ui-hud-well` (86 %). The inventory is the exception (owner, 2026-12-11): its slots, switches and storage panels use the component tabs’ reference-measured `--ui-well` (50 %) and `--ui-panel` (55 %). The port retunes these for UI Toolkit’s linear blending, where a dark fill over a bright floor reads lighter.'],
         ['Shipped bugs drawn fixed', 'The machine scrollbar (bottom-left in game) and the vent and pump pipe node (unstyled in game) show as intended. The ID console’s empty sections show both ways. The gas meter’s “No power” over pressure or contaminated is drawn as shipped.'],
         ['Wording', 'Cut to what an icon, a title or the header doesn’t already say: model names, footers, “all fine” sentences, hints. Every string is in `gameplay/dress.js`; the port changes them in UXML and C#. Check that nothing you rely on went.'],
         ['Icons', 'From the project’s own sets: Heroicons, and game-icons.net (CC BY 3.0, so it needs a credit, as the job icons do). The [kit](#kit) lists every one.'],
@@ -5164,9 +5196,9 @@
         ['Drawn from scratch', 'The scanner’s blood bag, toxin ring, heart monitor and organ rings replace the shipped vial, needle gauge and trace (`gameplay/widgets.js`). The trace’s beats are made from the rhythm word, not the game’s samples.'],
         ['Radial wheel', 'The bible’s [radial menu](#radial) specimen replaces the shipped round buttons, in the redraw only: the game is unchanged.'],
         ['Motion', 'Things arrive once; only what is working or wrong keeps moving. It is web-only (`gameplay/motion.css`): the port writes it with UiMotion, USS transitions and repainting painters, and should offer a reduced-motion setting. The page ignores the system’s, so motion shows with Windows animation effects off; the motion chip stops it.'],
-        ['Screens the game doesn’t have', 'Drawn for every screen the design documents ask for that isn’t built, from the same shared parts as the machines (`gameplay/new.js`, `new.css`). Names, numbers and text in them are examples. Layouts are proposals, not settled designs.'],
+        ['Screens the game doesn’t have', 'Drawn for every screen the design documents ask for that wasn’t built (four are by now: the side chat, the ability bar, the ghost jump and the wire panel), from the same shared parts as the machines (`gameplay/new.js`, `new.css`). Names, numbers and text in them are examples. Layouts are proposals, not settled designs.'],
         ['Next to SS13', 'Each card compares its screen with /tg/station’s, read from its source on 2026-11-30 (`gameplay/ss13.js`). Their windows and chat are their own code built on this machine with made-up data; their HUD, which isn’t HTML, is put together from their sprites (`ss13-live/`, built by `D:\\Projects\\ss13-render`). Their code is AGPL-3.0 and their art CC BY-SA 3.0, so the build is not in git.'],
-        ['Not porting, beyond the brief', 'The log indicator (the third-party console’s uGUI popup), the character quick look (never shown), the pile picker (not in the game), the storage move view (3D, not UI) and the map editor’s marker pins. Each card says why.'],
+        ['Not porting, beyond the brief', 'The log indicator (the third-party console’s uGUI popup), the character quick look (never shown), the storage move view (3D, not UI) and the map editor’s marker pins. Each card says why.'],
     ];
 
     // What moved when the spacing was tightened (gameplay/layout.css): rows added to each card's table.
@@ -5185,13 +5217,12 @@
         'id-console': [['Rows', '40 px rows, pill labels at the top', 'About 29 px rows, labels centred, no rule under the last']],
         'uplink': [['Spacing and alignment', '49 px tabs, 59 px rows', 'About 24 px tabs and 46 px rows; the balance’s unit on the number’s baseline']],
         'cargo-console': [['Spacing and size', '860 px wide; tall tabs, cards and rows', '700 px; about half the padding; the tab’s own heading row dropped']],
-        'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands; an 80 px divider', 'Gear, divider and hands share a bottom edge; a 64 px divider']],
+        'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands', 'Gear, hands and switches share a bottom edge; the hands stand 16 px taller']],
         'eva-switches': [['Alignment', 'Switches end 4 px above the hands', 'On the strip’s bottom edge']],
-        'equipment': [['Padding', 'Panel 20 px on top, 12 at the sides', 'About 8 px all round; the toggle on the HUD’s bottom line']],
+        'equipment': [['Alignment', 'The toggle 8 px under the panel', 'The toggle under the left column at the slots’ own 2 px, on the HUD’s bottom line']],
         'intent': [['Size and alignment', 'Segments padded 12/28, widths following the words, 58 px tall', 'Two equal 44 px halves, 34 px tall, 20 px from the corner']],
         'alerts': [['Padding', 'Name chip 4/10', '1/6']],
         'hud-notice': [['Padding', '8/16', '4/10, hugging the line']],
-        'storage': [['Padding and alignment', 'Header 10/14, body 16, 8 px between cells; × above the count', 'Header 4/10, body 6/8, 6 px between cells; title, count and × on one centre line']],
         'examine-hover': [['Padding', 'Cards 12 px, labels padded again inside', 'Cards 6/10, one padding']],
         'examine-window': [['Padding', '61 px header, 16 px around the grid', 'About 30 px header, 8 px around the grid; a slot’s name sits on its top edge']],
         'armed': [['Padding', 'Chip 8/12 with padded labels', '4/10']],
@@ -5225,7 +5256,7 @@
         'alerts': [['Motion', 'Critical border pulse', 'Chips pop in; a critical one pings and its glyph beats']],
         'reticle': [['Motion', 'Shake on recharge', 'A snap in range, the same shake, a stamped hit flash']],
         'hud-notice': [['Wording', '“You don’t have permission to open the map editor.”', 'A ban icon, “No map editor access”']],
-        'storage': [['Icons and motion', 'Title, “12 slots”, “Weight”', 'A belt or backpack icon, a grid and weight icon; slots pop in, the drag ghost bobs']],
+        'storage': [['Icon and motion', 'The title alone', 'An icon for the kind of container; slots pop in, the drag ghost bobs']],
         'examine-hover': [['Icons', '–', 'A magnifier on the name']],
         'examine-window': [['Wording', '“Click a slot to take”', 'A hand icon, “Take”']],
         'armed': [['Wording and icons', '“Esc or right-click to cancel”', 'An Esc key, a mouse, “cancel”'], ['Motion', '–', 'The reticle turns; an invalid target shakes']],
@@ -5285,6 +5316,7 @@
             tr.append(files);
             const st = h('td');
             st.append(gpStatusChip(s.status));
+            if (s.since) st.append(h('div', 'gp-since', { text: s.since }));
             tr.append(st);
             const link = h('td', 'gp-cell-link');
             link.append(gpLink(gpHref(s), s.link ? s.link.slice(1) : 'card'));
@@ -5337,7 +5369,7 @@
                 const a = tab('gp-tab', '#gameplay/' + s.id);
                 a.dataset.gpPick = s.id;
                 a.append(h('span', 'gp-tab__name', { text: s.name }),
-                    h('span', 'gp-tab__status gp-status--' + s.status, { text: GP_STATUS_SHORT[s.status] || s.status }));
+                    h('span', 'gp-tab__status gp-status--' + s.status, { text: gpStatusShort(s) }));
                 row.append(a);
             });
             screenRows.append(row);
@@ -5381,7 +5413,8 @@
     }
 
     // A screen's port status: the steps it has been through, in order.
-    function gpSteps(status, fresh) {
+    // `skipped`: in the game before the owner approved it, so that step stays open.
+    function gpSteps(status, fresh, skipped) {
         const skip = ['not-started', 'not-porting'].concat(fresh ? ['captured', 'redrawn'] : ['drawn']);
         const steps = GP_STATUS.map(([id]) => id).filter(id => !skip.includes(id));
         const at = steps.indexOf(status);
@@ -5389,7 +5422,7 @@
         list.setAttribute('aria-label', 'Port status: ' + (GP_STATUS_LABEL[status] || status));
         steps.forEach((id, i) => {
             const text = fresh && id === 'ported' ? 'built' : GP_STATUS_SHORT[id];
-            const li = h('li', 'gp-status--' + id + (i <= at ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text });
+            const li = h('li', 'gp-status--' + id + (i <= at && !(skipped && id === 'approved') ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text });
             list.append(li);
         });
         return list;
@@ -5629,9 +5662,9 @@
         const card = h('div', 'gp-card');
         card.dataset.gpSurface = s.id;
         const head = h('div', 'gp-card__head');
-        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh));
         // A change drawn here and not approved yet: the pending tab has what was asked and what is open.
-        const pending = PENDING.find(p => p.surface === s.id);
+        const pending = PENDING.find(p => [].concat(p.surface).includes(s.id));
+        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh, pending && !pending.approved));
         if (pending) {
             const a = gpLink('#pending/' + pending.id, 'pending change: review');
             a.className = 'pend__link pend__link--card';
@@ -5654,6 +5687,7 @@
         };
         row('layer', s.layer ? document.createTextNode(s.layer) : null);
         row('design', s.design);
+        row('in game', s.since ? document.createTextNode('since ' + s.since) : null);
         row('needs', s.needs ? gpRich(h('span'), s.needs) : null);
         row('uxml', s.files && s.files.uxml);
         row('uss', s.files && s.files.uss);
@@ -5662,7 +5696,7 @@
         card.append(meta);
         if (s.summary) card.append(gpRich(h('p', 'sec-lede gp-card__summary'), s.summary));
         if (s.reason) card.append(gpRich(h('p', 'gp-card__reason'), s.reason));
-        if (s.fresh) card.append(h('p', 'gp-new-note', { text: 'Not in the game. Drawn from the design with the shared parts; names, numbers and text are examples.' }));
+        if (s.fresh) card.append(h('p', 'gp-new-note', { text: gpInGame(s) ? 'In the game, built from this drawing. Names, numbers and text here are examples.' : 'Not in the game. Drawn from the design with the shared parts; names, numbers and text are examples.' }));
 
         // A screen redrawn before this page has its redraw on a tab of its own.
         const states = GP_TREES[s.id];
@@ -5685,7 +5719,7 @@
             card.append(h('h4', '', { text: 'what changed' }));
             const table = h('table', 'port gp-changed');
             const th = h('tr');
-            ['Part', 'Now', 'Restyled'].forEach(t => th.append(h('th', '', { text: t })));
+            ['Part', gpInGame(s) ? 'Before' : 'Now', gpInGame(s) ? 'Now' : 'Restyled'].forEach(t => th.append(h('th', '', { text: t })));
             table.append(th);
             changed.forEach(cols => {
                 const tr = h('tr');
@@ -5703,7 +5737,7 @@
                 img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
                 card.append(img);
             } else {
-                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: (s.fresh ? 'Filled once built: ' : 'Filled after the port: ') + 'references/in-game/gameplay/' + s.id + '.jpg' }));
+                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: (gpInGame(s) ? 'In the game, no screenshot taken yet: ' : s.fresh ? 'Filled once built: ' : 'Filled after the port: ') + 'references/in-game/gameplay/' + s.id + '.jpg' }));
             }
         }
         return card;
@@ -5900,7 +5934,7 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Pending changes: what is drawn here and not in the game yet (#pending)
+    // Pending changes: what is drawn here and not in the game, or in the game and not looked at yet (#pending)
     // ══════════════════════════════════════════════════════════════════════
     // One entry per change the owner asked for and has not approved and ported yet. An entry says what was asked (their
     // words), what changed (before and now), where to look (live previews of the gameplay surfaces, links into the lobby),
@@ -5910,26 +5944,38 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'ooc-column', rev: '2026-12-04 (2)', area: 'gameplay', surface: 'ooc-column',
-            title: 'Side chat (the OOC column): bigger, with an F5 hotkey',
-            approved: 'the sizes, 2026-12-04',
-            asked: 'gameplay chat is super small, no OOC hotkey (F5 in the original game), this is not the chat bubbles, it’s the chat on the side.',
-            then: 'looks better I think that’s ok. no need to show F5 to ooc in two different places, we can keep it in the chatbox not on the open chat button. trying to keep the UI small this is a immersive game. could be nice to move those buttons to the top. the ooc, looc, etc. you can keep the hotkey hints on the bottom.',
+            id: 'slots-and-storage', rev: '2026-12-11 (2)', area: 'gameplay', surface: ['hands-strip', 'equipment', 'storage', 'pile-picker'],
+            then: 'for the main inventory panel, the hands should be the center of that panel, centralized on the middle of the screen on the bottom, and the slots on its left. the hand slots should be a bit bigger than the other slots like 25%. the holds item icon can be 25% smaller. the stacked item counter doesnt need that black background to it. the storage panel arrow should be the black panel background color that we have on the panel not white. on the storage panel, the border, background and slot border don’t match the reference, opacity on the background need to be a bit weaker, on all slots on the whole inventory. [pile picker controls] not worried about controls now. [more than nine items] pages instead of scroll',
+            title: 'Hands, equipment grid and storage match their component tabs; the pile picker is drawn',
+            asked: '[gameplay/hands-strip] doesn’t match the wide hands slot on [slot], please fix that. The indicator that we currently have to show that an item you have has an inventory also can just not have that outline on it, the icon works fine. the pile picker is no where to be seen too. the equipment grid is also a bit different. [gameplay/storage] doesn’t match [storage], its very different. I’m ok with adding the icon, name and weight bar but they can all be on the same line to be very compact. adapt these please, they don’t need to match 100% but the direction is that.',
             changed: [
-                ['Words', '11 px; a line up to 380 px wide', '15 px; a line up to 500 px, so a sentence takes one or two lines, not four (approved)'],
-                ['Tag and name', '9 px and 10 px', '12 px and 13 px (approved)'],
-                ['Tab', '26 × 50 px with a 7 px label', '40 × 56 px: the icon and OOC, no key cap (the first draft had F5 on it, under the icon, which made it 78 px tall)'],
-                ['Open panel, top to bottom', 'The lines, then the channel chips, no hint', 'The channel chips (OOC, LOOC, Dead, Admin, Always show) on top, the lines under them, and the hotkeys last: F5 write in OOC, Tab switch channel. F5 is said only here. Dragged to the top of the screen the order stays the same'],
-                ['Compose', 'About 13 px, no hint', '17 px, a taller caret, and a hint line: Enter send, Tab channel, Esc cancel'],
-                ['Floating', 'Left 264 px, top 97 px', 'Left 56 px, top 40 px'],
+                ['Hands', '96 px squares beside 64 px gear, behind a divider', 'The wide slot a quarter bigger than the gear: 110 × 80 px, L and R marks, on the middle of the screen; the gear on their left, one 6 px gap, no divider'],
+                ['Fill of every inventory slot and panel', 'Near-solid, 86 to 93 %', 'The component tabs’ 50 % for slots and 55 % for panels, so the dark panel edge and the light cell lines read as on the reference'],
+                ['Stack count', 'On a black chip', 'The number alone, with a soft shadow'],
+                ['Holds-things mark', 'An icon in an outlined box', 'The icon alone, a quarter smaller; it lights under the pointer and while its panel is open'],
+                ['Equipment grid', 'Cells on a plate', 'Frames straight over the world, 2 px apart, no plate; items and glyphs fill them'],
+                ['Storage panel', 'A header, a weight row and 72 px cells, 344 × 372 px for a backpack', 'One line (icon, name, weight bar, ×) over bare 48 px cells, 206 × 178 px, with a caret in the panel’s colour on the slot it came from'],
+                ['Weight numbers', 'Always shown', 'Shown in the bar’s place while you point at it'],
+                ['Box in a bag', 'A panel anywhere, naming its origin', 'A panel above the bag’s, its caret on the box’s cell'],
+                ['Pile picker', 'A “not porting” note', 'Drawn: a 3-wide grid of bare cells over the spot, the hovered item’s name above it; past nine items it turns pages'],
             ],
-            shots: [['ooc-column', 'open', 'open: chips on top, lines, hotkeys last'], ['ooc-column', 'new', 'closed: the tab alone'], ['ooc-column', 'compose', 'compose']],
-            look: [['The whole card, with its other states', '#gameplay/ooc-column']],
+            shots: [
+                ['hands-strip', 'items', 'the strip with the wide hands'],
+                ['equipment', 'open', 'the equipment grid'],
+                ['storage', 'from-slots', 'belt and backpack, over their slots'],
+                ['storage', 'nested', 'a box opened inside the backpack'],
+                ['pile-picker', 'hover', 'the pile picker'],
+                ['pile-picker', 'page-1', 'more than nine items'],
+            ],
+            look: [['Hands + gear strip', '#gameplay/hands-strip'], ['Equipment grid', '#gameplay/equipment'], ['Storage panels', '#gameplay/storage'], ['Pile picker', '#gameplay/pile-picker']],
             decide: [],
-            ported: '2026-12-04',
             code: [
-                '`InputSubSystem.cs`: `TalkOoc` is bound to `<Keyboard>/f5` (a saved rebind wins); *Show OOC Chat* stays unbound.',
-                '`OocColumn.uss`, `OocColumnView.cs` and `OocColumnController.cs`: the sizes above, a 40 × 56 px tab with no key on it, the chips above the lines and the hint row last (its key is the action’s own binding, so a rebind shows).',
+                '`HandsGearStrip.cs` and `.uss`: a 110 × 80 well for the hands, an L / R label in it, no divider; the gear group absolute at `right: 100%`, as `gear-toggles` is at `left: 100%`. `AbilityBar.uss`: the bar over the living strip drops 16 px, as the hands are shorter.',
+                '`InventorySlot.uss`: the 50 % fill; the open button loses its border and fill; the stack count loses its chip; items and empty glyphs grow.',
+                '`EquipmentGrid.uss`: no panel fill, border or padding.',
+                '`StoragePanelView.cs` and `StoragePanel.uss`: the one-line header, 48 px cells and the caret. `StoragePanelHost.ChoosePanelPosition`: centre on the source slot, keep panels from overlapping, stack a nested one above its parent.',
+                '`AbilityBar.uss` and the EVA switches take the 50 % fill too.',
+                'The pile picker is new: a query for every loose item at the cursor (the pick returns only the topmost) and a small panel. What opens it is left for later (owner, 2026-12-11).',
             ],
         },
         {
@@ -5950,7 +5996,7 @@
                 'Padding 3 / 9 / 4 px with the smaller text: right, or still more (or less) room?',
                 'A speaker with no job (a ghost, an unnamed NPC) keeps the grey name and edge. Give them a colour of their own?',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`LocalSpeechBubble.uss` and `LocalSpeechBubbleView.cs` (with `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` and `LocalSpeechSpeakerLooks`): the padding, the 2 px department edge, the outlines and icon colours, and the sizes at 0.85. The department comes from the job on the ID the speaker presents; no ID keeps the grey.',
                 'An action line’s name is its own label (chat labels have rich text off, so no `<color>` span).',
@@ -5969,9 +6015,9 @@
             ],
             look: [['Chat tab: scroll the log up, then press “incoming line” under the lobby', '#lobby/chat']],
             decide: [
-                'You weren’t sure about the other chats. None is checked in game yet: this fixes the lobby’s, and any other log that scrolls gets the same rule (follow only at the bottom, count what came in otherwise).',
+                'You weren’t sure about the other chats. This fixes the lobby’s, and any other log that scrolls gets the same rule (follow only at the bottom, count what came in otherwise).',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`LobbyChatFollow` (pure state) and `LobbyChatView`: following is what the reader did (scrolled to the end, sent a line, opened the tab), never a measurement after a line was added; a following log re-pins on the layout pass and a tick later. Nine EditMode cases in `LobbyChatFollowTests`, not run.',
                 'The cause is a guess from the code, not reproduced: `FollowEnd` set `scrollOffset` to `float.MaxValue` 1 ms after the row was added, before the new row had a layout, so the next 4 px `AtBottom()` check said no. Please check in the game that the log follows now.',
@@ -5996,33 +6042,10 @@
                 'LOOC and Admin are told apart by tag and edge only. Enough, or does OOC want a tag too?',
                 'Tab to switch channel (the side column has it) in the lobby field as well, or keep the three chips?',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`Lobby.uss` (`lobby-chat__*`) has the compact sizes; `LobbyChatView.cs` lost the help line and the Send label (an icon button with a tooltip).',
                 'Only LOOC, Admin and help lines carry a tag (inside the body) and a 2 px edge in the channel’s colour; OOC is bare.',
-            ],
-        },
-        {
-            id: 'lobby-players', rev: '2026-12-04', area: 'lobby',
-            title: 'Players tab: who is here, who hosts, everyone’s ping',
-            approved: '2026-12-04',
-            asked: 'tab/list of players in the server menu is needed, with who’s the host, everyone’s ping, etc.',
-            then: 'player tab is good',
-            changed: [
-                ['Tab', 'Only a count in the header', 'A Players tab between Chat and Settings; the header’s count opens it'],
-                ['Top', '–', 'Three cells: the count out of 40, the host, and your own ping with its bars'],
-                ['A row', '–', 'The account name; Host, Admin and You tags; a status; a ping with three bars (under 70 ms green, under 130 amber, over that red). The host’s own shows “local”'],
-                ['Status', '–', 'In the lobby: Ready, Not ready, Observing, Away, Loading. In a round: In round, Ghost, In lobby, Away, Loading. Never the job, so the list cannot give the station away'],
-                ['Strip', 'Five tabs', 'Six tabs in the narrow layout, so Last round reads Last (tooltip: Last round) and Server drops its Admin badge'],
-            ],
-            look: [['Players, before the round', '#lobby/players'], ['Players, in a round (the Escape menu shows the same)', '#lobby/players%20in%20round']],
-            // Approved as drawn, so these stand: jobs hidden in a round, no admin actions on a row (the admin tools'),
-            // the ping bands, and "Last" in the narrow strip.
-            decide: [],
-            ported: '2026-12-04',
-            code: [
-                '`Player.cs` now replicates `PingMs` (the owner’s client reports its round trip every 4 s through `CmdReportPing`; the server clamps and rate-limits it) and `IsSessionHost`. New replicated data and a ServerRpc: a commit needs `Protocol-Bump: yes`.',
-                '`LobbyPlayersView`, `LobbyPlayersModel` and `LobbyPlayers.uss`: the Players tab between Chat and Settings, the header count opens it. Rows are host first, then alphabetical (the sample here sorts by ping; a live list would reshuffle). Away shows nowhere yet: the game has no idle data.',
             ],
         },
         {
@@ -6033,7 +6056,7 @@
                 ['Abilities', 'None. A ghost jumps only through the `ghostjump` console command', 'One bar for every ability, living or ghost: a row of 64 px slots (the strip’s well, line and corner), the ability’s icon and its key in the corner. Hidden when empty'],
                 ['Where', '–', 'Bottom-centre. For the living, 8 px above the hands + gear strip; for a ghost, who has no strip, at the strip’s height (agreed 2026-12-07)'],
                 ['States', '–', 'Available, and active (the active hand’s white line). Hover names the ability'],
-                ['Keys', 'Digits 1–9 unbound', 'Ability 1–9 on the digits, one per slot, rebindable; off while typing and in the map editor'],
+                ['Keys', 'Digits 1–9 unbound', 'One per slot: J, then the digits from 2 (1 and 3 snap the camera), rebindable; off while typing and in the map editor'],
                 ['Ghost jump', '–', 'Slot 1 on a ghost (`lorc/teleport`). It opens a picker above the bar: a search field (not focused on open), then Alive, Dead and Ghosts, alphabetical; rows have the department edge, character name, job and the heart, skull or ghost glyph; an observer shows by account'],
                 ['Antagonists', '–', 'Their own group, first, with the role tag, only while the server has respawn off. With respawn on they are listed like crew'],
                 ['After a pick', '–', 'The ghost lands on them at once and the picker closes; a line says “Jumped to X” for a moment, or “X is no longer there” if the body despawned since the list was sent. Empty list: “Nobody to jump to yet”'],
@@ -6062,7 +6085,7 @@
             ],
         },
         {
-            id: 'inspect', rev: '2026-12-11b', area: 'gameplay', surface: 'inspect',
+            id: 'inspect', partly: 'the server side only, on its branch', rev: '2026-12-11b', area: 'gameplay', surface: 'inspect',
             title: 'Admin inspector: Ctrl+Shift+click anything to see and change it',
             asked: 'I want to prototype an admin/debug UI panel. You hover the mouse on an entity, object, tile, etc. you press a hotkey and it opens a menu similar to our machine menus to edit and view every state of that thing. If it’s a door, you can edit the power, lights, open state etc. If it’s a character you can edit outfit, name, gib them, heal them, everything. If it’s a container I can see the inventory, add things, remove things, etc.',
             changed: [
@@ -6156,7 +6179,7 @@
         };
 
         const head = h('tr');
-        ['', 'Change', 'Where', 'Calls open', 'Reviewed'].forEach(t => head.append(h('th', '', { text: t })));
+        ['', 'Change', 'Where', 'In the game', 'Calls open', 'Reviewed'].forEach(t => head.append(h('th', '', { text: t })));
         table.append(head);
 
         PENDING.forEach((p, i) => {
@@ -6168,7 +6191,7 @@
             where.append(h('span', 'pend__area pend__area--' + p.area, { text: p.area }));
             const mark = h('td');
             mark.append(tick(p));
-            tr.append(h('td', 'pend-summary__n', { text: String(i + 1) }), name, where, h('td', '', { text: String(p.decide.length) }), mark);
+            tr.append(h('td', 'pend-summary__n', { text: String(i + 1) }), name, where, h('td', '', { text: p.ported ? 'since ' + p.ported : p.partly || 'not yet' }), h('td', '', { text: String(p.decide.length) }), mark);
             table.append(tr);
 
             const card = h('article', 'pend');
@@ -6181,7 +6204,7 @@
                 return q;
             };
             card.append(top);
-            if (p.approved || p.ported) card.append(h('p', 'pend__approved pend__approved--card', { text: (p.approved ? 'Approved: ' + p.approved + '. ' : '') + (p.ported ? 'Ported to the game ' + p.ported + ', compiled offline and not seen in the Editor yet; it stays here until you have looked at it.' : 'It stays here until it is ported.') }));
+            if (p.approved || p.ported) card.append(h('p', 'pend__approved pend__approved--card', { text: (p.approved ? 'Approved: ' + p.approved + '. ' : '') + (p.ported ? 'In the game since ' + p.ported + '. It stays here until you have looked at it and settled what is open.' : 'It stays here until it is ported.') }));
             card.append(quote('you asked', p.asked));
             if (p.then) card.append(quote('then you said', p.then));
 
@@ -6484,8 +6507,8 @@
         ['Window parts', [
             ['Window header', 'machine-window__header', 'plate', [['title and close', 'examine-window', 'searching', 'machine-window__header', {}]]],
             ['Storage header', 'storage-panel__header', 'plate', [
-                ['title, count, close', 'storage', 'backpack', 'storage-panel__header', { width: 320 }],
-                ['weight line', 'storage', 'backpack', 'storage-panel__weight-row', { width: 320 }],
+                ['icon, name, weight, close', 'storage', 'from-slots', 'storage-panel__header', {}],
+                ['weight hovered', 'storage', 'weight', 'storage-panel__header', {}],
             ]],
             ['Examine card', 'examine-detail-text', 'world', [
                 ['hover name', 'examine-hover', 'name', 'examine-hover-name', { width: 'auto' }],
@@ -6576,7 +6599,9 @@
     const KIT_SURFACES = [
         ['--ui-float', 'device, dialog and floating plates'],
         ['--ui-hud-panel', 'containers over the world'],
-        ['--ui-hud-well', 'slots and switches over the world'],
+        ['--ui-panel', 'storage panels'],
+        ['--ui-well', 'inventory slots and switches'],
+        ['--ui-hud-well', 'chips over the world'],
         ['--ui-hud-well-hover', 'the same, hovered'],
     ];
     const KIT_ON_PLATE = [

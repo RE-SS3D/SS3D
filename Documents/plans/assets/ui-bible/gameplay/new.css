@@ -499,17 +499,17 @@
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
 /* The ability bar (main-hud.md §8a): bottom-centre; a ghost's at the strip's height, the living's 8 px over the strip
-   (the strip's top is 116 px from the bottom of the frame). The slot is the strip's well, line and corner. */
+   (the hands' top is 100 px from the bottom of the frame). The slot is the strip's well, line and corner. */
 .gp .gn.n-abar-dock { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; row-gap: 10px; }
-.gp .gn.n-abar-dock--living { bottom: 124px; }
+.gp .gn.n-abar-dock--living { bottom: 108px; }
 .gp .gn.n-abar { flex-direction: row; column-gap: 5px; }
 .gp .gn.n-ability { position: relative; width: var(--ui-slot); height: var(--ui-slot); flex: 0 0 auto; }
 .gp .gn.n-ability__well {
     flex: 1 1 0; align-items: center; justify-content: center;
-    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well);
+    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-well);
     transition-property: background-color, border-color; transition-duration: var(--ui-fast);
 }
-.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-hud-well-hover); border-color: var(--ui-line-frame-hover); }
+.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
 .gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { border-color: var(--ui-line-active); }
 .gp .gn.n-ability__icon { width: 34px; height: 34px; color: var(--ui-cat-access); }
 .gp .gn.n-ability__key { position: absolute; left: 6px; top: 4px; }
@@ -942,3 +942,27 @@
 .gp .gn.comms-subtitle--typing > .gp-icon { width: 12px; height: 12px; margin: -3px 4px -3px 0; }
 .gp .gn.comms-subtitle--paused { background-color: var(--ui-hud-well); }
 .gp .gn.comms-subtitle--paused .comms-subtitle__dot { width: 4px; height: 4px; margin: 1px 3px; border-radius: 2px; background-color: var(--ui-text-dim); }
+
+/* ══ Pile picker ═════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* The specimen (components.css), at the storage cell's 48 px and an item's 42 px, with a name chip. */
+.gp .gn.pile-picker { padding: 4px; background-color: var(--ui-plate); border-radius: 11.2px; animation: n-rise 160ms ease-out both; }
+.gp .gn.pile-picker__row { flex-direction: row; }
+.gp .gn.pile-picker__cell { width: 48px; height: 48px; margin: 1px; border-radius: 7.2px; }
+.gp .gn.pile-picker__cell:hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.pile-picker__icon { position: relative; width: 42px; height: 42px; }
+.gp .gn.pile-picker__shadow { position: absolute; left: 3px; top: 3px; width: 42px; height: 42px; }
+.gp .gn.pile-picker__count { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); --gp-fs: 10px; }
+.gp .gn.pile-picker__tip { display: none; position: absolute; left: calc(-76px + var(--x)); width: 200px; bottom: calc(58px + var(--y)); justify-content: center; } /* calc is web-only: in C# the name is one label over the plate */
+.gp .gn.pile-picker__cell:hover .pile-picker__tip { display: flex; }
+.gp .gn.pile-picker__tipchip { padding: 1px 6px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
+.gp .gn.pile-picker__tipchip .u-text { --gp-fs: 10px; }
+/* Past nine items the plate turns pages instead of scrolling, and keeps its three rows so the arrows stay put. */
+.gp .gn.pile-picker--pages { height: 182px; }
+.gp .gn.pile-picker__pager { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 22px; justify-content: center; column-gap: 6px; }
+.gp .gn.pile-picker__turn { width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: var(--ui-cell-radius); }
+.gp .gn.pile-picker__turn:hover { background-color: var(--ui-editor-button-hover); }
+.gp .gn.pile-picker__turn .gp-icon { width: 12px; height: 12px; color: var(--ui-text); }
+.gp .gn.pile-picker__turn--prev .gp-icon { rotate: 90deg; }
+.gp .gn.pile-picker__turn--next .gp-icon { rotate: -90deg; }
+.gp .gn.pile-picker__turn.is-off { opacity: 0.3; }
+.gp .gn.pile-picker__page { --gp-fs: 10px; }

@@ -839,6 +839,139 @@
         ];
     };
 
+    // Storage panels over the slot they came from (the #storage specimen; 2026-12-11, owner). The panels are the captured
+    // one, copied and refilled, over the captured strip; the caret is new. Places are the frame's: the hands
+    // are centred, their top 100 px from the bottom; the gear hangs off their left; a panel ends 12 px above the hands.
+    const copyOf = node => JSON.parse(JSON.stringify(node));
+    const within = (node, cls) => (node.c || []).includes(cls) ? node : (node.k || []).reduce((hit, k) => hit || within(k, cls), null);
+    const ITEM = name => 'renders/gameplay/' + name + '.png';
+    const CABLE = ITEM('electricalcable-clone--be749ab5');
+    const TORCH = ITEM('flashlightblue-clone--fe5df120');
+    const CROWBAR = ITEM('crowbar-clone--66b23b2e');
+    const STEEL = ITEM('steelsheet-clone--0f2a4c3b');
+    const WELDER = ITEM('welder-clone--5a00b724');
+    const WRENCH = ITEM('wrench-clone--ba09e6ff');
+    const CUTTERS = ITEM('wirecutters-clone--475db9f1');
+    const MULTITOOL = ITEM('multitool-clone--c3fb8e47');
+    const SCREWDRIVER = ITEM('screwdriverblue-clone--42ee6931');
+    const GOGGLES = ITEM('gogglesmeson-clone--cceb3fb7');
+    const GLOVES = ITEM('gloveinsulated-clone--f206b52d');
+    const TOOLBOX = 'Assets/Art/Icons/Rendered/ToolboxNote.png';
+    const TOOLS = [SCREWDRIVER, WRENCH, CUTTERS, MULTITOOL, WELDER];
+    const storageStates = () => {
+        const CROP = [400, 620, 800, 460];
+        const dumped = () => copyOf(window.GP_TREES.storage.find(s => s.id === 'two').roots[0]);
+        const openMark = on => {
+            const b = copyOf(within(shippedRoot('hands-strip', 'items'), 'inventory-slot__open-button'));
+            if (on) b.c.push('inventory-slot__open-button--active');
+            return b;
+        };
+        // items: a sprite, [sprite, 'holds' or 'open'] for one that holds things, or null. at: the panel's left and
+        // bottom and the caret's place along it, all px in the frame.
+        const panel = (title, cols, items, weight, fill, [left, bottom, caret], { point } = {}) => {
+            const p = dumped().k.find(k => within(k, 'storage-panel__title').x === 'Backpack');
+            const cell = within(dumped().k[1], 'storage-slot'); // a filled one: the belt's first
+            within(p, 'storage-panel__title').x = title;
+            within(p, 'storage-panel__weight-value').x = weight;
+            within(p, 'storage-panel__weight-fill').i.width = fill + '%';
+            if (point) within(p, 'storage-panel__weight-track').pseudo = 'Hover';
+            const rows = [];
+            for (let r = 0; r < items.length; r += cols) {
+                const line = copyOf(within(p, 'storage-panel__grid-row'));
+                line.k = items.slice(r, r + cols).map(it => {
+                    const [src, holds] = [].concat(it);
+                    const c = copyOf(cell);
+                    const well = within(c, 'inventory-slot__well');
+                    if (src) within(c, 'inventory-slot__icon').pic.src = src;
+                    else { well.k = []; c.c.push('storage-slot--empty'); }
+                    if (holds) well.k.push(openMark(holds === 'open'));
+                    return c;
+                });
+                rows.push(line);
+            }
+            within(p, 'storage-panel__grid').k = rows;
+            p.i = { left: left + 'px', bottom: bottom + 'px' };
+            p.k.push(nd('VisualElement', 'storage-panel__caret', [], { i: { left: caret - left - 2 + 'px' } }));
+            return p;
+        };
+        const s = (id, label, open, panels, note) => {
+            const strip = shippedRoot('hands-strip', 'items');
+            within(strip, 'hands-gear-strip__gear').k.forEach((slot, i) => {
+                if (open.includes(i)) within(slot, 'inventory-slot__open-button').c.push('inventory-slot__open-button--active');
+            });
+            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [strip, { ...dumped(), k: panels }] };
+        };
+        const [BELT, BACK] = [0, 3]; // the strip's slots, and their centres in the frame
+        const X = { belt: 599, back: 809 };
+        const none = n => Array(n).fill(null);
+        const pack = (first, at, o) => panel('Backpack', 4, [first, CABLE, null, TORCH, ...none(8)], '0.7 / 25 KG', 2.8, at, o);
+        const OVER = 112;
+        return [
+            s('from-slots', 'from their slots', [BELT, BACK],
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt]), pack(null, [706, OVER, X.back])],
+                'Each panel opens above the slot it came from, its caret on that slot’s centre, and two panels move apart so neither covers the other. A locker or a crate has no slot on screen, so its panel has no caret.'),
+            s('nested', 'a box in the backpack', [BACK],
+                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 308, 734])],
+                'A box opened from inside a panel stacks above that whole panel, its caret on the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
+            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true })],
+                'The bar is enough at a glance; pointing at it shows the numbers in its place.'),
+        ];
+    };
+
+    // The captured states keep their captures' places. Two fixes: the backpack's was taken with a belt and a dragged
+    // cable lying over it, and the names say these are not where the redraw puts a panel.
+    const tidyStorage = () => window.GP_TREES.storage.forEach(s => {
+        if (s.id === 'backpack') s.roots[0].k = s.roots[0].k.slice(0, 1);
+        s.label = 'captured: ' + s.label;
+    });
+
+    // ══ Pile picker ═════════════════════════════════════════════════════════
+    // Many items on one floor spot (the #pile specimen, from the old build; 2026-12-11, owner: "the pile picker is no
+    // where to be seen"). The storage cell's size without its outline, so an item is as big as in a panel.
+    define('pile-picker', () => {
+        const CROP = [1000, 520, 400, 300];
+        const pic = src => ({ pic: { src, fit: 'contain', tint: 'rgba(255,255,255,1)' } });
+        // The name sits over the plate, not over the cell, where it would cover the items above.
+        const cell = ([src, name, count], i, on) => nd('VisualElement', 'pile-picker__cell', src ? [
+            nd('VisualElement', 'pile-picker__shadow', [], pic(src)),
+            nd('VisualElement', 'pile-picker__icon', [], pic(src)),
+            count && txt('pile-picker__count', '×' + count),
+            vars({ '--x': (1 - i % 3) * 50 + 'px', '--y': Math.floor(i / 3) * 50 + 'px' }, row('pile-picker__tip', box('pile-picker__tipchip', txt('', name)))),
+        ] : [], on ? { pseudo: 'Hover' } : {});
+        const PILE = [
+            [CROWBAR, 'Crowbar'], [CABLE, 'Cable coil'], [TORCH, 'Flashlight'],
+            [STEEL, 'Steel sheet', 10], [GLOVES, 'Insulated gloves'], [WRENCH, 'Wrench'],
+            [WELDER, 'Welder'], [MULTITOOL, 'Multitool'], [GOGGLES, 'Meson goggles'],
+        ];
+        const HEAP = [...PILE, [SCREWDRIVER, 'Screwdriver'], [CUTTERS, 'Wirecutters'], [TOOLBOX, 'Toolbox']];
+        // Past nine, pages (2026-12-11, owner: "pages instead of scroll").
+        const paged = (items, page) => {
+            const last = Math.ceil(items.length / 9);
+            const p = pile(items.slice(page * 9 - 9, page * 9));
+            p.c.push('pile-picker--pages');
+            p.k.push(row('pile-picker__pager',
+                box('pile-picker__turn pile-picker__turn--prev' + (page === 1 ? ' is-off' : ''), ic('chevron')),
+                txt('pile-picker__page', page + ' / ' + last),
+                box('pile-picker__turn pile-picker__turn--next' + (page === last ? ' is-off' : ''), ic('chevron'))));
+            return p;
+        };
+        const pile = (items, on) => {
+            const rows = [];
+            for (let i = 0; i < items.length; i += 3) {
+                rows.push(row('pile-picker__row', [0, 1, 2].map(c => cell(items[i + c] || [], i + c, i + c === on))));
+            }
+            return box('pile-picker', ...rows);
+        };
+        const s = (id, label, content, note) => state(id, label, [CROP[2], CROP[3]], content, { world: 'world', at: [CROP[0], CROP[1]], note });
+        return [
+            s('pile', 'nine items', pile(PILE), 'Opens over the spot when several things lie on it: a dark plate and the items, no cell outlines. A click takes one into the active hand. A stack is one cell with its count.'),
+            s('hover', 'hovering one', pile(PILE, 4), 'The cell lights and the item’s name shows over the plate, clear of the other items.'),
+            s('few', 'five items', pile(PILE.slice(0, 5)), 'Three across always, and only as many rows as it needs.'),
+            s('page-1', 'twelve items, page 1', paged(HEAP, 1), 'Past nine items the plate turns pages.'),
+            s('page-2', 'twelve items, page 2', paged(HEAP, 2), 'The plate keeps its size on a short last page, so the arrows don’t move under the pointer.'),
+        ];
+    });
+
     // ══ Admin inspector ═════════════════════════════════════════════════════
     // admin-tools.md §4–§5 (owner, 2026-12-11: "you hover the mouse on an entity, object, tile, etc. you press a hotkey
     // and it opens a menu similar to our machine menus to edit and view every state of that thing"). Ctrl+Shift+click
@@ -1081,4 +1214,13 @@
     // ══ Into the trees ══════════════════════════════════════════════════════
     Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
     window.GP_TREES.speech.push(...typingStates());
+    // The gear now reaches further left than the captures were cropped: those cards widen, the old image keeping its place.
+    ['hands-strip', 'eva-switches'].forEach(id => window.GP_TREES[id].forEach(s => {
+        const [x, y, , h] = s.crop;
+        s.at = [551 - x, 0];
+        s.crop = [551, y, 818, h];
+    }));
+    const anchored = storageStates();
+    tidyStorage();
+    window.GP_TREES.storage.unshift(...anchored);
 })();

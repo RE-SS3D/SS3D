@@ -565,10 +565,21 @@ window.GpDress = (() => {
         mark(root.querySelector('.main-hud-notice'), 'ban');
         all(root, '.storage-panel').forEach(panel => {
             const title = panel.querySelector('.storage-panel__title');
-            mark(title, /belt/i.test(textOf(title)) ? 'belt' : 'backpack');
-            mark(panel.querySelector('.storage-panel__slot-count'), 'grid4');
-            mark(panel.querySelector('.storage-panel__weight-value'), 'weight');
+            const name = textOf(title);
+            mark(title, /belt/i.test(name) ? 'belt' : /pack/i.test(name) ? 'backpack' : /tool/i.test(name) ? 'wrench' : 'box');
+            // One line (2026-12-11, owner: icon, name and weight bar "on the same line to be very compact"): the bar
+            // moves up beside the name and the numbers into the bar, shown while it is pointed at. The slot count goes,
+            // since the grid shows it, and so does the line naming a nested panel's origin, since the caret does.
+            const track = panel.querySelector('.storage-panel__weight-track');
+            track.append(panel.querySelector('.storage-panel__weight-value'));
+            panel.querySelector('.storage-panel__header').insertBefore(track, panel.querySelector('.storage-panel__close'));
+            all(panel, '.storage-panel__slot-count, .storage-panel__weight-row, .storage-panel__breadcrumb').forEach(hide);
         });
+        // The hands are the specimen's wide slot, with L and R in their inner corners (C#: a label in the well).
+        all(root, '.hands-gear-strip__hands').forEach(hands => all(hands, '.inventory-slot').forEach((slot, i) => {
+            slot.classList.add('inventory-slot--wide');
+            slot.querySelector('.inventory-slot__well').append(span('inventory-slot__hand-mark inventory-slot__hand-mark--' + (i ? 'right' : 'left'), i ? 'R' : 'L'));
+        }));
         mark(root.querySelector('.examine-detail-text__name'), 'search');
         mark(root.querySelector('.examine-detail-image__caption'), 'search');
         mark(root.querySelector('.machine-window__title'), 'user');

@@ -1318,6 +1318,13 @@ table.gp-table td {
     white-space: nowrap;
 }
 
+/* When the surface reached the game, under its status. */
+.gp-since {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--pg-dim);
+}
+
 .gp-cell-notes {
     min-width: 140px;
     color: var(--pg-dim);

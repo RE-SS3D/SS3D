@@ -158,6 +158,8 @@ window.GpRender = (() => {
         } else {
             layer.style.backgroundImage = src;
             layer.style.backgroundSize = fit;
+            layer.style.backgroundRepeat = 'no-repeat'; // scale-to-fit centres one copy, in a box of any shape
+            layer.style.backgroundPosition = 'center';
             const a = /rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/.exec(tint);
             if (a && Number(a[1]) < 1) layer.style.opacity = a[1];
         }
