@@ -18,7 +18,7 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class TwoHandedWeaponRules
     {
-        /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), for the HUD.</summary>
+        /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), or a gun's grip changed (<see cref="Hands.TwoHandGrip"/>), for the HUD.</summary>
         public static event Action ReservationChanged;
 
         public static void NotifyReservationChanged() => ReservationChanged?.Invoke();

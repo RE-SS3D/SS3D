@@ -1,4 +1,3 @@
-using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Combat;
@@ -19,9 +18,6 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>The owner chose to hold a two-handed gun with both hands (the hands may not agree yet).</summary>
         public bool TwoHandGrip => _twoHandGrip.Value;
-
-        /// <summary>Raised on the server and on every client when <see cref="TwoHandGrip"/> changes: the HUD's reserved hand follows it.</summary>
-        public event Action TwoHandGripChanged;
 
         /// <summary>
         /// Owner: the other hand goes on the gun in one hand, or comes off it. Does nothing, and says so, when there is neither
@@ -113,6 +109,7 @@ namespace SS3D.Systems.Inventory.Containers
             ServerEndBrokenDualWield();
         }
 
-        private void SyncTwoHandGrip(bool oldValue, bool newValue, bool asServer) => TwoHandGripChanged?.Invoke();
+        /// <summary>On the server and every client: the HUD's reserved hand follows the grip.</summary>
+        private void SyncTwoHandGrip(bool oldValue, bool newValue, bool asServer) => TwoHandedWeaponRules.NotifyReservationChanged();
     }
 }

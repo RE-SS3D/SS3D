@@ -780,11 +780,6 @@ namespace SS3D.UI.MainHud
             _hands = _localPlayer.GetComponentInChildren<Hands>();
             DragRegistry.Changed += RefreshHandReservedState;
             TwoHandedWeaponRules.ReservationChanged += RefreshHandReservedState;
-            if (_hands != null)
-            {
-                _hands.TwoHandGripChanged += RefreshHandReservedState;
-            }
-
             _intentProvider = _localPlayer.GetComponent<IIntentProvider>()
                 ?? _localPlayer.GetComponentInChildren<IIntentProvider>();
 
@@ -883,11 +878,6 @@ namespace SS3D.UI.MainHud
             _inventory = null;
             DragRegistry.Changed -= RefreshHandReservedState;
             TwoHandedWeaponRules.ReservationChanged -= RefreshHandReservedState;
-            if (_hands != null)
-            {
-                _hands.TwoHandGripChanged -= RefreshHandReservedState;
-            }
-
             _hands = null;
             _intentProvider = null;
             _cachedIntent = null;
