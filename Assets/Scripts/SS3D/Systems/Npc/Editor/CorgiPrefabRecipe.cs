@@ -49,7 +49,7 @@ namespace SS3D.Systems.Npc.Editor
 
         /// <summary>
         /// npcs.md §8 and the plan's decision log: /tg/ health 20 ×1.6, stamina matching it, no healing; a 1.2 m/s stroll and
-        /// a 4.5 m/s run off (faster than a person runs); /tg/'s idle_dog chances; air damage 1 a second ×1.6.
+        /// a 3 m/s run off (slower than a running person, owner 2026-12-12); /tg/'s idle_dog chances; air damage 1 a second ×1.6.
         /// </summary>
         private static void InitProfile(NpcProfile profile, string displayName, bool properName)
         {
@@ -63,7 +63,7 @@ namespace SS3D.Systems.Npc.Editor
             profile.MaxHealth = 32f;
             profile.MaxStamina = 32f;
             profile.CruiseSpeed = 1.2f;
-            profile.ChaseSpeed = 4.5f;
+            profile.ChaseSpeed = 3f;
             profile.HoverHeight = 0f;
             profile.LowHoverHeight = 0f;
             profile.CorpseHeight = 0f;

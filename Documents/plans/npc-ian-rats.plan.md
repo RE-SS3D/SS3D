@@ -120,7 +120,7 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 3 | Grey/brown random per spawn; markers re-roll each round | tg | `mouse.dm` `body_color` at Initialize |
 | 4 | Ian map- and admin-placed; no uniqueness; generic corgi too | tg | `pet.dm` `unique_pet` (rename only); `corgi.dm` `/mob/living/basic/pet/dog/corgi` |
 | 5 | Ian: idle, 5%/s one-tile step, 2%/s tail spin, 1%/s bark; no commands, taming, fetch, tricks, breeding, tongs, harassment | tg + taste | `dog_bt.dm` `idle_dog`; `dog_corgi.bt.json`; `_dog.dm` `BB_SPEAK_CHANCE` |
-| 6 | Ian hurt: yelps and scurries from his attacker to 9 tiles at 4.5 m/s, never bites back | owner (2026-12-12) | overrides /tg/ `dog.bt.json` stay-put; distance `DEFAULT_BASIC_FLEE_DISTANCE` 9 |
+| 6 | Ian hurt: yelps and scurries from his attacker to 9 tiles at 3 m/s, never bites back | owner (2026-12-12) | overrides /tg/ `dog.bt.json` stay-put; distance `DEFAULT_BASIC_FLEE_DISTANCE` 9 |
 | 7 | Pet = help click with an empty hand; line, heart, 33% happy bark; Downed may pet | tg + code | `pet_bonus.dm`; `Inventory/Containers/Hand.cs:74` |
 | 8 | Unarmed harm on a Pet reads "kicks" | tg | `_dog.dm` `response_harm_continuous` |
 | 9 | No holding living creatures | taste | /tg/ `can_be_held` needs a mob-holder system |
@@ -134,7 +134,7 @@ All in [npcs.md](../design/npcs.md), on this branch:
 | 17 | Furniture: `blocksWalkers` flag (default false) on solid non-draggable tile objects, audited; Draggables by live footprint; tables, chairs, beds pass | adaptation, owner agreed | /tg/ PASSTABLE on mice; `vision.md` §3; `DraggedFurniture.cs` |
 | 18 | Footprints skip dead creatures' Draggable | SS3D | npcs.md §2 "a corpse blocks nothing" |
 | 19 | Navigation stays Tile-only; footprints injected from Npc as `extraBlocked` | code | system map; Npc already uses Furniture (`NpcHealth.cs`) |
-| 20 | Speeds: rat 1.5 / flee 5; hostile rat 1.5 / chase 3.5; Ian 1.2 stroll / 4.5 run off | SS14 + taste (owner agreed) | `animals.yml` `MobMouse` sprint 5; `regalrat.yml` `MobRatServant` 3.5; `GaitSettings` run 4 |
+| 20 | Speeds: rat 1.5 / flee 5; hostile rat 1.5 / chase 3.5; Ian 1.2 stroll / 3 run off (4.5 read as far too fast in the hand test, owner 2026-12-12) | SS14 + taste (owner agreed) | `animals.yml` `MobMouse` sprint 5; `regalrat.yml` `MobRatServant` 3.5; `GaitSettings` run 4 |
 | 21 | Health ×1.6: Ian 32, rat 8, hostile rat 24; stamina = health; no regen | tg + adaptation | `basic.dm` 20; `mouse.dm` 5 and 15; `BASIC_MOB_STAMINA_MATCH_HEALTH`; carp 25→40 |
 | 22 | Baton/taser stun all three (knockdown hit); two batons kill a rat | code | `MeleeWeaponProfile.StunBaton`, `RangedWeaponProfile` taser, `NpcStun` |
 | 23 | Timid: Scurry from the nearest person within 3 tiles or HitFrom, by local steps; release after 1 s clear; cornered stays | tg | mouse controller `BB_BASIC_MOB_FLEE_DISTANCE` 3, `run_away_from_target` |

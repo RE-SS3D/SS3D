@@ -23,7 +23,7 @@ MonoBehaviour:
   MaxHealth: 32
   MaxStamina: 32
   CruiseSpeed: 1.2
-  ChaseSpeed: 4.5
+  ChaseSpeed: 3
   HoverHeight: 0
   LowHoverHeight: 0
   CorpseHeight: 0
