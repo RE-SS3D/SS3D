@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile.Connections;
@@ -14,7 +15,8 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     public class BasicPowerConsumer : BasicElectricDevice, IPowerConsumer, IExamineContentProvider
     {
-        [SerializeField]
+        /// <summary>Kilowatts drawn while powered; admins can change it in the inspector.</summary>
+        [SerializeField, AdminEditable(nameof(SetPowerNeeded), Min = 0f, Max = MaxAdminPowerKw)]
         private float _powerConsumption = 1f;
 
         [SerializeField]
@@ -52,6 +54,15 @@ namespace SS3D.Systems.Electricity
         {
             base.OnStartClient();
             OnPowerStatusUpdated?.Invoke(this, _powerStatus.Value);
+        }
+
+        /// <summary>The highest draw an admin can set, in kilowatts.</summary>
+        public const float MaxAdminPowerKw = 1000f;
+
+        /// <summary>Server: a new draw in kilowatts; the circuit reads it on its next tick.</summary>
+        public void SetPowerNeeded(float kilowatts)
+        {
+            _powerConsumption = MathF.Max(kilowatts, 0);
         }
 
         public void Init(float powerConsumption, PowerChannel channel = PowerChannel.Equipment)
