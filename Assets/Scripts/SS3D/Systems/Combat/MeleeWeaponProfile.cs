@@ -132,6 +132,18 @@ namespace SS3D.Systems.Combat
         };
 
         /// <summary>
+        /// A space carp's bite (npcs.md §5): a kitchen knife's slash, mapped from SS14 <c>BaseMobCarp</c> (Blunt 5 + Slash 7)
+        /// the way the knife maps SS14 Slash 10 to 12. The carp swings it itself, so the player-swing timing and stamina
+        /// fields stay unused, and it breaks nothing (smashing obstacles is a follow-up).
+        /// </summary>
+        public static MeleeWeaponProfile CarpBite => new()
+        {
+            BruteDamage = 12f,
+            BurnDamage = 0f,
+            BruteType = BruteType.Slash,
+        };
+
+        /// <summary>
         /// Security's non-lethal option: light brute, a stamina drain and the taser's knockdown on every
         /// living hit. Always on (no cell); first-guess balance, to tune from playtests.
         /// </summary>

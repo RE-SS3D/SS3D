@@ -16,7 +16,7 @@ Process-wide services: `SystemsBootstrap` (DDOL, `AfterSceneLoad`; creates netwo
 - `Assets/Scripts/SS3D/Core/Behaviours/SubSystem.cs` — non-networked subsystem base (bootstrap-owned)
 - `Assets/Scripts/SS3D/Core/Behaviours/NetworkSubSystem.cs` — networked subsystem base (hub prefab only)
 - `Assets/Scripts/SS3D/Core/Subsystems.cs` — locator; FindObject fallback skipped while quitting / WaitingForServer, and logs a warning on every hit (removed once none are seen)
-- `Assets/Scripts/SS3D/Core/SimulationClock.cs` — one clock on FishNet `TimeManager.OnTick` with named fixed-rate channels (`atmos`, `electricity`, `health`, `napalm`); `WorldSimSuspension` pauses the channels that opt in
+- `Assets/Scripts/SS3D/Core/SimulationClock.cs` — one clock on FishNet `TimeManager.OnTick` with named fixed-rate channels (`atmos`, `electricity`, `health`, `napalm`, `liquids`, `npc`); `WorldSimSuspension` pauses the channels that opt in
 - `Assets/Scripts/SS3D/Core/SceneRegistry.cs` — `SceneRegistry<T>`: components register on enable (or spawn), so gameplay never scans the scene
 - `Assets/Scripts/SS3D/Core/BlittableEquality.cs` — allocation-free `IEquatable<T>` for plain-data `[SyncVar]` structs
 - `Assets/Scripts/SS3D/Core/WorldReadiness/IWorldReady.cs` + `WorldReadyPhase.cs` — readiness contract

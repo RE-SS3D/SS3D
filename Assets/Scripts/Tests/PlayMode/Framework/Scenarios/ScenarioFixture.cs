@@ -11,6 +11,7 @@ using SS3D.Data;
 using SS3D.Data.Persistence;
 using SS3D.Networking;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Npc;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -308,7 +309,7 @@ namespace SS3D.Tests
         }
 
         /// <summary>
-        /// Despawns items and entities that appeared during the scenario (D3). The host's current entity (body,
+        /// Despawns items, entities and NPCs that appeared during the scenario (D3). The host's current entity (body,
         /// ghost or respawned body) stays for the next swap; a corpse the scenario left behind goes.
         /// </summary>
         private void DespawnScenarioObjects()
@@ -329,6 +330,9 @@ namespace SS3D.Tests
                         InstanceFinder.ServerManager.Despawn(networkObject);
                 }
                 else if (networkObject.TryGetComponent(out Entity entity) && entity != Body && entity != current)
+                    InstanceFinder.ServerManager.Despawn(networkObject);
+                // A creature left alive would hunt the next scenario's body (npcs.md).
+                else if (networkObject.TryGetComponent(out NpcActor _))
                     InstanceFinder.ServerManager.Despawn(networkObject);
             }
 

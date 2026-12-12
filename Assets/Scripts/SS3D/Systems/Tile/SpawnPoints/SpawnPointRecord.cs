@@ -13,6 +13,8 @@ namespace SS3D.Systems.Tile.SpawnPoints
         public SpawnPointKind Kind;
         public string JobName;
         public AntagonistSpawnCategory AntagonistCategory;
+        /// <summary>Which creature, by its NPC catalog id; creature markers only.</summary>
+        public string CreatureId;
         public Vector3 Position;
         public Direction Direction;
 
@@ -36,12 +38,23 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 Direction = direction,
             };
 
+        public static SpawnPointRecord ForCreature(string creatureId, Vector3 position, Direction direction) =>
+            new()
+            {
+                Kind = SpawnPointKind.Creature,
+                JobName = string.Empty,
+                CreatureId = creatureId ?? string.Empty,
+                Position = position,
+                Direction = direction,
+            };
+
         public bool Equals(SpawnPointRecord other) =>
             Kind == other.Kind
             && AntagonistCategory == other.AntagonistCategory
             && Direction == other.Direction
             && Position == other.Position
-            && string.Equals(JobName, other.JobName, StringComparison.Ordinal);
+            && string.Equals(JobName, other.JobName, StringComparison.Ordinal)
+            && string.Equals(CreatureId, other.CreatureId, StringComparison.Ordinal);
 
         public override bool Equals(object obj) => obj is SpawnPointRecord other && Equals(other);
 
@@ -52,6 +65,7 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 int hash = (int)Kind;
                 hash = (hash * 397) ^ (JobName?.GetHashCode() ?? 0);
                 hash = (hash * 397) ^ (int)AntagonistCategory;
+                hash = (hash * 397) ^ (CreatureId?.GetHashCode() ?? 0);
                 hash = (hash * 397) ^ Position.GetHashCode();
                 hash = (hash * 397) ^ (int)Direction;
                 return hash;

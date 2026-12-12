@@ -104,7 +104,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "seven M4 rounds put the dummy down", SettleSeconds);
             Assert.IsTrue(ragdoll.IsRagdollingIntoDowned, "A standing body falls as a ragdoll before it lies Downed");
 
-            RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.Taser, health, BodyZone.Chest);
+            RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.Taser, health, BodyZone.Chest);
             Assert.IsTrue(ragdoll.IsKnockdownTimed, "The stun during the fall was lost");
             Assert.IsFalse(ragdoll.IsRagdollingIntoDowned, "The stun did not end the fall into Downed");
 
@@ -176,7 +176,7 @@ namespace SS3D.Tests
         {
             for (int i = 0; i < rounds; i++)
             {
-                RangedShotResolver.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[(i + offset) % CenterMass.Length]);
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[(i + offset) % CenterMass.Length]);
             }
         }
 

@@ -55,6 +55,7 @@ namespace SS3D.Systems.Tile
                         // through, as a girder does.
                         bool glazed = placed.tileObjectSO == null || placed.tileObjectSO.airtight;
                         occupancy.IsWindow = true;
+                        occupancy.IsEmptyWindowFrame = !glazed;
                         occupancy.HasWall = true;
                         occupancy.BlocksVision = false;
                         occupancy.BlockedEdges = glazed ? ComputeWallBlockedEdges(placed, map) : (byte)0;

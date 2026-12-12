@@ -220,6 +220,17 @@ namespace SS3D.Systems.Tile.MapEditor
                 mapped.Add(assetName);
             }
 
+            foreach ((string id, string name) in MapEditorSpawnCatalog.Creatures)
+            {
+                string assetName = MapEditorSpawnCatalog.EncodeCreature(id);
+                if (!mapped.Add(assetName))
+                    continue;
+
+                MapEditorCatalogEntry entry = Virtual(assetName, MapEditorSubcategory.Creatures, "spawn", "npc", "creature", "mob", name);
+                _entries.Add(entry);
+                _byAssetName[assetName] = entry;
+            }
+
             foreach (AntagonistSpawnCategory category in MapEditorSpawnCatalog.MarkerAntagonists)
             {
                 string assetName = MapEditorSpawnCatalog.EncodeAntagonist(category);
@@ -473,6 +484,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         public static string SearchTermFor(string assetName)
         {
+            if (MapEditorSpawnCatalog.TryDecodeCreature(assetName, out string creatureId))
+                return MapEditorSpawnCatalog.FormatCreature(creatureId);
+
             if (MapEditorSpawnCatalog.TryDecode(assetName, out SpawnPointKind kind, out string jobName,
                     out AntagonistSpawnCategory category))
                 return kind == SpawnPointKind.Job ? jobName : MapEditorSpawnCatalog.FormatAntagonist(category);
