@@ -99,6 +99,35 @@ namespace EditorTests
         }
 
         [Test]
+        public void Shift_ToWhereTheEndIs_LeavesAPoseSolveWouldNotLayAsItIs()
+        {
+            TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);
+            // Bent sideways, out of the hinge's plane, as a captured stance can be.
+            _lower.rotation = Quaternion.AngleAxis(60f, Vector3.forward) * _lower.rotation;
+            Quaternion upper = _upper.rotation;
+            Quaternion lower = _lower.rotation;
+
+            chain.Shift(_end.position);
+
+            Assert.That(Quaternion.Angle(upper, _upper.rotation), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(lower, _lower.rotation), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void Shift_SmallMove_ReachesTargetAndBarelyMovesTheJoint()
+        {
+            TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);
+            _lower.rotation = Quaternion.AngleAxis(60f, Vector3.forward) * _lower.rotation;
+            Vector3 knee = _lower.position;
+            Vector3 target = _end.position + new Vector3(0f, 0.01f, -0.01f);
+
+            chain.Shift(target);
+
+            Assert.That(Vector3.Distance(_end.position, target), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(_lower.position, knee), Is.LessThan(0.03f));
+        }
+
+        [Test]
         public void Flex_PositiveBendsTheJointAwayFromTheBendDirection()
         {
             TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);

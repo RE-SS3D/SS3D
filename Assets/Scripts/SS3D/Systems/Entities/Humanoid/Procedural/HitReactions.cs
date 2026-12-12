@@ -168,7 +168,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Fling(rig.ArmLeft.Upper, root.forward, -fling);
             if (supporting)
             {
-                grip.Restore(frame);
+                grip.Restore();
             }
         }
 

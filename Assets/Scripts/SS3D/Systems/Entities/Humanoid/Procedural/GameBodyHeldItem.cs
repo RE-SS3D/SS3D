@@ -264,13 +264,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 HeldItemPlacement.ItemInFrame(_gripPose, _procedural.Rig, _placedFrame, _gripLeft, out Vector3 placedPosition, out Quaternion placedRotation);
                 Vector3 placed = _placedFrame.position + (_placedFrame.rotation * placedPosition);
                 Quaternion placedTurn = _placedFrame.rotation * placedRotation;
+                // A shot's kick moves the hand, not the chest the item sits on: the item and its grip kick with the hand.
+                _procedural.CarryByShotKick(ref placed, ref placedTurn);
                 // The hand eases onto its grip (a hold that just changed has it far off, an action such as a reload takes it away):
                 // until it is there the item stays in the hand, or it would float at its place and the hand would chase it. On the
                 // grip the two are the same pose.
                 Transform gripHand = _gripLeft ? _procedural.Rig.ArmLeft.End : _procedural.Rig.ArmRight.End;
-                float reached = _primaryGrip != null
-                    ? 1f - ProceduralMath.SmoothStep(HandReachedMetres, HandFarMetres, Vector3.Distance(gripHand.position, _primaryGrip.position))
-                    : 1f;
+                float reached = 1f;
+                if (_primaryGrip != null)
+                {
+                    Vector3 grip = _primaryGrip.position;
+                    Quaternion gripTurn = _primaryGrip.rotation;
+                    _procedural.CarryByShotKick(ref grip, ref gripTurn);
+                    reached = 1f - ProceduralMath.SmoothStep(HandReachedMetres, HandFarMetres, Vector3.Distance(gripHand.position, grip));
+                }
 
                 if (reached < 1f)
                 {
