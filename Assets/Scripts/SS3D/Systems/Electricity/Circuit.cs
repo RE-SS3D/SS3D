@@ -187,6 +187,18 @@ namespace SS3D.Systems.Electricity
         public float PendingProducerSurplus => _pendingProducerSurplus;
 
         /// <summary>
+        /// Takes up to <paramref name="requestedKw"/> of this tick's producer surplus (never storage output) for a load
+        /// that must not lean on an SMES, such as an APC refilling its cell. Runs before <see cref="ChargePendingProducerSurplus"/>.
+        /// </summary>
+        /// <returns>kW actually taken.</returns>
+        public float TakeProducerSurplus(float requestedKw)
+        {
+            float taken = Math.Min(Math.Max(0f, requestedKw), _pendingProducerSurplus);
+            _pendingProducerSurplus -= taken;
+            return taken;
+        }
+
+        /// <summary>
         /// Draw power from producers and non-APC storages on this circuit for area-scoped consumers.
         /// </summary>
         public float DrawGridPowerForArea(float requestedKw, float tickSeconds = ElectricityUnits.DefaultTickSeconds)

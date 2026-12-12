@@ -5,6 +5,8 @@ using SS3D.Systems.Audio;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using System.Collections.Generic;
@@ -17,7 +19,9 @@ using UnityEngine;
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// Area Power Controller with machine interface, local cell storage, and circuit channel gating.
+    /// Area Power Controller with machine interface, circuit channel gating, and a slot for its power cell. The APC holds no
+    /// charge of its own: it delegates to the <see cref="PowerCellItem"/> in <see cref="CellSlot"/>, and with no cell it powers
+    /// nothing (/tg/ <c>update_area_power_usage</c>; electricity.md §4).
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
@@ -28,28 +32,48 @@ namespace SS3D.UI.MachineInterface
         private string _title = "APC";
 
         [SerializeField]
-        private float _maxCapacityKwh = 5f;
+        [Tooltip("The 1x1 slot behind the cover that holds the power cell.")]
+        private AttachedContainer _cellSlot;
 
         [SerializeField]
-        private float _maxDischargeRateKw = 10f;
-
-        [SerializeField]
-        private float _maxChargeRateKw = 10f;
+        [Tooltip("The power cell prefab the APC is packed with when it spawns with an empty slot (a placed APC always has one).")]
+        private GameObject _startingCell;
 
         private readonly SyncVar<ApcControlFlags> _channels = new(ApcControlFlags.All);
-
-        private readonly SyncVar<float> _storedEnergyKwh = new();
 
         private bool _multipleApcsInArea;
 
         private BreakableDevice _breakable;
 
+        private PowerCellItem _cell;
+
+        // Set once the APC is going away: a late container event must not refresh a room this APC no longer feeds.
+        private bool _tornDown;
+
         public override string InterfaceId => MachineInterfaceIds.Apc;
 
         protected override byte ReadIdControlId => MachineInterfaceControlIds.Apc.ReadId;
 
-        /// <summary>A broken APC feeds nothing: every channel reads off, whatever its breakers say.</summary>
-        public ApcControlFlags Channels => IsBroken ? ApcControlFlags.None : _channels.Value;
+        /// <summary>A broken APC, or one with no cell, feeds nothing: every channel reads off, whatever its breakers say.</summary>
+        public ApcControlFlags Channels => IsBroken || !CellPresent ? ApcControlFlags.None : _channels.Value;
+
+        public AttachedContainer CellSlot => _cellSlot;
+
+        /// <summary>The cell in the slot, or null. Kept by the slot's change event; a cell that arrived unseen is found by a scan.</summary>
+        public PowerCellItem Cell
+        {
+            get
+            {
+                if (_cell == null && _cellSlot != null && _cellSlot.ItemCount > 0)
+                {
+                    _cell = ResolveCell(null);
+                }
+
+                return _cell;
+            }
+        }
+
+        public bool CellPresent => Cell != null;
 
         /// <summary>Smashed by rounds, swings or a blast (<see cref="BreakableDevice"/>); it stays on the wall, dead.</summary>
         public bool IsBroken => Breakable != null && Breakable.IsBroken;
@@ -74,27 +98,23 @@ namespace SS3D.UI.MachineInterface
 
         public string DisplayName => _title;
 
-        public float StoredEnergyKwh
-        {
-            get => _storedEnergyKwh.Value;
-            set => _storedEnergyKwh.Value = Mathf.Clamp(value, 0f, MaxCapacityKwh);
-        }
+        // The cell's numbers, zero with no cell: a facade, so the circuit and the panel read an APC as they always did.
+        public float StoredEnergyKwh => Cell != null ? Cell.StoredEnergyKwh : 0f;
 
-        public float MaxCapacityKwh => _maxCapacityKwh;
+        public float MaxCapacityKwh => Cell != null ? Cell.MaxCapacityKwh : 0f;
 
-        public float RemainingCapacityKwh => Mathf.Max(0f, _maxCapacityKwh - _storedEnergyKwh.Value);
+        public float RemainingCapacityKwh => Cell != null ? Cell.RemainingCapacityKwh : 0f;
 
-        public float MaxDischargeRateKw => _maxDischargeRateKw;
+        public float MaxDischargeRateKw => Cell != null ? Cell.MaxDischargeRateKw : 0f;
 
-        public float MaxChargeRateKw => _maxChargeRateKw;
+        public float MaxChargeRateKw => Cell != null ? Cell.MaxChargeRateKw : 0f;
 
         public bool IsOn => true;
 
-        public bool IsLoopRunning => !IsBroken && _storedEnergyKwh.Value > 0f;
+        /// <summary>The ambient hum: an unbroken APC with a cell that holds charge. Read on every peer, so it reads the percent.</summary>
+        public bool IsLoopRunning => !IsBroken && Cell != null && Cell.Percent > 0;
 
-        public float MaxDeliverableKw(float tickSeconds) => IsBroken
-            ? 0f
-            : PowerStorageMath.MaxDeliverableKw(_storedEnergyKwh.Value, _maxDischargeRateKw, tickSeconds);
+        public float MaxDeliverableKw(float tickSeconds) => IsBroken || Cell == null ? 0f : Cell.MaxDeliverableKw(tickSeconds);
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -106,6 +126,11 @@ namespace SS3D.UI.MachineInterface
         {
             base.OnAwake();
             _channels.OnChange += OnChannelsChanged;
+            if (_cellSlot != null)
+            {
+                _cellSlot.OnContentsChanged += HandleCellSlotChanged;
+            }
+
             if (TryGetComponent(out _breakable))
             {
                 _breakable.OnBrokenChanged += HandleBrokenChanged;
@@ -121,7 +146,8 @@ namespace SS3D.UI.MachineInterface
         {
             base.OnStartServer();
 
-            _storedEnergyKwh.Value = _maxCapacityKwh;
+            // Packed before it registers, so a placed APC never reads as cell-less for a tick and writes its room Inactive.
+            PackStartingCell();
 
             ElectricitySubSystem electricitySystem = SubSystems.Get<ElectricitySubSystem>();
             if (electricitySystem.IsReady)
@@ -151,15 +177,7 @@ namespace SS3D.UI.MachineInterface
             if (IsBroken)
                 return 0f;
 
-            float stored = _storedEnergyKwh.Value;
-            float added = PowerStorageMath.AddPowerKw(
-                ref stored,
-                _maxCapacityKwh,
-                _maxChargeRateKw,
-                requestedKw,
-                tickSeconds);
-            _storedEnergyKwh.Value = stored;
-            return added;
+            return Cell != null ? Cell.AddPowerKw(requestedKw, tickSeconds) : 0f;
         }
 
         public float RemovePowerKw(float requestedKw, float tickSeconds)
@@ -167,14 +185,7 @@ namespace SS3D.UI.MachineInterface
             if (IsBroken)
                 return 0f;
 
-            float stored = _storedEnergyKwh.Value;
-            float removed = PowerStorageMath.RemovePowerKw(
-                ref stored,
-                _maxDischargeRateKw,
-                requestedKw,
-                tickSeconds);
-            _storedEnergyKwh.Value = stored;
-            return removed;
+            return Cell != null ? Cell.RemovePowerKw(requestedKw, tickSeconds) : 0f;
         }
 
         protected override void SendOpenToViewer(NetworkConnection conn)
@@ -189,7 +200,7 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (!AccessGranted || IsBroken)
+            if (!AccessGranted || IsBroken || !CellPresent)
             {
                 return false;
             }
@@ -218,6 +229,12 @@ namespace SS3D.UI.MachineInterface
         // its room (and blocked a replacement APC with "A room can have only one APC").
         public override void OnStopServer()
         {
+            _tornDown = true;
+
+            // An APC that leaves its wall takes its cell (/tg/ APC Destroy: QDEL_NULL(cell)). Despawned here, with the APC
+            // still spawned, so the cell leaves the network cleanly instead of as a destroyed child.
+            ContainerContentsSetup.DeleteAllContents(gameObject);
+
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
                 areaSubSystem.WhenReady -= OnAreaSystemSetup;
@@ -235,6 +252,11 @@ namespace SS3D.UI.MachineInterface
 
         protected override void OnDestroyed()
         {
+            if (_cellSlot != null)
+            {
+                _cellSlot.OnContentsChanged -= HandleCellSlotChanged;
+            }
+
             if (_breakable != null)
                 _breakable.OnBrokenChanged -= HandleBrokenChanged;
 
@@ -256,6 +278,16 @@ namespace SS3D.UI.MachineInterface
         private static void ApplyDiagnostics(ref ApcInterfaceSnapshot snapshot, CircuitStats stats, ApcPowerState powerState, ApcBatteryState batteryState)
         {
             List<ApcDiagnosticSnapshot> diagnostics = new();
+
+            if (batteryState == ApcBatteryState.Missing)
+            {
+                diagnostics.Add(new ApcDiagnosticSnapshot
+                {
+                    Glyph = "X",
+                    Text = "No power cell installed.",
+                    Tone = (byte)StatusTone.Danger,
+                });
+            }
 
             if (stats.GridAvailableKw <= 0f && stats.TotalDemandKw > 0f)
             {
@@ -409,6 +441,7 @@ namespace SS3D.UI.MachineInterface
                 LoadOutputKw = stats.TotalDemandKw,
                 BatteryCharge = stats.ApcBatteryCharge,
                 BatteryState = (byte)batteryState,
+                CellPresent = CellPresent,
                 LightingLoadKw = stats.LightingLoadKw,
                 EquipmentLoadKw = stats.EquipmentLoadKw,
                 EnvironmentLoadKw = stats.EnvironmentLoadKw,
@@ -462,6 +495,50 @@ namespace SS3D.UI.MachineInterface
             {
                 RefreshAfterChannelsChange();
             }
+        }
+
+        /// <summary>Server: spawns the starting cell into an empty slot (a placed APC is never authored cell-less).</summary>
+        private void PackStartingCell()
+        {
+            if (_cellSlot == null || !_cellSlot.Empty || _startingCell == null || !SubSystems.TryGet(out ItemSubSystem items))
+            {
+                return;
+            }
+
+            items.SpawnItemInContainer(_startingCell, _cellSlot);
+            _cell = ResolveCell(null);
+        }
+
+        /// <summary>The power cell now in the slot, read from the container's own list, never from the item's container field.</summary>
+        private PowerCellItem ResolveCell(Item leaving)
+        {
+            if (_cellSlot == null)
+            {
+                return null;
+            }
+
+            foreach (Item item in _cellSlot.Items)
+            {
+                if (item != null && item != leaving && item.TryGetComponent(out PowerCellItem cell))
+                {
+                    return cell;
+                }
+            }
+
+            return null;
+        }
+
+        private void HandleCellSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
+        {
+            _cell = ResolveCell(type == ContainerChangeType.Remove ? oldItem : null);
+
+            // A swap re-lights or darkens the room: the server recomputes it, clients only keep the cell for the hum and examine.
+            if (_tornDown || !IsServerInitialized)
+            {
+                return;
+            }
+
+            RefreshAfterChannelsChange();
         }
 
         private void RefreshAfterChannelsChange()

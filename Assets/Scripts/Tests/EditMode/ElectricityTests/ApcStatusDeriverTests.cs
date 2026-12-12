@@ -47,5 +47,21 @@ namespace EditorTests
 
             Assert.AreEqual(ApcPowerState.Nominal, ApcStatusDeriver.DerivePowerState(stats));
         }
+
+        [Test]
+        public void NoCell_IsCritical_AndMissing_EvenWithGridPower()
+        {
+            var stats = new CircuitStats
+            {
+                TotalSupplyKw = 20f,
+                TotalDemandKw = 12f,
+                ApcBatteryCharge = 0f,
+                GridMeetsLoad = true,
+                ApcCellMissing = true,
+            };
+
+            Assert.AreEqual(ApcPowerState.Critical, ApcStatusDeriver.DerivePowerState(stats), "no cell, nothing is powered");
+            Assert.AreEqual(ApcBatteryState.Missing, ApcStatusDeriver.DeriveBatteryState(stats));
+        }
     }
 }

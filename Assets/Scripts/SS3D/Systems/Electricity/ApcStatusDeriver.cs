@@ -9,6 +9,11 @@ namespace SS3D.Systems.Electricity
 
         public static ApcPowerState DerivePowerState(CircuitStats stats)
         {
+            if (stats.ApcCellMissing)
+            {
+                return ApcPowerState.Critical;
+            }
+
             if (stats.TotalSupplyKw <= 0f && stats.ApcBatteryCharge <= CriticalBatteryThreshold)
             {
                 return ApcPowerState.Critical;
@@ -29,6 +34,11 @@ namespace SS3D.Systems.Electricity
 
         public static ApcBatteryState DeriveBatteryState(CircuitStats stats)
         {
+            if (stats.ApcCellMissing)
+            {
+                return ApcBatteryState.Missing;
+            }
+
             if (stats.ApcBatteryCharge <= CriticalBatteryThreshold)
             {
                 return ApcBatteryState.Critical;

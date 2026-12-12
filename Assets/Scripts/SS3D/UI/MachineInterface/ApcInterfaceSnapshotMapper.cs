@@ -32,7 +32,7 @@ namespace SS3D.UI.MachineInterface
                 AccessDenied = snapshot.AccessDenied,
             };
 
-            ApplyStatusCopy(model);
+            ApplyStatusCopy(model, (ApcBatteryState)snapshot.BatteryState);
             return model;
         }
 
@@ -71,12 +71,22 @@ namespace SS3D.UI.MachineInterface
             {
                 ApcBatteryState.Discharging => "DISCHARGING",
                 ApcBatteryState.Critical => "CRITICAL",
+                ApcBatteryState.Missing => "NO CELL",
                 _ => "CHARGED",
             };
         }
 
-        private static void ApplyStatusCopy(ApcInterfaceViewModel model)
+        private static void ApplyStatusCopy(ApcInterfaceViewModel model, ApcBatteryState batteryState)
         {
+            if (batteryState == ApcBatteryState.Missing)
+            {
+                model.StatusHeadline = "NO POWER CELL";
+                model.StatusExplanation = "Nothing is powered until a cell is fitted.";
+                model.HeaderReadout = "NO CELL";
+                model.ChassisPowerOk = false;
+                return;
+            }
+
             switch (model.State)
             {
                 case ApcPowerState.Critical:

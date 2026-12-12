@@ -13,6 +13,9 @@ namespace SS3D.Systems.Electricity
 
         public float ApcBatteryCharge;
 
+        /// <summary>The APC has no power cell, or none that holds charge.</summary>
+        public bool ApcCellMissing;
+
         public float LightingLoadKw;
 
         public float EquipmentLoadKw;

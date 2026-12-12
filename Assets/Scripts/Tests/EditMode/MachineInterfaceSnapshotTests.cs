@@ -33,6 +33,7 @@ namespace EditorTests
             Assert.AreEqual(original.LoadOutputKw, roundTripped.LoadOutputKw);
             Assert.AreEqual(original.BatteryCharge, roundTripped.BatteryCharge);
             Assert.AreEqual(original.BatteryState, roundTripped.BatteryState);
+            Assert.AreEqual(original.CellPresent, roundTripped.CellPresent);
             Assert.AreEqual(original.LightingLoadKw, roundTripped.LightingLoadKw);
             Assert.AreEqual(original.EquipmentLoadKw, roundTripped.EquipmentLoadKw);
             Assert.AreEqual(original.EnvironmentLoadKw, roundTripped.EnvironmentLoadKw);
@@ -325,6 +326,7 @@ namespace EditorTests
                 LoadOutputKw = 9.8f,
                 BatteryCharge = 0.92f,
                 BatteryState = (byte)ApcBatteryState.Charged,
+                CellPresent = true,
                 LightingLoadKw = 2.1f,
                 EquipmentLoadKw = 5.4f,
                 EnvironmentLoadKw = 2.3f,
