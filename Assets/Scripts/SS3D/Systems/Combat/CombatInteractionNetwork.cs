@@ -314,7 +314,7 @@ namespace SS3D.Systems.Combat
             bool landed = false;
             if (resolved && hitLiving && creature != null)
             {
-                ServerApplyCreatureHit(weapon.Profile, creature, firePosition);
+                RangedHitEffects.ServerApplyCreatureHit(weapon.Profile, creature, firePosition);
                 PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
                 landed = true;
             }
@@ -322,7 +322,7 @@ namespace SS3D.Systems.Combat
             {
                 health.ServerNoteHitFrom(firePosition);
                 HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
-                ServerApplyLivingHit(weapon.Profile, health, zone,
+                RangedHitEffects.ServerApplyLivingHit(weapon.Profile, health, zone,
                     hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
                 PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
                 landed = true;
@@ -374,48 +374,6 @@ namespace SS3D.Systems.Combat
             ClearMeleeAimPoint();
             ServerNotifyRangedFireState(weapon, landed, hasImpact, impactPoint, shotDirection,
                 hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal);
-        }
-
-        /// <summary>
-        /// Server only: a shot that lands on a creature (npcs.md §6). No zones or armour; a taser's stamina and knockdown
-        /// stun it. Returns whether it landed (a corpse takes nothing).
-        /// </summary>
-        public static bool ServerApplyCreatureHit(in RangedWeaponProfile profile, ICreatureHealth creature, Vector3 from) =>
-            creature.ServerApplyHit(new CreatureHit(profile.BruteDamage, profile.BurnDamage, profile.StaminaDamage,
-                profile.KnockdownSeconds, from));
-
-        /// <summary>
-        /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
-        /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
-        /// </summary>
-        public static void ServerApplyLivingHit(
-            RangedWeaponProfile profile,
-            HumanHealthController health,
-            BodyZone zone,
-            HitSide side = HitSide.Center)
-        {
-            bool stunBlocked = profile.KnockdownSeconds > 0f && health.ServerZoneBlocksStun(zone);
-            if (profile.BruteDamage > 0f || profile.BurnDamage > 0f)
-            {
-                health.ApplyDamage(zone, profile.ToDamagePacket(side));
-            }
-            if (profile.StaminaDamage > 0f)
-            {
-                StaminaController targetStamina = health.GetComponentInParent<StaminaController>();
-                if (targetStamina != null)
-                {
-                    float drain = profile.StaminaDamage * (stunBlocked ? RangedWeaponProfile.StunBlockedStaminaFactor : 1f);
-                    targetStamina.ServerDepleteStamina(Mathf.Min(drain, targetStamina.ServerCurrentStaminaAbsolute));
-                }
-            }
-            if (profile.KnockdownSeconds > 0f && !stunBlocked)
-            {
-                Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
-                if (targetRagdoll != null)
-                {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
-                }
-            }
         }
 
         /// <summary>Server: a client's combat one-shot plays for others only while its action is under way here.</summary>

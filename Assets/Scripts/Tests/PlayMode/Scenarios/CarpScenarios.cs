@@ -109,9 +109,9 @@ namespace SS3D.Tests
             yield return WaitFor(() => Plays(carp, "Hit"), "its model flinches", 0.3f);
             Assert.IsFalse(carp.IsDead, "Three stabs (36) leave a 40 HP carp alive");
             Assert.AreEqual(NpcHealthBand.BadlyHurt, carp.Health.Band);
-            Assert.IsTrue(CombatInteractionNetwork.ServerApplyCreatureHit(RangedWeaponProfile.SecurityPistol, carp.Health, from));
+            Assert.IsTrue(RangedHitEffects.ServerApplyCreatureHit(RangedWeaponProfile.SecurityPistol, carp.Health, from));
             Assert.IsTrue(carp.IsDead, "A pistol round finishes it");
-            Assert.IsFalse(CombatInteractionNetwork.ServerApplyCreatureHit(RangedWeaponProfile.SecurityPistol, carp.Health, from),
+            Assert.IsFalse(RangedHitEffects.ServerApplyCreatureHit(RangedWeaponProfile.SecurityPistol, carp.Health, from),
                 "A corpse takes nothing");
 
             Assert.IsTrue(carp.GetComponentsInChildren<Collider>().All(c => c.gameObject.layer == LayerMask.NameToLayer("Ignore Raycast")),
@@ -130,7 +130,7 @@ namespace SS3D.Tests
             NpcActor carp = SpawnCarp(spot);
             yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "the carp goes for the host", 3f);
 
-            Assert.IsTrue(CombatInteractionNetwork.ServerApplyCreatureHit(RangedWeaponProfile.Taser, carp.Health, Body.transform.position));
+            Assert.IsTrue(RangedHitEffects.ServerApplyCreatureHit(RangedWeaponProfile.Taser, carp.Health, Body.transform.position));
             yield return WaitFor(() => carp.BrainState == NpcBrainState.Stunned, "the taser stuns it", 1f);
             Assert.IsFalse(carp.IsDead, "A taser doesn't kill");
             yield return WaitFor(() => carp.BrainState == NpcBrainState.Chase, "it resumes the chase",
