@@ -88,42 +88,10 @@ namespace SS3D.Systems.Health
             zoneCollider = null;
 
             float castDistance = Mathf.Max(0.01f, maxRayDistance);
-
-            int mask = LayerMask.GetMask("Characters", HealthLayers.BodyPartsLayerName);
-            if (mask == 0)
+            if (!TryFindNearest(ray, excludeHealth, castDistance, out HumanHealthController closestHealth, out _, out _)
+                || closestHealth == null)
             {
-                mask = ~0;
-            }
-
-            RaycastHit[] hits = Physics.RaycastAll(ray, castDistance, mask, QueryTriggerInteraction.Collide);
-            if (hits.Length == 0)
-            {
-                return false;
-            }
-
-            float closestDistance = float.PositiveInfinity;
-            HumanHealthController closestHealth = null;
-
-            for (int i = 0; i < hits.Length; i++)
-            {
-                RaycastHit candidateHit = hits[i];
-                if (candidateHit.distance >= closestDistance)
-                {
-                    continue;
-                }
-
-                HumanHealthController candidate = candidateHit.collider.GetComponentInParent<HumanHealthController>();
-                if (candidate == null || candidate == excludeHealth)
-                {
-                    continue;
-                }
-
-                closestDistance = candidateHit.distance;
-                closestHealth = candidate;
-            }
-
-            if (closestHealth == null)
-            {
+                // Nothing living under the ray, or a creature in front of everyone: it takes the hit, not who's behind it.
                 return false;
             }
 
@@ -137,6 +105,103 @@ namespace SS3D.Systems.Health
             zoneCollider = zoneHit.collider;
             zone = ApplyGroinBanding(zone, zoneHit.point, closestHealth);
             return true;
+        }
+
+        /// <summary>
+        /// What a swing or shot along <paramref name="ray"/> reaches first, person or creature (npcs.md §6): a carp
+        /// between the shooter and a crewmate takes the round. A person comes with the zone the ray hits.
+        /// </summary>
+        public static bool TryResolveLivingTarget(
+            Ray ray,
+            HumanHealthController excludeHealth,
+            float maxRayDistance,
+            out LivingTarget target)
+        {
+            target = default;
+            float castDistance = Mathf.Max(0.01f, maxRayDistance);
+            if (!TryFindNearest(ray, excludeHealth, castDistance, out HumanHealthController human, out ICreatureHealth creature,
+                    out RaycastHit creatureHit))
+            {
+                return false;
+            }
+
+            if (creature != null)
+            {
+                target = LivingTarget.ForCreature(creature, creatureHit.point, creatureHit.collider);
+                return true;
+            }
+
+            if (!TryResolveZoneFromRay(ray, human, castDistance, out BodyZone zone, out RaycastHit zoneHit))
+            {
+                return false;
+            }
+
+            target = LivingTarget.ForHuman(human, ApplyGroinBanding(zone, zoneHit.point, human), zoneHit.point, zoneHit.collider);
+            return true;
+        }
+
+        /// <summary>
+        /// The nearest living thing along the ray: a person's body, or a living creature when one is nearer than any person
+        /// (then <paramref name="human"/> is null).
+        /// </summary>
+        private static bool TryFindNearest(
+            Ray ray,
+            HumanHealthController excludeHealth,
+            float castDistance,
+            out HumanHealthController human,
+            out ICreatureHealth creature,
+            out RaycastHit creatureHit)
+        {
+            human = null;
+            creature = null;
+            creatureHit = default;
+
+            int mask = LayerMask.GetMask("Characters", HealthLayers.BodyPartsLayerName);
+            if (mask == 0)
+            {
+                mask = ~0;
+            }
+
+            RaycastHit[] hits = Physics.RaycastAll(ray, castDistance, mask, QueryTriggerInteraction.Collide);
+            float humanDistance = float.PositiveInfinity;
+            float creatureDistance = float.PositiveInfinity;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit candidateHit = hits[i];
+                if (candidateHit.distance >= Mathf.Min(humanDistance, creatureDistance))
+                {
+                    continue;
+                }
+
+                HumanHealthController candidate = candidateHit.collider.GetComponentInParent<HumanHealthController>();
+                if (candidate != null)
+                {
+                    if (candidate != excludeHealth)
+                    {
+                        humanDistance = candidateHit.distance;
+                        human = candidate;
+                    }
+
+                    continue;
+                }
+
+                ICreatureHealth candidateCreature = candidateHit.collider.GetComponentInParent<ICreatureHealth>();
+                if (candidateCreature != null && !candidateCreature.IsDead)
+                {
+                    creatureDistance = candidateHit.distance;
+                    creature = candidateCreature;
+                    creatureHit = candidateHit;
+                }
+            }
+
+            if (creatureDistance < humanDistance)
+            {
+                human = null;
+                return true;
+            }
+
+            creature = null;
+            return human != null;
         }
 
         /// <summary>

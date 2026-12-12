@@ -1,0 +1,14 @@
+# Guards: a remote client sees a space carp swim, bite, flinch and die on its model, and one that rejoins finds the corpse lying still (npcs.md) · Not cheaper because: the bite and flinch are ObserversRpcs, the death a SyncVar and the swim a NetworkTransform, which a host reads from itself; a late joiner's corpse needs a second connection
+# Main editor (host) side. Player2 runs scenarios/carp-client.txt.
+wait_timeout 60
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+carp_attacks
+wait_seconds 25

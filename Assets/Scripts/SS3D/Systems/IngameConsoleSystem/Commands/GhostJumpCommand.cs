@@ -73,9 +73,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         {
             if (SubSystems.TryGet(out TileSubSystem tile)
                 && tile.SpawnPoints != null
-                && tile.SpawnPoints.Count > 0)
+                && tile.SpawnPoints.TryGetAnyCrewSpawn(out position))
             {
-                position = tile.SpawnPoints.Records[0].Position;
                 return true;
             }
 

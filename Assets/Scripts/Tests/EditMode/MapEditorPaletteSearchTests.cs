@@ -62,6 +62,7 @@ namespace SS3D.Tests.EditMode
             string gasTerm = MapEditorCatalog.SearchTermFor(MapEditorGasMarkerCatalog.Encode(GasMarkerKind.RoomAir));
 
             Assert.That(SubTabsFound(catalog, "Assistant", restricted: false), Has.Member(MapEditorSubcategory.SpawnPoints));
+            Assert.That(SubTabsFound(catalog, "carp", restricted: false), Has.Member(MapEditorSubcategory.Creatures));
             Assert.That(SubTabsFound(catalog, gasTerm, restricted: false), Has.Member(MapEditorSubcategory.StartingAir));
         }
 
@@ -71,6 +72,7 @@ namespace SS3D.Tests.EditMode
             MapEditorCatalog catalog = Committed();
 
             Assert.That(SubTabsFound(catalog, "Assistant", restricted: true), Has.No.Member(MapEditorSubcategory.SpawnPoints));
+            Assert.That(SubTabsFound(catalog, "carp", restricted: true), Has.No.Member(MapEditorSubcategory.Creatures));
         }
 
         [Test]

@@ -62,7 +62,7 @@ namespace SS3D.Tests
 
             for (int i = 0; i < 7; i++)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[i % CenterMass.Length]);
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, CenterMass[i % CenterMass.Length]);
             }
 
             yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "seven M4 rounds put the dummy down", SettleSeconds);
@@ -86,7 +86,7 @@ namespace SS3D.Tests
         {
             for (int i = 0; i < rounds; i++)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.Stechkin, health, BodyZone.RightArm);
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.Stechkin, health, BodyZone.RightArm);
             }
         }
 

@@ -854,7 +854,7 @@
 /* The specimen's slot: the well and a 2 px outline; 15 % corners on gear slots, 6/64 on hands. */
 .gp .main-hud .inventory-slot__well,
 .gp .main-hud .equipment-grid__panel .inventory-slot__well {
-    background-color: var(--ui-hud-well);
+    background-color: var(--ui-well);
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
@@ -864,13 +864,13 @@
 
 .gp .main-hud .inventory-slot:hover .inventory-slot__well,
 .gp .main-hud .inventory-slot.is-hover .inventory-slot__well {
-    background-color: var(--ui-hud-well-hover);
+    background-color: var(--ui-well-hover);
     border-color: var(--ui-line-frame-hover);
 }
 
-.gp .main-hud .hands-gear-strip__hands .inventory-slot__well {
-    border-radius: 9px; /* 6/64 of 96 */
-}
+/* The specimen's wide hand: the frame slot's corner, and L / R in the inner top corner. */
+.gp .main-hud .hands-gear-strip__hands .inventory-slot__well { border-radius: var(--ui-frame-radius); }
+.gp .main-hud .inventory-slot--active-hand .inventory-slot__hand-mark { color: var(--ui-text); }
 
 /* Active hand: the line brightens (was rust). */
 .gp .main-hud .inventory-slot--active-hand .inventory-slot__well,
@@ -892,8 +892,8 @@
 .gp .inventory-slot__stack-count {
     font-family: var(--ui-font-text), monospace; /* web-only */
     color: var(--ui-text) !important; /* C# sets it inline */
-    background-color: var(--ui-float) !important; /* C# */
-    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0) !important; /* C# */
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 /* The slot's hover name: a floating chip, as the map editor's tool hint. */
@@ -911,19 +911,12 @@
 
 .gp .main-hud .inventory-slot--reserved .inventory-slot__label { color: var(--ui-text-faint); }
 
-/* The corner button that opens storage on a slot's item: a small cell. */
-.gp .inventory-slot__open-button {
-    background-color: var(--ui-float);
-    border-width: var(--ui-hairline);
-    border-color: var(--ui-cell-edge);
-    border-radius: var(--ui-cell-radius);
-}
-
-.gp .inventory-slot__open-button:hover { border-color: var(--ui-line-frame-hover); }
-.gp .inventory-slot__open-button--active { border-color: var(--ui-line-active); }
-.gp .inventory-slot__open-button-icon .u-pic--glyph { background-color: var(--ui-text-dim); }
+/* The corner mark of an item that holds things, which is also the button that opens it: the icon alone, no box
+   (2026-12-11, owner). It lights under the pointer and while its panel is open. */
+.gp .inventory-slot__open-button { background-color: rgba(0, 0, 0, 0); }
+.gp .inventory-slot__open-button-icon .u-pic--glyph { background-color: var(--ui-text); opacity: var(--ui-glyph-open); transition: opacity var(--ui-fast); }
 .gp .inventory-slot__open-button:hover .u-pic--glyph,
-.gp .inventory-slot__open-button--active .u-pic--glyph { background-color: var(--ui-text); }
+.gp .inventory-slot__open-button--active .u-pic--glyph { opacity: 1; }
 
 .gp .inventory-slot__take-progress { border-color: rgba(0, 0, 0, 0); border-top-color: var(--ui-info); border-right-color: var(--ui-info); border-radius: 50%; }
 .gp .inventory-slot--taking .inventory-slot__well,
@@ -931,44 +924,35 @@
 .gp .inventory-slot--valid-drop .inventory-slot__well { border-color: var(--ui-info) !important; background-color: var(--ui-info-soft) !important; }
 .gp .inventory-slot--invalid-drop .inventory-slot__well { border-color: var(--ui-danger) !important; background-color: var(--ui-danger-soft) !important; }
 
-.gp .hands-gear-strip__divider { background-color: var(--ui-cell-edge); }
-
 /* ── EVA switches: wells that read on or off ── */
 .gp .gear-chip__well {
-    background-color: var(--ui-hud-well);
+    background-color: var(--ui-well);
     border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
 }
 
 .gp .gear-chip:hover .gear-chip__well,
-.gp .gear-chip.is-hover .gear-chip__well { background-color: var(--ui-hud-well-hover); border-color: var(--ui-line-frame-hover); }
+.gp .gear-chip.is-hover .gear-chip__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
 .gp .gear-chip__glyph .u-pic--glyph { background-color: var(--ui-text-dim); }
 .gp .gear-chip--on .gear-chip__well,
-.gp .gear-chip--on:hover .gear-chip__well { border-color: var(--ui-ok); background-color: var(--ui-hud-well); }
+.gp .gear-chip--on:hover .gear-chip__well { border-color: var(--ui-ok); background-color: var(--ui-well); }
 .gp .gear-chip--on .gear-chip__glyph .u-pic--glyph { background-color: var(--ui-ok); }
 .gp .gear-chip--locked:hover .gear-chip__well { border-color: var(--ui-line-frame); }
 .gp .gear-chip__label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; }
 
-/* ── Equipment grid: the storage panel's plate, frame slots ── */
-.gp .equipment-grid__panel {
-    background-color: var(--ui-hud-panel);
-    border-width: var(--ui-hairline);
-    border-color: var(--ui-panel-edge);
-    border-radius: var(--ui-panel-radius);
-}
-
-.gp .main-hud .equipment-grid__panel .inventory-slot__well { background-color: var(--ui-editor-field); }
-.gp .main-hud .equipment-grid__panel .inventory-slot:hover .inventory-slot__well { background-color: var(--ui-editor-button-hover); }
+/* ── Equipment grid: the specimen's frames straight over the world, no plate, on the strip's own well. ── */
+.gp .equipment-grid__panel { background-color: rgba(0, 0, 0, 0); }
+.gp .main-hud .equipment-grid__panel .inventory-slot__well { border-radius: var(--ui-frame-radius); }
 
 .gp .equipment-grid__toggle {
-    background-color: var(--ui-hud-well);
+    background-color: var(--ui-well);
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
-    border-radius: var(--ui-slot-radius);
+    border-radius: var(--ui-frame-radius);
 }
 
 .gp .equipment-grid__toggle:hover,
-.gp .equipment-grid__toggle.is-hover { border-color: var(--ui-line-frame-hover); background-color: var(--ui-hud-well-hover); }
+.gp .equipment-grid__toggle.is-hover { border-color: var(--ui-line-frame-hover); background-color: var(--ui-well-hover); }
 .gp .equipment-grid__toggle--open { border-color: var(--ui-line-active); }
 .gp .equipment-grid__toggle-glyph .u-pic--glyph { background-color: var(--ui-text-dim); }
 .gp .equipment-grid__toggle:hover .u-pic--glyph,
@@ -1033,59 +1017,56 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
- * Storage panels: the specimen's panel, with the shipped header and weight line
+ * Storage panels: the specimen's grid and caret, under one line with the icon, the name and the weight bar
  * ══════════════════════════════════════════════════════════════════════════ */
 .gp .storage-panel {
-    background-color: var(--ui-hud-panel);
+    background-color: var(--ui-panel); /* the specimen's: see-through enough for the darker edge and the cell lines to read */
     border-width: var(--ui-hairline);
     border-color: var(--ui-panel-edge);
-    border-radius: var(--ui-panel-radius);
+    border-radius: 11.2px; /* the cells' 7.2 plus the 4 px to the panel's edge, so the corners run parallel */
 }
 
-.gp .storage-panel__header {
-    border-bottom-width: 1px;
-    border-bottom-color: var(--ui-cell-edge);
+/* The panel's colour (2026-12-11, owner), solid: at the panel's alpha a 12 px arrow is lost on a dark floor.
+   web-only: USS tints the sprite. */
+.gp .storage-panel__caret {
+    filter: none;
+    background-image: none;
+    background-color: rgb(24, 24, 24);
+    mask: url("../../../../../Assets/Art/Graphics/UI/Chrome/DropdownArrow.png") 0 0 / 100% 100% no-repeat;
 }
 
-.gp .storage-panel__title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; color: var(--ui-text); }
-.gp .storage-panel__slot-count,
-.gp .storage-panel__breadcrumb,
-.gp .storage-panel__weight-caption { color: var(--ui-text-faint); }
+.gp .storage-panel__title { font-family: var(--ui-font-label), monospace; color: var(--ui-text); }
+.gp .storage-panel__close { background-color: rgba(0, 0, 0, 0); color: var(--ui-text-dim); }
+.gp .storage-panel__close:hover { color: var(--ui-text); }
 
-.gp .storage-panel__close {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: var(--ui-hairline);
-    border-color: rgba(0, 0, 0, 0);
-    border-radius: var(--ui-cell-radius);
-    color: var(--ui-text-dim);
-}
-
-.gp .storage-panel__close:hover { border-color: var(--ui-line-frame); color: var(--ui-text); }
-.gp .storage-panel__weight-value { color: var(--ui-info); }
-.gp .storage-panel__weight-track { background-color: var(--ui-menu-field); border-radius: 3px; }
+/* The bar takes what the name leaves; pointing at it swaps it for the numbers. */
+.gp .storage-panel__weight-track { background-color: rgba(0, 0, 0, 0); }
+.gp .storage-panel__weight-track-clip { background-color: var(--ui-cell-edge); border-radius: 2.5px; }
+.gp .storage-panel__weight-value { color: var(--ui-text); opacity: 0; }
+.gp .storage-panel__weight-track:hover .storage-panel__weight-value { opacity: 1; }
+.gp .storage-panel__weight-track:hover .storage-panel__weight-track-clip { opacity: 0; }
 .gp .storage-panel__weight-fill { background-color: var(--ui-info); }
 .gp .storage-panel__weight-fill--warning { background-color: var(--ui-warn); }
 .gp .storage-panel__weight-fill--danger { background-color: var(--ui-danger); }
 
-/* The shipped slot is 72 px: the specimen's cell at that size, outline only, 15 % corner. */
+/* The specimen's cell: an outline on the panel's own fill, filled or empty. 48 px, so an item draws at the shipped
+   size and only the empty room around it goes. */
 .gp .storage-slot {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
 }
 
 .gp .storage-slot .inventory-slot__well {
-    background-color: var(--ui-editor-field);
-    border-width: var(--ui-hairline);
-    border-color: var(--ui-line-frame);
-    border-radius: 10.8px; /* 15 % of 72 */
+    background-color: rgba(0, 0, 0, 0);
+    border-color: var(--ui-cell-edge);
+    border-radius: 7.2px; /* 15 % of 48 */
 }
 
-.gp .storage-slot--empty .inventory-slot__well { border-color: var(--ui-cell-edge); background-color: rgba(0, 0, 0, 0); }
 .gp .storage-slot:hover .inventory-slot__well,
-.gp .storage-slot.is-hover .inventory-slot__well { border-color: var(--ui-line-frame-hover); }
+.gp .storage-slot.is-hover .inventory-slot__well { border-color: rgba(255, 255, 255, 0.34); }
 .gp .storage-slot.inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
-.gp .storage-slot__stack-count { background-color: var(--ui-menu-tab); border-radius: 3px; color: var(--ui-text); }
-.gp .storage-drag-ghost { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-line-active); border-radius: 7.8px; }
+.gp .storage-slot__stack-count { background-color: rgba(0, 0, 0, 0); color: var(--ui-text); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
+.gp .storage-drag-ghost { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-line-active); border-radius: 7.2px; }
 
 /* ══════════════════════════════════════════════════════════════════════════
  * Examine

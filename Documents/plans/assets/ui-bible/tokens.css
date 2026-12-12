@@ -25,8 +25,8 @@
 
     /* Gameplay containers, near-solid (2026-11-30, owner: "container backgrounds need to be higher opacity"). The
        alphas above stay for the reference specimens; machine and dialog plates use --ui-float. */
-    --ui-hud-panel: rgba(16, 16, 16, 0.93);     /* containers over the world: storage, equipment, search, speech, radial */
-    --ui-hud-well: rgba(18, 18, 17, 0.86);      /* slots, switches and chips straight over the world */
+    --ui-hud-panel: rgba(16, 16, 16, 0.93);     /* containers over the world: search, speech, radial. The inventory uses the specimens' --ui-panel and --ui-well */
+    --ui-hud-well: rgba(18, 18, 17, 0.86);      /* chips straight over the world */
     --ui-hud-well-hover: rgba(44, 43, 41, 0.94);
     --ui-section: rgba(255, 255, 255, 0.095);   /* a container on a plate: panel sections, lists, result blocks */
 
@@ -65,6 +65,7 @@
     --ui-glyph-rest: 0.78;        /* line glyph standing in for an item render */
     --ui-glyph-placeholder: 0.48; /* empty slot showing what it takes (equipment grid, empty hands) */
     --ui-glyph-hover: 0.9;        /* a bare glyph lit under the pointer (the equipment pocket) */
+    --ui-glyph-open: 0.7;         /* the bare corner mark of an item that holds things; 1 under the pointer or while open */
 
     /* ── Radial menu ─────────────────────────────────────────────────────── */
     --ui-radial-disc-alpha: 0.86;  /* disc (black ring) alpha; measured on the screenshot */

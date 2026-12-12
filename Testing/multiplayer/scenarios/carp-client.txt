@@ -1,0 +1,18 @@
+# Client side of mppm:carp: watches the carp attack and die, then rejoins to its corpse.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_carp_seen
+wait_seconds 2
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_embarked
+assert_carp_corpse
+wait_seconds 2
+disconnect

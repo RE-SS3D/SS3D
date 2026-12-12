@@ -133,7 +133,7 @@ namespace SS3D.Systems.Supermatter
                     hit.Absorber.ServerAbsorbHitscan(RangedWeaponProfile.EmitterBeam.BurnDamage, false);
                     break;
                 case EmitterBeamHitKind.Living:
-                    RangedLivingHit.ServerApply(RangedWeaponProfile.EmitterBeam, hit.Health, hit.Zone);
+                    RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.EmitterBeam, hit.Health, hit.Zone);
                     break;
             }
 

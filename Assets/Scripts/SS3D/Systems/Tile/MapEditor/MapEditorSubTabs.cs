@@ -73,6 +73,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public const int DefaultHeadingThreshold = 20;
 
         private const string Icons = "Assets/Art/Icons/map-editor/";
+        private const string CreaturesIcon = "Assets/Art/Icons/External/delapouite/piranha.svg";
 
         private static readonly MapEditorSubTab[] Rows =
         {
@@ -107,6 +108,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 MapEditorSubTabFlags.IsMarker),
             Row(MapEditorSubcategory.StartingAir, MapEditorMode.Scripting, 2, "Starting Air", "pipe", MapEditorDeleteScope.GasMarker,
                 MapEditorSubTabFlags.IsMarker),
+            Row(MapEditorSubcategory.Creatures, MapEditorMode.Scripting, 3, "Creatures", CreaturesIcon, MapEditorDeleteScope.SpawnPoint,
+                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
         };
 
         private static readonly Dictionary<MapEditorSubcategory, MapEditorSubTab> ById = Rows.ToDictionary(row => row.Id);
@@ -165,7 +168,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 Mode = mode,
                 BuildOrder = order,
                 Label = label,
-                IconPath = Icons + icon + ".svg",
+                IconPath = icon.StartsWith("Assets/", StringComparison.Ordinal) ? icon : Icons + icon + ".svg",
                 DeleteScope = deleteScope,
                 Flags = flags,
             };

@@ -227,9 +227,12 @@ namespace SS3D.Systems.Tile.MapEditor
                 : new Color(1f, 0.35f, 0.25f, 0.95f);
 
         private static string ShortLabel(SpawnPointRecord record) =>
-            record.Kind == SpawnPointKind.Job
-                ? record.JobName
-                : MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory);
+            record.Kind switch
+            {
+                SpawnPointKind.Job => record.JobName,
+                SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
+                _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
+            };
 
         private static float DirectionToYaw(Direction direction) =>
             direction switch

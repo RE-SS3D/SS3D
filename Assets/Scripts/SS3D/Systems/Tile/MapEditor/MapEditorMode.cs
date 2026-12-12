@@ -51,5 +51,6 @@ namespace SS3D.Systems.Tile.MapEditor
         SpawnPoints = 400,
         Rooms = 401,
         StartingAir = 402,
+        Creatures = 403,
     }
 }

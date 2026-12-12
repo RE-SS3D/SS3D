@@ -29,6 +29,9 @@ namespace SS3D.UI.MainHud
         public Sprite TankLow;
         public Sprite Shock;
 
+        /// <summary>The bitten chip, which shows for a moment; it is not a hazard.</summary>
+        public Sprite Bitten;
+
         /// <summary>The internals chip beside the hands; it is not a hazard.</summary>
         public Sprite Internals;
 

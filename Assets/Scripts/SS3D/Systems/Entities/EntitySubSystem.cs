@@ -438,9 +438,9 @@ namespace SS3D.Systems.Entities
 
             if (SubSystems.TryGet(out TileSubSystem tile)
                 && tile.SpawnPoints != null
-                && tile.SpawnPoints.Count > 0)
+                && tile.SpawnPoints.TryGetAnyCrewSpawn(out Vector3 anySpawn))
             {
-                return tile.SpawnPoints.Records[0].Position;
+                return anySpawn;
             }
 
             if (StationBoundsRescue.TryFindWalkableDeck(transform.position, NoMarkerSearchRadius, out Vector3 deck))

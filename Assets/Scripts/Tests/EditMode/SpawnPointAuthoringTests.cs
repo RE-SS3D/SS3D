@@ -70,6 +70,40 @@ namespace EditorTests
         }
 
         [Test]
+        public void CreatureMarker_SurvivesASave_AndTheEditorCommand()
+        {
+            SpawnPointRecord carp = SpawnPointRecord.ForCreature("carp", new Vector3(3f, 0f, 4f), Direction.East);
+            string json = JsonUtility.ToJson(SavedSpawnPointRecord.FromRecord(carp));
+            Assert.AreEqual(carp, JsonUtility.FromJson<SavedSpawnPointRecord>(json).ToRecord());
+
+            string key = new PlaceSpawnPointCommand(carp, false, default).ToDto().AssetName;
+            Assert.AreEqual(carp, MapEditorSpawnCatalog.ToRecord(key, carp.Position, carp.Direction));
+            Assert.AreEqual("Space Carp", MapEditorSpawnCatalog.DisplayName(key));
+            Assert.IsTrue(MapEditorSandboxRules.IsDeniedAsset(key), "Sandbox players can't let carp loose");
+            Assert.IsFalse(MapEditorSpawnCatalog.IsSpawnKey(MapEditorSpawnCatalog.EncodeCreature("nosuchthing")));
+        }
+
+        [Test]
+        public void EveryPaletteCreature_IsInTheNpcCatalog_AndTheOtherWayRound()
+        {
+            CollectionAssert.AreEquivalent(
+                System.Linq.Enumerable.Select(SS3D.Systems.Npc.NpcCatalog.Instance.Entries, entry => entry.Id),
+                System.Linq.Enumerable.Select(MapEditorSpawnCatalog.Creatures, creature => creature.Id));
+        }
+
+        [Test]
+        public void ACreatureMarker_IsNeverACrewSpawn()
+        {
+            var registry = new SpawnPointRegistry();
+            registry.TryPlace(SpawnPointRecord.ForCreature("carp", Vector3.zero, Direction.North));
+            Assert.IsFalse(registry.TryGetAnyCrewSpawn(out _));
+
+            registry.TryPlace(SpawnPointRecord.ForJob("Assistant", new Vector3(5f, 0f, 0f), Direction.North));
+            Assert.IsTrue(registry.TryGetAnyCrewSpawn(out Vector3 crew));
+            Assert.AreEqual(5f, crew.x);
+        }
+
+        [Test]
         public void PlaceAndClearSpawnPointCommands_AreInvertible()
         {
             var registry = new SpawnPointRegistry();

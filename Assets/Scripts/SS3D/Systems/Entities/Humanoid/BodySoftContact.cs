@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -12,6 +14,10 @@ namespace SS3D.Systems.Entities.Humanoid
     {
         /// <summary>The drift apart at full overlap, m/s: above the run speed, so running into someone stops short of them.</summary>
         public const float Speed = 4.5f;
+
+        /// <summary>A creature's half of the distance it's kept at (m), and how much harder than a person it pushes: it's solid (npcs.md §4).</summary>
+        public const float CreatureRadius = 0.4f;
+        public const float CreatureStiffness = 3f;
 
         /// <summary>Every spawned living body.</summary>
         public static readonly List<HumanoidLivingController> Bodies = new();
@@ -37,7 +43,8 @@ namespace SS3D.Systems.Entities.Humanoid
             return direction * (Speed * (contact - distance) / contact);
         }
 
-        /// <summary>The push on <paramref name="self"/> at <paramref name="position"/>, m/s, away from every other standing body it overlaps.</summary>
+        /// <summary>The push on <paramref name="self"/> at <paramref name="position"/>, m/s, away from every other standing body
+        /// and living creature it overlaps.</summary>
         public static Vector3 PushOn(HumanoidLivingController self, Vector3 position, float contact)
         {
             Vector3 push = Vector3.zero;
@@ -46,6 +53,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 if (other != self && other != null && other.StandsForContact)
                 {
                     push += Push(position, other.transform.position, contact, self.ObjectId < other.ObjectId);
+                }
+            }
+
+            float creatureContact = (contact * 0.5f) + CreatureRadius;
+            IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
+            for (int i = 0; i < creatures.Count; i++)
+            {
+                if (!creatures[i].IsDead)
+                {
+                    push += CreatureStiffness * Push(position, creatures[i].Root.position, creatureContact, true);
                 }
             }
 

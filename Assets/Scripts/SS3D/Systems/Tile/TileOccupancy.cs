@@ -11,6 +11,10 @@ namespace SS3D.Systems.Tile
         public bool BlocksVision;
         public bool IsAirtight;
         public bool IsWindow;
+
+        /// <summary>A window whose glass is gone: its frame still stops a person, but air and a flying creature pass.</summary>
+        public bool IsEmptyWindowFrame;
+
         public bool IsDoor;
 
         /// <summary>

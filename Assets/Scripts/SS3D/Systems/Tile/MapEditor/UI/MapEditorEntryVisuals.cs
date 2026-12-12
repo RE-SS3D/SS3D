@@ -55,9 +55,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             else if (isSpawn && icons?.GetSpawnIcon(entry.AssetName) is VectorImage spawnIcon)
             {
                 icon.style.backgroundImage = new StyleBackground(spawnIcon);
-                bool antagonist = MapEditorSpawnCatalog.TryDecode(entry.AssetName, out SpawnPointKind kind, out _, out _)
-                                  && kind == SpawnPointKind.Antagonist;
-                icon.AddToClassList(antagonist ? "map-editor-slot__icon--spawn-antag" : "map-editor-slot__icon--spawn-job");
+                bool hostile = MapEditorSpawnCatalog.TryDecode(entry.AssetName, out SpawnPointKind kind, out _, out _)
+                                  && kind != SpawnPointKind.Job;
+                icon.AddToClassList(hostile ? "map-editor-slot__icon--spawn-antag" : "map-editor-slot__icon--spawn-job");
             }
             else if (isGasMarker && icons?.GetSubcategoryIcon(MapEditorSubcategory.StartingAir) is VectorImage gasIcon)
             {

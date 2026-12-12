@@ -357,7 +357,7 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.AreEqual(
                 new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Misc" },
                 Labels(MapEditorMode.Items));
-            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Starting Air" }, Labels(MapEditorMode.Scripting));
+            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Starting Air", "Creatures" }, Labels(MapEditorMode.Scripting));
             Assert.AreEqual("Scripts → Spawn Points", MapEditorSubTabs.PathOf(MapEditorSubcategory.SpawnPoints));
         }
 

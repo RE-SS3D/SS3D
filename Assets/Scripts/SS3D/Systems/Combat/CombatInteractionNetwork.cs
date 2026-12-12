@@ -288,6 +288,7 @@ namespace SS3D.Systems.Combat
                 rng,
                 selfHealth,
                 out HumanHealthController health,
+                out ICreatureHealth creature,
                 out BodyZone zone,
                 out TileCoord structuralCoord,
                 out bool hitLiving,
@@ -323,11 +324,17 @@ namespace SS3D.Systems.Combat
                 landed = true;
                 stop = start + absorbHit.distance;
             }
+            else if (resolved && hitLiving && creature != null)
+            {
+                RangedHitEffects.ServerApplyCreatureHit(weapon.Profile, creature, firePosition);
+                PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
+                landed = true;
+            }
             else if (resolved && hitLiving && health != null)
             {
                 health.ServerNoteHitFrom(firePosition);
                 HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
-                ServerApplyLivingHit(weapon.Profile, health, zone,
+                RangedHitEffects.ServerApplyLivingHit(weapon.Profile, health, zone,
                     hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
                 PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
                 landed = true;
@@ -380,10 +387,6 @@ namespace SS3D.Systems.Combat
             ServerNotifyRangedFireState(weapon, landed, hasImpact, impactPoint, shotDirection,
                 hasImpact ? impactPoint : aimRay.origin + shotDirection * maxRange, impactNormal);
         }
-
-        /// <inheritdoc cref="RangedLivingHit.ServerApply"/>
-        public static void ServerApplyLivingHit(RangedWeaponProfile profile, HumanHealthController health, BodyZone zone,
-            HitSide side = HitSide.Center) => RangedLivingHit.ServerApply(profile, health, zone, side);
 
         /// <summary>Server: a client's combat one-shot plays for others only while its action is under way here.</summary>
         [Server]

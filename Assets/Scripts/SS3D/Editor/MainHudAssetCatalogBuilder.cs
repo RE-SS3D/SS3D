@@ -68,6 +68,7 @@ namespace SS3D.Editor
                 Invincible = LoadRequiredAlertSprite("invincible", missing),
                 TankLow = LoadRequiredAlertSprite("tank-low", missing),
                 Shock = LoadRequiredAlertSprite("shock", missing),
+                Bitten = LoadRequiredAlertSprite("bitten", missing),
                 Internals = LoadRequiredAlertSprite("internals", missing),
                 Magboots = LoadRequiredAlertSprite("magboots", missing),
             };

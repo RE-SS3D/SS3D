@@ -76,6 +76,17 @@ namespace SS3D.Systems.Vision
                 Apply(target, ReferenceEquals(entity, viewer) || IsBodyVisible(vision, eye, reach, target.Transform.position, target));
             }
 
+            IReadOnlyList<VisionCulledBody> bodies = SceneRegistry<VisionCulledBody>.All;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                VisionCulledBody body = bodies[i];
+                if (body == null)
+                    continue;
+
+                Target target = Track(body);
+                Apply(target, IsBodyVisible(vision, eye, reach, target.Transform.position, target));
+            }
+
             IReadOnlyList<Item> items = SceneRegistry<Item>.All;
             for (int i = _frame % ItemTurns; i < items.Count; i += ItemTurns)
             {

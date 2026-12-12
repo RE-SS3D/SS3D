@@ -208,11 +208,26 @@
     const anchorRoots = () => $$('.anchor-root');
     const reanchor = () => {
         $$('[data-cmp]').forEach(fitSide);
+        $$('.spec').forEach(fitSpec);
+        $$('.stage').filter(shown).forEach(fitStage);
         anchorRoots().forEach(anchorAll);
         $$('[data-cmp]').forEach(placeRef);
+        if ($('#kit.is-active')) $$('.kit-stage').forEach(st => st.classList.toggle('is-wide', st.firstChild.offsetWidth > st.clientWidth));
         const parts = $('#parts-table');
         if (parts && shown(parts)) refreshParts(parts);
     };
+
+    // A specimen wider than its card zooms out until it fits (side by side does its own fitting).
+    function fitSpec(spec) {
+        const stage = $('.spec__stage', spec);
+        if (!stage || !shown(stage) || (spec._cmp && spec._cmp.mode === 'side')) return;
+        spec.style.removeProperty('--spec-zoom');
+        let zoom = parseFloat(getComputedStyle(spec).getPropertyValue('--spec-zoom')) || 1;
+        for (let i = 0; i < 3 && stage.scrollWidth > stage.clientWidth + 1 && zoom > 0.6; i++) {
+            zoom = Math.max(0.6, zoom * stage.clientWidth / stage.scrollWidth * 0.98);
+            spec.style.setProperty('--spec-zoom', zoom.toFixed(3));
+        }
+    }
 
     // Clicking a container toggles its panel (a stand-in for the radial's Open); closing a panel closes the chain above it.
     function wireContainers(root) {
@@ -408,25 +423,31 @@
     // ══════════════════════════════════════════════════════════════════════
     // Specimen chrome: backdrop switcher + uxml copy
     // ══════════════════════════════════════════════════════════════════════
-    const BACKDROPS = ['floor', 'floor-green', 'dark', 'menu'];
+    const BACKDROPS = [['floor', 'light floor'], ['floor-green', 'green floor'], ['dark', 'dark'], ['menu', 'menu blur']];
 
     function wireSpecs() {
         $$('.spec').forEach(spec => {
             const tools = $('.spec__tools', spec);
             const stage = $('.spec__stage', spec);
             if (!tools || !stage) return;
-            const current = BACKDROPS.find(b => stage.classList.contains('bd-' + b));
-            BACKDROPS.forEach(b => {
-                const btn = h('button', 'chip-btn' + (b === current ? ' is-on' : ''), { text: b });
+            const dots = h('div', 'bd-dots');
+            dots.setAttribute('role', 'group');
+            dots.setAttribute('aria-label', 'Background');
+            BACKDROPS.forEach(([b, label]) => {
+                const btn = h('button', 'bd-dot bd-dot--' + b);
                 btn.type = 'button';
+                btn.title = 'Background: ' + label;
+                btn.setAttribute('aria-label', btn.title);
+                btn.setAttribute('aria-pressed', stage.classList.contains('bd-' + b));
                 btn.addEventListener('click', () => {
-                    BACKDROPS.forEach(x => stage.classList.remove('bd-' + x));
+                    BACKDROPS.forEach(([x]) => stage.classList.remove('bd-' + x));
                     stage.classList.add('bd-' + b);
-                    $$('.chip-btn', tools).forEach(x => x.classList.toggle('is-on', x === btn));
+                    $$('.bd-dot', dots).forEach(x => x.setAttribute('aria-pressed', x === btn));
                 });
-                tools.append(btn);
+                dots.append(btn);
             });
-            const ux = h('button', 'chip-btn', { text: 'uxml' });
+            tools.append(dots);
+            const ux = h('button', 'chip-btn', { text: 'copy UXML' });
             ux.type = 'button';
             ux.title = 'Copy this specimen as UXML';
             ux.addEventListener('click', () => {
@@ -446,6 +467,12 @@
 
     // Side by side puts the reference layer (same size, same scale) to the right of the canvas.
     // data-max-scale caps the zoom (a small surface isn't blown up to the column's width); the stage is then centred.
+    // The room a stage may take: the window's height less its own bars and the page's heading.
+    const stageRoom = (stage, vp) => {
+        const under = $$(':scope > .cmp-caps, :scope > .cmp-tune', stage).reduce((sum, e) => sum + e.offsetHeight, 0);
+        return Math.max(300, window.innerHeight - (vp.getBoundingClientRect().top - stage.getBoundingClientRect().top) - under - 140);
+    };
+
     function fitStage(stage) {
         const vp = $('.stage__viewport', stage);
         const cv = $('.stage__canvas', stage);
@@ -456,8 +483,8 @@
         const [cw, ch] = stageSize(stage);
         const wide = cw * (side ? 2 : 1);
         const tall = ch + (mode && mode !== 'ui' && !beside && stage._cmp ? stage._cmp.extra || 0 : 0);
-        const fs = document.fullscreenElement === vp;
-        const whole = beside && document.fullscreenElement === stage;
+        const fs = document.fullscreenElement === stage;
+        if (fs) vp.style.height = '100%'; // the bars keep their height, the drawing takes the rest
         const w = vp.clientWidth;
         const cap = Number(stage.dataset.maxScale) || Infinity;
         const theirs = beside ? $('.gp-beside__live', stage) : null;
@@ -470,28 +497,23 @@
             s = Math.min(w / wide, hh / tall);
             x = (w - wide * s) / 2;
             y = (hh - tall * s) / 2;
-        } else if (whole) {
-            const note = $('.gp-state-note', stage);
-            const used = vp.getBoundingClientRect().top - stage.getBoundingClientRect().top;
-            const room = stage.clientHeight - used - (note ? note.offsetHeight : 0);
-            s = Math.min(w / wide, room / tall);
-            x = (w - wide * s) / 2;
-            y = (room - tall * s) / 2;
-            vp.style.height = room + 'px';
         } else {
-            s = Math.min(w / wide, cap);
+            const actual = stage.dataset.zoom === '1' && !beside;
+            s = actual ? 1 : Math.min(w / wide, stageRoom(stage, vp) / tall, cap);
             // A screen of theirs drawn from their own code, beside ours at about game size, shares one scale, so the two
             // sizes compare. A zoomed-out frame or a HUD scene put together from sprites fits its own column instead.
             const column = beside && w < stage.clientWidth - 5;
             match = column && !!theirs && !!theirs.dataset.match && s >= 0.75;
             if (match) s = Math.min(s, roomFor(theirs) / theirs.dataset.w);
-            x = (w - wide * s) / 2;
+            x = Math.max(0, (w - wide * s) / 2);
             // A short surface still gets a row tall enough to read theirs in.
             const room = column ? Math.max(tall * s, 560) : tall * s;
             y = (room - tall * s) / 2;
             vp.style.height = room + 'px';
         }
         if (theirs) sizeLive(theirs, match ? s : Math.min(1, roomFor(theirs) / theirs.dataset.w));
+        const pct = $('.stage__scale', stage);
+        if (pct) pct.textContent = Math.round(s * 100) + ' %';
         const put = (el, left) => Object.assign(el.style, { transform: `scale(${s})`, left: left + 'px', top: y + 'px' });
         put(cv, x);
         cv.style.width = cw + 'px';
@@ -518,13 +540,25 @@
         const fsBtn = $('[data-fullscreen]', stage);
         if (fsBtn) fsBtn.addEventListener('click', () => {
             if (document.fullscreenElement) document.exitFullscreen();
-            else (stage.dataset.cmpMode === 'ss13' ? stage : vp).requestFullscreen().catch(() => toast('full screen is blocked here'));
+            else stage.requestFullscreen().catch(() => toast('full screen is blocked here'));
         });
     }
 
     function wireStages() {
         $$('.stage').forEach(wireStage);
-        document.addEventListener('fullscreenchange', () => $$('.stage').forEach(fitStage));
+        document.addEventListener('fullscreenchange', () => {
+            $$('.stage').forEach(stage => {
+                fitStage(stage);
+                placeRef(stage);
+                const b = $('[data-fullscreen]', stage);
+                if (b) b.textContent = document.fullscreenElement === stage ? 'leave full screen' : 'full screen';
+            });
+        });
+        // A drawing fits the window's height too, which its own width doesn't show.
+        window.addEventListener('resize', () => $$('.stage').filter(shown).forEach(stage => {
+            fitStage(stage);
+            placeRef(stage);
+        }));
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -540,7 +574,7 @@
 
     function wireMenus() {
         document.addEventListener('click', e => {
-            // The states tab shows fixed states: its controls don't change on click.
+            // The states page shows fixed states: its controls don't change on click.
             if (e.target.closest('[data-states]')) return;
             const tab = e.target.closest('[data-tabs] > .menu-tab');
             if (tab && !tab.classList.contains('menu-tab--disabled')) {
@@ -588,7 +622,7 @@
     function wireSliders() {
         $$('.menu-slider').forEach(sl => {
             setSlider(sl, Number(sl.dataset.value || 0.5));
-            if (sl.closest('[data-states]')) return; // the states tab shows fixed states
+            if (sl.closest('[data-states]')) return; // the states page shows fixed states
             const fromEvent = e => {
                 const r = sl.getBoundingClientRect();
                 setSlider(sl, (e.clientX - r.left) / r.width);
@@ -717,11 +751,12 @@
     const TOKEN_GROUPS = [
         ['Surfaces over the world', [['--ui-well', 'slot fill'], ['--ui-well-hover', 'slot hover'], ['--ui-well-faint', 'equipment slot fill'], ['--ui-panel', 'container panel'], ['--ui-panel-edge', 'panel border'], ['--ui-cell-edge', 'container cell outline'], ['--ui-sheet', 'search sheet'], ['--ui-plate', 'pile picker'], ['--ui-radial-hub', 'radial hub'], ['--ui-float', 'dropdown list, popover, hint, device'], ['--ui-hud-panel', 'gameplay container'], ['--ui-hud-well', 'gameplay slot'], ['--ui-hud-well-hover', 'gameplay slot, hover'], ['--ui-section', 'section on a plate']]],
         ['Lines', [['--ui-line-active', 'active hand'], ['--ui-line-frame', 'slot outline'], ['--ui-sheet-line', 'search sheet slot'], ['--ui-line-frame-hover', 'slot outline, hover']]],
-        ['Text', [['--ui-text', 'primary, active hand mark'], ['--ui-mark', 'idle hand mark'], ['--ui-text-faint', 'placeholder'], ['--ui-text-on-light', 'on white plates']]],
+        ['Text', [['--ui-text', 'primary, active hand mark'], ['--ui-mark', 'idle hand mark'], ['--ui-text-dim', 'secondary'], ['--ui-text-faint', 'placeholder'], ['--ui-text-on-light', 'on white plates']]],
         ['Menus', [['--ui-menu-tab', 'idle tab, segmented'], ['--ui-menu-field', 'inputs'], ['--ui-menu-selected', 'selected, primary button'], ['--ui-menu-rule', 'title rule'], ['--ui-frame-outer', 'preview frame line'], ['--ui-frame-mat', 'preview frame mat']]],
-        ['Map editor severity (new)', [['--ui-danger', 'error'], ['--ui-warn', 'warning'], ['--ui-ok', 'clear']]],
-        ['State and news (new)', [['--ui-info', 'news: an update, a changed setting, a countdown, LOOC']]],
-        ['Departments (lobby)', ['command', 'security', 'engineering', 'medical', 'science', 'cargo', 'service', 'civilian'].map(d => ['--ui-dept-' + d, d])],
+        ['State', [['--ui-ok', 'fine, on'], ['--ui-warn', 'warning'], ['--ui-danger', 'error, danger'], ['--ui-info', 'news: an update, a countdown']]],
+        ['Departments', ['command', 'security', 'engineering', 'medical', 'science', 'cargo', 'service', 'civilian'].map(d => ['--ui-dept-' + d, d])],
+        ['Machine categories', [['--ui-cat-power', 'power'], ['--ui-cat-atmos', 'atmos'], ['--ui-cat-access', 'access'], ['--ui-cat-medical', 'medical'], ['--ui-cat-trade', 'goods'], ['--ui-cat-sweet', 'sweet']]],
+        ['Gases and blood', [['--ui-gas-o2', 'O2'], ['--ui-gas-n2', 'N2'], ['--ui-gas-co2', 'CO2'], ['--ui-gas-plasma', 'plasma'], ['--ui-gas-toxins', 'toxins'], ['--ui-blood', 'blood']]],
     ];
 
     function buildSwatches() {
@@ -815,6 +850,16 @@
             });
             host.append(grid);
         });
+        host.append(h('h3', '', { text: 'Machines and HUD · Heroicons and game-icons.net (CC BY 3.0: credit them)' }));
+        const hud = h('div', 'ui gp kit-icons');
+        Object.entries(window.GpDress.ICONS).forEach(([name, file]) => {
+            const cell = h('figure', 'kit-icon');
+            cell.append(window.GpDress.icon(name), h('figcaption', '', { text: name }));
+            cell.title = file;
+            cell.addEventListener('click', () => copy(file, file));
+            hud.append(cell);
+        });
+        host.append(hud);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -870,7 +915,7 @@
     Object.entries(GP_TREES).forEach(([surface, states]) => {
         CMP['gp-' + surface] = states.map(s => ({
             img: s.img ? 'old/gameplay/' + s.img : null, tab: s.label || s.id, scale: s.scale || 1, blur: 0.5,
-            at: [0, 0], to: '.gp-origin', old: true,
+            at: (s.at || [0, 0]).map(v => v * (s.scale || 1)), to: '.gp-origin', old: true,
         }));
     });
 
@@ -911,7 +956,7 @@
         const refs = CMP[host.dataset.cmp];
         if (!refs || host._cmp) return;
         const isStage = host.classList.contains('stage');
-        const st = { key: host.dataset.cmp, refs, i: 0, mode: 'ui', isStage };
+        const st = { key: host.dataset.cmp, refs, i: 0, mode: 'ui', want: 'ui', isStage };
         host._cmp = st;
         host.dataset.cmpMode = 'ui';
         host.style.setProperty('--cmp-alpha', cmpAlpha);
@@ -920,82 +965,116 @@
         st.img = document.createElement('img');
         st.img.alt = '';
         st.img.draggable = false;
-        st.img.addEventListener('load', () => placeRef(host));
+        st.img.addEventListener('load', () => {
+            st.img.style.visibility = '';
+            placeRef(host);
+        });
         st.layer.append(st.img);
         (isStage ? $('.stage__viewport', host) : $('.spec__stage', host)).append(st.layer);
 
-        const bar = h('div', 'cmp-bar' + (refs.every(r => !r.img) ? ' cmp-bar--bare' : ''));
+        // Three places: how to look at it (top left), its states (a row of their own), and under the drawing the controls
+        // that only a comparison has, so nothing above moves when they come and go.
         const old = refs[0].old;
-        bar.append(h('span', '', { text: old ? 'design' : 'reference' }));
-        const modes = h('div', 'cmp-bar__group cmp-bar__modes');
-        const modeList = old ? [['ui', 'new'], ['old', 'old'], ['side', 'side by side'], ['overlay', 'overlay']]
-            : [['ui', 'ui only'], ['side', 'side by side'], ['overlay', 'overlay']];
+        const captured = refs.some(r => r.img);
         const theirs = !!$('.gp-beside', host);
-        if (theirs) modeList.push(['ss13', 'vs SS13']);
+        const modeList = [['ui', 'new', 'The drawing alone']];
+        if (captured && old) modeList.push(['old', 'old', 'The UI as it was before the redraw']);
+        if (captured) modeList.push(['side', 'side by side', old ? 'New on the left, old on the right' : 'Beside the reference screenshot'], ['overlay', 'overlay', old ? 'New over old' : 'Over the reference screenshot']);
+        if (theirs) modeList.push(['ss13', 'vs SS13', 'Beside the same thing in SS13']);
+        const modes = h('div', 'seg');
+        modes.setAttribute('role', 'group');
+        modes.setAttribute('aria-label', 'View');
         st.modes = modes;
-        modeList.forEach(([m, text]) => {
-            const b = h('button', 'chip-btn' + (m === 'ui' ? ' is-on' : ''), { text });
+        modeList.forEach(([m, text, title]) => {
+            const b = h('button', 'seg__btn', { text });
             b.type = 'button';
+            b.title = b.dataset.title = title;
             b.dataset.cmpModeChip = m;
             b.addEventListener('click', () => {
+                st.want = m;
+                if (host.onRef) gp.view = m; // the next screen opens the same way
                 pickMode(host, m);
-                // The next card opens the same way, so a run through the screens stays beside SS13.
-                if (theirs) store.set('gp-beside', m === 'ss13');
             });
             modes.append(b);
         });
-        bar.append(modes);
-        if (refs.length > 1) {
-            // Gameplay cards: these chips are the surface's states, and the redraw follows them (host.onRef).
-            if (host.onRef) bar.append(h('span', 'cmp-bar__state', { text: 'state' }));
+        const head = $('.spec__bar', host);
+        if (modeList.length > 1) head.insertBefore(modes, isStage ? head.firstChild : $('.spec__tools', head));
+
+        const pick = label => {
+            const row = h('div', 'cmp-bar');
             st.refChips = h('div', 'cmp-bar__group');
             refs.forEach((r, i) => {
-                const b = h('button', 'chip-btn' + (i === 0 ? ' is-on' : ''), { text: r.tab || r.img });
+                const b = h('button', 'chip-btn', { text: r.tab || r.img.replace(/-/g, ' ') });
                 b.type = 'button';
                 b.addEventListener('click', () => setRef(host, i));
                 st.refChips.append(b);
             });
-            if (host.onRef) st.refChips.classList.add('mm-chips');
-            bar.append(st.refChips);
-        }
-        bar.append(cmpControl('cmp-bar__ctl--overlay', 'ui opacity', 0, 1, 0.05, cmpAlpha, v => {
+            row.append(h('span', 'cmp-bar__label', { text: label }), st.refChips);
+            return row;
+        };
+        // The menus have their own state chips, which pick the old capture (syncOld).
+        if (refs.length > 1 && host.onRef) head.after(pick('state'));
+
+        const tune = h('div', 'cmp-tune');
+        if (refs.length > 1 && !old) tune.append(...pick('screenshot').childNodes);
+        const alpha = cmpControl('cmp-tune__overlay', old ? 'old' : 'reference', 0, 1, 0.05, cmpAlpha, v => {
             cmpAlpha = v;
             store.set('cmp-alpha', v);
             $$('[data-cmp]').forEach(x => x.style.setProperty('--cmp-alpha', v));
-            $$('.cmp-bar__ctl--overlay input').forEach(x => { x.value = v; });
-        }));
-        const scale = cmpControl('cmp-bar__ctl--tune', 'scale', 0.8, 1.2, 0.005, 1, v => {
+            $$('.cmp-tune__overlay input').forEach(x => { x.value = v; });
+        });
+        alpha.append(h('span', '', { text: 'new' }));
+        const scale = cmpControl('', 'size', 0.8, 1.2, 0.005, 1, v => {
             nudgeOf(st).s = v;
             saveNudges();
             placeRef(host);
         });
         st.scaleInput = $('input', scale);
-        const reset = h('button', 'chip-btn cmp-bar__ctl cmp-bar__ctl--tune', { text: 'reset' });
-        reset.type = 'button';
-        reset.addEventListener('click', () => resetNudge(host));
+        st.reset = h('button', 'chip-btn', { text: 'reset position' });
+        st.reset.type = 'button';
+        st.reset.addEventListener('click', () => resetNudge(host));
         // Low res: blur the UI by the screenshot's own softness, so both sides are judged at the same resolution.
         const low = h('button', 'chip-btn' + (cmpLowRes ? ' is-on' : ''), { text: 'low res' });
         low.type = 'button';
-        low.title = "Blur the UI by the screenshot's own softness";
+        low.title = "Blur the new one by the screenshot's own softness";
+        low.dataset.lowres = '';
         low.addEventListener('click', () => {
             cmpLowRes = !cmpLowRes;
             store.set('cmp-lowres', cmpLowRes);
-            $$('[data-cmp]').forEach(x => {
-                x.toggleAttribute('data-cmp-lowres', cmpLowRes);
-                $$('.cmp-bar .chip-btn[title^="Blur"]', x).forEach(b => b.classList.toggle('is-on', cmpLowRes));
-            });
+            $$('[data-cmp]').forEach(x => x.toggleAttribute('data-cmp-lowres', cmpLowRes));
+            $$('[data-lowres]').forEach(b => b.classList.toggle('is-on', cmpLowRes));
         });
         host.toggleAttribute('data-cmp-lowres', cmpLowRes);
-        bar.append(low, scale, reset, h('span', 'cmp-bar__hint', { text: 'drag the reference to nudge it · double-click resets' }));
-        $('.spec__bar', host).after(bar);
+        tune.append(alpha, scale, low, h('span', 'cmp-tune__hint', { text: `drag the ${old ? 'old one' : 'screenshot'} to line it up` }), st.reset);
+        if (captured) ($('.stage__panes', host) || $('.stage__viewport', host) || $('.spec__stage', host)).after(tune);
 
+        // Which side is which, under each.
+        const caps = h('div', 'cmp-caps');
+        st.tags = [h('span'), h('span')];
+        caps.append(...st.tags);
+        ($('.stage__panes', host) || $('.stage__viewport', host) || $('.spec__stage', host)).after(caps);
+
+        st.want = host.onRef && modeList.some(([m]) => m === gp.view) ? gp.view : 'ui';
         wireRefDrag(host);
         setRef(host, 0);
-        if (theirs && store.get('gp-beside')) pickMode(host, 'ss13');
     }
 
     function pickMode(host, mode) {
-        $$('[data-cmp-mode-chip]', host._cmp.modes).forEach(x => x.classList.toggle('is-on', x.dataset.cmpModeChip === mode));
+        const st = host._cmp;
+        const ref = st.refs[st.i];
+        $$('[data-cmp-mode-chip]', st.modes).forEach(x => {
+            x.classList.toggle('is-on', x.dataset.cmpModeChip === mode);
+            x.setAttribute('aria-pressed', x.dataset.cmpModeChip === mode);
+        });
+        const old = ref.old ? 'old' : 'reference';
+        // A menu's capture is the nearest one there is, so it says which.
+        const which = ref.old && !host.onRef && ref.tab ? old + ': ' + ref.tab : old;
+        const lost = mode !== st.want;
+        const [a, b] = { old: [which], side: ['new', which], ss13: [''] }[mode] || [lost ? 'new (no old capture of this state)' : ''];
+        st.tags[0].textContent = a;
+        st.tags[1].textContent = b || '';
+        st.tags[1].hidden = !b;
+        st.tags[0].parentElement.hidden = !a;
         setMode(host, mode);
     }
 
@@ -1003,9 +1082,6 @@
         const st = host._cmp;
         st.mode = mode;
         host.dataset.cmpMode = mode;
-        // Beside our drawing, their side isn't repeated under the stage.
-        const card = host.closest('.gp-card');
-        if (card) card.classList.toggle('is-beside', mode === 'ss13');
         if (st.isStage) fitStage(host);
         // Measuring forces layout, so this runs straight away (no frame wait; frames pause in hidden tabs).
         layoutCompare(host);
@@ -1044,17 +1120,22 @@
         st.scaleInput.value = (nudges[nudgeKey(st)] || {}).s || 1;
         if (host.onRef) host.onRef(i);
         setBlur(host);
-        // A state that couldn't be captured has no old image: only the redraw shows (the card says why).
+        // A state that couldn't be captured has no old image: only the new one shows, until a state that has one.
         const missing = !st.refs[i].img;
-        $$('[data-cmp-mode-chip]', st.modes).forEach(b => { b.disabled = missing && !['ui', 'ss13'].includes(b.dataset.cmpModeChip); });
-        if (missing) {
-            st.img.removeAttribute('src');
-            pickMode(host, st.mode === 'ss13' ? 'ss13' : 'ui');
-            return;
+        const needs = m => !['ui', 'ss13'].includes(m);
+        $$('[data-cmp-mode-chip]', st.modes).forEach(b => {
+            b.disabled = missing && needs(b.dataset.cmpModeChip);
+            b.title = b.disabled ? 'This state has no old capture' : b.dataset.title;
+        });
+        if (missing) st.img.removeAttribute('src');
+        else {
+            const src = REF_DIR + st.refs[i].img + '.jpg';
+            if (!st.img.src.endsWith(src)) {
+                st.img.style.visibility = 'hidden'; // not the last state's picture while this one loads
+                st.img.src = src;
+            }
         }
-        const src = REF_DIR + st.refs[i].img + '.jpg';
-        if (!st.img.src.endsWith(src)) st.img.src = src;
-        else placeRef(host);
+        pickMode(host, missing && needs(st.want) ? 'ui' : st.want);
     }
 
     function resetNudge(host) {
@@ -1073,14 +1154,17 @@
 
     function placeRef(host) {
         const st = host._cmp;
-        if (!st || st.mode === 'ui' || st.mode === 'ss13' || !st.img.naturalWidth || !shown(host)) return;
+        if (!st || st.mode === 'ui' || st.mode === 'ss13' || !st.img.complete || !st.img.naturalWidth || !shown(host)) return;
         const ref = st.refs[st.i];
-        const n = nudges[nudgeKey(st)] || { dx: 0, dy: 0, s: 1 };
+        const none = { dx: 0, dy: 0, s: 1 };
+        const moved = nudges[nudgeKey(st)] || none;
+        st.reset.hidden = !moved.dx && !moved.dy && moved.s === 1;
+        const n = st.mode === 'old' ? none : moved;
         const put = (k, x, y) => Object.assign(st.img.style, { width: st.img.naturalWidth * k + 'px', left: x + 'px', top: y + 'px' });
         if (st.isStage) {
             // Canvas px; the reference layer carries the same scale transform as the canvas.
             const cv = $('.stage__canvas', host);
-            const p = local($(ref.to, cv), cv);
+            const p = local($(ref.to, cv) || cv, cv); // the character window is the canvas itself
             const k = 1 / ref.scale * n.s;
             const top = p.y - ref.at[1] * k + n.dy;
             put(k, p.x - ref.at[0] * k + n.dx, top);
@@ -1105,6 +1189,7 @@
         const st = host._cmp;
         let drag = null;
         st.layer.addEventListener('pointerdown', e => {
+            if (st.mode === 'old') return;
             drag = { x: e.clientX, y: e.clientY, dx: nudgeOf(st).dx, dy: nudgeOf(st).dy, u: cmpUnit(host) };
             st.layer.setPointerCapture(e.pointerId);
             st.layer.style.cursor = 'grabbing';
@@ -1125,7 +1210,7 @@
         };
         st.layer.addEventListener('pointerup', end);
         st.layer.addEventListener('pointercancel', end);
-        st.layer.addEventListener('dblclick', () => resetNudge(host));
+        st.layer.addEventListener('dblclick', () => { if (st.mode !== 'old') resetNudge(host); });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1362,7 +1447,7 @@
         settings: Object.fromEntries(ME_SETTINGS), check: { filter: 'all', open: -1, ignored: new Set() },
     };
 
-    // ── The camera dial: the radial menu's disc, hub and wedge at 80 px. Also built by the states tab (data-point). ──
+    // ── The camera dial: the radial menu's disc, hub and wedge at 80 px. Also built by the states page (data-point). ──
     function buildCameraDial(el) {
         const d = h('div', 'map-editor-camera-dial');
         d.append(h('div', 'map-editor-camera-dial__ring'));
@@ -3844,6 +3929,8 @@
     }
 
     function lbRender() {
+        const chatRow = $('[data-lb-chat]');
+        if (chatRow) chatRow.hidden = lb.tab !== 'chat';
         const cv = $('#lb-canvas');
         if (!cv) return;
         const focus = document.activeElement && cv.contains(document.activeElement) ? document.activeElement : null;
@@ -3869,7 +3956,6 @@
         if (lb.switcher) lbPlaceSwitcher(root, lbSwitcher(root));
         if (lb.prompt) lbPrompt(root);
         $$('[data-lb-chip]').forEach(c => c.classList.toggle('is-on', c.dataset.lbChip === lb.chip));
-        $$('[data-lb-layout]').forEach(c => c.classList.toggle('is-on', c.dataset.lbLayout === lb.layout));
         // The log follows new lines only if you were at its bottom (or opened it, or sent a line, or pressed the pill);
         // read further up, it stays where you were and the pill counts what came in below.
         const log = $('#chat-log', root);
@@ -4364,12 +4450,7 @@
             b.addEventListener('click', () => lbState(name));
             chips.append(b);
         });
-        lb.layout = store.get('lobby-layout') === 'a' ? 'a' : 'b';
-        $$('[data-lb-layout]').forEach(b => b.addEventListener('click', () => {
-            lb.layout = b.dataset.lbLayout;
-            store.set('lobby-layout', lb.layout);
-            lbRender();
-        }));
+        lb.layout = 'b';
         lb.chat = LB_CHAT.slice();
         lb.chatSeen = lb.chat.length;
         $$('[data-lb-incoming]').forEach(b => b.addEventListener('click', () => lbIncoming(Number(b.dataset.lbIncoming) || 1)));
@@ -4531,18 +4612,17 @@
     const PRESSURE_BUG = 'Shipped bug: `PressureFlowReadout` adds both of the pipe node’s class names as one string, so neither matches and the node has no style in game. The redraw shows it fixed.';
 
     const GP_STATUS = [
-        ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn'],
-        ['drawn', 'drawn, not in game'], ['approved', 'approved (owner)'], ['ported', 'ported in game'], ['verified', 'verified in game'],
-        ['not-porting', 'not porting'],
+        ['not-started', 'not started'], ['captured', 'captured'], ['redrawn', 'redrawn, not ported'],
+        ['drawn', 'new, not built'], ['approved', 'approved'], ['ported', 'in the game'], ['verified', 'checked in the game'],
+        ['not-porting', 'won’t port'],
     ];
     const GP_STATUS_LABEL = Object.fromEntries(GP_STATUS);
-    // On a screen's tab and in its status steps.
-    const GP_STATUS_SHORT = { ...GP_STATUS_LABEL, drawn: 'drawn', approved: 'approved', ported: 'ported', verified: 'verified' };
+    const gpInGame = s => ['ported', 'verified'].includes(s.status);
 
     // One row per surface: this array draws the tracker and the cards. A status change is a one-line edit here.
     // files: uxml and uss under Assets/Content/Systems/UI/, view under Assets/Scripts/SS3D/. The card's states come
-    // from gameplay/trees.js; changed rows are [part, now, restyled]; calls are the judgement calls (also listed on
-    // the open questions tab); ingame names a capture in references/in-game/gameplay/ once the port lands.
+    // from gameplay/trees.js; changed rows are [part, now, restyled]; calls are its notes (the decisions page links to
+    // them); ingame names a capture in references/in-game/gameplay/ once the port lands.
     const MI = 'MachineInterface/';
     const MI_DOC = 'Machine document (own, order 100)';
     const HUD_DOC = 'Main HUD document (own, order −10)';
@@ -4551,7 +4631,7 @@
     const AS_SHELL = ['Shell, identity, sections, buttons, switches, bars', 'see shell and shared parts', 'see [shell and shared parts](#gameplay/machine-shell)'];
     const GAMEPLAY_SURFACES = [
         // ── Machines ──
-        { id: 'machine-shell', group: 'Machines', name: 'Shell and shared parts', layer: MI_DOC, status: 'redrawn',
+        { id: 'machine-shell', group: 'Control and shared parts', name: 'Shell and shared parts', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Components/MachineWindow.uxml', uss: [MI + 'MachineInterfaceTheme.uss', MI + 'Tokens/diegetic-*.uss', MI + 'Components/*.uss'], view: 'UI/MachineInterface/Components/*.cs, MachineInterfaceHost.cs' },
             summary: 'The device every panel draws in (`DiegeticDeviceShell`, on a dimmed and blurred world) and the parts the panels share. The states show the shipped component preview template; each panel card shows the parts in use.',
             changed: [
@@ -4581,7 +4661,7 @@
                 'The shipped rust (accent, picked tabs, gas bars) goes: selection is a white line or plate, a highlighted gas is info.',
                 'Colours that are data stay as code sets them: gas swatches and mix segments, the scanner doll’s wound tints.',
             ] },
-        { id: 'apc', group: 'Machines', name: 'APC', layer: MI_DOC, status: 'redrawn',
+        { id: 'apc', group: 'Power and wiring', name: 'APC', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/ApcPowerController.uxml', uss: MI + 'Templates/ApcPowerController.uss', view: 'UI/MachineInterface/Bindings/ApcPowerControllerBinder.cs' },
             summary: 'Grid and load, battery and diagnostics on the left; the ID-gated connected systems on the right. Sample view models through `MachineInterfaceSubSystem`, as the dev harness does.',
             changed: [AS_SHELL,
@@ -4592,7 +4672,7 @@
                 ['Connected systems', 'Rust left edge when on, green dot', 'An ok edge and dot when on, faint when off; names in Disket'],
                 ['Gated column', '#171a1e box with a raised border', 'A tint, so the gate and the unlocked list share one plate'],
             ] },
-        { id: 'smes', group: 'Machines', name: 'SMES', layer: MI_DOC, status: 'redrawn',
+        { id: 'smes', group: 'Power and wiring', name: 'SMES', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/SmesUnitInterface.uxml', uss: MI + 'Templates/SmesUnitInterface.uss', view: 'UI/MachineInterface/Bindings/SmesUnitBinder.cs' },
             summary: 'Status banner, storage cells and power flow, input and output rates.',
             changed: [AS_SHELL,
@@ -4601,7 +4681,7 @@
                 ['Power flow', 'Inset node boxes, glyph arrows', 'Near-black tiles; the core one tinted and outlined; arrows in state colour'],
                 ['Rate controls', 'Bar, stepper, rust toggle', 'The shared bar, stepper cells and switch'],
             ] },
-        { id: 'air-alarm', group: 'Machines', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
+        { id: 'air-alarm', group: 'Atmospherics', name: 'Air alarm', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/AirAlarmInterface.uxml', uss: MI + 'Templates/AirAlarmInterface.uss', view: 'UI/MachineInterface/Bindings/AirAlarmInterfaceBinder.cs' },
             summary: 'ID reader, zone readings and gas bars, preset modes, connected devices with a detail panel.',
             changed: [AS_SHELL,
@@ -4612,7 +4692,7 @@
                 ['Device detail', 'Inset box, rust toggles and filters', 'Near-black box, ok switches'],
             ],
             calls: ['The running preset is the white plate (active is the plate, as a picked tab); Panic keeps its red and Fill its blue as filled plates.'] },
-        { id: 'scrubber', group: 'Machines', name: 'Scrubber', layer: MI_DOC, status: 'redrawn',
+        { id: 'scrubber', group: 'Atmospherics', name: 'Scrubber', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/ScrubberUnitInterface.uxml', uss: MI + 'Templates/ScrubberUnitInterface.uss', view: 'UI/MachineInterface/Bindings/ScrubberInterfaceBinder.cs' },
             summary: 'ID reader, status chip, input mix, power and the per-gas filter toggles.',
             changed: [AS_SHELL,
@@ -4620,7 +4700,7 @@
                 ['Filter toggles', 'Inset toggle, rust thumb', 'The compact switch: ok when filtering'],
                 ['Section rules', 'Grey hairlines', '`--ui-cell-edge`'],
             ] },
-        { id: 'vent', group: 'Machines', name: 'Vent', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
+        { id: 'vent', group: 'Atmospherics', name: 'Vent', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
             files: { uxml: MI + 'Templates/VentUnitInterface.uxml', uss: MI + 'Templates/VentUnitInterface.uss', view: 'UI/MachineInterface/Bindings/VentInterfaceBinder.cs' },
             summary: 'ID reader, status chip, pressure readout, power and the target pressure.',
             changed: [AS_SHELL,
@@ -4628,7 +4708,7 @@
                 ['Target', 'Stepper in inset squares', 'Stepper cells'],
             ],
             calls: [PRESSURE_BUG] },
-        { id: 'filter', group: 'Machines', name: 'Gas filter', layer: MI_DOC, status: 'redrawn',
+        { id: 'filter', group: 'Atmospherics', name: 'Gas filter', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/FilterUnitInterface.uxml', uss: MI + 'Templates/FilterUnitInterface.uss', view: 'UI/MachineInterface/Bindings/FilterInterfaceBinder.cs' },
             summary: 'ID reader, status chip, the three ports with their mixes, flow controls and the gas filter list.',
             changed: [AS_SHELL,
@@ -4636,14 +4716,14 @@
                 ['Gas filter rows', 'Rust border, thumb and percent when filtering', 'Ok border, switch and percent'],
                 ['Mix bars', 'Coloured segments on an inset track', 'The same segment colours on near-black'],
             ] },
-        { id: 'mixer', group: 'Machines', name: 'Gas mixer', layer: MI_DOC, status: 'redrawn',
+        { id: 'mixer', group: 'Atmospherics', name: 'Gas mixer', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/MixerUnitInterface.uxml', uss: MI + 'Templates/MixerUnitInterface.uss', view: 'UI/MachineInterface/Bindings/MixerInterfaceBinder.cs' },
             summary: 'ID reader, status chip, two inputs and the outlet, flow controls and the mix ratio.',
             changed: [AS_SHELL,
                 ['Port cards', 'Inset bordered cards', 'Near-black cards; warnings outlined warn'],
                 ['Ratio bar', 'Inset bar with a strong border', 'Near-black track; the segments keep their gas colours'],
             ] },
-        { id: 'pump', group: 'Machines', name: 'Gas pump, volume pump, digital valve', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
+        { id: 'pump', group: 'Atmospherics', name: 'Gas pump, volume pump, digital valve', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: the pipe node has no style.',
             files: { uxml: MI + 'Templates/PumpUnitInterface.uxml', uss: MI + 'Templates/PumpUnitInterface.uss', view: 'UI/MachineInterface/Bindings/PumpInterfaceBinder.cs' },
             summary: 'The same panel drives gas pumps, volume pumps and digital valves (the valve hides the set point). Sample pump states.',
             changed: [AS_SHELL,
@@ -4651,7 +4731,7 @@
                 ['Set point', 'Stepper in inset squares', 'Stepper cells'],
             ],
             calls: [PRESSURE_BUG] },
-        { id: 'meter', group: 'Machines', name: 'Gas meter', layer: MI_DOC, status: 'redrawn',
+        { id: 'meter', group: 'Atmospherics', name: 'Gas meter', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/GasMeterInterface.uxml', uss: MI + 'Templates/GasMeterInterface.uss', view: 'UI/MachineInterface/Bindings/MeterInterfaceBinder.cs' },
             summary: 'No ID gate: pressure with its safe band, history, stats, the gas composition and Next line.',
             changed: [AS_SHELL,
@@ -4662,7 +4742,10 @@
                 ['Composition rows', 'Hairlines, amber hazard percent', 'Rules in `--ui-cell-edge`, warn hazard'],
             ],
             calls: ['Shipped bug, not fixed: `MeterInterfaceBinder` sets the chassis power light from the line’s state, so a line over pressure or contaminated reads “NO PWR”. Drawn as shipped.'] },
-        { id: 'vending', group: 'Machines', name: 'Vending machine', layer: MI_DOC, status: 'redrawn',
+        { id: 'canister', group: 'Atmospherics', name: 'Gas canister', layer: MI_DOC, status: 'not-started', notes: 'In the game since 2026-12-09 (PR #1702) in the old machine look; never captured or redrawn here.',
+            files: { uxml: MI + 'Templates/GasCanisterInterface.uxml', uss: MI + 'Templates/GasCanisterInterface.uss', view: 'UI/MachineInterface/Bindings/CanisterInterfaceBinder.cs' },
+            summary: 'Tank pressure and contents, a release valve and its pressure. Added to the game after this page was drawn.' },
+        { id: 'vending', group: 'Supply', name: 'Vending machine', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/VendingMachineInterface.uxml', uss: MI + 'Templates/VendingMachineInterface.uss', view: 'UI/MachineInterface/Bindings/VendingMachineBinder.cs' },
             summary: 'Products with stock, the dispense tray. No ID gate.',
             changed: [AS_SHELL,
@@ -4670,7 +4753,7 @@
                 ['Lock badge, vending', 'Raised round badge; blue dot on a dim overlay', 'The same on tokens: info dot'],
                 ['Tray', '#050505 box, raised rows', 'Near-black well, tinted rows'],
             ] },
-        { id: 'id-console', group: 'Machines', name: 'ID console', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: its sections draw empty.',
+        { id: 'id-console', group: 'Control and shared parts', name: 'ID console', layer: MI_DOC, status: 'redrawn', notes: 'Shipped bug: its sections draw empty.',
             files: { uxml: MI + 'Templates/IdConsoleInterface.uxml', uss: MI + 'Templates/IdConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/IdConsoleBinder.cs' },
             summary: 'The debug ID console: prompt and target card, access levels with toggle pills, the edit log.',
             changed: [AS_SHELL,
@@ -4683,7 +4766,7 @@
                 'The console’s green terminal text goes neutral (prompt dim, target white, log faint): colour is kept for state.',
                 'Shipped bug, not fixed (the task is the bible only): `PanelSection` calls `Add` for its own tree, which goes to its content container, so every `ss3d:PanelSection` draws empty (this console and the component preview). Both are shown: as shipped, and patched at runtime.',
             ] },
-        { id: 'health-scanner', group: 'Machines', name: 'Health scanner', layer: MI_DOC, status: 'redrawn',
+        { id: 'health-scanner', group: 'Medical and chemistry', name: 'Health scanner', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/HealthScannerInterface.uxml', uss: MI + 'Templates/HealthScannerInterface.uss', view: 'UI/MachineInterface/Bindings/HealthScanBinder.cs, Components/HealthScan*.cs' },
             summary: 'The handheld scanner: vitals monitor, body doll and organs, shock and wounds. `HealthScanViewModel.CreatePreview` samples.',
             changed: [AS_SHELL,
@@ -4696,7 +4779,7 @@
                 ['Wound rows', 'Inset, BRUTE n BURN n BLEEDING in words; pinned with a rust border', 'Near-black; a fist and a flame with numbers, a blinking drop for bleeding; pinned with a white line'],
                 ['Doll', 'Harm masks tinted in code', 'Unchanged: the tints are the reading (data)'],
             ] },
-        { id: 'uplink', group: 'Machines', name: 'Operative uplink', layer: MI_DOC, status: 'redrawn',
+        { id: 'uplink', group: 'Supply', name: 'Operative uplink', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/OperativeUplinkInterface.uxml', uss: MI + 'Templates/OperativeUplinkInterface.uss', view: 'UI/MachineInterface/Bindings/OperativeUplinkBinder.cs' },
             summary: 'The telecrystal shop on a held item: category tabs, listings, detail and balance, delivery line, ledger. Sample squad balance on the shipped catalog.',
             changed: [AS_SHELL,
@@ -4709,7 +4792,7 @@
                 ['Facts, balance, delivery', 'Near-black boxes', 'Black wells; delivery to hand ok, to feet warn'],
             ],
             calls: ['The uplink’s warm chassis becomes the shared plate with a danger top edge: operatives are danger, as on the lobby’s Last Round.'] },
-        { id: 'cargo-console', group: 'Machines', name: 'Cargo console', layer: MI_DOC, status: 'redrawn',
+        { id: 'cargo-console', group: 'Supply', name: 'Cargo console', layer: MI_DOC, status: 'redrawn',
             files: { uxml: MI + 'Templates/CargoConsoleInterface.uxml', uss: MI + 'Templates/CargoConsoleInterface.uss', view: 'UI/MachineInterface/Bindings/CargoConsoleBinder.cs' },
             summary: 'The supply ordering console: station budget, catalog by category, orders awaiting approval and the credit ledger. Sample snapshot on the shipped catalog. In game since 2026-11-28; the first redraw pass missed it.',
             changed: [AS_SHELL,
@@ -4729,44 +4812,54 @@
                 ['Parts', 'Opaque #161616 chrome, rust accent', 'See-through wells and panels, white for active: each part’s card']] },
         { id: 'hands-strip', group: 'Inventory and HUD', name: 'Hands + gear strip', layer: HUD_DOC, status: 'redrawn', specimen: ['strip', 'slot'],
             files: { uss: ['MainHud/Components/HandsGearStrip.uss', MI + 'Components/InventorySlot.uss'], view: 'UI/MainHud/Components/HandsGearStrip.cs, UI/MachineInterface/Components/InventorySlot.cs' },
-            summary: 'Belt, ID, pocket and back, a divider, the two hands. The specimen’s slot look on the shipped layout.',
+            summary: 'The two hands on the middle of the screen, a quarter bigger than the rest; belt, ID, pocket and back on their left.',
             changed: [
-                ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', '`--ui-hud-well` (near-solid), 2 px line at 0.38, 15 % corner (hands 9 px)'],
+                ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', 'The specimen’s `--ui-well` (50 %), 2 px line at 0.38, 15 % corner (hands 6 px)'],
+                ['Place', 'The whole strip centred', 'The hands centred; the gear hangs off their left as the EVA switches hang off their right, so neither moves the hands (owner, 2026-12-11)'],
+                ['Hands', '96 × 96 px', 'The specimen’s wide slot a quarter bigger, 110 × 80 px beside 64 px gear (owner, 2026-12-11), with L and R in the inner top corners (C#: a label in the well; `HandsGearStrip` sizes the well 96)'],
+                ['Item size', '38 px in a gear slot, 72 px in a hand', '50 px in a gear slot, 61 px in a hand'],
                 ['Active hand', '2 px rust', 'The same line in `--ui-line-active`'],
                 ['Hover', 'Border brightens (slot label shows)', 'Well and line brighten'],
-                ['Divider', '1 px #2a2d35', 'The same line in `--ui-cell-edge`'],
+                ['Divider', '1 px #2a2d35', 'Gone: one 6 px gap all along; the bigger slots tell the hands apart'],
                 ['Hand glyphs', 'At 65 %', 'At the placeholder alpha 0.48'],
                 ['Hover name', 'Grey chip', 'A floating plate, white Kode'],
-                ['Open button', 'Black at 55 %; rust when open', 'A cell on `--ui-float`; white line when open'],
+                ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 10.5 px (was 14; owner, 2026-12-11), at 0.7; full white under the pointer and while open'],
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],
                 ['Reserved off hand', 'Rust ring and slash', 'Faded, a dim-white ring and slash'],
-                ['Stack count', 'Black chip, styled inline in code', 'A `--ui-menu-tab` chip in Kode (C#: `InventorySlot`’s inline styles move to USS)'],
+                ['Stack count', 'Black chip, styled inline in code', 'Bare Kode with a soft shadow, no chip (owner, 2026-12-11; C#: `InventorySlot`’s inline styles move to USS)'],
             ],
             calls: [
-                'The specimen’s L / R hand marks aren’t drawn: the shipped strip has none, and adding them would change content. Add them in the port?',
-                'The specimen’s one even gap and two gear slots lose to the shipped strip: four gear slots, a divider, 96 px hands.',
+                'The shipped four gear slots stay (belt, ID, pocket, back); the specimen shows two.',
+                'With the hands centred the strip is heavier on the left until EVA gear adds its switches on the right.',
                 'A reserved off hand is faded with a neutral ban badge, not a warning colour: it is unavailable, not wrong.',
             ] },
         { id: 'eva-switches', group: 'Inventory and HUD', name: 'EVA switches (internals, magboots)', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/GearToggleChip.cs' },
             summary: 'Right of the hands while their gear is worn.',
             changed: [
-                ['Well', '#161616, 2 px grey', '`--ui-hud-well`, 2 px line at 0.38, gear corner'],
+                ['Well', '#161616, 2 px grey', '`--ui-well`, 2 px line at 0.38, gear corner'],
                 ['Off', 'Grey glyph', 'Dim glyph'],
                 ['On', 'Green border and glyph', '`--ui-ok` line, soft fill and glyph'],
                 ['Locked', 'At 45 %', 'Unchanged'],
                 ['Hover name', 'Grey caps chip', 'Floating plate, Disket'],
             ] },
+        { id: 'pinpointer', group: 'Inventory and HUD', name: 'Disk pinpointer chip', layer: HUD_DOC, status: 'not-started', notes: 'In the game since 2026-12-01 (PR #1582) in the old HUD look; never captured or redrawn here.',
+            files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/PinpointerChip.cs' },
+            summary: 'Above the hands while one holds a pinpointer: an arrow toward the disk and how near it is. Added to the game after this page was drawn.' },
         { id: 'equipment', group: 'Inventory and HUD', name: 'Equipment grid', layer: HUD_DOC, status: 'redrawn', specimen: ['equipment'],
             files: { uss: 'MainHud/Components/EquipmentGrid.uss', view: 'UI/MainHud/Components/EquipmentGrid.cs' },
             summary: 'The worn-gear doll behind its toggle, bottom left.',
             changed: [
-                ['Panel', '#171a1e at 75 %, 1 px edge', 'The storage panel’s dark 2 px edge on a near-solid plate (`--ui-hud-panel`)'],
-                ['Wells', 'Inset #0a0b0d', 'Light tint cells with the 2 px line'],
+                ['Panel', '#171a1e at 75 %, 1 px edge', 'None: the frames sit straight over the world, as the specimen’s'],
+                ['Slots', 'Inset #0a0b0d wells', 'The specimen’s frames: a 2 px line, 6 px corner, 2 px apart, on the strip’s `--ui-well`'],
+                ['Item and glyph size', '38 px', '50 px, 48 px for an empty slot’s glyph'],
                 ['Empty glyphs', 'At 65 %', 'At 0.48'],
                 ['Toggle', '#161616; rust line when open', 'A well; white line when open'],
             ],
-            calls: ['The specimen draws frames straight over the world; the shipped grid has a panel behind it, so the panel stays, in the storage panel’s plate.'] },
+            calls: [
+                'The specimen’s fill is faint (15 %). The slots take the strip’s 50 % instead, so every slot of the inventory has one fill.',
+                'Back, pocket, ID and belt are in the specimen’s grid but stay on the strip, where they are always in view, so those places are empty here. Suit storage takes the belt’s.',
+            ] },
         { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/Components/IntentModule.uss', view: 'UI/MainHud/Components/IntentModule.cs' },
             summary: 'Help / Harm as two icons, bottom right, with the F hint.',
@@ -4802,16 +4895,22 @@
             changed: [['Plate', 'Amber-tinted box and border', 'Near-black plate with a 2 px warn edge; Kode']] },
         { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'],
             files: { uss: 'StoragePanel/StoragePanel.uss', view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs' },
-            summary: 'One panel per open container: header, weight, grid; drag ghost.',
+            summary: 'One panel per open container, above the slot it came from with a caret on it: one line with the icon, name and weight bar, then the bare grid.',
             changed: [
-                ['Panel', 'Opaque #171a1e, a raised header band', 'A near-solid plate (`--ui-hud-panel`) with the specimen’s dark edge; the title in Disket over a rule'],
-                ['Close', 'Grey square', 'A cell outlined on hover'],
-                ['Slot count, breadcrumb, weight', 'Grey, blue value', 'Faint and dim Kode'],
-                ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a near-black track'],
-                ['Slots', '72 px raised wells, 1.5 px', 'Cells at 72 px with 15 % corners: filled ones on a light tint, empty ones outline only'],
+                ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
+                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'One 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
+                ['Weight numbers', 'Always shown', 'In the bar’s place while it is pointed at'],
+                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the caret the origin'],
+                ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a light track, 5 px'],
+                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, outline only, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes'],
+                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot with a caret in the panel’s colour; neighbours move apart; a nested box stacks above its parent'],
                 ['Drag ghost', 'Raised square', 'A floating square with a white line'],
             ],
-            calls: ['The weight line stays (shipped, and `inventory-storage.md` §6), unlike the specimen’s bare grid.'] },
+            calls: [
+                'Cells are 48 px, not the specimen’s 37: gameplay UI draws at screen size, and 37 px would shrink the items.',
+                'The caret is the panel’s colour drawn solid: at the panel’s 55 % so small an arrow is lost on a dark floor.',
+                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the first three show where the redraw puts them.',
+            ] },
         { id: 'examine-hover', group: 'Inventory and HUD', name: 'Examine: hover name and detail', layer: OVERLAY, status: 'redrawn',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/GenericExamineHoverView.cs' },
             summary: 'The name at the cursor; Shift opens the detail text or image.',
@@ -4837,14 +4936,20 @@
         { id: 'quick-look', group: 'Inventory and HUD', name: 'Character quick look', layer: OVERLAY, status: 'not-porting',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/CharacterQuickLookView.cs' },
             reason: 'Not porting: never shown. `ExamineOverlaySubSystem` only calls its `Hide()` (hovering a character shows the name; the sheet is Search only). Dead code to delete, not restyle.' },
-        { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: '—', status: 'not-porting', specimen: ['pile'], files: {},
-            reason: 'Not porting: the game has no pile picker. Only the bible’s specimen, drawn from the old build’s screenshots, exists.' },
+        { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
+            design: 'the old build’s many-items screenshot; owner, 2026-12-11',
+            needs: 'New in game: nothing lists everything under the cursor today (the pick returns the topmost item only), so it needs that query and a small panel.',
+            summary: 'Several items on one floor spot, as a 3-wide grid over it: pick the one you meant.',
+            calls: [
+                'The specimen’s plate and bare cells, at the storage cell’s 48 px so an item is as big as in an open bag.',
+                'Only loose items are listed, not people, machines or the floor.',
+            ] },
         { id: 'storage-move', group: 'Inventory and HUD', name: 'Storage move view', layer: '3D, not UI', status: 'not-porting',
             files: { view: 'Systems/Inventory/Containers/StorageMoveView.cs' },
             reason: 'Not UI: it is the hand’s reach and the item’s shrink in the 3D world. Its UI side, the dimmed moving slot, is on the strip and storage cards.' },
 
         // ── Overlays ──
-        { id: 'radial', group: 'Overlays', name: 'Radial interaction menu', layer: OVERLAY, status: 'redrawn', specimen: ['radial'],
+        { id: 'radial', group: 'Overlays', name: 'Radial interaction menu', layer: OVERLAY, status: 'ported', since: '2026-12-08, PR #1699', specimen: ['radial'],
             files: { uss: 'Interactions/RadialInteractionMenu/RadialInteractionMenu.uss', view: 'Systems/Interactions/UI/RadialInteractionMenuView.cs, RadialInteractionPetal.cs' },
             summary: 'The [radial menu](#radial) specimen’s wheel: icon and name for each verb, a white wedge under the pointer, the held item in the see-through hub (click closes). Move the pointer round it.',
             changed: [
@@ -4855,7 +4960,7 @@
                 ['Motion', 'Scale in', 'Scale in'],
             ],
             calls: [
-                'The game’s radial has round buttons; this is the bible’s first specimen instead, which the owner prefers as the simpler one (2026-11-30). The port changes `RadialInteractionMenuView` (size 290, petal layout) and paints the wedge with Painter2D.',
+                'The game’s radial has round buttons; this is the bible’s first specimen instead, which the owner prefers as the simpler one (2026-11-30). In the game since 2026-12-08 (`RadialInteractionMenuView`, with the wedge painted by `RadialWedgeElement`). Its wedge is 20 % white there, not this card’s 41 %: UI Toolkit blends in linear space, where the same value reads far whiter.',
                 'Nothing marks a verb that arms the cursor or combines with the held item any more: the specimen has no such mark. Say if one should come back.',
                 'The × is gone; clicking the hub still closes the menu. The hub shows the held item (a crowbar here) and is empty with empty hands.',
                 'The wedge spans an even share of the wheel (at most 60°, as the specimen), so any number of verbs fits; the game caps at 12.',
@@ -4883,9 +4988,9 @@
                 ['Caption', 'White 13 px with a shadow', 'Kode with the same shadow'],
             ],
             calls: ['A dark disc goes under the ring (new part) for contrast; drop it if the ring should stay bare.'] },
-        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'ported', pending: true, picker: 'bubble-font',
+        { id: 'speech', group: 'Overlays', name: 'Local speech bubbles and compose', layer: OVERLAY, status: 'ported', since: '2026-12-06, PR #1634', pending: true, picker: 'bubble-font',
             files: { uss: 'Comms/LocalSpeechBubbles/LocalSpeechBubble.uss', view: 'Systems/Comms/UI/LocalSpeechBubbleView.cs' },
-            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field. **Changed 2026-12-04** (owner: more colour coded, tighter, try another font; then: Chakra Petch, a bit smaller, a little more padding, the name in an action line coloured too): the speaker’s department colours the name and an edge, the line is Chakra Petch, and the picker above the stage keeps the other faces for comparison.',
+            summary: 'Weighted speech chips over heads, action lines, the overflow chip and the compose field. Changed 2026-12-04 (owner: more colour coded, tighter, try another font; then: Chakra Petch, a bit smaller, a little more padding, the name in an action line coloured too): the speaker’s department colours the name and an edge, the line is Chakra Petch, and the picker above the stage keeps the other faces for comparison.',
             changed: [
                 ['Chips', 'Black at 42 %, 10 px corner', '`--ui-hud-panel` with the panel corner; aged and whispered ones `--ui-hud-well`'],
                 ['Padding', 'Chip 6 / 14 / 7 px', '3 / 9 / 4 px, about half of what ships. A first cut to 2.25 / 7.5 / 3 px (25 % under this card’s old 3 / 10 / 4 px) was too tight, so it is back near that. The compose chip: 3.75 / 9 / 4.5 px'],
@@ -4898,11 +5003,12 @@
                 ['Someone typing', 'Nothing shows until the line lands', 'Three dots in a small chip over the writer’s head (the typing states above)'],
             ],
             calls: [
-                'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (what ships), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. Only Liberation, Spessman and SquareDeal are in the project: Chakra Petch needs its TTF in `Assets/Art/Font/Fonts/` and a baked SDF asset (it is a Google Fonts face, OFL). The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
+                'Font: Chakra Petch, the owner’s pick (2026-12-04), is the default now. The picker keeps Kode Mono, Liberation Sans (the old face), Nunito, Atkinson Hyperlegible, Pixelify Sans, Spessman and SquareDeal, each scaled to the same x-height, for comparison; a pick is kept in this browser. The game uses Chakra Petch too; of the others only Liberation, Spessman and SquareDeal are in the project. The picker goes when you say so, and chat (the side column, the lobby) can follow the face.',
                 'Who beats how: the edge and the name are the speaker’s department, and the mode lives in the icon and the outline, so a shout from an engineer is a warn outline with a yellow name. The other way round (mode on the edge, speaker nowhere) loses who is talking in a crowd.',
-                'The department has to reach the chip: `LocalSpeechBubbleView` would add a class from the speaker’s job (the lobby’s manifest already maps a job to a department). A ghost or an unknown speaker keeps the grey edge.',
+                'In the game the department is the job on the ID the speaker presents. A ghost or anyone without an ID keeps the grey edge.',
+                'Not drawn here: the voice typing chip (hold V, in the game since 2026-12-10), which borrows this look.',
                 'The padding went 3 / 10 / 4 → 2.25 / 7.5 / 3 (the 25 % cut) → 3 / 9 / 4 once the face was smaller and the owner asked for more. Next to the shipped chip (6 / 14 / 7 px) it is still about half.',
-                'The action line’s name is coloured by the department in the line itself (a rich-text span in C#, as `<color>` in the string); it only works if the view knows which words are the speaker’s name.',
+                'The action line’s name is coloured by the department in the line itself (in the game it is a label of its own).',
             ] },
         { id: 'comms-feed', group: 'Overlays', name: 'Comms feed (radio, announcements)', layer: 'Shell · Hud', status: 'redrawn',
             files: { uss: 'Comms/Feed/CommsFeed.uss', view: 'Systems/Comms/UI/CommsFeedView.cs' },
@@ -4937,7 +5043,7 @@
             changed: [['Label', '13 px light green or red, shadow, set in code', 'Kode in `--ui-ok` / `--ui-danger` with the shadow (C#: classes instead of inline colours)']] },
 
         // ── Modal ──
-        { id: 'bug-report', group: 'Modal', name: 'Bug report dialog and toast', layer: 'Shell · Modal', status: 'redrawn',
+        { id: 'bug-report', group: 'Overlays', name: 'Bug report dialog and toast', layer: 'Shell · Modal', status: 'redrawn',
             files: { uxml: 'BugReport/BugReport.uxml', uss: 'BugReport/BugReport.uss', view: 'Systems/BugReports/BugReportView.cs' },
             summary: 'F8 or /bug. Captured from SS3D → UI → Preview Bug Report’s states.',
             changed: [
@@ -4956,6 +5062,9 @@
         // ── Designed, not in the game ──
         // `fresh`: no shipped screen to compare with; drawn from the design (gameplay/new.js). `needs` is what the game
         // lacks before the screen can be built.
+        { id: 'paper', group: 'Handhelds', name: 'Paper window', layer: 'Shell · Modal', status: 'not-started', notes: 'In the game since 2026-12-01 (PR #1571), styled in C#; never captured or redrawn here.',
+            files: { view: 'Systems/Paper/PaperEditorView.cs, PaperUiStyle.cs (inline styles)' },
+            summary: 'Read, write, draw on or stamp a page, and turn it over. Added to the game after this page was drawn.' },
         { id: 'pda', group: 'Handhelds', name: 'PDA', layer: 'Shell · Overlay (proposed)', status: 'drawn', fresh: true, design: 'pda.md §2–§7',
             needs: 'The PDA itself (design deferred). The combined ID / PDA slot is in game.',
             summary: 'A held device with the ID in it: comms log, ID and access, crew manifest, messages, construction guide, and two tabs only antagonists see. A momentary chip when a message arrives.',
@@ -4968,21 +5077,21 @@
             calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
                 'Each tier colours the device: crew blue, engineer yellow, hacker red.',
                 'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
-        { id: 'chem-dispenser', group: 'New machines', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
+        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
             needs: 'The dispenser machine. Substances and reactions are in game.',
             summary: 'Base reagents as tiles in their own colour, an amount, Dispense, and the beaker drawn as bands of what it holds.',
             calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
                 'Twelve base reagents and their colours are examples; the data gives each reagent its colour.'] },
-        { id: 'grinder', group: 'New machines', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
+        { id: 'grinder', group: 'Medical and chemistry', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
             needs: 'The grinder machine, and items worth grinding.',
             summary: 'One item in, its reagent out into a beaker.',
             calls: ['SS13 does this with a radial and no window; the design asks for a screen.'] },
-        { id: 'pill-press', group: 'New machines', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
+        { id: 'pill-press', group: 'Medical and chemistry', name: 'Pill press', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §9–§10',
             needs: 'The press and pill casings.',
             summary: 'A source beaker, a fill per pill, and the batch filling.',
             calls: ['The pill count is worked out from the volume and the fill; there is nothing more to enter.'] },
-        { id: 'wire-panel', group: 'New machines', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'built', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
-            needs: 'Maintenance hatches (screwdriver), per-machine wire sets, the wirecutters and multitool interactions. `hacking-interface.md` §7 rules wire puzzles out; it needs rewriting before this ships.',
+        { id: 'wire-panel', group: 'Power and wiring', name: 'Wire panel (hacking)', layer: MI_DOC, status: 'ported', since: '2026-12-04, PR #1600', fresh: true, design: 'owner sketch 2026-12-01, after /tg/ wires',
+            needs: 'Nothing: hatches, wire sets and the cutter and multitool work are in the game, on airlocks and vending machines (`WirePanelInterface.uss`).',
             summary: 'The wires behind a machine’s hatch, on the airlock and a vending machine. It works: cutters snip a wire where you click and both halves pull back; drag a cut wire’s node onto its other node to mend it; a multitool pulses one. The lights on the right follow what the wires do.',
             calls: ['Mending is a drag between the wire’s own two nodes, with any tool or none. /tg/ mends with the cutters: should mending need them?',
                 'A loose end dropped on another wire’s node springs back. Cross-wiring (red top to yellow bottom) isn’t a thing yet.',
@@ -4991,24 +5100,24 @@
                 'Wire jobs follow /tg/: airlock 9 wires (one dud), vending 6 (one dud). Lamp names are plain words, not /tg/’s “the test light”.',
                 'Touching a live (electrified) panel, or cutting a power or shock wire, zaps you unless you wear insulated gloves. The sparks fly either way.',
                 'Who can name the wires, after /tg/: engineers (and borgs and drones) know airlock and APC wiring; atmos techs know air and fire alarms; anyone holding the station blueprints knows any machine whose wires aren’t shuffled. Nobody knows a vending machine’s by trade. Which SS3D jobs know what?'] },
-        { id: 'fabricator', group: 'New machines', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
+        { id: 'fabricator', group: 'Supply', name: 'Fabricator', layer: MI_DOC, status: 'drawn', fresh: true, design: 'crafting.md §3–§4',
             needs: 'Fabricators, a material silo and research unlocks (design deferred, crafting purged).',
             summary: 'Designs with cost and time, materials, a running job, a stall that leaves the part in the tray.',
             calls: ['Categories, the silo and locked designs follow §3–§4. The design’s believable first pass is one lathe fed by hand with everything unlocked.'] },
-        { id: 'cloning-pod', group: 'New machines', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
+        { id: 'cloning-pod', group: 'Medical and chemistry', name: 'Cloning pod', layer: MI_DOC, status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §4–§5, §7',
             needs: 'DNA records and cloning (no effort yet). The clone prompt also needs ghost possession.',
             summary: 'Records, biomass and power checks, growth, a visible stall, and the reduced brain function a clone wakes with.',
             calls: ['DNA records are listed on the pod. §4 puts them on a genetics console or the crew records: does the pod show them, or a console of their own?'] },
-        { id: 'defib', group: 'New machines', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
+        { id: 'defib', group: 'Medical and chemistry', name: 'Defibrillator readout', layer: 'World / on the unit (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §3',
             needs: 'Only the readout: chest-zone defibrillation is in game.',
             summary: 'A small readout on the unit: charge, and why a shock did or didn’t work.',
             calls: ['A readout on the object, not a screen that hides the HUD: you are working on a patient.'] },
-        { id: 'reactor', group: 'New machines', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
+        { id: 'reactor', group: 'Power and wiring', name: 'Reactor', layer: MI_DOC, status: 'drawn', fresh: true, design: 'electricity.md §2, §8 (later pass)',
             needs: 'The reactor (a later pass; first power is generators and solar).',
             summary: 'Throttle, fuel rods and a state word. A variant adds heat and output gauges.',
             calls: ['§8 asks for a machine screen and also keeps heat and output on the reactor housing, “nothing duplicated”. The screen follows that; the last state shows the gauges on screen. Which?',
                 'The dial stands for the physical throttle: §2 rules out a slider in a menu.'] },
-        { id: 'helm', group: 'New machines', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
+        { id: 'helm', group: 'Control and shared parts', name: 'Shuttle helm', layer: MI_DOC, status: 'drawn', fresh: true, design: 'shuttles.md §3–§5, §8 (later pass)',
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
             calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
@@ -5025,7 +5134,7 @@
             summary: 'The private spawn briefing, and the Notes list kept in the Escape menu.',
             calls: ['The review (Q29) puts Notes in the Escape menu before the PDA exists.'] },
         { id: 'admin-help', group: 'AI, admin, ghost', name: 'Admin help', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §3',
-            needs: 'Tickets. Today players can’t write to admin chat.',
+            needs: 'Tickets: claiming, kept threads, and a channel in the Chat tab. The first pass is in the game, in the side chat: players write to admins (AHELP), admins answer, and the answer is pinned and bwoinks.',
             summary: 'A player’s thread with the admins, and the admins’ queue with claiming.',
             calls: ['Drawn as its own panel. The design puts the channel in the Chat tab of the lobby and Escape menu, so the thread and compose box go there.'] },
         { id: 'admin-tools', group: 'AI, admin, ghost', name: 'Admin tools', layer: 'Shell · Modal (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §4–§7, round-config.md §5',
@@ -5033,15 +5142,15 @@
             summary: 'Players with observe, intervene and moderate; round controls and history; presentation and roles; the action log.',
             calls: ['Out of fiction, as the lobby and map editor are.', 'Round settings already live in the lobby; only the map-fits-mode check and the history are added.'] },
         { id: 'ghost', group: 'AI, admin, ghost', name: 'Ghost screen', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'observer.md §3–§4 (partly later)',
-            needs: 'The ghost exists (lobby Observe); it has no screen. Dead chat and follow-lock are later passes.',
+            needs: 'The nearby-ghost count, the speed readout and follow-lock. Dead chat is in the game, in the side chat, and a ghost has the ability bar with its jump.',
             summary: 'Dead chat and a nearby-ghost count, nothing else; speed and follow show for a moment.',
             calls: ['`observer.md` §3 gives dead chat its own slim panel; `comms.md` §7 puts it in the out-of-character column. Drawn as the panel: which?'] },
         { id: 'clone-prompt', group: 'AI, admin, ghost', name: 'Clone and possession prompt', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §5, observer.md §5 (later)',
             needs: 'Cloning and possession.',
             summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
             calls: ['It never moves the ghost’s camera; “Not now” closes it.'] },
-        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'observer.md §3',
-            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `GhostJumpPickerView` and `AbilityBar.uss` (MainHud/Abilities). The fade in (n-rise) waits for UiMotion.',
+        { id: 'ghost-jump', group: 'AI, admin, ghost', name: 'Ghost jump to a player', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'observer.md §3',
+            needs: 'Nothing (`GhostJumpPickerView`, `AbilityBar.uss`). Its fade in is left for later.',
             summary: 'The ghost’s first ability: a list of players by group (Alive, Dead, Ghosts; Antagonists only while respawn is off), searched by name or job; a pick moves the ghost onto them.',
             calls: [
                 'Non-modal, above the ability bar: the ghost keeps flying while it is open. It closes on a pick, on Escape or on the key again.',
@@ -5049,16 +5158,26 @@
                 'With respawn on, an operative is listed like crew, with no tag: what is it called in that case? Drawn as its codename and “No job”.',
                 'A momentary line answers the pick (“Jumped to X”, or “X is no longer there” when the body despawned since the list was sent). No camera lock afterwards: that is follow-lock, a later pass.',
             ] },
-        { id: 'ooc-column', group: 'New HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'comms.md §7', pending: true,
-            needs: 'Built in game (the `ooc-column` plan, PR #1585) and ported from this card (OocColumn.uss, 2026-12-01). Its motion (slide in, the pinned line’s ring) waits for UiMotion; the compose box took the frame and plate but not the tag icon. **Redrawn again 2026-12-04** (bigger, F5, chips on top; sizes approved): `OocColumn.uss` and the F5 binding are not changed in the game yet.',
-            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. **F5 writes in OOC** from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
+        { id: 'inspect', group: 'AI, admin, ghost', name: 'Admin inspector (Ctrl+Shift+click)', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'admin-tools.md §4–§5; the admin-inspector effort', pending: true,
+            needs: 'The panel itself and the world pick. Its server side (sessions, edits, the log with undo) is written on its own branch, not merged yet (2026-12-11).',
+            summary: 'Ctrl+Shift+click on any door, person, container or tile opens one panel beside the mouse: Overview has that kind of thing’s own controls, in the machines’ sections; All fields has every field of every component, edited by its type; Log has what admins did to it, with undo.',
+            calls: [
+                'Non-modal: the world keeps running and the camera keeps moving. One panel at a time; Ctrl+Shift+click on something else retargets it. It closes on × or Escape.',
+                'It opens on the topmost thing under the mouse. The Here row in the header steps down to the rest (an item, the table it is on, the tile), so there is no picker first.',
+                'Every change is a logged admin action (admin-tools.md §1). Gib, Explode and Delete ask twice; nothing else does.',
+                'Links to other things (the APC a door draws from, a player’s account) open in the same panel, with a back arrow.',
+                'Only Administrator and up: for anyone else the chord does nothing special, and the server refuses a forged request.',
+            ] },
+        { id: 'ooc-column', group: 'Inventory and HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
+            needs: 'Nothing. `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
+            summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. F5 writes in OOC from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
             changed: [
                 ['Words', '11 px', '15 px (name 10 → 13, channel tag 9 → 12): the lines were the smallest text on the HUD'],
                 ['A line', '380 px wide at most, 5 / 8 px padding, a 2 px channel edge', '500 px, 7 / 11 px, a 3 px edge: a sentence takes one or two lines, not four'],
                 ['Tab', '26 × 50 px, the “OOC” caption at 9 px', '40 × 56 px, a 17 px icon and “OOC”. No key cap (owner: keep the UI small, say F5 once)'],
                 ['Open panel', 'Lines, then the filters', 'The filter chips on top, the lines under them, then a hint row: F5 write in OOC, Tab switch channel. The same order when the tab is dragged to the top of the screen'],
                 ['Filter chips', '9 px', '12 px, 13 px icons'],
-                ['Compose box', 'A 420 px box', '520 px, text 17 px, a hint row under it: **Enter** send, **Tab** channel, **Esc** cancel'],
+                ['Compose box', 'A 420 px box', '520 px, text 17 px, a hint row under it: Enter send, Tab channel, Esc cancel'],
                 ['Hotkey', 'The “talk OOC” action exists and is unbound', 'F5 by default: it opens compose already on OOC, from anywhere in the round'],
             ],
             calls: [
@@ -5068,38 +5187,38 @@
                 'A tab, not a bare column: it gives the hover something to find and the player something to drag. Open is shown by lines (the tab’s and the panel’s frame), not a fill.',
                 'The compose box is drawn where the game opens it, over your character, not under the column.',
                 'Dead chat lives in this column, so the ghost card’s own dead-chat panel goes when the two are approved.'] },
-        { id: 'area-name', group: 'New HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
+        { id: 'area-name', group: 'Inventory and HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
             needs: 'The display. Areas are in game.',
             summary: 'The area’s name for a moment as you cross into it.',
             calls: ['The design gives no place or duration: drawn top centre, about 4 s.'] },
-        { id: 'new-alerts', group: 'New HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
+        { id: 'new-alerts', group: 'Inventory and HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
             needs: 'Each alert’s system: sealed gear, drug overdose, disease, shuttle flight, charges.',
             summary: 'The alerts later systems add to the shipped stack, in its two severities.',
             calls: ['The glyphs are from game-icons.net, as proposals for each alert’s sprite.'] },
-        { id: 'surgery-chip', group: 'New HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
+        { id: 'surgery-chip', group: 'Inventory and HUD', name: 'Surgery step', layer: OVERLAY, status: 'drawn', fresh: true, design: 'surgery.md §8',
             needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
             summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
-        { id: 'ability-bar', group: 'New HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'built', fresh: true, design: 'main-hud.md §8a, observer.md §3',
-            needs: 'Built in game (the `ghost-jump-ability-bar` plan, 2026-12-07): `AbilityBarView`, `AbilityBarUiSubSystem` and `AbilityBar.uss` (MainHud/Abilities), keys Ability 1–9. Its first ability is the ghost’s jump.',
+        { id: 'ability-bar', group: 'Inventory and HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'main-hud.md §8a, observer.md §3',
+            needs: 'Nothing (`AbilityBarView`, `AbilityBar.uss`). Its first ability is the ghost’s jump. The game still has the near-solid slot; the 50 % fill drawn here comes with the [inventory change](#pending/slots-and-storage).',
             summary: 'One reusable row of key-bound slots for every ability: bottom-centre, over the hands + gear strip for the living and at the strip’s height for a ghost. Hidden when empty.',
             calls: [
                 'A slot is the strip’s 64 px well with the ability’s icon (accent blue) and its key in the corner; active is the active hand’s white line, not a colour. Only available and active are drawn: no cooldown, charges or unavailable yet.',
-                'Keys are per slot (Ability 1–9 on the digits, rebindable) and do nothing while typing or in the map editor.',
+                'Keys are per slot (the first is J, the rest the digits from 2; 1 and 3 snap the camera, so the third has none; all rebindable) and do nothing while typing or in the map editor.',
                 'Slot order is fixed, by when the ability was granted; no dragging.',
                 'The bar hides under a machine screen, the map editor and the Escape menu, as the rest of the HUD does.',
                 'The respawn prompt keeps its shipped place, which already clears a ghost’s bar; the open picker covers it.',
             ] },
 
-        { id: 'mainmenu', group: 'Already ported', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', link: '#mainmenu',
+        { id: 'mainmenu', group: 'Menus', name: 'Main menu', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uxml: 'MainMenu/MainMenu.uxml', uss: 'MainMenu/MainMenu.uss', view: 'UI/Shell/MainMenu/MainMenuView.cs' } },
-        { id: 'settings', group: 'Already ported', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', link: '#mainmenu',
+        { id: 'settings', group: 'Menus', name: 'Settings panel (menu and lobby)', layer: 'Inside the menu and lobby', status: 'ported', since: '2026-11-21', link: '#mainmenu',
             files: { uss: 'SettingsPanel/Resources/PlayerSettingsPanel.uss', view: 'UI/SettingsPanel/PlayerSettingsPanel.cs' } },
-        { id: 'lobby', group: 'Already ported', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', link: '#lobby',
-            files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
+        { id: 'lobby', group: 'Menus', name: 'Lobby', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#lobby',
+            files: { uxml: 'Lobby/Lobby.uxml', uss: ['Lobby/Lobby.uss', 'Lobby/LobbyJoin.uss', 'Lobby/LobbyPlayers.uss', 'Lobby/CharacterSwitcher.uss'], view: 'UI/Lobby/LobbyView.cs' },
             notes: 'Its Last Round tab still draws with RoundEnd.uss, redrawn on the round-end card.' },
-        { id: 'charwin', group: 'Already ported', name: 'Character window', layer: 'Shell · Modal', status: 'ported', link: '#charwin',
+        { id: 'charwin', group: 'Menus', name: 'Character window', layer: 'Shell · Modal', status: 'ported', since: '2026-11-21', link: '#charwin',
             files: { uxml: 'Lobby/CharacterWindow.uxml', uss: 'Lobby/CharacterWindow.uss', view: 'UI/Lobby/CharacterWindowView.cs' } },
-        { id: 'map-editor', group: 'Already ported', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', link: '#editor',
+        { id: 'map-editor', group: 'Menus', name: 'Map editor', layer: 'Map editor document (own)', status: 'ported', since: '2026-11-20', link: '#editor',
             files: { uxml: 'MapEditor/MapEditor.uxml', uss: 'MapEditor/MapEditor.uss', view: 'Systems/Tile/MapEditor/UI/MapEditorView.cs' } },
 
         // ── Not porting ──
@@ -5123,40 +5242,19 @@
             reason: 'Not porting: developer readouts and viewers. The component preview template serves only as the shell card’s parts sample.' },
     ];
 
-    // Tokens the redraw added to tokens.css: [name, value, why]. The same list is on the open questions tab.
-    const GP_TOKENS = [
-        ['--ui-text-dim', 'rgba(255, 255, 255, 0.55)', 'Secondary text (subtitles, values, faint captions need two steps). The game’s `ui-tokens.uss` already has it; the bible’s didn’t.'],
-        ['--ui-hud-panel', 'rgba(16, 16, 16, 0.93)', 'Containers over the world (storage, equipment, search sheet, speech chips, radial disc): near-solid, as the owner asked.'],
-        ['--ui-hud-well', 'rgba(18, 18, 17, 0.86)', 'Slots, switches and chips straight over the world.'],
-        ['--ui-hud-well-hover', 'rgba(44, 43, 41, 0.94)', 'The same, hovered: it lifts instead of darkening.'],
-        ['--ui-section', 'rgba(255, 255, 255, 0.095)', 'A container on a plate (panel sections, lists, result blocks): a step stronger than `--ui-editor-button`.'],
-        ['--ui-cat-power', 'rgb(255, 204, 60)', 'Category colour, power. With `--ui-cat-atmos`, `-access`, `-medical`, `-trade` and `-sweet`, what a thing is.'],
-        ['--ui-gas-o2', 'rgb(111, 159, 216)', 'A gas in the colour its data gives it: `--ui-gas-n2`, `-co2`, `-plasma` and `-toxins` too.'],
-        ['--ui-blood', 'rgb(188, 34, 52)', 'The blood bag’s liquid.'],
-    ];
-
-    // Judgement calls that cover every gameplay surface: [title, text]. Surface calls are in GAMEPLAY_SURFACES.
-    const GP_CALLS = [
-        ['Starts from the shipped tree', 'Each redraw is the shipped visual tree (dumped from the running game), laid out by the shipped USS converted to CSS (`gameplay/shipped.css`), with the look in `gameplay/skin.css`, the spacing in `gameplay/layout.css` and the changes below on top. Machine and HUD states come from the view models’ samples or the views’ own setters. Old and new no longer line up pixel for pixel in the overlay.'],
-        ['Size', 'Gameplay panels are constant physical size at 96 dpi: 1 USS px is 1 screen px at UI Scale 1, so the HUD draws far smaller than the menus (laid out at 1200 × 675 and scaled 1.6×). The redraw keeps the shipped sizes. Should the HUD and machines move to `UiReferenceScale` and the menus’ size? That is a redesign, so it isn’t drawn.'],
-        ['Type', 'Disket Mono Bold for labels, Kode Mono for text, as the menus and the map editor: shipped titling and arcade fonts become Disket (Gurajada × 0.64, OdeToIdleGaming × 1), Liberation Sans and Spessman become Kode (× 0.84), and sentences set in Gurajada go to Kode. Some classes set their own factor (`gameplay/skin.css`), and no label goes under 9 px. The port writes the resulting px per class. This departs from `main-hud.md` §1 (sans chrome), as the menus already do.'],
-        ['Wider faces', 'Disket and Kode are wider than Gurajada and Liberation Sans, so boxes sized by their text (badges, chips, tooltips, speech) grow or shrink by some tens of px.'],
-        ['Spacing and alignment', 'Padding is cut throughout (the device’s three frames go from 42 px a side to about 23, and section and row padding roughly halves), and rows are realigned where that reads better: names beside their switches, columns that end level, shared baselines, one bottom line for the HUD (owner, 2026-11-30). Slot and switch sizes stay. Each card’s table says what moved.'],
-        ['Colours set in code', 'State colours that C# writes inline (health values, vials, construction label, stock text) show as the matching `--ui-*` token; the port moves them into classes or reads the tokens in code. Data colours (gases, departments, body tints) stay.'],
-        ['Line boxes', 'Labels take the new fonts’ line boxes (about 1.3 × the size). UI Toolkit sizes a label from its font asset, so the port sets explicit heights where the two differ.'],
-        ['Colour', 'No accent: the shipped rust goes. A white line marks what is active, the white plate what is picked or the main action, and colour says state (`--ui-ok` / `--ui-warn` / `--ui-danger`), news (`--ui-info`), category (`--ui-cat-*`) and data. These are the bible’s clearer state colours, not the muted ones `main-hud.md` §1 describes.'],
-        ['Surfaces', 'Containers are near-solid (owner, 2026-11-30): machine and dialog plates `--ui-float` (96 %), containers over the world `--ui-hud-panel` (93 %), slots and switches `--ui-hud-well` (86 %). The component tabs keep their reference-measured see-through values. The port retunes these for UI Toolkit’s linear blending, where a dark fill over a bright floor reads lighter.'],
-        ['Shipped bugs drawn fixed', 'The machine scrollbar (bottom-left in game) and the vent and pump pipe node (unstyled in game) show as intended. The ID console’s empty sections show both ways. The gas meter’s “No power” over pressure or contaminated is drawn as shipped.'],
-        ['Wording', 'Cut to what an icon, a title or the header doesn’t already say: model names, footers, “all fine” sentences, hints. Every string is in `gameplay/dress.js`; the port changes them in UXML and C#. Check that nothing you rely on went.'],
-        ['Icons', 'From the project’s own sets: Heroicons, and game-icons.net (CC BY 3.0, so it needs a credit, as the job icons do). The [kit](#kit) lists every one.'],
-        ['Category colour', 'A second colour layer for what a thing is (power, atmos, access, medical, goods, each gas, each department), beside the state colours. State still wins where something is wrong.'],
-        ['Merged rows', 'A machine’s connection line joined its header, its name and state share a row, and the ID reader lost its header: small changes to the tree, not only to the style.'],
-        ['Drawn from scratch', 'The scanner’s blood bag, toxin ring, heart monitor and organ rings replace the shipped vial, needle gauge and trace (`gameplay/widgets.js`). The trace’s beats are made from the rhythm word, not the game’s samples.'],
-        ['Radial wheel', 'The bible’s [radial menu](#radial) specimen replaces the shipped round buttons, in the redraw only: the game is unchanged.'],
-        ['Motion', 'Things arrive once; only what is working or wrong keeps moving. It is web-only (`gameplay/motion.css`): the port writes it with UiMotion, USS transitions and repainting painters, and should offer a reduced-motion setting. The page ignores the system’s, so motion shows with Windows animation effects off; the motion chip stops it.'],
-        ['Screens the game doesn’t have', 'Drawn for every screen the design documents ask for that isn’t built, from the same shared parts as the machines (`gameplay/new.js`, `new.css`). Names, numbers and text in them are examples. Layouts are proposals, not settled designs.'],
-        ['Next to SS13', 'Each card compares its screen with /tg/station’s, read from its source on 2026-11-30 (`gameplay/ss13.js`). Their windows and chat are their own code built on this machine with made-up data; their HUD, which isn’t HTML, is put together from their sprites (`ss13-live/`, built by `D:\\Projects\\ss13-render`). Their code is AGPL-3.0 and their art CC BY-SA 3.0, so the build is not in git.'],
-        ['Not porting, beyond the brief', 'The log indicator (the third-party console’s uGUI popup), the character quick look (never shown), the pile picker (not in the game), the storage move view (3D, not UI) and the map editor’s marker pins. Each card says why.'],
+    // Rules that cover every in-round screen: [title, text]. A screen's own notes are its `calls` in GAMEPLAY_SURFACES.
+    const GP_RULES = [
+        ['Colour', 'A white line marks what is active, the white plate what is picked or the main action. Colour says state, news, category or data. The old rust is gone.'],
+        ['Surfaces', 'Machines and dialogs are nearly solid (`--ui-float`), containers over the world 93 % (`--ui-hud-panel`). The inventory is see-through: slots 50 %, panels 55 %. UI Toolkit blends dark fills lighter, so the port retunes these.'],
+        ['Type', 'Disket Mono Bold for labels, never under 9 px, and Kode Mono for text. Both are wider than the old fonts, so boxes sized by their text change a little.'],
+        ['Spacing', 'Padding is about half of the old one, and rows line up. Gear slots and switches keep their size.'],
+        ['Wording', 'What an icon, title or header already says is cut. Every string is in `gameplay/dress.js`.'],
+        ['Icons', 'Heroicons and game-icons.net. The second needs a credit (CC BY 3.0).'],
+        ['Motion', 'Things arrive once; only what is working or wrong keeps moving. The game should offer a reduced-motion setting.'],
+        ['Colours set in C#', 'Health, vials and stock text move into classes or read the tokens. Gas, department and body colours stay data.'],
+        ['Old bugs', 'Drawn fixed: the machine scrollbar, and the vent and pump pipe node.'],
+        ['New screens', 'Their layouts, names and numbers are proposals, not settled designs.'],
+        ['SS13', 'Their code is AGPL and their art CC BY-SA, so their screens are built on your machine and never go in git.'],
     ];
 
     // What moved when the spacing was tightened (gameplay/layout.css): rows added to each card's table.
@@ -5175,13 +5273,12 @@
         'id-console': [['Rows', '40 px rows, pill labels at the top', 'About 29 px rows, labels centred, no rule under the last']],
         'uplink': [['Spacing and alignment', '49 px tabs, 59 px rows', 'About 24 px tabs and 46 px rows; the balance’s unit on the number’s baseline']],
         'cargo-console': [['Spacing and size', '860 px wide; tall tabs, cards and rows', '700 px; about half the padding; the tab’s own heading row dropped']],
-        'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands; an 80 px divider', 'Gear, divider and hands share a bottom edge; a 64 px divider']],
+        'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands', 'Gear, hands and switches share a bottom edge; the hands stand 16 px taller']],
         'eva-switches': [['Alignment', 'Switches end 4 px above the hands', 'On the strip’s bottom edge']],
-        'equipment': [['Padding', 'Panel 20 px on top, 12 at the sides', 'About 8 px all round; the toggle on the HUD’s bottom line']],
+        'equipment': [['Alignment', 'The toggle 8 px under the panel', 'The toggle under the left column at the slots’ own 2 px, on the HUD’s bottom line']],
         'intent': [['Size and alignment', 'Segments padded 12/28, widths following the words, 58 px tall', 'Two equal 44 px halves, 34 px tall, 20 px from the corner']],
         'alerts': [['Padding', 'Name chip 4/10', '1/6']],
         'hud-notice': [['Padding', '8/16', '4/10, hugging the line']],
-        'storage': [['Padding and alignment', 'Header 10/14, body 16, 8 px between cells; × above the count', 'Header 4/10, body 6/8, 6 px between cells; title, count and × on one centre line']],
         'examine-hover': [['Padding', 'Cards 12 px, labels padded again inside', 'Cards 6/10, one padding']],
         'examine-window': [['Padding', '61 px header, 16 px around the grid', 'About 30 px header, 8 px around the grid; a slot’s name sits on its top edge']],
         'armed': [['Padding', 'Chip 8/12 with padded labels', '4/10']],
@@ -5215,7 +5312,7 @@
         'alerts': [['Motion', 'Critical border pulse', 'Chips pop in; a critical one pings and its glyph beats']],
         'reticle': [['Motion', 'Shake on recharge', 'A snap in range, the same shake, a stamped hit flash']],
         'hud-notice': [['Wording', '“You don’t have permission to open the map editor.”', 'A ban icon, “No map editor access”']],
-        'storage': [['Icons and motion', 'Title, “12 slots”, “Weight”', 'A belt or backpack icon, a grid and weight icon; slots pop in, the drag ghost bobs']],
+        'storage': [['Icon and motion', 'The title alone', 'An icon for the kind of container; slots pop in, the drag ghost bobs']],
         'examine-hover': [['Icons', '–', 'A magnifier on the name']],
         'examine-window': [['Wording', '“Click a slot to take”', 'A hand icon, “Take”']],
         'armed': [['Wording and icons', '“Esc or right-click to cancel”', 'An Esc key, a mouse, “cancel”'], ['Motion', '–', 'The reticle turns; an invalid target shakes']],
@@ -5230,7 +5327,7 @@
         'cargo-console': [['Wording', '“Station budget”, “350 CR”, “Needs approval”, a heading under each tab', '“Budget”, coins and a number, “Approval”; icons on tabs, buttons and states'], ['Motion', '–', 'Cards and rows rise in turn; a banner shakes']],
     };
 
-    const gp = { current: null, host: null };
+    const gp = { current: null, host: null, view: 'ui' };
 
     function gpStatusChip(status) {
         return h('span', 'gp-status gp-status--' + status, { text: GP_STATUS_LABEL[status] || status });
@@ -5244,167 +5341,125 @@
         return a;
     }
 
+    // The sidebar's colour code: [group, hue, { page or screen: icon }]. A machine's hue is its category's, as on its screen.
+    // The order is the sidebar's and the tracker's.
+    const LOOK = [
+        ['Start', '#e6e5df', { overview: 'grid4', pending: 'eye', gameplay: 'checklist' }],
+        ['Foundations', 'var(--ui-cat-sweet)', { colour: 'drop', type: 'pencil', icons: 'cube' }],
+        ['Components', 'var(--ui-cat-scripts)', { inventory: 'backpack', radial: 'pie', menu: 'sliders', states: 'click', kit: 'gears' }],
+        ['Menus', 'var(--ui-tool-select)', { mainmenu: 'list', lobby: 'users', charwin: 'user', editor: 'wrench', settings: 'sliders', 'map-editor': 'wrench' }],
+        ['Power and wiring', 'var(--ui-cat-power)', { apc: 'bolt', smes: 'battery', reactor: 'reactor', 'wire-panel': 'cutters' }],
+        ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
+        ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
+        ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
+        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel' }],
+        ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat', 'area-name': 'door',
+            'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
+        ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand', throw: 'send', 'progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
+            'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
+        ['Handhelds', 'var(--ui-dept-civilian)', { paper: 'pencil', pda: 'chip', fdu: 'multitool' }],
+        ['AI, admin, ghost', 'var(--ui-gas-plasma)', { 'ai-cameras': 'cctv', 'ai-laws': 'robot', notes: 'crown', 'admin-help': 'megaphone', 'admin-tools': 'badge', ghost: 'ghost', 'clone-prompt': 'dna',
+            'ghost-jump': 'teleport', inspect: 'search' }],
+        ['Reference', '#b9b3a6', { questions: 'check', port: 'swap' }],
+        ['Not porting', '#85847e', {}],
+    ];
+    const gpHue = group => (LOOK.find(l => l[0] === group) || [])[1] || '';
+    const gpGroups = () => LOOK.map(l => l[0]).filter(g => GAMEPLAY_SURFACES.some(s => s.group === g));
+
+    // An icon in the hue around it.
+    function hueIcon(group, id) {
+        const i = window.GpDress.icon((LOOK.find(l => l[0] === group) || [])[2]?.[id] || 'minus', 'hue-icon');
+        i.setAttribute('aria-hidden', 'true');
+        return i;
+    }
+
+    // Port status in the sidebar: the tracker's colour, and a shape that tells it from a group's hue (full in the game,
+    // half drawn here, empty not drawn).
+    const gpMark = status => ({ ported: 'full', verified: 'full', 'not-started': 'none', captured: 'none' })[status] || 'half';
+
+    // The first sentence of a note; the whole of it is in the card's background.
+    function firstSentence(text) {
+        const parts = String(text || '').split(/(?<=[.!?])\s+(?=[A-Z`“[])/);
+        let out = parts.shift() || '';
+        while (parts.length && out.split('`').length % 2 === 0) out += ' ' + parts.shift();
+        return out;
+    }
+
+    // One row per screen, grouped; the counts above filter it.
     function buildGameplayTracker() {
         const counts = $('#gp-counts');
-        GP_STATUS.forEach(([id, label]) => {
-            const n = GAMEPLAY_SURFACES.filter(s => s.status === id).length;
-            const box = h('div', 'gp-count gp-count--' + id + (n ? '' : ' gp-count--none'));
-            box.append(h('b', '', { text: String(n) }), h('span', '', { text: label }));
-            counts.append(box);
-        });
-
         const table = $('#gp-tracker');
-        const head = h('tr');
-        ['Group', 'Surface', 'Layer', 'Shipped files', 'Status', 'Bible', 'SS13', 'Notes'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-        let group = null;
-        GAMEPLAY_SURFACES.forEach(s => {
-            const tr = h('tr', s.group !== group ? 'gp-row--first' : '');
-            tr.append(h('td', 'gp-cell-group', { text: s.group !== group ? s.group : '' }));
-            group = s.group;
-            tr.append(h('td', 'gp-cell-name', { text: s.name }));
-            tr.append(h('td', 'gp-cell-layer', { text: s.layer || '' }));
-            const files = h('td', 'gp-cell-files');
-            [['uxml', s.files && s.files.uxml], ['uss', s.files && s.files.uss], ['view', s.files && s.files.view]]
-                .forEach(([kind, value]) => {
-                    if (!value) return;
-                    const line = h('div');
-                    line.append(h('span', 'gp-file-kind', { text: kind }), h('span', '', { text: [].concat(value).join(', ') }));
-                    files.append(line);
-                });
-            tr.append(files);
-            const st = h('td');
-            st.append(gpStatusChip(s.status));
-            tr.append(st);
-            const link = h('td', 'gp-cell-link');
-            link.append(gpLink(gpHref(s), s.link ? s.link.slice(1) : 'card'));
-            (s.specimen || []).forEach(sp => link.append(gpLink('#' + sp, sp + ' specimen')));
-            tr.append(link);
-            const theirs = h('td');
-            const compared = (window.GP_SS13 || {})[s.id];
-            if (compared) theirs.append(ss13Chip(compared.kind));
-            tr.append(theirs, gpRich(h('td', 'gp-cell-notes'), s.notes || s.needs || ''));
-            table.append(tr);
-        });
-    }
-
-    // The page's own tabs: a row of groups, then one tab per screen of the open group, each with its port status.
-    // A screen's tab is #gameplay/<id>; #gameplay/overview is the tracker.
-    function buildGameplayTabs() {
-        const host = $('#gp-tabs');
-        const groupRow = h('div', 'gp-tabs__groups');
-        const screenRows = h('div', 'gp-tabs__screens');
-        const tab = (cls, href) => {
-            const a = gpLink(href);
-            a.className = cls;
-            a.setAttribute('role', 'tab');
-            return a;
+        const pick = id => {
+            $$('button', counts).forEach(b => b.setAttribute('aria-pressed', b.dataset.status === id));
+            $$('[data-status]', table).forEach(tr => { tr.hidden = id !== 'all' && tr.dataset.status !== id; });
+            $$('tbody', table).forEach(body => { body.hidden = !$$('[data-status]', body).some(tr => !tr.hidden); });
         };
-        const overview = tab('gp-group-tab', '#gameplay/overview');
-        overview.dataset.gpGroup = 'overview';
-        overview.append(h('span', '', { text: 'overview' }));
-        groupRow.append(overview);
-        [...new Set(GAMEPLAY_SURFACES.map(s => s.group))].forEach(group => {
-            const screens = GAMEPLAY_SURFACES.filter(s => s.group === group);
-            const g = tab('gp-group-tab', '#gameplay/' + screens[0].id);
-            g.dataset.gpGroup = group;
-            g.append(h('span', '', { text: group.toLowerCase() }));
-            // How many of the group's screens stand at each status.
-            GP_STATUS.forEach(([id, label]) => {
-                const n = screens.filter(s => s.status === id).length;
-                if (!n) return;
-                const tally = h('span', 'gp-tally gp-status--' + id, { text: String(n) });
-                tally.title = `${n} ${label}`;
-                g.append(tally);
+        [['all', 'all'], ...GP_STATUS].forEach(([id, label]) => {
+            const n = id === 'all' ? GAMEPLAY_SURFACES.length : GAMEPLAY_SURFACES.filter(s => s.status === id).length;
+            if (!n) return;
+            const b = h('button', 'gp-count gp-status--' + id);
+            b.type = 'button';
+            b.dataset.status = id;
+            b.append(h('b', '', { text: String(n) }), h('span', '', { text: label }));
+            b.addEventListener('click', () => pick(id));
+            counts.append(b);
+        });
+        gpGroups().forEach(group => {
+            const body = h('tbody');
+            body.style.setProperty('--hue', gpHue(group));
+            const title = h('tr', 'gp-table__group');
+            const th = h('th', '', { text: group });
+            th.colSpan = 3;
+            title.append(th);
+            body.append(title);
+            GAMEPLAY_SURFACES.filter(s => s.group === group).forEach(s => {
+                const tr = h('tr');
+                tr.dataset.status = s.status;
+                const name = h('td', 'gp-cell-name');
+                name.append(hueIcon(group, s.id), gpLink(gpHref(s), s.name));
+                const st = h('td', 'gp-cell-status');
+                st.append(gpStatusChip(s.status));
+                tr.append(name, st, gpRich(h('td', 'gp-cell-notes'), gpInGame(s) ? 'Since ' + s.since : firstSentence(s.reason || s.notes || s.needs)));
+                body.append(tr);
             });
-            groupRow.append(g);
+            table.append(body);
+        });
+        pick('all');
+    }
 
-            const row = h('div', 'gp-screen-row');
-            row.dataset.gpGroup = group;
-            row.setAttribute('role', 'tablist');
-            row.setAttribute('aria-label', group);
-            screens.forEach(s => {
-                const a = tab('gp-tab', '#gameplay/' + s.id);
-                a.dataset.gpPick = s.id;
-                a.append(h('span', 'gp-tab__name', { text: s.name }),
-                    h('span', 'gp-tab__status gp-status--' + s.status, { text: GP_STATUS_SHORT[s.status] || s.status }));
-                row.append(a);
+    // The in-round screens in the sidebar: one folding group each, a mark per screen for its port status. The menus have
+    // their own links, and what won't be ported is only in the tracker. Then every group takes its hue and icons.
+    function buildGameplayNav() {
+        gpGroups().filter(g => g !== 'Menus' && g !== 'Not porting').forEach(group => {
+            const box = h('details', 'nav__group');
+            box.append(h('summary', '', { text: group }));
+            GAMEPLAY_SURFACES.filter(s => s.group === group && s.status !== 'not-porting').forEach(s => {
+                const a = gpLink('#gameplay/' + s.id);
+                a.dataset.find = s.id + ' ' + group + ' ' + (s.summary || '');
+                const dot = h('i', `nav__dot nav__dot--${gpMark(s.status)} gp-status--${s.status}`);
+                dot.title = GP_STATUS_LABEL[s.status];
+                a.append(h('span', '', { text: s.name }), dot);
+                box.append(a);
             });
-            screenRows.append(row);
+            $('#nav-screens').append(box);
         });
-        groupRow.setAttribute('role', 'tablist');
-        groupRow.setAttribute('aria-label', 'Screen groups');
-        host.append(groupRow, screenRows);
-
-        // Left and right arrows move along whichever row has the focus.
-        host.addEventListener('keydown', e => {
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            const row = e.target.closest('[role="tablist"]');
-            if (!step || !row) return;
-            const tabs = $$('[role="tab"]', row);
-            const next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
-            e.preventDefault();
-            next.focus();
-            next.click();
+        $$('.nav__group').forEach(box => {
+            const group = ($('summary', box) || { textContent: 'Start' }).textContent;
+            box.dataset.group = group;
+            box.style.setProperty('--hue', gpHue(group));
+            $$('a', box).forEach(a => {
+                if (!$('span', a)) a.replaceChildren(h('span', '', { text: a.textContent }));
+                a.prepend(hueIcon(group, a.getAttribute('href').split('/').pop().replace('#', '')));
+            });
         });
-
-        // The tabs stick under the page's own tab bar.
-        const nav = $('.nav');
-        const stick = () => host.style.setProperty('--gp-top', nav.offsetHeight + 'px');
-        window.addEventListener('resize', stick);
-        stick();
-    }
-
-    function gpMarkTabs(s) {
-        const group = s ? s.group : 'overview';
-        const mark = (el, on) => {
-            el.classList.toggle('is-current', on);
-            el.setAttribute('aria-selected', on);
-            el.tabIndex = on ? 0 : -1;
-        };
-        $$('.gp-group-tab').forEach(a => mark(a, a.dataset.gpGroup === group));
-        $$('[data-gp-pick]').forEach(a => mark(a, !!s && a.dataset.gpPick === s.id));
-        $$('.gp-screen-row').forEach(r => { r.hidden = r.dataset.gpGroup !== group; });
-        $('.gp-tabs__screens').hidden = !s;
-        // A group opens on the screen last looked at in it.
-        if (s) $$('.gp-group-tab').find(a => a.dataset.gpGroup === group).setAttribute('href', '#gameplay/' + s.id);
-    }
-
-    // A screen's port status: the steps it has been through, in order.
-    function gpSteps(status, fresh) {
-        const skip = ['not-started', 'not-porting'].concat(fresh ? ['captured', 'redrawn'] : ['drawn']);
-        const steps = GP_STATUS.map(([id]) => id).filter(id => !skip.includes(id));
-        const at = steps.indexOf(status);
-        const list = h('ol', 'gp-steps');
-        list.setAttribute('aria-label', 'Port status: ' + (GP_STATUS_LABEL[status] || status));
-        steps.forEach((id, i) => {
-            const text = fresh && id === 'ported' ? 'built' : GP_STATUS_SHORT[id];
-            const li = h('li', 'gp-status--' + id + (i <= at ? ' is-done' : '') + (i === at ? ' is-now' : ''), { text });
-            list.append(li);
+        const key = h('p', 'nav__key');
+        GP_STATUS.filter(([id]) => GAMEPLAY_SURFACES.some(s => s.status === id) && id !== 'not-porting').reverse().forEach(([id, label]) => {
+            const k = h('span');
+            k.append(h('i', `nav__dot nav__dot--${gpMark(id)} gp-status--${id}`), label);
+            key.append(k);
         });
-        return list;
-    }
-
-    function buildGameplayTokens() {
-        const table = $('#gp-tokens');
-        const head = h('tr');
-        ['Token', 'Value', 'Why'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-        GP_TOKENS.forEach(([name, value, why]) => {
-            const tr = h('tr');
-            const sw = h('td');
-            const code = h('code', '', { text: name });
-            sw.append(h('span', 'gp-swatch', { style: { background: `var(${name})` } }), code);
-            tr.append(sw, h('td', '', { text: value }), gpRich(h('td'), why));
-            table.append(tr);
-        });
-        if (!GP_TOKENS.length) {
-            const tr = h('tr');
-            const td = h('td', '', { text: 'None.' });
-            td.colSpan = 3;
-            tr.append(td);
-            table.append(tr);
-        }
+        $('#nav-foot').prepend(key);
     }
 
     // A <code> span for every `backticked` part of a note, and a link for every [text](#hash).
@@ -5424,16 +5479,15 @@
     const SS13_KIND = { window: 'SS13: window', sprites: 'SS13: sprites', chat: 'SS13: chat', none: 'SS13: nothing like it' };
     const ss13Chip = kind => h('span', 'gp-kind gp-kind--' + kind, { text: SS13_KIND[kind] || kind });
 
-    // Under the stage, with its heading. Hidden while the same is beside the drawing.
+    // Folded, for a card with no drawing to put it beside.
     function gpSS13(s) {
         const c = (window.GP_SS13 || {})[s.id];
-        if (!c) return [];
-        const block = h('div', 'gp-ss13-below');
-        block.append(h('h4', '', { text: 'next to SS13' }), ...gpSS13Parts(s, c, 'gp-ss13__live'));
-        // Under the stage their screen is at its own size, smaller only where the card is narrower.
+        if (!c) return null;
+        const block = fold('Next to SS13', 0, ...gpSS13Parts(s, c, 'gp-ss13__live'));
+        // Their screen at its own size, smaller only where the card is narrower.
         const live = $('.gp-ss13__live', block);
         if (live) new ResizeObserver(() => block.clientWidth && sizeLive(live, Math.min(1, roomFor(live) / live.dataset.w))).observe(block);
-        return [block];
+        return block;
     }
 
     // Their screens as built from their own source by D:\Projects\ss13-render (ss13-live/, not in git: see the README).
@@ -5506,8 +5560,6 @@
             else if (panel.dataset.live) return void panels.delete(panel);
 
             const job = (info && info.job) || { state: 'idle', lines: [] };
-            const pins = info && info.pins
-                ? Object.entries(info.pins).map(([name, pin]) => `${name} ${pin.label}`).join(', ') : '';
             const kids = [];
             const say = (text, cls) => kids.push(h('p', cls || '', { text }));
             const button = (label, onClick) => {
@@ -5549,15 +5601,15 @@
                 button('Reload to show them', () => location.reload());
             } else if (!info.downloaded) {
                 title = 'SS13 screens: not downloaded';
-                say(`They are /tg/station’s own screens, built from its source with made-up data. That source is AGPL code and CC BY-SA art, so it stays out of git: it goes into the ignored ss13-source/ and ss13-live/ folders beside this page. About 55 MB from github.com/tgstation (${pins}). The screens are then built from it by the ss13-render tool: ${info.tool === 'here' ? 'it is in ss13-source/ss13-render' : info.tool === 'copy' ? `the copy at ${info.toolFrom} is copied in` : 'it wasn’t found, so put a copy at ss13-source/ss13-render'}.`);
+                say(`/tg/station’s own screens, live with made-up data. It takes about 55 MB, kept out of git.${info.tool ? '' : ' Building them needs the ss13-render tool: put a copy at ss13-source/ss13-render.'}`);
                 button('Download required SS13 assets', () => ask(true));
             } else if (!info.tool) {
                 title = 'SS13 screens: downloaded, not built';
-                say(`Downloaded into ss13-source/ (${pins}). Building the screens needs the ss13-render tool, which isn’t in this repo and wasn’t found: put a copy at ss13-source/ss13-render, or keep one in a folder above this repo (or set SS13_RENDER), then check again.`);
+                say('Building them needs the ss13-render tool: put a copy at ss13-source/ss13-render, then check again.');
                 button('Check again', () => ask(false));
             } else {
                 title = 'SS13 screens: downloaded, not built';
-                say(`Downloaded into ss13-source/ (${pins}). The ss13-render tool is there.`);
+                say('Everything needed is here.');
                 button('Build the SS13 screens', () => ask(true));
             }
             if (info && (job.state === 'running' || job.state === 'failed') && job.lines.length) {
@@ -5615,87 +5667,93 @@
         return out;
     }
 
+    // A folded block: its title, how many things are in it, and the content.
+    function fold(title, count, ...content) {
+        const box = h('details', 'fold');
+        const head = h('summary', '', { text: title });
+        if (count) head.append(h('span', '', { text: String(count) }));
+        box.append(head, ...content);
+        return box;
+    }
+
+    const rowsTable = (heads, rows) => {
+        const table = h('table', 'port gp-changed');
+        const th = h('tr');
+        heads.forEach(t => th.append(h('th', '', { text: t })));
+        table.append(th);
+        rows.forEach(cols => {
+            const tr = h('tr');
+            cols.forEach(c => tr.append(gpRich(h('td'), c)));
+            table.append(tr);
+        });
+        return table;
+    };
+
+    // A screen: its name and status, one line, the live drawing, then the rest folded.
     function gpCard(s) {
         const card = h('div', 'gp-card');
         card.dataset.gpSurface = s.id;
-        const head = h('div', 'gp-card__head');
-        head.append(h('h3', '', { text: s.name }), s.status === 'not-porting' ? gpStatusChip(s.status) : gpSteps(s.status, s.fresh));
-        // A change drawn here and not approved yet: the pending tab has what was asked and what is open.
-        const pending = PENDING.find(p => p.surface === s.id);
+        const head = h('div', 'page-head');
+        head.append(h('h2', '', { text: s.name }), gpStatusChip(s.status));
+        const pending = PENDING.find(p => [].concat(p.surface).includes(s.id));
         if (pending) {
-            const a = gpLink('#pending/' + pending.id, 'pending change: review');
-            a.className = 'pend__link pend__link--card';
+            const a = gpLink('#pending/' + pending.id, 'to review');
+            a.className = 'pend__link';
             head.append(a);
         }
         card.append(head);
+        const about = s.reason || s.summary;
+        const lede = firstSentence(about);
+        if (lede) card.append(gpRich(h('p', 'sec-lede'), lede));
 
-        const meta = h('div', 'gp-card__meta');
+        const states = GP_TREES[s.id];
+        const drawn = !s.link && states && states.length;
+        if (s.link) {
+            const note = h('p', 'sec-lede', { text: 'It has its own page: ' });
+            note.append(gpLink(s.link, s.name.toLowerCase()));
+            card.append(note);
+        } else if (drawn) card.append(gpStage(s, states));
+        else if (s.status !== 'not-porting') card.append(h('p', 'gp-empty', { text: 'Not drawn yet.' }));
+
+        if (s.ingame) {
+            const img = document.createElement('img');
+            img.className = 'gp-ingame';
+            img.alt = s.name + ' in the game';
+            img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
+            card.append(fold('In the game', 0, img));
+        }
+        if (s.calls && s.calls.length) {
+            const list = h('ul', 'gp-calls');
+            s.calls.forEach(c => list.append(gpRich(h('li'), c)));
+            card.append(fold('Notes', s.calls.length, list));
+        }
+        // Rows that only point at the shared parts say nothing about this screen.
+        const changed = (s.changed || []).concat(GP_SPACING[s.id] || [], GP_DRESS[s.id] || []).filter(c => !/^see /.test(c[1]));
+        if (changed.length) card.append(fold('What changed', changed.length, rowsTable(['Part', 'Before', 'Now'], changed)));
+        const ss13 = drawn ? null : gpSS13(s);
+        if (ss13) card.append(ss13);
+
+        const meta = h('dl', 'gp-meta');
         const row = (label, content) => {
             if (!content || (Array.isArray(content) && !content.length)) return;
-            const line = h('div', 'gp-meta-row');
-            line.append(h('span', '', { text: label }));
-            const value = h('div');
+            const value = h('dd');
             [].concat(content).forEach((c, i) => {
                 if (i) value.append(document.createTextNode(', '));
                 value.append(typeof c === 'string' ? h('code', '', { text: c }) : c);
             });
-            line.append(value);
-            meta.append(line);
+            meta.append(h('dt', '', { text: label }), value);
         };
-        row('layer', s.layer ? document.createTextNode(s.layer) : null);
+        const text = t => (t ? gpRich(h('span'), t) : null);
+        row('about', about && about !== lede ? text(about) : null);
+        row('in the game', text(s.since && 'since ' + s.since));
+        row('still needs', text(s.needs));
+        row('layer', text(s.layer));
         row('design', s.design);
-        row('needs', s.needs ? gpRich(h('span'), s.needs) : null);
         row('uxml', s.files && s.files.uxml);
         row('uss', s.files && s.files.uss);
         row('view', s.files && s.files.view);
-        row('specimen', (s.specimen || []).map(sp => gpLink('#' + sp, sp)));
-        card.append(meta);
-        if (s.summary) card.append(gpRich(h('p', 'sec-lede gp-card__summary'), s.summary));
-        if (s.reason) card.append(gpRich(h('p', 'gp-card__reason'), s.reason));
-        if (s.fresh) card.append(h('p', 'gp-new-note', { text: 'Not in the game. Drawn from the design with the shared parts; names, numbers and text are examples.' }));
-
-        // A screen redrawn before this page has its redraw on a tab of its own.
-        const states = GP_TREES[s.id];
-        if (s.link) {
-            const note = h('p', 'sec-lede', { text: 'Redrawn on its own tab: ' });
-            note.append(gpLink(s.link, s.link.slice(1)));
-            card.append(note);
-        } else if (states && states.length) card.append(gpStage(s, states));
-        else if (s.status !== 'not-porting') card.append(h('p', 'sec-lede', { text: 'Not captured yet.' }));
-        card.append(...gpSS13(s));
-
-        if (s.calls && s.calls.length) {
-            card.append(h('h4', '', { text: 'judgement calls' }));
-            const list = h('ul', 'gp-calls');
-            s.calls.forEach(c => list.append(gpRich(h('li'), c)));
-            card.append(list);
-        }
-        const changed = (s.changed || []).concat(GP_SPACING[s.id] || [], GP_DRESS[s.id] || []);
-        if (changed.length) {
-            card.append(h('h4', '', { text: 'what changed' }));
-            const table = h('table', 'port gp-changed');
-            const th = h('tr');
-            ['Part', 'Now', 'Restyled'].forEach(t => th.append(h('th', '', { text: t })));
-            table.append(th);
-            changed.forEach(cols => {
-                const tr = h('tr');
-                cols.forEach(c => tr.append(gpRich(h('td'), c)));
-                table.append(tr);
-            });
-            card.append(table);
-        }
-        if (s.status !== 'not-porting' && !s.link) {
-            card.append(h('h4', '', { text: 'in game' }));
-            if (s.ingame) {
-                const img = document.createElement('img');
-                img.className = 'gp-ingame';
-                img.alt = s.name + ' in game';
-                img.src = 'references/in-game/gameplay/' + s.ingame + '.jpg';
-                card.append(img);
-            } else {
-                card.append(h('div', 'gp-ingame gp-ingame--empty', { text: (s.fresh ? 'Filled once built: ' : 'Filled after the port: ') + 'references/in-game/gameplay/' + s.id + '.jpg' }));
-            }
-        }
+        row('component', (s.specimen || []).map(sp => gpLink('#' + sp, sp)));
+        if (meta.children.length) card.append(fold('Files and background', 0, meta));
         return card;
     }
 
@@ -5703,11 +5761,16 @@
     function setMotion(on) {
         document.documentElement.dataset.motion = on ? 'on' : 'off';
         store.set('motion', on ? 'on' : 'off');
-        $$('[data-motion-chip]').forEach(b => b.classList.toggle('is-on', on));
+        $$('[data-motion-chip]').forEach(b => {
+            b.textContent = on ? 'Animations: on' : 'Animations: off';
+            b.setAttribute('aria-pressed', on);
+        });
     }
 
     function motionChip() {
-        const b = h('button', 'chip-btn' + (store.get('motion') === 'off' ? '' : ' is-on'), { text: 'motion' });
+        const off = store.get('motion') === 'off';
+        const b = h('button', 'chip-btn', { text: off ? 'Animations: off' : 'Animations: on' });
+        b.setAttribute('aria-pressed', !off);
         b.type = 'button';
         b.dataset.motionChip = '';
         b.addEventListener('click', () => setMotion(document.documentElement.dataset.motion === 'off'));
@@ -5729,7 +5792,7 @@
 
     // ── The speech bubbles' font picker (2026-12-04, owner: "you can add a font selector with a few options") ──
     // One face for a bubble's line and the compose chip's text, on trial. It sets --ui-font-bubble and --ui-bubble-fk on
-    // the page (tokens.css), so every bubble drawn anywhere, the pending tab's too, follows; the pick is remembered per
+    // the page (tokens.css), so every bubble drawn anywhere, the review page's too, follows; the pick is remembered per
     // browser. `fk` scales the dump's 21 px line so each face sits at about the same x-height as Kode Mono at 0.84: faces
     // differ, and equal font-size would favour the tall ones. All but the project's own come from Google Fonts (OFL).
     const BUBBLE_FONTS = [
@@ -5758,8 +5821,8 @@
     // A row of one chip per face and the chosen face's note. `bar` makes it a compare-bar row on a card's stage.
     function bubbleFontPicker(bar) {
         const row = h('div', bar ? 'cmp-bar' : 'pend-fonts');
-        row.append(h('span', '', { text: 'bubble font' }));
-        const group = h('div', 'cmp-bar__group mm-chips');
+        row.append(h('span', 'cmp-bar__label', { text: 'font' }));
+        const group = h('div', 'cmp-bar__group');
         BUBBLE_FONTS.forEach(f => {
             const b = h('button', 'chip-btn', { text: f.name });
             b.type = 'button';
@@ -5781,50 +5844,53 @@
         const stage = h('div', 'stage gp-stage');
         stage.dataset.cmp = 'gp-' + s.id;
         const bar = h('div', 'spec__bar');
-        bar.append(h('span', 'spec__name', { text: s.id }), h('span', 'spec__src gp-stage__size'));
         const tools = h('div', 'spec__tools');
-        [['1×', '1'], ['2×', '2'], ['fit', '']].forEach(([label, max]) => {
-            const b = h('button', 'chip-btn', { text: label });
+        const zooms = h('div', 'seg gp-zoom');
+        zooms.setAttribute('role', 'group');
+        zooms.setAttribute('aria-label', 'Size');
+        [['fit', ''], ['1:1', '1']].forEach(([label, zoom]) => {
+            const b = h('button', 'seg__btn', { text: label });
             b.type = 'button';
-            b.dataset.gpZoom = max;
+            b.title = zoom ? 'One screen pixel per UI pixel, as in the game' : 'The whole drawing in the window';
+            b.dataset.gpZoom = zoom;
             b.addEventListener('click', () => {
-                stage.dataset.zoom = max;
+                stage.dataset.zoom = zoom;
                 gpZoom(stage);
                 fitStage(stage);
                 placeRef(stage);
             });
-            tools.append(b);
+            zooms.append(b);
         });
         const fsBtn = h('button', 'chip-btn', { text: 'full screen' });
         fsBtn.type = 'button';
         fsBtn.dataset.fullscreen = '';
-        tools.append(fsBtn);
-        tools.prepend(motionChip(), replayChip(() => $('.stage__canvas', stage)));
+        tools.append(h('span', 'spec__src stage__scale'), zooms, replayChip(() => $('.stage__canvas', stage)), fsBtn);
         bar.append(tools);
         const vp = h('div', 'stage__viewport');
         vp.append(h('div', 'stage__canvas ui gp'));
+        const panes = h('div', 'stage__panes');
+        panes.append(vp);
         const note = h('div', 'spec__notes gp-state-note');
         const beside = gpBeside(s);
-        stage.append(bar, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), vp, ...(beside ? [beside] : []), note);
+        if (beside) panes.append(beside);
+        stage.append(bar, panes, ...(s.picker === 'bubble-font' ? [bubbleFontPicker(true)] : []), note);
         stage.onRef = i => gpShowState(stage, s, states[i]);
         return stage;
     }
 
-    // 1× is a screen pixel per UI px, as in game; 2× doubles it; fit fills the column.
+    // Fit shows the whole drawing (a small one up to 2×); 1:1 is a screen pixel per UI px, as in game.
     function gpZoom(stage) {
-        const zoom = stage.dataset.zoom != null ? stage.dataset.zoom : stage.dataset.zoomDefault;
-        if (zoom) stage.dataset.maxScale = zoom;
-        else delete stage.dataset.maxScale;
-        $$('[data-gp-zoom]', stage).forEach(b => b.classList.toggle('is-on', b.dataset.gpZoom === (zoom || '')));
+        stage.dataset.maxScale = stage.dataset.fitMax;
+        $$('[data-gp-zoom]', stage).forEach(b => b.classList.toggle('is-on', b.dataset.gpZoom === (stage.dataset.zoom || '')));
     }
 
     function gpShowState(stage, s, state) {
         const [, , w, hh] = state.crop;
         stage.dataset.w = w;
         stage.dataset.h = hh;
-        stage.dataset.zoomDefault = w < 460 && hh < 340 ? '2' : '1';
+        stage.dataset.fitMax = w < 460 && hh < 340 ? '2' : '1';
         gpZoom(stage);
-        $('.gp-stage__size', stage).textContent = `${w} × ${hh} px of the 1920 × 1080 frame`;
+        $('.stage__scale', stage).title = `${w} × ${hh} px in the game`;
         const cv = $('.stage__canvas', stage);
         cv.replaceChildren();
         window.GpRender.render(cv, state, s);
@@ -5835,62 +5901,68 @@
         fitStage(stage);
     }
 
-    // One screen's tab, or the overview (any other id).
-    function gpShow(id, scroll) {
+    // One screen, or the tracker (any other id).
+    function gpShow(id) {
         const s = GAMEPLAY_SURFACES.find(x => x.id === id);
         const key = s ? s.id : 'overview';
-        if (gp.current !== key) {
-            gp.current = key;
-            gpMarkTabs(s);
-            $('#gp-overview').hidden = !!s;
-            const host = $('#gp-card');
-            host.replaceChildren();
-            if (s) {
-                const card = gpCard(s);
-                host.append(card);
-                const stage = $('.gp-stage', card);
-                if (stage) {
-                    wireCompareHost(stage);
-                    wireStage(stage);
-                }
-            }
-        }
-        // Bring the tabs back to the top if the page is scrolled past them, or a link came from elsewhere.
-        if (scroll) {
-            const top = $('#gp-anchor').getBoundingClientRect().top + window.scrollY - $('.nav').offsetHeight;
-            window.scrollTo({ top, behavior: 'instant' });
+        if (gp.current === key) return;
+        gp.current = key;
+        $('#gp-overview').hidden = !!s;
+        const host = $('#gp-card');
+        host.replaceChildren();
+        if (!s) return;
+        const card = gpCard(s);
+        host.append(card);
+        const stage = $('.gp-stage', card);
+        if (stage) {
+            wireCompareHost(stage);
+            wireStage(stage);
         }
     }
 
-    // The open questions tab: every judgement call, the ones across surfaces first, then each card's.
-    function buildGameplayQuestions() {
-        const list = $('#gp-questions');
-        if (!list) return;
-        const item = (title, text, href) => {
+    // The decisions page: the rules every in-round screen follows, and links to the screens that have notes.
+    function buildGameplayRules() {
+        GP_RULES.forEach(([title, text]) => $('#gp-rules').append(h('dt', '', { text: title }), gpRich(h('dd'), text)));
+        GAMEPLAY_SURFACES.filter(s => (s.calls || []).length).forEach(s => {
             const li = h('li');
-            const b = h('b');
-            if (href) b.append(gpLink(href, title));
-            else b.textContent = title;
-            li.append(b, document.createTextNode('. '));
-            gpRich(li, text);
-            list.append(li);
-        };
-        GP_CALLS.forEach(([title, text]) => item(title, text));
-        GP_TOKENS.forEach(([name, value, why]) => item('New token', `\`${name}\`: ${value}. ${why}`));
-        GAMEPLAY_SURFACES.forEach(s => (s.calls || []).forEach(c => item(s.name, c, gpHref(s))));
+            li.append(gpLink('#gameplay/' + s.id, s.name), ` ${s.calls.length}`);
+            $('#gp-questions').append(li);
+        });
+    }
+
+    // The overview's two cards: what waits for a look, and how far the port is.
+    function buildHome() {
+        const review = gpLink('#pending');
+        review.className = 'home__card';
+        const left = h('span');
+        left.dataset.pendLeft = '';
+        review.append(h('b', '', { text: 'To review' }), left);
+        const port = gpLink('#gameplay');
+        port.className = 'home__card';
+        const bar = h('div', 'home__bar');
+        const rest = GAMEPLAY_SURFACES.filter(s => s.status !== 'not-porting');
+        const key = h('div', 'home__key');
+        GP_STATUS.map(([id]) => id).reverse().forEach(id => {
+            const n = rest.filter(s => s.status === id).length;
+            if (!n) return;
+            bar.append(h('i', 'gp-status--' + id, { style: { flexGrow: n } }));
+            const k = h('span', 'gp-status--' + id);
+            k.append(h('b', '', { text: String(n) }), ' ' + GP_STATUS_LABEL[id]);
+            key.append(k);
+        });
+        port.append(h('b', '', { text: `Port status: ${rest.filter(gpInGame).length} of ${rest.length} screens in the game` }), bar, key);
+        $('#home').append(review, port);
     }
 
     function buildGameplay() {
-        if (!$('#gp-tracker')) return;
-        if (!window.GP_SS13_LIVE) $('#gp-ss13-get').append(ss13Get.panel(false));
         buildGameplayTracker();
-        buildGameplayTabs();
-        buildGameplayTokens();
-        buildGameplayQuestions();
+        buildGameplayNav();
+        buildGameplayRules();
+        buildHome();
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Pending changes: what is drawn here and not in the game yet (#pending)
+    // Pending changes: what is drawn here and not in the game, or in the game and not looked at yet (#pending)
     // ══════════════════════════════════════════════════════════════════════
     // One entry per change the owner asked for and has not approved and ported yet. An entry says what was asked (their
     // words), what changed (before and now), where to look (live previews of the gameplay surfaces, links into the lobby),
@@ -5900,26 +5972,38 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'ooc-column', rev: '2026-12-04 (2)', area: 'gameplay', surface: 'ooc-column',
-            title: 'Side chat (the OOC column): bigger, with an F5 hotkey',
-            approved: 'the sizes, 2026-12-04',
-            asked: 'gameplay chat is super small, no OOC hotkey (F5 in the original game), this is not the chat bubbles, it’s the chat on the side.',
-            then: 'looks better I think that’s ok. no need to show F5 to ooc in two different places, we can keep it in the chatbox not on the open chat button. trying to keep the UI small this is a immersive game. could be nice to move those buttons to the top. the ooc, looc, etc. you can keep the hotkey hints on the bottom.',
+            id: 'slots-and-storage', rev: '2026-12-11 (2)', area: 'gameplay', surface: ['hands-strip', 'equipment', 'storage', 'pile-picker'],
+            then: 'for the main inventory panel, the hands should be the center of that panel, centralized on the middle of the screen on the bottom, and the slots on its left. the hand slots should be a bit bigger than the other slots like 25%. the holds item icon can be 25% smaller. the stacked item counter doesnt need that black background to it. the storage panel arrow should be the black panel background color that we have on the panel not white. on the storage panel, the border, background and slot border don’t match the reference, opacity on the background need to be a bit weaker, on all slots on the whole inventory. [pile picker controls] not worried about controls now. [more than nine items] pages instead of scroll',
+            title: 'Hands, equipment grid and storage match their component tabs; the pile picker is drawn',
+            asked: '[gameplay/hands-strip] doesn’t match the wide hands slot on [slot], please fix that. The indicator that we currently have to show that an item you have has an inventory also can just not have that outline on it, the icon works fine. the pile picker is no where to be seen too. the equipment grid is also a bit different. [gameplay/storage] doesn’t match [storage], its very different. I’m ok with adding the icon, name and weight bar but they can all be on the same line to be very compact. adapt these please, they don’t need to match 100% but the direction is that.',
             changed: [
-                ['Words', '11 px; a line up to 380 px wide', '15 px; a line up to 500 px, so a sentence takes one or two lines, not four (approved)'],
-                ['Tag and name', '9 px and 10 px', '12 px and 13 px (approved)'],
-                ['Tab', '26 × 50 px with a 7 px label', '40 × 56 px: the icon and OOC, no key cap (the first draft had F5 on it, under the icon, which made it 78 px tall)'],
-                ['Open panel, top to bottom', 'The lines, then the channel chips, no hint', 'The channel chips (OOC, LOOC, Dead, Admin, Always show) on top, the lines under them, and the hotkeys last: F5 write in OOC, Tab switch channel. F5 is said only here. Dragged to the top of the screen the order stays the same'],
-                ['Compose', 'About 13 px, no hint', '17 px, a taller caret, and a hint line: Enter send, Tab channel, Esc cancel'],
-                ['Floating', 'Left 264 px, top 97 px', 'Left 56 px, top 40 px'],
+                ['Hands', '96 px squares beside 64 px gear, behind a divider', 'The wide slot a quarter bigger than the gear: 110 × 80 px, L and R marks, on the middle of the screen; the gear on their left, one 6 px gap, no divider'],
+                ['Fill of every inventory slot and panel', 'Near-solid, 86 to 93 %', 'The component tabs’ 50 % for slots and 55 % for panels, so the dark panel edge and the light cell lines read as on the reference'],
+                ['Stack count', 'On a black chip', 'The number alone, with a soft shadow'],
+                ['Holds-things mark', 'An icon in an outlined box', 'The icon alone, a quarter smaller; it lights under the pointer and while its panel is open'],
+                ['Equipment grid', 'Cells on a plate', 'Frames straight over the world, 2 px apart, no plate; items and glyphs fill them'],
+                ['Storage panel', 'A header, a weight row and 72 px cells, 344 × 372 px for a backpack', 'One line (icon, name, weight bar, ×) over bare 48 px cells, 206 × 178 px, with a caret in the panel’s colour on the slot it came from'],
+                ['Weight numbers', 'Always shown', 'Shown in the bar’s place while you point at it'],
+                ['Box in a bag', 'A panel anywhere, naming its origin', 'A panel above the bag’s, its caret on the box’s cell'],
+                ['Pile picker', 'A “not porting” note', 'Drawn: a 3-wide grid of bare cells over the spot, the hovered item’s name above it; past nine items it turns pages'],
             ],
-            shots: [['ooc-column', 'open', 'open: chips on top, lines, hotkeys last'], ['ooc-column', 'new', 'closed: the tab alone'], ['ooc-column', 'compose', 'compose']],
-            look: [['The whole card, with its other states', '#gameplay/ooc-column']],
+            shots: [
+                ['hands-strip', 'items', 'the strip with the wide hands'],
+                ['equipment', 'open', 'the equipment grid'],
+                ['storage', 'from-slots', 'belt and backpack, over their slots'],
+                ['storage', 'nested', 'a box opened inside the backpack'],
+                ['pile-picker', 'hover', 'the pile picker'],
+                ['pile-picker', 'page-1', 'more than nine items'],
+            ],
+            look: [['Hands + gear strip', '#gameplay/hands-strip'], ['Equipment grid', '#gameplay/equipment'], ['Storage panels', '#gameplay/storage'], ['Pile picker', '#gameplay/pile-picker']],
             decide: [],
-            ported: '2026-12-04',
             code: [
-                '`InputSubSystem.cs`: `TalkOoc` is bound to `<Keyboard>/f5` (a saved rebind wins); *Show OOC Chat* stays unbound.',
-                '`OocColumn.uss`, `OocColumnView.cs` and `OocColumnController.cs`: the sizes above, a 40 × 56 px tab with no key on it, the chips above the lines and the hint row last (its key is the action’s own binding, so a rebind shows).',
+                '`HandsGearStrip.cs` and `.uss`: a 110 × 80 well for the hands, an L / R label in it, no divider; the gear group absolute at `right: 100%`, as `gear-toggles` is at `left: 100%`. `AbilityBar.uss`: the bar over the living strip drops 16 px, as the hands are shorter.',
+                '`InventorySlot.uss`: the 50 % fill; the open button loses its border and fill; the stack count loses its chip; items and empty glyphs grow.',
+                '`EquipmentGrid.uss`: no panel fill, border or padding.',
+                '`StoragePanelView.cs` and `StoragePanel.uss`: the one-line header, 48 px cells and the caret. `StoragePanelHost.ChoosePanelPosition`: centre on the source slot, keep panels from overlapping, stack a nested one above its parent.',
+                '`AbilityBar.uss` and the EVA switches take the 50 % fill too.',
+                'The pile picker is new: a query for every loose item at the cursor (the pick returns only the topmost) and a small panel. What opens it is left for later (owner, 2026-12-11).',
             ],
         },
         {
@@ -5940,7 +6024,7 @@
                 'Padding 3 / 9 / 4 px with the smaller text: right, or still more (or less) room?',
                 'A speaker with no job (a ghost, an unnamed NPC) keeps the grey name and edge. Give them a colour of their own?',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`LocalSpeechBubble.uss` and `LocalSpeechBubbleView.cs` (with `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` and `LocalSpeechSpeakerLooks`): the padding, the 2 px department edge, the outlines and icon colours, and the sizes at 0.85. The department comes from the job on the ID the speaker presents; no ID keeps the grey.',
                 'An action line’s name is its own label (chat labels have rich text off, so no `<color>` span).',
@@ -5959,9 +6043,9 @@
             ],
             look: [['Chat tab: scroll the log up, then press “incoming line” under the lobby', '#lobby/chat']],
             decide: [
-                'You weren’t sure about the other chats. None is checked in game yet: this fixes the lobby’s, and any other log that scrolls gets the same rule (follow only at the bottom, count what came in otherwise).',
+                'You weren’t sure about the other chats. This fixes the lobby’s, and any other log that scrolls gets the same rule (follow only at the bottom, count what came in otherwise).',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`LobbyChatFollow` (pure state) and `LobbyChatView`: following is what the reader did (scrolled to the end, sent a line, opened the tab), never a measurement after a line was added; a following log re-pins on the layout pass and a tick later. Nine EditMode cases in `LobbyChatFollowTests`, not run.',
                 'The cause is a guess from the code, not reproduced: `FollowEnd` set `scrollOffset` to `float.MaxValue` 1 ms after the row was added, before the new row had a layout, so the next 4 px `AtBottom()` check said no. Please check in the game that the log follows now.',
@@ -5986,33 +6070,10 @@
                 'LOOC and Admin are told apart by tag and edge only. Enough, or does OOC want a tag too?',
                 'Tab to switch channel (the side column has it) in the lobby field as well, or keep the three chips?',
             ],
-            ported: '2026-12-04',
+            ported: '2026-12-06',
             code: [
                 '`Lobby.uss` (`lobby-chat__*`) has the compact sizes; `LobbyChatView.cs` lost the help line and the Send label (an icon button with a tooltip).',
                 'Only LOOC, Admin and help lines carry a tag (inside the body) and a 2 px edge in the channel’s colour; OOC is bare.',
-            ],
-        },
-        {
-            id: 'lobby-players', rev: '2026-12-04', area: 'lobby',
-            title: 'Players tab: who is here, who hosts, everyone’s ping',
-            approved: '2026-12-04',
-            asked: 'tab/list of players in the server menu is needed, with who’s the host, everyone’s ping, etc.',
-            then: 'player tab is good',
-            changed: [
-                ['Tab', 'Only a count in the header', 'A Players tab between Chat and Settings; the header’s count opens it'],
-                ['Top', '–', 'Three cells: the count out of 40, the host, and your own ping with its bars'],
-                ['A row', '–', 'The account name; Host, Admin and You tags; a status; a ping with three bars (under 70 ms green, under 130 amber, over that red). The host’s own shows “local”'],
-                ['Status', '–', 'In the lobby: Ready, Not ready, Observing, Away, Loading. In a round: In round, Ghost, In lobby, Away, Loading. Never the job, so the list cannot give the station away'],
-                ['Strip', 'Five tabs', 'Six tabs in the narrow layout, so Last round reads Last (tooltip: Last round) and Server drops its Admin badge'],
-            ],
-            look: [['Players, before the round', '#lobby/players'], ['Players, in a round (the Escape menu shows the same)', '#lobby/players%20in%20round']],
-            // Approved as drawn, so these stand: jobs hidden in a round, no admin actions on a row (the admin tools'),
-            // the ping bands, and "Last" in the narrow strip.
-            decide: [],
-            ported: '2026-12-04',
-            code: [
-                '`Player.cs` now replicates `PingMs` (the owner’s client reports its round trip every 4 s through `CmdReportPing`; the server clamps and rate-limits it) and `IsSessionHost`. New replicated data and a ServerRpc: a commit needs `Protocol-Bump: yes`.',
-                '`LobbyPlayersView`, `LobbyPlayersModel` and `LobbyPlayers.uss`: the Players tab between Chat and Settings, the header count opens it. Rows are host first, then alphabetical (the sample here sorts by ping; a live list would reshuffle). Away shows nowhere yet: the game has no idle data.',
             ],
         },
         {
@@ -6023,7 +6084,7 @@
                 ['Abilities', 'None. A ghost jumps only through the `ghostjump` console command', 'One bar for every ability, living or ghost: a row of 64 px slots (the strip’s well, line and corner), the ability’s icon and its key in the corner. Hidden when empty'],
                 ['Where', '–', 'Bottom-centre. For the living, 8 px above the hands + gear strip; for a ghost, who has no strip, at the strip’s height (agreed 2026-12-07)'],
                 ['States', '–', 'Available, and active (the active hand’s white line). Hover names the ability'],
-                ['Keys', 'Digits 1–9 unbound', 'Ability 1–9 on the digits, one per slot, rebindable; off while typing and in the map editor'],
+                ['Keys', 'Digits 1–9 unbound', 'One per slot: J, then the digits from 2 (1 and 3 snap the camera), rebindable; off while typing and in the map editor'],
                 ['Ghost jump', '–', 'Slot 1 on a ghost (`lorc/teleport`). It opens a picker above the bar: a search field (not focused on open), then Alive, Dead and Ghosts, alphabetical; rows have the department edge, character name, job and the heart, skull or ghost glyph; an observer shows by account'],
                 ['Antagonists', '–', 'Their own group, first, with the role tag, only while the server has respawn off. With respawn on they are listed like crew'],
                 ['After a pick', '–', 'The ghost lands on them at once and the picker closes; a line says “Jumped to X” for a moment, or “X is no longer there” if the body despawned since the list was sent. Empty list: “Nobody to jump to yet”'],
@@ -6051,6 +6112,41 @@
                 '`RespawnPrompt`’s bottom offset is set clear of the bar (at its shipped place it already clears a ghost’s bar by 36 px), and Respawn stays a prompt, not a bar ability.',
             ],
         },
+        {
+            id: 'inspect', partly: 'the server side only, on its branch', rev: '2026-12-11b', area: 'gameplay', surface: 'inspect',
+            title: 'Admin inspector: Ctrl+Shift+click anything to see and change it',
+            asked: 'I want to prototype an admin/debug UI panel. You hover the mouse on an entity, object, tile, etc. you press a hotkey and it opens a menu similar to our machine menus to edit and view every state of that thing. If it’s a door, you can edit the power, lights, open state etc. If it’s a character you can edit outfit, name, gib them, heal them, everything. If it’s a container I can see the inventory, add things, remove things, etc.',
+            changed: [
+                ['Opening', 'Console commands, the F1 debug menu', 'Hold Ctrl+Shift and click anything, for Administrator and up (agreed 2026-12-11: F8 is the bug report). One panel, beside the mouse, on the topmost thing there'],
+                ['Under the mouse', '–', 'A Here row in the header: the thing, then what it holds or sits on, then the tile. A chip inspects that one instead'],
+                ['Tabs', '–', 'Overview (that kind of thing’s controls, in the machines’ sections), All fields (every field of every component, by type: switch, list, number, link; synced or server-only), Log (admin changes to it, each with undo)'],
+                ['Door', '–', 'Open or closed, bolted, welded, emergency access, close delay, integrity; power and status lights, with a link to its APC; access tags'],
+                ['Character', '–', 'Name, job, player; each damage type; a State switch that kills or revives; heal all, gib, explode; freeze, godmode, take control, make antagonist, bring here. An Outfit tab: every slot, a job’s set in one go, and a search to replace a slot'],
+                ['Container', '–', 'Lid, lock, weld and access; contents as cells (× deletes one), add any spawnable item with a count, tip out, delete all'],
+                ['Tile', '–', 'Its layers as the map editor stacks them (swap or remove each), pressure, temperature and mix, its area'],
+                ['Edited', '–', 'A value an admin changed this round has a dot and an undo arrow'],
+                ['Danger', '–', 'Gib, Explode and Delete arm on the first click and act on the second (3 s)'],
+            ],
+            shots: [
+                ['inspect', 'door', 'an airlock'],
+                ['inspect', 'door-fields', 'all fields, editing a number'],
+                ['inspect', 'person', 'a character'],
+                ['inspect', 'person-outfit', 'replacing a slot'],
+                ['inspect', 'crate', 'a container'],
+                ['inspect', 'tile', 'a tile'],
+            ],
+            look: [['The inspector card, with every state', '#gameplay/inspect']],
+            decide: [
+                                'One panel that retargets, or several pinned at once (to watch a door and its APC side by side)?',
+                'Should an admin’s edits show in the world while the panel is open (a small mark on the thing), so other admins watching see it was changed?',
+            ],
+            code: [
+                'The plan is `Documents/architecture/2026-12_admin-inspector.md`: a server core (one session per admin on the network hub, edits by row key, one admin log with undo), then this panel, then Character, Container, Tile and Door in that order (owner, 2026-12-11).',
+                'The server describes Overview as typed rows; one client renderer draws them from the machine controls (`PanelSection`, `SteelButton`, `NumericStepper`, `UiSelect`), so a new kind of thing is server work only.',
+                'All fields reflects over every synced and serialized field and shows them read-only; a field marked `[AdminEditable(setter)]` is edited through that setter, which runs the real logic (owner, 2026-12-11).',
+                'Every call is an admin-checked, rate-limited ServerRpc; the Here row is built on the client from the pick and the camera ray, and the server re-checks every target.',
+            ],
+        },
     ];
 
     // A live look at one state of a gameplay surface, scaled to its column (the same render as the surface’s own card).
@@ -6059,14 +6155,13 @@
         const state = ((window.GP_TREES || {})[surfaceId] || []).find(x => x.id === stateId);
         if (!s || !state) return null;
         const [, , w, hh] = state.crop;
-        const cap = w < 460 && hh < 340 ? 2 : 1;
+        const scale = Math.min(w < 460 && hh < 340 ? 2 : 1, 320 / hh);
         const fig = h('figure', 'pend-shot');
-        fig.style.flexBasis = w > 900 ? '100%' : Math.min(w * cap, 520) + 'px'; // a wide scene gets its own row, at game size
-        fig.style.maxWidth = w * cap + 'px';
+        fig.style.width = Math.round(w * scale) + 'px';
         const stage = h('div', 'stage pend-stage');
         stage.dataset.w = w;
         stage.dataset.h = hh;
-        stage.dataset.maxScale = String(cap);
+        stage.dataset.maxScale = String(scale);
         const vp = h('div', 'stage__viewport');
         const cv = h('div', 'stage__canvas ui gp');
         vp.append(cv);
@@ -6076,116 +6171,90 @@
         return fig;
     }
 
+    const pendDone = p => (store.get('pending-reviewed') || {})[p.id] === p.rev;
+
+    function pendSync() {
+        const left = PENDING.filter(p => !pendDone(p)).length;
+        $('.nav a[href="#pending"]').dataset.count = String(left);
+        $$('[data-pend-left]').forEach(el => { el.textContent = left ? `${left} of ${PENDING.length} changes wait for your look` : 'Nothing waits for your look'; });
+        $('#pend-left').textContent = left ? `${left} of ${PENDING.length} left` : 'All reviewed';
+        PENDING.forEach(p => {
+            const card = $('#pend-' + p.id);
+            if (!card) return;
+            const on = pendDone(p);
+            card.classList.toggle('is-reviewed', on);
+            const b = $('.pend__tick', card);
+            b.classList.toggle('is-on', on);
+            b.textContent = on ? 'reviewed ✓' : 'mark reviewed';
+        });
+    }
+
+    // One folding card per change. Its drawings are made when it first opens.
     function buildPending() {
         const list = $('#pend-list');
-        const table = $('#pend-summary');
-        if (!list || !table) return;
-        const done = () => store.get('pending-reviewed') || {};
-        const isDone = p => done()[p.id] === p.rev;
-        const nav = $('.nav__tabs a[href="#pending"]');
-        const sync = () => {
-            const left = PENDING.filter(p => !isDone(p)).length;
-            if (nav) nav.dataset.count = String(left);
-            $('#pend-left').textContent = left ? `${left} of ${PENDING.length} not reviewed yet.` : 'All reviewed.';
-            PENDING.forEach(p => {
-                const on = isDone(p);
-                $$(`[data-pend-tick="${p.id}"]`).forEach(b => {
-                    b.classList.toggle('is-on', on);
-                    b.textContent = on ? 'reviewed ✓' : 'mark reviewed';
-                });
-                $('#pend-' + p.id).classList.toggle('is-reviewed', on);
-            });
-        };
-        const tick = p => {
-            const b = h('button', 'chip-btn pend__tick');
-            b.type = 'button';
-            b.dataset.pendTick = p.id;
-            b.addEventListener('click', () => {
-                const now = done();
-                if (isDone(p)) delete now[p.id];
+        PENDING.forEach(p => {
+            const card = h('details', 'pend');
+            card.id = 'pend-' + p.id;
+            const head = h('summary');
+            const tick = h('button', 'chip-btn pend__tick');
+            tick.type = 'button';
+            tick.addEventListener('click', e => {
+                e.preventDefault(); // the summary would open or close the card
+                const now = store.get('pending-reviewed') || {};
+                if (pendDone(p)) delete now[p.id];
                 else now[p.id] = p.rev;
                 store.set('pending-reviewed', now);
-                sync();
+                pendSync();
             });
-            return b;
-        };
-
-        const head = h('tr');
-        ['', 'Change', 'Where', 'Calls open', 'Reviewed'].forEach(t => head.append(h('th', '', { text: t })));
-        table.append(head);
-
-        PENDING.forEach((p, i) => {
-            const tr = h('tr');
-            const name = h('td');
-            name.append(gpLink('#pending/' + p.id, p.title));
-            if (p.approved) name.append(' ', h('span', 'pend__approved', { text: 'approved: ' + p.approved }));
-            const where = h('td');
-            where.append(h('span', 'pend__area pend__area--' + p.area, { text: p.area }));
-            const mark = h('td');
-            mark.append(tick(p));
-            tr.append(h('td', 'pend-summary__n', { text: String(i + 1) }), name, where, h('td', '', { text: String(p.decide.length) }), mark);
-            table.append(tr);
-
-            const card = h('article', 'pend');
-            card.id = 'pend-' + p.id;
-            const top = h('div', 'pend__head');
-            top.append(h('span', 'pend__n', { text: String(i + 1) }), h('h3', '', { text: p.title }), h('span', 'pend__area pend__area--' + p.area, { text: p.area }), tick(p));
-            const quote = (label, words) => {
-                const q = h('blockquote', 'pend__asked');
-                q.append(h('span', '', { text: label }), h('p', '', { text: '“' + words + '”' }));
-                return q;
+            const facts = [p.area, p.ported ? 'in the game since ' + p.ported : p.partly || 'not in the game yet'];
+            if (p.decide.length) facts.push(p.decide.length + (p.decide.length === 1 ? ' question' : ' questions'));
+            const title = h('div', 'pend__title');
+            title.append(h('b', '', { text: p.title }), h('span', '', { text: facts.join(' · ') }));
+            head.append(title, tick);
+            card.append(head);
+            const fill = () => {
+                if (card.children.length > 1) return;
+                card.append(...pendBody(p));
+                $$('.pend-stage', card).forEach(stage => { wireStage(stage); fitStage(stage); });
             };
-            card.append(top);
-            if (p.approved || p.ported) card.append(h('p', 'pend__approved pend__approved--card', { text: (p.approved ? 'Approved: ' + p.approved + '. ' : '') + (p.ported ? 'Ported to the game ' + p.ported + ', compiled offline and not seen in the Editor yet; it stays here until you have looked at it.' : 'It stays here until it is ported.') }));
-            card.append(quote('you asked', p.asked));
-            if (p.then) card.append(quote('then you said', p.then));
-
-            card.append(h('h4', '', { text: 'what changed' }));
-            const changes = h('table', 'port gp-changed');
-            const th = h('tr');
-            ['Part', 'Before', 'Now'].forEach(t => th.append(h('th', '', { text: t })));
-            changes.append(th);
-            p.changed.forEach(cols => {
-                const row = h('tr');
-                cols.forEach(c => row.append(gpRich(h('td'), c)));
-                changes.append(row);
-            });
-            card.append(changes);
-
-            card.append(h('h4', '', { text: 'look' }));
-            if (p.picker) card.append(bubbleFontPicker(false));
-            if (p.shots) {
-                const shots = h('div', 'pend__shots');
-                p.shots.forEach(([surface, state, caption]) => {
-                    const fig = pendShot(surface, state, caption);
-                    if (fig) shots.append(fig);
-                });
-                card.append(shots);
-            }
-            const links = h('div', 'pend__links');
-            p.look.forEach(([text, href]) => {
-                const a = gpLink(href, text);
-                a.className = 'pend__link';
-                links.append(a);
-            });
-            card.append(links);
-
-            card.append(h('h4', '', { text: 'for you to decide' }));
-            if (p.decide.length) {
-                const qs = h('ol', 'qs');
-                p.decide.forEach(t => qs.append(gpRich(h('li'), t)));
-                card.append(qs);
-            } else {
-                card.append(h('p', 'pend__none', { text: 'Nothing open.' }));
-            }
-
-            card.append(h('h4', '', { text: p.ported ? 'in code, ported ' + p.ported : 'in code, once you approve' }));
-            const code = h('ul', 'gp-calls');
-            p.code.forEach(t => code.append(gpRich(h('li'), t)));
-            card.append(code);
+            card._fill = fill; // a link to the change fills it before scrolling there
+            card.addEventListener('toggle', () => card.open && fill());
             list.append(card);
         });
-        sync();
+        pendSync();
+    }
+
+    function pendBody(p) {
+        const out = [];
+        if (p.picker) out.push(bubbleFontPicker(false));
+        if (p.shots) {
+            const shots = h('div', 'pend__shots');
+            p.shots.forEach(([surface, state, caption]) => {
+                const fig = pendShot(surface, state, caption);
+                if (fig) shots.append(fig);
+            });
+            out.push(shots);
+        }
+        const links = h('div', 'pend__links');
+        links.append(h('span', '', { text: 'Open' }));
+        p.look.forEach(([text, href]) => {
+            const a = gpLink(href, text);
+            a.className = 'pend__link';
+            links.append(a);
+        });
+        out.push(links);
+        if (p.decide.length) {
+            const qs = h('ol', 'qs');
+            p.decide.forEach(t => qs.append(gpRich(h('li'), t)));
+            out.push(h('h4', '', { text: 'For you to decide' }), qs);
+        }
+        const words = h('div');
+        [p.asked, p.then].filter(Boolean).forEach(t => words.append(h('blockquote', 'pend__asked', { text: t })));
+        const code = h('ul', 'gp-calls');
+        p.code.forEach(t => code.append(gpRich(h('li'), t)));
+        out.push(fold('What changed', p.changed.length, rowsTable(['Part', 'Before', 'Now'], p.changed)),
+            fold('What you asked', 0, words), fold('In code', 0, code));
+        return out;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -6439,8 +6508,8 @@
         ['Window parts', [
             ['Window header', 'machine-window__header', 'plate', [['title and close', 'examine-window', 'searching', 'machine-window__header', {}]]],
             ['Storage header', 'storage-panel__header', 'plate', [
-                ['title, count, close', 'storage', 'backpack', 'storage-panel__header', { width: 320 }],
-                ['weight line', 'storage', 'backpack', 'storage-panel__weight-row', { width: 320 }],
+                ['icon, name, weight, close', 'storage', 'from-slots', 'storage-panel__header', {}],
+                ['weight hovered', 'storage', 'weight', 'storage-panel__header', {}],
             ]],
             ['Examine card', 'examine-detail-text', 'world', [
                 ['hover name', 'examine-hover', 'name', 'examine-hover-name', { width: 'auto' }],
@@ -6528,27 +6597,6 @@
     ];
 
     // Shared containers and colours: [token, what it fills].
-    const KIT_SURFACES = [
-        ['--ui-float', 'device, dialog and floating plates'],
-        ['--ui-hud-panel', 'containers over the world'],
-        ['--ui-hud-well', 'slots and switches over the world'],
-        ['--ui-hud-well-hover', 'the same, hovered'],
-    ];
-    const KIT_ON_PLATE = [
-        ['--ui-section', 'a section on a plate'],
-        ['--ui-menu-field', 'a tile or track inside a section'],
-        ['--ui-menu-selected', 'picked, or the main action'],
-    ];
-    const KIT_CATEGORIES = [
-        ['--ui-cat-power', 'power'], ['--ui-cat-atmos', 'atmos'], ['--ui-cat-access', 'access'], ['--ui-cat-medical', 'medical'],
-        ['--ui-cat-trade', 'goods'], ['--ui-gas-o2', 'O2'], ['--ui-gas-n2', 'N2'], ['--ui-gas-co2', 'CO2'], ['--ui-gas-plasma', 'plasma'],
-        ['--ui-gas-toxins', 'toxins'], ['--ui-blood', 'blood'],
-    ];
-    const KIT_COLOURS = [
-        ['--ui-text', 'text'], ['--ui-text-dim', 'secondary'], ['--ui-text-faint', 'captions'], ['--ui-ok', 'ok'],
-        ['--ui-warn', 'warning'], ['--ui-danger', 'danger'], ['--ui-info', 'news'],
-    ];
-
     const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
     // The surfaces whose dumped trees carry a class.
@@ -6573,58 +6621,19 @@
             host.append(box);
             return box;
         };
-        const swatches = (box, title, rows, over) => {
-            const item = h('div', 'kit-item');
-            item.append(h('div', 'kit-item__head', { text: title }));
-            const row = h('div', 'kit-variants');
-            rows.forEach(([token, use]) => {
-                const v = h('figure', 'kit-variant');
-                const stage = h('div', 'kit-swatch kit-on--' + over);
-                stage.append(h('span', '', { style: { background: `var(${token})` } }));
-                const cap = h('figcaption');
-                cap.append(h('code', '', { text: token }), document.createTextNode(use));
-                v.append(stage, cap);
-                row.append(v);
-            });
-            item.append(row);
-            box.append(item);
-        };
-
-        const base = group('Surfaces, colour, type');
-        swatches(base, 'Containers, over the world', KIT_SURFACES, 'world');
-        swatches(base, 'Fills on a plate', KIT_ON_PLATE, 'plate');
-        swatches(base, 'Text and state colours', KIT_COLOURS, 'plate');
-        swatches(base, 'Categories and gases', KIT_CATEGORIES, 'plate');
-        const type = h('div', 'kit-item');
-        type.append(h('div', 'kit-item__head', { text: 'Type' }));
-        const samples = h('div', 'kit-type kit-on--plate');
-        [['--ui-font-label', 18, 'DEVICE TITLE · DISKET MONO BOLD 18'], ['--ui-font-label', 11, 'BUTTON AND SECTION · DISKET 11'],
-            ['--ui-font-label', 9, 'CAPTION · DISKET 9, THE SMALLEST'], ['--ui-font-text', 14, 'Speech and body · Kode Mono 14'],
-            ['--ui-font-text', 11, 'Values and hints · Kode Mono 11 · 101.3 kPa']].forEach(([font, size, text]) => {
-            samples.append(h('div', '', { text, style: { fontFamily: `var(${font})`, fontSize: size + 'px' } }));
-        });
-        type.append(samples);
-        base.append(type);
-
-        const iconBox = group('Icons');
-        const grid = h('div', 'ui gp kit-icons');
-        Object.keys(window.GpDress.ICONS).forEach(name => {
-            const cell = h('figure', 'kit-icon');
-            cell.append(window.GpDress.icon(name), h('figcaption', '', { text: name }));
-            cell.title = window.GpDress.ICONS[name];
-            grid.append(cell);
-        });
-        iconBox.append(h('p', 'sec-lede', { text: 'Every icon the redraw uses, from the project’s own sets (Heroicons, and game-icons.net, CC BY 3.0). Hover one for its file.' }), grid);
-
         KIT.forEach(([groupName, items]) => {
             const box = group(groupName);
             items.forEach(([name, cls, on, variants]) => {
                 const item = h('div', 'kit-item');
                 const head = h('div', 'kit-item__head', { text: name });
                 head.append(h('code', '', { text: '.' + cls }));
-                const uses = h('span', 'kit-item__uses');
-                kitUses(cls).forEach(s => uses.append(gpLink('#gameplay/' + s.id, s.name)));
-                head.append(uses);
+                const screens = kitUses(cls);
+                if (screens.length) {
+                    const uses = h('details', 'kit-item__uses');
+                    uses.append(h('summary', '', { text: `on ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}` }));
+                    screens.forEach(s => uses.append(gpLink('#gameplay/' + s.id, s.name)));
+                    head.append(uses);
+                }
                 const row = h('div', 'kit-variants');
                 // A function builds a drawn part from plain values; the rest copy an element from a surface.
                 variants.forEach(([caption, surface, state, find, options]) => {
@@ -6648,7 +6657,7 @@
 
         window.GpRender.release();
         const section = $('#kit');
-        $('.kit-zoom', section).prepend(motionChip(), replayChip(() => $$('.kit-canvas', section)));
+        $('.kit-zoom', section).prepend(replayChip(() => $$('.kit-canvas', section)));
         $$('[data-kit-zoom]', section).forEach(b => b.addEventListener('click', () => {
             section.style.setProperty('--kit-zoom', b.dataset.kitZoom);
             $$('[data-kit-zoom]', section).forEach(o => o.classList.toggle('is-on', o === b));
@@ -6656,112 +6665,153 @@
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // Tabs + boot
+    // Pages + boot
     // ══════════════════════════════════════════════════════════════════════
-    // Each nav link is a tab showing one section. The hash names the tab, so links, reloads and back/forward work;
-    // with no hash the last tab viewed comes back.
-    function wireTabs() {
-        const tabs = $$('.nav__tabs a[href^="#"]');
-        const ids = tabs.map(a => a.getAttribute('href').slice(1));
-        const panels = new Map(ids.map(id => [id, document.getElementById(id)]));
-        let current = null;
+    // Each section of main is a page, named by the hash. A hash can also name a part of one (#storage is on the
+    // inventory page), a screen (#gameplay/apc), a change (#pending/speech) or a lobby state (#lobby/chat). With no hash
+    // the last page comes back. Without this script the page stays one long list.
+    const LAZY = { pending: ['changes to review', buildPending], kit: ['kit', buildKit] };
 
-        tabs.forEach((a, i) => {
-            a.id = 'tab-' + ids[i];
-            a.setAttribute('role', 'tab');
-            a.setAttribute('aria-controls', ids[i]);
-            const p = panels.get(ids[i]);
-            p.setAttribute('role', 'tabpanel');
-            p.setAttribute('aria-labelledby', a.id);
-            // Previous / next at the bottom, so the tabs can be stepped through like the old long page.
-            const pager = document.createElement('nav');
-            pager.className = 'pager';
-            pager.setAttribute('aria-label', 'More sections');
-            const link = (j, cls, dir) => {
-                if (j < 0 || j >= ids.length) return;
-                const l = document.createElement('a');
-                l.className = cls;
-                l.href = '#' + ids[j];
-                const tag = document.createElement('span');
-                tag.textContent = dir;
-                l.append(tag, tabs[j].textContent);
-                pager.append(l);
-            };
-            link(i - 1, 'pager__prev', '← previous');
-            link(i + 1, 'pager__next', 'next →');
-            p.append(pager);
-        });
-
-        // Scroll only the tab row, never the page: scrollIntoView would also drag the window sideways when a specimen
-        // is wider than the screen.
-        const row = $('.nav__tabs');
-        function keepInView(a) {
-            const r = a.getBoundingClientRect();
-            const b = row.getBoundingClientRect();
-            if (r.left < b.left || r.right > b.right) row.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
-        }
-
-        // A hash is a tab, or a tab and a card in it (#gameplay/apc).
-        const tabOf = hash => String(hash || '').split('/')[0];
+    function wirePages(step) {
+        const nav = $('.nav');
+        const links = $$('.nav__list a');
+        const sections = $$('main > section');
+        let current = '';
 
         function show(hash, how) {
-            let [id, sub] = String(hash || '').split('/');
-            if (!panels.has(id)) { id = ids[0]; sub = undefined; }
-            const same = id === current;
-            if (same && sub === undefined && how !== 'push' && id !== 'gameplay') return;
-            current = id;
-            panels.forEach((p, k) => p.classList.toggle('is-active', k === id));
-            tabs.forEach(a => {
-                const on = a.getAttribute('href') === '#' + id;
-                a.classList.toggle('is-current', on);
-                a.setAttribute('aria-selected', on);
-                a.tabIndex = on ? 0 : -1;
-                if (on) keepInView(a);
-            });
-            const full = sub ? id + '/' + sub : id;
+            let [id, ...rest] = String(hash || '').split('/');
+            const sub = decodeURIComponent(rest.join('/'));
+            const el = id ? document.getElementById(id) : null;
+            const home = el && el.closest('main > section');
+            const page = home || $('#overview');
+            if (!home) id = page.id;
+            const part = home && el !== page ? el : null;
+            const full = id + (sub && home ? '/' + sub : '');
             store.set('tab', full);
             if (how === 'push' && location.hash !== '#' + full) history.pushState(null, '', '#' + full);
-            else if (how === 'replace') history.replaceState(null, '', '#' + full);
-            if (how !== 'boot' && !same) window.scrollTo({ top: 0, behavior: 'instant' });
-            // Back to a bare #gameplay is back to the overview; a nav click keeps the screen that was open.
-            if (id === 'gameplay') gpShow(sub || (how ? gp.current : 'overview'), !!sub);
-            // #lobby/chat opens the lobby on that state chip (the pending tab links to the ones it asks about).
-            if (id === 'lobby' && sub && LB_STATES[decodeURIComponent(sub)]) lbState(decodeURIComponent(sub));
+            const moved = full !== current;
+            current = full;
+
+            sections.forEach(s => s.classList.toggle('is-active', s === page));
+            if (LAZY[page.id]) {
+                const [name, build] = LAZY[page.id];
+                delete LAZY[page.id];
+                step(name, build);
+            }
+            if (page.id === 'gameplay') gpShow(sub);
+            if (page.id === 'lobby' && moved && LB_STATES[sub]) lbState(sub);
+            if (part) for (let d = part.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+            let target = part;
+            if (page.id === 'pending' && sub) {
+                target = document.getElementById('pend-' + sub);
+                if (target) { target.open = true; target._fill(); }
+            }
+
+            const here = '#' + (page.id === 'gameplay' && gp.current !== 'overview' ? 'gameplay/' + gp.current : page.id);
+            let on = null;
+            links.forEach(a => {
+                if (a.getAttribute('href') === here) { on = a; a.setAttribute('aria-current', 'page'); } else a.removeAttribute('aria-current');
+            });
+            if (on) {
+                const group = on.closest('details');
+                if (group) group.open = true;
+                // The page wears its group's hue, and its icon beside the title.
+                const box = on.closest('.nav__group');
+                page.style.setProperty('--hue', box.style.getPropertyValue('--hue'));
+                const head = $$('.page-head', page).find(x => x.getClientRects().length);
+                if (head && !$('.page-head__icon', head)) {
+                    const tile = h('span', 'page-head__icon');
+                    tile.append($('.hue-icon', on).cloneNode(true));
+                    head.prepend(tile);
+                }
+                const list = $('.nav__list');
+                const r = on.getBoundingClientRect();
+                const b = list.getBoundingClientRect();
+                if (r.top < b.top || r.bottom > b.bottom) list.scrollTop += r.top - b.top - b.height / 3;
+            }
+            const name = on ? ($('span', on) || on).textContent : ($('h2', page) || {}).textContent || '';
+            $('#topbar-name').textContent = name;
+            document.title = name + ' · SS3D UI Bible';
+            pager(on);
+            toggleNav(false);
             reanchor();
-            // The previews were laid out while this tab was hidden (no width): fit them now it shows.
-            if (id === 'pending') $$('.pend-stage').forEach(fitStage);
-            // #pending/<id> scrolls to that change.
-            const target = id === 'pending' && sub ? document.getElementById('pend-' + sub) : null;
-            if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - $('.nav').offsetHeight - 8, behavior: 'instant' });
+            if (moved || how) window.scrollTo({ top: target ? target.getBoundingClientRect().top + window.scrollY - $('.topbar').offsetHeight - 12 : 0, behavior: 'instant' });
         }
 
-        // Any in-page link to a tab (nav, pager, notes) switches tabs instead of scrolling.
+        // Previous and next, in the sidebar's order.
+        function pager(on) {
+            const i = links.indexOf(on);
+            const link = (a, cls, dir) => {
+                if (!a) return '';
+                const l = h('a', cls);
+                l.href = a.getAttribute('href');
+                l.style.setProperty('--hue', a.closest('.nav__group').style.getPropertyValue('--hue'));
+                const to = h('b');
+                to.append($('.hue-icon', a).cloneNode(true), ($('span', a) || a).textContent);
+                l.append(h('span', '', { text: dir }), to);
+                return l;
+            };
+            $('#pager').replaceChildren(...(i < 0 ? [] : [link(links[i - 1], '', 'previous'), link(links[i + 1], 'pager__next', 'next')]));
+        }
+
+        // The sidebar is a drawer in a narrow window.
+        const toggle = $('[data-nav-toggle]');
+        function toggleNav(open) {
+            nav.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', open);
+        }
+        toggle.addEventListener('click', () => toggleNav(!nav.classList.contains('is-open')));
+        document.addEventListener('click', e => { if (!e.target.closest('.nav, .topbar')) toggleNav(false); });
+
+        // Find: filters the links, and Enter opens the first.
+        const find = $('.nav__search');
+        const groups = $$('.nav__group', nav);
+        let before = null; // which groups were open when the search began
+        find.addEventListener('input', () => {
+            const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            if (words.length && !before) before = groups.map(g => g.open);
+            links.forEach(a => {
+                const text = (a.textContent + ' ' + (a.dataset.find || '')).toLowerCase();
+                a.hidden = !words.every(w => text.includes(w));
+            });
+            groups.forEach((g, i) => {
+                g.hidden = !$$('a', g).some(a => !a.hidden);
+                if (g.tagName === 'DETAILS' && before) g.open = words.length ? true : before[i];
+            });
+            if (!words.length) before = null;
+            $('.nav__none').hidden = links.some(a => !a.hidden);
+        });
+        find.addEventListener('keydown', e => {
+            const clear = () => { find.value = ''; find.dispatchEvent(new Event('input')); };
+            if (e.key === 'Escape') { clear(); find.blur(); }
+            if (e.key !== 'Enter' || !find.value.trim()) return;
+            const first = links.find(a => !a.hidden);
+            if (!first) return;
+            clear();
+            show(first.getAttribute('href').slice(1), 'push');
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
+            e.preventDefault();
+            if ($('.topbar').offsetHeight) toggleNav(true);
+            find.focus();
+        });
+
+        // Links inside the page go through show, so nothing jumps under the pointer.
         document.addEventListener('click', e => {
             const a = e.target.closest('a[href^="#"]');
             if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-            const id = a.getAttribute('href').slice(1);
-            if (!panels.has(tabOf(id))) return;
             e.preventDefault();
-            show(id, 'push');
+            show(a.getAttribute('href').slice(1), 'push');
         });
         window.addEventListener('popstate', () => show(location.hash.slice(1)));
         window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+        // What was folded had no size: lay it out when it opens.
+        document.addEventListener('toggle', e => { if (e.target.open && e.target.matches('.fold')) reanchor(); }, true);
 
-        // Left and right arrows move along the tab row.
-        $('.nav__tabs').addEventListener('keydown', e => {
-            const i = ids.indexOf(current);
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            let j = step ? i + step : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
-            if (j < 0 && !step) return;
-            j = (j + ids.length) % ids.length;
-            e.preventDefault();
-            show(ids[j], 'replace');
-            tabs[j].focus();
-        });
-
+        $('#nav-foot').append(motionChip());
         document.documentElement.dataset.tabbed = '';
-        const start = location.hash.slice(1);
-        show(panels.has(tabOf(start)) ? start : store.get('tab'), 'boot');
+        show(location.hash.slice(1) || store.get('tab'), 'boot');
     }
 
     function boot() {
@@ -6801,8 +6851,7 @@
         step('gameplay', buildGameplay);
         step('motion', () => setMotion(store.get('motion') !== 'off'));
         step('bubble font', () => applyBubbleFont(store.get('bubble-font') || BUBBLE_FONTS[0].id));
-        step('pending changes', buildPending);
-        step('kit', buildKit);
+        step('review count', pendSync);
         step('slots', expandSlots);
         step('icons', () => $$('[data-icon]').forEach(el => setIcon(el, el.dataset.icon)));
         step('hair styles', buildStyles);
@@ -6821,13 +6870,17 @@
         step('sliders', wireSliders);
         step('colour picker', wireColorPicker);
         step('containers', () => anchorRoots().forEach(wireContainers));
-        step('tabs', wireTabs);
+        step('pages', () => wirePages(step));
 
         const nameField = $('#cs-canvas [data-bind="name"]');
         if (nameField) nameField.addEventListener('input', updateCode);
 
-        step('layout', reanchor);
-        window.addEventListener('resize', reanchor);
+        // Once a frame while the window is being dragged.
+        let queued = 0;
+        window.addEventListener('resize', () => {
+            cancelAnimationFrame(queued);
+            queued = requestAnimationFrame(reanchor);
+        });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(reanchor);
     }
 

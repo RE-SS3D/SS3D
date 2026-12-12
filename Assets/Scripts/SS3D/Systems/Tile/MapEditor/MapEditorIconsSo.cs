@@ -122,6 +122,9 @@ namespace SS3D.Systems.Tile.MapEditor
                     out SpawnPoints.AntagonistSpawnCategory category))
                 return null;
 
+            if (kind == SpawnPoints.SpawnPointKind.Creature)
+                return GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+
             if (kind == SpawnPoints.SpawnPointKind.Antagonist)
                 return category switch
                 {

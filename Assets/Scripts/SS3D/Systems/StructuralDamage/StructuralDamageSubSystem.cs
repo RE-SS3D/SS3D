@@ -281,6 +281,17 @@ namespace SS3D.Systems.StructuralDamage
                     TryDamageIfOnTile(health, coord, force);
                 }
             }
+
+            // Creatures take the same force as brute (npcs.md §6); they aren't pushed.
+            IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
+            for (int i = creatures.Count - 1; i >= 0; i--)
+            {
+                ICreatureHealth creature = creatures[i];
+                if (!creature.IsDead && _boundQuery.WorldToTile(creature.Root.position, coord.MapId) == coord)
+                {
+                    creature.ServerApplyHit(new CreatureHit(force, 0f, 0f, 0f, _boundQuery.TileToWorld(coord)));
+                }
+            }
         }
 
         /// <summary>Runs once all passes are done, so a body gets one push from one detonation.</summary>

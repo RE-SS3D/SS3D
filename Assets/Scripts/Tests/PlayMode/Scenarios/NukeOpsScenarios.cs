@@ -320,7 +320,7 @@ namespace SS3D.Tests
                 // Two rounds, then let the pain become shock, so the operative is caught Downed before Critical.
                 for (int i = 0; i < 2; i++, rounds++)
                 {
-                    CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, centerMass[rounds % 2]);
+                    RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, centerMass[rounds % 2]);
                 }
 
                 yield return WaitFor(() => health.Snapshot.IncomingPain <= 0f, "the pain becomes shock", HealthConstants.ShockBuildSeconds + 2f);
@@ -332,7 +332,7 @@ namespace SS3D.Tests
 
             while (health.Snapshot.State == HealthState.Downed && rounds < 80)
             {
-                CombatInteractionNetwork.ServerApplyLivingHit(RangedWeaponProfile.M4, health, centerMass[rounds++ % 2]);
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, centerMass[rounds++ % 2]);
                 yield return Hold(0.2f);
             }
 

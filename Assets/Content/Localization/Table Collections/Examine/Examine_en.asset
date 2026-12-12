@@ -3283,6 +3283,14 @@ MonoBehaviour:
       the air beside it turns dangerous, and holds it there.
     m_Metadata:
       m_Items: []
+  - m_Id: 309081249282289664
+    m_Localized: space carp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309081249408118784
+    m_Localized: A ferocious, fang-bearing creature that resembles a fish.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
