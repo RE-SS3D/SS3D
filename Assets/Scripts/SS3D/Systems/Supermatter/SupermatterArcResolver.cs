@@ -6,10 +6,10 @@ namespace SS3D.Systems.Supermatter
 {
     /// <summary>
     /// Where the crystal's arcs go, /tg/'s <c>supermatter_zap</c> (<c>SM/supermatter.dm</c>). An arc picks the best
-    /// class of target in reach (coil 70% > living 20% > machine 40% > object), jumps to one of them at random, loses
-    /// energy there and jumps on from it until it's weaker than the cutoff. 5% of hops fork in two, each 10% weaker.
-    /// Whatever it hits can't be hit again for a second, and one arc never hits the same thing twice. Grounding
-    /// rods, bikes, explosive and stun arcs are cut (plan decision 4).
+    /// class of target in reach (coil 70% > grounding rod always > living 20% > machine 40% > object), jumps to one of
+    /// them at random, loses energy there and jumps on from it until it's weaker than the cutoff; a rod takes all of
+    /// it. 5% of hops fork in two, each 10% weaker. Whatever it hits but a rod can't be hit again for a second, and one
+    /// arc never hits the same thing twice. Bikes, explosive and stun arcs are cut (plan decision 4).
     /// </summary>
     public sealed class SupermatterArcResolver
     {
@@ -109,12 +109,15 @@ namespace SS3D.Systems.Supermatter
                 return;
 
             hit.Add(target.Handle);
-            _shockedUntil[target.Handle] = now + ShockedSeconds;
+            // /tg/'s rods never take TRAIT_BEING_SHOCKED: they catch every arc that reaches them.
+            if (hitAs != SupermatterArcTargetKind.Rod)
+                _shockedUntil[target.Handle] = now + ShockedSeconds;
             _segments.Add(new SupermatterArcSegment(from.Point, target.Point));
 
             switch (hitAs)
             {
                 case SupermatterArcTargetKind.Coil:
+                case SupermatterArcTargetKind.Rod:
                     float multiplier = CoilMultiplier(power);
                     joules = world.ZapAct(target, joules * multiplier, hurts) / multiplier;
                     break;
@@ -170,8 +173,9 @@ namespace SS3D.Systems.Supermatter
 
                 for (int kind = (int)candidate.Kind; kind >= 0 && kind >= best; kind--)
                 {
-                    // Bodies aren't machines or objects; coils skip the living rung.
-                    if (kind == (int)SupermatterArcTargetKind.Living && candidate.Kind != SupermatterArcTargetKind.Living)
+                    // Bodies and rods are rungs of their own: a coil that misses its roll skips them, and a body is
+                    // never a machine or an object.
+                    if (IsOwnRung(kind) && (int)candidate.Kind != kind)
                         continue;
                     if (candidate.Kind == SupermatterArcTargetKind.Living && kind < (int)SupermatterArcTargetKind.Living)
                         break;
@@ -197,6 +201,9 @@ namespace SS3D.Systems.Supermatter
             hitAs = (SupermatterArcTargetKind)best;
             return true;
         }
+
+        private static bool IsOwnRung(int kind) =>
+            kind is (int)SupermatterArcTargetKind.Living or (int)SupermatterArcTargetKind.Rod;
 
         private static bool Rolls(SupermatterArcTargetKind kind, System.Random random) => kind switch
         {

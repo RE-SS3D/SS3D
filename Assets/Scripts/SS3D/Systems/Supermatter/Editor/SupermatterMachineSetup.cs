@@ -19,8 +19,9 @@ namespace SS3D.Systems.Supermatter.Editor
 {
     /// <summary>
     /// Tier-B recipe for the engine's machines (plan <c>prefab-recipes</c>): the supermatter crystal, the emitter, the
-    /// tesla coil and the supermatter monitor console. Models are the SS3D-Art <c>SupermaterCrystal</c>, <c>Emitter</c>
-    /// and <c>TeslaCoil</c> exports under <c>Art/Models/Furniture/Machines/Engineering/</c>; the console is the
+    /// tesla coil, the grounding rod and the supermatter monitor console. Models are the SS3D-Art
+    /// <c>SupermaterCrystal</c>, <c>Emitter</c> and <c>TeslaCoil</c> exports under
+    /// <c>Art/Models/Furniture/Machines/Engineering/</c>; the rod is a primitive stand-in; the console is the
     /// <c>ClassicComputerBasic</c> screen. Each prefab is a copy of the gas pump stripped to its machine base, so it
     /// keeps a networked, selectable tile object. Run by <see cref="SupermatterContentPrefabRecipes"/>. Idempotent.
     /// </summary>
@@ -29,6 +30,7 @@ namespace SS3D.Systems.Supermatter.Editor
         public const string CrystalName = "SupermatterCrystal";
         public const string EmitterName = "Emitter";
         public const string CoilName = "TeslaCoil";
+        public const string RodName = "GroundingRod";
         public const string MonitorName = "SupermatterMonitorConsole";
 
         private const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/GasPump/GasPump.prefab";
@@ -61,6 +63,7 @@ namespace SS3D.Systems.Supermatter.Editor
             BuildCrystal();
             BuildEmitter();
             BuildCoil();
+            BuildRod();
             BuildMonitor();
             DB.SaveAssets();
         }
@@ -164,6 +167,81 @@ namespace SS3D.Systems.Supermatter.Editor
                 tile.airtight = false;
                 tile.blocksVision = false;
             });
+        }
+
+        /// <summary>
+        /// The grounding rod. SS3D-Art has no model yet (art wishlist), so the mesh is a stand-in built from Unity's
+        /// cube, cylinder and sphere: a floor plate, a pole and a ball at <see cref="SupermatterArcWorld.GroundingRodTop"/>.
+        /// </summary>
+        private static void BuildRod()
+        {
+            Mesh mesh = RodMesh();
+            Material metal = RodMaterial();
+            Build(RodName, Template, MachineBase, root =>
+            {
+                SetMesh(root, mesh, new Material[] { metal });
+                FitBox(root, mesh.bounds);
+                root.GetOrAdd<GroundingRod>();
+                Bolt(root);
+
+                ImportedItemPrefab.WireExamine(root, "furniture.machines.engineering.grounding_rod",
+                    ExamineFolder + RodName + ".asset", "Grounding Rod",
+                    "Keeps an area from being fried by Edison's Bolts. Bolt it down near the coils and it catches the arcs they pass on.");
+            }, tile =>
+            {
+                tile.airtight = false;
+                tile.blocksVision = false;
+            });
+        }
+
+        private static Mesh RodMesh()
+        {
+            const float top = SupermatterArcWorld.GroundingRodTop;
+            const float plate = 0.1f;
+            const float pole = (top - plate) / 2f;
+            CombineInstance[] parts =
+            {
+                Part("Cube.fbx", new Vector3(0f, plate / 2f, 0f), new Vector3(0.5f, plate, 0.5f)),
+                Part("Cylinder.fbx", new Vector3(0f, plate + pole, 0f), new Vector3(0.08f, pole, 0.08f)),
+                Part("Sphere.fbx", new Vector3(0f, top, 0f), Vector3.one * 0.16f),
+            };
+
+            const string path = Art + RodName + "Mesh.asset";
+            Mesh mesh = DB.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = RodName };
+                DB.CreateAsset(mesh, path);
+            }
+
+            mesh.Clear();
+            mesh.CombineMeshes(parts, true, true);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static CombineInstance Part(string builtin, Vector3 position, Vector3 scale) => new()
+        {
+            mesh = Resources.GetBuiltinResource<Mesh>(builtin),
+            transform = Matrix4x4.TRS(position, Quaternion.identity, scale),
+        };
+
+        private static Material RodMaterial()
+        {
+            const string path = Art + RodName + ".mat";
+            Material material = DB.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                DB.CreateAsset(material, path);
+            }
+
+            material.SetColor("_BaseColor", new Color(0.45f, 0.47f, 0.5f));
+            material.SetFloat("_Metallic", 0.8f);
+            material.SetFloat("_Smoothness", 0.5f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void BuildMonitor()

@@ -147,7 +147,7 @@ None is open.
 | 1 | Done when: two engineers start a cold engine in ~10 min; it carries the load and recharges the SMES; neglect brings warnings, countdown, blast and radiation | taste | electricity.md §2; tg `jobs/job_types/station_engineer.dm` |
 | 2 | Engine-room SMES starts partly charged so the engine is the opener; PACMANs and solars stay | owner | owner 2026-12-12; tg `power/smes.dm` smes/engineering |
 | 3 | In scope: explosive delam, emitters, coils, 4 gases, CO₂ decay negation, space exposure, touch-dust, continuous and delam radiation, high-power zap bands with mob damage above 7000 MeV | tg | `SM/` files |
-| 4 | Out: singularity, tesla and cascade delams; anomalies; hallucination and psychologist; pull; diode disks; sliver; destabilizing crystal; explosive and stun zaps; grounding rods; coil discharge; other gases; pluoxium; shard | taste / SS3D | electricity.md §11; atmospherics.md §3, §12 |
+| 4 | Out: singularity, tesla and cascade delams; anomalies; hallucination and psychologist; pull; diode disks; sliver; destabilizing crystal; explosive and stun zaps; coil discharge (grounding rods were cut here, then added 2026-12-13: see 35); other gases; pluoxium; shard | taste / SS3D | electricity.md §11; atmospherics.md §3, §12 |
 | 5 | Phase order kept; phases 1 and 2 built together as EditMode models, the heat sink tuned against the crystal model | taste | — |
 | 6 | Readout between phases: examine bands, glow, light, `smstatus` | taste | — |
 | 7 | HE pipes and a freezer both; freezer power is an intended stake | tg | `thermomachine.dm`, `he_pipes.dm` |
@@ -178,7 +178,7 @@ None is open.
 | 32 | Combat `IHitscanAbsorber` seam; all hits add damage × 2 power, bullets damage × 0.2 below emergency | tg | `SM/supermatter_hit_procs.dm` eat_bullets |
 | 33 | Coil is an `IPowerProducer` with tg's accumulator at 25%, advanced server-only on the electricity tick | tg | `tesla/coil.dm`, `energy_accumulator.dm` |
 | 34 | /tg/ watts carried over unchanged; no load matching while stations draw little | owner | owner 2026-12-12 |
-| 35 | Arc ladder coil 70% > mob 20% > machine 40% > object, range 3, no rods | tg | `SM/supermatter.dm` supermatter_zap |
+| 35 | Arc ladder coil 70% > rod (always) > mob 20% > machine 40% > object, range 3. Rods added 2026-12-13: without them the coils' leftover shocked the owner through the windows at 1.1 MW | tg + owner | `SM/supermatter.dm` supermatter_zap, `tesla/coil.dm` grounding_rod |
 | 36 | Arc on a mob is a shock through `Electrocution.ServerArcShock`; insulated gloves block it | tg | `SM/supermatter.dm:1068`, `human_defense.dm:385` |
 | 37 | Worst case ~10.4 zaps/s, one batched RPC per step (~2/s, ≤ 0.5 KB) per observer in range | tg + implementation | `supermatter_extra_effects.dm` handle_high_power |
 | 38 | No coils: arcs go to people and machines, no power | tg | `supermatter_zap` |

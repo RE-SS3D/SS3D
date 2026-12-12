@@ -1645,6 +1645,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0c7624ca18998059948e63ce8f64d83
+    m_Address: GroundingRod
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e103f4c20b38e364d807218638f04448
     m_Address: HumanLegLeftFoot
     m_ReadOnly: 0

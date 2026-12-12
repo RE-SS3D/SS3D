@@ -1062,6 +1062,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GroundingRod
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Hatchet
     Mode: 2
     Subcategory: 300

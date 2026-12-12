@@ -3347,6 +3347,14 @@ MonoBehaviour:
     m_Key: examine.supermatter.headache
     m_Metadata:
       m_Items: []
+  - m_Id: 309625262713315328
+    m_Key: furniture.machines.engineering.grounding_rod.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309625262734286848
+    m_Key: furniture.machines.engineering.grounding_rod.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

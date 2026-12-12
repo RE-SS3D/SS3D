@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Supermatter
 {
-    /// <summary>What an arc can land on, lowest priority first (/tg/ <c>supermatter_zap</c>'s ladder, without bikes and rods).</summary>
+    /// <summary>What an arc can land on, lowest priority first (/tg/ <c>supermatter_zap</c>'s ladder, without bikes).</summary>
     public enum SupermatterArcTargetKind : byte
     {
         /// <summary>Any object: always taken when nothing better is in reach.</summary>
@@ -14,8 +14,11 @@ namespace SS3D.Systems.Supermatter
         /// <summary>A living body: 20%.</summary>
         Living = 2,
 
+        /// <summary>A bolted grounding rod: always, and it never sits out a second. It soaks up the whole arc.</summary>
+        Rod = 3,
+
         /// <summary>A bolted tesla coil: 70%. One that misses its roll can still be taken as a machine.</summary>
-        Coil = 3,
+        Coil = 4,
     }
 
     /// <summary>One thing in an arc's reach. <see cref="Handle"/> is the world's own reference to it.</summary>

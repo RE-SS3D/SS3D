@@ -3474,6 +3474,15 @@ MonoBehaviour:
     m_Localized: You get headaches just from looking at it.
     m_Metadata:
       m_Items: []
+  - m_Id: 309625262713315328
+    m_Localized: Grounding Rod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309625262734286848
+    m_Localized: Keeps an area from being fried by Edison's Bolts. Bolt it down near
+      the coils and it catches the arcs they pass on.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -14,13 +14,16 @@ namespace SS3D.Systems.Supermatter
 {
     /// <summary>
     /// The live station as an arc sees it (server). Targets come from a physics box around the jump point:
-    /// coils, living bodies, machines (anything wired to power) and objects (items and furniture). An arc sees a
+    /// coils, grounding rods, living bodies, machines (anything wired to power) and objects (items and furniture). An arc sees a
     /// tile it could see along the tile grid: walls and shut doors stop it, windows don't, as /tg/'s <c>oview</c>.
     /// </summary>
     public sealed class SupermatterArcWorld : ISupermatterArcWorld
     {
-        /// <summary>/tg/ <c>/obj/zap_act</c>: anything but a coil passes on half.</summary>
+        /// <summary>/tg/ <c>/obj/zap_act</c>: anything but a coil or a rod passes on half.</summary>
         public const float ObjectPassShare = 0.5f;
+
+        /// <summary>Where a bolt meets a grounding rod: the ball on top of its pole (m).</summary>
+        public const float GroundingRodTop = 1.5f;
 
         /// <summary>/tg/ <c>/obj/machinery/zap_act</c> with <c>ZAP_OBJ_DAMAGE</c>: <c>take_damage(power × 2.5e-4)</c>.</summary>
         public const float MachineDamagePerJoule = 2.5e-4f;
@@ -80,6 +83,9 @@ namespace SS3D.Systems.Supermatter
         {
             if (target.Handle is TeslaCoil coil && coil != null && coil.Anchored)
                 return coil.ServerTakeArc(joules);
+
+            if (target.Handle is GroundingRod rod && rod != null && rod.Anchored)
+                return rod.ServerTakeArc(joules);
 
             if (objectDamage && target.Handle is Component component && component != null
                 && component.TryGetComponent(out BreakableDevice device))
@@ -155,6 +161,14 @@ namespace SS3D.Systems.Supermatter
                 return true;
             }
 
+            GroundingRod rod = collider.GetComponentInParent<GroundingRod>();
+            if (rod != null)
+            {
+                kind = rod.Anchored ? SupermatterArcTargetKind.Rod : SupermatterArcTargetKind.Machine;
+                handle = rod;
+                return true;
+            }
+
             Entity entity = collider.GetComponentInParent<Entity>();
             if (entity != null)
             {
@@ -191,6 +205,7 @@ namespace SS3D.Systems.Supermatter
         {
             SupermatterArcTargetKind.Living => 1.1f,
             SupermatterArcTargetKind.Coil => 1.2f,
+            SupermatterArcTargetKind.Rod => GroundingRodTop,
             SupermatterArcTargetKind.Object => 0.3f,
             _ => 0.8f,
         };

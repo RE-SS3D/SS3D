@@ -85,6 +85,70 @@ namespace EditorTests.Supermatter
         }
 
         [Test]
+        public void GroundingRods_TakeWhatTheCoilsPassOn_SoBodiesAreSpared()
+        {
+            int shocks = ShocksOverManyArcs(withRods: true, out float coilJoules, out int rodHits);
+            Assert.AreEqual(0, shocks, "a bolted rod always outranks a body, and an arc ends on it");
+            Assert.That(rodHits, Is.GreaterThan(0));
+            Assert.That(coilJoules, Is.GreaterThan(0f), "coils still outrank the rods");
+
+            int unguarded = ShocksOverManyArcs(withRods: false, out _, out _);
+            Assert.That(unguarded, Is.GreaterThan(0), "without rods the coils' leftover finds the engineer");
+        }
+
+        [Test]
+        public void GroundingRod_TakesEveryArc_EvenRightAfterAHit()
+        {
+            var world = new FakeWorld();
+            FakeRod rod = world.AddRod(new Vector2Int(1, 0));
+            world.Add(SupermatterArcTargetKind.Living, "engineer", new Vector2Int(0, 1));
+
+            var resolver = new SupermatterArcResolver();
+            for (int i = 0; i < 20; i++)
+            {
+                world.Reset();
+                resolver.Fire(world, Crystal, 3, 1e6f, 240_000f, 1500f, false, i * 0.1f, new System.Random(i));
+                Assert.AreSame(rod, world.FirstHit, "/tg/ rods never sit out a second");
+                Assert.AreEqual(1, world.Hits.Count, "the arc ends on the rod");
+            }
+
+            Assert.That(world.Shocks, Is.Empty);
+        }
+
+        /// <summary>Four coils round the crystal and an engineer at the window, with or without two rods.</summary>
+        private static int ShocksOverManyArcs(bool withRods, out float coilJoules, out int rodHits)
+        {
+            var world = new FakeWorld();
+            world.AddCoil(new Vector2Int(-2, -2));
+            world.AddCoil(new Vector2Int(2, -2));
+            world.AddCoil(new Vector2Int(-2, 2));
+            world.AddCoil(new Vector2Int(2, 2));
+            if (withRods)
+            {
+                world.AddRod(new Vector2Int(-3, 0));
+                world.AddRod(new Vector2Int(3, 0));
+            }
+
+            world.Add(SupermatterArcTargetKind.Living, "engineer", new Vector2Int(0, 4));
+
+            var resolver = new SupermatterArcResolver();
+            rodHits = 0;
+            for (int seed = 0; seed < 200; seed++)
+            {
+                world.Reset();
+                resolver.Fire(world, Crystal, 3, 1e6f, 240_000f, 1500f, false, seed * 2f, new System.Random(seed));
+                foreach (object hit in world.Hits)
+                {
+                    if (hit is FakeRod)
+                        rodHits++;
+                }
+            }
+
+            coilJoules = world.CoilJoules;
+            return world.Shocks.Count;
+        }
+
+        [Test]
         public void Shock_Above7000MeV_HurtsByPower()
         {
             Assert.AreEqual(30f, SupermatterArcResolver.ShockDamage(8000f, true, new System.Random(1)), 0.001f);
@@ -174,6 +238,10 @@ namespace EditorTests.Supermatter
             public readonly TeslaCoilAccumulator Store = new();
         }
 
+        private sealed class FakeRod
+        {
+        }
+
         private sealed class FakeWorld : ISupermatterArcWorld
         {
             private readonly List<SupermatterArcTarget> _targets = new();
@@ -190,6 +258,13 @@ namespace EditorTests.Supermatter
                 var coil = new FakeCoil();
                 Add(SupermatterArcTargetKind.Coil, coil, tile);
                 return coil;
+            }
+
+            public FakeRod AddRod(Vector2Int tile)
+            {
+                var rod = new FakeRod();
+                Add(SupermatterArcTargetKind.Rod, rod, tile);
+                return rod;
             }
 
             public void Add(SupermatterArcTargetKind kind, object handle, Vector2Int tile) =>
@@ -229,6 +304,9 @@ namespace EditorTests.Supermatter
                     CoilJoules += joules - passed;
                     return passed;
                 }
+
+                if (target.Handle is FakeRod)
+                    return 0f;
 
                 return joules * SupermatterArcWorld.ObjectPassShare;
             }

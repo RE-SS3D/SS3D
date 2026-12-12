@@ -32,6 +32,7 @@ namespace SS3D.Tests
         private const string CrystalAsset = "SupermatterCrystal";
         private const string EmitterAsset = "Emitter";
         private const string CoilAsset = "TeslaCoil";
+        private const string RodAsset = "GroundingRod";
         private const string MonitorAsset = "SupermatterMonitorConsole";
         private const string SmesAsset = "SMES";
         private const string CableAsset = "Cables";
@@ -99,6 +100,30 @@ namespace SS3D.Tests
             yield return WaitFor(() => smes.StoredEnergyKwh > smesBefore, $"the SMES on the coil's wire charges (coil {coil.OutputKw:F1} kW, SMES {smes.StoredEnergyKwh:F4} kWh)", 10f);
 
             yield return OpenPanel(monitor, MachineInterfaceIds.SupermatterMonitor);
+        }
+
+        // Guards: a bolted grounding rod prefab beside a working crystal is found by the live arc world and catches its arcs (GroundingRod, SupermatterArcWorld.TryClassify, SupermatterArcResolver) · Not cheaper because: the resolver's ladder is EditMode; this checks the prefab's collider, bolts and classification on the real physics and tile grid
+        [UnityTest]
+        public IEnumerator GroundingRod_BesideTheCrystal_CatchesItsArcs()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(TryFindRun(2, MinRunDistance, out Vector3 start, out Vector3 step, out Direction facing), "the room has a free run of two floor tiles");
+            SupermatterCrystal crystal = Place(CrystalAsset, start, facing).GetComponent<SupermatterCrystal>();
+            GroundingRod rod = Place(RodAsset, start + step, facing).GetComponent<GroundingRod>();
+            Assert.IsTrue(rod.Anchored, "a rod comes bolted down");
+
+            int arcs = 0;
+            crystal.ArcsDrawn += () => arcs++;
+            float since = Time.time;
+            while (rod.ArcsCaught == 0)
+            {
+                if (crystal.Model.InternalEnergy < WorkingPower)
+                    crystal.Model.AddExternalPower(WorkingPower - crystal.Model.InternalEnergy);
+                Assert.Less(Time.time - since, 20f, $"the rod catches an arc: {arcs} arc draws, power {crystal.Model.InternalEnergy:F0} MeV");
+                yield return null;
+            }
+
+            Assert.That(rod.ArcsCaught, Is.GreaterThan(0));
         }
 
         // Guards: past the explosion point the crystal sounds its alarm, counts down, raises Delaminated, blasts and is gone (SupermatterWarnings, SupermatterCountdown, SupermatterDelamination, StructuralDamageSubSystem.ResolveBlast) · Not cheaper because: the countdown runs on the live atmos clock and the blast goes through the deferred demolition of a real map
