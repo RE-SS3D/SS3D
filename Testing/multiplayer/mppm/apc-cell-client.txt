@@ -1,0 +1,17 @@
+# Player2 side of mppm:apc-cell (host script: mppm/apc-cell-host.txt). Pries the cover and takes the cell, rejoins to the
+# same empty APC, then seats the cell again.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+ready
+embark
+assert_embarked
+take_apc_cell
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_apc_empty
+seat_apc_cell
+wait_seconds 2
+disconnect
