@@ -9,7 +9,10 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -26,8 +29,12 @@ namespace SS3D.Systems.Supermatter
     /// RPC. Shots that reach it feed it (<see cref="IHitscanAbsorber"/>, /tg/ <c>eat_bullets</c>).
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class SupermatterCrystal : NetworkActor, IAtmosTurfDevice, IExamineContentProvider, IHitscanAbsorber
+    public sealed class SupermatterCrystal : NetworkActor, IAtmosTurfDevice, IExamineContentProvider, IHitscanAbsorber,
+        IInteractionTarget
     {
+        /// <summary>How often the server looks for bodies and items touching the crystal (s).</summary>
+        public const float ContactCheckSeconds = 0.1f;
+
         /// <summary>/tg/: the normal arc reaches 3 tiles from the crystal.</summary>
         public const int NormalArcRange = 3;
 
@@ -56,6 +63,9 @@ namespace SS3D.Systems.Supermatter
         private readonly SupermatterWarnings _warnings = new();
         private readonly List<SupermatterRadioLine> _radioLines = new();
         private readonly RadiationPulseWorld _radiation = new();
+        private readonly SupermatterContact _contact = new();
+        private float _nextContactCheck;
+        private readonly HashSet<HumanHealthController> _refusedDust = new();
 
         private SupermatterModel _model;
         private PlacedTileObject _tileObject;
@@ -210,6 +220,53 @@ namespace SS3D.Systems.Supermatter
 
         [ObserversRpc]
         private void RpcAlarm(SupermatterAlarm alarm) => AlarmSounded?.Invoke(alarm);
+
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
+            new IInteraction[] { new SupermatterTouchInteraction(this) };
+
+        /// <summary>
+        /// Server: an item touches the crystal and is consumed for <see cref="SupermatterConsumption.ItemMatter"/>, with
+        /// everything inside it. A <see cref="StationBound"/> item moves away instead and feeds nothing.
+        /// </summary>
+        public void ServerConsume(Item item)
+        {
+            if (!IsServerInitialized || item == null || _countdown.Expired)
+                return;
+
+            if (StationBound.TryRescue(item))
+                return;
+
+            Model.AddMatter(SupermatterConsumption.ItemMatter(item.SizeClass));
+            Log.Information(this, "Supermatter consumed {Item}", Logs.ServerOnly, item.name);
+            HumanDusting.DestroyItem(item);
+        }
+
+        /// <summary>Server: a body (or the hand of one) touches the crystal and is turned to ash.</summary>
+        public void ServerTouchedBy(GameObject toucher)
+        {
+            HumanHealthController body = toucher != null ? toucher.GetComponentInParent<HumanHealthController>() : null;
+            if (!IsServerInitialized || body == null || _countdown.Expired)
+                return;
+
+            if (HumanDusting.TryServerDust(body, out string refusal))
+                Model.AddMatter(SupermatterConsumption.BodyMatter);
+            else if (_refusedDust.Add(body))
+                Log.Warning(this, "Supermatter couldn't dust {Body}: {Refusal}", Logs.ServerOnly, body.name, refusal);
+        }
+
+        private void Update()
+        {
+            if (!IsServerInitialized || _countdown.Expired || Time.time < _nextContactCheck)
+                return;
+
+            _nextContactCheck = Time.time + ContactCheckSeconds;
+            _contact.Sweep(SupermatterContact.Shell(gameObject), gameObject);
+            foreach (HumanHealthController body in _contact.Bodies)
+                ServerTouchedBy(body.gameObject);
+
+            foreach (Item item in _contact.Items)
+                ServerConsume(item);
+        }
 
         /// <summary>Server: a beam or bullet lands on the crystal (/tg/ <c>eat_bullets</c>).</summary>
         public void ServerAbsorbHitscan(float damage, bool ballistic)
