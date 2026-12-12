@@ -28,6 +28,14 @@ namespace SS3D.Systems.Supermatter
         [SerializeField]
         private AudioSource _hum;
 
+        [SerializeField]
+        [Tooltip("Plays the warning alarms; the hum's source if empty.")]
+        private AudioSource _alarmSource;
+
+        [SerializeField]
+        [Tooltip("One clip per SupermatterAlarm, None first: warning, danger, emergency, delaminating (/tg/ delam_progress).")]
+        private AudioClip[] _alarmClips = new AudioClip[5];
+
         private SupermatterCrystal _crystal;
         private MaterialPropertyBlock _block;
         private byte _shownBand = byte.MaxValue;
@@ -38,6 +46,23 @@ namespace SS3D.Systems.Supermatter
         {
             _crystal = GetComponent<SupermatterCrystal>();
             _block = new MaterialPropertyBlock();
+            _crystal.AlarmSounded += PlayAlarm;
+        }
+
+        private void OnDestroy()
+        {
+            if (_crystal != null)
+                _crystal.AlarmSounded -= PlayAlarm;
+        }
+
+        private void PlayAlarm(SupermatterAlarm alarm)
+        {
+            int index = (int)alarm;
+            AudioSource source = _alarmSource != null ? _alarmSource : _hum;
+            if (source == null || _alarmClips == null || index <= 0 || index >= _alarmClips.Length || _alarmClips[index] == null)
+                return;
+
+            source.PlayOneShot(_alarmClips[index]);
         }
 
         private void Update()

@@ -7,7 +7,9 @@ using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -50,13 +52,21 @@ namespace SS3D.Systems.Supermatter
         private readonly SupermatterCountdown _countdown = new();
         private readonly SupermatterArcResolver _arcs = new();
         private readonly SupermatterArcWorld _arcWorld = new();
+        private readonly SupermatterWarnings _warnings = new();
+        private readonly List<SupermatterRadioLine> _radioLines = new();
 
         private SupermatterModel _model;
         private PlacedTileObject _tileObject;
         private bool _registered;
 
-        /// <summary>Server: the countdown ran out. The delamination itself comes with the failure phase.</summary>
+        /// <summary>
+        /// Server: the countdown ran out. Raised before the blast, while the crystal still stands; after it the
+        /// crystal is gone (/tg/ <c>delaminate</c>).
+        /// </summary>
         public event Action<SupermatterCrystal> Delaminated;
+
+        /// <summary>Every peer: the crystal sounded an alarm with a warning (/tg/ <c>delam_progress</c>).</summary>
+        public event Action<SupermatterAlarm> AlarmSounded;
 
         public SupermatterStatus Status => _status.Value;
 
@@ -117,13 +127,14 @@ namespace SS3D.Systems.Supermatter
             TileCoord coord = Coord;
             _exchange.AddTime(deltaTime);
             int steps = 0;
+            SupermatterAlarm alarm = SupermatterAlarm.None;
             while (!_countdown.Expired && _exchange.TryTakeStep())
             {
+                float damageBefore = model.Damage;
                 _exchange.Step(turfSimulation, coord, model);
                 steps++;
                 FireArcs(turfSimulation, coord, model);
-                if (_countdown.AfterStep(model))
-                    _countdownDeadline.Value = _countdown.Running ? Now + _countdown.RemainingSeconds : 0d;
+                alarm = (SupermatterAlarm)Mathf.Max((int)alarm, (int)Warn(model, damageBefore));
             }
 
             if (steps == 0)
@@ -131,12 +142,59 @@ namespace SS3D.Systems.Supermatter
 
             SendArcs();
             Publish(model);
+            Speak();
+            if (alarm != SupermatterAlarm.None && NetworkObject != null && NetworkObject.IsSpawned)
+                RpcAlarm(alarm);
+
             if (_countdown.Expired)
-            {
-                Log.Warning(this, "Supermatter at {Coord} delaminated", Logs.Generic, coord.Grid);
-                Delaminated?.Invoke(this);
-            }
+                Delaminate(coord, model);
         }
+
+        /// <summary>The countdown and the radio after one step; returns the alarm that step sounds.</summary>
+        private SupermatterAlarm Warn(SupermatterModel model, float damageBefore)
+        {
+            bool wasRunning = _countdown.Running;
+            if (_countdown.AfterStep(model))
+                _countdownDeadline.Value = _countdown.Running ? Now + _countdown.RemainingSeconds : 0d;
+
+            bool started = !wasRunning && _countdown.Running;
+            bool aborted = wasRunning && !_countdown.Running && !_countdown.Expired;
+            _warnings.AfterCountdown(started, aborted, _countdown, _radioLines);
+            return _warnings.AfterStep(model.Clock, damageBefore, model.Damage, model.Status, _radioLines);
+        }
+
+        private void Speak()
+        {
+            if (_radioLines.Count == 0)
+                return;
+
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                foreach (SupermatterRadioLine line in _radioLines)
+                    comms.SendDeviceRadio(line.ChannelId, SupermatterWarnings.Sender, line.Text);
+            }
+
+            _radioLines.Clear();
+        }
+
+        /// <summary>
+        /// /tg/ explosive <c>delaminate</c>: the blast, sized by how hot the gas ran the crystal, then no crystal is left.
+        /// </summary>
+        private void Delaminate(TileCoord coord, SupermatterModel model)
+        {
+            float yield = SupermatterDelamination.BlastYield(model.Gas.HeatPowerGeneration);
+            Log.Warning(this, "Supermatter at {Coord} delaminated, blast yield {Yield}", Logs.Generic, coord.Grid, yield);
+            Delaminated?.Invoke(this);
+
+            if (SubSystems.TryGet(out StructuralDamageSubSystem structural))
+                structural.ResolveBlast(coord, yield, SupermatterDelamination.BlastFalloff);
+
+            if (this != null && _tileObject != null && SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null)
+                tiles.CurrentMap.ClearTileObject(transform.position, _tileObject.Layer, _tileObject.Direction);
+        }
+
+        [ObserversRpc]
+        private void RpcAlarm(SupermatterAlarm alarm) => AlarmSounded?.Invoke(alarm);
 
         /// <summary>Server: a beam or bullet lands on the crystal (/tg/ <c>eat_bullets</c>).</summary>
         public void ServerAbsorbHitscan(float damage, bool ballistic)
