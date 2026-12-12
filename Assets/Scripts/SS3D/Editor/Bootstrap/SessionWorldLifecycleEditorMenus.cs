@@ -119,6 +119,7 @@ namespace SS3D.Editor.Bootstrap
             typeof(SS3D.Systems.ActionMessages.ActionMessageSubSystem),
             typeof(SS3D.Systems.Combat.NapalmSubSystem),
             typeof(SS3D.Systems.Liquids.FloorLiquidSubSystem),
+            typeof(SS3D.Systems.Admin.Inspector.AdminInspectorSubSystem),
         };
 
         /// <summary>Batch entry for headless Unity: rebuild hub + strip Boot + strip Game (tier C — no MenuItem).</summary>
