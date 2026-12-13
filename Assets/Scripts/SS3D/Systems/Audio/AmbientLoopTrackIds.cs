@@ -12,6 +12,8 @@ namespace SS3D.Systems.Audio
         AirAlarm = 6,
         GasLeak = 7,
         FireAlarm = 8,
+        /// <summary>A gas filter or mixer moving gas: the pump's loop, quieter and shorter.</summary>
+        GasFilter = 9,
     }
 
     /// <summary>How one kind of machine sounds.</summary>
@@ -71,6 +73,7 @@ namespace SS3D.Systems.Audio
             AmbientLoopKind.Vent => new AmbientLoopSettings(GasVent, 0.35f, 7f),
             AmbientLoopKind.Scrubber => new AmbientLoopSettings(Scrubber, 0.3f, 4f),
             AmbientLoopKind.GasPump => new AmbientLoopSettings(GasPump, 0.4f, 9f),
+            AmbientLoopKind.GasFilter => new AmbientLoopSettings(GasPump, 0.25f, 6f),
             AmbientLoopKind.Vendor => new AmbientLoopSettings(PowerHum, 0.2f, 5f),
             AmbientLoopKind.Apc => new AmbientLoopSettings(PowerHum, 0.12f, 4f, frontOffset: WallMountFrontOffset),
             AmbientLoopKind.Smes => new AmbientLoopSettings(Machinery, 0.35f, 9f),

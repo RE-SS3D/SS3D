@@ -285,6 +285,32 @@ namespace EditorTests
         }
 
         [Test]
+        public void AirAlarmDevices_CarryRoomAndLinePressure_AndListThem()
+        {
+            AirAlarmInterfaceSnapshot original = new()
+            {
+                InterfaceId = MachineInterfaceIds.AirAlarm,
+                ConnectedDevices = new System.Collections.Generic.List<AirAlarmDeviceSnapshot>
+                {
+                    new() { Id = "1", Name = "Vent", Powered = true, RoomKpa = 101.2f, LineKpa = 340.4f },
+                    new() { Id = "2", Name = "Scrubber", Kind = 1, Powered = false, RoomKpa = 98f, LineKpa = float.NaN },
+                },
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteAirAlarmInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            AirAlarmInterfaceSnapshot read = reader.ReadAirAlarmInterfaceSnapshot();
+            reader.Store();
+            writer.Store();
+
+            AirAlarmConnectedDevice vent = AirAlarmInterfaceSnapshotSerializer.ToConnectedDevice(read.ConnectedDevices[0]);
+            AirAlarmConnectedDevice scrubber = AirAlarmInterfaceSnapshotSerializer.ToConnectedDevice(read.ConnectedDevices[1]);
+            Assert.AreEqual("On · 101 / 340 kPa", SS3D.UI.MachineInterface.Bindings.AirAlarmInterfaceBinder.DeviceState(vent));
+            Assert.AreEqual("Off · 98 kPa / no line", SS3D.UI.MachineInterface.Bindings.AirAlarmInterfaceBinder.DeviceState(scrubber));
+        }
+
+        [Test]
         public void ScrubberInterfaceSnapshotSerializer_RoundTripsFilterState()
         {
             ScrubberInterfaceSnapshot original = new()

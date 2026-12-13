@@ -56,3 +56,19 @@
 .panel-section__content .numeric-stepper__value {
     background-color: rgba(0, 0, 0, 0);
 }
+
+/* MIN / MAX: run a setting to the end of its range in one press. */
+.numeric-stepper__limit {
+    width: 36px;
+    min-width: 36px;
+    font-size: 10px;
+    color: var(--ss3d-text-tertiary);
+}
+
+.numeric-stepper__limit:first-child {
+    margin-right: 4px;
+}
+
+.numeric-stepper__limit:last-child {
+    margin-left: 4px;
+}

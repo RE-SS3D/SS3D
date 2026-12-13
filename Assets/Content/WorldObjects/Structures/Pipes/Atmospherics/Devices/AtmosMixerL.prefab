@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 1488570360641936755}
   - component: {fileID: 5211351415307903739}
   - component: {fileID: 207614369727584833}
+  - component: {fileID: 7490477106038718669}
   m_Layer: 0
   m_Name: AtmosMixerL
   m_TagString: Untagged
@@ -325,6 +326,19 @@ MonoBehaviour:
   _deviceTitle: MIX-11
   _deviceKind: Gas Mixer
   _powerConsumer: {fileID: 166508657025280784}
+--- !u!114 &7490477106038718669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708143661431088396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 9
 --- !u!1 &1768046188713596269
 GameObject:
   m_ObjectHideFlags: 0

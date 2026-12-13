@@ -24,6 +24,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public readonly bool FilterCo2;
         public readonly bool FilterToxins;
 
+        /// <summary>Pressure on the device's tile, kPa.</summary>
+        public readonly float RoomKpa;
+
+        /// <summary>Pressure in the line it draws on, kPa; NaN with no line.</summary>
+        public readonly float LineKpa;
+
         public AtmosAreaPortRecord(
             int objectId,
             AtmosAreaPortKind kind,
@@ -32,8 +38,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             float targetKpa,
             bool filterO2,
             bool filterN2,
-            bool filterCo2,            bool filterToxins)
+            bool filterCo2,            bool filterToxins,
+            float roomKpa = 0f,
+            float lineKpa = float.NaN)
         {
+            RoomKpa = roomKpa;
+            LineKpa = lineKpa;
             ObjectId = objectId;
             Kind = kind;
             Name = name;
@@ -196,6 +206,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     out filterCo2,                    out filterToxins);
             }
 
+            bool hasLine = controller.GetPressures(out float roomKpa, out float lineKpa);
             return new AtmosAreaPortRecord(
                 objectId,
                 kind,
@@ -205,7 +216,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 filterO2,
                 filterN2,
                 filterCo2,
-                filterToxins);
+                filterToxins,
+                roomKpa,
+                hasLine ? lineKpa : float.NaN);
         }
 
         private static string FormatDeviceName(bool isVent, string areaDisplayName)

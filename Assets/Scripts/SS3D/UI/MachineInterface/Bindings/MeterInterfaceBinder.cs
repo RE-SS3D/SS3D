@@ -85,7 +85,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.ModelLabel = model.ModelLabel;
-                _shell.PowerOk = model.Scenario is MeterScenario.Nominal or MeterScenario.Vacuum;
+                // A meter draws no power (no consumer on the prefab): the header never reads NO PWR, whatever the line holds.
+                _shell.PowerOk = true;
             }
 
             if (_connectionRow != null)

@@ -12,6 +12,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public sealed class AtmosPumpController : AtmosInlineDeviceBase, IAmbientLoopState
     {
+        protected override bool HasRunningGlow => true;
+
         private static readonly int PumpActiveId = Animator.StringToHash("pumpActive");
 
         [SerializeField]
@@ -111,7 +113,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
-            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, 9000);
+            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, AtmosPortConstants.MaxTargetPressureKpa);
         }
 
         [Serializable]

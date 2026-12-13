@@ -333,7 +333,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 ConnectedDeviceRow row = _deviceRows[index];
                 row.TypeLabel = device.Kind == AirAlarmConnectedDeviceKind.Vent ? "VENT" : "SCRUBBER";
                 row.DeviceName = device.Name;
-                row.StateText = device.Powered ? "Online" : "Offline";
+                row.StateText = DeviceState(device);
                 row.Powered = device.Powered;
                 row.Selected = device.Id == model.SelectedDeviceId;
             }
@@ -356,6 +356,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 : AirAlarmDeviceKind.Scrubber;
             _deviceDetail.Powered = selected.Powered;
             _deviceDetail.TargetText = $"{selected.TargetKpa:0} kPa";
+            _deviceDetail.SetPressures(selected.RoomKpa, selected.LineKpa);
             _deviceDetail.ControlsLocked = !model.AccessGranted;
 
             if (selected.Filters != null)
@@ -365,6 +366,16 @@ namespace SS3D.UI.MachineInterface.Bindings
                     _deviceDetail.SetFilterState(filter.Key, filter.Value);
                 }
             }
+        }
+
+        /// <summary>
+        /// On or off, then the room's pressure and the line's, as /tg/'s air alarm lists each vent's and scrubber's
+        /// external and internal pressure: "On · 101 / 340 kPa", "Off · 98 kPa / no line".
+        /// </summary>
+        public static string DeviceState(AirAlarmConnectedDevice device)
+        {
+            string line = float.IsNaN(device.LineKpa) ? " kPa / no line" : $" / {device.LineKpa:0} kPa";
+            return $"{(device.Powered ? "On" : "Off")} · {device.RoomKpa:0}{line}";
         }
 
         private static StatusTone GetScenarioTone(AirAlarmScenario scenario)
