@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
@@ -23,6 +24,9 @@ namespace SS3D.Systems.Tile.MapEditor
     {
         public const string RefusedMessage = "Only admins can pause or step the simulation.";
         private const float ResyncSeconds = 0.25f;
+
+        // Cached: SettleStructure runs every paused frame.
+        private static readonly Action<IAtmosPortDevice> ResolvePortsAction = ResolvePorts;
 
         private readonly Func<NetworkConnection, bool> _isEditing;
         private readonly Func<NetworkConnection, bool> _mayControl;
@@ -150,9 +154,20 @@ namespace SS3D.Systems.Tile.MapEditor
         private static void SettleStructure()
         {
             if (SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
                 atmos.PipeSimulation?.FlushTopology();
+                // Devices find their networks in their tick, which the pause stops: a pump's pipe joint caps would wait.
+                atmos.PortRegistry.ForEachPort(ResolvePortsAction);
+            }
+
             if (SubSystems.TryGet(out ElectricitySubSystem electricity))
                 electricity.SettleTopology();
+        }
+
+        private static void ResolvePorts(IAtmosPortDevice port)
+        {
+            if (port is AtmosPortControllerBase device)
+                device.ServerResolvePorts();
         }
 
         /// <summary>Room air on (already gated by the hub: editor open, authorized, Atmos view) or off for one client.</summary>

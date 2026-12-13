@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
@@ -12,7 +13,8 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: with the round paused by the open map editor, a placed cable and a removed pipe join their networks at
-    // once, so the Power and Atmos views and Map Check follow an edit without Step or Resume · Not cheaper because: the
+    // once, so the Power and Atmos views and Map Check follow an edit without Step or Resume, and a pipe laid behind a pump
+    // joins it (its inlet cap shows) · Not cheaper because: the
     // editor's pause, the paused simulation channels and the hub's settle only meet in a running session
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -20,6 +22,7 @@ namespace SS3D.Tests
     {
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         private static readonly Vector3 Cell = new(3f, 0f, 2f);
+        private static readonly Vector3 PumpCell = new(3f, 0f, 5f);
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
@@ -48,6 +51,16 @@ namespace SS3D.Tests
                 int topology = atmos.PipeRegistry.TopologyVersion;
                 Tiles.CurrentMap.ClearTileObject(Cell, TileLayer.PipeLeft, Direction.North);
                 yield return WaitFor(() => atmos.PipeRegistry.TopologyVersion != topology, "the removed pipe leaves its network under the pause");
+
+                Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset("GasPump"), PumpCell, Direction.North,
+                    true, false, false, out _), "The pump places");
+                yield return null;
+                AtmosPumpController pump = FindPumpAt(PumpCell);
+                Assert.IsNotNull(pump, "The placed pump is found");
+                Assert.IsFalse(pump.InletJoined, "Nothing is behind the pump yet");
+                Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset("AtmosPipesSurface"), PumpCell + Vector3.back,
+                    Direction.North, true, false, false, out _), "The pipe behind the pump places");
+                yield return WaitFor(() => pump.InletJoined, "the pump joins the pipe laid behind it under the pause");
                 Assert.IsTrue(atmos.SimulationPaused && electricity.SimulationPaused, "Nothing resumed the round");
             }
             finally
@@ -55,6 +68,18 @@ namespace SS3D.Tests
                 if (editor.IsActive)
                     setActive.Invoke(editor, new object[] { false });
             }
+        }
+
+        private static AtmosPumpController FindPumpAt(Vector3 cell)
+        {
+            foreach (AtmosPumpController pump in Object.FindObjectsByType<AtmosPumpController>(FindObjectsSortMode.None))
+            {
+                Vector3 at = pump.transform.position;
+                if (Mathf.Approximately(at.x, cell.x) && Mathf.Approximately(at.z, cell.z))
+                    return pump;
+            }
+
+            return null;
         }
     }
 }
