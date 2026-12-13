@@ -32,6 +32,31 @@ namespace SS3D.Tests.EditMode
             return prefab;
         }
 
+        /// <summary>
+        /// The gun's body mesh: on the root for a baked gun, on <c>mesh_body</c> for a pistol put together by hand from its FBX's
+        /// parts (<see cref="FirearmParts"/>).
+        /// </summary>
+        private static MeshFilter BodyFilter(GameObject prefab)
+        {
+            MeshFilter filter = prefab.GetComponent<MeshFilter>();
+            if (filter == null)
+            {
+                Transform body = prefab.transform.Find("mesh_body");
+                Assert.IsNotNull(body, prefab.name + " has no mesh on its root and no mesh_body");
+                filter = body.GetComponent<MeshFilter>();
+            }
+
+            Assert.IsNotNull(filter);
+            return filter;
+        }
+
+        /// <summary>A mesh's bounds in the prefab root's space, wherever its object sits under the root.</summary>
+        private static Bounds BoundsInRoot(GameObject prefab, MeshFilter filter)
+        {
+            Bounds mesh = filter.sharedMesh.bounds;
+            return new Bounds(prefab.transform.InverseTransformPoint(filter.transform.TransformPoint(mesh.center)), mesh.size);
+        }
+
         [TestCase("Weapons/C20R", "Weapons")]
         [TestCase("Weapons/Stechkin", "Weapons")]
         [TestCase("Weapons/SecurityPistol", "Weapons")]
@@ -52,7 +77,7 @@ namespace SS3D.Tests.EditMode
             ItemObjectSo mapItem = DB.LoadAssetAtPath<ItemObjectSo>("Assets/Content/Data/TileMap/Resources/Items/" + mapFolder + "/" + name + ".asset");
             Assert.IsNotNull(mapItem, "Map editor entry");
             Assert.AreEqual(guid, mapItem.PrefabAsset.Id);
-            Mesh mesh = prefab.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = path.StartsWith("Weapons/") ? BodyFilter(prefab).sharedMesh : prefab.GetComponent<MeshFilter>().sharedMesh;
             StringAssert.StartsWith(name, mesh.name);
             StringAssert.StartsWith("Assets/Art/Models/", DB.GetAssetPath(mesh));
             Assert.That(mesh.bounds.size.magnitude, Is.InRange(0.15f, 1.2f), "Source units or studio geometry leaked into the export");
@@ -74,14 +99,22 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(code.BruteDamage, weapon.Profile.BruteDamage);
             Assert.AreEqual(code.RequiresBothHands, weapon.Profile.RequiresBothHands);
 
-            Assert.IsNotNull(weapon.Magazine, "The reload hands a magazine to the left hand");
-            Assert.AreEqual(name + "Magazine", weapon.Magazine.name);
-            Bounds gun = prefab.GetComponent<MeshFilter>().sharedMesh.bounds;
-            Bounds magazine = weapon.Magazine.GetComponent<MeshFilter>().sharedMesh.bounds;
-            magazine.center += weapon.Magazine.localPosition;
+            // A pistol put together by hand keeps its magazine on a pivot (root_magazine) with the mesh under it, and the slide apart.
+            bool byHand = prefab.GetComponent<FirearmParts>() != null;
+            Assert.IsNotNull(weapon.Magazine, "The reload takes the magazine out of the grip or hands it to the left hand");
+            Assert.AreEqual(byHand ? "root_magazine" : name + "Magazine", weapon.Magazine.name);
+            Bounds gun = BoundsInRoot(prefab, BodyFilter(prefab));
+            Bounds magazine = BoundsInRoot(prefab, weapon.Magazine.GetComponentInChildren<MeshFilter>());
             Assert.IsTrue(gun.Intersects(magazine), "The magazine is seated in the gun, where the source puts it");
 
-            Assert.AreEqual(gun.max.z, weapon.Muzzle.localPosition.z, 0.001f, "Muzzle at the barrel tip");
+            if (byHand)
+            {
+                Assert.That(weapon.Muzzle.localPosition.z, Is.InRange(gun.max.z - 0.001f, gun.max.z + 0.05f), "Muzzle at the barrel tip, or just past it");
+            }
+            else
+            {
+                Assert.AreEqual(gun.max.z, weapon.Muzzle.localPosition.z, 0.001f, "Muzzle at the barrel tip");
+            }
             HeldItemPlacementTests.AssertBarrelFollowsTheGrip(prefab);
         }
 

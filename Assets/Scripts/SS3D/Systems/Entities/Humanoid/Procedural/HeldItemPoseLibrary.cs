@@ -165,6 +165,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// rotations like the preset's. The hold's own code lays them (<see cref="HumanoidHoldPoses"/>), not the body's.
         /// </summary>
         Carry = 4,
+        /// <summary>
+        /// A gun aimed with one hand (from the hip, or a pistol held out with the other hand busy): this item's own fingers and arm
+        /// turns for the hand that holds it, over what the stance does with the arm, apart from the two-handed aim's (the grip is
+        /// the item's entry in <see cref="HeldItemPoseLibrary.OneHandedPoses"/>).
+        /// </summary>
+        AimOneHanded = 5,
+        /// <summary>
+        /// Two guns aimed at once, when the item is set to hold each hand's pose of its own (<see cref="HeldItemDualWield.Custom"/>):
+        /// the fingers and arm turns of the hand that holds the item (the first slot) and of the hand that holds the second gun (the
+        /// other slot), over what the stance does with the spread arms. A hand that sets none keeps the one-handed aim's.
+        /// </summary>
+        AimDualWield = 6,
     }
 
     /// <summary>
@@ -210,6 +222,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     }
 
     /// <summary>
+    /// How an item is held when a second gun is held in the other hand (<see cref="SS3D.Systems.Combat.DualWieldRules"/>): the second gun is held as
+    /// this one, mirrored (the one-handed aim's grip and hand pose), unless <see cref="Custom"/> gives each hand a hand pose of
+    /// its own (<see cref="HeldItemSituation.AimDualWield"/>); and the hands sit a little nearer, further or lower than the body's
+    /// own dual wield settings put them.
+    /// </summary>
+    [Serializable]
+    public sealed class HeldItemDualWield
+    {
+        [Tooltip("The item prefab this setting is for.")]
+        public GameObject Item;
+        [Tooltip("Each hand has a hand pose of its own (the Item holds mode's dual wield hand poses) instead of the second gun being "
+            + "held as the first, mirrored.")]
+        public bool Custom;
+        [Tooltip("Each hand moves by this from where it reaches the body's dual wield grip, metres: x out from the centre line, y "
+            + "further below the aim line, z further out along it.")]
+        public Vector3 Offset;
+
+        /// <summary>The setting changes nothing: mirrored, with the body's own hand spread.</summary>
+        public bool IsDefault => !Custom && Offset == Vector3.zero;
+    }
+
+    /// <summary>
     /// Procedural held-item grips (Assets/Content/WorldObjects/Entities/Humanoids/Human/HeldItemPoses.asset): per item,
     /// where each hand holds it and how its fingers close, over a grip base captured from the Animator's own grip. Edited
     /// live in the procedural animation viewer's Item positioning mode.
@@ -232,8 +266,87 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private List<HeldItemThrowGrip> _throwUnderGrips = new();
         [Tooltip("Items whose fingers sit differently while aimed, thrown or pointed than the carry hold leaves them.")]
         [SerializeField] private List<HeldItemHandPose> _handPoses = new();
+        [Tooltip("Guns aimed with one hand, from the hip or a pistol held out: how the hand holds the gun then (only the primary grip counts; "
+            + "the gun always hangs from the hand). The Item holds mode gives a gun an entry the first time it shows it so; a gun with none is "
+            + "held there by its two-handed aim grip.")]
+        [SerializeField] private List<HeldItemPose> _oneHandedPoses = new();
+        [Tooltip("Guns that are held another way when a second gun is held in the other hand: each hand's own hand pose, and where the hands sit. "
+            + "The rest hold the second gun as the first, mirrored, with the body's own hand spread.")]
+        [SerializeField] private List<HeldItemDualWield> _dualWield = new();
 
         public IReadOnlyList<HeldItemPose> Poses => _poses;
+
+        public IReadOnlyList<HeldItemDualWield> DualWield => _dualWield;
+
+        /// <summary>How an item prefab is held with a second gun in the other hand, or false when it is held as the body's defaults say.</summary>
+        public bool TryGetDualWield(GameObject item, out HeldItemDualWield dual)
+        {
+            dual = _dualWield.Find(candidate => candidate != null && candidate.Item == item);
+            return dual != null;
+        }
+
+        /// <summary>Sets how the item is held with a second gun in the other hand, adding it when it has none.</summary>
+        public void SetDualWield(GameObject item, bool custom, Vector3 offset)
+        {
+            if (!TryGetDualWield(item, out HeldItemDualWield dual))
+            {
+                dual = new HeldItemDualWield { Item = item };
+                _dualWield.Add(dual);
+            }
+
+            dual.Custom = custom;
+            dual.Offset = offset;
+        }
+
+        /// <summary>The item is held with a second gun as the body's defaults say again; false when it had none of its own.</summary>
+        public bool RemoveDualWield(GameObject item) => TryGetDualWield(item, out HeldItemDualWield dual) && _dualWield.Remove(dual);
+
+        /// <summary>The items' own holds for the one-handed aim (a pistol held out, any other gun from the hip).</summary>
+        public IReadOnlyList<HeldItemPose> OneHandedPoses => _oneHandedPoses;
+
+        /// <summary>The hold of an item prefab for the one-handed aim, or false when it is held there by its aim grip.</summary>
+        public bool TryGetOneHanded(GameObject item, out HeldItemPose pose)
+        {
+            pose = _oneHandedPoses.Find(candidate => candidate != null && candidate.Item == item);
+            return pose != null;
+        }
+
+        /// <summary>Adds an item's own hold for the one-handed aim (it hangs from the primary hand, whatever its anchor says).</summary>
+        public HeldItemPose AddOneHanded(HeldItemPose pose)
+        {
+            _oneHandedPoses.Add(pose);
+            return pose;
+        }
+
+        /// <summary>The item is held by its aim grip for the one-handed aim again; false when it had none of its own.</summary>
+        public bool RemoveOneHanded(GameObject item) => TryGetOneHanded(item, out HeldItemPose pose) && _oneHandedPoses.Remove(pose);
+
+        /// <summary>How an item in the game is held with a second gun in the other hand, matched by its prefab's name (a spawned copy's name ends in "(Clone)"); false when it is held as the body's defaults say.</summary>
+        public bool TryGetDualWieldByName(string itemName, out HeldItemDualWield dual)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemDualWield candidate in _dualWield)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    dual = candidate;
+                    return true;
+                }
+            }
+
+            dual = null;
+            return false;
+        }
+
+        /// <summary>
+        /// The one-handed hold (a pistol held out, any other gun from the hip) of an item in the game, matched by its prefab's
+        /// name; false when it is held there by its aim grip.
+        /// </summary>
+        public bool TryGetOneHandedByName(string itemName, out HeldItemPose pose)
+        {
+            pose = FindPoseByName(_oneHandedPoses, itemName);
+            return pose != null;
+        }
 
         public IReadOnlyList<HeldItemThrowGrip> ThrowUnderGrips => _throwUnderGrips;
 
@@ -384,6 +497,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return existing != null && grips.Remove(existing);
         }
 
+        private static HeldItemPose FindPoseByName(List<HeldItemPose> poses, string itemName)
+        {
+            string name = StripClone(itemName);
+            foreach (HeldItemPose candidate in poses)
+            {
+                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
         private static string StripClone(string itemName)
         {
             const string clone = "(Clone)";
@@ -408,19 +535,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The grip for an item in the game, matched by its prefab's name (a spawned copy's name ends in "(Clone)").</summary>
         public bool TryGetByName(string itemName, out HeldItemPose pose)
         {
-            const string clone = "(Clone)";
-            string name = itemName.EndsWith(clone, System.StringComparison.Ordinal) ? itemName.Substring(0, itemName.Length - clone.Length).TrimEnd() : itemName;
-            foreach (HeldItemPose candidate in _poses)
-            {
-                if (candidate != null && candidate.Item != null && candidate.Item.name == name)
-                {
-                    pose = candidate;
-                    return true;
-                }
-            }
-
-            pose = null;
-            return false;
+            pose = FindPoseByName(_poses, itemName);
+            return pose != null;
         }
 
         public int IndexOf(GameObject item)

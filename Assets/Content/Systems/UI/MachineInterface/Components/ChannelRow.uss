@@ -44,3 +44,32 @@
     color: var(--ss3d-text-tertiary);
     margin-top: 1px;
 }
+
+.channel-row__modes {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.channel-row__mode {
+    min-width: 0;
+    margin: 0 0 0 2px;
+    padding: 5px 7px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    border-radius: var(--ss3d-radius-md);
+    background-color: var(--ss3d-diegetic-panel-raised);
+    color: var(--ss3d-text-tertiary);
+    font-size: 9px;
+    -unity-text-align: middle-center;
+}
+
+.channel-row__mode:hover {
+    color: var(--ss3d-text-primary);
+}
+
+.channel-row__mode--active,
+.channel-row__mode--active:hover {
+    background-color: var(--ss3d-accent-rust);
+    border-color: var(--ss3d-accent-rust);
+    color: var(--ss3d-text-on-accent);
+}

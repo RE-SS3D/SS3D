@@ -599,9 +599,9 @@ namespace SS3D.Systems.Inventory.Items
 
         public virtual IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            // Pickup needs an empty hand; Add to stack is for the matching stack already in hand. Drag (Ctrl+click) is
-            // offered on a loose item, and Drop on your own drag, after those: a plain click still picks the item up.
-            return OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent));
+            // Pickup needs an empty hand; Add to stack is for the matching stack in hand. Drag (Ctrl+click), Shove (F, Harm)
+            // and Drop on your own drag come after those, on a loose item: a plain click still picks the item up.
+            return ItemShove.Append(this, OpenStorage.InteractionsOn(this, _drag.CreateInteraction(this, interactionEvent)));
         }
 
         // this creates the base interactions for an item, in this case, the drop interaction

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Map Editor systems view mode (creative-mode §4 "Who and when"): on by itself on Gas Pipes and Cables, pinned by
+    /// Map Editor systems view mode (creative-mode §4 "Who and when"): on by itself on Cables, pinned by
     /// the toolbar toggle from any tab, x-ray layers dimmed while on and restored by the Lower tabs' rule.
     /// </summary>
     public sealed class MapEditorSystemsViewModeTests
@@ -23,13 +23,12 @@ namespace SS3D.Tests.EditMode
             return viewModel;
         }
 
-        private static void AssertXRay(MapEditorViewModel viewModel, bool dimmed)
+        private static void AssertXRay(MapEditorViewModel viewModel, bool dimmed, TileLayerCategory ownLayer = TileLayerCategory.GasPipes)
         {
             foreach (TileLayerCategory layer in MapEditorViewModel.SystemsViewXRayLayers)
                 Assert.AreEqual(!dimmed, viewModel.IsLayerCategoryVisible(layer), layer.ToString());
-            // These all run the Atmos view, which also dims the pipes' own paint.
-            Assert.AreEqual(!dimmed, viewModel.IsLayerCategoryVisible(TileLayerCategory.GasPipes), "GasPipes");
-            Assert.IsTrue(viewModel.IsLayerCategoryVisible(TileLayerCategory.Cables));
+            // The view also dims its own layer's paint (Atmos: the pipes, Power: the cables).
+            Assert.AreEqual(!dimmed, viewModel.IsLayerCategoryVisible(ownLayer), ownLayer.ToString());
         }
 
         [Test]
@@ -89,9 +88,10 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void LowerRunTabs_TurnTheirViewOnByThemselves()
+        public void Cables_TurnsPowerOnByItself_ButGasPipesKeepTheirPaint()
         {
-            Assert.AreEqual(SystemsViewKind.Atmos, Open(MapEditorSubcategory.GasPipes).ActiveSystemsView);
+            Assert.AreEqual(SystemsViewKind.Off, Open(MapEditorSubcategory.GasPipes).ActiveSystemsView);
+            Assert.IsTrue(Open(MapEditorSubcategory.GasPipes).IsLayerCategoryVisible(TileLayerCategory.GasPipes));
             Assert.AreEqual(SystemsViewKind.Power, Open(MapEditorSubcategory.Cables).ActiveSystemsView);
             Assert.AreEqual(SystemsViewKind.Off, Open(MapEditorSubcategory.DisposalPipes).ActiveSystemsView);
             Assert.AreEqual(SystemsViewKind.Off, Open(MapEditorSubcategory.Machines).ActiveSystemsView);
@@ -100,13 +100,13 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void AutoView_DimsXRayLayers_AndLeavingTheTabRestoresThem()
         {
-            MapEditorViewModel viewModel = Open(MapEditorSubcategory.GasPipes);
-            AssertXRay(viewModel, dimmed: true);
+            MapEditorViewModel viewModel = Open(MapEditorSubcategory.Cables);
+            AssertXRay(viewModel, dimmed: true, TileLayerCategory.Cables);
 
             viewModel.OpenSubTab(MapEditorSubcategory.Machines);
 
             Assert.AreEqual(SystemsViewKind.Off, viewModel.ActiveSystemsView);
-            AssertXRay(viewModel, dimmed: false);
+            AssertXRay(viewModel, dimmed: false, TileLayerCategory.Cables);
         }
 
         [Test]
@@ -131,31 +131,31 @@ namespace SS3D.Tests.EditMode
         public void PinnedView_WinsOverTheTabsOwn()
         {
             MapEditorViewModel viewModel = Open(MapEditorSubcategory.Machines);
-            viewModel.SetSystemsView(SystemsViewKind.Power);
+            viewModel.SetSystemsView(SystemsViewKind.Atmos);
 
-            viewModel.OpenSubTab(MapEditorSubcategory.GasPipes);
+            viewModel.OpenSubTab(MapEditorSubcategory.Cables);
 
-            Assert.AreEqual(SystemsViewKind.Power, viewModel.ActiveSystemsView);
+            Assert.AreEqual(SystemsViewKind.Atmos, viewModel.ActiveSystemsView);
         }
 
         [Test]
         public void TurningTheTabsViewOff_HoldsUntilAnotherSubTabOpens()
         {
-            MapEditorViewModel viewModel = Open(MapEditorSubcategory.GasPipes);
+            MapEditorViewModel viewModel = Open(MapEditorSubcategory.Cables);
 
             viewModel.SetSystemsView(SystemsViewKind.Off);
             Assert.AreEqual(SystemsViewKind.Off, viewModel.ActiveSystemsView);
-            // Gas Pipes still hides Turfs by its own rule; the rest of the x-ray comes back.
+            // Cables still hides Turfs by its own rule; the rest of the x-ray comes back.
             Assert.IsFalse(viewModel.IsLayerCategoryVisible(TileLayerCategory.Turfs));
             Assert.IsTrue(viewModel.IsLayerCategoryVisible(TileLayerCategory.Furniture));
 
-            viewModel.SetSubcategory(MapEditorSubcategory.GasPipes);
+            viewModel.SetSubcategory(MapEditorSubcategory.Cables);
             Assert.AreEqual(SystemsViewKind.Off, viewModel.ActiveSystemsView);
 
+            viewModel.OpenSubTab(MapEditorSubcategory.GasPipes);
+            Assert.AreEqual(SystemsViewKind.Off, viewModel.ActiveSystemsView);
             viewModel.OpenSubTab(MapEditorSubcategory.Cables);
             Assert.AreEqual(SystemsViewKind.Power, viewModel.ActiveSystemsView);
-            viewModel.OpenSubTab(MapEditorSubcategory.GasPipes);
-            Assert.AreEqual(SystemsViewKind.Atmos, viewModel.ActiveSystemsView);
         }
 
         [Test]

@@ -107,7 +107,10 @@ namespace SS3D.Tests
         private static int CountLooseBroken() => Object.FindObjectsByType<LightBulbItem>(FindObjectsSortMode.None)
             .Count(item => item.IsBroken && !item.GetComponent<Item>().IsInContainer());
 
-        /// <summary>Harm intent, an aim point at <paramref name="target"/> (the server fires from the eye), and the server fire path the trigger reaches.</summary>
+        /// <summary>
+        /// Harm intent with the gun aimed (Ranged: an unaimed gun swings), an aim point at <paramref name="target"/> (the server fires
+        /// from the eye), and the server fire path the trigger reaches.
+        /// </summary>
         private IEnumerator Fire(Vector3 target)
         {
             InteractionController controller = Body.GetComponent<InteractionController>();
@@ -115,6 +118,7 @@ namespace SS3D.Tests
             {
                 controller.RequestToggleIntent();
             }
+            Body.GetComponent<HumanoidBodyStateMachine>().CmdSetCombatMode(HumanoidCombatMode.Ranged);
 
             CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
             typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);

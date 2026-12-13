@@ -517,7 +517,7 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 8593847617919038055}
   _networkObjectCache: {fileID: 8593847617919038055}
-  _powerConsumption: 0.3
+  _powerConsumption: 0.01
   _channel: 2
 --- !u!114 &91045755293664230
 MonoBehaviour:

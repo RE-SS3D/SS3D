@@ -126,6 +126,9 @@ namespace SS3D.Systems.Screens
         private float _shakeAmplitude;
         private float _shakeDuration;
         private float _shakeElapsed;
+        private Vector3 _kick;
+        private float _kickDuration;
+        private float _kickElapsed;
         // Limits
         private const float MinVerticalAngle = 30f;
         private const float MaxVerticalAngle = 80f;
@@ -315,6 +318,7 @@ namespace SS3D.Systems.Screens
             Position = _focus + relativePosition - away * _zoomBack;
             LookAt(_focus + away * _zoomLookAhead);
             ApplyShakeOffset();
+            ApplyKickOffset();
         }
         /// <summary>
         /// The direction the camera faces over the floor, from where it sits (<paramref name="relativePosition"/>, its
@@ -397,6 +401,31 @@ namespace SS3D.Systems.Screens
             _shakeAmplitude = Mathf.Max(_shakeAmplitude, amplitude);
             _shakeDuration = Mathf.Max(_shakeDuration, duration);
             _shakeElapsed = 0f;
+        }
+
+        /// <summary>
+        /// The view jumps along <paramref name="direction"/> by <paramref name="share"/> of the camera's distance and settles
+        /// back over <paramref name="duration"/> (a gun's kick). A new kick replaces the last rather than adding to it, so
+        /// automatic fire does not walk the view away.
+        /// </summary>
+        public void AddKick(Vector3 direction, float share, float duration)
+        {
+            if (share <= 0f || duration <= 0f)
+                return;
+
+            _kick = direction.normalized * (share * Mathf.Pow(DistanceScaling, _zoom.Value));
+            _kickDuration = duration;
+            _kickElapsed = 0f;
+        }
+
+        private void ApplyKickOffset()
+        {
+            if (_kickElapsed >= _kickDuration)
+                return;
+
+            float t = 1f - (_kickElapsed / _kickDuration);
+            _kickElapsed += Time.deltaTime;
+            Position += _kick * (t * t);
         }
 
         private void ApplyShakeOffset()

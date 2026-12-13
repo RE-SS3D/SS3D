@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -6,6 +7,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -21,10 +23,13 @@ namespace SS3D.Systems.Entities.Humanoid
     /// server, which simulates every ragdoll (<see cref="Ragdoll.IsRagdollPhysicsAuthority"/>, body network state Phase 5),
     /// toward the tether it works out from where its step has the dragger; every client sees them in the pose.
     /// </summary>
-    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IInteractionTarget, IGameObjectProvider
+    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IDragPlaceable, IInteractionTarget, IGameObjectProvider
     {
-        /// <summary>The menu entry, built once: outline probes ask on every hover (interactions-framework Pitfalls).</summary>
+        /// <summary>The menu entries, built once: outline probes ask on every hover (interactions-framework Pitfalls).</summary>
         private IInteraction[] _dragInteractions;
+
+        /// <summary>Drag and Shove, for a body on no one's rope (<see cref="BodyShove"/>).</summary>
+        private IInteraction[] _freeInteractions;
 
         /// <summary>How quickly the dragged bones' velocity follows the rope, per second.</summary>
         private const float PullResponse = 10f;
@@ -81,6 +86,12 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _breakOverSeconds;
         private bool _breakFreeRequested;
 
+        /// <summary>Server: the rope's length, <see cref="DragRules.BodyRestDistance"/> until a placing stretches it.</summary>
+        private float _rope = DragRules.BodyRestDistance;
+
+        /// <summary>Server: a placing under way (<see cref="ServerPlace"/>), which the body goes to instead of the tether.</summary>
+        private readonly DragPlacing _placing = new();
+
         // Owner.
         private float _lastBreakFreeRequestAt = float.NegativeInfinity;
 
@@ -119,8 +130,8 @@ namespace SS3D.Systems.Entities.Humanoid
             dragger != null && DragRules.IsInDragCone(dragger.position, dragger.forward, BodyPosition);
 
         /// <summary>
-        /// Offers Drag on a body nobody drags and Drop on your own drag; someone else's drag offers nothing at all
-        /// (Decision 26).
+        /// Offers Drag (and Shove) on a body nobody drags and Drop on your own drag; someone else's drag offers
+        /// nothing at all (Decision 26).
         /// </summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -131,7 +142,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return System.Array.Empty<IInteraction>();
             }
 
-            return _dragInteractions ??= new IInteraction[] { new DragInteraction(this) };
+            _dragInteractions ??= new IInteraction[] { new DragInteraction(this) };
+            return Dragged
+                ? _dragInteractions
+                : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
         }
 
         public override void OnStartNetwork()
@@ -244,7 +258,26 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerSendDrag(dragger.GetComponent<NetworkObject>(), hand);
             _breakOverSeconds = 0f;
             _breakFreeRequested = false;
+            _rope = DragRules.BodyRestDistance;
+            _placing.Stop();
             _bodyState?.SetBeingDragged(true);
+        }
+
+        /// <summary>
+        /// Server: slides the body along a route onto a tile's middle (<see cref="DragPlaceInteraction"/>): its controller steps
+        /// there, or a ragdoll's trunk is pulled there with its held limb let go, and the rope then holds it at that length.
+        /// </summary>
+        public void ServerPlace(IReadOnlyList<Vector3> route)
+        {
+            if (!IsServerInitialized || !Dragged || _dragger == null || route.Count == 0)
+            {
+                return;
+            }
+
+            _rope = DragPlaceRules.RopeAfter(_rope, _dragger.position, route[route.Count - 1]);
+            _placing.Begin(BodyPosition, route, transform.position.y);
+            _breakOverSeconds = 0f;
+            _limbLift?.Release();
         }
 
         [Server]
@@ -263,6 +296,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             Log.Information(this, "Drag of {body} ended: {reason}", Logs.ServerOnly, name, reason);
             _dragger = null;
+            _placing.Stop();
             ServerSendDrag(null, _draggerHand);
             if (_bodyState != null)
             {
@@ -316,7 +350,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 _pulledSeconds += Time.fixedDeltaTime;
                 float ease = Mathf.SmoothStep(0f, 1f, _pulledSeconds / PullEaseSeconds);
                 // Held, the body goes where its wrist or ankle is taken. With nothing to hold, its hips take the tether.
-                if (_limbLift.Pull(_draggerObject.transform, BodyPosition, _draggerHand,
+                // Placed, the trunk slides onto the tile at once, and the held limb is taken up again once it is there.
+                if (_placing.Active)
+                {
+                    if (DragRules.TryGetRagdollPullVelocity(_hips.position, _placing.Waypoint, DragRules.CatchUpSpeed,
+                        out Vector3 placed))
+                    {
+                        PullBones(placed, PullResponse, 0f);
+                    }
+                }
+                else if (_limbLift.Pull(_draggerObject.transform, BodyPosition, _draggerHand, _rope,
                     Time.fixedDeltaTime, ease, out Vector3 follow, out float turn))
                 {
                     if (follow.sqrMagnitude > 0.0025f || turn != 0f)
@@ -406,7 +449,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <c>ServerRoot</c>: the hand it holds by is drawn too, and a tether ahead of that hand would pull the two apart.
         /// </summary>
         private Vector3 Tether() =>
-            DragRules.TetherPoint(_draggerObject.transform.position, BodyPosition, DragRules.BodyRestDistance);
+            DragRules.TetherPoint(_draggerObject.transform.position, BodyPosition, _rope);
 
         /// <summary>Standing, or Downed and done falling: the rope moves the body's controller, not its bones.</summary>
         private bool IsOnController() =>
@@ -465,7 +508,11 @@ namespace SS3D.Systems.Entities.Humanoid
             if (reason != DragEndReason.None)
             {
                 ServerEnd(reason);
+                return;
             }
+
+            // A ragdoll is pulled no closer than a few centimetres, so that counts as there.
+            _placing.Tick(body, seconds, DragPlaceRules.NothingToDoDistance);
         }
 
         private static bool CanDraggerAct(Transform dragger) =>
@@ -509,10 +556,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return true;
         }
 
-        /// <summary>The planar move toward the tether, with the turn after the dragger, held to the deck.</summary>
+        /// <summary>The planar move toward the tether (or onto the tile it is placed on), with the turn after the dragger, held to the deck.</summary>
         private Vector3 PullStep(float seconds)
         {
-            Vector3 step = DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds) + TurnAfterPull(seconds);
+            Vector3 move = _placing.Active
+                ? _placing.Step(transform.position, seconds)
+                : DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds);
+            Vector3 step = move + TurnAfterPull(seconds);
             step.y = -2f * seconds; // stay on the deck
             return step;
         }

@@ -2,7 +2,7 @@
 
 > Status: active
 
-Builds directly on two things already spec'd in `main-hud.md`: zone targeting (§6 — raycast aiming, seven zones, reticle confirm) and the intent/combat verb chording scheme (§7 — help/harm toggle, Ctrl disarm, handcuffs in place of a grab). Neither of those docs decided what happens once a hit actually lands. This one does.
+Builds directly on two things already spec'd in `main-hud.md`: zone targeting (§6 — raycast aiming, seven zones, reticle confirm) and the intent/combat verb chording scheme (§7 — help/harm toggle, the shove on F, handcuffs in place of a grab). Neither of those docs decided what happens once a hit actually lands. This one does.
 
 ## 1. Design philosophy
 
@@ -39,7 +39,17 @@ It splits by weapon class, deliberately:
 
 **Ammunition.** Guns feed from **magazines**. Swapping a magazine is a visible action that takes time, and an empty gun clicks rather than silently refusing. Examining a gun shows its loaded count (`examine.md` §5: externally readable state). Loose rounds and reloading a magazine round by round are out of scope for this pass — a magazine is the unit you carry, find and trade.
 
-**Two-handed weapons.** Some weapons (rifles, heavy ordnance) need both hands: you can only fire them with your other hand free. Holding something in the off hand blocks firing, rather than firing with a hidden penalty. The rule is physical and visible — you can see what's in your hands.
+**Tracers.** Every round from a ballistic gun draws a thin, fast line from the muzzle to where it went (owner, 2026-12-06), so everyone nearby can tell who is shooting at what. It shows a shot that has already landed: there is no projectile to dodge or block. A gun's tracer may bend, carry a shell of disturbed air or leave a wake, so guns can be told apart; those are looks only, and the round still goes straight. This departs from /tg/station, where an ordinary bullet is a visible projectile that takes time to arrive.
+
+**Recoil, muzzle light, dents and hot holes.** A ballistic shot jolts the shooter's own view back from where they fired, and its muzzle flash lights the surroundings for an instant, so a gunfight shows in a dark room; the light stays at the muzzle and the bullet carries none (owner, 2026-12-06). Both follow /tg/station, whose guns can push the view back and flash a light when fired. A gun can also be set to leave holes that glow orange and cool to black over a few seconds, which shows for that long where fire has just landed (owner, 2026-12-06). A hit also leaves a torn rim standing out of the surface round the hole, leaning back toward where the shot came from, so it reads as damage to what was hit rather than a black sticker on it, and shows which way fire came (owner, 2026-12-07). All of these are set per gun and are looks only: the view jolts, not the gun's accuracy, a dent changes no surface, and a hot hole does nothing a cold one does not.
+
+**What a gun leaves behind.** A ballistic gun throws a casing out with every shot and drops the old magazine on the floor when it reloads. Both fall, lie where they land and are gone two minutes later (owner, 2026-12-06): the floor shows where shooting happened, and nothing more, so neither can be picked up or examined. This departs from /tg/station, where a spent casing and an ejected magazine are items that stay until someone removes them. Magazines as items you carry, find and trade are not built yet, and loose rounds are out of scope for this pass (§11).
+
+**One hand or both.** Every gun, a pistol and a rifle alike, is held in one hand and can take both, and none is locked to both. Held in one hand, a rifle is aimed from the hip and a pistol held out on the aim line, the other hand free for another item; putting the other hand on it is the player's choice (click the gun with the other hand empty and selected, or press X, Swap Hands, twice), and gives the gun's two-handed stance (the rifle's, or the pistol's with the other hand cupping the grip), with the other hand resting on the gun and holding nothing else. Letting go is the same gesture, and a gun that leaves the hand takes the choice with it. With a gun in each hand the same gesture, "use the other hand too", aims both at once (dual wield): one trigger press fires the selected hand's gun and, a beat later, the other, each from its own magazine, both at the aim point with a little extra spread each (a placeholder, like the cost of one-handed fire); a flamethrower is never one of the pair. Nothing about the shot changes with the number of hands yet; what changes is what the hands can carry and how the body stands. This departs from /tg/station, where a heavy gun (`WEAPON_HEAVY`) will not fire at all while the other hand is full ("use both hands!"), and where lighter guns pay for one-handed or akimbo use with `weapon_weight` inaccuracy: the owner asked for a rifle that can be carried and used in one hand (2026-12-06), so the cost of one-handed fire is open. A downed shooter still cannot fire a heavy gun (`RequiresBothHands`, a flag that now marks only that), even held in one hand, but can fire a pistol ([health.md](health.md) §4). The rule is physical and visible — you can see what's in your hands.
+
+**Fire selector.** The M4 and the C-20r have a fire selector, switched from the gun's menu ("Switch to auto", "Switch to semi") under any intent, so a player can switch while aiming. On semi-automatic, the default, one click fires one round. On automatic, holding the trigger fires at the gun's fire rate until it is released, the magazine runs dry or a reload starts. Automatic adds no spread of its own: recoil climbs with every shot as it does on semi, so a long burst spreads by itself and short bursts stay accurate. The selector clicks audibly, examine shows the setting (`examine.md` §5), and the setting stays with the gun when it changes hands. Pistols and energy weapons have none. This departs from /tg/station, whose C-20r switches between semi-automatic and a three-round burst (`burst_select`, with a balloon alert and a click) and whose full-auto guns have no selector: the owner asked for an automatic mode on these two guns (2026-12-08).
+
+**An aimed gun fires, an unaimed one swings** (owner, 2026-12-08). In Harm, a gun shoots only while the right mouse button holds the aim (`main-hud.md` §7). Unaimed, it stays in its carry hold, the head and torso turn to the cursor as they do empty-handed, and a click swings it like any held item (§2: an improvised weapon). Raising the gun is the warning, as the swing is in melee: onlookers see a gun come up before it can fire. The server holds both halves, firing only an aimed gun and refusing a swing with one. SS13 has no aim hold, so a click with a gun there fires it whatever the stance.
 
 ## 4. Positioning and pacing — why free movement doesn't collapse into a twitch shooter
 
@@ -47,7 +57,7 @@ Free continuous movement (confirmed, not tile-stepped) makes combat inherently m
 
 - **Windup/recovery on melee, reload/cooldown on ranged** — both already covered above, both physical rather than hidden.
 - **Lethality tuned for a handful of solid hits, not a DPS race.** If fights resolve quickly on real hits, positioning and decision-making matter more than sustained aim.
-- **Disarm does real tactical work here, not just flavor.** Against a ranged threat, disarm stripping their weapon is enormously valuable precisely because ranged accuracy is otherwise fairly forgiving up close. It was already spec'd as a modifier+click action in the main HUD doc (§7) — this is just where that scheme starts paying for itself.
+- **The shove does real tactical work here, not just flavor.** Against a ranged threat, shoving them into a wall and then knocking the gun out of their hand while they're down is enormously valuable precisely because ranged accuracy is otherwise fairly forgiving up close. It is spec'd as its own key in harm in the main HUD doc (§7) — this is just where it starts paying for itself.
 - **Stamina/exertion** governs sprinting, swinging, blocking, and sustained fire, and bridges into real oxy debt when pushed past empty — see `stamina.md`.
 
 ## 5. Stagger and knockdown
@@ -56,7 +66,7 @@ Hits interrupt, not just subtract. Three levels:
 
 - **Flinch** — every hit that lands makes the victim flinch: their own view kicks, and everyone else sees the body jolt. It scales with the damage before armor (a pistol round is a twitch, a point-blank rifle hit a jolt), so a hardsuit still flinches and the shooter can see they hit even when armor soaked it. A flinch never cancels what the victim is doing; that is stagger's job.
 - **Stagger** — a heavy hit (a big melee weapon, a point-blank shot) briefly interrupts the victim: their current windup or action is cancelled and they stumble. A fraction of a second, no loss of control beyond that.
-- **Knockdown** — a shove (disarm, `main-hud.md` §7), a stun baton or taser hit (below), a hit on an already wounded leg while sprinting (`health.md` §5), collapsing from exhaustion (`stamina.md` §3), running onto a wet floor (`cleaning.md` §3) or a nearby blast (`explosives-destruction.md` §1) puts the victim on the ground for roughly **2–3 seconds**. They drop to prone visibly, get a HUD alert (`main-hud.md` §9), and stand back up when it ends. Knockdown is the window where a disarm, a pair of handcuffs or a finishing blow lands.
+- **Knockdown** — a shove into a wall or another person (`main-hud.md` §7), a stun baton or taser hit (below), a hit on an already wounded leg while sprinting (`health.md` §5), collapsing from exhaustion (`stamina.md` §3), running onto a wet floor (`cleaning.md` §3) or a nearby blast (`explosives-destruction.md` §1) puts the victim on the ground for roughly **2–3 seconds**. They drop to prone visibly, get a HUD alert (`main-hud.md` §9), and stand back up when it ends. Knockdown is the window where a second shove takes what they hold, a pair of handcuffs or a finishing blow lands.
 
 Knockdown is always legible: the victim sees themselves fall and sees when they can stand, and everyone around sees a body on the floor. A knockdown on a Downed body, or on one still falling to the floor, keeps it there for the knockdown's time, and then it lies Downed again. Going down from injury is a different, longer state, not a knockdown: **Downed**, conscious and on the floor for as long as the shock lasts, and then **Critical** (`health.md` §4). This is how gunfights end. Half a rifle magazine puts an unarmored body down well before it bleeds out.
 
@@ -77,7 +87,7 @@ There are **no coloured friend-or-foe overlays or nameplates**. A disguise works
 
 ## 7. What this doesn't redesign
 
-Zone targeting (seven zones, raycast, reticle confirm) and the intent/combat-verb chording (help/harm toggle, Ctrl disarm, handcuffs in place of a grab) are unchanged — see `main-hud.md` §6 and §7. This doc only defines what a weapon does once those systems have already decided *where* and *whether* an action is happening.
+Zone targeting (seven zones, raycast, reticle confirm) and the intent and combat verbs (help/harm toggle, the shove, Ctrl drag, handcuffs in place of a grab) are unchanged — see `main-hud.md` §6 and §7. This doc only defines what a weapon does once those systems have already decided *where* and *whether* an action is happening.
 
 ## 8. Open questions — explicitly deferred, not designed here
 
@@ -94,7 +104,7 @@ Armor mitigation per zone is designed in `armor.md`.
 | 2 | Melee attacker swings | Visible windup telegraphs the attack; if the target is still in reach when it ends, deterministic hit on the aimed zone |
 | 3 | Ranged attacker fires while backing away | Movement widens their accuracy cone — shot has real chance to miss even though aim looked right |
 | 4 | Melee attacker closes the distance and lands a solid hit | Recovery window after the swing briefly opens them up |
-| 5 | Ranged attacker, now at a disadvantage in close range, gets shoved | Disarm knocks them down for a couple of seconds (§5); the pistol hits the floor |
+| 5 | Ranged attacker, now at a disadvantage in close range, gets shoved | Shoved into the wall behind, they go down for a couple of seconds (§5); a second shove while they're down knocks the pistol to the floor |
 | 6 | Fight ends in an arrest | While the ranged attacker is down, the other cuffs them (`main-hud.md` §7) rather than continuing to trade damage |
 
 ## 10. Integration notes

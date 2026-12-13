@@ -34,8 +34,15 @@ namespace SS3D.Systems.Combat
         /// <summary>/tg/ <c>punchmiss.ogg</c>: a swing that connects with nothing.</summary>
         public const string Miss = "4f274d3d93864b37b2b6bb4c3c09c641";
 
+        /// <summary>
+        /// /tg/'s <c>thudswoosh.ogg</c> for a shove: /tg/ plays its own <c>shove.ogg</c>, which isn't imported; this one is
+        /// (helping someone up, <see cref="HealthAudioTrackIds.HelpUp"/>) and is the nearest.
+        /// </summary>
+        public const string Shove = HealthAudioTrackIds.HelpUp;
+
         private const float HitVolume = 0.75f;
         private const float MissVolume = 0.5f;
+        private const float ShoveVolume = 0.6f;
 
         /// <summary>The clips a hit with <paramref name="profile"/> draws on: a stun, a blade, a fist or a blunt item.</summary>
         public static string[] HitClipsFor(MeleeWeaponProfile profile)
@@ -59,6 +66,9 @@ namespace SS3D.Systems.Combat
             string[] clips = HitClipsFor(profile);
             Play(clips[Random.Range(0, clips.Length)], position, HitVolume);
         }
+
+        /// <summary>Server: a shove, at what was shoved.</summary>
+        public static void ServerPlayShove(Vector3 position) => Play(Shove, position, ShoveVolume);
 
         /// <summary>Server: a swing that landed on nothing, at the swinging hand.</summary>
         public static void ServerPlayMiss(Vector3 position) => Play(Miss, position, MissVolume);

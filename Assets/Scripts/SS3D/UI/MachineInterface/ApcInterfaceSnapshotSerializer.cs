@@ -10,7 +10,11 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.InterfaceId);
             writer.WriteString(snapshot.Title);
             writer.WriteString(snapshot.AreaName);
-            writer.WriteUInt8Unpacked((byte)snapshot.Channels);
+            writer.WriteUInt8Unpacked((byte)snapshot.Breakers.Enabled);
+            writer.WriteUInt8Unpacked((byte)snapshot.Breakers.Forced);
+            writer.WriteUInt8Unpacked((byte)snapshot.Powered);
+            writer.WriteBoolean(snapshot.MainBreakerOn);
+            writer.WriteBoolean(snapshot.ChargeModeOn);
             writer.WriteUInt8Unpacked(snapshot.PowerState);
             writer.WriteSingle(snapshot.GridInputKw);
             writer.WriteSingle(snapshot.LoadOutputKw);
@@ -45,7 +49,14 @@ namespace SS3D.UI.MachineInterface
                 InterfaceId = reader.ReadStringAllocated(),
                 Title = reader.ReadStringAllocated(),
                 AreaName = reader.ReadStringAllocated(),
-                Channels = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                Breakers = new SS3D.Systems.Electricity.ApcBreakers
+                {
+                    Enabled = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                    Forced = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                },
+                Powered = (SS3D.Systems.Electricity.ApcControlFlags)reader.ReadUInt8Unpacked(),
+                MainBreakerOn = reader.ReadBoolean(),
+                ChargeModeOn = reader.ReadBoolean(),
                 PowerState = reader.ReadUInt8Unpacked(),
                 GridInputKw = reader.ReadSingle(),
                 LoadOutputKw = reader.ReadSingle(),

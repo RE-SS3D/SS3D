@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile.Connections;
@@ -14,7 +15,8 @@ namespace SS3D.Systems.Electricity
     /// </summary>
     public class BasicPowerConsumer : BasicElectricDevice, IPowerConsumer, IExamineContentProvider
     {
-        [SerializeField]
+        /// <summary>Kilowatts drawn while powered; admins can change it in the inspector.</summary>
+        [SerializeField, AdminEditable(nameof(SetPowerNeeded), Min = 0f, Max = MaxAdminPowerKw)]
         private float _powerConsumption = 1f;
 
         [SerializeField]
@@ -22,12 +24,15 @@ namespace SS3D.Systems.Electricity
 
         private readonly SyncVar<PowerStatus> _powerStatus = new();
 
+        // kW on top of the standing draw, for the next tick only.
+        private float _spendingKw;
+
         protected override void OnAwake()
         {
             base.OnAwake();
             _powerStatus.OnChange += SyncPowerStatus;
         }
-        public float PowerNeeded => _powerConsumption;
+        public float PowerNeeded => _powerConsumption + _spendingKw;
         public PowerChannel Channel => _channel;
         public event EventHandler<PowerStatus> OnPowerStatusUpdated;
         public PowerStatus PowerStatus
@@ -54,10 +59,59 @@ namespace SS3D.Systems.Electricity
             OnPowerStatusUpdated?.Invoke(this, _powerStatus.Value);
         }
 
+        /// <summary>The highest draw an admin can set, in kilowatts.</summary>
+        public const float MaxAdminPowerKw = 1000f;
+
+        /// <summary>Server: a new draw in kilowatts; the circuit reads it on its next tick.</summary>
+        public void SetPowerNeeded(float kilowatts)
+        {
+            _powerConsumption = MathF.Max(kilowatts, 0);
+        }
+
         public void Init(float powerConsumption, PowerChannel channel = PowerChannel.Equipment)
         {
             _powerConsumption = MathF.Max(powerConsumption, 0);
             _channel = channel;
+        }
+
+        /// <summary>
+        /// Server: draws <paramref name="joules"/> more from the room in the next tick (/tg/ <c>use_energy</c>), as an airlock
+        /// does each time it moves.
+        /// </summary>
+        public void UseEnergyOnce(float joules)
+        {
+            if (!SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                return;
+            }
+
+            if (_spendingKw <= 0f)
+            {
+                electricity.OnTick += StopSpending;
+            }
+
+            _spendingKw += joules / 1000f / electricity.TickSeconds;
+        }
+
+        /// <summary>
+        /// <see cref="UseEnergyOnce(float)"/> for a device that may have no consumer, when <paramref name="when"/> holds.
+        /// </summary>
+        public static void UseEnergyOnce(BasicPowerConsumer consumer, bool when, float joules)
+        {
+            if (when && consumer != null)
+            {
+                consumer.UseEnergyOnce(joules);
+            }
+        }
+
+        // OnTick comes after the tick has handed out power, so the draw was counted once.
+        private void StopSpending()
+        {
+            _spendingKw = 0f;
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                electricity.OnTick -= StopSpending;
+            }
         }
 
         private void SyncPowerStatus(PowerStatus oldValue, PowerStatus newValue, bool asServer)

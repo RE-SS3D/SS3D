@@ -167,7 +167,8 @@ namespace SS3D.Systems.IngameConsoleSystem
         }
 
         /// <summary>
-        /// Resolve by asset id (Items.* constants) or by item or prefab name, case-insensitively.
+        /// Resolve by asset id (Items.* constants), else by prefab name, else by item name, case-insensitively. The prefab
+        /// name goes first because variants share an item name: every small cell, the Admin one too, is a "PowerCell".
         /// Assets.Get would log an error for a name, so only TryGet is used.
         /// </summary>
         public static bool TryResolveItemAsset(string itemNameOrId, out Item item, out string assetId)
@@ -179,6 +180,8 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             AssetDatabase database = Assets.GetDatabase(AssetDatabases.Items);
+            Item named = null;
+            string namedId = null;
             if (database?.Assets != null)
             {
                 foreach (var pair in database.Assets)
@@ -195,19 +198,24 @@ namespace SS3D.Systems.IngameConsoleSystem
                         continue;
                     }
 
-                    if (string.Equals(candidate.Name, itemNameOrId, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(candidate.gameObject.name, itemNameOrId, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(candidate.gameObject.name, itemNameOrId, StringComparison.OrdinalIgnoreCase))
                     {
                         item = candidate;
                         assetId = pair.Key;
                         return true;
                     }
+
+                    if (named == null && string.Equals(candidate.Name, itemNameOrId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        named = candidate;
+                        namedId = pair.Key;
+                    }
                 }
             }
 
-            item = null;
-            assetId = null;
-            return false;
+            item = named;
+            assetId = namedId;
+            return named != null;
         }
     }
 }

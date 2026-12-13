@@ -148,6 +148,15 @@ namespace SS3D.UI.MachineInterface
             _binder?.Bind(viewModel);
         }
 
+        /// <summary>Darkens the open device's screen, or lights it again. The chassis and its close button stay.</summary>
+        public void SetScreenPowered(bool powered)
+        {
+            if (_diegeticShell != null)
+            {
+                _diegeticShell.ScreenOff = !powered;
+            }
+        }
+
         /// <summary>
         /// Closes the panel. Diegetic panels animate out before the document is disabled;
         /// <paramref name="onComplete"/> runs after teardown (or immediately for modal / empty).

@@ -27,7 +27,10 @@ namespace EditorTests
             Assert.AreEqual(original.InterfaceId, roundTripped.InterfaceId);
             Assert.AreEqual(original.Title, roundTripped.Title);
             Assert.AreEqual(original.AreaName, roundTripped.AreaName);
-            Assert.AreEqual(original.Channels, roundTripped.Channels);
+            Assert.AreEqual(original.Breakers, roundTripped.Breakers);
+            Assert.AreEqual(original.Powered, roundTripped.Powered);
+            Assert.AreEqual(original.MainBreakerOn, roundTripped.MainBreakerOn);
+            Assert.AreEqual(original.ChargeModeOn, roundTripped.ChargeModeOn);
             Assert.AreEqual(original.PowerState, roundTripped.PowerState);
             Assert.AreEqual(original.GridInputKw, roundTripped.GridInputKw);
             Assert.AreEqual(original.LoadOutputKw, roundTripped.LoadOutputKw);
@@ -319,7 +322,12 @@ namespace EditorTests
                 InterfaceId = MachineInterfaceIds.Apc,
                 Title = "APC · TEST",
                 AreaName = "Test Room",
-                Channels = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                Breakers = ApcBreakers.AllAuto
+                    .With(ApcControlFlags.Equipment, ApcChannelSetting.On)
+                    .With(ApcControlFlags.Environment, ApcChannelSetting.Off),
+                Powered = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                MainBreakerOn = true,
+                ChargeModeOn = false,
                 PowerState = (byte)ApcPowerState.Nominal,
                 GridInputKw = 12.4f,
                 LoadOutputKw = 9.8f,

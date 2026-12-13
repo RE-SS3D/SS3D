@@ -246,16 +246,18 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         // The sub-tab on which the author switched its own view off; it stays off there until another sub-tab opens.
         private MapEditorSubcategory? _systemsViewDeclinedOn;
 
-        /// <summary>The view on now: the pinned one, else the open sub-tab's own (Gas Pipes → Atmos, Cables → Power).</summary>
+        /// <summary>The view on now: the pinned one, else the open sub-tab's own (Cables → Power).</summary>
         public SystemsViewKind ActiveSystemsView =>
             PinnedSystemsView != SystemsViewKind.Off ? PinnedSystemsView
             : _systemsViewDeclinedOn == CurrentSubcategory ? SystemsViewKind.Off
             : SystemsViewFor(CurrentSubcategory);
 
-        /// <summary>The view a sub-tab turns on by itself, the way Rooms shows rooms.</summary>
+        /// <summary>
+        /// The view a sub-tab turns on by itself, the way Rooms shows rooms. Not Gas Pipes: the Atmos view dims the pipes'
+        /// own paint, which is what an author laying Supply and Waste runs needs to see (owner, 2026-12-13).
+        /// </summary>
         public static SystemsViewKind SystemsViewFor(MapEditorSubcategory subcategory) => subcategory switch
         {
-            MapEditorSubcategory.GasPipes => SystemsViewKind.Atmos,
             MapEditorSubcategory.Cables => SystemsViewKind.Power,
             _ => SystemsViewKind.Off,
         };

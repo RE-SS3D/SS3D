@@ -356,6 +356,29 @@ namespace EditorTests
             Assert.AreEqual(-1, InteractionPipeline.DefaultIndex(new List<InteractionEntry> { entries[0] }), "a click does nothing when only menu-only ones are left");
         }
 
+        [Test]
+        public void AnyIntentInteractions_PassUnderEveryIntent_OthersKeepTheirRules()
+        {
+            StubInteractionSource source = new();
+            List<InteractionEntry> entries = new()
+            {
+                CreateEntry(new AnyIntentInteraction("Grip", 10), "Grip"),
+                CreateEntry("Drop", 5),
+                CreateEntry(new HarmOnlyInteraction(), "Hit"),
+            };
+
+            foreach (IntentType intent in new[] { IntentType.Help, IntentType.Harm })
+            {
+                List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, intent);
+
+                Assert.IsTrue(viable.Exists(e => e.Interaction.GetGenericName() == "Grip"), "offered under " + intent);
+                Assert.AreEqual(intent == IntentType.Help, viable.Exists(e => e.Interaction.GetGenericName() == "Drop"), "an unmarked verb is still Help-only");
+                Assert.AreEqual(intent == IntentType.Harm, viable.Exists(e => e.Interaction.GetGenericName() == "Hit"), "a restricted verb keeps its own intent");
+            }
+
+            Assert.IsTrue(InteractionPipeline.MatchesIntent(new AnyIntentInteraction("Grip", 10), IntentType.Harm));
+        }
+
         private static InteractionEntry CreateEntry(string genericName, int priority)
         {
             return CreateEntry(new NamedInteraction(genericName, priority), genericName);
@@ -395,6 +418,13 @@ namespace EditorTests
         private sealed class MenuOnlyInteraction : NamedInteraction, IMenuOnlyInteraction
         {
             public MenuOnlyInteraction(string genericName, int priority) : base(genericName, priority)
+            {
+            }
+        }
+
+        private sealed class AnyIntentInteraction : NamedInteraction, IAnyIntentInteraction
+        {
+            public AnyIntentInteraction(string genericName, int priority) : base(genericName, priority)
             {
             }
         }

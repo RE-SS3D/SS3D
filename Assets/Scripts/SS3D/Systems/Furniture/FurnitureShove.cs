@@ -1,0 +1,61 @@
+using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Shoving;
+using UnityEngine;
+
+namespace SS3D.Systems.Furniture
+{
+    /// <summary>
+    /// Unbolted furniture's side of the shove (<see cref="ShoveRules"/>), owned by <see cref="Draggable"/>: the server slides
+    /// it about a tile away from the shover, slowing as a shoved body does, along the deck through the same sweep as a drag
+    /// (<see cref="DeckSweep"/>), so it stops short of a wall, a window or a closed door. Bolted furniture and furniture on a
+    /// rope are not shoved. The move reaches clients through the furniture's <c>NetworkTransform</c>, as a drag's does.
+    /// </summary>
+    public sealed class FurnitureShove : IShoveTarget
+    {
+        private readonly Draggable _draggable;
+        private readonly DeckSweep _sweep = new();
+        private Vector3 _velocity;
+
+        public FurnitureShove(Draggable draggable)
+        {
+            _draggable = draggable;
+        }
+
+        public Transform Root => _draggable != null ? _draggable.transform : null;
+
+        public bool IsSliding => _velocity != Vector3.zero;
+
+        public bool CanBeShovedBy(Transform shover) =>
+            _draggable != null && shover != null && !_draggable.Dragged && !_draggable.IsLocked;
+
+        public void ServerShove(Transform shover, Vector3 direction)
+        {
+            // The box is taken at rest (DeckSweep.Capture); a shove during a slide keeps the one it has.
+            if (!IsSliding || !_sweep.HasBox)
+            {
+                _sweep.Capture(_draggable.transform);
+            }
+
+            _velocity = direction * ShoveRules.Speed;
+        }
+
+        /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>
+        public void Tick(float seconds)
+        {
+            if (!IsSliding || _draggable == null)
+            {
+                return;
+            }
+
+            Vector3 step = ShoveRules.SlideStep(ref _velocity, seconds);
+            step.y = 0f;
+            if (step.sqrMagnitude >= 0.000001f && _sweep.Move(_draggable.transform, step))
+            {
+                _velocity = Vector3.zero;
+            }
+        }
+
+        /// <summary>Ends a slide (a drag took the furniture).</summary>
+        public void Stop() => _velocity = Vector3.zero;
+    }
+}

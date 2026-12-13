@@ -39,7 +39,7 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 **One kind of cable.** As in SS13, there's a single cable type. Generators, SMES units and APCs all connect to the same network; an APC wired straight to a generator works.
 
-**The SMES is an optional buffer.** Physically installed roughly one per department, with its own visible charge gauge and a bigger battery bank than any single APC carries. It charges from the network when there's spare supply and discharges into it when there isn't, carrying a department through a generator outage. A station can run without one; it just has no buffer beyond each APC's own cell.
+**The SMES is an optional buffer.** Physically installed roughly one per department, with its own visible charge gauge and a bigger battery bank than any single APC carries. It charges from the network when there's spare supply and discharges into it when there isn't, carrying a department through a generator outage. A station can run without one; it just has no buffer beyond each APC's own cell. However many rooms hang off it, it gives no more than its output setting at once, as in /tg/. As in /tg/, an SMES is built with five high-capacity megacells (§4), 50 MJ in all, and holds what they add up to. Swapping them for better ones, and taking an SMES apart, are a later pass (§11). Its input and output are each set from 0 to 200 kW and start at 50, as in /tg/.
 
 **Topology is authored, not fixed.** Cable can run generator-to-APC directly, or through SMES units and in loops to spread capacity and build redundancy — a loop between two or more SMES units and a generator means a single cut doesn't isolate everything downstream, the same redundancy-by-design an engineer would actually build. A single dead-end run is a legitimate authoring choice for a section that doesn't need the redundancy; it's just accepting that a single cut there is a single point of failure. This is a per-section authoring decision, same category as Area's own manual-override authoring (`area.md` §3), not something this doc mandates station-wide.
 
@@ -47,16 +47,30 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 4. The APC — local node
 
-The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with a real panel that opens (screwdriver) to expose its breaker and cell — matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7).
+The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with two things that open: a **cover** (crowbar) that exposes its cell, and a **wire panel** (screwdriver) that exposes its breaker and wires. Only one is open at a time. Neither is locked: anyone holding the tool can open it, matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7). Prying the cover takes a couple of seconds and stops if the engineer moves or is hurt, so sabotage has a visible window. A broken APC has its cover knocked off.
 
-**Three independent channels**, each separately toggleable and separately shed under load:
+**Three channels**, each set on the panel to **Off**, **On** or **Auto**, as in /tg/, and separately shed under load:
 - **Lighting** — feeds the Key-tier fixtures `rendering-lighting.md` already defines.
 - **Equipment** — powers machines, fabricators, and anything else drawing from the Area per `area.md` §5 and `crafting.md` §3.
 - **Environment** — atmospherics-adjacent hardware (heaters, coolers, air pumps) — treated here exactly the way Area treats atmospherics generally: a real consumer of this system, not redesigned by it (`area.md` §4).
 
+Auto is where every channel starts, and it gives way to a low cell (below). On holds a channel until the cell is empty, then drops to Off. Two switches sit above the three: the **main breaker**, which cuts them all and stops the cell charging, and **cell charging**, which only stops the charging. As in /tg/, the low-cell cuts follow the cell alone: with charging off, a low cell stays cut even when the grid is back.
+
+**What things draw.** As in /tg/, a light tube takes 160 W and a bulb 80 W, and an airlock 10 W standing still plus 50 J each time it opens or shuts.
+
 **Own internal cell.** Charges from the network when supply exceeds local demand, discharges to cover the gap when it doesn't. This is the literal mechanism behind the lighting doc's existing worked example step 3 ("Backup battery kicks in") — that battery was always the APC's own cell, this doc just names it. Cell capacity is finite and visible on the APC's own gauge, same diegetic-readout rule as the supermatter monitor.
 
-**Priority shedding order under insufficient supply:** Equipment sheds first, Environment second, Lighting last — an engineer with a specific room to keep equipment-heavy can override this per-channel from the panel, but the default protects light before anything else, consistent with darkness already being the load-bearing diegetic signal `rendering-lighting.md` builds its entire Normal/Emergency/Dark model around.
+The cell is a real item in a slot behind the cover: an APC starts with an upgraded **megacell**, charged to 90% as in /tg/. It refills from whatever its grid can spare, generator output first and then an SMES's, within that SMES's output rate, and by at most 1% of its capacity a second, so with enough spare power a drained one is full again after 100 seconds. As in /tg/, cells fill in stages: every APC gets to 5%, then 20%, then 35%, before any fills up. **With no cell the APC powers nothing**: lights, equipment and air all drop, and the panel goes dark. A broken APC keeps its cell for anyone to take, but an APC that leaves its wall takes the cell with it. Swapping a cell does not shock.
+
+**Cells and megacells.** As in /tg/, power comes in two sizes of item, with /tg/'s capacities. A **megacell** runs a room: 1 MJ, upgraded 2.5 MJ (what an APC comes with, about 25 minutes of a busy room), and high, super, hyper and bluespace at 10, 20, 30 and 40 MJ. A **cell** is a hundredth of that, 10 kJ up to 400 kJ, meant for handheld gear (§11). An APC's slot takes either, though a standard cell runs a room only for seconds.
+
+**Cell charger.** A charger on the Equipment channel fills the cell in its slot at 2.5 kW from grid power only, never from the APC's own cell: a standard cell in 4 seconds, a bluespace one in under 3 minutes. It takes cells, never megacells, which an APC refills itself. A cell goes in and comes out whether or not the charger has power; it only gains charge while the grid funds it, and the cell stands in plain view on the charger with its leads clipped on. It refuses a cell only while its slot is full or it is broken. (/tg/'s charger refuses a cell while its power is off; here that only got in the way.)
+
+**A machine's screen goes dark without power.** Its panel still opens, but shows nothing and takes no input; only close works. This covers every machine that draws power, the APC (no cell, or a flat cell and no grid) and the SMES (drained, with no generator on its circuit). A canister and a meter need no power, handhelds carry their own, and a wire panel is worked by hand, so those stay usable.
+
+**A low cell cuts channels, as in /tg/.** Below 30% the APC cuts Equipment, below 15% Lighting too, where they are on Auto, and an empty cell cuts everything. Above that a room on its cell runs and looks as it always does. A cut channel comes back 5% past its threshold, so a cell hovering on one doesn't strobe the room. The switches stay where they were set, except that an empty cell leaves an On channel Off, and the readout says what is cut.
+
+**Priority shedding order under insufficient supply:** when what is switched on asks for more kW than can be delivered, Equipment sheds first, Environment second, Lighting last — an engineer with a specific room to keep equipment-heavy can override this per-channel from the panel, but the default protects light before anything else, consistent with darkness already being the load-bearing diegetic signal `rendering-lighting.md` builds its entire Normal/Emergency/Dark model around.
 
 **Wall light switch.** Separately from the APC's breaker, each area has a light switch on the wall that turns its lights on and off by hand (`area.md` §5). It doesn't cut the Lighting channel; it's just the switch by the door.
 
@@ -69,9 +83,13 @@ This section is what actually drives the three-state Area lighting model — `re
 | Cable state | SMES state (if any) | APC state | Area lighting state |
 |---|---|---|---|
 | Connected, sufficient supply | Charged | Charged, all channels live | Normal |
-| Disconnected (cut) or insufficient supply | Discharging to cover its branch | Discharging its own cell | Emergency once the APC's own cell starts covering the gap |
-| Still disconnected | Depleted | Depleted, Lighting channel finally sheds | Dark |
-| Cable repaired / supply restored | Recharging | Recharging, channels restore in reverse shed order | Back to Normal |
+| Disconnected or insufficient supply, SMES holding | Discharging to cover its branch | Filled from the SMES, all channels live | Normal |
+| No supply left | Depleted | Discharging its own cell; Equipment cut below 30% | Normal |
+| Still none | Depleted | Cell below 15%: Lighting cut | Emergency: each fixture on its own battery |
+| Still none | Depleted | Cell empty: everything cut | Dark once the fixture batteries run down |
+| Cable repaired / supply restored | Recharging | Recharging; channels come back past their thresholds | Back to Normal |
+
+The table is the APC left on Auto. Each emergency-capable fixture holds about ten minutes on its own battery and takes ten to refill, as in /tg/.
 
 One thing outside this chain gives the Emergency look too: a turning emergency beacon, with the power still on (`atmospherics.md` §5).
 
@@ -125,17 +143,17 @@ No new permanent chrome, same discipline as every doc in this project.
 | 1 | Engineering — main bay, normal round | Generators running, cable loop intact, SMES-ENG charged, APC-ENG-03 charged, all three channels live |
 | 2 | A fire damages the cable segment linking Engineering to the generators | Network split; Engineering's side has no live source |
 | 3 | SMES-ENG discharges its own battery bank to keep APC-ENG-03 alive | SMES-level buffer covering the gap; APC itself still fully charged |
-| 4 | SMES-ENG depletes | APC-ENG-03 starts discharging its own cell — Area lighting enters Emergency |
-| 5 | APC-ENG-03's cell depletes | Equipment sheds first, then Environment, then finally Lighting — Area enters Dark |
+| 4 | SMES-ENG depletes | APC-ENG-03 starts discharging its own cell — the room looks no different yet |
+| 5 | APC-ENG-03's cell runs down | Equipment is cut at 30%, Lighting at 15% and the fixtures turn red on their own batteries, everything at empty — Area enters Dark when those die |
 | 6 | An engineer splices new cable across the damaged segment | Network rejoined; SMES-ENG begins recharging from the generators |
-| 7 | SMES-ENG recharges enough to feed the branch again | APC-ENG-03 recharges; channels restore in reverse shed order; Area returns to Normal |
+| 7 | SMES-ENG recharges enough to feed the branch again | APC-ENG-03 recharges; channels come back as its cell passes 20% and 35%; Area returns to Normal |
 
 **B — Deliberate sabotage and detection:**
 
 | Step | What happens | Grid state |
 |---|---|---|
 | 1 | A saboteur cuts cable in a maintenance corridor, out of sight | Everything on the far side of that cut loses its source |
-| 2 | Nearby crew notice lights failing in the affected department | Same Emergency → Dark cascade as example A, no special "sabotage" flag anywhere — it looks exactly like accidental damage would |
+| 2 | Nearby crew notice lights failing in the affected department | Same red-then-Dark cascade as example A, no special "sabotage" flag anywhere — it looks exactly like accidental damage would |
 | 3 | An engineer follows the dark section back along the cable | Finds the cut segment by walking the run (a network-panel view on a hacking device is a later pass — `hacking-interface.md` is deferred) |
 | 4 | Engineer walks to the marked location and splices it | Ordinary freeform repair, §6 — no special "anti-sabotage" tool needed, same tools that fix accidental damage fix this |
 
@@ -146,6 +164,10 @@ No new permanent chrome, same discipline as every doc in this project.
 - The radiation-damage mechanic itself for a delamination (assumed to exist or be designed elsewhere, reused here)
 - Exact numeric values — output curves, heat thresholds, cell capacities, breaker ratings (a balancing pass, not a design decision)
 - Station logging/camera integration for the sabotage detection trail in §6 (cross-cutting infra, not designed here)
-- Handheld battery cells for portable tools/weapons — a small item-economy question, not grid-relevant
+- Upgrading an SMES's megacells, or taking it apart (§3): /tg/ does both with its machine-part tools, which SS3D doesn't have
+- A separate SMES input terminal, as /tg/ has, so that generators feed only the SMES and the SMES feeds the station: §3 keeps one shared network
+- The rest of /tg/'s APC: the low-power alarm, lights dimming below 30%, EMP, emag, AI takeover and a remote power console
+- /tg/'s lighting extras: bulbs already broken at round start, burns from hot bulbs, night shift, red light on a fire alarm
+- Power in handheld tools and weapons — a small item-economy question, not grid-relevant. Cells and their charger exist (§4); nothing draws from one yet. /tg/'s weapon recharger, cyborg dock and rigged cells come with it
 - Editor tooling for authoring cable topology — see `creative-mode.md`
 

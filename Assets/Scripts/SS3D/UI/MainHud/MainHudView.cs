@@ -356,6 +356,8 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.SetHandReserved(slot, reserved);
         }
 
+        public void SetHandsDualWield(bool dualWield) => _handsGearStrip.SetDualWield(dualWield);
+
         public void SetActiveHand(bool leftIsActive)
         {
             _handsGearStrip.SetActiveHand(leftIsActive);

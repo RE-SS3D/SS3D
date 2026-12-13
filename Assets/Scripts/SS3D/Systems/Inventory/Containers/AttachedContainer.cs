@@ -853,7 +853,7 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
-        /// Two-hand firearms (M4): right-hand only + reserve the off-hand while wielded.
+        /// A hand resting on a gun held with both hands (<c>Hands.TwoHandGrip</c>) takes nothing.
         /// Non-hand containers always pass.
         /// </summary>
         private bool CanAcceptInHandSlot(Item item)

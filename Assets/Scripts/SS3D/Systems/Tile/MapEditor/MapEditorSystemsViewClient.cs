@@ -178,8 +178,8 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>
-        /// The cursor badge with a view on: what is being placed, then what the view shows under the cursor, so a pipe's
-        /// line and network show on Lower › Gas Pipes too, where the view turns itself on while you place.
+        /// The cursor badge with a view on: what is being placed, then what the view shows under the cursor, so a run's
+        /// line and network show while placing on Lower › Cables (Power turns itself on there) or with a view pinned.
         /// </summary>
         public static string CursorLabel(string placing, string hover) =>
             string.IsNullOrEmpty(hover) ? placing ?? string.Empty

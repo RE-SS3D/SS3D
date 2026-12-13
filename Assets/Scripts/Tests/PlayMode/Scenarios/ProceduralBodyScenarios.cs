@@ -235,13 +235,14 @@ namespace SS3D.Tests
             aiming = false;
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editor;
-            Assert.Less(gripGap, 0.15f, "Both hands hold the grip (the item's second-hand grip)");
+            Assert.Greater(gripGap, 0.25f, "A pistol is held with one hand: the free other hand is not on the grip");
             EmptyHands(Body);
         }
 
         /// <summary>
-        /// The saved M4 is held from the chest: in Harm it sits at its place there with the hands on its grips. A reload takes the
-        /// hands off the grips, and the rifle goes with the holding hand instead of staying in the air where it was placed.
+        /// The saved M4 is held from the chest with both hands on it: in Harm it sits at its place there with the hands on its grips.
+        /// A reload takes the hands off the grips, and the rifle goes with the holding hand instead of staying in the air where it was
+        /// placed. (In one hand a rifle is aimed from the hip, hanging from the hand, and has no reload clip.)
         /// </summary>
         [UnityTest]
         public IEnumerator ProceduralBody_KeepsAChestHeldRifleInTheHand_ThroughAReload()
@@ -251,8 +252,10 @@ namespace SS3D.Tests
             hands.ServerSelectHand(gunHand);
             Item rifle = SubSystems.Get<ItemSubSystem>().SpawnItem(M4, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(gunHand.Container.AddItem(rifle), "The M4 goes in the hand");
+            Assert.IsTrue(hands.ServerSetTwoHandGrip(true), "The other hand goes on the M4");
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
             state.CmdSetCombatMode(HumanoidCombatMode.Ranged);
+            yield return WaitFor(() => !state.Snapshot.OffHandBusy && !state.Snapshot.OneHandedAim, "the snapshot carries both hands on the rifle");
             ProceduralGameBody body = null;
             yield return TurnOn(state, found => body = found);
             yield return Hold(1.3f);

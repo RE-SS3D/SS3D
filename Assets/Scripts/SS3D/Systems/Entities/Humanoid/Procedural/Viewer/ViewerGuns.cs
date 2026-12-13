@@ -31,6 +31,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // How long the shot report watches each muzzle after a lone shot.
         private const float ShotReportSeconds = 0.4f;
 
+        // How far the viewer's tracer runs: there is nothing to hit.
+        private const float TracerMetres = 12f;
+
         private static readonly int ReloadRifleState = Animator.StringToHash(ActionPlayer.ReloadActionName);
 
         private readonly ProceduralAnimationViewer _viewer;
@@ -59,8 +62,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             && _viewer.ProceduralAnimator != null && !Reloading && !_viewer.ActionCapture.IsCapturing && !_viewer.Interactions.FullBodyInteractionPlaying
             && !_viewer.Throws.InProgress && !_viewer.Hits.Staggered;
 
-        /// <summary>The rifle reload can start: a rifle held in the Rifle stance (the pistol has no reload clip), not already reloading.</summary>
-        public bool CanReload => _viewer.Stance == ViewerStance.Rifle && _viewer.Loadout.Weapon != null && _viewer.ProceduralAnimator != null && !Reloading
+        /// <summary>The rifle reload can start: a rifle held in two hands in the Rifle stance (the pistol and a gun held from the hip have no reload clip), not already reloading.</summary>
+        public bool CanReload => _viewer.Stance == ViewerStance.Rifle && !_viewer.OneHandedAim && _viewer.Loadout.Weapon != null && _viewer.ProceduralAnimator != null && !Reloading
             && !_viewer.ActionCapture.IsCapturing && !_viewer.Interactions.FullBodyInteractionPlaying && !_viewer.Throws.InProgress && !_viewer.Hits.Staggered;
 
         /// <summary>A reload is under way: the gun cannot fire until the hands are back on it (the game's ready time).</summary>
@@ -78,6 +81,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _nextShotTime = Time.time + FireCooldown();
+            EjectCasing();
+            ShowTracer();
+            ShowFlash();
             bool lone = !_shotProcedural.Watching && !_shotTwin.Watching;
             _shotSequence++;
             if (lone)
@@ -119,6 +125,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.Throws.DropUnreleasedThrow();
             _reloadUntil = Time.time + RifleReloadClipTiming.ReadySeconds;
             _viewer.Actions.Begin(ProceduralAction.Reload, 0, 0f);
+            DropMagazine();
             if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf)
             {
                 return;
@@ -139,6 +146,61 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             sinceStart = _twinReloadMarks[index] - _twinReloadStart;
             return !float.IsNegativeInfinity(_twinReloadMarks[index]);
+        }
+
+        /// <summary>The procedural body's rifle drops its magazine as in the game.</summary>
+        private void DropMagazine()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            Transform gun = _viewer.Loadout.ProceduralItemRoot;
+            if (weapon == null || gun == null || !weapon.TryGetComponent(out RangedWeaponItemExtension ranged))
+            {
+                return;
+            }
+
+            Transform magazine = ViewerHeldItem.FindInCopy(weapon, ranged.Magazine, gun);
+            if (magazine == null)
+            {
+                return;
+            }
+
+            if (!gun.TryGetComponent(out MagazineDrop drop))
+            {
+                drop = gun.gameObject.AddComponent<MagazineDrop>();
+            }
+
+            drop.Schedule(magazine);
+        }
+
+        /// <summary>The procedural body's gun throws its casing as in the game, so a gun's throw can be tuned here.</summary>
+        private void EjectCasing()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            if (weapon != null && weapon.TryGetComponent(out CasingEjector casings))
+            {
+                Transform gun = _viewer.Loadout.ProceduralItemRoot;
+                casings.Eject(gun, ViewerHeldItem.FindInCopy(weapon, casings.Port, gun));
+            }
+        }
+
+        /// <summary>The procedural body's gun draws its tracer down the barrel, so a gun's tracer can be tuned here.</summary>
+        private void ShowTracer()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            Transform muzzle = _viewer.Loadout.ProceduralMuzzle;
+            if (weapon != null && muzzle != null && weapon.TryGetComponent(out ShotTracer tracer))
+            {
+                tracer.Show(muzzle.position, muzzle.position + (muzzle.forward * TracerMetres));
+            }
+        }
+
+        private void ShowFlash()
+        {
+            GameObject weapon = _viewer.Loadout.Weapon;
+            if (weapon != null)
+            {
+                MuzzleFlashVfx.Play(_viewer.Loadout.ProceduralMuzzle, weapon.GetComponent<ShotEffects>());
+            }
         }
 
         private float FireCooldown()

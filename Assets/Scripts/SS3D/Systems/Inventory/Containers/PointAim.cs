@@ -205,7 +205,7 @@ namespace SS3D.Systems.Inventory.Containers
                 ? SelectionTargetUtility.TryResolveInteractionPoint(ray, highlighted, out Vector3 hit, out _)
                 : SelectionTargetUtility.TryRaycastSelectable(ray, highlighted, out hit, out _)
                     && (hit - point).sqrMagnitude <= OnObjectSqrMetres;
-            if (!onObject || !PointRules.IsInNameRange(_hands.PointEye(), hit) || (IsInSight != null && !IsInSight(hit)))
+            if (!onObject || !PointRules.IsInNameRange(BodyAttention.PointEye(_hands), hit) || (IsInSight != null && !IsInSight(hit)))
             {
                 return null;
             }
@@ -220,14 +220,14 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         private void ShowOwnBubble(NetworkObject target) => OwnerPointed?.Invoke(_hands.NetworkObject, target);
 
-        /// <summary>The server refuses the same cases (<see cref="Hands.MayPointWith"/>); asking here keeps the click quiet.</summary>
-        private bool CanPoint(Hand hand) => _hands.IsOwner && _hands.enabled && _hands.MayPointWith(hand);
+        /// <summary>The server refuses the same cases (<see cref="BodyAttention.MayPointWith"/>); asking here keeps the click quiet.</summary>
+        private bool CanPoint(Hand hand) => _hands.IsOwner && _hands.enabled && BodyAttention.MayPointWith(_hands, hand);
 
         /// <summary>
-        /// Whether the arm rises for this point (<see cref="Hands.MayRaiseArm"/>). Only the owner knows whether a reach, a
+        /// Whether the arm rises for this point (<see cref="BodyAttention.MayRaiseArm"/>). Only the owner knows whether a reach, a
         /// swing, a throw, a drop's aim or a drag's hold has the arm (<see cref="HumanoidPointGesture.IsBlocked"/>).
         /// </summary>
-        private bool CanRaiseArm(Hand hand, HumanoidPointGesture gesture) => _hands.MayRaiseArm(hand, !gesture.IsBlocked);
+        private bool CanRaiseArm(Hand hand, HumanoidPointGesture gesture) => BodyAttention.MayRaiseArm(_hands, hand, !gesture.IsBlocked);
 
         /// <summary>The spot under the cursor: the highlighted object's own point, or whatever the camera ray hits first.</summary>
         private bool TryGetPoint(out Ray ray, out Vector3 point)

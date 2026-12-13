@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
@@ -17,6 +18,8 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly ScrollView _scrollView;
         private readonly VisualElement _screenContent;
         private readonly Button _closeButton;
+        private bool _powerOk = true;
+        private bool _screenOff;
 
         public DiegeticDeviceShell()
         {
@@ -83,6 +86,19 @@ namespace SS3D.UI.MachineInterface.Components
 
             _screen.Add(_scrollView);
 
+            // Above the content: it hides it and takes the pointer, whatever a binder shows or enables underneath.
+            VisualElement off = new() { name = "screen-off" };
+            off.AddToClassList("diegetic-device-shell__off");
+            VisualElement bolt = new();
+            bolt.AddToClassList("diegetic-device-shell__off-bolt");
+            bolt.generateVisualContent += DrawBolt;
+            Label offLabel = new("NO POWER");
+            offLabel.AddToClassList("diegetic-device-shell__off-label");
+            offLabel.AddToClassList("font-arcade");
+            off.Add(bolt);
+            off.Add(offLabel);
+            _screen.Add(off);
+
             bezel.Add(_screen);
 
             hierarchy.Add(chassisHeader);
@@ -107,12 +123,50 @@ namespace SS3D.UI.MachineInterface.Components
         [UxmlAttribute]
         public bool PowerOk
         {
-            get => _powerDot.Tone == StatusTone.Success;
+            get => _powerOk;
             set
             {
-                _powerDot.Tone = value ? StatusTone.Success : StatusTone.Danger;
-                _powerLabel.text = value ? "PWR OK" : "NO PWR";
+                _powerOk = value;
+                ShowPowerReadout();
             }
+        }
+
+        /// <summary>The device has no power: the screen is dark and nothing on it can be used. The close button still works.</summary>
+        public bool ScreenOff
+        {
+            get => _screenOff;
+            set
+            {
+                _screenOff = value;
+                EnableInClassList("diegetic-device-shell--off", value);
+                _scrollView.SetEnabled(!value);
+                ShowPowerReadout();
+            }
+        }
+
+        private void ShowPowerReadout()
+        {
+            bool ok = _powerOk && !_screenOff;
+            _powerDot.Tone = ok ? StatusTone.Success : StatusTone.Danger;
+            _powerLabel.text = ok ? "PWR OK" : "NO PWR";
+        }
+
+        private static void DrawBolt(MeshGenerationContext context)
+        {
+            VisualElement element = context.visualElement;
+            float width = element.contentRect.width;
+            float height = element.contentRect.height;
+            Painter2D painter = context.painter2D;
+            painter.fillColor = element.resolvedStyle.color;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(width * 0.62f, 0f));
+            painter.LineTo(new Vector2(width * 0.08f, height * 0.58f));
+            painter.LineTo(new Vector2(width * 0.44f, height * 0.58f));
+            painter.LineTo(new Vector2(width * 0.32f, height));
+            painter.LineTo(new Vector2(width * 0.92f, height * 0.38f));
+            painter.LineTo(new Vector2(width * 0.55f, height * 0.38f));
+            painter.ClosePath();
+            painter.Fill();
         }
 
         private void OnCloseClicked()

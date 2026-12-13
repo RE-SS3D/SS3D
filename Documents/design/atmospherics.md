@@ -39,7 +39,7 @@ Breathing reads this mixture directly (`health.md` §2): too little oxygen and o
 The station keeps its own air breathable, room by room.
 
 - **Vents** push air from the distribution pipe network into a room, up to a target pressure.
-- **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network.
+- **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network. Gas in a room keeps mixing toward them, so scrubbers clear a whole room, not just their own tile: three scrubbers on normal flow take a heavy plasma leak in a ten-by-ten room under the alarm's limit in a few minutes.
 - **Air alarms** are the room's brain. Each one watches the air in **its area** (`area.md` §4) and drives that area's vents and scrubbers. It has a small set of **presets** — normal operation, siphon the room, refill after a breach, panic — that an engineer switches between on its screen.
 
 **An alarm actually alarms.** When its area's air goes bad — pressure dropping, oxygen low, plasma present, too hot — it sounds and lights up, so the people inside know to leave or put a mask on. That's the cheapest, most legible survival information on the station, and it costs no HUD chrome: the alarm on the wall is the readout.

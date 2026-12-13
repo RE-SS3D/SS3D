@@ -35,6 +35,7 @@ namespace SS3D.Systems.Tile.MapEditor
             public const string ResetView = Root + "resetPosition.svg";
             public const string Layers = Root + "layers.svg";
             public const string EyeOff = Root + "eyeOff.svg";
+            public const string Lightbulb = Root + "lightbulb.svg";
             public const string Camera = Root + "camera.svg";
             public const string Settings = Root + "settings.svg";
             public const string Search = Root + "search.svg";
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _resetView;
         [SerializeField] private VectorImage _layers;
         [SerializeField] private VectorImage _eyeOff;
+        [SerializeField] private VectorImage _lightbulb;
         [SerializeField] private VectorImage _camera;
         [SerializeField] private VectorImage _settings;
         [SerializeField] private VectorImage _search;
@@ -175,6 +177,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// the F7 hotkey — the toolbar no longer has an explicit Hide UI button).
         /// </summary>
         public VectorImage ShowUi => Resolve(_eyeOff, Paths.EyeOff);
+        public VectorImage RealLighting => Resolve(_lightbulb, Paths.Lightbulb);
 
         private VectorImage ResolveBaked(string path)
         {

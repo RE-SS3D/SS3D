@@ -1,0 +1,126 @@
+using NUnit.Framework;
+using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Electricity;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEditor;
+using AssetDatabase = UnityEditor.AssetDatabase;
+using UnityEngine;
+
+namespace EditorTests
+{
+    /// <summary>
+    /// The cell prefabs: every cell is its own item, with its own capacity, model, database reference and map editor entry,
+    /// and the charger shows the cell in its slot while the APC keeps its own behind the cover (electricity.md §4).
+    /// </summary>
+    public class PowerCellPrefabTests
+    {
+        private const string Cells = "Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/";
+        private const string References = "Assets/Content/Data/ObjectAssetReferences/";
+        private const string MapEntries = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/PowerCells/";
+
+        // kJ as /tg/ counts them. A megacell wears the model of its tier, bigger.
+        [TestCase("PowerCell", "PowerCell", 10f, false)]
+        [TestCase("PowerCellHigh", "PowerCellHigh", 100f, false)]
+        [TestCase("PowerCellSuper", "PowerCellSuper", 200f, false)]
+        [TestCase("PowerCellHyper", "PowerCellHyper", 300f, false)]
+        [TestCase("PowerCellBluespace", "PowerCellBluespace", 400f, false)]
+        [TestCase("Megacell", "PowerCell", 1000f, true)]
+        [TestCase("MegacellUpgraded", "PowerCell", 2500f, true)]
+        [TestCase("MegacellHigh", "PowerCellHigh", 10000f, true)]
+        [TestCase("MegacellSuper", "PowerCellSuper", 20000f, true)]
+        [TestCase("MegacellHyper", "PowerCellHyper", 30000f, true)]
+        [TestCase("MegacellBluespace", "PowerCellBluespace", 40000f, true)]
+        public void EachCell_IsItsOwnItem_WithItsSizeCapacityAndModel(string name, string model, float capacityKj, bool megacell)
+        {
+            string path = Cells + name + ".prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.IsNotNull(prefab, path);
+            PowerCellItem cell = prefab.GetComponent<PowerCellItem>();
+            Assert.That(cell.MaxCapacityKwh, Is.EqualTo(capacityKj / 3600f).Within(0.000001f));
+            Assert.AreEqual(megacell, cell.IsMegacell);
+            Assert.AreEqual(megacell ? "MegaCell" : "PowerCell", prefab.GetComponent<Item>().Name, "what a hand slot calls it");
+            Assert.GreaterOrEqual(cell.MaxChargeRateKw, cell.MaxCapacityKwh * 36f, "an APC can fill it at 1% a second");
+            Assert.AreEqual(model, prefab.GetComponentInChildren<MeshFilter>().sharedMesh.name, "its tier's model");
+            Assert.AreEqual(megacell, prefab.transform.localScale.x > 1f, "only a megacell is bigger");
+
+            ObjectAssetReference reference = AssetDatabase.LoadAssetAtPath<ObjectAssetReference>(References + name + ".asset");
+            Assert.IsNotNull(reference, "a database reference");
+            Assert.AreEqual(AssetDatabase.AssetPathToGUID(path), reference.Id);
+
+            foreach (Component component in prefab.GetComponentsInChildren<Component>(true))
+            {
+                SerializedProperty property = new SerializedObject(component).GetIterator();
+                while (property.Next(true))
+                {
+                    if (property.propertyType == SerializedPropertyType.ObjectReference &&
+                        property.objectReferenceValue is ObjectAssetReference held)
+                    {
+                        Assert.AreSame(reference, held, $"{component.GetType().Name} points at the cell it is");
+                    }
+                }
+            }
+
+            Object entry = AssetDatabase.LoadAssetAtPath<Object>(MapEntries + name + ".asset");
+            Assert.IsNotNull(entry, "a map editor entry");
+            Assert.AreSame(reference, new SerializedObject(entry).FindProperty("PrefabAsset").objectReferenceValue);
+        }
+
+        [Test]
+        public void TheApcStartsWithAnUpgradedMegacell()
+        {
+            GameObject apc = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab");
+            Object starting = new SerializedObject(apc.GetComponent("ApcController")).FindProperty("_startingCell").objectReferenceValue;
+
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<GameObject>(Cells + "MegacellUpgraded.prefab"), starting);
+        }
+
+        [Test]
+        public void TheApcCoverAndController_ShareOneCellSlot()
+        {
+            GameObject apc = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab");
+            Object controllerSlot = new SerializedObject(apc.GetComponent("ApcController")).FindProperty("_cellSlot").objectReferenceValue;
+            ApcCover cover = apc.GetComponent<ApcCover>();
+
+            Assert.IsNotNull(cover);
+            Assert.IsNotNull(cover.CellSlot);
+            Assert.AreSame(controllerSlot, cover.CellSlot);
+        }
+
+        [Test]
+        public void TheSmesIsBuiltWithFiveHighCapacityMegacells()
+        {
+            GameObject smes = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Furniture/Machines/Engineering/SMES.prefab");
+            SerializedObject battery = new(smes.GetComponent<SmesBattery>());
+            AttachedContainer bank = (AttachedContainer)battery.FindProperty("_cellBank").objectReferenceValue;
+
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<GameObject>(Cells + "MegacellHigh.prefab"),
+                battery.FindProperty("_startingCell").objectReferenceValue);
+            Assert.AreEqual(SmesBattery.CellCount, bank.Size.x * bank.Size.y);
+            Assert.IsTrue(bank.HideItems);
+            Assert.That(smes.GetComponent<SmesBattery>().MaxCapacityKwh, Is.EqualTo(50000f / 3600f).Within(0.0001f), "50 MJ, as /tg/");
+        }
+
+        [Test]
+        public void TheChargerShowsItsCell_AndTheApcHidesItsOwn()
+        {
+            GameObject charger = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab");
+            GameObject apc = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab");
+
+            AttachedContainer shown = charger.GetComponent<PowerCellCharger>().CellSlot;
+            Assert.IsFalse(shown.HideItems, "the cell is seen in the charger");
+            Assert.Greater(shown.transform.localPosition.y, 0f, "it sits on the charger, not inside its base");
+            Assert.IsTrue(apc.GetComponentInChildren<AttachedContainer>(true).HideItems, "the cell is behind the APC's cover");
+
+            GameObject leads = (GameObject)new SerializedObject(charger.GetComponent<PowerCellCharger>())
+                .FindProperty("_leads").objectReferenceValue;
+            Assert.IsNotNull(leads, "the charger knows its leads");
+            Assert.IsFalse(leads.activeSelf, "no cell, no leads");
+        }
+    }
+}

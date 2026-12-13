@@ -30,7 +30,7 @@
         <ss3d:ConnectionStatusRow name="connection-row"
             status-text="WIRED · POWER NET · PORT J1" />
         <ss3d:DeviceIdentityBlock name="identity"
-            title="SMES-02"
+            title="SMES"
             subtitle="Engineering — Substation Storage Bank" />
         <ss3d:GlanceableStatusChip name="status-chip" />
         <ui:VisualElement class="panel-section" name="storage-flow-section">

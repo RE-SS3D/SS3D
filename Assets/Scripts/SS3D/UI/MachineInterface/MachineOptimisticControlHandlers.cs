@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
 
@@ -33,33 +34,15 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            string channelId = controlId switch
-            {
-                MachineInterfaceControlIds.Apc.Lighting => "lighting",
-                MachineInterfaceControlIds.Apc.Equipment => "equipment",
-                MachineInterfaceControlIds.Apc.Environment => "environment",
-                _ => null,
-            };
-
-            if (channelId == null)
-            {
-                return;
-            }
-
             switch (controlId)
             {
-                case MachineInterfaceControlIds.Apc.Lighting:
-                    apc.LightingOn = isOn;
+                case MachineInterfaceControlIds.Apc.MainBreaker:
+                    apc.MainBreakerOn = isOn;
                     break;
-                case MachineInterfaceControlIds.Apc.Equipment:
-                    apc.EquipmentOn = isOn;
-                    break;
-                case MachineInterfaceControlIds.Apc.Environment:
-                    apc.EnvironmentOn = isOn;
+                case MachineInterfaceControlIds.Apc.ChargeMode:
+                    apc.ChargeModeOn = isOn;
                     break;
             }
-
-            callbacks.ChannelToggled?.Invoke(channelId, isOn);
         }
 
         public void ApplyNumeric(object model, byte controlId, float delta, MachineOptimisticControlCallbacks callbacks)
@@ -68,10 +51,44 @@ namespace SS3D.UI.MachineInterface
 
         public void ApplyAction(object model, byte controlId, int value, MachineOptimisticControlCallbacks callbacks)
         {
-            if (model is ApcInterfaceViewModel apc && controlId == MachineInterfaceControlIds.Apc.ReadId)
+            if (model is not ApcInterfaceViewModel apc)
+            {
+                return;
+            }
+
+            if (controlId == MachineInterfaceControlIds.Apc.ReadId)
             {
                 AccessGatedOptimisticHelpers.ToggleAccessScan(apc);
+                return;
             }
+
+            if (!apc.AccessGranted)
+            {
+                return;
+            }
+
+            // Only the switch moves ahead of the server: whether the channel is then fed depends on the cell.
+            ApcChannelSetting setting = (ApcChannelSetting)value;
+            string channelId;
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Apc.Lighting:
+                    apc.LightingSetting = setting;
+                    channelId = "lighting";
+                    break;
+                case MachineInterfaceControlIds.Apc.Equipment:
+                    apc.EquipmentSetting = setting;
+                    channelId = "equipment";
+                    break;
+                case MachineInterfaceControlIds.Apc.Environment:
+                    apc.EnvironmentSetting = setting;
+                    channelId = "environment";
+                    break;
+                default:
+                    return;
+            }
+
+            callbacks.ChannelToggled?.Invoke(channelId, setting != ApcChannelSetting.Off);
         }
     }
 
@@ -107,10 +124,10 @@ namespace SS3D.UI.MachineInterface
             switch (controlId)
             {
                 case MachineInterfaceControlIds.Smes.Input:
-                    smes.InputMaxKw = Math.Max(1f, smes.InputMaxKw + delta);
+                    smes.InputMaxKw = Math.Clamp(smes.InputMaxKw + delta, SmesController.MinRateKw, SmesController.MaxRateKw);
                     break;
                 case MachineInterfaceControlIds.Smes.Output:
-                    smes.OutputMaxKw = Math.Max(1f, smes.OutputMaxKw + delta);
+                    smes.OutputMaxKw = Math.Clamp(smes.OutputMaxKw + delta, SmesController.MinRateKw, SmesController.MaxRateKw);
                     break;
             }
         }
