@@ -253,6 +253,22 @@ namespace SS3D.Systems.Engineering
             }
         }
 
+        /// <summary>
+        /// Server: drops or raises the bolts directly, as a door's map setup does (<c>AirlockSetup</c>), then tells the
+        /// door like a wire change would.
+        /// </summary>
+        [Server]
+        public void ServerSetBolted(bool bolted)
+        {
+            if (Board.Bolted == bolted)
+            {
+                return;
+            }
+
+            Board.SetBolted(bolted);
+            ((IWireBoardHost)this).WiringChanged();
+        }
+
         /// <summary>Copies the board's flags into the synced ones, then tells the door.</summary>
         void IWireBoardHost.WiringChanged()
         {

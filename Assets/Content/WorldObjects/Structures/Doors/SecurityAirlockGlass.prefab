@@ -1130,7 +1130,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockApproachSetup
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockSetup
 --- !u!1 &7911456985651116160
 GameObject:
   m_ObjectHideFlags: 0

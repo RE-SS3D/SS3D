@@ -5,7 +5,11 @@ using System.Reflection;
 using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Electricity;
+using SS3D.Interactions;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.ObjectSettings;
@@ -19,7 +23,8 @@ using UnityEngine.UIElements;
 namespace SS3D.Tests
 {
     // Guards: a Select-tool click on a placed vent opens its Settings panel, a change made there reaches the vent through
-    // the server and undo takes it back; an airlock can be set to open only when used · Not cheaper because: the panel
+    // the server and undo takes it back; an airlock can be set to open only when used, or bolted open; a filter's gases,
+    // an SMES's switches and charge and a generator's switch can be set · Not cheaper because: the panel
     // talks to the server by broadcast and records through the editor's setup tracker, which only a running host has
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -98,11 +103,70 @@ namespace SS3D.Tests
                 Invoke("OnUndoRequested");
                 yield return WaitFor(() => door.OpensOnApproach, "undo makes it open on approach again");
                 Assert.AreEqual(registered, AirLockProximityService.Instance.RegisteredCount);
+
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(door.gameObject, clientId, "airlockApproach", "open", "true"));
+                yield return WaitFor(() => door.IsOpen, "the door opens");
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(door.gameObject, clientId, "airlockApproach", "bolted", "true"));
+                Assert.IsTrue(door.IsBolted, "and is bolted open");
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(door.gameObject, clientId, "airlockApproach", "open", "false"));
+                yield return WaitFor(() => !door.IsOpen, "a bolted door still closes from its setup");
+                Assert.IsTrue(door.IsBolted, "and is bolted shut");
             }
             finally
             {
                 TearDownEditor();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator FilterSmesAndGenerator_TakeTheirSettings()
+        {
+            ChangesRoom = true;
+            GameObject filterObject = Place("AtmosFilterL2", new Vector3(2f, 0f, 4f));
+            GameObject smesObject = Place("SMES", new Vector3(5f, 0f, 4f));
+            GameObject generatorObject = Place("PacManGenerator", new Vector3(5f, 0f, 2f));
+            AtmosFilterController filter = filterObject.GetComponent<AtmosFilterController>();
+            SmesBattery smes = smesObject.GetComponent<SmesBattery>();
+            GenericToggleInteractionTarget generator = generatorObject.GetComponent<GenericToggleInteractionTarget>();
+
+            yield return SetUpEditor(new Vector2Int(4, 4));
+            try
+            {
+                int clientId = InstanceFinder.ClientManager.Connection.ClientId;
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(filterObject, clientId, "atmos-device", "plasma", "true"));
+                Assert.IsTrue(filter.IsSelected(AtmosConstants.Plasma), "the filter takes plasma");
+                Assert.IsFalse(filter.IsSelected(AtmosConstants.Oxygen), "and nothing else");
+
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(smesObject, clientId, "smes", "chargePercent", "40"));
+                Assert.AreEqual(0.4f * smes.MaxCapacityKwh, smes.StoredEnergyKwh, 0.01f * smes.MaxCapacityKwh, "the SMES holds 40%");
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(smesObject, clientId, "smes", "outputOn", "false"));
+                Assert.IsFalse(smes.IsOn, "its output is off");
+
+                Assert.IsFalse(generator.GetState(), "the generator starts off");
+                Assert.IsTrue(MapEditorObjectSettingsServer.Apply(generatorObject, clientId, "generator", "on", "true"));
+                Assert.IsTrue(generator.GetState(), "and runs once switched on");
+
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => !generator.GetState(), "undo stops the generator");
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => smes.IsOn, "undo turns the SMES's output back on");
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => smes.StoredEnergyKwh > 0.99f * smes.MaxCapacityKwh, "undo fills it again");
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => !filter.IsSelected(AtmosConstants.Plasma), "undo clears the filter");
+            }
+            finally
+            {
+                TearDownEditor();
+            }
+        }
+
+        private static GameObject Place(string tile, Vector3 at)
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Assert.IsTrue(tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset(tile), at, Direction.North, true, false, false,
+                out GameObject placed), $"{tile} places at {at}");
+            return placed;
         }
 
         private MapEditorObjectSettingsPanel Panel()

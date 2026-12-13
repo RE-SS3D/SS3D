@@ -13,7 +13,7 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(SmesBattery))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class SmesController : AccessGatedMachineInterfaceBehaviour
+    public sealed partial class SmesController : AccessGatedMachineInterfaceBehaviour
     {
         private const float CriticalChargeThreshold = 0.05f;
         internal const float MinRateKw = 0f;

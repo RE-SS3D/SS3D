@@ -101,11 +101,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>The Settings panel's heading: the device's name, without its facing.</summary>
         public virtual string SetupTitle => TileObject != null ? TileObject.NameString : name;
 
-        public object DescribeSetup() => CurrentSetup();
+        public virtual object DescribeSetup() => CurrentSetup();
 
         public virtual bool ShowsSetupField(string field) => true;
 
-        public void ApplyEditedSetup(object setup)
+        public virtual void ApplyEditedSetup(object setup)
         {
             if (setup is PortSetup port)
                 ApplySetup(port);

@@ -10,7 +10,7 @@ namespace EditorTests
 {
     /// <summary>
     /// The Select tool's Settings panel reads a setup object's <see cref="SetupFieldAttribute"/> fields and writes one back
-    /// from text (<see cref="SetupFields"/>); every airlock can be set to open only when used (<see cref="AirlockApproachSetup"/>).
+    /// from text (<see cref="SetupFields"/>); every airlock can be set to open only when used (<see cref="AirlockSetup"/>).
     /// </summary>
     public sealed class MapEditorObjectSettingsTests
     {
@@ -84,11 +84,11 @@ namespace EditorTests
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab != null && prefab.GetComponent<AirLockOpener>() != null && prefab.GetComponent<AirlockApproachSetup>() == null)
+                if (prefab != null && prefab.GetComponent<AirLockOpener>() != null && prefab.GetComponent<AirlockSetup>() == null)
                     missing.Add(path);
             }
 
-            Assert.IsEmpty(missing, "airlocks without AirlockApproachSetup:\n" + string.Join("\n", missing));
+            Assert.IsEmpty(missing, "airlocks without AirlockSetup:\n" + string.Join("\n", missing));
         }
 
         [Test]
