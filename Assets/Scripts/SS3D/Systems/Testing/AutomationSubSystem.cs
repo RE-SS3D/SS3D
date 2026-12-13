@@ -576,13 +576,9 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // The performance runs (Testing/performance/): the procedural body's on a server, the gib's and the floor liquid's on
-                // a host.
-                case var liquidStep when LiquidPerfAutomation.Handles(liquidStep):
-                    yield return LiquidPerfAutomation.Run(this, instruction);
-                    break;
-                case var perfStep when ProceduralPerfAutomation.Handles(perfStep) || GibPerfAutomation.Handles(perfStep):
-                    yield return GibPerfAutomation.Handles(perfStep) ? GibPerfAutomation.Run(this, instruction) : ProceduralPerfAutomation.Run(this, instruction);
+                // The performance runs (Testing/performance/, PerfAutomation).
+                case var perfStep when PerfAutomation.Handles(perfStep):
+                    yield return PerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).

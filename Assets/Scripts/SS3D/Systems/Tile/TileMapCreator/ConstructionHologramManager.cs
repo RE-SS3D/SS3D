@@ -1053,21 +1053,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _mapEditor.SubmitCommands(commands.ToArray());
 
             if (skipped > 0)
-                _mapEditor.ShowLocalToast(FormatSkippedPlacementToast(skipped, commands.Count, skipMessages));
-        }
-
-        internal static string FormatSkippedPlacementToast(int skipped, int placed, List<string> skipMessages)
-        {
-            if (skipMessages.Count == 0)
-                return skipped == 1 ? "Cannot place here" : $"Skipped {skipped} tiles";
-
-            if (placed == 0 && skipped == 1)
-                return skipMessages[0];
-
-            if (skipMessages.Count == 1)
-                return $"Skipped {skipped} tiles: {skipMessages[0]}";
-
-            return $"Skipped {skipped} tiles: {string.Join("; ", skipMessages)}";
+                _mapEditor.ShowLocalToast(MapEditorPlacementToast.Skipped(skipped, commands.Count, skipMessages));
         }
 
         /// <summary>
