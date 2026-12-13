@@ -17,7 +17,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// Shared toggle, pipe resolution, animator sync, and port registration for vents and scrubbers.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public abstract class AtmosPortControllerBase : InteractionTargetNetworkBehaviour, IAtmosPortDevice, IToggleable, IPersistentSetup
+    public abstract class AtmosPortControllerBase : InteractionTargetNetworkBehaviour, IAtmosPortDevice, IToggleable, IEditableSetup
     {
         private static readonly int DeviceActiveId = Animator.StringToHash("deviceActive");
 
@@ -84,6 +84,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         protected class PortSetup
         {
+            [SetupField("On")]
             public bool enabled = true;
         }
 
@@ -96,6 +97,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>Server: applies every field of <paramref name="setup"/>, clamped as its setters clamp.</summary>
         protected virtual void ApplySetup(PortSetup setup) => ServerSetEnabled(setup.enabled);
+
+        /// <summary>The Settings panel's heading: the device's name, without its facing.</summary>
+        public virtual string SetupTitle => TileObject != null ? TileObject.NameString : name;
+
+        public virtual object DescribeSetup() => CurrentSetup();
+
+        public virtual bool ShowsSetupField(string field) => true;
+
+        public virtual void ApplyEditedSetup(object setup)
+        {
+            if (setup is PortSetup port)
+                ApplySetup(port);
+        }
 
         public string CaptureSetup()
         {
@@ -149,6 +163,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 _enabled.Value = enabled;
 
             RefreshAnimatorAuthorityState();
+        }
+
+        /// <summary>
+        /// Server: finds the networks on this device's ports again without running it, so a paused map editor's pipe edit
+        /// joins (and caps) the pump it was laid against before time moves.
+        /// </summary>
+        public void ServerResolvePorts()
+        {
+            if (IsServerInitialized)
+                ResolveConnectedNetwork();
         }
 
         public void ServerTick(AtmosPipeSimulation pipeSimulation, AtmosSimulation turfSimulation, float deltaTime)
@@ -346,6 +370,27 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 SetPortFlowing(false, force: true);
         }
 
+        /// <summary>
+        /// Pressure in the room on this device's tile and in the line it draws on; the line reads 0 with no pipe. False
+        /// with no line. Server only (the simulation and the pipe registry live there).
+        /// </summary>
+        public bool GetPressures(out float roomKpa, out float lineKpa)
+        {
+            roomKpa = 0f;
+            lineKpa = 0f;
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
+                return false;
+
+            roomKpa = atmos.Simulation.GetCellPressure(OriginTile);
+            if (!TryGetConnectedNetwork(out GasPipeNetworkId networkId)
+                || atmos.PipeRegistry == null
+                || !atmos.PipeRegistry.TryGetNetwork(networkId, out GasPipeNetworkRecord network))
+                return false;
+
+            lineKpa = network.GetPressure(AtmosConstants.DefaultGasCount);
+            return true;
+        }
+
         /// <summary>Whether its power consumer has power (a device with none always does); the systems view badges read it.</summary>
         public bool IsPowered() => AtmosPortPower.IsPowered(_powerConsumer);
 
@@ -403,7 +448,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
             bool flowing = _enabled.Value && IsPowered() && _portFlowing.Value;
             ApplyAnimatorState(deviceActive);
             ApplyPortFlowingState(flowing);
+            if (HasRunningGlow)
+                (_runningGlow ??= AtmosRunningGlow.Create(gameObject)).Show(_enabled.Value && IsPowered(), flowing);
         }
+
+        private AtmosRunningGlow _runningGlow;
+
+        /// <summary>
+        /// Whether a status lamp on the body shows the device's state: dark while off or unpowered, amber while on with
+        /// nothing moving, green while gas flows (<see cref="AtmosRunningGlow"/>).
+        /// </summary>
+        protected virtual bool HasRunningGlow => false;
 
         private void ApplyAnimatorState(bool deviceActive)
         {

@@ -32,6 +32,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly PresetModeButton _fillMode;
         private readonly PresetModeButton _offMode;
         private readonly VisualElement _deviceList;
+        private readonly List<ConnectedDeviceRow> _deviceRows = new();
         private readonly AirAlarmDeviceDetailPanel _deviceDetail;
         private readonly DeviceFooter _footer;
 
@@ -298,9 +299,20 @@ namespace SS3D.UI.MachineInterface.Bindings
                 return;
             }
 
-            _deviceList.Clear();
-            AirAlarmConnectedDevice selected = null;
+            // The rows are kept and updated in place. Rebuilt on every refresh, the row under the pointer was a new one by
+            // the time the button came up, and about half the clicks were lost.
+            if (_deviceRows.Count == 0)
+            {
+                _deviceList.Clear();
+            }
 
+            while (_deviceRows.Count > model.ConnectedDevices.Count)
+            {
+                _deviceRows[^1].RemoveFromHierarchy();
+                _deviceRows.RemoveAt(_deviceRows.Count - 1);
+            }
+
+            AirAlarmConnectedDevice selected = null;
             for (int index = 0; index < model.ConnectedDevices.Count; index++)
             {
                 AirAlarmConnectedDevice device = model.ConnectedDevices[index];
@@ -309,18 +321,21 @@ namespace SS3D.UI.MachineInterface.Bindings
                     selected = device;
                 }
 
-                ConnectedDeviceRow row = new()
+                if (index == _deviceRows.Count)
                 {
-                    TypeLabel = device.Kind == AirAlarmConnectedDeviceKind.Vent ? "VENT" : "SCRUBBER",
-                    DeviceName = device.Name,
-                    StateText = device.Powered ? "Online" : "Offline",
-                    Powered = device.Powered,
-                    Selected = device.Id == model.SelectedDeviceId,
-                };
+                    ConnectedDeviceRow added = new();
+                    int deviceIndex = index;
+                    added.Clicked += () => HandleDeviceRowClicked(deviceIndex);
+                    _deviceRows.Add(added);
+                    _deviceList.Add(added);
+                }
 
-                int deviceIndex = index;
-                row.Clicked += () => HandleDeviceRowClicked(deviceIndex);
-                _deviceList.Add(row);
+                ConnectedDeviceRow row = _deviceRows[index];
+                row.TypeLabel = device.Kind == AirAlarmConnectedDeviceKind.Vent ? "VENT" : "SCRUBBER";
+                row.DeviceName = device.Name;
+                row.StateText = DeviceState(device);
+                row.Powered = device.Powered;
+                row.Selected = device.Id == model.SelectedDeviceId;
             }
 
             if (_deviceDetail == null)
@@ -341,6 +356,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 : AirAlarmDeviceKind.Scrubber;
             _deviceDetail.Powered = selected.Powered;
             _deviceDetail.TargetText = $"{selected.TargetKpa:0} kPa";
+            _deviceDetail.SetPressures(selected.RoomKpa, selected.LineKpa);
             _deviceDetail.ControlsLocked = !model.AccessGranted;
 
             if (selected.Filters != null)
@@ -350,6 +366,16 @@ namespace SS3D.UI.MachineInterface.Bindings
                     _deviceDetail.SetFilterState(filter.Key, filter.Value);
                 }
             }
+        }
+
+        /// <summary>
+        /// On or off, then the room's pressure and the line's, as /tg/'s air alarm lists each vent's and scrubber's
+        /// external and internal pressure: "On · 101 / 340 kPa", "Off · 98 kPa / no line".
+        /// </summary>
+        public static string DeviceState(AirAlarmConnectedDevice device)
+        {
+            string line = float.IsNaN(device.LineKpa) ? " kPa / no line" : $" / {device.LineKpa:0} kPa";
+            return $"{(device.Powered ? "On" : "Off")} · {device.RoomKpa:0}{line}";
         }
 
         private static StatusTone GetScenarioTone(AirAlarmScenario scenario)

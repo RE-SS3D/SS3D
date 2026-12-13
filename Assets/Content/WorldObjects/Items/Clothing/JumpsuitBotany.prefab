@@ -75,7 +75,7 @@ PrefabInstance:
     - target: {fileID: 2146244375638019884, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 8281616745360485254, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      objectReference: {fileID: 8281616745360485254, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 2527334834019670621, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: <PrefabId>k__BackingField
       value: 29
@@ -87,7 +87,7 @@ PrefabInstance:
     - target: {fileID: 7201402233169256053, guid: 236b51ddc6f9aa94ca92579082370c06, type: 3}
       propertyPath: _clothMeshes._list.Array.data[0]._value
       value: 
-      objectReference: {fileID: 8281616745360485254, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      objectReference: {fileID: 8281616745360485254, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

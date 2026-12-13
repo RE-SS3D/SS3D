@@ -899,8 +899,7 @@ namespace SS3D.Systems.Tile
         private IEnumerator ClearSteps(int objectsPerStep)
         {
             int generation = ++_clearGeneration;
-            if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this &&
-                SubSystems.TryGet(out Area.AreaSubSystem areas)) areas.ResetForMapClear();
+            if (SubSystems.TryGet(out TileSubSystem owner) && owner.CurrentMap == this) owner.NotifyStationClearing();
 
             // Each chunk leaves the map as it's disposed, so between frames nothing finds a destroyed chunk.
             foreach (KeyValuePair<Vector2Int, TileChunk> pair in new List<KeyValuePair<Vector2Int, TileChunk>>(_chunks))

@@ -1,0 +1,17 @@
+# Guards: a remote client's Settings-panel broadcasts are refused with the map editor closed, and with it open they read the station pump's settings, clamp an out-of-range target and switch the pump off on the server (feature/map-editor-object-settings: MapEditorObjectSettingsServer, ObjectSettings messages, SetupFields) · Not cheaper because: the broadcasts, their custom serializers and the server's per-connection editor check only run between two processes
+# Main editor (host) side. Player2 runs object-settings-client.txt.
+wait_timeout 150
+wait_connected
+wait_clients 1
+editor_for_clients
+use_station classic-ministation Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+station_pump_on
+wait_station_pump_off
+wait_seconds 8
+restore_editor_access

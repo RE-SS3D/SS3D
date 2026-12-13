@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Interactions;
 
@@ -14,6 +15,12 @@ namespace SS3D.Tests.EditMode
         public void ADropPlaces()
         {
             Assert.AreEqual(HeldClick.Place, HoverClickProbe.Classify(new DropInteraction()));
+        }
+
+        [Test]
+        public void PlacingWhatTheBodyDragsPlaces()
+        {
+            Assert.AreEqual(HeldClick.Place, HoverClickProbe.Classify(new DragPlaceInteraction()));
         }
 
         [Test]

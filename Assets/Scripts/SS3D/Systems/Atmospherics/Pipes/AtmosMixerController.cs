@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object;
 using System;
 using UnityEngine;
@@ -68,7 +69,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         private sealed class MixerSetup : PortSetup
         {
+            [SetupField("Inlet 1 share", Min = 0, Max = 100, Step = 5, Unit = "%")]
             public int inlet1Percent = AtmosPortConstants.MixerDefaultInlet1Percent;
+
+            [SetupField("Target pressure", Min = 0, Max = AtmosPortConstants.MaxTargetPressureKpa, Step = 100, Unit = "kPa")]
             public int targetOutletPressureKpa = AtmosPortConstants.PumpDefaultTargetKpa;
         }
 

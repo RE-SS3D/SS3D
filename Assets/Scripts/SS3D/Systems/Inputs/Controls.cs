@@ -1401,7 +1401,7 @@ namespace SS3D.Systems.Inputs
                 {
                     ""name"": """",
                     ""id"": ""b9a2a951-c595-4111-805e-444abafb97c4"",
-                    ""path"": ""<Keyboard>/2"",
+                    ""path"": """",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",

@@ -15,11 +15,13 @@ using Hardsuit = SS3D.Systems.Inventory.Containers.Editor.SyndicateHardsuitSetup
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
-    /// Turns the job clothing sets written by <c>Tools/clothing/export_clothing.py</c> into clothing Items.
+    /// Turns the job clothing sets (Jobs/&lt;set&gt;.fbx, written from the human blend by <c>Tools/human/export_human.py</c>) into clothing Items.
     /// Each garment is a copy of its slot's existing prefab (so storage, traits and attachment points carry
-    /// over) with the worn mesh remapped onto Human's bones by name. Run <see cref="SetupAll"/> after a
-    /// re-export; it is repeatable and overwrites the meshes and prefabs it owns. Examine text for these
-    /// keys lives in ExamineIdentificationKeySetup.AddIdentificationCardTemplateKeys.
+    /// over) with the worn mesh remapped onto Human's bones by name. After a re-export, <see cref="BakeMeshes"/>
+    /// (which the human model export runs) takes the new art into the meshes and leaves the prefabs alone.
+    /// <see cref="SetupAll"/> also rebuilds the prefabs from their templates, keeping the poses set in the Item Pose
+    /// Editor (<see cref="TunedItemPoses"/>). Examine text for these keys lives in
+    /// ExamineIdentificationKeySetup.AddIdentificationCardTemplateKeys.
     /// </summary>
     public static class ClothingImportSetup
     {
@@ -122,32 +124,63 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("GloveSyndicate", "Syndicate", Slot.Gloves, "Combat Gloves", "Black fingerless combat gloves."),
         };
 
+        /// <summary>Builds every garment's meshes and prefab from its template; a rebuild keeps the prefab's tuned poses.</summary>
         public static int SetupAll()
         {
             if (!DB.IsValidFolder(Art + "Meshes")) DB.CreateFolder(Art.TrimEnd('/'), "Meshes");
-            var human = DB.LoadAssetAtPath<GameObject>(Hardsuit.HumanPath);
-            var target = human.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "HumanTorso");
+            var target = Hardsuit.BodyRenderer();
             var palette = DB.LoadAssetAtPath<Material>(PalettePath);
             var models = new Dictionary<string, GameObject>();
             foreach (Garment garment in Garments)
             {
-                if (!models.TryGetValue(garment.Set, out GameObject model))
-                {
-                    model = DB.LoadAssetAtPath<GameObject>(Art + garment.Set + ".fbx");
-                    if (model == null) throw new InvalidOperationException($"Missing {Art}{garment.Set}.fbx; run Tools/clothing/export_clothing.py");
-                    models[garment.Set] = model;
-                }
-
+                GameObject model = Model(models, garment);
                 if (garment.Slot is Slot.Jumpsuit or Slot.Outer) BuildShaped(model, target, garment, palette);
                 else BuildRooted(model, target, garment, palette);
             }
 
             DB.SaveAssets();
-            // The prefabs on disk are right, but replacing their meshes can leave the editor's loaded copies pointing at
-            // dead meshes until a restart; reimport them so a rerun followed by Play shows the new clothes.
+            ReimportPrefabs();
+            return Garments.Count;
+        }
+
+        /// <summary>
+        /// Bakes every garment's worn, preview and floor meshes from the FBX sets into the assets the prefabs already
+        /// use, and leaves the prefabs as they are, with the hold points and rest poses tuned on them.
+        /// </summary>
+        public static int BakeMeshes()
+        {
+            var target = Hardsuit.BodyRenderer();
+            var models = new Dictionary<string, GameObject>();
+            foreach (Garment garment in Garments)
+            {
+                GameObject model = Model(models, garment);
+                SkinnedMeshRenderer source = Worn(model, garment);
+                if (garment.Slot is Slot.Jumpsuit or Slot.Outer) ShapedMeshes(model, source, target, garment);
+                else RootedMeshes(model, source, target, garment);
+            }
+
+            DB.SaveAssets();
+            ReimportPrefabs();
+            return Garments.Count;
+        }
+
+        private static GameObject Model(Dictionary<string, GameObject> models, Garment garment)
+        {
+            if (models.TryGetValue(garment.Set, out GameObject model)) return model;
+            model = DB.LoadAssetAtPath<GameObject>(Art + garment.Set + ".fbx");
+            if (model == null) throw new InvalidOperationException($"Missing {Art}{garment.Set}.fbx; run Tools/human/export_human_to_unity.py");
+            models[garment.Set] = model;
+            return model;
+        }
+
+        /// <summary>
+        /// The prefabs on disk are right, but replacing their meshes can leave the editor's loaded copies pointing at
+        /// dead meshes until a restart; reimport them so a rerun followed by Play shows the new clothes.
+        /// </summary>
+        private static void ReimportPrefabs()
+        {
             foreach (Garment garment in Garments)
                 DB.ImportAsset(Clothing + garment.Name + ".prefab", ImportAssetOptions.ForceUpdate);
-            return Garments.Count;
         }
 
         /// <summary>Dresses the job loadouts in their department clothing.</summary>
@@ -187,13 +220,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static void BuildShaped(GameObject model, SkinnedMeshRenderer target, Garment garment, Material palette)
         {
             SkinnedMeshRenderer source = Worn(model, garment);
-            Mesh mesh = Hardsuit.SaveMesh(Hardsuit.AdaptMesh(source, target), Meshes + garment.Name + "Worn.asset");
+            (Mesh mesh, Mesh preview) = ShapedMeshes(model, source, target, garment);
+            TunedItemPoses poses = TunedItemPoses.Read(Clothing + garment.Name + ".prefab");
             var reference = Hardsuit.EnsurePrefab(garment.Name, "JumpsuitGrey", out string path);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
                 root.name = garment.Name;
-                Mesh preview = Hardsuit.SaveMesh(Hardsuit.BakePreview(model, source, garment.Name + "Preview"), Meshes + garment.Name + "Preview.asset");
                 MeshFilter folded = model.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == garment.Name + "Folded");
                 Material[] materials = { palette };
                 Hardsuit.ReplaceShapes(root, preview, folded != null ? folded.sharedMesh : preview, folded != null ? folded.transform : root.transform,
@@ -212,7 +245,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 ClothType type = garment.Slot == Slot.Jumpsuit ? ClothType.Jumpsuit : ClothType.ExoSuit;
                 SetCloth(root, new[] { (type, mesh) }, materials, garment.CoversBody ? CoveredBody : Array.Empty<string>());
                 Hardsuit.WirePresentation(root, world, worn);
-                Finish(root, garment, path);
+                Finish(root, garment, path, poses, attachment.transform);
             }
             finally
             {
@@ -222,10 +255,47 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Hardsuit.RegisterItem(reference, path, garment.Name);
         }
 
+        /// <summary>The worn mesh on Human's bones and the worn shape baked for the hand, floor and icon.</summary>
+        private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer source, SkinnedMeshRenderer target, Garment garment)
+        {
+            Mesh mesh = Hardsuit.SaveMesh(Hardsuit.AdaptMesh(source, target), Meshes + garment.Name + "Worn.asset");
+            Mesh preview = Hardsuit.SaveMesh(Hardsuit.BakePreview(model, source, garment.Name + "Preview"), Meshes + garment.Name + "Preview.asset");
+            return (mesh, preview);
+        }
+
         /// <summary>Hats, glasses, backpacks, shoes and gloves: the worn mesh is also the world mesh, as on their templates.</summary>
         private static void BuildRooted(GameObject model, SkinnedMeshRenderer target, Garment garment, Material palette)
         {
             SkinnedMeshRenderer source = Worn(model, garment);
+            ((ClothType type, Mesh mesh)[] meshes, Mesh world) = RootedMeshes(model, source, target, garment);
+            TunedItemPoses poses = TunedItemPoses.Read(Clothing + garment.Name + ".prefab");
+            var reference = Hardsuit.EnsurePrefab(garment.Name, Template(garment.Slot), out string path);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.name = garment.Name;
+                root.GetComponent<MeshFilter>().sharedMesh = world;
+                root.GetComponent<MeshRenderer>().sharedMaterials = new[] { palette };
+                if (root.TryGetComponent(out MeshCollider collider)) collider.sharedMesh = world;
+                if (poses == null) KeepAttachmentsOn(root, world.bounds);
+
+                var item = new SerializedObject(root.GetComponent<Item>());
+                SetItemFields(item, garment, reference, null);
+                item.ApplyModifiedPropertiesWithoutUndo();
+                SetCloth(root, meshes, new[] { palette }, Array.Empty<string>());
+                Finish(root, garment, path, poses, root.GetComponent<Item>().AttachmentPoint);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            Hardsuit.RegisterItem(reference, path, garment.Name);
+        }
+
+        /// <summary>The worn mesh on Human's bones (a mesh per side for a pair) and the floor mesh.</summary>
+        private static ((ClothType Type, Mesh Mesh)[] Worn, Mesh World) RootedMeshes(GameObject model, SkinnedMeshRenderer source, SkinnedMeshRenderer target, Garment garment)
+        {
             Mesh adapted = Hardsuit.AdaptMesh(source, target);
             if (garment.FacesBack) TurnAround(adapted);
             (ClothType type, Mesh mesh)[] meshes;
@@ -252,29 +322,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 meshes = new[] { (SingleType(garment.Slot), Hardsuit.SaveMesh(adapted, Meshes + garment.Name + "Worn.asset")) };
             }
 
-            Mesh world = WorldMesh(model, source, garment, paired);
-            var reference = Hardsuit.EnsurePrefab(garment.Name, Template(garment.Slot), out string path);
-            GameObject root = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                root.name = garment.Name;
-                root.GetComponent<MeshFilter>().sharedMesh = world;
-                root.GetComponent<MeshRenderer>().sharedMaterials = new[] { palette };
-                if (root.TryGetComponent(out MeshCollider collider)) collider.sharedMesh = world;
-                KeepAttachmentsOn(root, world.bounds);
-
-                var item = new SerializedObject(root.GetComponent<Item>());
-                SetItemFields(item, garment, reference, null);
-                item.ApplyModifiedPropertiesWithoutUndo();
-                SetCloth(root, meshes, new[] { palette }, Array.Empty<string>());
-                Finish(root, garment, path);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
-
-            Hardsuit.RegisterItem(reference, path, garment.Name);
+            return (meshes, WorldMesh(model, source, garment, paired));
         }
 
         /// <summary>
@@ -445,7 +493,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void Finish(GameObject root, Garment garment, string path)
+        /// <summary>Armor, rest pose (or the tuned poses on a rebuild, with <paramref name="grip"/> as the grip), examine, save.</summary>
+        private static void Finish(GameObject root, Garment garment, string path, TunedItemPoses poses, Transform grip)
         {
             // Copies of the hardsuit would carry its seal; job clothing never seals.
             foreach (var sealed_ in root.GetComponents<SealedGearItemExtension>()) UnityEngine.Object.DestroyImmediate(sealed_);
@@ -466,7 +515,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 UnityEngine.Object.DestroyImmediate(armor);
             }
 
-            SetRestPose(root, garment);
+            if (poses != null && grip != null) poses.Apply(root, grip);
+            else SetRestPose(root, garment);
             if (root.GetComponent<SimpleExaminable>() == null) root.AddComponent<SimpleExaminable>();
             Hardsuit.WireExamine(root, garment.Name, garment.Key);
             PrefabUtility.SaveAsPrefabAsset(root, path);

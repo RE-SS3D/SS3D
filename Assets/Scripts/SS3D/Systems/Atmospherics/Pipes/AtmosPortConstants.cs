@@ -53,8 +53,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>Most moles a mixer passes a second.</summary>
         public const float MixerRatedFlowMolesPerSecond = 100f;
 
-        /// <summary>Highest target outlet pressure of a pump or mixer (kPa).</summary>
-        public const int MaxTargetPressureKpa = 9000;
+        /// <summary>
+        /// Highest target outlet pressure of a pump or mixer (kPa): /tg/'s <c>MAX_OUTPUT_PRESSURE</c>, the same as a
+        /// filter's full outlet. It was 9000 with no source (owner, 2026-12-13).
+        /// </summary>
+        public const int MaxTargetPressureKpa = 4500;
 
         /// <summary>A mixer's starting share from inlet 1 (percent).</summary>
         public const int MixerDefaultInlet1Percent = 50;

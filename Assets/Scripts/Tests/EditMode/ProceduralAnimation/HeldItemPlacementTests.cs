@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using UnityEditor;
 using UnityEngine;
 
@@ -144,6 +145,45 @@ namespace EditorTests
             finally
             {
                 Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
+        public void ItemCentre_IsTheMiddleOfTheItemsMesh_NotItsOrigin()
+        {
+            GameObject item = new("Item");
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                item.transform.SetPositionAndRotation(new Vector3(0f, 1f, 0f), Quaternion.Euler(0f, 90f, 0f));
+                cube.transform.SetParent(item.transform, false);
+                cube.transform.localPosition = new Vector3(0f, 0f, 0.5f);
+                cube.transform.localScale = new Vector3(0.1f, 0.1f, 0.4f);
+
+                Vector3 centre = ViewerItemPositioning.ItemCentre(item.transform);
+
+                // Half a metre along the item's forward, which points along the world's right.
+                Assert.That(Vector3.Distance(new Vector3(0.5f, 1f, 0f), centre), Is.LessThan(Tolerance));
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
+            }
+        }
+
+        [Test]
+        public void ItemCentre_OfAnItemWithoutAMesh_IsItsOrigin()
+        {
+            GameObject item = new("Empty");
+            try
+            {
+                item.transform.position = new Vector3(1f, 2f, 3f);
+
+                Assert.AreEqual(new Vector3(1f, 2f, 3f), ViewerItemPositioning.ItemCentre(item.transform));
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
             }
         }
     }

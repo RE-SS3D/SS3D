@@ -15,8 +15,8 @@ namespace SS3D.Systems.Inputs
 
     /// <summary>
     /// Tells a quick second press of a key from the first. Pure state with the clock passed in, so the timing is testable; the
-    /// owner of the key feeds it each press (<c>HumanoidCombatController</c> for F). A key whose single press would act at once
-    /// (F changes intent) cannot also tell a double tap without acting twice, so the first press is held back for the window
+    /// owner of the key feeds it each press (<c>HumanoidCombatController</c> for Swap Hands, X). A key whose single press
+    /// would act at once (X swaps hands) cannot also tell a double tap without acting twice, so the first press is held back for the window
     /// while a double tap is possible, and acts only if no second press comes (<see cref="TakeExpired"/>).
     /// </summary>
     public struct DoubleTapDetector

@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
 using FishNet.Object;
 using SS3D.Systems.Atmospherics;
@@ -33,10 +34,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [System.Serializable]
         private sealed class ScrubberSetup : PortSetup
         {
+            [SetupField("Flow rate", Min = 1, Max = AtmosPortConstants.ScrubberMaxFlowRate, Unit = "/ 10")]
             public int flowRate = AtmosPortConstants.ScrubberNormalFlowRate;
+
+            [SetupField("Takes O₂")]
             public bool filterO2;
+
+            [SetupField("Takes N₂")]
             public bool filterN2;
+
+            [SetupField("Takes CO₂")]
             public bool filterCo2;
+
+            [SetupField("Takes toxins")]
             public bool filterToxins;
         }
 

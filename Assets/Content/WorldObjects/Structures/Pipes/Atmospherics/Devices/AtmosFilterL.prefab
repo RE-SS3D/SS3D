@@ -339,6 +339,7 @@ GameObject:
   - component: {fileID: 4489809914110499988}
   - component: {fileID: 8201387730795043747}
   - component: {fileID: 8165838375562404350}
+  - component: {fileID: 5942232091663181561}
   m_Layer: 0
   m_Name: AtmosFilterL
   m_TagString: Untagged
@@ -642,3 +643,16 @@ MonoBehaviour:
   _deviceTitle: FLT-04
   _deviceKind: Gas Filter
   _powerConsumer: {fileID: 3059152035702379083}
+--- !u!114 &5942232091663181561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9129142749908085648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 9

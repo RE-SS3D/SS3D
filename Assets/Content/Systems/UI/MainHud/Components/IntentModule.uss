@@ -1,74 +1,81 @@
+/*
+ * The UI bible's intent module (#gameplay/intent: gameplay/skin.css, layout.css, dress.*, motion.css), over
+ * ui-tokens.uss. The menu's segmented control: two equal halves, an open palm for Help and a fist for Harm, no words
+ * (owner, 2026-11-30). Intent is state, so the chosen side is its state's plate, green or red, with a dark icon; the
+ * other is a HUD well with a dim one. No key hints (owner, 2026-12-12). The zone puts it 20 px from the corner
+ * (MainHud.uss).
+ */
+@import url("../../Tokens/ui-tokens.uss");
+
 .intent-module {
     flex-direction: column;
     align-items: flex-end;
 }
 
-.intent-module__hints {
-    flex-direction: row;
-    margin-bottom: var(--ss3d-space-2);
-    padding-right: 2px;
-}
-
-.intent-hint {
-    flex-direction: row;
-    align-items: center;
-    margin-left: var(--ss3d-space-3);
-    opacity: 0.85;
-}
-
-.intent-hint__key {
-    font-size: 10px;
-    color: var(--ss3d-text-tertiary);
-    background-color: var(--ss3d-surface-hud);
-    border-width: 1px;
-    border-color: var(--ss3d-border-default);
-    border-radius: var(--ss3d-radius-sm);
-    padding: 1px 5px;
-    margin-right: 4px;
-}
-
-.intent-hint__label {
-    font-size: 10px;
-    color: var(--ss3d-text-secondary);
-}
-
-/* Each half paints its own fill + outer corners so active/inactive edges stay flush
- * (no nested shell radius under a segment fill — that caused a 1px poke). */
+/* Each half paints its own fill and outer corners, so the chosen and the other side meet flush (a shell radius under
+ * a segment's fill poked out by a pixel). */
 .intent-toggle {
     flex-direction: row;
     align-items: stretch;
 }
 
 .intent-toggle__segment {
+    width: 44px;
+    height: 34px;
     margin: 0;
-    padding: 12px 28px;
+    padding: 0;
     border-width: 0;
-    font-size: 17px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--ss3d-text-tertiary);
-    background-color: var(--ss3d-surface-panel-raised);
-    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-hud-well);
+    transition-property: scale, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
 }
 
 .intent-toggle__segment--help {
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
+    border-top-left-radius: var(--ui-frame-radius);
+    border-bottom-left-radius: var(--ui-frame-radius);
 }
 
 .intent-toggle__segment--harm {
-    border-top-right-radius: 4px;
-    border-bottom-right-radius: 4px;
-}
-
-.intent-toggle__segment--active {
-    color: var(--ss3d-text-on-accent);
+    border-top-right-radius: var(--ui-frame-radius);
+    border-bottom-right-radius: var(--ui-frame-radius);
 }
 
 .intent-toggle__segment--help.intent-toggle__segment--active {
-    background-color: var(--ss3d-btn-green-bg);
+    background-color: var(--ui-ok);
 }
 
 .intent-toggle__segment--harm.intent-toggle__segment--active {
-    background-color: var(--ss3d-feedback-danger);
+    background-color: var(--ui-danger);
+}
+
+/* The bible's pop when a side is chosen (gp-pop, 180 ms): IntentModule snaps the segment to this look, then drops the
+ * class a frame later and the segment's own transition eases it back. This look has no transition, so the snap is
+ * instant. */
+.intent-toggle__segment--pop {
+    scale: 0.9 0.9;
+    opacity: 0;
+    transition-duration: 0s;
+}
+
+.intent-toggle__icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.intent-toggle__segment--active > .intent-toggle__icon {
+    -unity-background-image-tint-color: var(--ui-text-on-light);
+}
+
+.intent-toggle__icon--help {
+    background-image: url("project://database/Assets/Art/Icons/External/skoll/open-palm.svg");
+}
+
+.intent-toggle__icon--harm {
+    background-image: url("project://database/Assets/Art/Icons/External/skoll/fist.svg");
 }

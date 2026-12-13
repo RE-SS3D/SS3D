@@ -476,6 +476,7 @@ GameObject:
   - component: {fileID: 6754867783054929014}
   - component: {fileID: 8172543733473451772}
   - component: {fileID: 4264636397712412597}
+  - component: {fileID: 2010131992246070985}
   m_Layer: 0
   m_Name: MedicalAirlock
   m_TagString: Untagged
@@ -808,6 +809,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &7767561102342458281
@@ -914,6 +920,20 @@ MonoBehaviour:
   - {fileID: 41069378925630965}
   - {fileID: 7613302987106797449}
   - {fileID: 4994695863258472377}
+  _frameBones: []
+  _modelMesh: {fileID: 0}
+--- !u!114 &2010131992246070985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4494634772300325314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockSetup
 --- !u!1 &5256149265696960403
 GameObject:
   m_ObjectHideFlags: 0

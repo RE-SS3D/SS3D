@@ -7,7 +7,6 @@
     border-radius: var(--ss3d-radius-sm);
     border-width: 1px;
     border-color: rgba(0, 0, 0, 0);
-    cursor: link;
 }
 
 .connected-device-row--selected {

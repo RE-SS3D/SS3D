@@ -45,6 +45,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         private const string ReferenceFolder = "Assets/Content/Data/ObjectAssetReferences/";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
         private const string ItemsDatabaseGuid = "c2644d7b34e956743a0bc485e7ca5e37";
+        private const string PaletteEmissionMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
         private const string InletCap = "InletCap";
         private const string OutletCap = "OutletCap";
         private const string FlowArrow = "FlowArrow";
@@ -264,10 +265,10 @@ namespace SS3D.Systems.Atmospherics.Editor
             try
             {
                 RemovePumpVisuals(root);
+                FitMaterials(root.GetComponent<MeshRenderer>(), root.GetComponent<MeshFilter>().sharedMesh);
                 var pump = new SerializedObject(root.GetComponent<AtmosPumpController>());
                 pump.FindProperty("_inletCap").objectReferenceValue = AddPortCap(root, InletCap, -1f);
                 pump.FindProperty("_outletCap").objectReferenceValue = AddPortCap(root, OutletCap, 1f);
-                pump.FindProperty("_targetOutletPressureKpa").intValue = AtmosPortConstants.PumpDefaultTargetKpa;
                 pump.ApplyModifiedPropertiesWithoutUndo();
                 AddFlowArrow(root);
                 ClearAssetReference(root);
@@ -435,14 +436,51 @@ namespace SS3D.Systems.Atmospherics.Editor
             FitMaterials(root.GetComponent<MeshRenderer>(), mesh);
         }
 
+        /// <summary>
+        /// One material per submesh. A slot the renderer lacks takes the FBX's own material for it, and a status strip always
+        /// does: its <c>AtmosStatusLamp.mat</c> (the importer's remap) is what <see cref="AtmosRunningGlow"/> looks for.
+        /// </summary>
         private static void FitMaterials(MeshRenderer renderer, Mesh mesh)
         {
             Material[] materials = renderer.sharedMaterials;
-            if (materials.Length == mesh.subMeshCount)
-                return;
-
+            int kept = materials.Length;
             System.Array.Resize(ref materials, mesh.subMeshCount);
-            renderer.sharedMaterials = materials;
+            Material[] imported = ImportedMaterials(mesh);
+            bool changed = kept != materials.Length;
+            for (int i = 0; i < materials.Length && i < imported.Length; i++)
+            {
+                Material wanted = materials[i];
+                if (i >= kept || IsStatusLamp(imported[i]))
+                    wanted = imported[i];
+                else if (IsStatusLamp(materials[i]))
+                    wanted = DB.LoadAssetAtPath<Material>(PaletteEmissionMaterial); // the pump template's strip on art without one
+
+                if (wanted != materials[i])
+                {
+                    materials[i] = wanted;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+                renderer.sharedMaterials = materials;
+        }
+
+        private static bool IsStatusLamp(Material material) =>
+            material != null && material.name.StartsWith(AtmosRunningGlow.StatusLampMaterialPrefix, System.StringComparison.Ordinal);
+
+        private static Material[] ImportedMaterials(Mesh mesh)
+        {
+            foreach (Object asset in DB.LoadAllAssetsAtPath(MachineryModel))
+            {
+                // A mesh with shape keys imports under a SkinnedMeshRenderer, the rest under a MeshFilter.
+                if (asset is SkinnedMeshRenderer skinned && skinned.sharedMesh == mesh)
+                    return skinned.sharedMaterials;
+                if (asset is MeshFilter filter && filter.sharedMesh == mesh)
+                    return filter.GetComponent<MeshRenderer>().sharedMaterials;
+            }
+
+            return System.Array.Empty<Material>();
         }
 
         private static GameObject AddChildMesh(GameObject root, string name)

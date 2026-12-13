@@ -17,6 +17,8 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly Label _deviceName;
         private readonly Label _deviceType;
         private readonly Button _closeButton;
+        private readonly Label _roomPressure;
+        private readonly Label _linePressure;
         private readonly ToggleSwitch _powerToggle;
         private readonly VisualElement _ventControls;
         private readonly NumericStepper _targetStepper;
@@ -54,6 +56,18 @@ namespace SS3D.UI.MachineInterface.Components
 
             header.Add(titles);
             header.Add(_closeButton);
+
+            // /tg/'s air alarm names both sides of a vent or scrubber: the room it works on and the line behind it.
+            VisualElement pressures = new();
+            pressures.AddToClassList("air-alarm-device-detail__pressures");
+            _roomPressure = new Label("Room (external) — kPa");
+            _linePressure = new Label("Line (internal) — kPa");
+            foreach (Label pressure in new[] { _roomPressure, _linePressure })
+            {
+                pressure.AddToClassList("air-alarm-device-detail__pressure");
+                pressure.AddToClassList("font-terminal");
+                pressures.Add(pressure);
+            }
 
             VisualElement body = new();
             body.AddToClassList("air-alarm-device-detail__body");
@@ -117,9 +131,17 @@ namespace SS3D.UI.MachineInterface.Components
             body.Add(_scrubberControls);
 
             Add(header);
+            Add(pressures);
             Add(body);
 
             SetDeviceKind(AirAlarmDeviceKind.Vent);
+        }
+
+        /// <summary>The room's pressure at the device, and the line's; NaN for a device with no line behind it.</summary>
+        public void SetPressures(float roomKpa, float lineKpa)
+        {
+            _roomPressure.text = $"Room (external) {roomKpa:0} kPa";
+            _linePressure.text = float.IsNaN(lineKpa) ? "Line (internal) no line" : $"Line (internal) {lineKpa:0} kPa";
         }
 
         [UxmlAttribute]

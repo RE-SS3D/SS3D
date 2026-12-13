@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Tile.MapEditor
 {
@@ -17,6 +18,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private static Func<IReadOnlyList<(string Id, string Name)>> CreatureSource;
 
+        private static Func<string, VectorImage> CreatureIconSource;
+
         /// <summary>
         /// Creatures offered for authoring, as NPC catalog ids with their palette names. Tile can't see the NPC catalog,
         /// which depends on it, so Npc hands it over with <see cref="SetCreatureSource"/>; a new creature needs no edit here.
@@ -27,6 +30,13 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>Npc, on load in players and the editor: where <see cref="Creatures"/> comes from. Read on each use.</summary>
         public static void SetCreatureSource(Func<IReadOnlyList<(string Id, string Name)>> source) => CreatureSource = source;
+
+        /// <summary>A creature's own library glyph, from its NPC catalog entry; null when it has none.</summary>
+        public static VectorImage CreatureIcon(string creatureId) =>
+            string.IsNullOrEmpty(creatureId) ? null : CreatureIconSource?.Invoke(creatureId);
+
+        /// <summary>Npc, beside <see cref="SetCreatureSource"/>: where <see cref="CreatureIcon"/> comes from.</summary>
+        public static void SetCreatureIconSource(Func<string, VectorImage> source) => CreatureIconSource = source;
 
         /// <summary>
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names

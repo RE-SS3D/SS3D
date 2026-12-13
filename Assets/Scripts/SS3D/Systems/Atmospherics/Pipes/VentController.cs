@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
 using FishNet.Object;
 using System;
@@ -33,6 +34,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         private sealed class VentSetup : PortSetup
         {
+            [SetupField("Room target", Min = 0, Max = 200, Step = 5, Unit = "kPa")]
             public int targetPressureKpa = DefaultTargetPressureKpa;
         }
 
@@ -45,22 +47,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
             base.ApplySetup(setup);
             if (setup is VentSetup vent)
                 ServerSetTargetPressureKpa(vent.targetPressureKpa);
-        }
-
-        /// <summary>Pressure in the room and in the line this vent draws on; the line reads 0 with no pipe.</summary>
-        public void GetPressures(out float roomKpa, out float lineKpa)
-        {
-            roomKpa = 0f;
-            lineKpa = 0f;
-            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
-                return;
-
-            roomKpa = atmos.Simulation.GetCellPressure(OriginTile);
-            if (TryGetConnectedNetwork(out GasPipeNetworkId networkId)
-                && atmos.PipeRegistry.TryGetNetwork(networkId, out GasPipeNetworkRecord network))
-            {
-                lineKpa = network.GetPressure(AtmosConstants.DefaultGasCount);
-            }
         }
 
         public override TileLayer[] PipeLayers => AtmosDevicePipeResolver.VentLayers;

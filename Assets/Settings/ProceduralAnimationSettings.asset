@@ -21,56 +21,56 @@ MonoBehaviour:
   Gait:
     MoveThreshold: 0.15
     WalkSpeed: 1.5
-    RunSpeed: 4
+    RunSpeed: 3
     SlowStrideFrequency: 0.7
     WalkStrideFrequency: 1.1
     RunStrideFrequency: 1.7
     OffAxisCadence: 1.2
     WalkDutyFactor: 0.56
     RunDutyFactor: 0.32
+    StepTurnBudget: 70
+    MaxTurnStrideFrequency: 2.2
+    CadenceRiseRate: 20
+    CadenceFallRate: 1.2
     WalkHalfWidth: 0.085
     RunHalfWidth: 0.045
+    MaxStepReach: 0.62
+    LeadFraction: 0.4
+    RunLeadFraction: 0.45
+    CatchUpDistance: 0.66
+    RunMaxTrail: 0.34
+    IntentResponse: 0.15
+    IntentSmoothing: 0.2
+    WalkStepHeight: 0.08
+    RunStepHeight: 0.2
+    MinSwingDuration: 0.16
+    HurriedLanding: 0.07
+    MaxRetargetSpeed: 6
     MinFootGap: 0.18
     MaxSideStepPull: 0.15
     StrafeSideStepPull: 0.8
     TurningSideStepPull: 0.4
     CrossOverClearance: 0.25
-    MaxStepReach: 0.62
-    LeadFraction: 0.4
-    RunLeadFraction: 0.45
-    WalkStepHeight: 0.08
-    RunStepHeight: 0.2
+    CrossedTolerance: 0.03
+    SwingClearance: 0.2
+    SwingClearanceRate: 1.2
+    SwingPassClearance: 0.15
+    MaxFootTwist: 50
+    TurningFootTwist: 20
+    MaxPlantPivot: 35
+    PivotStepAt: 20
+    SnapTurnDegrees: 45
     IdleStepDistance: 0.13
     IdleStepYaw: 32
     IdleStepDuration: 0.28
     IdleStepHeight: 0.06
     IdleMinPlantedTime: 0.08
-    MaxFootTwist: 50
-    TurningFootTwist: 20
-    StepTurnBudget: 70
-    MaxPlantPivot: 35
-    PivotStepAt: 20
-    StumbleSideStepPull: 0.15
-    MaxTurnStrideFrequency: 2.2
-    CadenceRiseRate: 20
-    CadenceFallRate: 1.2
-    MinSwingDuration: 0.16
-    HurriedLanding: 0.07
-    SwingClearance: 0.2
-    SwingClearanceRate: 1.2
-    SwingPassClearance: 0.15
-    SnapTurnDegrees: 45
-    CrossedTolerance: 0.03
-    IntentResponse: 0.15
-    IntentSmoothing: 0.2
-    MaxRetargetSpeed: 6
-    CatchUpDistance: 0.66
-    RunMaxTrail: 0.34
     StumbleStepDuration: 0.25
+    StumbleStepHeight: 0.05
     StumbleMinDuration: 0.15
+    StumbleSideStepPull: 0.15
     LimpSwingHeight: 0.15
     LimpStepShare: 0.85
-    StumbleStepHeight: 0.05
   Body:
     WalkCrouch: 0.02
     RunCrouch: 0.06
@@ -116,6 +116,8 @@ MonoBehaviour:
     StepAheadSeconds: 0
     StretchHeelShare: 0.85
     KneeLead: 0.15
+    HipExternalRotation: 40
+    HipInternalRotation: 10
     WalkArmSwingPerMetre: 42
     RunArmSwingPerMetre: 32
     WalkMaxArmSwing: 27
@@ -137,6 +139,7 @@ MonoBehaviour:
     WalkElbowFlare: 36
     RunElbowFlare: 0
     RunCrossBody: 55
+    ShoulderSwingShare: 0.35
     IdleWristDroop: 17
     WalkWristDroop: 17
     RunWristDroop: 25
@@ -148,19 +151,18 @@ MonoBehaviour:
     IdleFingerCurl: 4
     WalkFingerCurl: 11
     RunFingerCurl: 55
-    ShoulderSwingShare: 0.35
     ChestCounterYaw: 1.6
     TorsoSpring:
       Frequency: 2.6
       Damping: 0.45
-      Response: 2
+      Response: 1
     TorsoFlexPerMetre: 70
     TorsoTiltPerMetre: 60
     TorsoSideBendPerMetre: 140
-    MaxTorsoFollow: 9
+    MaxTorsoFollow: 50
     HeadStabilization: 0.5
     HeadNodPerMetre: 70
-    MaxTurnLead: 60
+    MaxTurnLead: 80
     TurnLeadSeconds: 0.2
     TurnLeadSpine: 0.25
     TurnLeadChest: 0.55
@@ -176,8 +178,6 @@ MonoBehaviour:
     PelvisFollowFeet: 0.5
     MaxPelvisFollowFeet: 25
     PelvisFollowSeconds: 0.15
-    HipExternalRotation: 40
-    HipInternalRotation: 10
     MeleePose: Melee
     MeleeWeaponPose: MeleeWeapon
     RiflePose: RifleAim
@@ -195,17 +195,17 @@ MonoBehaviour:
     HeadLookWeight: 0.65
     MaxHeadLookYaw: 70
     MaxHeadLookPitch: 45
-    LookPointWeight: 0.9
+    LookPointWeight: 1
     LookPointSmoothing: 12
     LookPointTurnRate: 240
     LookPointBlendRate: 6
-    LookTorsoShare: 0.4
-    MaxLookTorsoTwist: 28
+    LookTorsoShare: 0.85
+    MaxLookTorsoTwist: 40
     LookTorsoSmoothing: 5
     LookTorsoTurnRate: 120
     MeleePitchShare: 0.4
     HarmPitchShare: 0.7
-    HarmHeadLookWeight: 0.9
+    HarmHeadLookWeight: 0.5
     HipAimReach: 0.4
     HipAimDrop: 0.55
     HipAimSide: 0.1
@@ -220,22 +220,22 @@ MonoBehaviour:
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
     PistolArmFreedom: 0.35
     SwingAimStepAsideRate: 6
-    PunchFollowThroughRate: 1.6
-    MaxStrikePull: 0.25
+    PunchFollowThroughRate: 1.4
+    MaxStrikePull: 0.5
     StrikePullRecoverySeconds: 0.4
-    SwingTargetReach: 1.1
-    MaxPunchLean: 75
+    SwingTargetReach: 1.2
+    MaxPunchLean: 50
     MaxPunchCrouch: 0.6
     PunchVariety: 1
     ThrowMaxTwist: 70
     ThrowTwistSpineShare: 0.4
     ThrowTwistBlendRate: 8
     ThrowTwistSmoothing: 14
-    MaxReach: 0.3
+    MaxReach: 0.5
     ReachRecoverySeconds: 0.35
-    ReachLeanShare: 0.4
-    MaxReachLean: 30
-    MaxReachCrouch: 0.25
+    ReachLeanShare: 0.8
+    MaxReachLean: 50
+    MaxReachCrouch: 0.5
     WholeBodyMoveExitSpeed: 0.1
     WholeBodyMoveExitSeconds: 0.15
     ShotKick:

@@ -71,6 +71,7 @@
     /* Sizes */
     --ui-slot: 64px;
     --ui-slot-radius: 9.6px;
+    --ui-frame-radius: 6px;        /* 6/64 of 64: wide hands and frames, the intent module */
     --ui-cell: 37px;
     --ui-cell-radius: 5.55px;
     --ui-panel-radius: 9.55px;

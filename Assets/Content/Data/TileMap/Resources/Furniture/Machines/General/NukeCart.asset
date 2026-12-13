@@ -20,6 +20,14 @@ MonoBehaviour:
   width: 1
   height: 1
   isLarge: 0
+  placementYOffset: 0
   freeRotation: 1
   structuralDamageEnabled: 0
   indestructible: 1
+  structuralMaxIntegrity: 0
+  airtight: 1
+  blocksVision: 1
+  blocksWalkers: 1
+  reinforced: 0
+  impactMaterial: 0
+  footstepSurface: 0

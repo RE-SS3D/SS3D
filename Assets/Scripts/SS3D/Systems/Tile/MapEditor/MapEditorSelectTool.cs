@@ -1,10 +1,15 @@
+using FishNet.Object;
+using SS3D.Core;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile.MapEditor.ObjectSettings;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.MapEditor.UI;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Tile.MapEditor
 {
@@ -12,7 +17,8 @@ namespace SS3D.Systems.Tile.MapEditor
     /// The select tool: pick cells on the grid, then drag them somewhere else. Drag on empty ground for a box (Shift
     /// adds to what is selected), drag the selection itself to move it, right-click to let go. A move takes everything
     /// standing on the cells (every layer, items, decals and paint) and deletes what was already on the destination
-    /// (<see cref="MoveCellsCommand"/>). A plain click still inspects what is under the cursor, as the tool always did.
+    /// (<see cref="MoveCellsCommand"/>). A plain click still inspects what is under the cursor, as the tool always did,
+    /// and opens its Settings panel when it has setup to change (<see cref="MapEditorObjectSettingsPanel"/>).
     /// </summary>
     public sealed class MapEditorSelectTool : IDisposable
     {
@@ -29,6 +35,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private readonly HashSet<Vector2Int> _cells = new();
         private readonly HashSet<Vector2Int> _preview = new();
         private MapEditorSelectionOverlay _overlay;
+        private MapEditorObjectSettingsPanel _settings;
         private Gesture _gesture;
         private Vector2Int _anchor;
         private Vector2Int _hover;
@@ -46,9 +53,13 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>How many cells are selected.</summary>
         public int SelectedCellCount => _cells.Count;
 
+        /// <summary>The Settings panel, made on the first click; null until then.</summary>
+        public MapEditorObjectSettingsPanel Settings => _settings;
+
         /// <summary>Runs every frame while the select tool is on.</summary>
         public void Update()
         {
+            _settings?.Update(Time.unscaledDeltaTime);
             Mouse mouse = Mouse.current;
             if (mouse == null)
                 return;
@@ -118,6 +129,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _preview.Clear();
             _overlay?.ClearPreview();
             _overlay?.ClearSelection();
+            _settings?.Hide();
             RefreshHint();
         }
 
@@ -125,6 +137,46 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             _overlay?.Dispose();
             _overlay = null;
+            _settings?.Dispose();
+            _settings = null;
+        }
+
+        /// <summary>Opens the Settings panel on the object a click picked, the way the inspect picks it; closes it on empty ground.</summary>
+        private void ShowSettingsUnderCursor()
+        {
+            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+            NetworkObject picked = null;
+            if (map != null && MapEditorCursorPick.TryPick(_editor.PickCamera, map, _viewModel,
+                    out PlacedTileObject placed, out PlacedItemObject item))
+            {
+                picked = placed != null ? placed.GetComponent<NetworkObject>() : item.GetComponent<NetworkObject>();
+            }
+
+            if (picked == null || !picked.IsSpawned)
+            {
+                _settings?.Hide();
+                return;
+            }
+
+            // The editor rebuilds its view each time it opens; a panel left on an old one is made again.
+            if (_settings != null && !_settings.IsAttached)
+            {
+                _settings.Dispose();
+                _settings = null;
+            }
+
+            if (_settings == null)
+            {
+                // Under the view's own root, which carries the editor's stylesheet and hides with its UI.
+                VisualElement root = _editor.TryGetComponent(out UIDocument document) ? document.rootVisualElement : null;
+                VisualElement layer = root?.Q<VisualElement>("hud-layer");
+                if (layer == null)
+                    return;
+
+                _settings = new MapEditorObjectSettingsPanel(layer);
+            }
+
+            _settings.Show(picked.ObjectId);
         }
 
         /// <summary>Server: a move names its cells itself, so each one and its landing spot must be inside the station.</summary>
@@ -209,6 +261,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 {
                     // A click on the selection inspects what is there and keeps the selection.
                     _inspectClick?.Invoke();
+                    ShowSettingsUnderCursor();
                     RefreshHint();
                     return;
                 }
@@ -235,6 +288,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 }
 
                 _inspectClick?.Invoke();
+                ShowSettingsUnderCursor();
             }
             else
             {

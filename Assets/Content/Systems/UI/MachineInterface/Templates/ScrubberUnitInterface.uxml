@@ -79,7 +79,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <ss3d:NumericStepper name="flow-stepper" hint-text="Flow rate" value-text="5 L/s" />
+                    <ss3d:NumericStepper name="flow-stepper" hint-text="Flow rate 5/10" value-text="30 mol/s" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

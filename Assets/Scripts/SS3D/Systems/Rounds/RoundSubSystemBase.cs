@@ -277,17 +277,12 @@ namespace SS3D.Systems.Rounds
 
             if (newValue == RoundState.Stopped)
             {
-                Combat.BulletHoleDecalSpawner.Clear();
-                Combat.GunLitter.Clear();
-                Health.BloodDecalSpawner.Clear();
-                Health.GibRemains.ClearAll();
-                Health.BloodSplats.Clear();
+                RoundMarks.ClearLocal();
                 if (asServer && SubSystems.TryGet(out Liquids.FloorLiquidSubSystem liquids))
                 {
                     Health.GibPools.Clear();
                     liquids.ServerClear();
                 }
-                StructuralDamage.BlastScorchSpawner.Clear();
             }
 
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);

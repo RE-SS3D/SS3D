@@ -1,3 +1,4 @@
+using SS3D.Systems.Audio;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using UnityEngine;
@@ -10,8 +11,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// network. A machine form works on the Surface line; a floor plate works on the underfloor line
     /// its ports reach.
     /// </summary>
-    public abstract class AtmosThreeWayDeviceBase : AtmosPortControllerBase, IPipePortDevice
+    public abstract class AtmosThreeWayDeviceBase : AtmosPortControllerBase, IPipePortDevice, IAmbientLoopState
     {
+        protected override bool HasRunningGlow => true;
+
         [SerializeField]
         private TileLayer[] _lines = AtmosDevicePipeResolver.InlineLayers;
 

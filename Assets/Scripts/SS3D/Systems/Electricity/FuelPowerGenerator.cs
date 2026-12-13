@@ -18,7 +18,7 @@ namespace SS3D.Systems.Electricity
     /// <summary>
     /// Script for the pacman generator, handling light and noise when turning it on and off. 
     /// </summary>
-    public class FuelPowerGenerator : BasicElectricDevice, IRatedPowerProducer, IToggleGate
+    public partial class FuelPowerGenerator : BasicElectricDevice, IRatedPowerProducer, IToggleGate
     {
         [SerializeField]
         private float _powerProduction = 10f;

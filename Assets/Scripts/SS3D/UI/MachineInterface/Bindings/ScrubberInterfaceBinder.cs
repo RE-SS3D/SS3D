@@ -1,3 +1,4 @@
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.UI.MachineInterface.Components;
 using System;
 using System.Collections.Generic;
@@ -134,8 +135,9 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_flowStepper != null)
             {
-                _flowStepper.ValueText = $"{model.FlowRate} L/s";
-                _flowStepper.HintText = "Flow rate";
+                // The setting is a 1–10 rate, not litres: show what it scrubs at full pressure.
+                _flowStepper.ValueText = $"{ScrubberController.GetRatedFlowMolesPerSecond(model.FlowRate):0} mol/s";
+                _flowStepper.HintText = $"Flow rate {model.FlowRate}/{AtmosPortConstants.ScrubberMaxFlowRate}";
                 _flowStepper.Locked = locked;
             }
 

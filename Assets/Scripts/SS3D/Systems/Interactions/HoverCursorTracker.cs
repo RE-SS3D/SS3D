@@ -75,8 +75,9 @@ namespace SS3D.Systems.Interactions
                     _livingBody = host.GetComponentInParent<HumanoidLivingController>();
                 }
 
-                _handProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld, _livingBody != null && _livingBody.IsDragging);
-                _clickProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld);
+                bool dragging = _livingBody != null && _livingBody.IsDragging;
+                _handProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld, dragging);
+                _clickProbe.Refresh(selectionSystem, camera, intent, source, dragModifierHeld, dragging);
             }
 
             if (_hands == null)

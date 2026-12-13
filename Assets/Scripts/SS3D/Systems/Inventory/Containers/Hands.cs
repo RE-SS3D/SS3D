@@ -181,7 +181,6 @@ namespace SS3D.Systems.Inventory.Containers
 
             InputSubSystem input = SubSystems.Get<InputSubSystem>();
             _controls = input.Inputs.Hotkeys;
-            _controls.SwapHands.performed += HandleSwapHands;
             _pointAim = new PointAim(this, input.Point);
             _headLook = new HeadLookAim(this, input.Inputs.Interactions.ViewInteractions);
             _drop = new DropAim(this, _controls.Drop);
@@ -199,15 +198,18 @@ namespace SS3D.Systems.Inventory.Containers
             // depend on current ownership or callbacks keep a destroyed component alive.
             if (_controlsInitialized)
             {
-                _controls.SwapHands.performed -= HandleSwapHands;
                 _controls.Drop.performed -= HandleDropPressed;
                 _controls.ToggleInternalClothing.performed -= HandleTogglePockets;
                 _controlsInitialized = false;
             }
         }
 
+        /// <summary>
+        /// Swap Hands (X): selects the next hand. <c>HumanoidCombatController</c> reads the key, since X twice is the other-hand
+        /// gesture (<see cref="RequestToggleOtherHand"/>) and a single press may wait to see whether a second comes.
+        /// </summary>
         [Client]
-        private void HandleSwapHands(InputAction.CallbackContext context)
+        public void RequestSwapHands()
         {
             // Swapping calls off a drop (and a point) at once, before the server has swapped.
             _drop?.Cancel();

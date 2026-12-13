@@ -87,6 +87,20 @@
     justify-content: flex-end;
 }
 
+.air-alarm-device-detail__pressures {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.air-alarm-device-detail__pressure {
+    font-size: 11px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+    margin: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .air-alarm-device-detail__vent-hint {
     font-size: 11px;
     color: var(--ss3d-text-tertiary);
@@ -121,6 +135,7 @@
 .panel-section__content .air-alarm-device-detail__type,
 .panel-section__content .air-alarm-device-detail__power-caption,
 .panel-section__content .air-alarm-device-detail__vent-hint,
-.panel-section__content .air-alarm-device-detail__scrubber-hint {
+.panel-section__content .air-alarm-device-detail__scrubber-hint,
+.panel-section__content .air-alarm-device-detail__pressure {
     background-color: rgba(0, 0, 0, 0);
 }

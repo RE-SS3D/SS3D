@@ -45,6 +45,9 @@ namespace SS3D.Systems.Tile
         [Tooltip("False for structures you can see through: a bare girder (construction.md §6). Read by TileOccupancyEvaluator and VisionSubSystem; windows are see-through by type.")]
         public bool blocksVision = true;
 
+        [Tooltip("FurnitureBase: a walking creature can't pass it (lockers, machines, tanks, counters). Leave off for what it walks under (tables, chairs) or over (vents, pads). A Draggable one blocks where it stands, not where it was placed (npcs.md §8). AssetAudit WalkerBlockingAuditTests checks every FurnitureBase asset.")]
+        public bool blocksWalkers;
+
         [Tooltip("Reinforced walls and windows: repairable, never deconstructed or built (construction.md §9, D10).")]
         public bool reinforced;
 

@@ -131,6 +131,8 @@ namespace SS3D.Systems.Audio.Editor
             "ShoeSyndicateBoots", "ShoeWorkBoots",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
+            // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
+            "DeadRatGrey", "DeadRatBrown",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()
@@ -140,6 +142,12 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Scrubber/ScrubberIntake.prefab", AmbientLoopKind.Scrubber },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/GasPump/GasPump.prefab", AmbientLoopKind.GasPump },
             { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosPumpVolume.prefab", AmbientLoopKind.GasPump },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterL.prefab", AmbientLoopKind.GasFilter },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterL2.prefab", AmbientLoopKind.GasFilter },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterR.prefab", AmbientLoopKind.GasFilter },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterR2.prefab", AmbientLoopKind.GasFilter },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerL.prefab", AmbientLoopKind.GasFilter },
+            { "Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMixerR.prefab", AmbientLoopKind.GasFilter },
             { "Assets/Content/WorldObjects/Furniture/Machines/Engineering/SMES.prefab", AmbientLoopKind.Smes },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab", AmbientLoopKind.Vendor },
             { "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorRobustSoftdrinks.prefab", AmbientLoopKind.Vendor },

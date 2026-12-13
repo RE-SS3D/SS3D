@@ -264,7 +264,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             Vector3 target = CurrentReachTargetLane();
-            bool show = _showReachTarget && (_viewer.Program == ViewerProgram.Manual || Time.time < _interactTargetUntil);
+            bool show = _showReachTarget && !_viewer.HoldSetup.Active && (_viewer.Program == ViewerProgram.Manual || Time.time < _interactTargetUntil);
             if (_reachMarkerProcedural != null)
             {
                 _reachMarkerProcedural.gameObject.SetActive(show);

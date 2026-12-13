@@ -195,7 +195,7 @@ namespace SS3D.Systems.Furniture
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections) => AirlockExamineLines.Append(sections, _welded.Value, IsBolted);
 
         /// <summary>False for external airlocks, which open only when used (and so lead to space).</summary>
-        public bool OpensOnApproach => _opensOnApproach;
+        public bool OpensOnApproach { get => _opensOnApproach; internal set => _opensOnApproach = value; }
 
         /// <summary>True when this door still needs a proximity pass after players leave its HashGrid neighborhood.</summary>
         internal bool NeedsEmptyProximityPass =>

@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using System;
@@ -12,6 +13,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public sealed class AtmosPumpController : AtmosInlineDeviceBase, IAmbientLoopState
     {
+        protected override bool HasRunningGlow => true;
+
         private static readonly int PumpActiveId = Animator.StringToHash("pumpActive");
 
         [SerializeField]
@@ -111,17 +114,28 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
-            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, 9000);
+            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, AtmosPortConstants.MaxTargetPressureKpa);
         }
 
         [Serializable]
         private sealed class PumpSetup : PortSetup
         {
+            [SetupField("Target pressure", Min = 0, Max = 9000, Step = 100, Unit = "kPa")]
             public int targetOutletPressureKpa = AtmosPortConstants.PumpDefaultTargetKpa;
+
+            [SetupField("Flow", Min = 0, Max = AtmosPortConstants.VolumePumpMaxLitresPerSecond, Step = 100, Unit = "L/s")]
             public int targetLitresPerSecond = AtmosPortConstants.VolumePumpDefaultLitresPerSecond;
         }
 
         protected override PortSetup DefaultSetup() => new PumpSetup();
+
+        /// <summary>A pressure pump shows its target, a volume pump its flow, a digital valve only on and off.</summary>
+        public override bool ShowsSetupField(string field) => field switch
+        {
+            nameof(PumpSetup.targetOutletPressureKpa) => Regulation == PumpRegulation.OutletPressure,
+            nameof(PumpSetup.targetLitresPerSecond) => Regulation == PumpRegulation.Volume,
+            _ => true,
+        };
 
         protected override PortSetup CurrentSetup() => new PumpSetup
         {

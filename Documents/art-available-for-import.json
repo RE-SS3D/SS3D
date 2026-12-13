@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T18:44:24.667096+00:00",
+  "generated_at": "2026-12-13T16:21:34.134253+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1985,
+  "count": 1983,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6232,15 +6232,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend"
     },
     {
-      "name": "SpaceCarp.blend",
-      "stem": "spacecarp",
-      "extension": "blend",
-      "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend"
-    },
-    {
       "name": "Spiders.blend",
       "stem": "spiders",
       "extension": "blend",
@@ -6563,15 +6554,6 @@
       "ss3d_art_path": "Assets/Models/Entities/Humanoids/Human/ExperimentalFeet.blend",
       "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/ExperimentalFeet.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Human/ExperimentalFeet.blend"
-    },
-    {
-      "name": "HumanTemporary.blend",
-      "stem": "humantemporary",
-      "extension": "blend",
-      "category": "Models/Entities/Humanoids/Human",
-      "ss3d_art_path": "Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/HumanTemporary.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend"
     },
     {
       "name": "IPC.blend",

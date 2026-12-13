@@ -55,6 +55,8 @@ namespace SS3D.Tests.EditMode
 
         [TestCase("Pickup", 0.1f, false, InteractionAnimation.FloorPickup)]
         [TestCase("Pickup", 0.85f, false, InteractionAnimation.Reach)]
+        [TestCase("Shove", 1.1f, false, InteractionAnimation.Reach)]
+        [TestCase("Shove", 0.05f, false, InteractionAnimation.FloorPickup)]
         [TestCase("Drop", 0.02f, false, InteractionAnimation.FloorPutDown)]
         [TestCase("Drop", 0.9f, false, InteractionAnimation.Reach)]
         [TestCase("OpenLocker", 1f, false, InteractionAnimation.LockerOpen)]

@@ -22,6 +22,9 @@ namespace SS3D.Systems.Npc
         private SpawnPointRegistry _registry;
         private bool _dirty;
 
+        /// <summary>A marker found the hostile cap full this round: said once, not every time the markers change.</summary>
+        private bool _warnedFull;
+
         public NpcMapMarkers(NpcSubSystem npcs)
         {
             _npcs = npcs;
@@ -36,6 +39,7 @@ namespace SS3D.Systems.Npc
             {
                 Active = true;
                 _dirty = true;
+                _warnedFull = false;
             }
         }
 
@@ -147,7 +151,13 @@ namespace SS3D.Systems.Npc
             NpcActor npc = _npcs.ServerSpawn(prefab, position, facing);
             if (npc == null)
             {
-                Log.Warning(_npcs, "No room for the creature at {cell}: {max} are alive already", Logs.ServerOnly, cell, NpcSubSystem.MaxLiving);
+                if (!_warnedFull)
+                {
+                    _warnedFull = true;
+                    Log.Warning(_npcs, "No room for the creature at {cell}: {max} hostiles are alive already; further markers stay empty this round",
+                        Logs.ServerOnly, cell, NpcSubSystem.MaxLiving);
+                }
+
                 return;
             }
 
