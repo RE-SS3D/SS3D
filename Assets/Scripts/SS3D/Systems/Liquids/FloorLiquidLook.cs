@@ -14,9 +14,6 @@ namespace SS3D.Systems.Liquids
         private const float DriedShade = 0.42f;
         private const float DriedGloss = 0.1f;
 
-        // How far a fizzy liquid dries before its bubbles are gone: half a minute for a drink drying in four.
-        private const float FizzGoneAt = 0.12f;
-
         // How far one that stains dries before its rim is as dark as it goes: the rest catches up as it dries on.
         private const float RingDarkAt = 0.35f;
 
@@ -46,7 +43,7 @@ namespace SS3D.Systems.Liquids
         public float Speckle;
 
         /// <summary>
-        /// What marks it (<see cref="FloorLiquidTraits"/>): x its sheen, y its fizz while fresh, z its spatter, w how dark
+        /// What marks it (<see cref="FloorLiquidTraits"/>): x its sheen, y its fizz (it keeps fizzing as long as it lies there, owner 2026-12-13), z its spatter, w how dark
         /// its rim has gone drying.
         /// </summary>
         public float4 Marks;
@@ -80,9 +77,8 @@ namespace SS3D.Systems.Liquids
                 look.Surface += new float4(traits.Gloss * math.lerp(1f, DriedGloss, dried), traits.Lumps, traits.Glow, 0f) * share;
                 look.Thickness += traits.Thickness * share;
                 look.Speckle += traits.Speckle * share;
-                float fresh = math.saturate(1f - dryness / FizzGoneAt);
                 float rim = math.saturate(dried / RingDarkAt);
-                look.Marks += new float4(traits.Sheen, traits.Fizz * fresh, traits.Spatter, traits.Ring * rim) * share;
+                look.Marks += new float4(traits.Sheen, traits.Fizz, traits.Spatter, traits.Ring * rim) * share;
                 look.Sheet += new float2(traits.Streaks, traits.Cohesion) * share;
             }
 

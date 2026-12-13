@@ -26,10 +26,10 @@ Two kinds of mess, cleaned two ways:
     | Blood | Opaque, with droplets flung past its edge. Dries where it lies in about five minutes: the rim darkens first, then all of it goes near black and dull, and it no longer runs. |
     | Oil | Near black and shiny, with rainbow swirls that drift the way it runs. Spreads slowly and stays wet. |
     | Welding fuel | Pale amber and clear, faintly rainbow at its thin edge. Spreads wide and stays wet. |
-    | Space Cola | Dark brown, fizzing with small bubbles for its first half minute, then flat. Dries to a sticky stain with a darker ring. |
+    | Space Cola | Dark brown, fizzing with small bubbles for as long as it lies there. Dries to a sticky stain with a darker ring. |
     | Space lube | Pale cyan and shiny, one unbroken sheet with long lighter streaks. Stays wet. |
     | Vomit | Pale yellow and thick, flecked with peach, lime and green bits. Lies in a splat, barely spreads, and dries to a stain. |
-    | Urine | Lemon yellow and see-through, frothing at the edge while fresh. Runs and slips like water, but dries to a stain with a yellow ring. |
+    | Urine | Lemon yellow and see-through, frothing at the edge. Runs and slips like water, but dries to a stain with a yellow ring. |
     | Feces | A lighter, matte brown, with darker bits in it, lying in a thick pile. Doesn't spread, and dries to a stain. |
 
     **Vomit and feces have bits in them**: chunks that stand up out of the pool and catch the light, so they read as what they are from across a room. Feces' bits are its own brown. Vomit's are every colour near its yellow, peach through lime to green, with fine flecks between, as /tg/'s vomit sprite is (`icons/effects/blood.dmi` `vomit_1` to `vomit_4`; owner, 2026-12-12). Neither breaks up into patches as a thin film of water does: a splash of either lies in one splat.

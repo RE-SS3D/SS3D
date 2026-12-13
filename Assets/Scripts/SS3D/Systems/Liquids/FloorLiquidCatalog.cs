@@ -71,6 +71,22 @@ namespace SS3D.Systems.Liquids
         [Tooltip("Metres of liquid a body wades slowest through: 0.9 is belly deep. Deeper slows it no more.")]
         public float DeepestWadeLevel = 0.9f;
 
+        [Header("Floating items (server)")]
+        [Tooltip("Kilograms a loose item may weigh at most and still float on deep liquid; heavier ones sink and stay on the "
+                 + "floor. Only items no bigger than Normal float.")]
+        public float FloatsUnder = 1f;
+
+        [Tooltip("Metres the liquid must stand over its film before items float on it. Shallower than an item sits, it rests "
+                 + "on the floor anyway.")]
+        public float FloatFrom = 0.02f;
+
+        [Tooltip("Metres a second a floating item drifts for each metre its tile's liquid stands over a neighbour's: it rides "
+                 + "a flood out as it runs, and lies still on a level one.")]
+        public float FloatDrift = 4f;
+
+        [Tooltip("Metres a floating item bobs up and down on the surface.")]
+        public float FloatBob = 0.012f;
+
         [Header("Drips")]
         [Tooltip("How wide a drip is drawn, in times the width its litres cover: the drops flung past its rim are in it.")]
         public float DripSpread = 1.9f;

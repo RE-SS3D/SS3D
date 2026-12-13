@@ -63,6 +63,7 @@ namespace SS3D.Systems.Liquids
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
+            _floating.Clear();
             _tiles = null;
             _terrain?.StopWatching();
             _terrain = null;
@@ -224,6 +225,7 @@ namespace SS3D.Systems.Liquids
 
             _tiles.Step();
             _hazards.Step(FloorLiquidTiles.StepSeconds);
+            FindFloaters();
             if (_tiles.TakeChanges(_changes))
             {
                 SentTiles += _changes.Count;

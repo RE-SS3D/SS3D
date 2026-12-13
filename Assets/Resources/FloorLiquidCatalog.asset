@@ -27,6 +27,10 @@ MonoBehaviour:
   MostLevel: 1.89
   DeepestWadeSpeed: 0.4
   DeepestWadeLevel: 0.9
+  FloatsUnder: 1
+  FloatFrom: 0.02
+  FloatDrift: 4
+  FloatBob: 0.012
   Ease: 0.35
   WindStretch: 0.7
   DripSpread: 1.9
