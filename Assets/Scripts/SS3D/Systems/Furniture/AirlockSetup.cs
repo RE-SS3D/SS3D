@@ -19,6 +19,10 @@ namespace SS3D.Systems.Furniture
         private MachineWiring _wiring;
         private bool _defaultOpensOnApproach;
 
+        // True while the door stands open because its setup opened it. A door that is open only because someone is walking
+        // through must not save as open, or it would load held open (independent review, PR #1783).
+        private bool _openedBySetup;
+
         // Kept from the first slice, when this held only the approach flag, so maps saved then still load.
         public string SetupKey => "airlockApproach";
 
@@ -39,7 +43,18 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private void Awake() => _ = Opener;
+        private void Awake()
+        {
+            _ = Opener;
+            enabled = false;
+        }
+
+        // Runs only while the setup holds the door open: the first time the door closes by any path, the hold is over.
+        private void Update()
+        {
+            if (!Opener.IsOpen)
+                SetOpenedBySetup(false);
+        }
 
         public object DescribeSetup() => Current();
 
@@ -71,7 +86,7 @@ namespace SS3D.Systems.Furniture
         private DoorSetup Current() => new()
         {
             opensOnApproach = Opener.OpensOnApproach,
-            open = Opener.IsOpen,
+            open = _openedBySetup && Opener.IsOpen,
             bolted = Opener.IsBolted,
         };
 
@@ -86,8 +101,15 @@ namespace SS3D.Systems.Furniture
                 _wiring.ServerSetBolted(false);
 
             SetOpen(setup.open);
+            SetOpenedBySetup(setup.open && Opener.IsOpen);
             if (_wiring != null && setup.bolted != Opener.IsBolted)
                 _wiring.ServerSetBolted(setup.bolted);
+        }
+
+        private void SetOpenedBySetup(bool openedBySetup)
+        {
+            _openedBySetup = openedBySetup;
+            enabled = openedBySetup;
         }
 
         // Through the door's own paths: held open with no close timer, closed as a use would, or, unpowered (a map being
