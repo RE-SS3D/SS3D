@@ -184,6 +184,18 @@ namespace SS3D.UI.AdminInspector
 
         public void SetCanGoBack(bool canGoBack) => _back.style.display = canGoBack ? DisplayStyle.Flex : DisplayStyle.None;
 
+        /// <summary>
+        /// Makes the next <see cref="Render"/> rebuild every section. A refused edit sends no new snapshot, so without
+        /// this a flipped switch or a typed number would keep showing a value the server never took.
+        /// </summary>
+        public void ForgetBuilt()
+        {
+            for (int i = 0; i < _built.Count; i++)
+            {
+                _built[i] = new BuiltSection(int.MinValue, _built[i].Element);
+            }
+        }
+
         /// <summary>Draws a snapshot. Same target and tab: only changed sections rebuild.</summary>
         public void Render(InspectSnapshot snapshot)
         {

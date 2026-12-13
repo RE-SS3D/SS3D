@@ -271,7 +271,10 @@ namespace SS3D.UI.AdminInspector
                 return;
             }
 
+            // Put back whatever the refused edit changed on the panel: redraw from the last snapshot the server sent.
             _view.ShowLine(detail, true);
+            _view.ForgetBuilt();
+            HandleRedraw();
         }
 
         private void HandleClosed(string reason)
