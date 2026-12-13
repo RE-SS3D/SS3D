@@ -188,15 +188,10 @@ namespace SS3D.Systems.Atmospherics
             if (specificHeat <= 0f)
                 specificHeat = 1f;
 
-            float currentCapacity = 0f;
-            int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
-            for (int id = 0; id < _gasTypeCount; id++)
-                currentCapacity += _molesRead[baseIndex + id] * _specificHeats[id];
-
             AtmosCellMeta meta = _cellMeta[cellIndex];
             meta.Temperature = AtmosPipeThermo.BlendTemperature(
                 meta.Temperature,
-                currentCapacity,
+                GetCellHeatCapacity(cellIndex),
                 moles,
                 specificHeat,
                 temperature);
@@ -296,6 +291,19 @@ namespace SS3D.Systems.Atmospherics
 
             return totalMoles;
         }
+
+        /// <summary>A cell's gas heat capacity (J/K): Σ moles × specific heat.</summary>
+        public float GetCellHeatCapacity(int cellIndex)
+        {
+            float heatCapacity = 0f;
+            int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
+            for (int gasId = 0; gasId < _gasTypeCount; gasId++)
+                heatCapacity += _molesRead[baseIndex + gasId] * _specificHeats[gasId];
+
+            return heatCapacity;
+        }
+
+        public AtmosCellState GetCellState(int cellIndex) => _cellMeta[cellIndex].State;
 
         public void CreateChunk(TileChunkRef chunkRef)
         {
@@ -447,14 +455,7 @@ namespace SS3D.Systems.Atmospherics
         {
             float total = 0f;
             for (int cellIndex = 0; cellIndex < _cellCount; cellIndex++)
-            {
-                float heatCapacity = 0f;
-                int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
-                for (int gasId = 0; gasId < _gasTypeCount; gasId++)
-                    heatCapacity += _molesRead[baseIndex + gasId] * _specificHeats[gasId];
-
-                total += heatCapacity * _cellMeta[cellIndex].Temperature;
-            }
+                total += GetCellHeatCapacity(cellIndex) * _cellMeta[cellIndex].Temperature;
 
             return total;
         }
@@ -501,64 +502,6 @@ namespace SS3D.Systems.Atmospherics
 
             AtmosCellMeta meta = _cellMeta[cellIndex];
             meta.Temperature = temperature;
-            _cellMeta[cellIndex] = meta;
-            _cellMetaWrite[cellIndex] = meta;
-            ActivateRegion(coord, 0);
-        }
-
-        /// <summary>
-        /// A cell's temperature and heat capacity (J/K), for something that trades heat with it.
-        /// False for a cell this map doesn't simulate or one a wall fills.
-        /// </summary>
-        public bool TryGetCellHeat(TileCoord coord, out float temperature, out float heatCapacity, out bool isVacuum)
-        {
-            temperature = 0f;
-            heatCapacity = 0f;
-            isVacuum = false;
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return false;
-
-            AtmosCellMeta meta = _cellMeta[cellIndex];
-            if (meta.State is AtmosCellState.Blocked)
-                return false;
-
-            int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
-            for (int id = 0; id < _gasTypeCount; id++)
-                heatCapacity += _molesRead[baseIndex + id] * _specificHeats[id];
-
-            temperature = meta.Temperature;
-            isVacuum = meta.State is AtmosCellState.Vacuum || heatCapacity <= 0f;
-            return true;
-        }
-
-        /// <summary>
-        /// Adds <paramref name="joules"/> of heat to a cell's gas (negative takes it away). Does nothing
-        /// to a vacuum, which has no gas to hold it.
-        /// </summary>
-        public void AddHeat(TileCoord coord, float joules)
-        {
-            if (joules == 0f
-                || !TryGetCellHeat(coord, out float temperature, out float heatCapacity, out bool isVacuum)
-                || isVacuum)
-            {
-                return;
-            }
-
-            int cellIndex = _coordToIndex[coord];
-            AtmosCellMeta meta = _cellMeta[cellIndex];
-            meta.Temperature = Mathf.Max(0f, temperature + joules / heatCapacity);
-            _cellMeta[cellIndex] = meta;
-            _cellMetaWrite[cellIndex] = meta;
-            ActivateRegion(coord, 0);
-        }
-
-        public void DebugAddHeat(TileCoord coord, float deltaKelvin)
-        {
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return;
-
-            AtmosCellMeta meta = _cellMeta[cellIndex];
-            meta.Temperature = Mathf.Max(0f, meta.Temperature + deltaKelvin);
             _cellMeta[cellIndex] = meta;
             _cellMetaWrite[cellIndex] = meta;
             ActivateRegion(coord, 0);

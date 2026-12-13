@@ -121,6 +121,8 @@ namespace SS3D.Systems.Supermatter.Editor
                 tile.structuralDamageEnabled = false;
                 tile.airtight = false;
                 tile.blocksVision = false;
+                // Solid machines: a corgi or carp walks around them, not through.
+                tile.blocksWalkers = true;
             });
         }
 
@@ -149,6 +151,8 @@ namespace SS3D.Systems.Supermatter.Editor
             {
                 tile.airtight = false;
                 tile.blocksVision = false;
+                // Solid machines: a corgi or carp walks around them, not through.
+                tile.blocksWalkers = true;
             });
         }
 
@@ -169,6 +173,8 @@ namespace SS3D.Systems.Supermatter.Editor
             {
                 tile.airtight = false;
                 tile.blocksVision = false;
+                // Solid machines: a corgi or carp walks around them, not through.
+                tile.blocksWalkers = true;
             });
         }
 
@@ -193,6 +199,8 @@ namespace SS3D.Systems.Supermatter.Editor
             {
                 tile.airtight = false;
                 tile.blocksVision = false;
+                // Solid machines: a corgi or carp walks around them, not through.
+                tile.blocksWalkers = true;
             });
         }
 
@@ -238,6 +246,8 @@ namespace SS3D.Systems.Supermatter.Editor
             {
                 tile.airtight = false;
                 tile.blocksVision = false;
+                // Solid machines: a corgi or carp walks around them, not through.
+                tile.blocksWalkers = true;
             });
         }
 
