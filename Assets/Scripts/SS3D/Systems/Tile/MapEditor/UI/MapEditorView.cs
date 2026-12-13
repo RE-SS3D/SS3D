@@ -686,17 +686,17 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
                     break;
                 case "camera":
-                    AddSliderRow(container, "Field of View", _vm.CameraFov, 50f, 110f, "°", v =>
+                    MapEditorSliderRow.Add(container, "Field of View", _vm.CameraFov, 50f, 110f, "°", v =>
                     {
                         _vm.CameraFov = v;
                         RaiseCameraSettingsChanged();
                     });
-                    AddSliderRow(container, "Zoom Speed", _vm.CameraZoomSpeed, 1f, 10f, string.Empty, v =>
+                    MapEditorSliderRow.Add(container, "Zoom Speed", _vm.CameraZoomSpeed, 1f, 10f, string.Empty, v =>
                     {
                         _vm.CameraZoomSpeed = v;
                         RaiseCameraSettingsChanged();
                     });
-                    AddSliderRow(container, "Rotation Speed", _vm.CameraRotationSpeed, 1f, 10f, string.Empty, v =>
+                    MapEditorSliderRow.Add(container, "Rotation Speed", _vm.CameraRotationSpeed, 1f, 10f, string.Empty, v =>
                     {
                         _vm.CameraRotationSpeed = v;
                         RaiseCameraSettingsChanged();
@@ -718,6 +718,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                             InvincibleChanged?.Invoke(v);
                         });
                     }
+                    // Client-side: the toon shader's authoring fullbright off, so placed lights show what they reach.
+                    AddSwitchRow(container, "Real Lighting", MapEditorLighting.RealLighting, MapEditorLighting.SetRealLighting);
                     AddSwitchRow(container, "Debug Overlay", _vm.DebugOverlay, v =>
                     {
                         _vm.DebugOverlay = v;
@@ -1055,38 +1057,5 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         private void RaiseCameraSettingsChanged() =>
             CameraSettingsChanged?.Invoke(_vm.CameraFov, _vm.CameraZoomSpeed, _vm.CameraRotationSpeed);
-
-        private static void AddSliderRow(VisualElement parent, string label, float value, float min, float max,
-            string unit, Action<float> onChanged)
-        {
-            VisualElement row = new();
-            row.AddToClassList("map-editor-slider-row");
-
-            VisualElement header = new();
-            header.style.flexDirection = FlexDirection.Row;
-            header.style.justifyContent = Justify.SpaceBetween;
-
-            Label labelElement = new(label);
-            labelElement.AddToClassList("map-editor-slider-row__label");
-            Label valueElement = new(FormatSliderValue(value, unit));
-            valueElement.AddToClassList("map-editor-slider-row__value");
-
-            header.Add(labelElement);
-            header.Add(valueElement);
-
-            Slider slider = new(min, max) { value = value };
-            slider.AddToClassList("map-editor-slider-row__slider");
-            slider.RegisterValueChangedCallback(evt =>
-            {
-                valueElement.text = FormatSliderValue(evt.newValue, unit);
-                onChanged(evt.newValue);
-            });
-
-            row.Add(header);
-            row.Add(slider);
-            parent.Add(row);
-        }
-
-        private static string FormatSliderValue(float value, string unit) => $"{Mathf.RoundToInt(value)}{unit}";
     }
 }

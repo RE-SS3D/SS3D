@@ -134,12 +134,25 @@ namespace SS3D.Systems.Tile.MapEditor
             if (Pause.IsPaused && (WorldSimSuspension.IsSuspended ? Pause.ResumeAll() : Pause.Reconcile()))
                 Broadcast();
 
+            // Editing under the pause: what was placed or removed joins its network now, without advancing time, so the
+            // views and Map Check follow the edit instead of waiting for Step or Resume.
+            if (Pause.IsPaused)
+                SettleStructure();
+
             if (now < _nextResync)
                 return;
 
             _nextResync = now + ResyncSeconds;
             if (SubSystems.TryGet(out AtmosSubSystem atmos))
                 atmos.SendChunkResync();
+        }
+
+        private static void SettleStructure()
+        {
+            if (SubSystems.TryGet(out AtmosSubSystem atmos))
+                atmos.PipeSimulation?.FlushTopology();
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+                electricity.SettleTopology();
         }
 
         /// <summary>Room air on (already gated by the hub: editor open, authorized, Atmos view) or off for one client.</summary>
