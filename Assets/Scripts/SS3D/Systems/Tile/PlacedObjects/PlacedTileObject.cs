@@ -616,17 +616,10 @@ namespace SS3D.Systems.Tile
             SubSystems.GetOrNull<TileSubSystem>()?.NotifyClientPlacedObjectStarted(this);
         }
 
-        /// <summary>
-        /// On each client, a tile object leaving the station (taken down, broken, or its map cleared), while its
-        /// renderers and colliders are still there: marks laid on it go with it (<see cref="Health.BloodSplats"/>).
-        /// </summary>
-        public static event Action<PlacedTileObject> ClientRemoved;
-
         public override void OnStopClient()
         {
             base.OnStopClient();
             ClientWallMounts.Remove(this);
-            ClientRemoved?.Invoke(this);
 
             if (!_clientRegistered
                 || NetworkObject == null

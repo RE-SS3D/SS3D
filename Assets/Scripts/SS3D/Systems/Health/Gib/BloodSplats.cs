@@ -28,6 +28,9 @@ namespace SS3D.Systems.Health
         // Metres a removed object's bounds grow by, to take in splats floating off its faces.
         private const float RemovedMargin = 0.05f;
 
+        // Seconds after the last removal before the recheck, so the object's own despawn has reached this machine.
+        private const float RemovedSettle = 0.25f;
+
         [StructLayout(LayoutKind.Sequential)]
         private struct SplatVertex
         {
@@ -61,10 +64,9 @@ namespace SS3D.Systems.Health
         private static int DirtyFrom = int.MaxValue;
         private static int DirtyTo = -1;
         private static int Live;
-        // Where tile objects left: splats there are rechecked once a frame has passed with none leaving.
-        private static Bounds Removed;
-        private static bool AnyRemoved;
-        private static int RemovedFrame;
+        // Where the server took tile objects away: splats there are rechecked once none has been taken for a moment.
+        private static readonly List<Bounds> Removed = new();
+        private static float RemovedTime;
 
         /// <summary>Lays a splat <paramref name="size"/> metres across at once (see <see cref="AddLater"/>).</summary>
         public static void Add(Vector3 at, Vector3 normal, Vector3 along, float size, float stretch, float strength)
@@ -122,7 +124,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            if (AnyRemoved && Time.frameCount > RemovedFrame)
+            if (Removed.Count > 0 && Time.time > RemovedTime + RemovedSettle)
             {
                 RecheckRemoved();
             }
@@ -152,59 +154,29 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// A tile object left the station: once it is gone, the splats over where it stood that no longer lie on a
-        /// surface go too (a wall taken down, or a window broken, takes its blood with it).
+        /// The server took a tile object away (<see cref="TileSubSystem.TileObjectRemoved"/>): once it is gone here too,
+        /// the splats in the space it stood in that no longer lie on a surface go too (a wall taken down, or a window
+        /// broken, takes its blood with it). A tile only leaving this client's view doesn't come here, so its blood waits.
         /// </summary>
-        private static void OnTileObjectRemoved(PlacedTileObject removed)
+        private static void OnTileObjectRemoved(Bounds bounds)
         {
-            if (Live == 0 || removed == null || removed.tileObjectSO == null
-                || TileUnderfloorVisibility.IsUnderfloorLayer(removed.Layer))
-            {
-                return;
-            }
-
-            Renderer[] renderers = removed.GetComponentsInChildren<Renderer>();
-            bool any = false;
-            Bounds bounds = default;
-            foreach (Renderer renderer in renderers)
-            {
-                if (!any)
-                {
-                    bounds = renderer.bounds;
-                    any = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(renderer.bounds);
-                }
-            }
-
-            if (!any)
+            if (Live == 0)
             {
                 return;
             }
 
             bounds.Expand(RemovedMargin * 2f);
-            if (AnyRemoved)
-            {
-                Removed.Encapsulate(bounds);
-            }
-            else
-            {
-                Removed = bounds;
-                AnyRemoved = true;
-            }
-
-            RemovedFrame = Time.frameCount;
+            Removed.Add(bounds);
+            RemovedTime = Time.time;
         }
 
         // Each splat inside the removed bounds stays only while a ray back into its surface still finds one, the same
         // ray that laid it (FloorLiquidGround.RaycastSolid).
         private static void RecheckRemoved()
         {
-            AnyRemoved = false;
             if (Vertices == null || Live == 0)
             {
+                Removed.Clear();
                 return;
             }
 
@@ -217,7 +189,7 @@ namespace SS3D.Systems.Health
                 }
 
                 Vector3 middle = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f;
-                if (!Removed.Contains(middle))
+                if (!InsideRemoved(middle))
                 {
                     continue;
                 }
@@ -228,6 +200,21 @@ namespace SS3D.Systems.Health
                     Erase(splat);
                 }
             }
+
+            Removed.Clear();
+        }
+
+        private static bool InsideRemoved(Vector3 point)
+        {
+            foreach (Bounds bounds in Removed)
+            {
+                if (bounds.Contains(point))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void Erase(int splat)
@@ -242,7 +229,7 @@ namespace SS3D.Systems.Health
         public static void Clear()
         {
             Pending.Clear();
-            AnyRemoved = false;
+            Removed.Clear();
             if (Vertices == null)
             {
                 return;
@@ -333,9 +320,9 @@ namespace SS3D.Systems.Health
             DirtyFrom = int.MaxValue;
             DirtyTo = -1;
             Live = 0;
-            AnyRemoved = false;
-            PlacedTileObject.ClientRemoved -= OnTileObjectRemoved;
-            PlacedTileObject.ClientRemoved += OnTileObjectRemoved;
+            Removed.Clear();
+            TileSubSystem.TileObjectRemoved -= OnTileObjectRemoved;
+            TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
         }
     }
 }
