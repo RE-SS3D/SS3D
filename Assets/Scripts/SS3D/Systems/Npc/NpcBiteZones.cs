@@ -20,6 +20,13 @@ namespace SS3D.Systems.Npc
             new NpcBiteZoneWeight(BodyZone.RightLeg, 0.15f),
         };
 
+        /// <summary>A hostile rat's on someone standing: either leg, evenly (npcs.md §8). New each call.</summary>
+        public static NpcBiteZoneWeight[] Legs() => new NpcBiteZoneWeight[]
+        {
+            new NpcBiteZoneWeight(BodyZone.LeftLeg, 0.5f),
+            new NpcBiteZoneWeight(BodyZone.RightLeg, 0.5f),
+        };
+
         /// <summary>The zone <paramref name="roll"/> falls in, by weight. None, or no weight: the chest.</summary>
         /// <param name="roll">Uniform in [0, 1).</param>
         public static BodyZone Pick(NpcBiteZoneWeight[] zones, double roll)

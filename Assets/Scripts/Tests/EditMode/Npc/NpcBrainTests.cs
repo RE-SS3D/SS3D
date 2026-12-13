@@ -279,6 +279,102 @@ namespace EditorTests.Npc
             Assert.Greater(Mathf.Abs(sideways.Goal.z), 1f, "Then off to one side");
         }
     
+        /// <summary>A rat, with pottering off unless a test turns it on.</summary>
+        private static NpcBrainSettings Timid(float step = 0f) => new()
+        {
+            Temperament = NpcTemperament.Timid, VisionRange = 3f, LeashRange = 14f, WanderRadius = 1f, BiteReach = 0.9f,
+            StepChancePerSecond = step,
+        };
+
+        [Test]
+        public void ARatRunsFromTheNearestPersonWithinThreeTiles()
+        {
+            _brain = new NpcBrain(Timid(), seed: 1);
+            Room room = new(-10, -5, 10, 5);
+            _seen.Add(new NpcSeenTarget(1, new Vector3(-2.5f, 0, 0)));
+            _seen.Add(new NpcSeenTarget(2, new Vector3(1.5f, 0, 0)));
+            NpcIntent intent = Tick(Vector3.zero, area: room);
+            Assert.AreEqual(NpcBrainState.Scurry, intent.State);
+            Assert.IsTrue(intent.Hurry && intent.Local && intent.AwayFromDanger);
+            Assert.AreEqual(1.5f, intent.Danger.x, 0.01f, "from the nearer one");
+            Assert.Less(intent.Goal.x, 0f);
+            Assert.AreEqual(-1, intent.TargetId);
+            Assert.IsFalse(intent.WantsBite);
+
+            _brain = new NpcBrain(Timid(), seed: 1);
+            _seen.Clear();
+            _seen.Add(new NpcSeenTarget(1, new Vector3(3.5f, 0, 0)));
+            Assert.AreNotEqual(NpcBrainState.Scurry, Tick(Vector3.zero, area: room).State, "further than 3 tiles: no bother");
+        }
+
+        [Test]
+        public void ARatRunsFromAHit_AndStopsASecondAfterNobodyIsClose()
+        {
+            _brain = new NpcBrain(Timid(), seed: 1);
+            Room room = new(-10, -5, 10, 5);
+            NpcIntent hit = Tick(Vector3.zero, hit: true, hitFrom: new Vector3(6, 0, 0), area: room);
+            Assert.AreEqual(NpcBrainState.Scurry, hit.State, "a shot from afar still sends it off");
+            Assert.AreEqual(6f, hit.Danger.x, 0.01f);
+            Assert.Less(hit.Goal.x, 0f);
+
+            // 0.2 s a think: still running at 0.8 s, released after 1 s.
+            int running = 1;
+            while (running < 20 && Tick(new Vector3(-1, 0, 0), area: room).State == NpcBrainState.Scurry)
+            {
+                running++;
+            }
+
+            Assert.That(running, Is.InRange(4, 6));
+
+            _seen.Add(new NpcSeenTarget(1, new Vector3(1, 0, 0)));
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.AreEqual(NpcBrainState.Scurry, Tick(Vector3.zero, area: room).State, "someone stays close: it keeps running");
+            }
+
+            _seen.Clear();
+            Tick(Vector3.zero, area: room);
+            Tick(Vector3.zero, area: room);
+            Tick(Vector3.zero, area: room);
+            Assert.AreEqual(NpcBrainState.Scurry, Tick(Vector3.zero, area: room).State, "0.8 s after they left");
+            Tick(Vector3.zero, area: room); // 1 s: either side of the line.
+            Assert.AreNotEqual(NpcBrainState.Scurry, Tick(Vector3.zero, area: room).State, "1.2 s after they left");
+        }
+
+        [Test]
+        public void ARatCorneredStaysAndFacesThem()
+        {
+            _brain = new NpcBrain(Timid(), seed: 1);
+            Room corner = new(0, 0, 0, 0);
+            _seen.Add(new NpcSeenTarget(1, new Vector3(1, 0, 1)));
+            NpcIntent intent = Tick(Vector3.zero, area: corner);
+            Assert.AreEqual(NpcBrainState.Scurry, intent.State);
+            Assert.IsFalse(intent.HasGoal);
+            Assert.AreEqual(new Vector3(1, 0, 1), intent.Danger);
+        }
+
+        [Test]
+        public void ARatPottersBySingleStepsWhenNobodyIsNear()
+        {
+            Room room = new(-3, -3, 3, 3);
+            int stepped = 0;
+            for (int seed = 0; seed < 50; seed++)
+            {
+                _brain = new NpcBrain(Timid(step: 1f), seed: seed);
+                Tick(Vector3.zero, area: room);
+                NpcIntent intent = Tick(Vector3.zero, area: room);
+                Assert.AreNotEqual(NpcBrainState.Scurry, intent.State);
+                if (intent.HasGoal)
+                {
+                    stepped++;
+                    Assert.IsTrue(intent.Local && !intent.Hurry, "a stroll, not a path search");
+                    Assert.LessOrEqual((NpcLocalStep.Cell(intent.Goal) - Vector2Int.zero).sqrMagnitude, 2);
+                }
+            }
+
+            Assert.Greater(stepped, 0);
+        }
+
         [Test]
         public void APetNeverHuntsOrBites()
         {

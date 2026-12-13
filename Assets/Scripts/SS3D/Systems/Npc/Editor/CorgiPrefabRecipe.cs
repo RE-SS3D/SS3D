@@ -36,6 +36,7 @@ namespace SS3D.Systems.Npc.Editor
             ModelPath = ModelPath,
             ControllerName = "Corgi",
             CatalogId = id,
+            IconPath = "Assets/Art/Icons/External/delapouite/sitting-dog.svg",
             ExamineKey = examineKey,
             ExamineName = displayName,
             ExamineDescription = description,

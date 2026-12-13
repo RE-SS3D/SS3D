@@ -92,6 +92,24 @@ namespace EditorTests
         }
 
         [Test]
+        public void ACreatureRowShowsItsCatalogIcon_OrTheTabsPiranha()
+        {
+            MapEditorIconsSo icons = UnityEditor.AssetDatabase.LoadAssetAtPath<MapEditorIconsSo>(
+                "Assets/Content/Systems/UI/MapEditor/MapEditorIcons.asset");
+            UnityEngine.UIElements.VectorImage tabIcon = icons.GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+            Assert.IsNotNull(tabIcon);
+            int ownIcons = 0;
+            foreach ((string id, string _) in MapEditorSpawnCatalog.Creatures)
+            {
+                UnityEngine.UIElements.VectorImage own = SS3D.Systems.Npc.NpcCatalog.Instance.IconFor(id);
+                ownIcons += own != null ? 1 : 0;
+                Assert.AreSame(own != null ? own : tabIcon, icons.GetSpawnIcon(MapEditorSpawnCatalog.EncodeCreature(id)), id);
+            }
+
+            Assert.Greater(ownIcons, 0, "the recipes give the pets and rats their own glyphs");
+        }
+
+        [Test]
         public void ACreatureMarker_IsNeverACrewSpawn()
         {
             var registry = new SpawnPointRegistry();

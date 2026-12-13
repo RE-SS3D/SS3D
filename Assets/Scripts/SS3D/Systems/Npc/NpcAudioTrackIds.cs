@@ -13,5 +13,8 @@ namespace SS3D.Systems.Npc
 
         /// <summary>SS14 <c>Animals/small_dog_bark_happy.ogg</c>: a pat's reply.</summary>
         public const string SmallDogBarkHappy = "2c1ced5d8d05dc7e7bdf4d9560d71ec1";
+
+        /// <summary>SS14 <c>Animals/mouse_squeak.ogg</c>: a rat stepped over, hurt or killed.</summary>
+        public const string MouseSqueak = "3245fd75e41847508d23b58525ef4719";
     }
 }

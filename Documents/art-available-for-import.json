@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-13T16:21:17.068833+00:00",
+  "generated_at": "2026-12-13T16:21:34.134253+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1987,
+  "count": 1983,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -13153,15 +13153,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav"
     },
     {
-      "name": "AR Charging (Edited).wav",
-      "stem": "ar charging (edited)",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AR-15",
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav"
-    },
-    {
       "name": "FAL Charging Handle Pulled Back.wav",
       "stem": "fal charging handle pulled back",
       "extension": "wav",
@@ -13322,33 +13313,6 @@
       "ss3d_art_path": "Assets/Sound/World/Ambience/Air/Pipe Hiss Low.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Air/Pipe Hiss Low.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Air/Pipe Hiss Low.wav"
-    },
-    {
-      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "stem": "emergency station alarm (alarm 1) loop-able",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
-      "stem": "emergency station alert (alarm 1) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
-      "stem": "emergency station alert (alarm 2) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav"
     },
     {
       "name": "Punch1.wav",

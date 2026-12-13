@@ -40,6 +40,8 @@ namespace SS3D.Systems.Npc
 
         public bool HasProperName => Profile.ProperName;
 
+        public bool IsSolid => Profile.Solid;
+
         /// <summary>Only a dead one can be dragged (npcs.md §2).</summary>
         public bool DragLocked => !IsDead;
 

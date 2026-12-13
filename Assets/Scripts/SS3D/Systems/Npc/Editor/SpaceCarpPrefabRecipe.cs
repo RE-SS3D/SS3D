@@ -61,6 +61,7 @@ namespace SS3D.Systems.Npc.Editor
         {
             SpaceCarpPrefabRecipe.SetupAll();
             CorgiPrefabRecipe.SetupAll();
+            RatPrefabRecipe.SetupAll();
         }
     }
 }

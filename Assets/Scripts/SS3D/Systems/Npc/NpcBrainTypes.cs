@@ -26,7 +26,7 @@ namespace SS3D.Systems.Npc
         /// <summary>Hunts and bites them (§3–§6): carp, hostile rat.</summary>
         Hostile = 0,
 
-        /// <summary>Runs from anyone close (rat).</summary>
+        /// <summary>Potters, and runs from anyone close or whoever hurt it; never bites (rat).</summary>
         Timid = 1,
 
         /// <summary>Potters about, can be petted, runs off from whoever hurts it and never bites back (Ian).</summary>
@@ -83,6 +83,12 @@ namespace SS3D.Systems.Npc
 
         /// <summary>A pet that lost sight of whoever hurt it this long stops running (s).</summary>
         public const float ScurryUnseenSeconds = 3f;
+
+        /// <summary>A rat runs from anyone this close (tiles): /tg/ mouse <c>BB_BASIC_MOB_FLEE_DISTANCE</c> 3.</summary>
+        public const float TimidFleeDistance = 3f;
+
+        /// <summary>A rat stops running once nobody has been that close for this long, or this long after a hit (s).</summary>
+        public const float TimidReleaseSeconds = 1f;
 
         /// <summary>Who hurt it: the person in sight nearest where the hit came from, within this (m).</summary>
         public const float AttackerMatchDistance = 2f;

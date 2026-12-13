@@ -125,7 +125,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return null;
 
             if (kind == SpawnPoints.SpawnPointKind.Creature)
-                return GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+                return GetCreatureIcon(MapEditorSpawnCatalog.TryDecodeCreature(spawnAssetName, out string creatureId) ? creatureId : null);
 
             if (kind == SpawnPoints.SpawnPointKind.Antagonist)
                 return category switch
@@ -142,6 +142,16 @@ namespace SS3D.Systems.Tile.MapEditor
                 "Security" => Resolve(_spawnSecurity, Paths.SpawnSecurity),
                 _ => GetSubcategoryIcon(MapEditorSubcategory.SpawnPoints),
             };
+        }
+
+        /// <summary>
+        /// Library icon for an NPC catalog id: its catalog entry's own glyph, or the Creatures tab's piranha when it has none
+        /// (the carp).
+        /// </summary>
+        public VectorImage GetCreatureIcon(string creatureId)
+        {
+            VectorImage own = MapEditorSpawnCatalog.CreatureIcon(creatureId);
+            return own != null ? own : GetSubcategoryIcon(MapEditorSubcategory.Creatures);
         }
 
         public VectorImage Undo => Resolve(_undo, Paths.Undo);

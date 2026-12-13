@@ -6,7 +6,8 @@ namespace SS3D.Systems.Npc
     /// <summary>
     /// A creature's decisions, as a small state machine. A hostile one (npcs.md §3–§4) wanders, notices the nearest person
     /// in sight, chases and keeps them, looks where they were last seen, gives up; badly hurt, it swims off until healed.
-    /// A pet (§8) potters by single steps, keeps out of doorways, and runs off from whoever hurts it. Plain C#, ticked by
+    /// A pet (§8) potters by single steps, keeps out of doorways, and runs off from whoever hurts it; a rat potters the same
+    /// way and runs from anyone who comes close. Plain C#, ticked by
     /// <see cref="NpcSubSystem"/> a few times a second; it never touches the scene, so EditMode tests drive it with made-up
     /// senses.
     /// </summary>
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Npc
         private int _attackerId = -1;
         private float _attackerSeenAt;
         private Vector2Int _stepGoal;
+        private float _scurryUntil;
 
         public NpcBrain(NpcBrainSettings settings, int seed)
         {
@@ -75,6 +77,11 @@ namespace SS3D.Systems.Npc
             if (_settings.Temperament == NpcTemperament.Pet)
             {
                 return TickPet(senses);
+            }
+
+            if (_settings.Temperament == NpcTemperament.Timid)
+            {
+                return TickTimid(senses);
             }
 
             bool wasFleeing = _fleeing;
@@ -297,8 +304,7 @@ namespace SS3D.Systems.Npc
         /// </summary>
         private NpcIntent TickPet(in NpcSenses senses)
         {
-            float deltaTime = float.IsNaN(_lastNow) ? 0f : Mathf.Max(0f, senses.Now - _lastNow);
-            _lastNow = senses.Now;
+            float deltaTime = SinceLastThink(senses.Now);
             _targetId = -1;
             if (senses.WasHit)
             {
@@ -316,6 +322,73 @@ namespace SS3D.Systems.Npc
             }
 
             return Potter(senses, deltaTime);
+        }
+
+        /// <summary>
+        /// A rat (npcs.md §8): runs by local steps from the nearest person within
+        /// <see cref="NpcBrainSettings.TimidFleeDistance"/>, or from where a hit came from, until nobody has been that close
+        /// for <see cref="NpcBrainSettings.TimidReleaseSeconds"/> (/tg/ mouse <c>run_away_from_target</c>); otherwise it
+        /// potters. Cornered, it stays and faces them. It never hunts, searches or bites.
+        /// </summary>
+        private NpcIntent TickTimid(in NpcSenses senses)
+        {
+            float deltaTime = SinceLastThink(senses.Now);
+            _targetId = -1;
+            if (TryFindNearest(senses, NpcBrainSettings.TimidFleeDistance, out Vector3 nearest))
+            {
+                _threat = nearest;
+                _scurryUntil = senses.Now + NpcBrainSettings.TimidReleaseSeconds;
+            }
+            else if (senses.WasHit)
+            {
+                _threat = senses.HitFrom;
+                _scurryUntil = senses.Now + NpcBrainSettings.TimidReleaseSeconds;
+            }
+
+            if (senses.Now < _scurryUntil)
+            {
+                _state = NpcBrainState.Scurry;
+                return Scurry(senses);
+            }
+
+            if (_state == NpcBrainState.Scurry)
+            {
+                _state = NpcBrainState.Idle;
+            }
+
+            return Potter(senses, deltaTime);
+        }
+
+        private static bool TryFindNearest(in NpcSenses senses, float range, out Vector3 nearest)
+        {
+            nearest = default;
+            float best = range;
+            bool found = false;
+            if (senses.Seen == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < senses.Seen.Count; i++)
+            {
+                float distance = Horizontal(senses.Position, senses.Seen[i].Position);
+                if (distance <= best)
+                {
+                    best = distance;
+                    nearest = senses.Seen[i].Position;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Seconds since the last think (0 on the first), for the per-second idle chances.</summary>
+        private float SinceLastThink(float now)
+        {
+            float deltaTime = float.IsNaN(_lastNow) ? 0f : Mathf.Max(0f, now - _lastNow);
+            _lastNow = now;
+            return deltaTime;
         }
 
         /// <summary>Who hurt it: the person in sight nearest where the hit came from; nobody if none is that close.</summary>

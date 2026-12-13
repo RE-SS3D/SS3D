@@ -1,3 +1,4 @@
+using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
@@ -8,7 +9,9 @@ using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Navigation;
 using SS3D.Systems.Tile;
 using System;
@@ -35,6 +38,28 @@ namespace SS3D.Systems.Npc
 
         private const float BarkRange = 15f;
 
+        /// <summary>A rat's squeak carries less far than a bark.</summary>
+        private const float SqueakRange = 8f;
+
+        /// <summary>Someone's feet this close (m, flat) are over a rat: it squeaks, at most once a second (/tg/ mouse <c>on_entered</c>).</summary>
+        private const float SteppedOverDistance = 0.3f;
+        private const float SqueakCooldown = 1f;
+
+        /// <summary>A walker looks from this high (m), so its line of sight doesn't skim the floor.</summary>
+        private const float WalkerEyeHeight = 0.2f;
+
+        /// <summary>
+        /// A creature with a <see cref="NpcProfile.CorpseItem"/> turns into the item this long (s) after it dies (npcs.md
+        /// §8: a dead rat): its <see cref="DeathClipSeconds"/> Death clip, then a beat lying still.
+        /// </summary>
+        public const float CorpseItemSeconds = 2.5f;
+
+        /// <summary>
+        /// How long such a creature's Death clip plays (s). The rat's roll onto its back is a third of its clip: played
+        /// faster, a 25 cm rat flipped over in a quarter second and read as a snap (owner hand test, 2026-12-12).
+        /// </summary>
+        public const float DeathClipSeconds = 2f;
+
         [SerializeField]
         private NpcProfile _profile;
 
@@ -51,6 +76,10 @@ namespace SS3D.Systems.Npc
         private Func<bool> _airIsDangerous;
         private System.Random _soundRandom;
         private float _happyBarkReadyAt;
+        private float _squeakReadyAt;
+        private float _lastSqueakAt = float.NegativeInfinity;
+        private bool _steppedOver;
+        private float _corpseItemAt = float.PositiveInfinity;
 
         /// <summary>Clients: a bite's lunge started.</summary>
         public event Action BiteStarted;
@@ -147,7 +176,13 @@ namespace SS3D.Systems.Npc
             };
 
             _wasHit = false;
-            NpcPerception.GatherSeen(transform.position, _profile.VisionRange, _seen);
+            Vector3 eye = transform.position;
+            if (_profile.NavMode == NavMode.Walker)
+            {
+                eye.y += WalkerEyeHeight;
+            }
+
+            NpcPerception.GatherSeen(eye, _profile.VisionRange, _seen);
             HumanHealthController target = null;
             if (_brain.TargetId >= 0)
             {
@@ -184,18 +219,88 @@ namespace SS3D.Systems.Npc
             }
         }
 
-        /// <summary>Server, every network tick: move, land a bite whose wind-up is over.</summary>
+        /// <summary>
+        /// Server, every network tick: move, land a bite whose wind-up is over, squeak under someone's feet, and turn a
+        /// corpse whose time is up into its item.
+        /// </summary>
         public void ServerStep(float now, float deltaTime, NpcNavigator navigator)
         {
             _mover.Step(now, deltaTime, navigator, _health.IsStunned(now), IsDead);
-            if (!IsDead && _bite.Step(now, this, navigator) == NpcBiteResult.Refused)
+            if (IsDead)
+            {
+                if (now >= _corpseItemAt)
+                {
+                    ServerBecomeCorpseItem();
+                }
+
+                return;
+            }
+
+            if (_bite.Step(now, this, navigator) == NpcBiteResult.Refused)
             {
                 _mover.GiveUpOnObstacle();
             }
+
+            if (_profile.SqueakSoundIds.Length > 0)
+            {
+                TrackSteppedOver(now);
+            }
+        }
+
+        /// <summary>Squeaks when someone's feet come over it, not while they stay there (edge-triggered).</summary>
+        private void TrackSteppedOver(float now)
+        {
+            Vector3 here = transform.position;
+            bool over = false;
+            List<HumanoidLivingController> bodies = BodySoftContact.Bodies;
+            for (int i = 0; i < bodies.Count && !over; i++)
+            {
+                HumanoidLivingController body = bodies[i];
+                if (body == null)
+                {
+                    continue;
+                }
+
+                Vector3 feet = body.transform.position;
+                float dx = feet.x - here.x;
+                float dz = feet.z - here.z;
+                over = (dx * dx) + (dz * dz) <= SteppedOverDistance * SteppedOverDistance;
+            }
+
+            if (over && !_steppedOver && now >= _squeakReadyAt)
+            {
+                _squeakReadyAt = now + SqueakCooldown;
+                Squeak(now);
+            }
+
+            _steppedOver = over;
+        }
+
+        private void Squeak(float now)
+        {
+            _lastSqueakAt = now;
+            PlaySound(_profile.SqueakSoundIds, 0.6f, maxRange: SqueakRange);
+        }
+
+        /// <summary>
+        /// Server: swaps the corpse for its item where it lies, turned as it was (/tg/ mouse <c>death()</c> →
+        /// <c>/obj/item/food/deadmouse</c>). A map marker keeps its entry, so it doesn't bring a new rat this round.
+        /// </summary>
+        private void ServerBecomeCorpseItem()
+        {
+            _corpseItemAt = float.PositiveInfinity;
+            Vector3 at = transform.position;
+            if (SubSystems.TryGet(out ItemSubSystem items))
+            {
+                Item item = items.SpawnItemAtRest(_profile.CorpseItem.Id, at, transform.eulerAngles.y);
+                Log.Information(this, "{npc} became {item} at {position}", Logs.ServerOnly, LogName, item.name, at);
+            }
+
+            InstanceFinder.ServerManager.Despawn(NetworkObject);
         }
 
         /// <summary>Server: one of a profile sound field's clips, at random, at the creature. None: silent.</summary>
-        private void PlaySound(string[] clips, float volume, float pitch = 1f)
+        private void PlaySound(string[] clips, float volume, float pitch = 1f, float maxRange = BarkRange)
         {
             if (clips == null || clips.Length == 0 || !SubSystems.TryGet(out AudioSubSystem audio))
             {
@@ -204,7 +309,7 @@ namespace SS3D.Systems.Npc
 
             string clip = clips[_soundRandom.Next(clips.Length)];
             audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, NetworkObject, volume: volume, pitch: pitch,
-                maxRange: BarkRange);
+                maxRange: maxRange);
         }
 
         /// <summary>Its tile's air is bad enough to set off an air alarm (npcs.md §8; <see cref="AirHazard"/>).</summary>
@@ -226,7 +331,7 @@ namespace SS3D.Systems.Npc
             }
 
             RpcPetted();
-            float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
+            float now = Now();
             if (now >= _happyBarkReadyAt && _soundRandom.NextDouble() < HappyBarkChance)
             {
                 _happyBarkReadyAt = now + HappyBarkCooldown;
@@ -251,6 +356,8 @@ namespace SS3D.Systems.Npc
 
         public string LogName => $"{DisplayName} #{ObjectId}";
 
+        private static float Now() => SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
+
         private void HandleServerHit(CreatureHit hit)
         {
             _wasHit = true;
@@ -263,11 +370,25 @@ namespace SS3D.Systems.Npc
                     PlaySound(_profile.BarkSoundIds, 0.8f, YelpPitch);
                 }
             }
+
+            // A rat squeaks at every hit, the killing one too.
+            Squeak(Now());
         }
 
         private void HandleServerDied()
         {
             _bite.Cancel();
+            float now = Now();
+            if (now > _lastSqueakAt)
+            {
+                Squeak(now); // Bad air: no hit squeaked for it.
+            }
+
+            if (_profile.CorpseItem != null)
+            {
+                _corpseItemAt = now + CorpseItemSeconds;
+            }
+
             Log.Information(this, "{npc} died at {position}", Logs.Generic, LogName, transform.position);
         }
 

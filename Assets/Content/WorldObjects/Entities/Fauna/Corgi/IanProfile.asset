@@ -19,6 +19,7 @@ MonoBehaviour:
   Solid: 1
   BreaksObstacles: 0
   CountsTowardCap: 0
+  CorpseItem: {fileID: 0}
   MaxHealth: 32
   MaxStamina: 32
   CruiseSpeed: 1.2
@@ -62,6 +63,7 @@ MonoBehaviour:
     Weight: 0.15
   - Zone: 5
     Weight: 0.15
+  DownedBiteZones: []
   AggroSoundIds: []
   BarkSoundIds:
   - a2173ea454db21a5283c7cf0029cc435
@@ -69,4 +71,5 @@ MonoBehaviour:
   - 03795177b02f1bdb0861116303b79ae0
   HappySoundIds:
   - 2c1ced5d8d05dc7e7bdf4d9560d71ec1
+  SqueakSoundIds: []
   BarkChancePerSecond: 0.01
