@@ -341,6 +341,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 : AirAlarmDeviceKind.Scrubber;
             _deviceDetail.Powered = selected.Powered;
             _deviceDetail.TargetText = $"{selected.TargetKpa:0} kPa";
+            _deviceDetail.SetPressures(selected.RoomKpa, selected.LineKpa);
             _deviceDetail.ControlsLocked = !model.AccessGranted;
 
             if (selected.Filters != null)

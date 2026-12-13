@@ -114,6 +114,7 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 - **Filters** split a stream: the gases an engineer selects leave by the side port and everything else carries straight on. They offer every gas individually, unlike a scrubber, which also has a broad toxins setting. If either outlet is full, the filter stops.
 - **Mixers** combine two inlets at a set ratio up to a target outlet pressure, and stop if either inlet runs dry, so a bad mix can't slip out unnoticed.
 - **Volume pumps** move a set amount of gas rather than chasing a target pressure.
+- **Pumps and mixers top out at 4500 kPa**, /tg/'s maximum output pressure and the pressure at which a filter calls its outlet full (owner, 2026-12-13: the old 9000 had no source).
 - **Running devices show it.** Pumps, filters and mixers carry a small status lamp: dark when off or unpowered, amber when on but nothing is flowing, green while gas moves. Filters and mixers hum while they run, quieter than a pump.
 - **Meters** read a line's pressure on the device itself, the same "world carries the information" convention as a pump's gauge (§7).
 - **Injectors** release a line's gas into the room through a floor nozzle.

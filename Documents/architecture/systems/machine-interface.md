@@ -48,7 +48,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Steppers:** `Components/NumericStepper` sends `DeltaRequested` in steps: ±1 per click, ±`ShiftSteps` (10) with Shift, ±`LimitDelta` (100000) from MIN and MAX. The panel never knows its range; every `ApplyNumericControl` and optimistic handler clamps, so a new stepped control must clamp too or MIN/MAX overflows it (`StepperLimitTests` checks the atmos ones). The canister bounds the delta to ±`LimitDelta` before scaling, against NaN and absurd RPCs.
 
-**Air alarm device rows:** each `AirAlarmDeviceSnapshot` carries the device's `RoomKpa` and `LineKpa` (NaN with no line) from `AtmosPortControllerBase.GetPressures`, read on the server in `AtmosAreaDeviceQuery.BuildRecord`; the row's state is `AirAlarmInterfaceBinder.DeviceState` ("On · 101 / 340 kPa").
+**Air alarm device rows:** each `AirAlarmDeviceSnapshot` carries the device's `RoomKpa` and `LineKpa` (NaN with no line) from `AtmosPortControllerBase.GetPressures`, read on the server in `AtmosAreaDeviceQuery.BuildRecord`; the row's state is `AirAlarmInterfaceBinder.DeviceState` ("On · 101 / 340 kPa"), and the selected device's detail panel spells both out ("Room (external) 101 kPa", "Line (internal) 340 kPa"; `AirAlarmDeviceDetailPanel.SetPressures`, owner 2026-12-13).
 
 **Panels without a power gate:** the meter and canister binders hold `DiegeticDeviceShell.PowerOk` true (neither has a power consumer), so a burst canister or an overpressured line shows its own status, not "NO PWR".
 

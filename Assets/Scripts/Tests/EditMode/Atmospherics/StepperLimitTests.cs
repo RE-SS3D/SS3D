@@ -36,7 +36,7 @@ namespace SS3D.Tests.EditMode.Atmospherics
 
             PumpInterfaceViewModel pump = new() { AccessGranted = true };
             Apply(pump, MachineInterfaceControlIds.Atmos.TargetPressure, NumericStepper.LimitDelta);
-            Assert.AreEqual(9000, pump.TargetOutletPressureKpa);
+            Assert.AreEqual(AtmosPortConstants.MaxTargetPressureKpa, pump.TargetOutletPressureKpa);
             Apply(pump, MachineInterfaceControlIds.Atmos.TargetPressure, -NumericStepper.LimitDelta);
             Assert.AreEqual(0, pump.TargetOutletPressureKpa);
 

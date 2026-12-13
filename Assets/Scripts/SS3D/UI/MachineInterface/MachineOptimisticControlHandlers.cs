@@ -295,7 +295,7 @@ namespace SS3D.UI.MachineInterface
                 }
                 else
                 {
-                    pump.TargetOutletPressureKpa = Math.Clamp(pump.TargetOutletPressureKpa + step, 0, 9000);
+                    pump.TargetOutletPressureKpa = Math.Clamp(pump.TargetOutletPressureKpa + step, 0, AtmosPortConstants.MaxTargetPressureKpa);
                 }
             }
         }

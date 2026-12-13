@@ -113,7 +113,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
-            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, 9000);
+            _targetOutletPressureKpa.Value = Mathf.Clamp(targetKpa, 0, AtmosPortConstants.MaxTargetPressureKpa);
         }
 
         [Serializable]
