@@ -13,7 +13,12 @@ MonoBehaviour:
   m_Name: SpaceCarpProfile
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcProfile
   DisplayName: space carp
+  ProperName: 0
   NavMode: 0
+  Temperament: 0
+  Solid: 1
+  BreaksObstacles: 1
+  CountsTowardCap: 1
   MaxHealth: 40
   MaxStamina: 100
   CruiseSpeed: 2.5
@@ -22,10 +27,42 @@ MonoBehaviour:
   LowHoverHeight: 0.5
   CorpseHeight: 0.3
   BodyRadius: 0.4
+  FleeBelow: 0.5
+  RegenDelay: 6
+  RegenPerSecond: 3.2
+  AtmosDamagePerSecond: 0
   VisionRange: 7
   LeashRange: 14
   WanderRadius: 6
+  MinIdleSeconds: 3
+  MaxIdleSeconds: 6
+  StepChancePerSecond: 0.05
+  SpinChancePerSecond: 0.02
   BiteCooldown: 1.5
   BiteWindup: 0.3
   BiteReach: 1.3
-  AggroSoundId: 
+  Bite:
+    BruteDamage: 12
+    BurnDamage: 0
+    WindupSeconds: 0
+    RecoverySeconds: 0
+    StaminaCost: 0
+    BruteType: 1
+    StructuralForce: 0
+    StaminaDamage: 0
+    KnockdownSeconds: 0
+  BiteZones:
+  - Zone: 1
+    Weight: 0.4
+  - Zone: 2
+    Weight: 0.15
+  - Zone: 3
+    Weight: 0.15
+  - Zone: 4
+    Weight: 0.15
+  - Zone: 5
+    Weight: 0.15
+  AggroSoundIds: []
+  BarkSoundIds: []
+  HappySoundIds: []
+  BarkChancePerSecond: 0.01

@@ -1,0 +1,17 @@
+namespace SS3D.Systems.Npc
+{
+    /// <summary>
+    /// <c>AssetDatabases.Sounds</c> clip ids for creatures, for the recipes that fill an <see cref="NpcProfile"/>'s sound
+    /// fields (npcs.md §8). SS14 CC0 imports under <c>Art/Sound/Entities/Fauna/SS14/</c>.
+    /// </summary>
+    public static class NpcAudioTrackIds
+    {
+        /// <summary>SS14 <c>Animals/dog_bark1–3.ogg</c>.</summary>
+        public const string DogBark1 = "a2173ea454db21a5283c7cf0029cc435";
+        public const string DogBark2 = "24887720cd5e04dc5a0feacf9d32e99c";
+        public const string DogBark3 = "03795177b02f1bdb0861116303b79ae0";
+
+        /// <summary>SS14 <c>Animals/small_dog_bark_happy.ogg</c>: a pat's reply.</summary>
+        public const string SmallDogBarkHappy = "2c1ced5d8d05dc7e7bdf4d9560d71ec1";
+    }
+}

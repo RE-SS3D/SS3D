@@ -27,5 +27,7 @@ MonoBehaviour:
   structuralMaxIntegrity: 0
   airtight: 1
   blocksVision: 1
+  blocksWalkers: 1
   reinforced: 0
   impactMaterial: 2
+  footstepSurface: 0

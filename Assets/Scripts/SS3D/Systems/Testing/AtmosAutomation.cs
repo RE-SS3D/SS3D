@@ -276,7 +276,7 @@ namespace SS3D.Systems.Testing
         /// Adds the KB the local server sent (or the local client received) in each whole second to a list, as
         /// FishNet 3's one-second traffic event did. FishNet 4 reports traffic every tick.
         /// </summary>
-        private sealed class TrafficPerSecond : IDisposable
+        internal sealed class TrafficPerSecond : IDisposable
         {
             private readonly List<float> _kilobytes;
             private readonly bool _asServer;
@@ -316,7 +316,7 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static float Percentile(List<float> samples, float fraction)
+        internal static float Percentile(List<float> samples, float fraction)
         {
             if (samples.Count == 0) return 0f;
             samples.Sort();

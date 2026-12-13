@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-12T22:14:06.099497+00:00",
+  "generated_at": "2026-12-13T16:21:17.068833+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5899
+      "file_count": 5906
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2517
+      "file_count": 2521
     }
   },
   "summary": {
-    "in_game_files": 5899,
-    "ss3d_art_files": 2517,
-    "unique_assets": 8107,
+    "in_game_files": 5906,
+    "ss3d_art_files": 2521,
+    "unique_assets": 8118,
     "imported": 309,
-    "in_game_only": 5600,
-    "ss3d_art_only": 2198,
-    "available_for_import": 1983,
+    "in_game_only": 5607,
+    "ss3d_art_only": 2202,
+    "available_for_import": 1987,
     "artwork_only": 215
   },
   "categories": [
@@ -65,27 +65,27 @@
     },
     {
       "path": "Icons",
-      "in_game": 4818,
+      "in_game": 4819,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4818,
+      "in_game_only": 4819,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 194,
+      "in_game": 196,
       "ss3d_art": 752,
       "imported": 97,
-      "in_game_only": 97,
+      "in_game_only": 99,
       "ss3d_art_only": 655
     },
     {
       "path": "Sound",
-      "in_game": 393,
-      "ss3d_art": 252,
+      "in_game": 397,
+      "ss3d_art": 256,
       "imported": 89,
-      "in_game_only": 304,
-      "ss3d_art_only": 163
+      "in_game_only": 308,
+      "ss3d_art_only": 167
     },
     {
       "path": "Textures",
@@ -1107,10 +1107,10 @@
     },
     {
       "path": "Icons/map-editor",
-      "in_game": 41,
+      "in_game": 42,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 41,
+      "in_game_only": 42,
       "ss3d_art_only": 0
     },
     {
@@ -1200,6 +1200,14 @@
       "imported": 0,
       "in_game_only": 0,
       "ss3d_art_only": 11
+    },
+    {
+      "path": "Models/Entities/Creatures/Animals/Mammals/Corgi",
+      "in_game": 2,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 2,
+      "ss3d_art_only": 0
     },
     {
       "path": "Models/Entities/Humanoids",
@@ -2170,6 +2178,14 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Sound/Entities/Fauna/SS14",
+      "in_game": 4,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 4,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Entities/Humanoid/Combat",
       "in_game": 4,
       "ss3d_art": 0,
@@ -2556,10 +2572,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 6,
+      "ss3d_art": 7,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 1
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2668,10 +2684,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 1,
+      "ss3d_art": 4,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 3
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -3411,12 +3427,12 @@
     }
   ],
   "extensions": {
-    "svg": 4256,
-    "png": 2170,
+    "svg": 4257,
+    "png": 2171,
     "blend": 660,
-    "fbx": 388,
-    "ogg": 342,
-    "wav": 196,
+    "fbx": 389,
+    "ogg": 346,
+    "wav": 200,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -69484,6 +69500,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "lightbulb.svg",
+      "stem": "lightbulb",
+      "extension": "svg",
+      "category": "Icons/map-editor",
+      "in_game_path": "Assets/Art/Icons/map-editor/lightbulb.svg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "move.svg",
       "stem": "move",
       "extension": "svg",
@@ -70186,6 +70213,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Animals/Mammals/SpaceBear.blend",
       "import_target_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/SpaceBear.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "Corgi.fbx",
+      "stem": "corgi",
+      "extension": "fbx",
+      "category": "Models/Entities/Creatures/Animals/Mammals/Corgi",
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Corgi/Corgi.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CorgiPalette.png",
+      "stem": "corgipalette",
+      "extension": "png",
+      "category": "Models/Entities/Creatures/Animals/Mammals/Corgi",
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Animals/Mammals/Corgi/CorgiPalette.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Ghost.fbx",
@@ -79065,6 +79114,50 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "DogBark1.ogg",
+      "stem": "dogbark1",
+      "extension": "ogg",
+      "category": "Sound/Entities/Fauna/SS14",
+      "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/DogBark1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DogBark2.ogg",
+      "stem": "dogbark2",
+      "extension": "ogg",
+      "category": "Sound/Entities/Fauna/SS14",
+      "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/DogBark2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DogBark3.ogg",
+      "stem": "dogbark3",
+      "extension": "ogg",
+      "category": "Sound/Entities/Fauna/SS14",
+      "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/DogBark3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SmallDogBarkHappy.ogg",
+      "stem": "smalldogbarkhappy",
+      "extension": "ogg",
+      "category": "Sound/Entities/Fauna/SS14",
+      "in_game_path": "Assets/Art/Sound/Entities/Fauna/SS14/SmallDogBarkHappy.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "GenHit1.ogg",
       "stem": "genhit1",
       "extension": "ogg",
@@ -82288,6 +82381,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AR Charging (Edited).wav",
+      "stem": "ar charging (edited)",
+      "extension": "wav",
+      "category": "Sound/Items/Weapons/Firearms/AR-15",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "AR Charging.wav",
       "stem": "ar charging",
       "extension": "wav",
@@ -83309,6 +83413,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
+    },
+    {
+      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "stem": "emergency station alarm (alarm 1) loop-able",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
+      "stem": "emergency station alert (alarm 1) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
+      "stem": "emergency station alert (alarm 2) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",

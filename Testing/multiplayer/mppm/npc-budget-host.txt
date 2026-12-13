@@ -1,0 +1,22 @@
+# Guards: what NPCs cost on Firststation (npcs.md, Performance): the npc channel's tick time and the server's send rate with 0-100 awake corgis (the timid-walker case) and carp (the hunter case), logged as [npc-budget] · Not cheaper because: send rate needs a real remote connection, and the cost needs a full station's tile map and a running server tick
+# Main editor (host) side. Player2 runs npc-budget-client.txt. Editor numbers carry dev overhead: compare them with each other.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station Firststation Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+npc_budget corgi 0 12
+npc_budget corgi 10 12
+npc_budget corgi 30 12
+npc_budget corgi 60 12
+npc_budget corgi 100 12
+npc_budget carp 10 12
+npc_budget carp 30 12
+npc_budget carp 60 12
+npc_budget carp 100 12
