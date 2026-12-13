@@ -70,7 +70,7 @@ todos:
     status: in_progress
   - id: docs-sync
     content: "each PR — update-system-docs: new system map systems/supermatter.md; atmospherics, electricity, health, machine-interface maps; INDEX coverage; CE2 / ENG18 status"
-    status: pending
+    status: completed
 isProject: false
 ---
 
