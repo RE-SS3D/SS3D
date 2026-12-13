@@ -25,6 +25,8 @@ MonoBehaviour:
   MostReach: 0.9
   LevelPerLitre: 0.04
   MostLevel: 1.89
+  FastSpreadLitres: 4
+  MostSpreads: 5
   DeepestWadeSpeed: 0.4
   DeepestWadeLevel: 0.9
   FloatsUnder: 1

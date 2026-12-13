@@ -299,11 +299,12 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
-        /// the rest on downwind. True if any changed.
+        /// the rest on downwind. True if any changed. With <paramref name="fromHead"/>, an extra spread in the same step for
+        /// the tiles holding at least that many litres over their film only: no wind, and no tile falls asleep for it.
         /// </summary>
-        public bool Step()
+        public bool Step(float fromHead = 0f)
         {
-            bool changed = FeelWind();
+            bool changed = fromHead <= 0f && FeelWind();
             if (_awake.Count == 0)
             {
                 return changed;
@@ -316,10 +317,10 @@ namespace SS3D.Systems.Liquids
 
             foreach (TileCoord coord in _order)
             {
-                if (_tiles.TryGetValue(coord, out Tile tile))
+                if (_tiles.TryGetValue(coord, out Tile tile) && tile.Litres - tile.Film >= fromHead)
                 {
                     float rest = Spread(coord, tile);
-                    if (tile.Run != Vector2.zero)
+                    if (tile.Run != Vector2.zero && fromHead <= 0f)
                     {
                         Blow(coord, tile, rest);
                     }
@@ -331,7 +332,7 @@ namespace SS3D.Systems.Liquids
                 changed |= Apply(change.Key, change.Value);
             }
 
-            return Rest() || changed;
+            return fromHead > 0f ? changed : Rest() || changed;
         }
 
         /// <summary>
