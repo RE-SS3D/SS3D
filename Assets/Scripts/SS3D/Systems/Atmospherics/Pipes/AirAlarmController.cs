@@ -32,7 +32,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     [RequireComponent(typeof(PlacedTileObject))]
     [RequireComponent(typeof(BasicPowerConsumer))]
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
-    public sealed class AirAlarmController : NetworkBehaviour, IAmbientLoopState, IAmbientLoopArea, IPersistentSetup, ISetupScope
+    public sealed class AirAlarmController : NetworkBehaviour, IAmbientLoopState, IAmbientLoopArea, IEditableSetup, ISetupScope
     {
         /// <summary>Seconds lit and seconds dark for a dangerous room: a fast flash.</summary>
         private const float DangerFlashSeconds = 0.25f;
@@ -166,7 +166,21 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [System.Serializable]
         private sealed class AirAlarmSetup
         {
+            [SetupField("Mode", Choices = typeof(AirAlarmPresetMode))]
             public byte preset = (byte)AirAlarmPresetMode.Filtering;
+        }
+
+        public string SetupTitle => "Air alarm";
+
+        public object DescribeSetup() => new AirAlarmSetup { preset = _activeMode.Value };
+
+        public bool ShowsSetupField(string field) => true;
+
+        /// <summary>Switches the room's vents and scrubbers too, as the alarm's panel does (the tracker scopes them in).</summary>
+        public void ApplyEditedSetup(object setup)
+        {
+            if (setup is AirAlarmSetup alarm && System.Enum.IsDefined(typeof(AirAlarmPresetMode), alarm.preset))
+                ServerSetPresetMode((AirAlarmPresetMode)alarm.preset);
         }
 
         /// <summary>The preset is the alarm's own setup; the vents and scrubbers it switched save their own settings.</summary>

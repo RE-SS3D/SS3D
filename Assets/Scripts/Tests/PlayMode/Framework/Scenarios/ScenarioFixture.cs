@@ -48,6 +48,7 @@ namespace SS3D.Tests
         private bool _setUpDone;
         private readonly HashSet<int> _objectsBeforeScenario = new();
         private readonly Stopwatch _scenarioClock = new();
+        private readonly ScenarioInputDevices _inputDevices = new();
 
         /// <summary>The host's current body, fresh for each scenario.</summary>
         protected Entity Body { get; private set; }
@@ -91,6 +92,7 @@ namespace SS3D.Tests
             ChangesRoom = false;
             Body = null;
             _setUpDone = false;
+            _inputDevices.Take();
             // Opening the Map Editor makes the builder invincible for the rest of the session; a scenario that
             // follows one must still take damage, and the next opening must protect its builder again.
             EntityInvincibility.ResetAll();
@@ -118,6 +120,8 @@ namespace SS3D.Tests
         [UnityTearDown]
         public IEnumerator ScenarioTearDown()
         {
+            // First, before any early exit: a scenario whose own set-up failed left its fake mouse in charge.
+            _inputDevices.Restore();
             if (!_setUpDone)
             {
                 RoomReady = false; // set-up failed part-way; boot again next time

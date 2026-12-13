@@ -84,7 +84,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1687938131941834081}
-  m_Mesh: {fileID: -4072701865736530102, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+  m_Mesh: {fileID: -4072701865736530102, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
 --- !u!23 &1687938131941834080
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -317,7 +317,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 1
   m_CookingOptions: 30
-  m_Mesh: {fileID: -4072701865736530102, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+  m_Mesh: {fileID: -4072701865736530102, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
 --- !u!114 &643085470722933952
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333,7 +333,7 @@ MonoBehaviour:
   _clothMeshes:
     _list:
     - _key: 3
-      _value: {fileID: -4072701865736530102, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      _value: {fileID: -4072701865736530102, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers: []

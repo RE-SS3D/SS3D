@@ -423,6 +423,7 @@ GameObject:
   - component: {fileID: 3693962527002632193}
   - component: {fileID: 5442404020128506825}
   - component: {fileID: 9055259304926338744}
+  - component: {fileID: 6826301402304841615}
   m_Layer: 0
   m_Name: ScienceAirlockDoubleGlass
   m_TagString: Untagged
@@ -755,6 +756,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &1727958117456501499
@@ -861,6 +867,20 @@ MonoBehaviour:
   - {fileID: 210110434713588926}
   - {fileID: 2937740402942108882}
   - {fileID: 4473834940848963897}
+  _frameBones: []
+  _modelMesh: {fileID: 0}
+--- !u!114 &6826301402304841615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5295817779625771741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockSetup
 --- !u!1 &7985316910611082615
 GameObject:
   m_ObjectHideFlags: 0

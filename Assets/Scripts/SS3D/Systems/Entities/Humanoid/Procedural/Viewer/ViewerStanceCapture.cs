@@ -148,7 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 _viewer.ClipCapture.SaveKeyPoses();
-                _viewer.ItemPositioning.SaveHeldItemPoses();
+                _viewer.ItemPositioning.SaveAllHeldItemPoses();
                 _stanceCaptureStatus = captured.Count > 0
                     ? $"Captured {string.Join(", ", captured)} (standing, walking and running each way) and {grips} grips; saved."
                     : "Nothing captured: the viewer has no melee weapon, rifle or pistol to hold.";

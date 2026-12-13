@@ -33,6 +33,7 @@
         "SS3D.Networking",
         "SS3D.Launcher",
         "SS3D.UI.Shell",
+        "SS3D.UI.AdminInspector",
         "ContainerEditorAssembly",
         "SS3D.Editor.CodeEntropy",
         "Unity.Mathematics",

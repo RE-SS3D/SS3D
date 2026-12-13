@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a two-handed rifle is held and aimed with one hand until the owner puts the other hand on it (clicking its well, or the toggle F twice calls), the server then moves it to its grip hand and reserves the other hand, and it lets go when asked or when the gun leaves · Not cheaper because: the grip is a server-owned replicated flag set through an owner RPC, read back by the live hand containers, the selection and the body snapshot together
+    // Guards: a two-handed rifle is held and aimed with one hand until the owner puts the other hand on it (clicking its well, or the toggle X twice calls), the server then moves it to its grip hand and reserves the other hand, and it lets go when asked or when the gun leaves · Not cheaper because: the grip is a server-owned replicated flag set through an owner RPC, read back by the live hand containers, the selection and the body snapshot together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class TwoHandGripScenarios : ScenarioFixture
@@ -61,7 +61,7 @@ namespace SS3D.Tests
             Assert.IsTrue(hands.CanSelectHand(left));
             yield return WaitFor(() => state.Snapshot.OneHandedAim, "the rifle is aimed from the hip again");
 
-            // The toggle F twice calls, then dropping the rifle ends the grip with no state left behind.
+            // The toggle X twice calls, then dropping the rifle ends the grip with no state left behind.
             Assert.IsTrue(hands.RequestToggleTwoHandGrip(), "the toggle puts the hands on it");
             yield return WaitFor(() => hands.TwoHandGrip, "the server puts the hands on the rifle");
             right.Container.Dump();

@@ -484,9 +484,20 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        /// <summary>
+        /// Says whether a hand holds something, for a body with no <see cref="Hands"/> (the Procedural Animation Viewer's):
+        /// a hand that does keeps its grip while the arm points.
+        /// </summary>
+        public System.Func<HandSide, bool> HoldsItemOverride { get; set; }
+
         /// <summary>Whether that side's hand holds something, which keeps its grip.</summary>
         private bool HoldsItem(HandSide side)
         {
+            if (HoldsItemOverride != null)
+            {
+                return HoldsItemOverride(side);
+            }
+
             if (_hands == null || _hands.PlayerHands == null)
             {
                 return false;

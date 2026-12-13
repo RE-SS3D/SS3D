@@ -71,6 +71,7 @@
     /* Sizes */
     --ui-slot: 64px;
     --ui-slot-radius: 9.6px;
+    --ui-frame-radius: 6px;        /* 6/64 of 64: wide hands and frames, the intent module */
     --ui-cell: 37px;
     --ui-cell-radius: 5.55px;
     --ui-panel-radius: 9.55px;
@@ -114,7 +115,13 @@
        little less; the access category's blue is also dead chat's (the ghost's colour). */
     --ui-hud-panel: rgba(16, 16, 16, 0.93);
     --ui-hud-well: rgba(18, 18, 17, 0.86);
+    --ui-hud-well-hover: rgba(44, 43, 41, 0.94);
+    --ui-section: rgba(255, 255, 255, 0.095); /* a container on a plate: panel sections, lists, result blocks (bible tokens.css) */
     --ui-cat-access: rgb(142, 160, 255);
+    --ui-cat-power: rgb(255, 204, 60);
+    --ui-cat-atmos: rgb(96, 204, 236);
+    --ui-cat-medical: rgb(70, 220, 190);
+    --ui-cat-trade: rgb(240, 158, 90);
     /* Soft fills: a state as an area (a ready card, a notice, a working row). UI Toolkit blends in linear space, so a
        few percent here reads as the bible's 10 to 15 % tint over the dark plates. */
     --ui-danger-soft: rgba(242, 88, 74, 0.06);

@@ -366,9 +366,9 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one.</summary>
+        /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one (search, shove).</summary>
         [Client]
-        private bool TryRunViableEntryByName(string genericName) =>
+        public bool TryRunViableEntryByName(string genericName) =>
             TryFindViableEntry(genericName, out InteractionEntry entry, out InteractionEvent interactionEvent)
             && TryRunEntry(entry, interactionEvent);
 

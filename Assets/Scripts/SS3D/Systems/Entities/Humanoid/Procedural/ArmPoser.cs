@@ -26,9 +26,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// Shoulders, then arms: the swing follows the legs through a spring (a little behind, overshooting at each end),
         /// the forearm trails it, and the arms spread out from the stance pose, clear of the body's sides. An arm the stance
         /// holds, or one an action holds (<paramref name="leftOwnership"/> of the left arm, <paramref name="rightOwnership"/> of the
-        /// right: a swing holds only its own), does not swing.
+        /// right: a swing holds only its own), does not swing. <paramref name="openHand"/> takes that share of the stance's grip
+        /// curl off both hands (an empty hand reaching for an interaction, which Harm would otherwise close into a fist).
         /// </summary>
-        public void Pose(ProceduralFrame frame, StanceMixer stances, float leftOwnership, float rightOwnership, float dt)
+        public void Pose(ProceduralFrame frame, StanceMixer stances, float leftOwnership, float rightOwnership, float openHand, float dt)
         {
             ProceduralBodySettings body = frame.Body;
             ProceduralRig rig = frame.Rig;
@@ -75,10 +76,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             float droop = Mathf.Lerp(body.IdleWristDroop, Mathf.Lerp(body.WalkWristDroop, body.RunWristDroop, runBlend), moveBlend);
             float curl = Mathf.Lerp(body.IdleFingerCurl, Mathf.Lerp(body.WalkFingerCurl, body.RunFingerCurl, runBlend), moveBlend);
+            float keepGrip = 1f - Mathf.Clamp01(openHand);
             PoseHand(frame, rig.ArmLeft.End, rig.FingersLeft, swing + hangLeft, ref _wristLeft, droop * freeLeft, freeLeft,
-                Mathf.Lerp(stances.GripCurlLeft, curl, freeLeft), dt);
+                Mathf.Lerp(stances.GripCurlLeft * keepGrip, curl, freeLeft), dt);
             PoseHand(frame, rig.ArmRight.End, rig.FingersRight, -swing + hangRight, ref _wristRight, droop * freeRight, freeRight,
-                Mathf.Lerp(stances.GripCurlRight, curl, freeRight), dt);
+                Mathf.Lerp(stances.GripCurlRight * keepGrip, curl, freeRight), dt);
         }
 
         /// <summary>Turns the shoulder girdle about the vertical (with the arms) and lifts it about the forward axis (breath).</summary>

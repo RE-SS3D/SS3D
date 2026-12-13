@@ -17,7 +17,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// Shared toggle, pipe resolution, animator sync, and port registration for vents and scrubbers.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public abstract class AtmosPortControllerBase : InteractionTargetNetworkBehaviour, IAtmosPortDevice, IToggleable, IPersistentSetup
+    public abstract class AtmosPortControllerBase : InteractionTargetNetworkBehaviour, IAtmosPortDevice, IToggleable, IEditableSetup
     {
         private static readonly int DeviceActiveId = Animator.StringToHash("deviceActive");
 
@@ -84,6 +84,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         protected class PortSetup
         {
+            [SetupField("On")]
             public bool enabled = true;
         }
 
@@ -96,6 +97,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>Server: applies every field of <paramref name="setup"/>, clamped as its setters clamp.</summary>
         protected virtual void ApplySetup(PortSetup setup) => ServerSetEnabled(setup.enabled);
+
+        /// <summary>The Settings panel's heading: the device's name, without its facing.</summary>
+        public virtual string SetupTitle => TileObject != null ? TileObject.NameString : name;
+
+        public virtual object DescribeSetup() => CurrentSetup();
+
+        public virtual bool ShowsSetupField(string field) => true;
+
+        public virtual void ApplyEditedSetup(object setup)
+        {
+            if (setup is PortSetup port)
+                ApplySetup(port);
+        }
 
         public string CaptureSetup()
         {
@@ -149,6 +163,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 _enabled.Value = enabled;
 
             RefreshAnimatorAuthorityState();
+        }
+
+        /// <summary>
+        /// Server: finds the networks on this device's ports again without running it, so a paused map editor's pipe edit
+        /// joins (and caps) the pump it was laid against before time moves.
+        /// </summary>
+        public void ServerResolvePorts()
+        {
+            if (IsServerInitialized)
+                ResolveConnectedNetwork();
         }
 
         public void ServerTick(AtmosPipeSimulation pipeSimulation, AtmosSimulation turfSimulation, float deltaTime)

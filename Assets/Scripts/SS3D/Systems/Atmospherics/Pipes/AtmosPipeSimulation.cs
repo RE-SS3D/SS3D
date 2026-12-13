@@ -42,6 +42,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             ToxicGases = toxicGases ?? 1UL << AtmosConstants.Plasma.Value;
         }
 
+        /// <summary>
+        /// Rebuilds the networks around pipes removed since the last tick, without moving gas: the map editor calls it
+        /// while the simulation is paused, so its views see an edit at once.
+        /// </summary>
+        public void FlushTopology() => _observer?.FlushPendingRebuilds();
+
         public void Tick(float deltaTime)
         {
             _observer?.FlushPendingRebuilds();

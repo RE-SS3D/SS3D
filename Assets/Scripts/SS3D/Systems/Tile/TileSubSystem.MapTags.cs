@@ -19,7 +19,7 @@ namespace SS3D.Systems.Tile
         public bool HasMapTag(string tag) => _currentMap != null && _currentMap.Tags.Has(tag);
 
         // NetworkObject first: IsServerInitialized reads an unchecked cache.
-        private bool IsSpawnedServer => NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
+        internal bool IsSpawnedServer => NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized;
 
         protected override void OnAwake()
         {

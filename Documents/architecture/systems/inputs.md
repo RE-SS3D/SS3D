@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Inputs/, Assets/Content/Systems/Input/
 > Entry points: InputSubSystem, InputArbiter, InputInterface
 > Status: partial
-> Verified: ac68ca76e — 2026-12-10
+> Verified: a1dc82c39 — 2026-12-12
 
 # Inputs
 
@@ -20,15 +20,15 @@ Central input layer wrapping the Unity Input System. Two responsibilities:
    world clicks and selection clear for the whole typing session, not only when the cursor is over
    the field. Callers include interaction click gates and selection hover clearing (examine/outlines).
 
-**Default key layout** (Space sprint while held, Caps sprint toggle, Shift examine, F intent, Backspace cancel, E = Use only):
+**Default key layout** (Space sprint while held, Caps sprint toggle, Shift examine, 2 intent, F shove, Backspace cancel, E = Use only):
 [2026-07_default-input-scheme.md](../../archive/architecture/2026-07_default-input-scheme.md). See that doc before adding
-bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists only the Caps toggle. So is **Ctrl + click** = drag (what is under the cursor, or let go; `InteractionController` reads Ctrl from the keyboard as it does Shift, so it is a fixed row on the Controls tab, not a rebindable action), with **Alt + click** kept for Disarm, which has no code yet. **F twice** within `DoubleTapDetector.WindowSeconds` (0.3 s; `HumanoidCombatController.HandleToggleIntent`, owner request 2026-12-06) is "use the other hand too" (`OtherHandRules.Next`): it puts the other hand on a gun held in one (any gun, a pistol included), aims a gun in each hand together (dual wield), or lets go of either ([combat](combat.md)). A first press that such a double could follow is held back for the window (`DoubleTapDetector.Press` answers `Held`, and `HumanoidCombatController.Update` acts on it through `TakeExpired` once the window runs out), so a double tap changes the intent zero times and a single press with a gun in hand toggles it 0.3 s late. The late toggle is away from the intent at the press: when that has already changed (the right button raised Harm to aim within the window), it does nothing, instead of dropping to Help while the gun is aimed. With no gun in hand there is nothing to double and F acts at once, as it always did. Arbitration model: [2026-07_input-arbitration.md](../../archive/architecture/2026-07_input-arbitration.md).
+bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists only the Caps toggle. So is **Ctrl + click** = drag (what is under the cursor, or let go; `InteractionController` reads Ctrl from the keyboard as it does Shift, so it is a fixed row on the Controls tab, not a rebindable action). **2** toggles the intent and **F** shoves what is under the cursor, in Help or Harm (owner, 2026-12-12; `ToggleIntentKey` / `ShoveKey`, code-defined `System` actions; [combat](combat.md)); 2 was Ability 2's, which now has no default key, and the Controls tab's read-only Alt + click "Disarm" row went with it, so Alt + click is free. **Ctrl + Shift + click** inspects, for Administrators only ([admin-inspector](admin-inspector.md)): `InspectClickInput` is armed by the inspector's host, and while it is held the host suppresses `<Mouse>/leftButton` and drag and search stand down; for anyone else the chord does nothing special. Its fixed row reads "Inspect (admin)". **X twice** (Swap Hands) within `DoubleTapDetector.WindowSeconds` (0.3 s; `HumanoidCombatController.HandleSwapHands`; owner request 2026-12-06, on the intent key until 2026-12-12) is "use the other hand too" (`OtherHandRules.Next`): it puts the other hand on a gun held in one (any gun, a pistol included), aims a gun in each hand together (dual wield), or lets go of either ([combat](combat.md)). `HumanoidCombatController` reads Swap Hands, not `Hands`, which only offers `RequestSwapHands`. A first press that such a double could follow is held back for the window (`DoubleTapDetector.Press` answers `Held`, and `HumanoidCombatController.Update` acts on it through `TakeExpired` once the window runs out), so a double tap swaps zero times and a single press with a gun in hand swaps 0.3 s late. The late swap is away from the hand selected at the press: when that has already changed (a click on the other hand's well), it does nothing. With nothing for the other hand to do, X swaps at once, and 2 always toggles the intent at once. Arbitration model: [2026-07_input-arbitration.md](../../archive/architecture/2026-07_input-arbitration.md).
 
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Inputs/InputSubSystem.cs` — owns `Controls`, builds the context table,
   exposes `PushContext` / `SuppressMap` / `SuppressAction` / `SuppressBinding` and the code-defined
-  `UiCancel` / `DetailedExamine` / `ToggleIntent` / `OpenLocalSpeechCompose` / `ToggleDebugMenu` /
+  `UiCancel` / `DetailedExamine` / `ToggleIntent` (2) / `Shove` (F, Gameplay only) / `OpenLocalSpeechCompose` / `ToggleDebugMenu` /
   `OpenBugReport` (F8, rebindable as "Report a Bug"; live in every context but Console, Dialog and TextEntry) /
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
   not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
@@ -38,7 +38,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `VoiceType` (*Voice Typing*: V, held; Gameplay only, polled by `VoiceTypingSubSystem`, which suppresses `ToggleRoundSummary` meanwhile because Tab picks the channel) /
   `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) actions. *Show OOC Chat* is still an unbound
   row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
-- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Ability 3, which 1 and 3's camera snaps took), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
+- `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Abilities 2 and 3: 2 is the intent toggle and 1 and 3 the camera snaps), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).
@@ -65,7 +65,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   Prefer a console command first for debug; hotkey panels are debt — [TECH_DEBT.md](../TECH_DEBT.md) §1.13.
 - **Tab ownership:** `ToggleRoundSummary` owns Tab outside text entry; compose channel cycle owns it
   while drafting (Keyboard poll in `LocalSpeechBubbleController`, under `TextEntry`). Legacy `Other/Fade`
-  and `Spawn Cans` Tab bindings, and unused `Other/Attack` + `Show Owner` (F), are erased at startup.
+  and `Spawn Cans` Tab bindings, and unused `Other/Attack` + `Show Owner` (F, the shove's key now), are erased at startup.
 
 ### Conventions
 
@@ -109,7 +109,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
 
 ## Tests
 
-- EditMode: `Assets/Scripts/Tests/EditMode/InputArbiterTests.cs`,
+- EditMode: `Assets/Scripts/Tests/EditMode/InputArbiterTests.cs`, `InputKeyClashTests.cs` (code-bound keys such as 2 and F against the asset's play bindings),
   `Assets/Scripts/Tests/EditMode/InputInterfaceTests.cs`; rebinding conflicts/swaps in `KeybindRulesTests.cs` and named debug registration in `DebugToolsTests.cs`.
 
 ## Depends on / Used by

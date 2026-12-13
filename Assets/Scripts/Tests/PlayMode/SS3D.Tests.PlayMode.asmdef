@@ -16,6 +16,7 @@
         "SS3D.UI.MainHud",
         "SS3D.UI.StoragePanel",
         "SS3D.UI.Shell",
+        "SS3D.UI.AdminInspector",
         "Coimbra",
         "Coimbra.Editor",
         "Coimbra.Services",

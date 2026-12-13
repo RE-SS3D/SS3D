@@ -6,8 +6,9 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
-using SS3D.Logging;
 using SS3D.Permissions;
+using SS3D.Systems.Admin;
+using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Entities;
 using SS3D.Systems.IngameConsoleSystem.Commands;
 using SS3D.Systems.PlayerControl;
@@ -129,14 +130,22 @@ namespace SS3D.Systems.IngameConsoleSystem
         }
 
         /// <summary>
-        /// admin-tools.md §1: every admin action writes a line naming who, what and to whom. Permission checks are not logged.
+        /// admin-tools.md §1: every admin action writes a line naming who, what and to whom, into the round's admin log the
+        /// inspector also writes (<see cref="AdminActionLog"/>). Permission checks are not logged.
         /// </summary>
-        private void LogAdminAction(string ckey, string commandLine, CommandArgs bound)
+        private static void LogAdminAction(string ckey, string commandLine, CommandArgs bound)
         {
             string targets = bound != null && bound.Targets.Count > 0
                 ? string.Join(", ", bound.Targets.Select(t => t.DisplayName))
                 : "-";
-            Log.Information(this, "AdminAction {admin} ran \"{line}\" targeting {targets}", Logs.ServerOnly, ckey, commandLine, targets);
+            if (SubSystems.TryGet(out AdminInspectorSubSystem inspector))
+            {
+                inspector.ActionLog.RecordCommand(ckey, commandLine, targets);
+            }
+            else
+            {
+                AdminActionLog.WriteCommand(ckey, commandLine, targets);
+            }
         }
 
         /// <summary>Run a Client command on the caller's client once the server has checked the role.</summary>

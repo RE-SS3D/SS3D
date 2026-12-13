@@ -1,0 +1,25 @@
+{
+    "name": "SS3D.UI.AdminInspector",
+    "rootNamespace": "SS3D.UI.AdminInspector",
+    "references": [
+        "SS3D.Core",
+        "SS3D.Data",
+        "Coimbra",
+        "SS3D.Systems",
+        "SS3D.Interactions",
+        "SS3D.Permissions",
+        "SS3D.UI.Shell",
+        "FishNet.Runtime",
+        "GameKit.Dependencies",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

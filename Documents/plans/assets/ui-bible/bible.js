@@ -4860,13 +4860,13 @@
                 'The specimen’s fill is faint (15 %). The slots take the strip’s 50 % instead, so every slot of the inventory has one fill.',
                 'Back, pocket, ID and belt are in the specimen’s grid but stay on the strip, where they are always in view, so those places are empty here. Suit storage takes the belt’s.',
             ] },
-        { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'redrawn',
+        { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'ported', since: '2026-12-12',
             files: { uss: 'MainHud/Components/IntentModule.uss', view: 'UI/MainHud/Components/IntentModule.cs' },
-            summary: 'Help / Harm as two icons, bottom right, with the F hint.',
+            summary: 'Help / Harm as two icons, bottom right.',
             changed: [
                 ['Segments', '#23262b, Gurajada 17 px', 'The menu’s segmented control: `--ui-hud-well` with a dim icon, 6 px outer corners'],
                 ['Chosen side', 'Green or red fill, light text', '`--ui-ok` or `--ui-danger` plate with a dark icon'],
-                ['Key hint', 'Spessman key box', 'A key chip in the mark font with a swap icon'],
+                ['Key hint', 'Spessman key box', 'None (owner, 2026-12-12): the keys are on the Controls tab'],
             ],
             calls: ['Intent is state, so Help keeps green and Harm red as plates, rather than the white “picked” plate. `main-hud.md` §1 reserves status colours for alerts; the shipped module already colours intent, so this keeps it.'] },
         { id: 'alerts', group: 'Inventory and HUD', name: 'Alert icon stack', layer: HUD_DOC, status: 'redrawn',
@@ -5308,7 +5308,7 @@
         'hands-strip': [['Motion', '–', 'The active hand breathes; a pending slot blinks dashed']],
         'eva-switches': [['Motion', '–', 'A switched-on chip glows']],
         'equipment': [['Motion', 'Fade', 'The slots pop in one after another']],
-        'intent': [['Icons only', '“Help”, “Harm” and “F toggle” in words', 'An open palm and a fist with no words (owner, 2026-11-30); the key with a swap icon']],
+        'intent': [['Icons only', '“Help”, “Harm” and “F toggle” in words', 'An open palm and a fist with no words (owner, 2026-11-30); no key hint (owner, 2026-12-12)']],
         'alerts': [['Motion', 'Critical border pulse', 'Chips pop in; a critical one pings and its glyph beats']],
         'reticle': [['Motion', 'Shake on recharge', 'A snap in range, the same shake, a stamped hit flash']],
         'hud-notice': [['Wording', '“You don’t have permission to open the map editor.”', 'A ban icon, “No map editor access”']],
@@ -6528,7 +6528,6 @@
             ['Intent', 'intent-toggle', 'world', [
                 ['help', 'intent', 'help', 'intent-toggle', { width: 'auto' }],
                 ['harm', 'intent', 'harm', 'intent-toggle', { width: 'auto' }],
-                ['key hint', 'intent', 'help', 'intent-hint', { width: 'auto' }],
             ]],
             ['Notice', 'main-hud-notice', 'world', [['refusal', 'hud-notice', 'default', 'main-hud-notice', { width: 'auto' }]]],
             ['Zone reticle', 'zone-target-reticle', 'world', [

@@ -35,6 +35,7 @@ namespace SS3D.Systems.Tile.MapEditor
             public const string ResetView = Root + "resetPosition.svg";
             public const string Layers = Root + "layers.svg";
             public const string EyeOff = Root + "eyeOff.svg";
+            public const string Lightbulb = Root + "lightbulb.svg";
             public const string Camera = Root + "camera.svg";
             public const string Settings = Root + "settings.svg";
             public const string Search = Root + "search.svg";
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _resetView;
         [SerializeField] private VectorImage _layers;
         [SerializeField] private VectorImage _eyeOff;
+        [SerializeField] private VectorImage _lightbulb;
         [SerializeField] private VectorImage _camera;
         [SerializeField] private VectorImage _settings;
         [SerializeField] private VectorImage _search;
@@ -123,7 +125,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return null;
 
             if (kind == SpawnPoints.SpawnPointKind.Creature)
-                return GetSubcategoryIcon(MapEditorSubcategory.Creatures);
+                return GetCreatureIcon(MapEditorSpawnCatalog.TryDecodeCreature(spawnAssetName, out string creatureId) ? creatureId : null);
 
             if (kind == SpawnPoints.SpawnPointKind.Antagonist)
                 return category switch
@@ -140,6 +142,16 @@ namespace SS3D.Systems.Tile.MapEditor
                 "Security" => Resolve(_spawnSecurity, Paths.SpawnSecurity),
                 _ => GetSubcategoryIcon(MapEditorSubcategory.SpawnPoints),
             };
+        }
+
+        /// <summary>
+        /// Library icon for an NPC catalog id: its catalog entry's own glyph, or the Creatures tab's piranha when it has none
+        /// (the carp).
+        /// </summary>
+        public VectorImage GetCreatureIcon(string creatureId)
+        {
+            VectorImage own = MapEditorSpawnCatalog.CreatureIcon(creatureId);
+            return own != null ? own : GetSubcategoryIcon(MapEditorSubcategory.Creatures);
         }
 
         public VectorImage Undo => Resolve(_undo, Paths.Undo);
@@ -165,6 +177,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// the F7 hotkey — the toolbar no longer has an explicit Hide UI button).
         /// </summary>
         public VectorImage ShowUi => Resolve(_eyeOff, Paths.EyeOff);
+        public VectorImage RealLighting => Resolve(_lightbulb, Paths.Lightbulb);
 
         private VectorImage ResolveBaked(string path)
         {

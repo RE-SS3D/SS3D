@@ -15,7 +15,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | Domain | Design | Architecture | System map |
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
-| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — planned | [ingame-console](systems/ingame-console.md) — partial |
+| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
 | ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | none yet | none yet |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
@@ -45,7 +45,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | main-menu | [main-menu](../design/main-menu.md) | none yet | none yet (dev Launcher scene: [networking-session](systems/networking-session.md)) |
 | main-hud | [main-hud](../design/main-hud.md) | [machine-interface phase 1](../archive/architecture/2026-07_machine-interface-phase1-foundation.md), [2](../archive/architecture/2026-07_machine-interface-phase2-apc-networking.md), [3](../archive/architecture/2026-07_machine-interface-phase3-smes-generalization.md), [diegetic-screen-ui-framework](../archive/architecture/2026-07_diegetic-screen-ui-framework.md), [mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md), [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) — shipped; [ui-shell-consolidation](2026-07_ui-shell-consolidation.md) — shipped | [inventory](systems/inventory.md), [machine-interface](systems/machine-interface.md), [screen-effects](systems/screen-effects.md), [ui-shell](systems/ui-shell.md), [abilities](systems/abilities.md) |
 | networking | [networking](../design/networking.md) | [headless-dedicated-server](../archive/architecture/2026-07_headless-dedicated-server.md), [session-world-lifecycle](../archive/architecture/2026-07_session-world-lifecycle.md), [multiplayer-test-harness](../archive/architecture/2026-07_multiplayer-test-harness.md), [ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md), [game-versioning](2026-10_game-versioning.md), [test-harness-rework](../archive/architecture/2026-11_test-harness-rework.md) — shipped; [multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) — in-progress; [body-network-state](../archive/architecture/2026-12_body-network-state.md) — shipped | [networking-session](systems/networking-session.md) — partial |
-| npcs | [npcs](../design/npcs.md) | [npc-foundation-carp plan](../archive/plans/npc-foundation-carp.plan.md) — archived | [npcs](systems/npcs.md) — partial |
+| npcs | [npcs](../design/npcs.md) | [npc-ian-rats plan](../plans/npc-ian-rats.plan.md) — active; [npc-foundation-carp plan](../archive/plans/npc-foundation-carp.plan.md) — archived | [npcs](systems/npcs.md) — partial |
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
 | observer | [observer](../design/observer.md) | none yet | [entities](systems/entities.md) — partial (first pass: lobby Observe → ghost, no respawn) |
 | onboarding-tutorial | none yet | none yet | none yet |
@@ -90,6 +90,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [supermatter](systems/supermatter.md) | partial | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the bar and picker on the Hud layer |
+| [admin-inspector](systems/admin-inspector.md) | partial | Server core (Phase 1) for seeing and editing any spawned thing: server-described snapshots, Item and Generic kinds, All fields by reflection, the round's admin log with undo; reached by the `inspect` command until the Ctrl+Shift+click panel (Phase 2) |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, vendors, jukebox; material-specific table, locker, machine and airlock damage |
@@ -108,7 +109,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) | partial | Map editor extension points for creative mode |
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos and Power views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
-| [npcs](systems/npcs.md) | partial | Server-run creatures (space carp): brain, tile-grid A* navigation, flying mover, creature health, bite, fleeing and healing, breaking through doors and windows, `spawnnpc`, map markers |
+| [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, `spawnnpc`, map markers |
 | [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
@@ -159,7 +160,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress (both slices built; owner hand test pending) |
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 and 6 shipped; Phase 4, P7.8, P8.1, P8.5 moved to contributor-scale debt; 5 and 7 deferred) |
 | [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress (A1 done: the review blocks bundled deliveries; A2 done: class size measured against develop) |
-| [2026-12_admin-inspector](2026-12_admin-inspector.md) | planned |
+| [2026-12_admin-inspector](2026-12_admin-inspector.md) | in progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; takes a stand and blocks bundled deliveries since 2026-12-04; design docs follow the gameplay (decision 36); Phase 3 CI next) |

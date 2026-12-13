@@ -560,9 +560,8 @@ window.GpDress = (() => {
 
     function hud(root) {
         all(root, '.intent-toggle__segment:not(.gp-icononly)').forEach(e => swap(e, /help/i.test(textOf(e)) ? 'palm' : 'fist'));
-        all(root, '.intent-hint').forEach(h => {
-            if (!h.querySelector(':scope > .gp-icon')) h.append(icon('swap'));
-        });
+        // No key hints by the intent module (owner, 2026-12-12); the dumped tree still has them until it is dumped again.
+        all(root, '.intent-module__hints').forEach(h => h.remove());
         mark(root.querySelector('.main-hud-notice'), 'ban');
         all(root, '.storage-panel').forEach(panel => {
             const title = panel.querySelector('.storage-panel__title');

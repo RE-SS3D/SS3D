@@ -96,13 +96,14 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// One physics step of holding a limb for <paramref name="dragger"/>; the body lies at <paramref name="body"/>.
+        /// One physics step of holding a limb for <paramref name="dragger"/>; the body lies at <paramref name="body"/>, on a
+        /// rope <paramref name="rope"/> long (<see cref="DragRules.BodyRestDistance"/>, or longer after a placing).
         /// <paramref name="strength"/>, 0 to 1, eases the grip on. <paramref name="follow"/> is the planar velocity the body
         /// should slide at, and <paramref name="turn"/> the yaw speed, degrees per second, that brings the held end round toward
         /// the dragger. False when there is nothing to hold.
         /// </summary>
-        public bool Pull(Transform dragger, Vector3 body, HandSide hand, float seconds, float strength, out Vector3 follow,
-            out float turn)
+        public bool Pull(Transform dragger, Vector3 body, HandSide hand, float rope, float seconds, float strength,
+            out Vector3 follow, out float turn)
         {
             follow = default;
             turn = 0f;
@@ -138,7 +139,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // A rope only pulls: the body slides toward the dragger, never away from or around them, and not at all while
             // they stand within its rest distance. Coming round to face them is the turn's job.
-            if (apart > DragRules.BodyRestDistance)
+            if (apart > rope)
             {
                 Vector3 wanted = _draggerVelocity + ((grip - end) * FollowGain);
                 follow = toward * Mathf.Clamp(Vector3.Dot(wanted, toward), 0f, DragRules.CatchUpSpeed);

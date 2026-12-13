@@ -8,10 +8,11 @@ namespace SS3D.Systems.Inventory.Items
     /// Server: pulls a dragged item along every physics step (<see cref="ItemDrag.Pull"/>), and tells
     /// <see cref="DragContacts"/> which floors lie level with it, so the edges between floor tiles don't stop it. Added to an
     /// item the first time it is dragged, and on only while it is: a station holds hundreds of loose items, and a FixedUpdate
-    /// on every one of them cost more than the drags.
+    /// on every one of them cost more than the drags. It is also how a dragged item is placed (<see cref="IDragPlaceable"/>),
+    /// so <see cref="Item"/> doesn't grow.
     /// </summary>
     [AddComponentMenu("")]
-    internal sealed class ItemDragPull : MonoBehaviour
+    internal sealed class ItemDragPull : MonoBehaviour, IDragPlaceable
     {
         /// <summary>How far around the item floors are looked for, m: further than it moves in a step.</summary>
         private const float FloorSearchMargin = 0.2f;
@@ -51,6 +52,15 @@ namespace SS3D.Systems.Inventory.Items
 
             FindLevelFloors();
             _drag.Pull(_item, _rigidbody);
+        }
+
+        /// <summary>Server, while dragged: the rope pulls the item along <paramref name="route"/> (<see cref="ItemDrag.Place"/>).</summary>
+        public void ServerPlace(IReadOnlyList<Vector3> route)
+        {
+            if (_drag != null && _item != null)
+            {
+                _drag.Place(_item, route);
+            }
         }
 
         private void OnDisable() => ReleaseContacts();

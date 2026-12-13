@@ -338,6 +338,13 @@ both profiles, the C# constants and the shader fallback together
 - Blocking dialog after a catalog rebuild: the **SS3D → Data → Rebuild All UI Catalogs** menu
   opens a modal success dialog. Automation calls `UiCatalogRebuildAll.TryRebuildAll` from editor
   code instead of invoking the menu.
+- Dead mouse in Play after a scenario run (no camera turn, zoom or examine; `Mouse.current` reads
+  (0, 0) while `Input.mousePosition` moves): fake test mice leaked from a scenario whose set-up failed,
+  with the real mouse left off. Input devices outlive Play Mode in the editor. `ScenarioFixture`
+  now snapshots devices and focus settings at set-up and restores them first thing at teardown
+  (`ScenarioInputDevices`), and removes named `…Scenario…` devices an older run left. In an editor
+  still carrying a leak, remove those devices and `EnableDevice` the real Mouse and Keyboard via
+  `execute_code`. Hit 2026-12-13; the two `MapEditorLockerScenarios` "pre-existing" failures were this.
 - Null UI root: a `UIDocument` may exist before its `rootVisualElement` does.
 - UI events: set the pooled event's `target` before `SendEvent`.
 - Game View sizing uses Unity's internal editor API, confined to one helper. If an

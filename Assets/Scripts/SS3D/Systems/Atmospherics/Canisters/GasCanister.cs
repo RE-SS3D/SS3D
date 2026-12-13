@@ -21,7 +21,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
     public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IToggleable, IAmbientLoopState,
-        IExamineContentProvider, IPersistentSetup
+        IExamineContentProvider, IEditableSetup
     {
         /// <summary>A flow this strong (moles per second) draws the jet at full size.</summary>
         public const float FullJetMolesPerSecond = 120f;
@@ -289,9 +289,21 @@ namespace SS3D.Systems.Atmospherics.Canisters
         [Serializable]
         private class CanisterSetup
         {
+            [SetupField("Valve open")]
             public bool valveOpen;
+
+            [SetupField("Release pressure", Min = CanisterRelease.MinReleaseKpa, Max = CanisterRelease.MaxReleaseKpa,
+                Step = CanisterRelease.ReleaseStepKpa, Unit = "kPa")]
             public float releaseKpa = CanisterRelease.DefaultReleaseKpa;
         }
+
+        public string SetupTitle => "Canister";
+
+        public object DescribeSetup() => new CanisterSetup { valveOpen = _valveOpen.Value, releaseKpa = _releaseKpa.Value };
+
+        public bool ShowsSetupField(string field) => true;
+
+        public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
         public string SetupKey => "gas-canister";
 

@@ -21,7 +21,10 @@ namespace SS3D.Systems.Npc
     {
         public const float ThinksPerSecond = 5f;
 
-        /// <summary>Living NPCs a server holds at once; corpses don't count (npcs.md §7).</summary>
+        /// <summary>
+        /// Living hostile NPCs a server holds at once (<see cref="NpcProfile.CountsTowardCap"/>); corpses, pets and rats
+        /// don't count (npcs.md §7, §8).
+        /// </summary>
         public const int MaxLiving = 30;
 
         /// <summary>Metres: nobody this close, nothing to do (/tg/ AI sleeps off-screen, <c>_ai_controller.dm</c>).</summary>
@@ -47,13 +50,14 @@ namespace SS3D.Systems.Npc
         /// </summary>
         public float Now => (_paused ? _pausedAt : Time.time) - _pausedSeconds;
 
+        /// <summary>Living NPCs that count toward <see cref="MaxLiving"/>.</summary>
         public static int CountLiving()
         {
             int living = 0;
             IReadOnlyList<NpcActor> all = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] != null && !all[i].IsDead)
+                if (all[i] != null && !all[i].IsDead && CountsTowardCap(all[i].Profile))
                 {
                     living++;
                 }
@@ -61,6 +65,12 @@ namespace SS3D.Systems.Npc
 
             return living;
         }
+
+        /// <summary>Whether a creature of <paramref name="profile"/> counts toward <see cref="MaxLiving"/>.</summary>
+        public static bool CountsTowardCap(NpcProfile profile) => profile != null && profile.CountsTowardCap;
+
+        /// <summary>Whether one more of <paramref name="profile"/> fits under the cap: always, for one that doesn't count.</summary>
+        public static bool HasRoomFor(NpcProfile profile) => !CountsTowardCap(profile) || CountLiving() < MaxLiving;
 
         protected override void OnStart()
         {
@@ -75,10 +85,13 @@ namespace SS3D.Systems.Npc
             base.OnDestroyed();
         }
 
-        /// <summary>Server: spawns <paramref name="prefab"/> facing <paramref name="rotation"/>. Null past <see cref="MaxLiving"/>.</summary>
+        /// <summary>
+        /// Server: spawns <paramref name="prefab"/> facing <paramref name="rotation"/>. Null for a hostile past
+        /// <see cref="MaxLiving"/>.
+        /// </summary>
         public NpcActor ServerSpawn(NpcActor prefab, Vector3 position, Quaternion rotation)
         {
-            if (!InstanceFinder.IsServerStarted || prefab == null || CountLiving() >= MaxLiving)
+            if (!InstanceFinder.IsServerStarted || prefab == null || !HasRoomFor(prefab.Profile))
             {
                 return null;
             }
@@ -182,7 +195,7 @@ namespace SS3D.Systems.Npc
 
                 if ((_tick + (uint)i) % ticksPerThink == 0)
                 {
-                    npc.ServerThink(now, thinkDelta);
+                    npc.ServerThink(now, thinkDelta, _navigator);
                 }
 
                 npc.ServerStep(now, tickDelta, _navigator);

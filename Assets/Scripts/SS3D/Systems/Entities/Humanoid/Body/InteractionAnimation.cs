@@ -239,6 +239,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             switch (genericName)
             {
                 case "Pickup":
+                // A shove is the procedural reach to the spot pushed (a body, a locker, an item on the floor), and lands
+                // when the hand gets there. Placing what the body drags pushes it the same way (DragPlaceInteraction).
+                case "Shove":
+                case "PlaceDragged":
                     return heightAboveFeet < FloorHeight ? FloorPickup : Reach;
                 case "Drop":
                     return heightAboveFeet < FloorHeight ? FloorPutDown : Reach;

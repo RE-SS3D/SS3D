@@ -50,6 +50,20 @@ namespace SS3D.Systems.Electricity
                 _channel.Step();
         }
 
+        /// <summary>
+        /// Server: rebuilds a dirty graph and its circuits without ticking power, so an edit made under the map editor's
+        /// pause shows in the Power view and Map Check at once. Held while a tile mutation batch is open, as the tick holds.
+        /// </summary>
+        public void SettleTopology()
+        {
+            if (!IsServerInitialized || _circuits == null || !_graphIsDirty || TileMutationBatch.IsOpen)
+                return;
+
+            RebuildElectricGraph();
+            UpdateAllCircuitsTopology();
+            _graphIsDirty = false;
+        }
+
         /// <summary>What the Power view's source compares to know cable runs, circuits or room links may have changed.</summary>
         public int SystemsViewTopologyVersion => _systemsViewTopology;
 

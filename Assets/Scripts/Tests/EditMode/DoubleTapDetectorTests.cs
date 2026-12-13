@@ -3,7 +3,7 @@ using SS3D.Systems.Inputs;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>F twice quickly takes the other hand to a two-handed gun; one press stays the intent toggle it always was.</summary>
+    /// <summary>X twice quickly takes the other hand to a gun; one press stays the hand swap it always was.</summary>
     public class DoubleTapDetectorTests
     {
         private const float Window = DoubleTapDetector.WindowSeconds;

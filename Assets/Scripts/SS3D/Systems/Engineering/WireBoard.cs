@@ -90,6 +90,9 @@ namespace SS3D.Systems.Engineering
 
         public bool Bolted { get; private set; }
 
+        /// <summary>Drops or raises the bolts with no wire touched: a map's setup, not a hack.</summary>
+        public void SetBolted(bool bolted) => Bolted = bolted;
+
         public bool Electrified { get; private set; }
 
         public bool SafetiesOn { get; private set; } = true;

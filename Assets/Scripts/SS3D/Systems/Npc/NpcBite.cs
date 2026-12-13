@@ -1,4 +1,3 @@
-using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;
 using SS3D.Utils;
@@ -15,6 +14,9 @@ namespace SS3D.Systems.Npc
     {
         /// <summary>Where on a person a bite is measured to, and aimed at for the line of sight.</summary>
         private const float TargetChestHeight = 1.1f;
+
+        /// <summary>A walker on the floor looks from this high (m), so its line of sight doesn't skim the floor.</summary>
+        private const float MinEyeHeight = 0.2f;
 
         /// <summary>From the middle of the tile beside it to the middle of the door's, with slack for the server's trail.</summary>
         private const float ObstacleReach = 1.5f;
@@ -102,7 +104,11 @@ namespace SS3D.Systems.Npc
             }
 
             target.ServerNoteHitFrom(_self.position);
-            MeleeHitInteraction.ServerApplyLivingHit(MeleeWeaponProfile.CarpBite, target, NpcBiteZones.Pick(_random.NextDouble()));
+            bool downed = target.Snapshot.State == HealthState.Downed;
+            NpcBiteZoneWeight[] zones = downed && _profile.DownedBiteZones.Length > 0
+                ? _profile.DownedBiteZones
+                : _profile.BiteZones;
+            MeleeHitInteraction.ServerApplyLivingHit(_profile.Bite, target, NpcBiteZones.Pick(zones, _random.NextDouble()));
             self.ServerNoteBite(target);
             return NpcBiteResult.Person;
         }
@@ -118,6 +124,7 @@ namespace SS3D.Systems.Npc
         {
             // The server's copy of a running client trails it a little: BiteReach carries that slack (entities map).
             Vector3 from = _self.position;
+            from.y = Mathf.Max(from.y, MinEyeHeight);
             Vector3 root = target.transform.position;
             if (!InReach(root, _profile.BiteReach))
             {
