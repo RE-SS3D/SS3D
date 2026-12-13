@@ -212,7 +212,8 @@ namespace EditorTests.Npc
             rows[100] = new string('#', 200);
             TextGrid grid = new(NavMode.Flyer, rows);
             _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path); // warm up
-            // Best of five: a shared CI runner can stall any single run past the bound, but not all of them.
+            // Best of five against a loose bound: a GitHub-hosted runner takes ~10 ms even on its fastest run,
+            // so this only catches a several-fold slowdown per tile. The node-count assert bounds the work itself.
             NavResult result = NavResult.TooFar;
             double fastestMs = double.MaxValue;
             for (int run = 0; run < 5; run++)
@@ -225,7 +226,7 @@ namespace EditorTests.Npc
 
             UnityEngine.Debug.Log($"[Nav] {result} after {_finder.LastNodesOpened} tiles, fastest of 5 in {fastestMs:F2} ms");
             Assert.LessOrEqual(_finder.LastNodesOpened, GridPathfinder.MaxNodes + 8);
-            Assert.Less(fastestMs, 10.0, "editor timing is noisy: this only catches a blow-up");
+            Assert.Less(fastestMs, 50.0, "editor timing is noisy: this only catches a blow-up");
         }
     }
 }
