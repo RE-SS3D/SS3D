@@ -146,7 +146,8 @@ python Testing/performance/liquid_perf.py run
   each one poured on the nearest open floor to the host as a 0.4 L splash and a 2.5 L pool, the pool aged half and fully
   dry, and every moment shot from above at the camera's turn and turned 90°. `Logs/perf/liquid/looks_<time>/looks.png`
   has a row a liquid, and `looks_<reagent>.png` each row on its own. It measures nothing: check a look change on it by
-  eye, the two turns alike.
+  eye, the two turns alike. `looks --deep <litres>` shoots a deep flood instead (`liquid_deep`): water poured over the
+  3 × 3 tiles round the spot, shot far while it runs out and near once it stands, then stirred by a wade across it and shot near and close.
 
 ### What it measures
 

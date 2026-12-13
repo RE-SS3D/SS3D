@@ -18,6 +18,11 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     internal static class FloorLiquidMeshes
     {
+        // The four sides as Open's bits are (0 +Z, 1 +X, 2 −Z, 3 −X), and metres a mound leans its middle down a full run.
+        private static readonly Vector2Int[] FlowSides = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
+        private const float FlowLean = 0.15f;
+        private const float FlowFromShare = 0.04f;
+
         private static readonly ProfilerMarker SampleMarker = new("FloorLiquidView.Sample");
         private static readonly ProfilerMarker DrawMarker = new("FloorLiquidView.Draw");
 
@@ -622,7 +627,7 @@ namespace SS3D.Systems.Liquids
                 {
                     int b = (sz + 2) * 5 + sx + 2;
                     Vector2Int source = new(tile.x + sx, tile.y + sz);
-                    if (!FloorLiquidView.TryGetWet(source, out FloorLiquidView.Wet wet) || wet.Litres <= 0f)
+                    if (!FloorLiquidView.TryGetWet(source, out FloorLiquidView.Wet wet) || wet.Built <= 0f)
                     {
                         blobs[firstBlob + b] = default;
                         continue;
@@ -667,11 +672,19 @@ namespace SS3D.Systems.Liquids
             return reaches;
         }
 
+        // A tile's mound as it was when it last marked the chunks round it (Built, BuiltEntry, BuiltRun, BuiltLook), not as
+        // it eases now: every chunk sharing an edge then draws it alike. Read live, a chunk rebuilt for its own reasons took
+        // up the litres a neighbour eased since, under the share it must change by to show, and the two edges stood apart:
+        // a crack the floor showed through along tile edges, about 2 cm in a flood 1.89 m deep (owner, 2026-12-13).
         private static FloorLiquidBlob Blob(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
-            float reach = FloorLiquidMound.Reach(catalog, wet.Litres, wet.Look.Thickness);
-            float driven = Mathf.Clamp01(wet.Run.magnitude / FloorLiquidView.FullRun);
-            Vector2 centre = FloorLiquidMound.Centre(catalog, wet.Entry, wet.Litres, wet.Look.Thickness, driven);
+            float litres = wet.Built;
+            FloorLiquidLook look = wet.BuiltLook;
+            float reach = FloorLiquidMound.Reach(catalog, litres, look.Thickness);
+            Vector2 run = wet.BuiltRun + FlowOf(tile, wet, catalog);
+            float driven = Mathf.Clamp01(run.magnitude / FloorLiquidView.FullRun);
+            Vector2 centre = FloorLiquidMound.Centre(catalog, wet.BuiltEntry, litres, look.Thickness, driven)
+                             + run * (FlowLean * driven / Mathf.Max(run.magnitude, 0.01f));
             float longest = (FurthestReach - centre.magnitude) / Mathf.Max(reach, 0.01f);
 
             uint hash = Hash(tile);
@@ -679,22 +692,56 @@ namespace SS3D.Systems.Liquids
             {
                 Centre = new float2(tile.x + centre.x, tile.y + centre.y),
                 Radius = reach / Mathf.Max(cutAt, 0.2f),
-                Run = wet.Run + FloorLiquidOutflow.Pull(catalog, wet.Spill, wet.Litres, wet.Look.Thickness),
+                Run = run + FloorLiquidOutflow.Pull(catalog, wet.Spill, litres, look.Thickness),
                 Stretch = Mathf.Max(Mathf.Min(1f + catalog.WindStretch * driven, longest), 1f),
-                Level = FloorLiquidMound.Level(catalog, wet.Litres, wet.Look.Thickness),
+                Level = FloorLiquidMound.Level(catalog, litres, look.Thickness),
                 Open = wet.Open,
                 Spill = wet.Spill,
                 Solid = wet.Solid,
                 Whole = Mathf.Clamp01(1f - (LitresAt(tile + Vector2Int.up) + LitresAt(tile + Vector2Int.down)
                                             + LitresAt(tile + Vector2Int.left) + LitresAt(tile + Vector2Int.right))
-                                      / Mathf.Max(wet.Litres * 2f, 0.05f)),
+                                      / Mathf.Max(litres * 2f, 0.05f)),
                 Lobes = new float4(0.06f + 0.08f * Unit(hash, 0), 6.2832f * Unit(hash, 8), 0.03f + 0.05f * Unit(hash, 16),
                     6.2832f * Unit(hash, 24)),
-                Look = wet.Look,
+                Look = look,
             };
         }
 
-        private static float LitresAt(Vector2Int tile) => FloorLiquidView.TryGetWet(tile, out FloorLiquidView.Wet wet) ? wet.Litres : 0f;
+        // Which way and how fast the liquid on a tile runs on to its neighbours, as it shows: from what it holds over its film
+        // toward each open side whose tile holds less over its own, Flow Run Per Litre metres a second for each litre less
+        // past Flow From Litres and FlowFromShare of what it holds. A level pool holds still: a settled flood's tiles are drawn
+        // up to a percent apart (ShownRiseShare), and that showed as wind all over still water (owner, 2026-12-13). Drawn as the wind's run is, its bands riding along it and its mound drawn out down it, so
+        // liquid running out (a flood let out, a pool sucked into space) is seen going (owner, 2026-12-13).
+        private static Vector2 FlowOf(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
+        {
+            float head = HeadOf(wet, catalog);
+            if (head <= 0f || catalog.FlowRunPerLitre <= 0f)
+            {
+                return Vector2.zero;
+            }
+
+            float still = catalog.FlowFromLitres + head * FlowFromShare;
+            Vector2 flow = Vector2.zero;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((wet.Open & (1 << side)) == 0)
+                {
+                    continue;
+                }
+
+                Vector2Int step = FlowSides[side];
+                float there = FloorLiquidView.TryGetWet(tile + step, out FloorLiquidView.Wet beside) ? HeadOf(beside, catalog) : 0f;
+                flow += (Vector2)step * Mathf.Max(head - there - still, 0f);
+            }
+
+            return Vector2.ClampMagnitude(flow * catalog.FlowRunPerLitre, FloorLiquidView.FullRun * 1.5f);
+        }
+
+        // Litres a tile holds over its film, as last built.
+        private static float HeadOf(FloorLiquidView.Wet wet, FloorLiquidCatalog catalog) =>
+            Mathf.Max(wet.Built - catalog.FilmLitres * wet.BuiltLook.Thickness, 0f);
+
+        private static float LitresAt(Vector2Int tile) => FloorLiquidView.TryGetWet(tile, out FloorLiquidView.Wet wet) ? wet.Built : 0f;
 
         private static uint Hash(Vector2Int tile)
         {

@@ -91,7 +91,8 @@ def looks(args):
     sheet, script, log = out / "looks.png", out / "host.txt", out / "host.log"
     liquids = args.reagents or LOOK_LIQUIDS
     lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", "ready", "start_round", "wait_round Ongoing",
-             "embark", "wait_seconds 12", f"liquid_looks {sheet.as_posix()} {' '.join(liquids)}"]
+             "embark", "wait_seconds 12",
+             f"liquid_deep {sheet.as_posix()} {args.deep}" if args.deep else f"liquid_looks {sheet.as_posix()} {' '.join(liquids)}"]
     script.write_text("\n".join(lines) + "\n", encoding="utf-8")
     command = [str(exe), f"-testscript={script.as_posix()}", "-skipintro", "-logFile", str(log), "-host", "-port=1179",
                "-ckey=hostingUser", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0"]
@@ -339,6 +340,7 @@ def main():
     shooter.add_argument("--release", action="store_true")
     shooter.add_argument("--exe", help="a player to run instead of the one the build step made")
     shooter.add_argument("--out", help="folder for the sheet (default Logs/perf/liquid/looks_<time>)")
+    shooter.add_argument("--deep", type=float, help="instead, a deep flood of this many litres, still and stirred")
     args = parser.parse_args()
 
     if args.command == "build":

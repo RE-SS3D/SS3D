@@ -53,6 +53,66 @@ namespace SS3D.Systems.Testing
         // Seconds the client is given to show a change the server made at once (drying, clearing).
         private const float ShownSeconds = 3f;
 
+        // The deep flood: seconds it is left to spread, metres the far shot stands off, and the wade stirring it, metres
+        // a second over this many metres.
+        private const float DeepSeconds = 12f;
+        private const float RunningSeconds = 1.5f;
+        private const float DeepDistance = 6f;
+        private const float WadeSpeed = 1.4f;
+        private const float WadeLength = 3f;
+
+        /// <summary>
+        /// &lt;sheet png path&gt; &lt;litres&gt;: water poured over the 3 × 3 tiles round the spot, shot far while it runs
+        /// out, then left to stand deep and shot near, then stirred by a body wading across (the waves only, no body drawn) and shot near and close.
+        /// </summary>
+        public static IEnumerator Deep(string path, float litres)
+        {
+            if (!InstanceFinder.IsServerStarted || !InstanceFinder.IsClientStarted
+                || !SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity own)
+                || Camera.main == null)
+            {
+                throw new InvalidOperationException("liquid_deep pours on the server and draws on the client: run it on a host, embarked.");
+            }
+
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            Shots shots = new(Camera.main, own, 1);
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
+            shots.Hold();
+            try
+            {
+                shots.Row = 0;
+                yield return Clear(liquids);
+                for (int i = 0; i < 9; i++)
+                {
+                    liquids.ServerPour(shots.Spot + new Vector3(i % 3 - 1, 0f, i / 3 - 1), ReagentIds.Water, litres / 9f);
+                }
+
+                yield return new WaitForSeconds(RunningSeconds);
+                yield return shots.Shoot(DeepDistance, 0);
+                yield return new WaitForSeconds(DeepSeconds);
+                yield return shots.Shoot(PoolDistance, 2);
+
+                Vector3 from = shots.Spot + new Vector3(-WadeLength * 0.5f, 0f, 0.3f);
+                FloorLiquidWaves.Drop(from, 0.2f);
+                for (float walked = 0f; walked < WadeLength; walked += WadeSpeed * Time.deltaTime)
+                {
+                    FloorLiquidWaves.Push(from + new Vector3(walked, 0f, 0f), new Vector2(WadeSpeed, 0f));
+                    yield return null;
+                }
+
+                yield return shots.Shoot(PoolDistance, 4);
+                yield return shots.Shoot(SplashDistance, 6);
+            }
+            finally
+            {
+                shots.Release();
+            }
+
+            yield return Clear(liquids);
+            File.WriteAllBytes(path, shots.EncodeSheet());
+            Debug.Log($"[liquid-looks] wrote {path}");
+        }
+
         /// <summary>
         /// &lt;sheet png path&gt; &lt;reagent&gt;...: the sheet of those liquids, and each liquid's row on its own beside it. The
         /// pictures' order is written beside it too, in a text file of the same name.

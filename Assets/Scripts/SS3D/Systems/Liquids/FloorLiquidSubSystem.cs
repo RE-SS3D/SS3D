@@ -35,6 +35,7 @@ namespace SS3D.Systems.Liquids
         private TileFloorLiquidTerrain _terrain;
         private FloorLiquidHazards _hazards;
         private int _steps;
+        private FloorLiquidFloating _floating;
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
 
@@ -63,7 +64,6 @@ namespace SS3D.Systems.Liquids
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
-            _floating.Clear();
             _tiles = null;
             _terrain?.StopWatching();
             _terrain = null;
@@ -224,32 +224,14 @@ namespace SS3D.Systems.Liquids
             }
 
             _tiles.Step();
-            SpreadDeep();
+            FloorLiquidSurge.Spread(_tiles);
             _hazards.Step(FloorLiquidTiles.StepSeconds);
-            FindFloaters();
+            _floating = _floating != null ? _floating : gameObject.AddComponent<FloorLiquidFloating>();
+            _floating.Find(_tiles, _hazards);
             if (_tiles.TakeChanges(_changes))
             {
                 SentTiles += _changes.Count;
                 ObserversSync(_changes.ToArray());
-            }
-        }
-
-        // A lot of liquid spreads faster: a tile holding Fast Spread Litres over its film spreads again in the same step, twice
-        // that a third time, and so on up to Most Spreads, so a flooded room let out runs out as a wave, not a slow wall.
-        private void SpreadDeep()
-        {
-            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || catalog.FastSpreadLitres <= 0f)
-            {
-                return;
-            }
-
-            for (int spread = 1; spread < catalog.MostSpreads; spread++)
-            {
-                if (!_tiles.Step(spread * catalog.FastSpreadLitres))
-                {
-                    return;
-                }
             }
         }
 

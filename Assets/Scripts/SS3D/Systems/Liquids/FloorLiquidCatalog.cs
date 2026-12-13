@@ -57,12 +57,21 @@ namespace SS3D.Systems.Liquids
                  + "standing body's head (1.8 m), so a flooded room can close over someone.")]
         public float MostLevel = 1.89f;
 
-        [Tooltip("Litres over its film a tile must hold to spread again in the same step; twice this, a third time, and so on. "
-                 + "A lot of liquid runs out fast, as a wave. 0 turns it off.")]
-        public float FastSpreadLitres = 4f;
+        [Tooltip("Litres over its film the deepest tile must hold for all moving liquid to spread again in the same step; "
+                 + "twice this, a third time, and so on. A lot of liquid runs out fast, as a wave. 0 turns it off.")]
+        public float FastSpreadLitres = 3f;
 
-        [Tooltip("Times a step the deepest liquid spreads at the most (1: no faster than a puddle).")]
-        [Range(1, 8)] public int MostSpreads = 5;
+        [Tooltip("Times a step liquid spreads at the most while a lot of it runs (1: no faster than a puddle).")]
+        [Range(1, 12)] public int MostSpreads = 8;
+
+        [Tooltip("Metres a second liquid is drawn running toward an open neighbour for each litre over its film it holds more "
+                 + "than that neighbour: the wind's bands ride along it and its mound draws out down it, so liquid running out "
+                 + "is seen going. A level pool holds still. 0 turns it off.")]
+        public float FlowRunPerLitre = 0.3f;
+
+        [Tooltip("Litres more than a neighbour a tile must hold over its film (and 4% of what it holds besides) before it is "
+                 + "drawn running toward it: smaller differences in a settled pool hold still.")]
+        public float FlowFromLitres = 0.4f;
 
         [Tooltip("Seconds the drawn liquid takes to catch up with the server's: how fast a pool spreads on screen.")]
         public float Ease = 0.35f;

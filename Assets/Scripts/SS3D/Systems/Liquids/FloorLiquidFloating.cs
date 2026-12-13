@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using FishNet;
+using SS3D.Core;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -11,9 +13,10 @@ namespace SS3D.Systems.Liquids
     /// physics step it lifts each by how far it sits under the surface, so it rests a share of its height in, bobs a little,
     /// drifts toward lower neighbours as a flood runs out, and is slowed by the liquid. Items heavier than
     /// <see cref="FloorLiquidCatalog.FloatsUnder"/>, or bigger than Normal, sink. When the liquid goes, gravity sets them down.
-    /// The item's own network transform carries the motion to clients.
+    /// The item's own network transform carries the motion to clients. The liquid subsystem adds it beside itself on the
+    /// server and calls <see cref="Find"/> each liquid step; it pushes in its own physics step.
     /// </summary>
-    internal sealed class FloorLiquidFloating
+    public sealed class FloorLiquidFloating : MonoBehaviour
     {
         // How hard the liquid takes out a floating item's rise and fall, its sideways speed, and its spin, a second.
         private const float Settle = 4f;
@@ -72,11 +75,16 @@ namespace SS3D.Systems.Liquids
             public Vector2 Velocity;
         }
 
-        public int Count => _floaters.Count;
-
         /// <summary>Every liquid step: which loose items lie on deep liquid, and how it stands under each.</summary>
-        public void Find(FloorLiquidTiles tiles, ITileQueryService query, FloorLiquidCatalog catalog, FloorLiquidHazards hazards)
+        internal void Find(FloorLiquidTiles tiles, FloorLiquidHazards hazards)
         {
+            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
+            if (catalog == null || tiles == null || !SubSystems.TryGet(out TileSubSystem tileSystem) || tileSystem.QueryService == null)
+            {
+                return;
+            }
+
+            ITileQueryService query = tileSystem.QueryService;
             _deep.Clear();
             _seen.Clear();
             tiles.CopyCoords(_coords);
@@ -124,8 +132,21 @@ namespace SS3D.Systems.Liquids
             FindMovers();
         }
 
-        /// <summary>Every physics step: lifts, slows and drifts what floats.</summary>
-        public void Push(float seconds, FloorLiquidCatalog catalog)
+        // Every physics step: lifts, slows and drifts what floats.
+        private void FixedUpdate()
+        {
+            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
+            if (!InstanceFinder.IsServerStarted)
+            {
+                Clear();
+            }
+            else if (_floaters.Count > 0 && catalog != null)
+            {
+                Push(Time.fixedDeltaTime, catalog);
+            }
+        }
+
+        private void Push(float seconds, FloorLiquidCatalog catalog)
         {
             float gravity = -Physics.gravity.y;
             foreach (KeyValuePair<Rigidbody, Floater> pair in _floaters)
@@ -158,7 +179,7 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        public void Clear()
+        internal void Clear()
         {
             _floaters.Clear();
             _deep.Clear();

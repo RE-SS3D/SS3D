@@ -74,7 +74,7 @@ namespace SS3D.Systems.Testing
 
         public static bool Handles(string opcode) =>
             opcode is "liquid_output" or "liquid_steady" or "liquid_flood" or "liquid_wade" or "liquid_mix" or "liquid_churn"
-                or "liquid_looks";
+                or "liquid_looks" or "liquid_deep";
 
         /// <summary>Runs one of the test script's floor liquid performance opcodes, and signals a measurement done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
@@ -122,6 +122,12 @@ namespace SS3D.Systems.Testing
                 // <sheet png path> <reagent>...: each liquid drawn from two camera turns (LiquidLookAutomation).
                 case "liquid_looks":
                     yield return LiquidLookAutomation.Sheet(args[0], args[1..]);
+                    TestSignal.Emit(sender, "LiquidLooksDone");
+                    break;
+
+                // <sheet png path> <litres>: a deep flood, still and stirred (LiquidLookAutomation.Deep).
+                case "liquid_deep":
+                    yield return LiquidLookAutomation.Deep(args[0], Number(args[1]));
                     TestSignal.Emit(sender, "LiquidLooksDone");
                     break;
             }

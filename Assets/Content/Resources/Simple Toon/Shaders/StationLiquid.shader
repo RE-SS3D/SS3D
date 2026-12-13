@@ -21,7 +21,7 @@
 // With _Detail on (the _LIQUID_DETAIL keyword) the stylized look gets details, each cut hard like its highlights: a
 // shallow band, lighter and clearer, where a pool stands low (its edge; a whole film); patches of a little lighter or
 // darker colour; the floor under it bent by its tilt (the opaque texture) and darker where wet; caustic lines on the
-// floor under deep liquid; and light edges along wave and ripple faces turned toward the eye.
+// floor under deep liquid; and froth on the crests of the waves bodies push up, in the world, not toward the eye.
 // The vertices also carry how much of the liquid is frozen, less how strongly it burns (FloorLiquidHeat.cs). Ice is still:
 // no waves, chop, ripples, streaks or bands move on it. It is paler and nearly solid, frosted white where it is thin, and
 // crazed with fine cracks; it keeps its liquid's tint, so frozen blood is a pink frost. Burning liquid glows hot under its
@@ -83,8 +83,8 @@ Shader "SS3D/Station Liquid"
         _Refraction ("Refraction", Range(0, 0.3)) = 0.08
         _Caustics ("Caustics", Range(0, 1)) = 0.8
         _CausticScale ("Caustic Scale (per metre)", Range(0.5, 10)) = 3
-        _CrestLight ("Wave Face Lightness", Range(0, 1)) = 0.25
-        _CrestFrom ("Wave Face From (turned toward the eye)", Range(0.01, 0.5)) = 0.06
+        _CrestLight ("Wave Froth (on the crests bodies push up)", Range(0, 1)) = 0.25
+        _CrestFrom ("Wave Froth Height (m: crests froth from a quarter of it, fully at three quarters)", Range(0.01, 0.5)) = 0.06
         _GlintPower ("Glint Tightness (cut like the highlight)", Range(50, 4000)) = 1200
         _FineRipples ("Fine Ripples (break the glints up)", Range(0, 1)) = 0.5
 
@@ -607,6 +607,23 @@ Shader "SS3D/Station Liquid"
                 return drop * step(keep, spatter * (0.02 + 0.73 * near * near));
             }
 
+            // Froth, as foam on stirred water: clumps in three sizes with gaps and holes between, cut hard like the rest.
+            // density 0 is none and 1 nearly all; it thins out in broken patches, not an even fade. In the world, drifting
+            // slowly, so it holds still as the camera turns.
+            float Liquid_Froth(float2 at, float density)
+            {
+                if (density <= 0.0)
+                {
+                    return 0.0;
+                }
+
+                float2 drift = _Time.y * float2(0.04, -0.03);
+                float clumps = Liquid_Noise(at * 9.0 + drift) * 0.55 + Liquid_Noise(at * 23.0 - drift * 2.0 + 5.1) * 0.3
+                    + Liquid_Noise(at * 61.0 + 9.7) * 0.15;
+                float cut = clumps - (1.0 - density);
+                return saturate(cut / max(fwidth(cut), 1e-4) + 0.5);
+            }
+
             // Bubbles on a fizzy liquid: rings that swell for a moment and pop, each on its own beat, more where it runs
             // thin along its edge.
             float Liquid_Bubbles(float2 at, float fizz, float edge)
@@ -764,7 +781,9 @@ Shader "SS3D/Station Liquid"
                 float overVoid = saturate((below - 1.5) / 1.5);
                 below = lerp(below, input.liquid.x / max(viewDirWS.y, 0.2), overVoid);
 
-                float murk = (1.0 - exp(-below * _Murk)) * deepness;
+                // Capped short of solid, so the floor and its caustics still show darker and bluer under deep water
+                // rather than one milky haze over it (owner, 2026-12-13).
+                float murk = (1.0 - exp(-below * _Murk * 0.45)) * deepness * 0.7;
                 body.rgb = lerp(body.rgb, deep.rgb * _MurkShade, murk);
                 body.a = lerp(body.a, 1.0, murk);
                 #if defined(_LIQUID_DETAIL)
@@ -784,17 +803,19 @@ Shader "SS3D/Station Liquid"
                     body.a = lerp(body.a, body.a * body.a, shallow * _ShallowClear);
                 #endif
 
-                float foamWobble = Liquid_Noise(input.positionWS.xz * 7.0 + _Time.y * float2(0.13, -0.09));
-                float reach = _FoamWidth * (0.55 + 0.9 * foamWobble);
+                // Foam round what stands up through it: solid against it, breaking up into clumps further out, out to
+                // twice _FoamWidth; its lightness varies a little, so it isn't one flat white.
+                float foamNear = saturate(1.0 - below / max(_FoamWidth * 2.0, 1e-4));
                 float gate = saturate((input.liquid.x - _DeepFrom) / max(fwidth(input.liquid.x), 1e-5) + 0.5);
                 // Only what stands up through it, closer under it than its own floor seen along this view: shallow
                 // liquid doesn't foam all over where its floor is near.
                 float floorBelow = input.liquid.x / max(viewDirWS.y, 0.2);
                 float raised = saturate((floorBelow * 0.7 - below) / max(fwidth(below), 1e-4) + 0.5);
-                float foam = saturate((reach - below) / max(fwidth(below), 1e-4) + 0.5) * gate * raised
+                float foam = Liquid_Froth(input.positionWS.xz, foamNear * foamNear * 1.3) * gate * raised
                     * (_FoamWidth > 0.0 ? 1.0 : 0.0);
                 foam *= 1.0 - frozen;
-                body.rgb = lerp(body.rgb, lerp(body.rgb, 1.0, _FoamLight), foam);
+                float foamShade = 0.72 + 0.28 * Liquid_Noise(input.positionWS.xz * 31.0 + 2.2);
+                body.rgb = lerp(body.rgb, lerp(body.rgb, 1.0, _FoamLight * foamShade), foam);
                 body.a = lerp(body.a, 1.0, foam);
 
                 // The wind's pull: bands of its own colours, its thin one lighter and its deep one darker, drawn out along
@@ -849,7 +870,6 @@ Shader "SS3D/Station Liquid"
                     normalWS = normalize(normalWS - float3(slope.x, 0.0, slope.y));
                 }
 
-                float3 waveNormalWS = normalWS;
                 // So does the wind's chop, but its faces don't light up like the waves' (they lit broad flat patches
                 // seen low over it).
                 [branch] if (moving > 0.0)
@@ -858,10 +878,13 @@ Shader "SS3D/Station Liquid"
                     normalWS = normalize(normalWS - float3(chop.x, 0.0, chop.y));
                 }
 
-                float2 tilt = Liquid_Ripples(input.positionWS.xz, run, 1.0, 0.0) * (_RippleStrength * moving);
+                // The ripples fade out as it gets deep: over a deep pool they read as a tiled normal map, bending the floor
+                // under it and breaking its light into a haze (owner, 2026-12-13). Its waves and the wind's chop stay.
+                float rippling = moving * lerp(1.0, 0.15, smoothstep(0.12, 0.5, input.liquid.x));
+                float2 tilt = Liquid_Ripples(input.positionWS.xz, run, 1.0, 0.0) * (_RippleStrength * rippling);
                 #if defined(_LIQUID_DETAIL)
                     // Finer ripples over them, three times smaller, so the glints come in many small pieces.
-                    tilt += Liquid_Ripples(input.positionWS.xz, run, 3.3, 11.0) * (_RippleStrength * _FineRipples * moving);
+                    tilt += Liquid_Ripples(input.positionWS.xz, run, 3.3, 11.0) * (_RippleStrength * _FineRipples * rippling);
                 #endif
                 normalWS = normalize(normalWS - float3(tilt.x, 0.0, tilt.y));
 
@@ -924,11 +947,14 @@ Shader "SS3D/Station Liquid"
                 }
 
                 #if defined(_LIQUID_DETAIL)
-                    // The waves' faces turned toward the eye more than the still surface is are lighter, cut hard (not the
-                    // ripples': they lit broad patches all over a still pool).
-                    float toward = dot(waveNormalWS, viewDirWS) - viewDirWS.y;
-                    float crest = saturate((toward - _CrestFrom) / max(fwidth(toward), 1e-4) + 0.5) * moving;
-                    body.rgb = lerp(body.rgb, lerp(thin.rgb, 1.0, 0.3), crest * _CrestLight * 2.0);
+                    // Froth on the crests the waves stand up to, thicker the higher they stand, in clumps (it was the faces
+                    // turned toward the eye lit flat, which slid about as the camera turned).
+                    float crestHeight = _LiquidWavesArea.w > 0.5 ? Liquid_Wave(input.positionWS.xz) : 0.0;
+                    float crestDensity = saturate((crestHeight - _CrestFrom * 0.25) / (_CrestFrom * 0.5)) * moving;
+                    float crest = Liquid_Froth(input.positionWS.xz * 2.4 + 3.7, crestDensity * 0.55);
+                    float crestShade = 0.7 + 0.3 * Liquid_Noise(input.positionWS.xz * 27.0 + 6.1);
+                    body.rgb = lerp(body.rgb, lerp(thin.rgb, 1.0, 0.8 * crestShade), crest * saturate(_CrestLight * 3.0));
+                    body.a = lerp(body.a, 1.0, crest * 0.8);
                 #endif
 
                 StationSurface surface;
@@ -981,7 +1007,9 @@ Shader "SS3D/Station Liquid"
                     float3 bent = SampleSceneColor(bentUV);
                     float web = Liquid_Caustics(input.positionWS.xz + normalWS.xz * 0.3);
                     float lines = saturate((web - 0.55) / max(fwidth(web), 1e-4) + 0.5);
-                    float settled = saturate((input.liquid.x - 0.03) / 0.05);
+                    // On puddles and low water only: they fade out from 0.15 to 0.35 m deep (owner, 2026-12-13: they lit up
+                    // deep soda once the murk thinned).
+                    float settled = saturate((input.liquid.x - 0.03) / 0.05) * (1.0 - smoothstep(0.15, 0.35, input.liquid.x));
                     float reached = max(Luminance(lit) / max(Luminance(body.rgb), 0.02) - Station_GetLightingParams().ambient, 0.0);
                     float caustic = lines * (_Caustics * settled * reached) * (1.0 - frozen);
                     return half4((colour * hide + through * (bent - straight + bent * caustic)) * coverage,

@@ -342,7 +342,7 @@ namespace SS3D.Systems.Liquids
                 float level = blob.Spill != 0 ? blob.Level * FloorLiquidOutflow.DrawnDown(blob.Spill, at - middle) : blob.Level;
                 if (onOwn && blob.Level > 0f)
                 {
-                    float held = HeldIn(blob, middle, at);
+                    float held = HeldIn(index, b, blob, middle, at);
                     levelWeight += held;
                     cell.Level += level * held;
                 }
@@ -440,14 +440,19 @@ namespace SS3D.Systems.Liquids
         // A deep pool shut in by its tile's sides stands against them: its mound mirrored across the closed side nearest on
         // each axis, and across the corner between two, so its level reaches the walls and corners rather than sinking where
         // its own mound runs out, and on past them (SolidPast, EdgePast). The hold hands over across the tile's open sides
-        // (HeldOverlap), where the tile beside, held or not, takes the level on without a step.
-        private static float HeldIn(in FloorLiquidBlob blob, float2 middle, float2 at)
+        // (HeldOverlap), where the tile beside, held or not, takes the level on without a step. Open toward a corner with deep
+        // tiles on both sides of it and across it, inside a flood, the tile is held to that corner as it is: four tiles'
+        // mounds each run thin there, and left a gap where they met (owner, 2026-12-13).
+        private float HeldIn(int index, int b, in FloorLiquidBlob blob, float2 middle, float2 at)
         {
             bool towardX = at.x > middle.x;
             bool towardZ = at.y > middle.y;
             bool shutX = (blob.Open & (towardX ? 2 : 8)) == 0;
             bool shutZ = (blob.Open & (towardZ ? 1 : 4)) == 0;
-            if (!shutX && !shutZ)
+            int stepX = towardX ? 1 : -1;
+            int stepZ = towardZ ? 1 : -1;
+            bool flooded = !shutX && !shutZ && IsDeep(index, b, stepX, 0) && IsDeep(index, b, 0, stepZ) && IsDeep(index, b, stepX, stepZ);
+            if (!shutX && !shutZ && !flooded)
             {
                 return 0f;
             }
@@ -461,6 +466,11 @@ namespace SS3D.Systems.Liquids
             if (fade <= 0f)
             {
                 return 0f;
+            }
+
+            if (flooded)
+            {
+                return fade;
             }
 
             float2 wall = middle + new float2(towardX ? 0.5f : -0.5f, towardZ ? 0.5f : -0.5f);
@@ -482,6 +492,14 @@ namespace SS3D.Systems.Liquids
             }
 
             return held * fade;
+        }
+
+        // Whether the tile (dx, dz) from blob b's stands over its film: drawn with a level of its own.
+        private bool IsDeep(int index, int b, int dx, int dz)
+        {
+            int column = b % 5 + dx;
+            int row = b / 5 + dz;
+            return column >= 0 && column <= 4 && row >= 0 && row <= 4 && Blobs[index * Sources + row * 5 + column].Level > 0f;
         }
 
         // A cell with no floor under it: the sheets of the pools that spill over a side toward it, run on out over the void.
