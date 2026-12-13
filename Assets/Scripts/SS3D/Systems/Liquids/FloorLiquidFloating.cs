@@ -13,8 +13,8 @@ namespace SS3D.Systems.Liquids
     /// physics step it lifts each by how far it sits under the surface, so it rests a share of its height in, bobs a little,
     /// drifts toward lower neighbours as a flood runs out, and is slowed by the liquid. Items heavier than
     /// <see cref="FloorLiquidCatalog.FloatsUnder"/>, or bigger than Normal, sink. When the liquid goes, gravity sets them down.
-    /// The item's own network transform carries the motion to clients. The liquid subsystem adds it beside itself on the
-    /// server and calls <see cref="Find"/> each liquid step; it pushes in its own physics step.
+    /// The item's own network transform carries the motion to clients. The server's <see cref="FloorLiquidHazards"/> makes it
+    /// on an object of its own and calls <see cref="Find"/> each liquid step; it pushes in its own physics step.
     /// </summary>
     public sealed class FloorLiquidFloating : MonoBehaviour
     {

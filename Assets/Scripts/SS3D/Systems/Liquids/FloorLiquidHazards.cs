@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Coimbra;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Tile;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Liquids
     /// What the station does to the liquid on its floor besides running it, on the server: heat from atmos and from flames,
     /// sparks and blasts (<see cref="FloorLiquidHeat"/>), and floor drains (<see cref="FloorDrain"/>) taking it away. While
     /// anything burns it says so every half second (<see cref="FloorLiquidFlames"/>), and Health sets the bodies standing in
-    /// the fire alight.
+    /// the fire alight. And light loose items float on deep liquid (<see cref="FloorLiquidFloating"/>), on an object of its own.
     /// </summary>
     internal sealed class FloorLiquidHazards : IDisposable
     {
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Liquids
         private readonly FloorLiquidTiles _tiles;
         private readonly FloorLiquidHeat _heat;
         private readonly List<TileCoord> _burning = new();
+        private readonly FloorLiquidFloating _floating;
         private float _sinceBodies;
         private float _sinceFeel;
 
@@ -34,6 +36,7 @@ namespace SS3D.Systems.Liquids
             _tiles = tiles;
             _heat = new FloorLiquidHeat(tiles, kinds.Traits, kinds.Points, new AtmosFloorLiquidAir());
             AtmosIgnition.Exposed += OnHeatExposed;
+            _floating = new GameObject(nameof(FloorLiquidFloating)).AddComponent<FloorLiquidFloating>();
             Server = this;
         }
 
@@ -63,9 +66,10 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        /// <summary>Every step: fires burn and spread, drains drain, and bodies in a burning pool catch.</summary>
+        /// <summary>Every step: fires burn and spread, drains drain, bodies in a burning pool catch, and items float.</summary>
         public void Step(float seconds)
         {
+            _floating.Find(_tiles, this);
             _sinceFeel += seconds;
             if (_sinceFeel >= FeelSeconds)
             {
@@ -93,6 +97,11 @@ namespace SS3D.Systems.Liquids
         public void Dispose()
         {
             AtmosIgnition.Exposed -= OnHeatExposed;
+            if (_floating != null)
+            {
+                _floating.gameObject.Dispose(true);
+            }
+
             if (Server == this)
             {
                 Server = null;

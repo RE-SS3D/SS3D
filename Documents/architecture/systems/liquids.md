@@ -61,7 +61,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 - `SpillCommand.cs`: `spill <liquid> [litres]`, to see a liquid in play
 - `FloorLiquidHeat.cs`: `FloorLiquidHeat` (freezing, boiling, fire; pure, with `IFloorLiquidAir` faked in tests), `FloorLiquidPoints`, `IFloorLiquidHeat` (what `FloorLiquidTiles` asks of it)
 - `FloorLiquidHazards.cs`: the server's heat and drains each step, atmos's air (`AtmosFloorLiquidAir`), `FrozenShareAt` for slipping; `FloorLiquidFlames.cs`: the public hook Health sets bodies alight from (`Health/FloorFireIgnition.cs`)
-- `FloorLiquidFloating.cs`: light loose items float on deep liquid, on the server; the subsystem adds it beside itself and calls `Find` each liquid step, and it pushes in its own physics step. `FloorLiquidSurge.cs`: a lot of liquid spreads again in the same step.
+- `FloorLiquidFloating.cs`: light loose items float on deep liquid, on the server; `FloorLiquidHazards` makes it on an object of its own and calls `Find` each liquid step, and it pushes in its own physics step. `FloorLiquidSurge.cs`: a lot of liquid spreads again in the same step.
 - `FloorLiquidFire.cs`: flames, smoke, embers, lights and roar on each client
 - `FloorDrain.cs`: a drain's tile, its pull and how much it takes
 - `FloorLiquidEdges.cs`: a tile's floor, spill and solid sides, and which way a shut door pushes its liquid out

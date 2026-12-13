@@ -35,7 +35,6 @@ namespace SS3D.Systems.Liquids
         private TileFloorLiquidTerrain _terrain;
         private FloorLiquidHazards _hazards;
         private int _steps;
-        private FloorLiquidFloating _floating;
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
 
@@ -226,8 +225,6 @@ namespace SS3D.Systems.Liquids
             _tiles.Step();
             FloorLiquidSurge.Spread(_tiles);
             _hazards.Step(FloorLiquidTiles.StepSeconds);
-            _floating = _floating != null ? _floating : gameObject.AddComponent<FloorLiquidFloating>();
-            _floating.Find(_tiles, _hazards);
             if (_tiles.TakeChanges(_changes))
             {
                 SentTiles += _changes.Count;
