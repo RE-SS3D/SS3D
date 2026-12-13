@@ -33,7 +33,7 @@ todos:
     content: "rig: validate.sh visual capture of the APC panel's battery bar with no cell, then the owner's look"
     status: pending
   - id: map-edits
-    content: "rig: in the Map Editor add a charger and one spare cell to classic-ministation's Engineering, save, re-run Copy Map With Dual-Grid Walls with Replace"
+    content: "rig: in the Map Editor add a charger and one spare cell to classic-ministation's Engineering, save (it is on the dual-grid walls itself since 2026-12-13; no copy to re-run)"
     status: pending
 isProject: false
 ---
@@ -54,7 +54,7 @@ Branch: build it on its own branch from `develop`. The checkout this plan was wr
 ## Starting state
 
 - [PowerCell.prefab](../../Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCell.prefab): `Item` only, `_weight 0.7`, size class 1, `_startingTraits` empty. `PowerCellAdmin` is a variant. The `Powercell` trait asset exists and nothing uses it.
-- [PowerCellCharger.prefab](../../Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab): no slot, no consumer, no charging. Placed twice in `Firststation-dualgrid`, once in `Tilemaps/teststation`, never in `classic-ministation`.
+- [PowerCellCharger.prefab](../../Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab): no slot, no consumer, no charging. Placed twice in `Firststation` (`Firststation-dualgrid` until 2026-12-13), once in `Tilemaps/teststation`, never in `classic-ministation`.
 - [ApcController](../../Assets/Scripts/SS3D/UI/MachineInterface/ApcController.cs) implements `IPowerStorage` itself with serialized `_maxCapacityKwh 5`, `_maxDischargeRateKw 10`, `_maxChargeRateKw 10`, and a SyncVar `_storedEnergyKwh` set to full in `OnStartServer`. The cell never refills: `UpdateAreaScopedPower` passes `min(demand, available)` as grid supply, so `PowerAreaConsumers` never sees a surplus, and `Circuit` skips APC cells when it charges storages.
 - `PowerStorageMath` is already "shared for APC cells, SMES, and batteries". `IPowerStorage : IElectricDevice` needs a `PlacedTileObject`, so a handheld cell cannot implement it as it stands.
 - A wall-mounted APC leaves its wall by the tile-clear cascade (`BuildChecker.GetToBeClearedLocations`, then `TileMap.ClearLocations`), not by `StructuralDamageService.RemoveDestroyed`. A broken APC (`BreakableDevice`) stays on its wall.
@@ -72,7 +72,7 @@ None of these blocks the build. The build follows the recommendation until the o
 6. **Cut the charger.** It is the last commit and can be dropped before the PR opens. A drained cell is rare in a round (a long outage, or a pulled cell). **Recommend:** keep it, because you asked for it. Touches `charger`, `map-edits`.
 7. **Charger accepts the APC's cell.** /tg/'s charger takes only `/cell` and its APCs hold `/battery`, so the same item could not do both. We have one cell kind. **Recommend:** one kind, which makes "pull the drained cell, charge it, put it back" a real flow. Touches `charger`, `charge-store`.
 8. **Default map.** Add the charger and one spare cell to classic-ministation's Engineering room, on that room's APC. /tg/ keeps spare cells in Engineering and Tech Storage. **Recommend:** yes, in the same Map Editor edit. Touches `map-edits`.
-9. **Dual-grid copy.** `classic-ministation-dualgrid` is made from `classic-ministation` by the editor menu SS3D > Map Import > Copy Map With Dual-Grid Walls. Both templates changed together in c584c10a3, so I could not tell whether the copy holds edits of its own. **Recommend:** edit classic-ministation, re-run the copy with Replace, and edit by hand only if you know of dual-grid-only edits. Touches `map-edits`.
+9. **Dual-grid copy.** `classic-ministation-dualgrid` is made from `classic-ministation` by the editor menu SS3D > Map Import > Copy Map With Dual-Grid Walls. Both templates changed together in c584c10a3, so I could not tell whether the copy holds edits of its own. **Recommend:** edit classic-ministation, re-run the copy with Replace, and edit by hand only if you know of dual-grid-only edits. Touches `map-edits`. **Update 2026-12-13:** moot. classic-ministation is now the dual-grid map itself and both `-dualgrid` copies are gone; edit `classic-ministation` and `Firststation` directly.
 10. **ENG17 tier.** A new row in the Station Engineer slice, tier `expected` like ENG6 and ENG16. **Recommend:** `expected`; raise it to `must` only if you want the swap in the MVP2 slice. Touches `docs`.
 11. **Cover-open model.** The cover state shows in the examine text and the panel, with no model change, so ENG17 lists no `none:` art item and the art wishlist is unchanged. **Recommend:** defer; add `none: APC with its cover open` to the row if you want the model on the wishlist. Touches `docs`.
 
@@ -132,7 +132,7 @@ None of these blocks the build. The build follows the recommendation until the o
 | 42 | `Protocol-Bump: yes` on each commit that adds a NetworkBehaviour, SyncVar or snapshot field; `Version-Bump: minor` on the cover-and-slot commit and the charger commit | SS3D | AGENTS.md versioning |
 | 43 | Phases are commits on one branch, not PRs; the branch is not playable until the rig batch wires the prefabs | SS3D | AGENTS.md "one delivery per branch" |
 | 44 | No authored cell-less APC; palette-placed and Dropper-copied APCs are packed on spawn | adaptation | `ApcController.PackStartingCell` runs in `OnStartServer` whenever the slot is empty |
-| 45 | Map edits only through the Map Editor and the Copy Map With Dual-Grid Walls menu; never run the importer and never hand-edit the JSON; `Firststation-dualgrid` is untouched (it has no source to regenerate from; its 2 chargers start working) | SS3D | `Tools/map_import/classic_ministation.py` docstring: the template "is the source of truth now, edited in the in-game map editor" |
+| 45 | Map edits only through the Map Editor; never run the importer and never hand-edit the JSON; `Firststation` is untouched (its 2 chargers start working). Until 2026-12-13 this also named the Copy Map With Dual-Grid Walls menu and `Firststation-dualgrid`; both shipped maps are now dual-grid themselves | SS3D | `Tools/map_import/classic_ministation.py` docstring: the template "is the source of truth now, edited in the in-game map editor" |
 | 46 | Charger and one spare cell in classic-ministation's Engineering | taste | OQ 8 |
 | 47 | Excluded /tg/ behaviours: rigging, corruption and explosion, EMP, shorting, ethereal drain, `fork_outlet_act`; swapping a cell does not shock | taste | scope |
 | 48 | No new sound files: reuse the crowbar sound, `MaintenancePanel.PanelSoundId` and the item sounds | taste | |
@@ -179,7 +179,7 @@ EditMode tests, named:
 | 8 | The swap loop: take a part-drained cell from an APC, charge it in the charger, put it back, and the APC recovers | rig | PlayMode, with a test hook that sets a cell's charge | `charger`, `playmode-scenarios` |
 | 9 | A dead, knocked-down or staggered actor cannot pry, close, take or insert | blind, rig | EditMode for dead and knocked down; PlayMode for staggered | `cover-and-slot`, `playmode-scenarios` |
 | 10 | A remote client sees the cover state, the slot contents, the examine line and the panel's No-cell state, and its log stays clean across a wall blast and a Map Editor erase with a cell inside | rig | MPPM | `mppm-checks` |
-| 11 | The default map has the charger and a spare cell in Engineering, and the dual-grid copy matches | rig | map validation, then the Test Runner's map tests | `map-edits` |
+| 11 | The default map has the charger and a spare cell in Engineering | rig | map validation, then the Test Runner's map tests | `map-edits` |
 
 The charger is reachable by hand-play after a long outage; the test hook only saves the wait, so no hand test is listed.
 

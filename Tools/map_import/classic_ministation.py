@@ -4,6 +4,7 @@
 Builds/Game/Data/StationTemplates/classic-ministation.json is the source of truth now, edited in
 the in-game map editor. This script predates those edits and rebuilding throws them away, so it
 writes nothing unless asked with --overwrite-map-edits. Change the map in the editor instead.
+It also writes classic walls; the shipped map is on the dual-grid walls since 2026-12-13.
 
 The source map was deleted in c8c0997dc, so it is read from git history: tiles from the
 old save file, loose items from the old scene. Everything the source lacks and a round
