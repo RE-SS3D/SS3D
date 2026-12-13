@@ -6,7 +6,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// Client: a status lamp on top of an inline or three-way gas device says whether it runs, as /tg/'s pump and filter
     /// sprites do with their "on" and "off" icon states: dark while switched off or unpowered, amber while on with no gas
     /// moving (stalled, no line, nothing to filter), green while it moves gas. Art with a status strip (the pumps, the
-    /// freezer and heater) carries it as a submesh drawn with <see cref="StatusLampMaterialPrefix"/>'s material; the lamp
+    /// freezer and heater, and the emitter, which shows its own firing state through it) carries it as a submesh drawn with <see cref="StatusLampMaterialPrefix"/>'s material; the lamp
     /// recolours that slot. Art without one (filters, mixers) gets a small block made at runtime on top of the body. Either
     /// way it draws with one of three shared materials copied from the body's own station material, so it batches (no
     /// per-renderer property block, which would take it out of the GPU Resident Drawer).

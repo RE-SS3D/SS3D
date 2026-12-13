@@ -6,6 +6,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
@@ -38,12 +39,16 @@ namespace SS3D.Systems.Supermatter
         private readonly SyncVar<bool> _locked = new();
         private readonly SyncVar<bool> _powered = new();
 
+        // The toggle's state for clients: GenericToggleInteractionTarget raises OnToggle on the server only.
+        private readonly SyncVar<bool> _switchedOn = new();
+
         private readonly EmitterCadence _cadence = new();
         private System.Random _random;
         private GenericToggleInteractionTarget _toggle;
         private IPowerConsumer _power;
         private bool _subscribed;
         private IInteraction[] _interactions;
+        private AtmosRunningGlow _lamp;
 
         public bool IsOn => Toggle != null && Toggle.GetState();
 
@@ -63,6 +68,19 @@ namespace SS3D.Systems.Supermatter
         public int ShotsFired { get; private set; }
 
         private GenericToggleInteractionTarget Toggle => _toggle != null ? _toggle : _toggle = GetComponent<GenericToggleInteractionTarget>();
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _switchedOn.OnChange += HandleLampChanged;
+            _powered.OnChange += HandleLampChanged;
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ShowLamp();
+        }
 
         public override void OnStartServer()
         {
@@ -115,6 +133,8 @@ namespace SS3D.Systems.Supermatter
             bool canFire = on && powered && !FloorAnchor.IsLoose(this);
             if (CanWrite() && _powered.Value != canFire)
                 _powered.Value = canFire;
+            if (CanWrite() && _switchedOn.Value != on)
+                _switchedOn.Value = on;
 
             if (on && _cadence.Advance(seconds, canFire, _random ??= new System.Random(GetInstanceID())))
                 ServerFire();
@@ -166,6 +186,21 @@ namespace SS3D.Systems.Supermatter
             // /tg/ set_on: switching on restarts the long first wait and the burst count.
             if (on)
                 _cadence.Reset();
+            if (CanWrite())
+                _switchedOn.Value = on;
+        }
+
+        private void HandleLampChanged(bool previous, bool next, bool asServer)
+        {
+            if (!asServer)
+                ShowLamp();
+        }
+
+        // /tg/ emitter icon states: dark while off, amber on but unable to fire (low power, loose), green while it fires.
+        private void ShowLamp()
+        {
+            _lamp ??= AtmosRunningGlow.Create(gameObject);
+            _lamp.Show(_switchedOn.Value, _powered.Value);
         }
 
         private void HandleElectricityTick()

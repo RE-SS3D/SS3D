@@ -74,8 +74,12 @@ namespace SS3D.Tests
             smes.StoredEnergyKwh = 0f;
             float smesBefore = smes.StoredEnergyKwh;
 
+            MeshRenderer emitterBody = emitter.GetComponent<MeshRenderer>();
+            Assert.That(emitterBody.sharedMaterials.Any(m => m != null && m.name.StartsWith("AtmosStatusLamp")), "the emitter has its status strip");
             emitter.GetComponent<GenericToggleInteractionTarget>().Toggle();
             yield return WaitFor(() => emitter.ShotsFired > 0, "the emitter fires its first shot", 15f);
+            yield return WaitFor(() => emitterBody.sharedMaterials.Any(m => m != null && m.name == "AtmosRunningLampFlowing"),
+                "the emitter's status strip lights green while it fires", 3f);
             EmitterBeamHit hit = emitter.ServerFire();
             Assert.AreEqual(EmitterBeamHitKind.Absorbed, hit.Kind,
                 $"the beam from {emitter.transform.position} ends in the crystal at {crystal.transform.position}, not at {hit.Point}");

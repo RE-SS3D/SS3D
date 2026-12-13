@@ -43,6 +43,9 @@ namespace SS3D.Systems.Supermatter.Editor
         private const string Sound = "Assets/Art/Sound/Furniture/Machines/Supermatter/";
         private const string PaletteMaterial = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string EmissionMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
+
+        // A "<name> Status Emission" slot is a status strip AtmosRunningGlow recolours (the emitter's).
+        private const string StatusLampMaterial = "Assets/Art/Models/Structures/Pipes/AtmosStatusLamp.mat";
         private const string CrystalMaterialPath = Art + "SupermatterCrystal.mat";
         private const string ConsoleScreenOff = "Assets/Art/Models/Furniture/Machines/Computers/ConsoleScreenOff.mat";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
@@ -335,7 +338,18 @@ namespace SS3D.Systems.Supermatter.Editor
         {
             Material palette = DB.LoadAssetAtPath<Material>(PaletteMaterial);
             Material emission = DB.LoadAssetAtPath<Material>(EmissionMaterial);
-            return source.Select(m => m != null && m.name.Contains("Emission") ? emission : palette).ToArray();
+            Material status = DB.LoadAssetAtPath<Material>(StatusLampMaterial);
+            return source.Select(Pick).ToArray();
+
+            Material Pick(Material imported)
+            {
+                if (imported == null)
+                    return palette;
+                if (imported.name.Contains("Status"))
+                    return status;
+
+                return imported.name.Contains("Emission") ? emission : palette;
+            }
         }
 
         /// <summary>The crystal's own palette copy with emission on, so the view can drive its glow per renderer.</summary>

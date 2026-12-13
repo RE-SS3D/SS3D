@@ -33,7 +33,7 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 - `Assets/Scripts/SS3D/Systems/Supermatter/SupermatterArcResolver.cs`: the arc ladder; `SupermatterArcWorld.cs` for the live targets and sight
 - `Assets/Scripts/SS3D/Systems/Supermatter/TeslaCoil.cs` and `TeslaCoilAccumulator.cs`: arcs to grid power
 - `Assets/Scripts/SS3D/Systems/Supermatter/GroundingRod.cs`: soaks up every arc that reaches it, so the coils' 75% leftover doesn't find the engineers
-- `Assets/Scripts/SS3D/Systems/Supermatter/EmitterController.cs`, `EmitterCadence.cs`, `EmitterBeam.cs`: the emitter
+- `Assets/Scripts/SS3D/Systems/Supermatter/EmitterController.cs`, `EmitterCadence.cs`, `EmitterBeam.cs`: the emitter; its "Emitter Status Emission" strip is an `AtmosRunningGlow` slot, dark off, amber on but unable to fire, green while firing (/tg/ `emitter_+lp` / `emitter_+a`)
 - `Assets/Scripts/SS3D/Systems/Supermatter/SupermatterWarnings.cs`, `SupermatterDelamination.cs`: radio schedule, countdown readout, blast size
 - `Assets/Scripts/SS3D/Systems/Supermatter/SupermatterRadiation.cs`: /tg/ `emit_radiation` threshold and chance; the pulse itself is Health's (`Systems/Health/Radiation/`)
 - `Assets/Scripts/SS3D/Systems/Supermatter/SupermatterContact.cs`, `SupermatterTouchInteraction.cs`, `SupermatterConsumption.cs`: touch-dust
