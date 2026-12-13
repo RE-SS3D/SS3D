@@ -12,7 +12,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// <c>_SS3DAuthoringFullbright</c> on the toon path and suppress client vision FOV.
     /// </para>
     /// <para>
-    /// The Settings popover's Real Lighting switch (<see cref="SetRealLighting"/>) turns the fullbright off while the
+    /// The Real Lighting button beside the Atmos and Power views (<see cref="SetRealLighting"/>) turns the fullbright off while the
     /// editor stays open, so an author placing lights sees what they reach; vision stays suppressed. Client-only, kept
     /// for the session.
     /// </para>

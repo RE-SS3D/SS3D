@@ -718,8 +718,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                             InvincibleChanged?.Invoke(v);
                         });
                     }
-                    // Client-side: the toon shader's authoring fullbright off, so placed lights show what they reach.
-                    AddSwitchRow(container, "Real Lighting", MapEditorLighting.RealLighting, MapEditorLighting.SetRealLighting);
                     AddSwitchRow(container, "Debug Overlay", _vm.DebugOverlay, v =>
                     {
                         _vm.DebugOverlay = v;

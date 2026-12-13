@@ -14,7 +14,7 @@ namespace SS3D.Tests
 {
     // Guards: with the round paused by the open map editor, a placed cable and a removed pipe join their networks at
     // once, so the Power and Atmos views and Map Check follow an edit without Step or Resume, and a pipe laid behind a pump
-    // joins it (its inlet cap shows) · Not cheaper because: the
+    // joins it (its inlet cap shows); the Real Lighting button toggles · Not cheaper because: the
     // editor's pause, the paused simulation channels and the hub's settle only meet in a running session
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -22,6 +22,7 @@ namespace SS3D.Tests
     {
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         private static readonly Vector3 Cell = new(3f, 0f, 2f);
+        private const string Active = "map-editor-icon-btn--active";
         private static readonly Vector3 PumpCell = new(3f, 0f, 5f);
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
@@ -61,13 +62,32 @@ namespace SS3D.Tests
                 Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject((TileObjectSo)Tiles.GetAsset("AtmosPipesSurface"), PumpCell + Vector3.back,
                     Direction.North, true, false, false, out _), "The pipe behind the pump places");
                 yield return WaitFor(() => pump.InletJoined, "the pump joins the pipe laid behind it under the pause");
+                Transform inletCap = pump.transform.Find("InletCap");
+                Assert.IsNotNull(inletCap, "The pump has an inlet cap");
+                yield return WaitFor(() => inletCap.gameObject.activeSelf, "the pump's inlet cap shows");
                 Assert.IsTrue(atmos.SimulationPaused && electricity.SimulationPaused, "Nothing resumed the round");
+
+                Assert.IsTrue(editor.TryGetComponent(out UnityEngine.UIElements.UIDocument document), "The editor has its document");
+                var realLighting = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(document.rootVisualElement, "systems-view-real-lighting");
+                Assert.IsNotNull(realLighting, "Real Lighting sits beside the view toggles");
+                Assert.IsFalse(realLighting.ClassListContains(Active), "The editor opens fullbright");
+                Press(realLighting);
+                Assert.IsTrue(realLighting.ClassListContains(Active), "The button turns real lighting on");
+                Press(realLighting);
+                Assert.IsFalse(realLighting.ClassListContains(Active), "and off again");
             }
             finally
             {
                 if (editor.IsActive)
                     setActive.Invoke(editor, new object[] { false });
             }
+        }
+
+        private static void Press(UnityEngine.UIElements.Button button)
+        {
+            using var submit = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
         }
 
         private static AtmosPumpController FindPumpAt(Vector3 cell)

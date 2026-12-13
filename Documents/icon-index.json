@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T17:23:53.655713+00:00",
+  "generated_at": "2026-12-13T12:57:00.482478+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "source": "map-editor",
-      "count": 41,
+      "count": 42,
       "root": "Assets/Art/Icons/map-editor"
     },
     {
@@ -49,10 +49,10 @@
     }
   ],
   "summary": {
-    "total_icons": 4871,
+    "total_icons": 4872,
     "source_count": 9,
     "pack_count": 37,
-    "svg_count": 4227
+    "svg_count": 4228
   },
   "packs": [
     {
@@ -49638,6 +49638,17 @@
       "path": "Assets/Art/Icons/map-editor/layers.svg",
       "tags": [
         "layers"
+      ]
+    },
+    {
+      "name": "lightbulb.svg",
+      "stem": "lightbulb",
+      "extension": "svg",
+      "source": "map-editor",
+      "pack": "map-editor",
+      "path": "Assets/Art/Icons/map-editor/lightbulb.svg",
+      "tags": [
+        "lightbulb"
       ]
     },
     {
