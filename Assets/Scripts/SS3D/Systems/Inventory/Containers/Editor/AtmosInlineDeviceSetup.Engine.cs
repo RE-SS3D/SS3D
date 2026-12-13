@@ -241,8 +241,6 @@ namespace SS3D.Systems.Atmospherics.Editor
 
                 var machine = new SerializedObject(root.AddComponent<AtmosThermomachineController>());
                 machine.FindProperty("_powerConsumer").objectReferenceValue = power;
-                machine.FindProperty("_onIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(OpenIcon);
-                machine.FindProperty("_offIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(ClosedIcon);
                 machine.FindProperty("_defaultTargetTemperature").floatValue = target;
                 machine.ApplyModifiedPropertiesWithoutUndo();
 

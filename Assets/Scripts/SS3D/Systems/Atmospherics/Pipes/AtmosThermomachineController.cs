@@ -15,12 +15,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
     public sealed class AtmosThermomachineController : AtmosUnaryDeviceBase, IUseTarget
     {
         [SerializeField]
-        private Sprite _onIcon;
-
-        [SerializeField]
-        private Sprite _offIcon;
-
-        [SerializeField]
         private float _defaultTargetTemperature = AtmosThermomachine.MinTargetTemperature;
 
         private readonly SyncVar<float> _targetTemperature = new(AtmosThermomachine.MinTargetTemperature);
@@ -53,8 +47,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 {
                     OnName = "Turn off",
                     OffName = "Turn on",
-                    IconOn = _onIcon,
-                    IconOff = _offIcon,
+                    // A machine's power switch, as the other machines' (not the injector's valve wheel).
+                    Icon = InteractionIconLookup.Power,
                 },
             };
         }

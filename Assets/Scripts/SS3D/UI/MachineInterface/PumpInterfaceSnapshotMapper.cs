@@ -99,8 +99,8 @@ namespace SS3D.UI.MachineInterface
         private static PumpInterfaceViewModel ThermalViewModel(PumpInterfaceSnapshot snapshot, PumpInterfaceViewModel model)
         {
             model.FooterText = $"SS3D Atmospherics — {snapshot.DeviceTitle}";
-            model.InletPressureText = snapshot.Connected ? $"{snapshot.InletPressureKpa:F1} K" : "—";
-            model.OutletPressureText = $"{snapshot.TargetOutletPressureKpa} K";
+            model.InletPressureText = snapshot.Connected ? PumpInterfaceViewModel.TemperatureText(snapshot.InletPressureKpa, 1) : "—";
+            model.OutletPressureText = PumpInterfaceViewModel.TemperatureText(snapshot.TargetOutletPressureKpa, 0);
             model.StatusHeadline = snapshot.DeviceTitle;
             if (!snapshot.Powered)
             {
