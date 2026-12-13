@@ -12,6 +12,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public sealed class AtmosPumpController : AtmosInlineDeviceBase, IAmbientLoopState
     {
+        protected override bool HasRunningGlow => true;
+
         private static readonly int PumpActiveId = Animator.StringToHash("pumpActive");
 
         [SerializeField]

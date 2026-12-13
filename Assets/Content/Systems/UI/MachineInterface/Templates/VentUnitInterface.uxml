@@ -68,7 +68,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="vent-target-column">
                             <ui:VisualElement class="vent-target-labels">
-                                <ui:Label text="Internal target pressure" class="vent-target-title font-body" />
+                                <ui:Label text="Room target pressure" class="vent-target-title font-body" />
                                 <ui:Label name="target-gated-hint" class="vent-gated-hint font-terminal" text="" />
                             </ui:VisualElement>
                             <ss3d:NumericStepper name="target-stepper" value-text="101 kPa" />

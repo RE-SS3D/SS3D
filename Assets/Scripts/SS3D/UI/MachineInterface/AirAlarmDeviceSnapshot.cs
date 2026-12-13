@@ -12,6 +12,11 @@ namespace SS3D.UI.MachineInterface
 
         public float TargetKpa;
 
+        public float RoomKpa;
+
+        /// <summary>NaN with no line.</summary>
+        public float LineKpa;
+
         public bool FilterO2;
 
         public bool FilterN2;

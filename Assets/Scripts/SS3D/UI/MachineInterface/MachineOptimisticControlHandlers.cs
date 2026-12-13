@@ -329,7 +329,8 @@ namespace SS3D.UI.MachineInterface
                 && controlId == MachineInterfaceControlIds.Atmos.TargetPressure
                 && !canister.ControlsLocked)
             {
-                float next = canister.ReleasePressureKpa + (Math.Clamp(delta, -1f, 1f) * CanisterRelease.ReleaseStepKpa);
+                float next = canister.ReleasePressureKpa
+                    + (Math.Clamp(delta, -Components.NumericStepper.LimitDelta, Components.NumericStepper.LimitDelta) * CanisterRelease.ReleaseStepKpa);
                 canister.ReleasePressureKpa = (int)MathF.Round(CanisterRelease.ClampReleaseKpa(next));
             }
         }

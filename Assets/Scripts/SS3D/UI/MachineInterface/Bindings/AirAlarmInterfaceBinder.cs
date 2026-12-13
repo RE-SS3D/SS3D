@@ -313,7 +313,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 {
                     TypeLabel = device.Kind == AirAlarmConnectedDeviceKind.Vent ? "VENT" : "SCRUBBER",
                     DeviceName = device.Name,
-                    StateText = device.Powered ? "Online" : "Offline",
+                    StateText = DeviceState(device),
                     Powered = device.Powered,
                     Selected = device.Id == model.SelectedDeviceId,
                 };
@@ -350,6 +350,16 @@ namespace SS3D.UI.MachineInterface.Bindings
                     _deviceDetail.SetFilterState(filter.Key, filter.Value);
                 }
             }
+        }
+
+        /// <summary>
+        /// On or off, then the room's pressure and the line's, as /tg/'s air alarm lists each vent's and scrubber's
+        /// external and internal pressure: "On · 101 / 340 kPa", "Off · 98 kPa / no line".
+        /// </summary>
+        public static string DeviceState(AirAlarmConnectedDevice device)
+        {
+            string line = float.IsNaN(device.LineKpa) ? " kPa / no line" : $" / {device.LineKpa:0} kPa";
+            return $"{(device.Powered ? "On" : "Off")} · {device.RoomKpa:0}{line}";
         }
 
         private static StatusTone GetScenarioTone(AirAlarmScenario scenario)
