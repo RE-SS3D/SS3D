@@ -4,6 +4,7 @@ using SS3D.Systems;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -12,7 +13,8 @@ namespace EditorTests
     /// <summary>
     /// An item's own carry bones over its hold style's pose (<see cref="HumanoidHoldPoses.FindOwnCarry"/>,
     /// <see cref="HumanoidHoldPoses.LayCarry"/>), and the arm of a hold other than carrying (the upper arm, forearm and wrist are
-    /// turns on top of what the body does, <see cref="HoldGuide.ApplySituation"/> and <see cref="HoldGuide.TurnMemory"/>).
+    /// turns on top of what the body does, <see cref="HoldGuide.ApplySituation"/> and <see cref="HoldGuide.TurnMemory"/>), and the
+    /// Item holds mode's bone links and arm solve that moves a carried item with its hand (<see cref="ViewerArmIk"/>).
     /// </summary>
     public class HoldWristAndArmTests
     {
@@ -246,6 +248,37 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheBoneLinksRunFromTheUpperArmToTheTipOfEachFinger()
+        {
+            HandPart upper = ViewerHandPose.Parts[1];
+            HandPart fore = ViewerHandPose.Parts[2];
+            HandPart wrist = ViewerHandPose.Parts[3];
+
+            Assert.That(ViewerHandPose.ParentOf(ViewerHandPose.Parts[0]), Is.Null, "the grip point hangs from no bone");
+            Assert.That(ViewerHandPose.ParentOf(upper), Is.Null);
+            Assert.That(ViewerHandPose.ParentOf(fore), Is.SameAs(upper));
+            Assert.That(ViewerHandPose.ParentOf(wrist), Is.SameAs(fore));
+            foreach (HandPart part in ViewerHandPose.Parts)
+            {
+                if (!part.IsFinger)
+                {
+                    continue;
+                }
+
+                HandPart parent = ViewerHandPose.ParentOf(part);
+                if (part.Joint == 1)
+                {
+                    Assert.That(parent, Is.SameAs(wrist), $"{part.Label} hangs from the wrist");
+                }
+                else
+                {
+                    Assert.That(parent.Group, Is.EqualTo(part.Group), $"{part.Label} hangs from its own finger");
+                    Assert.That(parent.Joint, Is.EqualTo(part.Joint - 1));
+                }
+            }
+        }
+
+        [Test]
         public void TheArmTurnsAreOnlyTheArmBones()
         {
             Assert.That(HoldGuide.IsArmTurnBone("upper_arm_r"), Is.True);
@@ -321,6 +354,109 @@ namespace EditorTests
                 Object.DestroyImmediate(weapon);
                 Object.DestroyImmediate(ranged);
             }
+        }
+
+        [Test]
+        public void TheViewerReadsAPrefabsStartingTraits_AndHoldsItByThem()
+        {
+            Trait weapon = ScriptableObject.CreateInstance<Trait>();
+            weapon.Name = "Weapon";
+            GameObject prefab = new("Baton");
+            _spawned.Add(prefab);
+            try
+            {
+                Item item = prefab.AddComponent<Item>();
+                Assert.That(ViewerLoadout.StartingTraits(item), Is.Empty);
+                Assert.That(ViewerLoadout.StartingTraits(null), Is.Empty);
+
+                UnityEditor.SerializedObject serialized = new(item);
+                UnityEditor.SerializedProperty list = serialized.FindProperty("_startingTraits");
+                list.arraySize = 1;
+                list.GetArrayElementAtIndex(0).objectReferenceValue = weapon;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.That(ViewerLoadout.StartingTraits(item), Is.EqualTo(new[] { weapon }));
+                Assert.That(HumanoidBodyStateBridge.ArmHoldFor(ViewerLoadout.StartingTraits(item)), Is.EqualTo(ArmHoldPose.Weapon));
+            }
+            finally
+            {
+                Object.DestroyImmediate(weapon);
+            }
+        }
+
+        // The arm solve ---------------------------------------------------------------------------------------------------
+
+        private void Arm(out Transform upper, out Transform fore, out Transform hand)
+        {
+            Transform shoulder = Bone("shoulder", null, Vector3.zero);
+            upper = Bone("upper", shoulder, Vector3.zero);
+            fore = Bone("fore", upper, new Vector3(0f, -1f, 0f));
+            hand = Bone("hand", fore, new Vector3(0f, -1f, 0f));
+        }
+
+        private static void Pose(Transform upper, Transform fore, Transform hand, Quaternion upperWorld, Quaternion foreWorld, Quaternion handWorld)
+        {
+            upper.rotation = upperWorld;
+            fore.rotation = foreWorld;
+            hand.rotation = handWorld;
+        }
+
+        [Test]
+        public void TheArmReachesAPointInRange()
+        {
+            Arm(out Transform upper, out Transform fore, out Transform hand);
+            Vector3 target = new(1f, -1f, 0.2f);
+
+            Assert.That(ViewerArmIk.Solve(upper, fore, hand, target, Quaternion.identity, out Quaternion u, out Quaternion f, out Quaternion h), Is.True);
+            Pose(upper, fore, hand, u, f, h);
+
+            Assert.That(Vector3.Distance(hand.position, target), Is.LessThan(Tolerance));
+            Assert.That(Vector3.Distance(fore.position, upper.position), Is.EqualTo(1f).Within(Tolerance), "the upper arm keeps its length");
+            Assert.That(Vector3.Distance(hand.position, fore.position), Is.EqualTo(1f).Within(Tolerance), "the forearm keeps its length");
+        }
+
+        [Test]
+        public void TheHandTakesTheWantedRotation()
+        {
+            Arm(out Transform upper, out Transform fore, out Transform hand);
+            Quaternion wanted = Quaternion.Euler(10f, 80f, -35f);
+
+            ViewerArmIk.Solve(upper, fore, hand, new Vector3(0.5f, -1.2f, 0.3f), wanted, out Quaternion u, out Quaternion f, out Quaternion h);
+
+            Assert.That(Quaternion.Angle(h, wanted), Is.LessThan(Tolerance));
+        }
+
+        [Test]
+        public void TheElbowKeepsItsSide()
+        {
+            Arm(out Transform upper, out Transform fore, out Transform hand);
+            // Bent toward +Z now: the hand is below and in front of the shoulder, the elbow behind the line to it... start from a bent arm.
+            upper.localRotation = Quaternion.Euler(-40f, 0f, 0f);
+            fore.localRotation = Quaternion.Euler(80f, 0f, 0f);
+            Vector3 bendBefore = fore.position - upper.position;
+            Vector3 lineBefore = hand.position - upper.position;
+            float sideBefore = Vector3.Dot(Vector3.Cross(lineBefore, bendBefore), Vector3.right);
+
+            Vector3 target = hand.position + new Vector3(0.2f, 0.1f, 0.1f);
+            ViewerArmIk.Solve(upper, fore, hand, target, hand.rotation, out Quaternion u, out Quaternion f, out Quaternion h);
+            Pose(upper, fore, hand, u, f, h);
+            float sideAfter = Vector3.Dot(Vector3.Cross(hand.position - upper.position, fore.position - upper.position), Vector3.right);
+
+            Assert.That(Mathf.Sign(sideAfter), Is.EqualTo(Mathf.Sign(sideBefore)), "the elbow stays on the side it was");
+            Assert.That(Vector3.Distance(hand.position, target), Is.LessThan(Tolerance));
+        }
+
+        [Test]
+        public void ATargetOutOfReachPutsTheHandAsNearAsTheArmGets()
+        {
+            Arm(out Transform upper, out Transform fore, out Transform hand);
+            Vector3 target = new(0f, -5f, 0f);
+
+            ViewerArmIk.Solve(upper, fore, hand, target, Quaternion.identity, out Quaternion u, out Quaternion f, out Quaternion h);
+            Pose(upper, fore, hand, u, f, h);
+
+            Assert.That(Vector3.Distance(hand.position, upper.position), Is.EqualTo(2f).Within(0.01f), "the arm is out straight, short of it");
+            Assert.That(Vector3.Angle(hand.position - upper.position, Vector3.down), Is.LessThan(0.5f), "on the line to the target");
         }
     }
 }
