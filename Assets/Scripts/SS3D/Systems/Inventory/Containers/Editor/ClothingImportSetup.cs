@@ -117,23 +117,28 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("WeldingMask", "Engineering", Slot.Head, "Welding Helmet", "A dark-visored welding helmet."),
             new("GogglesMeson", "Engineering", Slot.Glasses, "Meson Goggles", "Green-lensed engineering goggles."),
             // /tg/ suits/utility.dm radiation suit and hood: they keep radiation out only together (RadiationGearSetup).
-            new("RadiationSuit", "Engineering", Slot.Outer, "Radiation Suit",
+            new("RadiationSuit", "RadiationGear", Slot.Outer, "Radiation Suit",
                 "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'"),
-            new("RadiationHood", "Engineering", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"),
+            new("RadiationHood", "RadiationGear", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
             new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
             new("ShoeSyndicateBoots", "Syndicate", Slot.Shoes, "Combat Boots", "A pair of black combat boots."),
             new("GloveSyndicate", "Syndicate", Slot.Gloves, "Combat Gloves", "Black fingerless combat gloves."),
         };
 
-        public static int SetupAll()
+        public static int SetupAll() => Setup(Garments);
+
+        /// <summary>Rebuilds the named garments only (e.g. one set's after its art changes).</summary>
+        public static int SetupOnly(params string[] names) => Setup(Garments.Where(g => names.Contains(g.Name)).ToList());
+
+        private static int Setup(IReadOnlyList<Garment> garments)
         {
             if (!DB.IsValidFolder(Art + "Meshes")) DB.CreateFolder(Art.TrimEnd('/'), "Meshes");
             var human = DB.LoadAssetAtPath<GameObject>(Hardsuit.HumanPath);
             var target = human.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "HumanTorso");
             var palette = DB.LoadAssetAtPath<Material>(PalettePath);
             var models = new Dictionary<string, GameObject>();
-            foreach (Garment garment in Garments)
+            foreach (Garment garment in garments)
             {
                 if (!models.TryGetValue(garment.Set, out GameObject model))
                 {
@@ -149,9 +154,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             DB.SaveAssets();
             // The prefabs on disk are right, but replacing their meshes can leave the editor's loaded copies pointing at
             // dead meshes until a restart; reimport them so a rerun followed by Play shows the new clothes.
-            foreach (Garment garment in Garments)
+            foreach (Garment garment in garments)
                 DB.ImportAsset(Clothing + garment.Name + ".prefab", ImportAssetOptions.ForceUpdate);
-            return Garments.Count;
+            return garments.Count;
         }
 
         /// <summary>Dresses the job loadouts in their department clothing.</summary>
@@ -197,7 +202,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 root.name = garment.Name;
-                Mesh preview = Hardsuit.SaveMesh(Hardsuit.BakePreview(model, source, garment.Name + "Preview"), Meshes + garment.Name + "Preview.asset");
+                // The artist's own "<name>Preview" mesh when the set has one (the radiation suit), else the worn shape baked.
+                Mesh preview = ArtistMesh(model, garment.Name + "Preview");
+                if (preview == null)
+                    preview = Hardsuit.BakePreview(model, source, garment.Name + "Preview");
+                preview = Hardsuit.SaveMesh(preview, Meshes + garment.Name + "Preview.asset");
                 MeshFilter folded = model.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == garment.Name + "Folded");
                 Material[] materials = { palette };
                 Hardsuit.ReplaceShapes(root, preview, folded != null ? folded.sharedMesh : preview, folded != null ? folded.transform : root.transform,
@@ -282,6 +291,26 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
+        /// A copy of the plain (unskinned) mesh the set's FBX carries under <paramref name="meshName"/>, moved into the
+        /// model's own space as the baked previews are (the FBX keeps it Z-up under a turned node), or null.
+        /// </summary>
+        private static Mesh ArtistMesh(GameObject model, string meshName)
+        {
+            MeshFilter filter = model.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == meshName);
+            if (filter == null)
+                return null;
+
+            Matrix4x4 toModel = model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            Mesh mesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+            mesh.name = meshName;
+            mesh.vertices = mesh.vertices.Select(v => toModel.MultiplyPoint3x4(v)).ToArray();
+            mesh.normals = mesh.normals.Select(n => toModel.MultiplyVector(n).normalized).ToArray();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
         /// Turns a worn mesh 180° about the vertical axis through its own centre, so it stays on the head. Worn meshes
         /// are in Human's bind space: Z up, the face toward -Y.
         /// </summary>
@@ -308,7 +337,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// </summary>
         private static Mesh WorldMesh(GameObject model, SkinnedMeshRenderer source, Garment garment, Func<int, bool> keep)
         {
-            Mesh baked = Hardsuit.BakePreview(model, source, garment.Name + "World");
+            // The artist's own "<name>World" mesh when the set has one (the radiation hood), else the worn shape baked.
+            Mesh baked = ArtistMesh(model, garment.Name + "World");
+            if (baked == null)
+                baked = Hardsuit.BakePreview(model, source, garment.Name + "World");
             if (keep != null)
             {
                 Mesh side = Hardsuit.KeepVertices(baked, keep, garment.Name + "World");
