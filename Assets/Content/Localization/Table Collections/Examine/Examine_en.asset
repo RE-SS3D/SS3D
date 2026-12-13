@@ -3462,15 +3462,6 @@ MonoBehaviour:
     m_Localized: Ashes to ashes, dust to dust, and into space.
     m_Metadata:
       m_Items: []
-  - m_Id: 309559226571923456
-    m_Localized: Radiation Suit Closet
-    m_Metadata:
-      m_Items: []
-  - m_Id: 309559226571923457
-    m_Localized: A locker with a radiation suit, a hood and a geiger counter. The
-      trefoil on the door says why.
-    m_Metadata:
-      m_Items: []
   - m_Id: 309559227826020352
     m_Localized: Radiation Suit
     m_Metadata:

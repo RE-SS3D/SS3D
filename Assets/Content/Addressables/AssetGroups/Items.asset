@@ -215,11 +215,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 1b5d1d94a00b1b9458178b352933ba06
-    m_Address: RadiationCloset
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1c186e1683d8b594da82283beb9c75f2
     m_Address: StampCentcom
     m_ReadOnly: 0

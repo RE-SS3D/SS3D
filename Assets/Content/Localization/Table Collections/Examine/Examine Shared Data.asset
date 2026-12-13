@@ -3339,14 +3339,6 @@ MonoBehaviour:
     m_Key: items.cosmetic.ash_pile.desc
     m_Metadata:
       m_Items: []
-  - m_Id: 309559226571923456
-    m_Key: furniture.storage.radiation_closet.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 309559226571923457
-    m_Key: furniture.storage.radiation_closet.desc
-    m_Metadata:
-      m_Items: []
   - m_Id: 309559227826020352
     m_Key: items.clothing.radiation_suit.name
     m_Metadata:

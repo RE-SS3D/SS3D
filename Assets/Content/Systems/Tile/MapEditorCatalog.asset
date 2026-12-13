@@ -1960,14 +1960,6 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
-  - AssetName: RadiationCloset
-    Mode: 0
-    Subcategory: 104
-    Heading: Lockers
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - furniture
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
