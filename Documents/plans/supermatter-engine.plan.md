@@ -211,6 +211,7 @@ None is open.
 | 65 | Status: Inactive wins over Notify while the crystal has no energy (damage states still come first) | owner | owner 2026-12-12; tg `get_status` order differs |
 | 66 | Factors shown per second (two steps), not per tick | owner | owner 2026-12-12 |
 | 67 | Arc power adds /tg/'s High Energy Bonus row above 5000 MeV | owner + tg | owner 2026-12-12; tg `sm_ui_data` |
+| 68 | Tesla delamination (a roaming energy ball when the crystal delams above 5000 MeV, /tg/ `tesla` delam) wanted as a follow-up effort, not this plan; grounding rods still catch every arc, as in /tg/ | owner | owner 2026-12-13; tg `delamination/tesla.dm`, `supermatter_extra_effects.dm` |
 
 ## Phases
 
