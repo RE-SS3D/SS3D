@@ -15,19 +15,77 @@ using DB = UnityEditor.AssetDatabase;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
-    /// <summary>Repeatable import adaptation and content recipe for the Drive hardsuit.</summary>
+    /// <summary>
+    /// Import adaptation and content recipe for the Drive hardsuit. After a re-export, <see cref="BakeMeshes"/> (which
+    /// the human model export runs) takes the new art into the meshes and leaves the prefabs alone; <see cref="SetupAll"/>
+    /// also rebuilds the prefabs from their templates, keeping the poses set in the Item Pose Editor (<see cref="TunedItemPoses"/>).
+    /// </summary>
     public static class SyndicateHardsuitSetup
     {
         public const string HumanPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
         private const string Art = "Assets/Art/Models/Items/Clothing/Syndicate/";
-        private const string Clothing = "Assets/Content/WorldObjects/Items/Clothing/";
 
+        /// <summary>The hardsuit, helmet and magboots, written by Tools/human/export_human.py from the human blend.</summary>
+        public const string Model = Art + "SyndicateHardsuit.fbx";
+        private const string Clothing = "Assets/Content/WorldObjects/Items/Clothing/";
+        private const string Suit = "SyndicateHardsuit";
+        private const string Helmet = "SyndicateHardsuitHelmet";
+        private const string Magboots = "SyndicateMagboots";
+
+        /// <summary>
+        /// Bakes the suit's, helmet's and magboots' worn and preview meshes from the FBX into the assets the prefabs
+        /// already use, and leaves the prefabs as they are, with the hold points tuned on them.
+        /// </summary>
+        public static int BakeMeshes()
+        {
+            GameObject model = LoadModel();
+            SkinnedMeshRenderer target = BodyRenderer();
+            ShapedMeshes(model, target, Suit);
+            ShapedMeshes(model, target, Helmet);
+            MagbootMeshes(model, target);
+            DB.SaveAssets();
+            // As in ClothingImportSetup: the editor's loaded prefabs can keep pointing at the replaced meshes until reimported.
+            foreach (string name in new[] { Suit, Helmet, Magboots })
+                DB.ImportAsset(Clothing + name + ".prefab", ImportAssetOptions.ForceUpdate);
+            return 3;
+        }
+
+        /// <summary>Human's torso renderer, whose bones every worn mesh is remapped onto.</summary>
+        internal static SkinnedMeshRenderer BodyRenderer() =>
+            DB.LoadAssetAtPath<GameObject>(HumanPath).GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "HumanTorso");
+
+        private static GameObject LoadModel()
+        {
+            var model = DB.LoadAssetAtPath<GameObject>(Model);
+            if (model == null) throw new InvalidOperationException("Missing Syndicate hardsuit FBX; run Tools/human/export_human_to_unity.py");
+            return model;
+        }
+
+        /// <summary>The worn mesh on Human's bones and the worn shape baked for the hand, floor and icon.</summary>
+        private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer target, string name)
+        {
+            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
+            return (SaveMesh(AdaptMesh(source, target), Art + name + "Worn.asset"),
+                SaveMesh(BakePreview(model, source, name + "Preview"), Art + name + "Preview.asset"));
+        }
+
+        /// <summary>The pair in the FBX as a worn mesh per side.</summary>
+        private static (Mesh Left, Mesh Right) MagbootMeshes(GameObject model, SkinnedMeshRenderer target)
+        {
+            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == Magboots);
+            bool[] left = source.sharedMesh.boneWeights.Select(w => source.bones[w.boneIndex0].name.EndsWith("_l")).ToArray();
+            var adapted = AdaptMesh(source, target);
+            var leftMesh = SaveMesh(KeepVertices(adapted, i => left[i], Magboots + "WornLeft"), Art + Magboots + "WornLeft.asset");
+            var rightMesh = SaveMesh(KeepVertices(adapted, i => !left[i], Magboots + "WornRight"), Art + Magboots + "WornRight.asset");
+            UnityEngine.Object.DestroyImmediate(adapted);
+            return (leftMesh, rightMesh);
+        }
+
+        /// <summary>Builds the meshes and prefabs from their templates; a rebuild keeps each prefab's tuned poses.</summary>
         public static int SetupAll()
         {
-            var model = DB.LoadAssetAtPath<GameObject>(Art + "SyndicateHardsuit.fbx");
-            if (model == null) throw new InvalidOperationException("Missing Syndicate hardsuit FBX");
-            var human = DB.LoadAssetAtPath<GameObject>(HumanPath);
-            var target = human.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "HumanTorso");
+            GameObject model = LoadModel();
+            SkinnedMeshRenderer target = BodyRenderer();
             var palette = DB.LoadAssetAtPath<Material>("Assets/Content/WorldObjects/World/Materials/Palette.mat");
             const string emissionPath = Art + "SyndicateEmission.mat";
             var emission = DB.LoadAssetAtPath<Material>(emissionPath);
@@ -48,8 +106,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             accepted.GetArrayElementAtIndex(0).objectReferenceValue = trait;
             filterSo.FindProperty("deniedTraits").arraySize = 0;
             filterSo.ApplyModifiedPropertiesWithoutUndo();
-            var suit = Build(model, target, "SyndicateHardsuit", "SyndicateHardsuitItem", "JumpsuitGrey", ClothType.ExoSuit, trait, materials);
-            var helmet = Build(model, target, "SyndicateHardsuitHelmet", null, "TruckerCap", ClothType.Head,
+            var suit = Build(model, target, Suit, "SyndicateHardsuitItem", "JumpsuitGrey", ClothType.ExoSuit, trait, materials);
+            var helmet = Build(model, target, Helmet, null, "TruckerCap", ClothType.Head,
                 DB.LoadAssetAtPath<Trait>("Assets/Content/Data/Traits/Wearables/Hat.asset"), materials);
             var magboot = BuildMagboot(model, target, materials);
             var loadout = DB.LoadAssetAtPath<RoleLoadout>("Assets/Content/Data/Roles/Loadouts/OperativeLoadout.asset");
@@ -73,14 +131,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static ObjectAssetReference Build(GameObject model, SkinnedMeshRenderer target, string name,
             string foldedName, string template, ClothType type, Trait trait, Material[] materials)
         {
-            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
-            var mesh = SaveMesh(AdaptMesh(source, target), Art + name + "Worn.asset");
+            (Mesh mesh, Mesh preview) = ShapedMeshes(model, target, name);
+            TunedItemPoses poses = TunedItemPoses.Read(Clothing + name + ".prefab");
             var reference = EnsurePrefab(name, template, out string path);
             var root = PrefabUtility.LoadPrefabContents(path);
             try
             {
                 root.name = name;
-                var preview = SaveMesh(BakePreview(model, source, name + "Preview"), Art + name + "Preview.asset");
                 // A helmet does not fold, so it looks the same on the head, in the hand and on the floor.
                 var folded = foldedName != null
                     ? model.GetComponentsInChildren<MeshFilter>(true).First(f => f.name == foldedName)
@@ -126,6 +183,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
                 if (root.GetComponent<SealedGearItemExtension>() == null) root.AddComponent<SealedGearItemExtension>();
                 WireExamine(root, name, type == ClothType.Head ? "syndicate_hardsuit_helmet" : "syndicate_hardsuit");
+                poses?.Apply(root, attachment.transform);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
@@ -136,14 +194,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>One Item is the whole pair, like every shoe; the pair in the FBX becomes a mesh per side.</summary>
         private static ObjectAssetReference BuildMagboot(GameObject model, SkinnedMeshRenderer target, Material[] materials)
         {
-            const string name = "SyndicateMagboots";
-            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
-            bool[] left = source.sharedMesh.boneWeights.Select(w => source.bones[w.boneIndex0].name.EndsWith("_l")).ToArray();
-            var adapted = AdaptMesh(source, target);
-            var leftMesh = SaveMesh(KeepVertices(adapted, i => left[i], name + "WornLeft"), Art + name + "WornLeft.asset");
-            var rightMesh = SaveMesh(KeepVertices(adapted, i => !left[i], name + "WornRight"), Art + name + "WornRight.asset");
-            UnityEngine.Object.DestroyImmediate(adapted);
-
+            const string name = Magboots;
+            (Mesh leftMesh, Mesh rightMesh) = MagbootMeshes(model, target);
+            TunedItemPoses poses = TunedItemPoses.Read(Clothing + name + ".prefab");
             var reference = EnsurePrefab(name, "ShoeJackboots", out string path);
             var root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -179,6 +232,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 WirePresentation(root, world, worn);
                 if (root.GetComponent<MagbootItemExtension>() == null) root.AddComponent<MagbootItemExtension>();
                 WireExamine(root, name, "syndicate_magboots");
+                poses?.Apply(root, attachment.transform);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }

@@ -39,9 +39,7 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private const float DoorWaitCloseTime = 4.0f;
 
-        /// <summary>
-        /// Sample slightly above the feet so the point sits near the door volume centerline.
-        /// </summary>
+        /// <summary>Sample slightly above the feet so the point sits near the door volume centerline.</summary>
         private const float OccupantSampleHeight = 0.5f;
 
         /// <summary>
@@ -98,7 +96,7 @@ namespace SS3D.Systems.Furniture
         private bool _opensOnApproach = true;
 
         /// <summary>Seconds an opened door waits before it closes on its own (it still waits for a clear doorway).</summary>
-        [SerializeField]
+        [SerializeField, SS3D.Attributes.AdminEditable(nameof(SetAutoCloseDelay), Min = 0.5f, Max = 60f)]
         private float _autoCloseDelay = DoorWaitCloseTime;
 
         /// <summary>Sounds database id played as the door opens; empty plays the standard airlock sound.</summary>
@@ -469,16 +467,19 @@ namespace SS3D.Systems.Furniture
             return "The door slides shut.";
         }
 
-        /// <summary>
-        /// Server, for <see cref="AirlockStateMachine"/>: whether this movement was forced by a crowbar, which plays the
-        /// forced sound in place of the motors (/tg/ <c>airlockforced.ogg</c>). Reading it clears it.
-        /// </summary>
+        /// <summary>Server, for <see cref="AirlockStateMachine"/>: whether this movement was forced by a crowbar, which plays the
+        /// forced sound in place of the motors (/tg/ <c>airlockforced.ogg</c>). Reading it clears it.</summary>
         public bool ServerTakeForcedMotion()
         {
             bool forced = _forcedMotion;
             _forcedMotion = false;
             return forced;
         }
+
+        /// <summary>Server: the admin inspector's setter for <see cref="_autoCloseDelay"/>; the next close timer uses it.</summary>
+        public void SetAutoCloseDelay(float seconds) => _autoCloseDelay = Mathf.Clamp(seconds, 0.5f, 60f);
+
+        public float AutoCloseDelay => _autoCloseDelay;
 
         /// <summary>Welds the door shut or cuts the welds (/tg/ weld airlock, 4 s). Only a shut door can be welded.</summary>
         [Server]

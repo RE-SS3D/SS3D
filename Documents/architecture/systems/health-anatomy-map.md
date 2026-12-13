@@ -9,6 +9,22 @@
 
 The `Human.fbx` / `Human.prefab` anatomy contract for the health rewrite: which body parts, zones and organs exist and how severing works. Design authority: [health.md](../../design/health.md).
 
+### The model: `Human.fbx`
+
+`Assets/Art/Models/Entities/Humanoids/Human/Human.fbx` holds the whole human on one `HumanArmature`: the body, its dismemberment pieces (`Human Arm Left` …), the ear and eye gore caps, the organs, eyes, hair, brows and the starter clothing (`Jumpsuit - Grey`, `Shoes - HiTops Left` …). The department outfits live in the same blend, sorted with the rest by kind (Jumpsuits, Backpacks, Shoes, Gloves, Accessories), and the export writes each garment, by name, to the file its importer reads: `Assets/Art/Models/Items/Clothing/Jobs/<set>.fbx` and `Syndicate/SyndicateHardsuit.fbx` (`OUTFIT_FILES` in `Tools/human/export_human.py`; [inventory](inventory.md)). The security and medical backpacks are the blend's own `Misc - Backpack Security` and `Medical`, exported under their garment names. All of it is exported from SS3D-Art's `Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend` by one command, `python Tools/human/export_human_to_unity.py` (options in its docstring), or by double-clicking `ExportHumanToUnity.bat` next to the blend, which asks for this project's folder once and remembers it:
+
+1. Headless Blender runs `Tools/human/export_human.py` on the blend as last saved, into a temporary folder.
+2. The run stops if a mesh in a current file is gone from its export, since prefabs would lose it.
+3. The exports replace the files.
+4. Unity runs `Health/Editor/HumanModelImport.Run` (also **SS3D → Entities → Import Human Model**): it reimports the files and checks the avatar, the bone lists and every reference into them. Only then does it rebuild the meshes derived from them. It runs in the open Editor through the `unity` command line, or in batch mode when Unity is closed. If a check fails, the old files are put back.
+
+`Tools/human/merge_old_fbx_into_blend.py` was the one-time step that copied into the blend what it lacked: the pieces from the old `Human.fbx`, `ClothingTemporary.fbx` and `HumanHair.fbx`, and the outfits, whose weights it copied again from the blend's fixed jumpsuits.
+
+- **Names are references.** Prefabs point at its meshes by fileIDs derived from object names, so renaming an object in the blend breaks every prefab that uses it.
+- **One bone list.** Every skinned mesh in `Human.fbx` imports with `Human.prefab`'s 49 bones in one order, which is what lets `ClothesDisplayer` swap a clothing mesh onto the human's renderer. The blend has 14 more shape bones (`belly`, `breast_L` …); the export moves their weights to the bone each hangs from, removes them, and stops if the order changes.
+- **Fixed frames.** `Tools/human/mesh_frames.json` holds the origin and rotation of every mesh the game used before the merge, and the export gives each mesh exactly that frame. World items, hair styles, organs and ears draw these meshes unskinned, so their vertices must not move between exports. A mesh not in the table keeps its blend origin with scale applied; split shoe and glove halves are centred on themselves. When a prefab starts drawing such a mesh unskinned, add its frame to the table, or moving its origin in the blend will move it in game. The import report names every mesh that moved.
+- **Derived meshes.** The export copies the body's weights onto the dismemberment pieces, so the living body bends like the clothing over it. The gib meshes (`HumanBodyParts/Baked/`, `BodyPartBakeRecipe.BakeAll`) and the jumpsuit ankle meshes (`ClothingPrefabSetup.SetupAll`) are built from those pieces, and `HumanModelImport` rebuilds both after every export. It also bakes the outfit meshes again (`ClothingImportSetup.BakeMeshes`, `SyndicateHardsuitSetup.BakeMeshes`) and leaves the outfit prefabs alone, since their hold points are tuned by hand.
+
 ### Body-part tree (Human.prefab)
 
 | Prefab | Anatomy role | Detachable | Maps to zone(s) |
@@ -88,6 +104,7 @@ Files are under `Assets/Scripts/SS3D/Systems/Health/`; prefabs under `Assets/Con
 | `BodyPartBones.cs` | A loose part's baked bones: `FindBone`, `PoseLike` (bend as a body stood), `Refit` (joints take the bones as they are) |
 | `BodyPartLook.cs` | A loose part's look from its body (`ServerCopy`), synced; height scales about the first bone; a head's hair, beard and eyebrows; blood; drops the root's unbound mesh copy |
 | `Editor/BodyPartBakeRecipe.cs` | Bakes the part items from `Human.prefab` (meshes, bones, colliders, joints, combined items); `BodyPartCuts` finds where a piece was cut off, `BodyPartItemRegistry` registers the new items, and `HumanBodyPartsPrefabSetup` (also in Run All Human Prefab Recipes) sets the human prefabs after it |
+| `Editor/HumanModelImport.cs` | The Unity half of `Tools/human/export_human_to_unity.py`: reimports `Human.fbx` and the outfit files, checks the avatar, bone lists and every reference into them, then reruns the gib bake, the jumpsuit ankle meshes and the outfit mesh bakes; **SS3D → Entities → Import Human Model** |
 
 ## Extension points
 

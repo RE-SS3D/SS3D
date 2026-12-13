@@ -39,7 +39,7 @@ Breathing reads this mixture directly (`health.md` §2): too little oxygen and o
 The station keeps its own air breathable, room by room.
 
 - **Vents** push air from the distribution pipe network into a room, up to a target pressure.
-- **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network.
+- **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network. Gas in a room keeps mixing toward them, so scrubbers clear a whole room, not just their own tile: three scrubbers on normal flow take a heavy plasma leak in a ten-by-ten room under the alarm's limit in a few minutes.
 - **Air alarms** are the room's brain. Each one watches the air in **its area** (`area.md` §4) and drives that area's vents and scrubbers. It has a small set of **presets** — normal operation, siphon the room, refill after a breach, panic — that an engineer switches between on its screen.
 - **Every vent and scrubber the alarm drives is listed with its own pressures**: the room's pressure on its tile and the pressure in the line behind it, as /tg/'s air alarm lists each one's external and internal pressure. A vent that can't fill the room because its line is empty shows it at a glance.
 - **Settings step, and run to their ends in one press.** A machine's setting moves one step per click, ten with Shift held, and MIN and MAX set it to the end of its range. A scrubber's rate reads as the moles a second it pulls at full power, not litres.

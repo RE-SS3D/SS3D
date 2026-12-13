@@ -1,7 +1,9 @@
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -14,10 +16,28 @@ namespace SS3D.Systems.Interactions
         /// <summary>Targets closer than this (flat) to the body are its own hands or tile: no turn.</summary>
         private const float MinFacingDistance = 0.15f;
 
-        /// <summary>Where the hand goes: the drop point for a drop, else the target object, else the clicked point.</summary>
+        /// <summary>
+        /// Where the hand goes: the drop point for a drop, the clicked spot for a shove, what the body drags for a placing,
+        /// else the target object, else the clicked point.
+        /// </summary>
         public static Vector3 TargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
         {
-            if (interaction.GetGenericName() != "Drop" && interactionEvent.Target is IGameObjectProvider provider
+            string genericName = interaction.GetGenericName();
+
+            // Placing what the body drags pushes it onto the tile: the hand goes to it, not to the tile clicked.
+            if (interaction is DragPlaceInteraction)
+            {
+                return DragPlaceInteraction.ReachPoint(interactionEvent);
+            }
+
+            // A shove reaches the spot clicked on its target: a body's or a locker's root is at its feet, so aiming at the
+            // root sent the hand to the floor (owner, 2026-12-12).
+            if (genericName == ShoveInteraction.GenericName && interactionEvent.HasPoint)
+            {
+                return interactionEvent.Point;
+            }
+
+            if (genericName != "Drop" && interactionEvent.Target is IGameObjectProvider provider
                 && provider.GameObject != null)
             {
                 return provider.GameObject.transform.position;

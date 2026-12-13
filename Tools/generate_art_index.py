@@ -49,6 +49,13 @@ ART_EXTENSIONS = {
     "webm",
 }
 
+# SS3D-Art sources exported under another name, by the tool named beside each.
+EXPORTED_AS = {
+    # Tools/human/export_human.py: the body, its pieces, hair and starter clothing (its outfit garments go to
+    # Items/Clothing/Jobs/ and Syndicate/, which have no source file of their own to index)
+    "Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend": "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx",
+}
+
 EXCLUDE_PATH_PREFIXES = (
     "Font/TextMesh Pro/Examples & Extras",
     "Font/TextMesh Pro/Documentation",
@@ -100,6 +107,8 @@ def should_exclude(relative: str, source: str) -> bool:
 
 def import_target_path(ss3d_art_path: str) -> str | None:
     """Map an SS3D-Art game asset path to its expected in-game import location."""
+    if ss3d_art_path in EXPORTED_AS:
+        return EXPORTED_AS[ss3d_art_path]
     if not ss3d_art_path.startswith("Assets/"):
         return None
 
@@ -222,6 +231,8 @@ def merge_ss3d_art_assets(
 
         path = Path(remote_path)
         category_dir, stem = normalize_key(remote_path, "ss3d_art")
+        if remote_path in EXPORTED_AS:
+            category_dir, stem = normalize_key(EXPORTED_AS[remote_path][len("Assets/Art/") :], "in_game")
         category = category_dir or "(root)"
         key = (category_dir, stem)
 

@@ -18,20 +18,70 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private static readonly List<Line> Lines = new();
+        private static readonly List<Vector3> TriangleVertices = new();
+        private static readonly List<Color> TriangleColors = new();
         private static int LinesFrame = -1;
         private static Material LineMaterial;
         private static bool Hooked;
 
         public static void Add(Vector3 a, Vector3 b, Color color)
         {
+            Begin();
+            Lines.Add(new Line { A = a, B = b, Color = color });
+        }
+
+        /// <summary>A filled triangle, drawn this frame over every camera.</summary>
+        public static void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
+        {
+            Begin();
+            TriangleVertices.Add(a);
+            TriangleVertices.Add(b);
+            TriangleVertices.Add(c);
+            TriangleColors.Add(color);
+        }
+
+        /// <summary>A flat quad from four corners in order, drawn this frame.</summary>
+        public static void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
+        {
+            Triangle(a, b, c, color);
+            Triangle(a, c, d, color);
+        }
+
+        /// <summary>
+        /// A line that is <paramref name="pixels"/> wide on <paramref name="camera"/>'s screen at any distance: a quad turned
+        /// to the camera (the plain lines are one pixel). Built for that camera's view, so another camera shows it flat.
+        /// </summary>
+        public static void Thick(Camera camera, Vector3 a, Vector3 b, float pixels, Color color)
+        {
+            Vector3 side = Vector3.Cross(camera.transform.forward, b - a);
+            if (side.sqrMagnitude < 1e-12f)
+            {
+                return;
+            }
+
+            side.Normalize();
+            Vector3 fromA = side * (pixels * 0.5f * WorldPerPixel(camera, a));
+            Vector3 fromB = side * (pixels * 0.5f * WorldPerPixel(camera, b));
+            Quad(a + fromA, a - fromA, b - fromB, b + fromB, color);
+        }
+
+        /// <summary>How many metres one screen pixel spans at <paramref name="point"/>'s distance from <paramref name="camera"/>.</summary>
+        public static float WorldPerPixel(Camera camera, Vector3 point)
+        {
+            float depth = Mathf.Max(0.05f, Vector3.Dot(point - camera.transform.position, camera.transform.forward));
+            return 2f * depth * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, camera.pixelHeight);
+        }
+
+        private static void Begin()
+        {
             Hook();
             if (LinesFrame != Time.frameCount)
             {
                 Lines.Clear();
+                TriangleVertices.Clear();
+                TriangleColors.Clear();
                 LinesFrame = Time.frameCount;
             }
-
-            Lines.Add(new Line { A = a, B = b, Color = color });
         }
 
         public static void Circle(Vector3 centre, Vector3 normal, float radius, Color color, int segments = 16)
@@ -68,7 +118,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            if (Lines.Count == 0 || LinesFrame != Time.frameCount)
+            if ((Lines.Count == 0 && TriangleColors.Count == 0) || LinesFrame != Time.frameCount)
             {
                 return;
             }
@@ -102,6 +152,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             GL.End();
+            if (TriangleColors.Count > 0)
+            {
+                GL.Begin(GL.TRIANGLES);
+                for (int i = 0; i < TriangleColors.Count; i++)
+                {
+                    GL.Color(TriangleColors[i]);
+                    GL.Vertex(TriangleVertices[i * 3]);
+                    GL.Vertex(TriangleVertices[(i * 3) + 1]);
+                    GL.Vertex(TriangleVertices[(i * 3) + 2]);
+                }
+
+                GL.End();
+            }
+
             GL.PopMatrix();
         }
     }

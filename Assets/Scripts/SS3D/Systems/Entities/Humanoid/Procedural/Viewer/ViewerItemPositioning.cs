@@ -32,6 +32,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private HeldItemPose _heldPose;
+        /// <summary>The item's entry for the two-handed aim (the one <see cref="_heldPose"/> is unless the one-handed aim is shown).</summary>
+        private HeldItemPose _aimPose;
+        /// <summary>The item's entry for the one-handed aim (a pistol held out, any other gun from the hip): the library's, made from the aim grip's hand the first time the gun is shown in one hand.</summary>
+        private HeldItemPose _hipPose;
+        private bool _oneHanded;
         private GameObject _heldPrefab;
         private Transform _heldItemRoot;
         private Transform _primaryGrip;
@@ -95,8 +100,66 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The prefab the procedural body holds, or null.</summary>
         public GameObject HeldItemPrefab => _heldPrefab;
 
-        /// <summary>The library entry for the held item, or null.</summary>
+        /// <summary>The library entry for the held item, or null: its two-handed aim's, or its one-handed aim's while that is shown (<see cref="OneHanded"/>).</summary>
         public HeldItemPose HeldPose => _heldPose;
+
+        /// <summary>
+        /// The gun is shown held in one hand (from the hip, or a pistol held out): its entry for that is the pose placed and edited
+        /// (it always hangs from the primary hand, whatever the two-handed aim's anchor is). A gun without one gets an entry of its own
+        /// in the library the first time it is shown so, starting as the hand holds the aim grip, and apart from the two-handed aim's from
+        /// then on.
+        /// </summary>
+        internal bool OneHanded
+        {
+            get => _oneHanded;
+            set
+            {
+                if (_oneHanded == value)
+                {
+                    return;
+                }
+
+                _oneHanded = value;
+                if (_aimPose != null)
+                {
+                    _heldPose = value ? OneHandedEntry() : _aimPose;
+                    Apply();
+                }
+            }
+        }
+
+        private HeldItemPose OneHandedEntry()
+        {
+            if (_hipPose != null)
+            {
+                return _hipPose;
+            }
+
+            if (_viewer.HeldItemPoses != null && _viewer.HeldItemPoses.TryGetOneHanded(_heldPrefab, out HeldItemPose own))
+            {
+                return _hipPose = own;
+            }
+
+            // Not set yet: it starts as the hand holds the aim grip, so the gun looks the same until it is moved, and is the
+            // library's own entry from here on (so a later edit of the two-handed grip does not carry over to it).
+            _hipPose = new HeldItemPose
+            {
+                Item = _heldPrefab,
+                Anchor = HeldItemAnchor.PrimaryHand,
+                Primary = _aimPose.Primary,
+                HasSecondary = false,
+                CapturedFromAnimation = true,
+                PrimaryFingers = _aimPose.PrimaryFingers != null ? JsonUtility.FromJson<HandShape>(JsonUtility.ToJson(_aimPose.PrimaryFingers)) : new HandShape(),
+                PrimaryFingerBase = _aimPose.PrimaryFingerBase != null ? (Quaternion[])_aimPose.PrimaryFingerBase.Clone() : new Quaternion[0],
+            };
+            if (_viewer.HeldItemPoses != null)
+            {
+                _viewer.HeldItemPoses.AddOneHanded(_hipPose);
+                MarkHeldItemPosesDirty();
+            }
+
+            return _hipPose;
+        }
 
         /// <summary>The hand bone holding the item.</summary>
         public Transform PrimaryHand => _primaryHand;
@@ -107,8 +170,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The procedural body's chest bone (what a chest-anchored item is placed from).</summary>
         public Transform ChestBone => _viewer.ProceduralAnimator != null && _viewer.ProceduralAnimator.Rig != null ? _viewer.ProceduralAnimator.Rig.Chest : null;
 
+        /// <summary>
+        /// The held item hangs from its hand by its grip, whatever its anchor is: with a second gun in the other hand both guns
+        /// are reached by the arms, in the same hold, and neither is placed from the chest.
+        /// </summary>
+        internal bool HangFromHand { get; set; }
+
         /// <summary>The frame the held item is placed in: the chest, the body's root, or null when it hangs from the hand.</summary>
-        public Transform PlacementFrame => _heldPose == null ? null : _heldPose.Anchor switch
+        public Transform PlacementFrame => _heldPose == null || HangFromHand ? null : FrameFor(_heldPose.Anchor);
+
+        /// <summary>The frame an item anchored at <paramref name="anchor"/> is placed in: the chest, the body's root, or null (hung from the hand).</summary>
+        public Transform FrameFor(HeldItemAnchor anchor) => anchor switch
         {
             HeldItemAnchor.Chest => ChestBone,
             HeldItemAnchor.Body => _viewer.Procedural != null ? _viewer.Procedural.transform : null,
@@ -128,7 +200,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool CaptureFromTwin()
         {
             // Grips are kept right-handed (a left-handed hold mirrors them): capture with the item in the right hand.
-            if (_heldPose == null || TwinItemRoot == null || _viewer.Twin.Body == null || _primaryHandLeft)
+            // (The twin has no hold to copy for a gun aimed with one hand.)
+            if (_heldPose == null || _heldPose != _aimPose || TwinItemRoot == null || _viewer.Twin.Body == null || _primaryHandLeft)
             {
                 return false;
             }
@@ -174,16 +247,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             MarkHeldItemPosesDirty();
         }
 
-        /// <summary>Writes the held item poses asset to disk (Editor only; edits are live either way).</summary>
+        /// <summary>
+        /// Writes the held item's grips from the viewer's working copy into the held item poses asset (Editor only; edits are live in
+        /// the copy either way). Other items' edits stay unsaved.
+        /// </summary>
         public void SaveHeldItemPoses()
         {
-#if UNITY_EDITOR
-            if (_viewer.HeldItemPoses != null)
+            if (_heldPrefab != null && _viewer.PoseStore != null && !_viewer.PoseStore.SaveItem(_heldPrefab, out string error))
             {
-                UnityEditor.EditorUtility.SetDirty(_viewer.HeldItemPoses);
-                UnityEditor.AssetDatabase.SaveAssetIfDirty(_viewer.HeldItemPoses);
+                UnityEngine.Debug.LogWarning($"[ViewerItemPositioning] Not saved: {error}.");
             }
-#endif
+        }
+
+        /// <summary>Writes the whole working copy of the held item poses into the asset: every item's grip and the grip bases (a capture of all of them).</summary>
+        public void SaveAllHeldItemPoses()
+        {
+            if (_viewer.PoseStore != null && !_viewer.PoseStore.SaveAll(out string error))
+            {
+                UnityEngine.Debug.LogWarning($"[ViewerItemPositioning] Not saved: {error}.");
+            }
         }
 
         /// <summary>In Item positioning the camera looks at the procedural body's hands.</summary>
@@ -242,6 +324,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Clear()
         {
             _heldPose = null;
+            _aimPose = null;
+            _hipPose = null;
             _heldPrefab = null;
             _heldItemRoot = null;
             _primaryGrip = null;
@@ -281,8 +365,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _secondaryGrip = new GameObject("Secondary Grip").transform;
             _secondaryGrip.SetParent(itemRoot, false);
             _heldItemRoot = itemRoot;
-            _heldPose = pose;
+            _aimPose = pose;
+            _hipPose = null;
             _heldPrefab = prefab;
+            _heldPose = _oneHanded ? OneHandedEntry() : pose;
             _primaryHand = hand;
             _primaryHandLeft = leftHand;
             _holdStartTime = Time.time;
@@ -332,10 +418,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             PlaceGripMarker(_primaryGrip, _heldPose.Primary, mirror ? _primaryHand : null);
             _secondaryGrip.gameObject.SetActive(_heldPose.HasSecondary);
             PlaceGripMarker(_secondaryGrip, _heldPose.Secondary, mirror ? OtherHand : null);
+            // A readied or thrown item sits in its throw grip, whatever stance holds it (the Item holds mode's throw).
+            _viewer.HoldSetup.Posing.ApplyThrowGrip(_heldItemRoot, _primaryHandLeft, _heldPrefab);
+        }
+
+        /// <summary>
+        /// After the body is posed: an item placed from the body kicks with the hand that holds it, as the game's body places it.
+        /// <see cref="Apply"/> puts it back before the next pose, so its grips and muzzle are read without the kick.
+        /// </summary>
+        internal void FollowShotKick()
+        {
+            if (_heldPose == null || _heldItemRoot == null || _primaryHand == null || PlacementFrame == null || _viewer.ProceduralAnimator == null)
+            {
+                return;
+            }
+
+            Vector3 position = _heldItemRoot.position;
+            Quaternion rotation = _heldItemRoot.rotation;
+            _viewer.ProceduralAnimator.CarryByShotKick(ref position, ref rotation);
+            _heldItemRoot.SetPositionAndRotation(position, rotation);
         }
 
         /// <summary>The procedural body's hand bone that does not hold the item.</summary>
-        private Transform OtherHand
+        internal Transform OtherHand
         {
             get
             {
@@ -351,16 +456,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HeldItemPlacement.SetLocalPose(marker, _heldItemRoot, position, rotation);
         }
 
-        /// <summary>The finger base for a hand: the item's own (captured with it) or the library's.</summary>
-        internal Quaternion[] FingerBaseFor(bool left)
+        /// <summary>
+        /// The finger base for a hand: the item's own (captured with it) or the library's. <paramref name="asPrimary"/>: the hand holds
+        /// a second gun as the first, so it takes the base of the hand that holds the item (captured right-handed, mirrored onto the
+        /// left hand), not the other hand's.
+        /// </summary>
+        internal Quaternion[] FingerBaseFor(bool left, bool asPrimary = false)
         {
             if (_heldPose != null)
             {
-                Quaternion[] own = _heldPose.FingerBase(left == _primaryHandLeft);
+                Quaternion[] own = _heldPose.FingerBase(asPrimary || left == _primaryHandLeft);
                 if (own != null)
                 {
                     // Captured right-handed: held left-handed, each hand takes the other hand's joints, mirrored.
-                    return _primaryHandLeft ? MirroredFingers(own, left) : own;
+                    return (asPrimary ? left : _primaryHandLeft) ? MirroredFingers(own, left) : own;
                 }
             }
 
@@ -474,7 +583,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>An orange line when a hand does not reach its grip (more than a centimetre off).</summary>
-        private static void DrawReach(Vector3 hand, Vector3 grip)
+        internal static void DrawReach(Vector3 hand, Vector3 grip)
         {
             if (Vector3.Distance(hand, grip) > 0.01f)
             {
@@ -497,10 +606,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The item's renderers' bounds, as a box in the item's frame.</summary>
-        private static void DrawItemOutline(Transform item, Color color)
+        /// <summary>The item's renderers' bounds, as a box in the item's frame; false when it has no mesh.</summary>
+        internal static bool TryLocalBounds(Transform item, out Bounds local)
         {
-            Bounds local = new();
+            local = new Bounds();
             bool any = false;
             foreach (MeshFilter filter in item.GetComponentsInChildren<MeshFilter>())
             {
@@ -526,7 +635,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
-            if (!any)
+            return any;
+        }
+
+        /// <summary>The middle of the item's renderers' bounds, in the world (the item's own origin when it has no mesh): where a gizmo that moves the whole item sits.</summary>
+        internal static Vector3 ItemCentre(Transform item)
+        {
+            return TryLocalBounds(item, out Bounds local) ? item.TransformPoint(local.center) : item.position;
+        }
+
+        /// <summary>The item's renderers' bounds, as a box in the item's frame.</summary>
+        internal static void DrawItemOutline(Transform item, Color color)
+        {
+            if (!TryLocalBounds(item, out Bounds local))
             {
                 return;
             }

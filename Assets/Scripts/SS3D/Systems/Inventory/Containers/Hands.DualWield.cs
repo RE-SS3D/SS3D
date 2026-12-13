@@ -6,7 +6,7 @@ using SS3D.Systems.Combat;
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
-    /// The other hand, as one gesture (F twice, <c>HumanoidCombatController</c>): onto the gun in one hand (a two-hand grip,
+    /// The other hand, as one gesture (X twice, <c>HumanoidCombatController</c>): onto the gun in one hand (a two-hand grip,
     /// <see cref="TwoHandedWeaponRules"/>), or, with a gun in each hand, onto aiming both (<see cref="DualWieldRules"/>).
     /// <see cref="OtherHandRules"/> picks which.
     /// </summary>

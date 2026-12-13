@@ -138,7 +138,7 @@ Every interaction today happens with no body motion: a locker opens, an item jum
 | `DefuseC4` and `Perform CPR` (Playtest 1); later `Search`, `TakeFromCharacter` and medical treatment on others | Man Working On Device, `c9c6cf65` | Down on one knee, both hands working low. One clip for every "hands busy at floor level" interaction; it loops while a delayed interaction runs. Arming and attaching C4 are instant, so they do not kneel (Decision 16) |
 | `Perform CPR` | Administering Cpr To A Victim On The Ground, `c9c959ad` | Kneeling compressions; loops for the CPR delay |
 | `PourSubstance` into yourself (drinking) | Male Drinking, `c9c63255` | Hand to mouth and back |
-| Disarm (deferred, combat §11) | Standing Reaction To Shove, `c9c687a7` | Plays on the victim; disarm itself is not built yet |
+| Disarm (deferred, combat §11) | Standing Reaction To Shove, `c9c687a7` | Would play on the victim; the shove (F, 2026-12-12) uses a flinch instead and the clip is not imported |
 
 Rejected: *Kneeling And Inspecting Element With Hands* holds one hand up beside the head. *Rocking Back And Forth As If Dizzy* is too subtle to read at game distance. *Opening Cabinet Door* is covered by the owner's `Opening`. No catalogue clip presses a wall button (*Attempting To Open A Door* is the closest), and typing exists only seated.
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Selection;
@@ -31,7 +32,8 @@ namespace SS3D.Systems.Interactions
     /// where it would put the item down, the wrench where it would work on something with it, the finger where it would
     /// operate something. Asking the click's own question means a door's Open or a container's Store shows no cross, and
     /// a crowbar over a powered door shows no wrench. It runs the full discovery, which allocates, so it only runs with an
-    /// item in hand in Help intent, and about 10 times a second, never per frame (see the interactions-runtime pitfalls).
+    /// item in hand (or an empty hand while dragging, whose click may place the drag) in Help intent, and about 10 times a
+    /// second, never per frame (see the interactions-runtime pitfalls).
     /// </summary>
     public sealed class HoverClickProbe
     {
@@ -46,29 +48,32 @@ namespace SS3D.Systems.Interactions
         public HeldClick Click { get; private set; }
 
         /// <summary>
-        /// The cursor's reading of <paramref name="defaultEntry"/>, the verb a click would run: a drop places, a tool verb
-        /// is tool work, a use verb operates; anything else (or none) has no icon.
+        /// The cursor's reading of <paramref name="defaultEntry"/>, the verb a click would run: a drop, or placing what the
+        /// body drags, places; a tool verb is tool work, a use verb operates; anything else (or none) has no icon.
         /// </summary>
         public static HeldClick Classify(IInteraction defaultEntry) => defaultEntry switch
         {
-            DropInteraction => HeldClick.Place,
+            DropInteraction or DragPlaceInteraction => HeldClick.Place,
             IToolInteraction => HeldClick.Tool,
             IUseInteraction => HeldClick.Use,
             _ => HeldClick.None,
         };
 
+        /// <param name="dragging">The body drags something, so an empty hand's click may place it (<see cref="DragPlaceInteraction"/>).</param>
         public void Refresh(
             SelectionSubSystem selectionSystem,
             Camera camera,
             IntentType intent,
             IInteractionSource source,
-            bool dragModifierHeld)
+            bool dragModifierHeld,
+            bool dragging)
         {
             Selectable hovered = selectionSystem != null ? selectionSystem.GetCurrentSelectable() : null;
 
-            // Only a held item counts (an empty hand's source is the hand itself, and HoverHandProbe answers for it);
-            // the cursor's clicks are Help verbs; with Ctrl held the click is a drag click.
-            if (hovered == null || source == null || source is Hand || intent != IntentType.Help || dragModifierHeld)
+            // Only a held item counts (an empty hand's source is the hand itself, and HoverHandProbe answers for it), unless
+            // the body drags something an empty hand's click would place; the cursor's clicks are Help verbs; with Ctrl held
+            // the click is a drag click.
+            if (hovered == null || source == null || (source is Hand && !dragging) || intent != IntentType.Help || dragModifierHeld)
             {
                 Clear();
                 return;
