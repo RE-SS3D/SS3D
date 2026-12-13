@@ -16,7 +16,8 @@
         "GUID:1d82bdf40e2465b44b34adf79595e74c",
         "GUID:8979f103c1228714eb0115e440b2b33a",
         "SS3D.UI.Examine",
-        "SS3D.UI.Lobby"
+        "SS3D.UI.Lobby",
+        "SS3D.UI.AdminInspector"
     ],
     "includePlatforms": [
         "Editor"

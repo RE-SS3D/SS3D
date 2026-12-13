@@ -115,6 +115,7 @@ namespace SS3D.Systems.Inputs
             // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
             // the keyboard, as it does Shift). Disarm, once held back on Alt + click, is the shove on F (owner, 2026-12-12).
             AddFixedRow(rows, "General", "Drag", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
+            AddFixedRow(rows, "General", "Inspect (admin)", "<Keyboard>/ctrl", gameplay, InspectClickInput.ChordText);
             Plain("General", Inputs.Other.ToggleMenu, "Menu", readOnly: true);
             Plain("General", _openBugReport, "Report a Bug");
             Plain("General", Inputs.Other.PrimaryClick, "Primary Click", readOnly: true, fixedText: "Left click");

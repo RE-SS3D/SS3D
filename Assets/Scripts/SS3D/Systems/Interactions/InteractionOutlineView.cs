@@ -24,6 +24,8 @@ namespace SS3D.Systems.Interactions
             Pending,
             Available,
             Unavailable,
+            /// <summary>Open in the admin inspector; held by <see cref="SetInspected"/> over hover and pending.</summary>
+            Inspected,
         }
 
         /// <summary>Name of the child GameObjects that hold outline shells.</summary>
@@ -39,6 +41,8 @@ namespace SS3D.Systems.Interactions
         private static readonly Color PendingColor = new(0.55f, 0.85f, 1f, 1f);
         private static readonly Color AvailableColor = new(0.15f, 0.95f, 0.35f, 1f);
         private static readonly Color UnavailableColor = new(0.98f, 0.88f, 0.15f, 1f);
+        private static readonly Color InspectedColor = new(1f, 0.35f, 0.35f, 1f);
+        private static InteractionOutlineView InspectedView;
 
         private static readonly int CullId = Shader.PropertyToID("_Cull");
         private static readonly int OffsetFactorId = Shader.PropertyToID("_OffsetFactor");
@@ -69,7 +73,13 @@ namespace SS3D.Systems.Interactions
 
         public void SetState(OutlineState state)
         {
-            if (!HoverHints.Enabled)
+            // The admin inspector holds its outline: hover and pending can't repaint the thing it has open.
+            if (InspectedView == this)
+            {
+                state = OutlineState.Inspected;
+            }
+
+            if (!HoverHints.Enabled && state != OutlineState.Inspected)
             {
                 // Hover hints are off (player setting): nothing draws, hover and pending alike. The driver keeps
                 // evaluating, so gameplay that reads it (the construction ghost) behaves the same. Skip building
@@ -115,6 +125,7 @@ namespace SS3D.Systems.Interactions
                 OutlineState.Pending => PendingColor,
                 OutlineState.Available => AvailableColor,
                 OutlineState.Unavailable => UnavailableColor,
+                OutlineState.Inspected => InspectedColor,
                 _ => AvailableColor,
             };
 
@@ -186,6 +197,34 @@ namespace SS3D.Systems.Interactions
                 DestroyShells(child);
             }
         }
+
+        /// <summary>
+        /// Holds the admin inspector's outline on <paramref name="selectable"/> (Decision 9), whatever hover does, until
+        /// another selectable or null replaces it. Shows with hover hints off too.
+        /// </summary>
+        public static void SetInspected(Selectable selectable)
+        {
+            InteractionOutlineView next = selectable != null ? GetOrCreate(selectable) : null;
+            if (InspectedView == next)
+            {
+                return;
+            }
+
+            InteractionOutlineView previous = InspectedView;
+            InspectedView = next;
+            if (previous)
+            {
+                previous.SetState(OutlineState.Hidden);
+            }
+
+            if (next)
+            {
+                next.SetState(OutlineState.Inspected);
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetInspected() => InspectedView = null;
 
         public static bool IsPending(Selectable selectable)
         {

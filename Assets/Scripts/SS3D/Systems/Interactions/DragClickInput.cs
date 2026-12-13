@@ -2,6 +2,7 @@ using System;
 using SS3D.Interactions;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inputs;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,11 +19,14 @@ namespace SS3D.Systems.Interactions
         /// <summary>Finds the viable interaction named <paramref name="genericName"/> on the selection under the cursor.</summary>
         public delegate bool EntryFinder(string genericName, out InteractionEntry entry, out InteractionEvent interactionEvent);
 
-        /// <summary>The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable action.</summary>
+        /// <summary>
+        /// The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable
+        /// action. False while an admin holds the inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).
+        /// </summary>
         public static bool IsModifierHeld()
         {
             Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard.ctrlKey.isPressed;
+            return keyboard != null && keyboard.ctrlKey.isPressed && !InspectClickInput.IsClaimed();
         }
 
         /// <summary>Handles a primary click if it is a drag click, and returns whether it was one.</summary>

@@ -1,0 +1,1362 @@
+/*
+ * The admin inspector (admin-tools.md §4–§5; Documents/architecture/2026-12_admin-inspector.md), ported from the UI
+ * bible's `inspect` card: gameplay/new.css (the n-insp block and the shared n-seg, n-tag, n-val, n-sw, n-bar, n-search
+ * parts) with skin.css's panel-section and steel-button looks, over ui-tokens.uss. Out of fiction like the admin panel
+ * (its red top edge); inside, the machines' sections. Labels (names of things and controls) are Disket Mono Bold,
+ * values and sentences Kode Mono. USS has no gap, so spacing is margins. Text inputs are square: a rounded text input
+ * renders white on Linux (ui-shell Pitfalls); the box around one may be rounded.
+ */
+
+.insp-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.insp-layer Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text);
+    white-space: nowrap;
+}
+
+/* Labels: Disket Mono Bold (bible `cap`). */
+.insp-layer .insp__name,
+.insp-layer .insp__herelabel,
+.insp-layer .insp-chip__text,
+.insp-layer .insp-tag__text,
+.insp-layer .insp-tab__text,
+.insp-layer .insp-seg__text,
+.insp-layer .insp-section__title,
+.insp-layer .insp-row__name,
+.insp-layer .insp-val__unit,
+.insp-layer .insp-ref__name,
+.insp-layer .insp-meter__words,
+.insp-layer .insp-btn__text,
+.insp-layer .insp-comp__name,
+.insp-layer .insp-comp__n,
+.insp-layer .insp-row__type,
+.insp-layer .insp-hit__name,
+.insp-layer .insp-slot__name,
+.insp-layer .insp-oslot__name,
+.insp-layer .insp-cell__n,
+.insp-layer .insp-log__who {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+.insp-flexrow {
+    flex-direction: row;
+    align-items: center;
+}
+
+.insp-row__fill {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.insp-icon {
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+/* Category colours: a badge or section icon takes its category's (bible data-cat). */
+.insp,
+.insp-cat--access { --insp-cat: var(--ui-cat-access); }
+.insp-cat--power { --insp-cat: var(--ui-cat-power); }
+.insp-cat--atmos { --insp-cat: var(--ui-cat-atmos); }
+.insp-cat--medical { --insp-cat: var(--ui-cat-medical); }
+.insp-cat--trade { --insp-cat: var(--ui-cat-trade); }
+.insp-cat--danger { --insp-cat: var(--ui-danger); }
+
+/* ---- The panel ---- */
+.insp {
+    position: absolute;
+    width: 460px;
+    max-height: 660px;
+    padding: 8px 10px 9px 10px;
+    border-width: 2px;
+    border-top-width: 3px;
+    border-color: var(--ui-panel-edge);
+    border-top-color: var(--ui-danger);
+    border-radius: 12px;
+    background-color: var(--ui-float);
+    flex-direction: column;
+}
+
+.insp--gone .insp__name {
+    color: var(--ui-text-faint);
+}
+
+.insp__head {
+    padding-bottom: 6px;
+    margin-bottom: 7px;
+    border-bottom-width: 1px;
+    border-color: var(--ui-cell-edge);
+    flex-shrink: 0;
+}
+
+.insp__badge {
+    width: 34px;
+    height: 34px;
+    margin-right: 9px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: var(--ui-section);
+}
+
+.insp__badge-icon {
+    width: 22px;
+    height: 22px;
+    -unity-background-image-tint-color: var(--insp-cat);
+}
+
+.insp__titles {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    margin-right: 9px;
+}
+
+.insp__namerow {
+    margin-bottom: 1px;
+}
+
+.insp-layer .insp__name {
+    font-size: 15px;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp__sub {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp__status {
+    margin-right: 9px;
+}
+
+/* Icon buttons: back, close, undo. Buttons keep the runtime theme's class, so every state is set here. */
+.insp-iconbtn,
+.insp-iconbtn:hover,
+.insp-iconbtn:active {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-iconbtn:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.insp__back {
+    margin-right: 9px;
+}
+
+.insp__back-icon,
+.insp__close-icon {
+    width: 13px;
+    height: 13px;
+}
+
+.insp__back-icon {
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+/* ---- Here: what else is under the mouse, topmost first ---- */
+.insp__here {
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.insp-layer .insp__herelabel {
+    width: 36px;
+    margin-right: 4px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.insp-chip,
+.insp-chip:hover,
+.insp-chip:active {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 4px 2px 0;
+    padding: 2px 8px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-cell-edge);
+    border-radius: 12px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-chip:hover {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.insp-chip--on,
+.insp-chip--on:hover {
+    border-color: var(--ui-line-active);
+}
+
+.insp-chip__icon {
+    width: 11px;
+    height: 11px;
+    margin-right: 4px;
+}
+
+.insp-layer .insp-chip__text {
+    font-size: 9px;
+    color: var(--ui-text-dim);
+}
+
+.insp-chip--on .insp-chip__icon {
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.insp-layer .insp-chip--on .insp-chip__text {
+    color: var(--ui-text);
+}
+
+/* ---- Tags: the header's status, a door's access (bible n-tag) ---- */
+.insp-tags {
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    padding: 3px 0;
+}
+
+.insp-tag {
+    flex-shrink: 0;
+    align-self: center;
+    padding: 2px 6px;
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 3px;
+    background-color: var(--ui-editor-field);
+}
+
+.insp-tags .insp-tag {
+    margin: 0 4px 4px 0;
+}
+
+.insp-tag__icon {
+    width: 11px;
+    height: 11px;
+    margin-right: 3px;
+}
+
+.insp-layer .insp-tag__text {
+    font-size: 9px;
+    color: var(--ui-text-dim);
+}
+
+.insp-tag--ok { border-color: var(--ui-ok); background-color: var(--ui-ok-soft); }
+.insp-tag--warn { border-color: var(--ui-warn); background-color: var(--ui-warn-soft); }
+.insp-tag--danger { border-color: var(--ui-danger); background-color: var(--ui-danger-soft); }
+.insp-tag--info { border-color: var(--ui-info); background-color: var(--ui-info-soft); }
+.insp-layer .insp-tag--ok .insp-tag__text { color: var(--ui-ok); }
+.insp-layer .insp-tag--warn .insp-tag__text { color: var(--ui-warn); }
+.insp-layer .insp-tag--danger .insp-tag__text { color: var(--ui-danger); }
+.insp-layer .insp-tag--info .insp-tag__text { color: var(--ui-info); }
+.insp-tag--ok .insp-tag__icon { -unity-background-image-tint-color: var(--ui-ok); }
+.insp-tag--warn .insp-tag__icon { -unity-background-image-tint-color: var(--ui-warn); }
+.insp-tag--danger .insp-tag__icon { -unity-background-image-tint-color: var(--ui-danger); }
+.insp-tag--info .insp-tag__icon { -unity-background-image-tint-color: var(--ui-info); }
+
+.insp-tag__x,
+.insp-tag__x:hover,
+.insp-tag__x:active {
+    width: 14px;
+    height: 14px;
+    margin-left: 3px;
+}
+
+.insp-tag__x-icon {
+    width: 9px;
+    height: 9px;
+}
+
+.insp-tag__x:hover .insp-tag__x-icon {
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+/* ---- Tabs: the bible's wide segmented choice ---- */
+.insp__tabs {
+    margin-bottom: 7px;
+    padding: 2px 1px;
+    flex-shrink: 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-menu-field);
+}
+
+.insp-tab,
+.insp-tab:hover,
+.insp-tab:active {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 22px;
+    margin: 0 1px;
+    padding: 3px 10px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-layer .insp-tab__text {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+}
+
+.insp-layer .insp-tab:hover .insp-tab__text {
+    color: var(--ui-text);
+}
+
+.insp-tab--on,
+.insp-tab--on:hover {
+    background-color: var(--ui-menu-selected);
+}
+
+.insp-layer .insp-tab--on .insp-tab__text,
+.insp-layer .insp-tab--on:hover .insp-tab__text {
+    color: var(--ui-text-on-light);
+}
+
+/* ---- All fields' filter and legend (bible n-search) ---- */
+.insp__filter {
+    min-height: 26px;
+    margin-bottom: 7px;
+    padding: 4px 8px;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-menu-field);
+}
+
+.insp__filter.insp-val--focus {
+    border-color: var(--ui-line-active);
+}
+
+.insp__filter-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.insp__filter-field {
+    flex-grow: 1;
+}
+
+.insp__legend {
+    margin-left: 6px;
+}
+
+.insp__legend .insp-row__where {
+    margin: 0 4px 0 0;
+}
+
+.insp-layer .insp__legend-text {
+    margin-right: 8px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+/* ---- Body ---- */
+.insp__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 60px;
+}
+
+.insp__body .unity-scroll-view__content-viewport {
+    overflow: hidden;
+}
+
+.insp__body .unity-scroller--vertical {
+    width: 6px;
+}
+
+.insp-section,
+.insp-comp,
+.insp-log,
+.insp-empty {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+/* A section: the machines' panel-section (skin.css): a light tint, its title on the tint with a rule under it. */
+.insp-section {
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-section);
+}
+
+.insp-section__head {
+    padding: 5px 10px;
+    border-bottom-width: 1px;
+    border-color: var(--ui-cell-edge);
+}
+
+.insp-section__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--insp-cat);
+}
+
+.insp-layer .insp-section__title {
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+.insp-section__content {
+    padding: 4px 10px 6px 10px;
+}
+
+/* A value row: name left, control right. Edited this round: the dot and an undo arrow. */
+.insp-row,
+.insp-fv {
+    flex-shrink: 0;
+}
+
+.insp-row {
+    min-height: 26px;
+}
+
+.insp-fv {
+    min-height: 24px;
+    padding: 0 4px 0 6px;
+    border-bottom-width: 1px;
+    border-color: var(--ui-editor-field);
+}
+
+.insp-fv--editing {
+    background-color: var(--ui-editor-field);
+}
+
+.insp-row__dot {
+    width: 5px;
+    height: 5px;
+    margin-right: 6px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-row--edited .insp-row__dot {
+    background-color: var(--ui-warn);
+}
+
+.insp-row__icon {
+    width: 13px;
+    height: 13px;
+    margin-right: 6px;
+}
+
+.insp-layer .insp-row__name {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp-fv .insp-row__name {
+    font-size: 11px;
+    color: var(--ui-text);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.insp-layer .insp-row--edited .insp-row__name {
+    color: var(--ui-text);
+}
+
+.insp-layer .insp-row__type {
+    margin-left: 6px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+/* The control after the name: 6 px from it (bible n-prop column-gap). */
+.insp-row > .insp-sw,
+.insp-row > .insp-val,
+.insp-row > .insp-seg,
+.insp-row > .insp-ref,
+.insp-row > .insp-meter,
+.insp-row > .insp-select,
+.insp-fv > .insp-sw,
+.insp-fv > .insp-val,
+.insp-fv > .insp-seg,
+.insp-fv > .insp-ref,
+.insp-fv > .insp-select {
+    margin-left: 6px;
+}
+
+/* A field's where: synced (info) or only on the server, at the row's end (bible n-fv__where). */
+.insp-row__where {
+    width: 11px;
+    height: 11px;
+    margin-left: 6px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.insp-row__where--sync {
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.insp-row__lock {
+    width: 12px;
+    height: 12px;
+    margin-left: 6px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.insp-row__undo,
+.insp-row__undo:hover,
+.insp-row__undo:active {
+    width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    background-color: var(--ui-warn-soft);
+}
+
+.insp-row__undo-icon {
+    width: 12px;
+    height: 12px;
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.insp-row--ro .insp-val,
+.insp-row--ro .insp-sw,
+.insp-row--ro .insp-meter {
+    opacity: 0.55;
+}
+
+/* Values: a field, a read-only value, a list (bible n-val). */
+.insp-val {
+    min-width: 64px;
+    min-height: 22px;
+    max-width: 220px;
+    padding: 0 8px;
+    flex-shrink: 1;
+    justify-content: flex-end;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-menu-field);
+}
+
+.insp-val--text {
+    min-width: 150px;
+    justify-content: space-between;
+}
+
+.insp-val--num {
+    min-width: 64px;
+}
+
+.insp-val--sm,
+.insp-fv .insp-val {
+    min-width: 52px;
+}
+
+.insp-fv .insp-val--text {
+    min-width: 90px;
+}
+
+.insp-val--focus {
+    border-color: var(--ui-line-active);
+}
+
+.insp-layer .insp-val__v {
+    font-size: 11px;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp-val__unit {
+    margin-left: 4px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.insp-field {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.insp-field > .unity-text-field__input,
+.insp-field .unity-base-text-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.insp-val--text .insp-field > .unity-text-field__input,
+.insp-val--text .insp-field .unity-base-text-field__input,
+.insp__filter .insp-field > .unity-text-field__input,
+.insp__filter .insp-field .unity-base-text-field__input {
+    -unity-text-align: middle-left;
+}
+
+/* A compact switch (bible n-sw). */
+.insp-sw {
+    width: 32px;
+    height: 18px;
+    padding: 2px;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    border-radius: 9px;
+    background-color: var(--ui-menu-field);
+}
+
+.insp-sw__thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--ui-text-dim);
+    transition-property: translate;
+    transition-duration: 0.09s;
+}
+
+.insp-sw--on {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.insp-sw--on .insp-sw__thumb {
+    translate: 14px 0;
+    background-color: var(--ui-ok);
+}
+
+/* A segmented choice: equal choices on the field, the picked one the white plate (bible n-seg). */
+.insp-seg {
+    flex-shrink: 0;
+    padding: 2px 1px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-menu-field);
+}
+
+.insp-seg__item,
+.insp-seg__item:hover,
+.insp-seg__item:active {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 18px;
+    margin: 0 1px;
+    padding: 2px 8px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-layer .insp-seg__text {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+}
+
+.insp-layer .insp-seg__item:hover .insp-seg__text {
+    color: var(--ui-text);
+}
+
+.insp-seg__item--on,
+.insp-seg__item--on:hover {
+    background-color: var(--ui-menu-selected);
+}
+
+.insp-layer .insp-seg__item--on .insp-seg__text,
+.insp-layer .insp-seg__item--on:hover .insp-seg__text {
+    color: var(--ui-text-on-light);
+}
+
+.insp-select {
+    width: 150px;
+}
+
+/* A link to another thing: what it is, its name, an arrow (bible n-ref). */
+.insp-ref,
+.insp-ref:hover,
+.insp-ref:active {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 1;
+    max-width: 240px;
+    min-height: 22px;
+    margin: 0;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ui-info);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-info-soft);
+}
+
+.insp-ref:hover {
+    border-color: var(--ui-text);
+}
+
+.insp-ref__icon,
+.insp-ref__arrow {
+    width: 11px;
+    height: 11px;
+    -unity-background-image-tint-color: var(--ui-info);
+}
+
+.insp-ref__icon {
+    margin-right: 5px;
+}
+
+.insp-ref__arrow {
+    margin-left: 5px;
+}
+
+.insp-layer .insp-ref__name {
+    font-size: 10px;
+    color: var(--ui-info);
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A meter: the bar and its words (bible n-insp__meter, n-bar). */
+.insp-meter {
+    width: 170px;
+    flex-shrink: 0;
+}
+
+.insp-bar {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 40px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--ui-viewport);
+    overflow: hidden;
+}
+
+.insp-bar__fill {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--ui-ok);
+}
+
+.insp-bar--info .insp-bar__fill { background-color: var(--ui-info); }
+.insp-bar--warn .insp-bar__fill { background-color: var(--ui-warn); }
+.insp-bar--danger .insp-bar__fill { background-color: var(--ui-danger); }
+.insp-bar--atmos .insp-bar__fill { background-color: var(--ui-cat-atmos); }
+
+.insp-layer .insp-meter__words {
+    margin-left: 6px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+/* A damage row: icon, name, bar, value (bible n-dmg). */
+.insp-layer .insp-row--dmg .insp-row__name {
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.insp-row--dmg .insp-bar {
+    margin: 0 6px;
+}
+
+/* ---- Buttons: the machines' steel button (skin.css), an icon before a Disket label ---- */
+.insp-acts {
+    padding: 4px 0 2px 0;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.insp-btn,
+.insp-btn:hover,
+.insp-btn:active {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 24px;
+    margin: 0 4px 4px 0;
+    padding: 0 9px;
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-button);
+}
+
+.insp-btn:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.insp-btn:active {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.insp-btn__icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.insp-layer .insp-btn__text {
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+/* Blue in the bible: the action a section asks for. The white plate. */
+.insp-btn--primary,
+.insp-btn--primary:active {
+    background-color: var(--ui-menu-selected);
+}
+
+.insp-btn--primary:hover {
+    background-color: rgb(255, 255, 255);
+}
+
+.insp-layer .insp-btn--primary .insp-btn__text { color: var(--ui-text-on-light); }
+.insp-btn--primary .insp-btn__icon { -unity-background-image-tint-color: var(--ui-text-on-light); }
+
+.insp-btn--danger,
+.insp-btn--danger:hover,
+.insp-btn--danger:active {
+    border-color: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+.insp-layer .insp-btn--danger .insp-btn__text { color: var(--ui-danger); }
+.insp-btn--danger .insp-btn__icon { -unity-background-image-tint-color: var(--ui-danger); }
+
+/* Gib, Explode and Delete ask twice: the first click arms the button. */
+.insp-btn--arming,
+.insp-btn--arming:hover,
+.insp-btn--arming:active {
+    background-color: var(--ui-danger);
+}
+
+.insp-layer .insp-btn--arming .insp-btn__text { color: rgb(255, 255, 255); }
+.insp-btn--arming .insp-btn__icon { -unity-background-image-tint-color: rgb(255, 255, 255); }
+
+.insp-btn--disabled,
+.insp-btn--disabled:hover,
+.insp-btn--disabled:active {
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.insp-layer .insp-btn--disabled .insp-btn__text { color: var(--ui-text-faint); }
+.insp-btn--disabled .insp-btn__icon { -unity-background-image-tint-color: var(--ui-text-faint); }
+
+.insp-btn--small,
+.insp-btn--small:hover,
+.insp-btn--small:active {
+    margin: 0 0 0 6px;
+}
+
+.insp-layer .insp-omitted {
+    padding: 4px 0 2px 6px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+/* ---- All fields: one fold per component ---- */
+.insp-comp__head,
+.insp-comp__head:hover,
+.insp-comp__head:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+    margin: 0 0 1px 0;
+    padding: 0 6px;
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-section);
+}
+
+.insp-comp__head:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.insp-comp__chev {
+    width: 11px;
+    height: 11px;
+    margin-right: 6px;
+}
+
+.insp-comp--shut .insp-comp__chev {
+    rotate: -90deg;
+}
+
+.insp-layer .insp-comp__name {
+    font-size: 10px;
+}
+
+.insp-layer .insp-comp__n {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+/* ---- Log: the admin log's rows, each with its undo (bible n-audit, n-insp__log) ---- */
+.insp-log__line {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 4px 0 4px 4px;
+    border-bottom-width: 1px;
+    border-color: var(--ui-cell-edge);
+}
+
+.insp-layer .insp-log__time {
+    width: 40px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.insp-log__col {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 8px;
+}
+
+.insp-layer .insp-log__what {
+    white-space: normal;
+    font-size: 11px;
+}
+
+.insp-layer .insp-log__who {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+}
+
+.insp-layer .insp-log__line--undone .insp-log__what {
+    color: var(--ui-text-faint);
+}
+
+.insp-layer .insp-log__note {
+    padding-top: 6px;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+.insp-empty {
+    padding: 14px 0;
+    align-items: center;
+}
+
+.insp-layer .insp-empty__text {
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+/* ---- The line (a refusal or a result) and the footer's buttons ---- */
+.insp-layer .insp__line {
+    flex-shrink: 0;
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--ui-ok);
+    white-space: normal;
+}
+
+.insp-layer .insp__line--warn {
+    color: var(--ui-warn);
+}
+
+.insp__foot {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top-width: 1px;
+    border-color: var(--ui-cell-edge);
+    flex-shrink: 0;
+}
+
+.insp__foot .insp-btn {
+    margin: 0 6px 0 0;
+}
+
+.insp__foot .insp-btn--danger {
+    margin: 0;
+}
+
+/* ---- Search rows: the field, then the hits in a box under it (bible n-insp__find, n-hit) ---- */
+.insp-find {
+    flex-shrink: 0;
+}
+
+.insp-find__bar {
+    min-width: 170px;
+    justify-content: flex-start;
+}
+
+.insp-find__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.insp-val--count {
+    min-width: 46px;
+    margin-left: 4px;
+}
+
+.insp-find__hits {
+    flex-shrink: 0;
+    margin: 2px 0 6px 0;
+    padding: 6px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: 8px;
+    background-color: var(--ui-hud-panel);
+}
+
+.insp-find__hits--empty {
+    display: none;
+}
+
+.insp-hit,
+.insp-hit:hover,
+.insp-hit:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+    margin: 0 0 2px 0;
+    padding: 0 6px;
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-hit:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.insp-hit__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+}
+
+.insp-hit__pic {
+    width: 22px;
+    height: 22px;
+    margin: 0 6px 0 -4px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.insp-layer .insp-hit__name {
+    margin-right: 8px;
+    font-size: 10px;
+    color: var(--ui-text);
+}
+
+.insp-layer .insp-hit__id,
+.insp-layer .insp-hit__none {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp-hit__none {
+    padding: 4px 6px;
+}
+
+.insp-hit .insp-btn {
+    display: none;
+    min-height: 20px;
+    margin: 0 0 0 6px;
+}
+
+.insp-hit:hover .insp-btn {
+    display: flex;
+}
+
+/* ---- Cells: things held, with their own pictures (bible n-icell) ---- */
+.insp-cells {
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    padding: 4px 0;
+}
+
+.insp-cell {
+    width: 56px;
+    margin: 0 6px 6px 0;
+    align-items: center;
+}
+
+.insp-cell__well {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 2px;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+    background-color: var(--ui-hud-well);
+}
+
+.insp-cell:hover .insp-cell__well {
+    border-color: var(--ui-line-frame-hover);
+    background-color: var(--ui-hud-well-hover);
+}
+
+.insp-cell__pic,
+.insp-oslot__pic {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.insp-cell__icon {
+    width: 22px;
+    height: 22px;
+}
+
+.insp-layer .insp-cell__n {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    font-size: 9px;
+    color: var(--ui-text);
+}
+
+.insp-cell__x,
+.insp-cell__x:hover,
+.insp-cell__x:active {
+    display: none;
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background-color: var(--ui-danger);
+}
+
+.insp-cell:hover .insp-cell__x {
+    display: flex;
+}
+
+.insp-cell__x-icon {
+    width: 10px;
+    height: 10px;
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.insp-layer .insp-cell__name {
+    max-width: 56px;
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    -unity-text-align: upper-center;
+    white-space: normal;
+    overflow: hidden;
+}
+
+/* A worn slot: a bigger well, the slot's name, what is in it (bible n-oslot). */
+.insp-oslot {
+    width: 98px;
+    margin: 0 6px 6px 0;
+    align-items: center;
+}
+
+.insp-oslot__well {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 1px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-slot-radius);
+    background-color: var(--ui-hud-well);
+}
+
+.insp-oslot:hover .insp-oslot__well {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.insp-oslot--empty .insp-oslot__well {
+    border-color: var(--ui-cell-edge);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.insp-layer .insp-oslot__name {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.insp-layer .insp-oslot__item {
+    max-width: 98px;
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp-oslot--empty .insp-oslot__item {
+    color: var(--ui-text-faint);
+}
+
+/* ---- Layers: a tile's layers, top to bottom (bible n-layer) ---- */
+.insp-slots {
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: 2px 0 6px 0;
+}
+
+.insp-slot {
+    flex-shrink: 0;
+    border-bottom-width: 1px;
+    border-color: var(--ui-editor-field);
+}
+
+.insp-slot__line {
+    min-height: 28px;
+    padding: 0 6px;
+    align-items: center;
+}
+
+.insp-slot__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+}
+
+.insp-layer .insp-slot__name {
+    width: 64px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.insp-layer .insp-slot__what {
+    font-size: 11px;
+    color: var(--ui-text);
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.insp-layer .insp-slot--empty .insp-slot__what {
+    color: var(--ui-text-faint);
+}
+
+.insp-layer .insp-slot__what--link:hover {
+    color: var(--ui-info);
+}
+
+.insp-slot__act,
+.insp-slot__act:hover,
+.insp-slot__act:active {
+    margin-left: 6px;
+}
+
+.insp-slot__act-icon {
+    width: 13px;
+    height: 13px;
+}
+
+.insp-slot__act:hover .insp-slot__act-icon {
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+/* The + of an empty layer: a small outlined box (bible n-insp__add; solid, as USS has no dashes). */
+.insp-slot__act--add,
+.insp-slot__act--add:hover,
+.insp-slot__act--add:active {
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+}
+
+.insp-slot__act--add .insp-slot__act-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.insp-slot__find {
+    padding: 0 4px 6px 6px;
+}
+
+/* ---- Icons: the bible's set (gameplay/dress.js ICONS), Heroicons and game-icons.net ---- */
+.insp-icon--cube { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Cube.png"); }
+.insp-icon--user { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/User.png"); }
+.insp-icon--card { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png"); }
+.insp-icon--sliders { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Adjustments.png"); }
+.insp-icon--grid4 { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ViewGrid.png"); }
+.insp-icon--lock { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png"); }
+.insp-icon--refresh { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Refresh.png"); }
+.insp-icon--chip { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png"); }
+.insp-icon--eye { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Eye.png"); }
+.insp-icon--copy { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardCopy.png"); }
+.insp-icon--duplicate { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Duplicate.png"); }
+.insp-icon--trash { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Trash.png"); }
+.insp-icon--arrow { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png"); }
+.insp-icon--back { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowLeft.png"); }
+.insp-icon--check { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png"); }
+.insp-icon--warn { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png"); }
+.insp-icon--xCircle { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/XCircle.png"); }
+.insp-icon--plus { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Plus.png"); }
+.insp-icon--swap { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/SwitchHorizontal.png"); }
+.insp-icon--hand { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png"); }
+.insp-icon--search { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Search.png"); }
+.insp-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+.insp-icon--chevron { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronDown.png"); }
+.insp-icon--undo { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Reply.png"); }
+.insp-icon--heartSolid { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/Heart.png"); }
+.insp-icon--door { background-image: url("project://database/Assets/Art/Icons/External/delapouite/door.svg"); }
+.insp-icon--bolt { background-image: url("project://database/Assets/Art/Icons/External/sbed/electric.svg"); }
+.insp-icon--heartOrgan { background-image: url("project://database/Assets/Art/Icons/External/delapouite/heart-beats.svg"); }
+.insp-icon--brute { background-image: url("project://database/Assets/Art/Icons/External/lorc/punch-blast.svg"); }
+.insp-icon--burn { background-image: url("project://database/Assets/Art/Icons/External/carl-olsen/flame.svg"); }
+.insp-icon--biohazard { background-image: url("project://database/Assets/Art/Icons/External/lorc/biohazard.svg"); }
+.insp-icon--lungs { background-image: url("project://database/Assets/Art/Icons/External/delapouite/lungs.svg"); }
+.insp-icon--blood { background-image: url("project://database/Assets/Art/Icons/External/skoll/blood.svg"); }
+.insp-icon--medkit { background-image: url("project://database/Assets/Art/Icons/External/sbed/medical-pack.svg"); }
+.insp-icon--gib { background-image: url("project://database/Assets/Art/Icons/External/lorc/bloody-stash.svg"); }
+.insp-icon--explode { background-image: url("project://database/Assets/Art/Icons/External/lorc/explosion-rays.svg"); }
+.insp-icon--skull { background-image: url("project://database/Assets/Art/Icons/External/sbed/death-skull.svg"); }
+.insp-icon--crate { background-image: url("project://database/Assets/Art/Icons/External/delapouite/cargo-crate.svg"); }
+.insp-icon--box { background-image: url("project://database/Assets/Art/Icons/External/delapouite/cardboard-box.svg"); }
+.insp-icon--backpack { background-image: url("project://database/Assets/Art/Icons/External/delapouite/backpack.svg"); }
+.insp-icon--hatch { background-image: url("project://database/Assets/Art/Icons/External/delapouite/floor-hatch.svg"); }
+.insp-icon--plug { background-image: url("project://database/Assets/Art/Icons/External/delapouite/plug.svg"); }
+.insp-icon--pipe { background-image: url("project://database/Assets/Art/Icons/External/delapouite/pipes.svg"); }
+.insp-icon--gas { background-image: url("project://database/Assets/Art/Icons/External/lorc/poison-gas.svg"); }
+.insp-icon--wind { background-image: url("project://database/Assets/Art/Icons/External/lorc/whirlwind.svg"); }
+.insp-icon--teleport { background-image: url("project://database/Assets/Art/Icons/External/lorc/teleport.svg"); }
+.insp-icon--wrench { background-image: url("project://database/Assets/Art/Icons/External/sbed/wrench.svg"); }
+.insp-icon--gears { background-image: url("project://database/Assets/Art/Icons/External/lorc/gears.svg"); }

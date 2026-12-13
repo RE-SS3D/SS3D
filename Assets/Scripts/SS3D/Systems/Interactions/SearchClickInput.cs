@@ -22,8 +22,14 @@ namespace SS3D.Systems.Interactions
         /// IsPressed can lag behind the device; the action counts too.
         /// </summary>
         /// <param name="inputSystem">The input subsystem, or null before the controller has it.</param>
+        /// <remarks>False while an admin holds the inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).</remarks>
         public static bool IsModifierHeld(InputSubSystem inputSystem)
         {
+            if (InspectClickInput.IsClaimed())
+            {
+                return false;
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null
                 && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
