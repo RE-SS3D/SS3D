@@ -173,6 +173,7 @@ GameObject:
   - component: {fileID: 8693220351668398940}
   - component: {fileID: 1127274876841186339}
   - component: {fileID: 6649341427038053390}
+  - component: {fileID: 3392809576167769020}
   m_Layer: 0
   m_Name: ChemistryAirlockDouble
   m_TagString: Untagged
@@ -505,6 +506,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &4515345750081305536
@@ -611,6 +617,20 @@ MonoBehaviour:
   - {fileID: 8272461958091057947}
   - {fileID: 26957969488226055}
   - {fileID: 7140719543618444705}
+  _frameBones: []
+  _modelMesh: {fileID: 0}
+--- !u!114 &3392809576167769020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637431066125577597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockApproachSetup
 --- !u!1 &3099219520684694049
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object;
 using System;
 using UnityEngine;
@@ -58,6 +59,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         private sealed class FilterSetup : PortSetup
         {
+            [SetupField("Flow", Min = 0, Max = AtmosPortConstants.FilterMaxLitresPerSecond, Step = 5, Unit = "L/s")]
             public int flowLitresPerSecond = AtmosPortConstants.FilterDefaultLitresPerSecond;
             public ulong selectedGases;
         }

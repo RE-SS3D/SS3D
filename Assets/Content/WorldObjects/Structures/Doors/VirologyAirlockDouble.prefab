@@ -623,6 +623,7 @@ GameObject:
   - component: {fileID: 8422083806346411747}
   - component: {fileID: 1011192038205117487}
   - component: {fileID: 9202192912327038603}
+  - component: {fileID: 6666147575770081019}
   m_Layer: 0
   m_Name: VirologyAirlockDouble
   m_TagString: Untagged
@@ -955,6 +956,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &3077158247569497438
@@ -1061,6 +1067,20 @@ MonoBehaviour:
   - {fileID: 569494518071129474}
   - {fileID: 1877086097519793643}
   - {fileID: 4624739386707822563}
+  _frameBones: []
+  _modelMesh: {fileID: 0}
+--- !u!114 &6666147575770081019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6999234897496996233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockApproachSetup
 --- !u!1 &7959348142671185608
 GameObject:
   m_ObjectHideFlags: 0

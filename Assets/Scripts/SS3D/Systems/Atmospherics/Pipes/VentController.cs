@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
 using FishNet.Object;
 using System;
@@ -33,6 +34,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         private sealed class VentSetup : PortSetup
         {
+            [SetupField("Room target", Min = 0, Max = 200, Step = 5, Unit = "kPa")]
             public int targetPressureKpa = DefaultTargetPressureKpa;
         }
 

@@ -629,6 +629,7 @@ GameObject:
   - component: {fileID: 8559813587932697143}
   - component: {fileID: 7984687360672440919}
   - component: {fileID: 882267614056917621}
+  - component: {fileID: 2101898719217675487}
   m_Layer: 0
   m_Name: SurgeryAirlockGlass
   m_TagString: Untagged
@@ -961,6 +962,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &4345798610330765671
@@ -1067,6 +1073,20 @@ MonoBehaviour:
   - {fileID: 4816907267799631202}
   - {fileID: 6289237435616324675}
   - {fileID: 4478891839318102797}
+  _frameBones: []
+  _modelMesh: {fileID: 0}
+--- !u!114 &2101898719217675487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5682262382280859583}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cadefcfd7e96df97936c7b88d597e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.AirlockApproachSetup
 --- !u!1 &5731109600353897449
 GameObject:
   m_ObjectHideFlags: 0
