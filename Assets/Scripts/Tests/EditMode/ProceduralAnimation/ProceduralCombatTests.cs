@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using UnityEditor;
@@ -30,6 +31,77 @@ namespace EditorTests
             _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
             Assert.IsTrue(ProceduralRig.TryCreate(_human.transform, out ProceduralRig rig, out string error), error);
             return rig;
+        }
+
+        /// <summary>The pistol's stance is a pistol held out; a gun aimed with one hand from the hip is its own hold, whatever its kind.</summary>
+        [Test]
+        public void CombatState_AGunFromTheHipIsNotThePistolStance()
+        {
+            ProceduralCombatState pistol = new() { Mode = HumanoidCombatMode.Ranged, PistolHold = true };
+            Assert.IsTrue(pistol.PistolStance);
+            Assert.IsFalse(pistol.HipHold);
+
+            ProceduralCombatState hip = new() { Mode = HumanoidCombatMode.Ranged, OneHanded = true };
+            Assert.IsTrue(hip.HipHold);
+            Assert.IsFalse(hip.PistolStance);
+
+            ProceduralCombatState pistolOneHanded = new() { Mode = HumanoidCombatMode.Ranged, PistolHold = true, OneHanded = true };
+            Assert.IsFalse(pistolOneHanded.PistolStance, "a hip hold takes the pistol's too (the game sets OneHanded only for a gun that is not a pistol)");
+            Assert.IsTrue(pistolOneHanded.HipHold);
+
+            ProceduralCombatState pistolOffHandBusy = new() { Mode = HumanoidCombatMode.Ranged, PistolHold = true, OffHandBusy = true };
+            Assert.IsTrue(pistolOffHandBusy.PistolOneHanded, "a pistol with the other hand busy is aimed with one hand, outside the two-handed stance");
+            Assert.IsFalse(pistol.PistolOneHanded, "the other hand is free to cup it");
+            Assert.IsFalse(hip.PistolOneHanded, "a gun from the hip is its own hold");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Melee, PistolHold = true, OffHandBusy = true }.PistolOneHanded);
+
+            ProceduralCombatState melee = new() { Mode = HumanoidCombatMode.Melee, OneHanded = true };
+            Assert.IsFalse(melee.HipHold, "only a ranged weapon is held from the hip");
+            Assert.IsFalse(new ProceduralCombatState().HipHold);
+        }
+
+        /// <summary>
+        /// A gun in one hand takes its own one-handed grip and hand pose, whether it is held from the hip or is a pistol held out with
+        /// the other hand busy; a pistol with the other hand free, and a gun in two hands, take the two-handed aim's.
+        /// </summary>
+        [Test]
+        public void CombatState_GunInOneHand_IsTheHipHoldAndThePistolWithABusyHandAlike()
+        {
+            Assert.IsTrue(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, OneHanded = true }.GunInOneHand, "any gun from the hip");
+            Assert.IsTrue(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, PistolHold = true, OffHandBusy = true }.GunInOneHand,
+                "a pistol held out with the other hand busy");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged, PistolHold = true }.GunInOneHand, "the other hand cups it");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Ranged }.GunInOneHand, "a gun in two hands");
+            Assert.IsFalse(new ProceduralCombatState { Mode = HumanoidCombatMode.Melee, PistolHold = true, OffHandBusy = true, OneHanded = true }.GunInOneHand,
+                "only a ranged weapon is held in one hand");
+        }
+
+        /// <summary>A second gun is aimed alongside the first only in a one-handed hold (a pistol held out, or any gun from the hip).</summary>
+        [Test]
+        public void CombatState_ASecondGunNeedsAOneHandedHold()
+        {
+            GameObject muzzle = new("Second muzzle");
+            try
+            {
+                ProceduralCombatState pistol = new() { Mode = HumanoidCombatMode.Ranged, PistolHold = true, OffHandMuzzle = muzzle.transform };
+                Assert.IsTrue(pistol.DualWield, "two pistols held out");
+
+                ProceduralCombatState hip = new() { Mode = HumanoidCombatMode.Ranged, OneHanded = true, OffHandMuzzle = muzzle.transform };
+                Assert.IsTrue(hip.DualWield, "two guns from the hip");
+
+                ProceduralCombatState rifle = new() { Mode = HumanoidCombatMode.Ranged, OffHandMuzzle = muzzle.transform };
+                Assert.IsFalse(rifle.DualWield, "a rifle in two hands has no hand left for a second gun");
+
+                ProceduralCombatState alone = new() { Mode = HumanoidCombatMode.Ranged, PistolHold = true };
+                Assert.IsFalse(alone.DualWield, "no second muzzle");
+
+                ProceduralCombatState melee = new() { Mode = HumanoidCombatMode.Melee, PistolHold = true, OffHandMuzzle = muzzle.transform };
+                Assert.IsFalse(melee.DualWield, "only a ranged weapon is aimed");
+            }
+            finally
+            {
+                Object.DestroyImmediate(muzzle);
+            }
         }
 
         [Test]

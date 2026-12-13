@@ -23,7 +23,7 @@ namespace SS3D.Systems.Engineering
     public sealed class MaintenancePanel : NetworkBehaviour, IInteractionTarget, IExamineContentProvider
     {
         /// <summary>The panel unscrew/screw sound: the nuke's (<c>NukeAudioTrackIds.Panel</c>), until the hatch gets its own.</summary>
-        public const string PanelSoundId = "ad29110d81908efdf8efa944c2965c2b";
+        public const string PanelSoundId = AudioTrackIds.Panel;
 
         public const string OpenExamineKey = "examine.engineering.hatch_open";
         public const string OpenExamineFallback = "Its maintenance hatch is open.";

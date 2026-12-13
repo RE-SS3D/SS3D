@@ -346,6 +346,27 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 SetPortFlowing(false, force: true);
         }
 
+        /// <summary>
+        /// Pressure in the room on this device's tile and in the line it draws on; the line reads 0 with no pipe. False
+        /// with no line. Server only (the simulation and the pipe registry live there).
+        /// </summary>
+        public bool GetPressures(out float roomKpa, out float lineKpa)
+        {
+            roomKpa = 0f;
+            lineKpa = 0f;
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
+                return false;
+
+            roomKpa = atmos.Simulation.GetCellPressure(OriginTile);
+            if (!TryGetConnectedNetwork(out GasPipeNetworkId networkId)
+                || atmos.PipeRegistry == null
+                || !atmos.PipeRegistry.TryGetNetwork(networkId, out GasPipeNetworkRecord network))
+                return false;
+
+            lineKpa = network.GetPressure(AtmosConstants.DefaultGasCount);
+            return true;
+        }
+
         /// <summary>Whether its power consumer has power (a device with none always does); the systems view badges read it.</summary>
         public bool IsPowered() => AtmosPortPower.IsPowered(_powerConsumer);
 
@@ -403,7 +424,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
             bool flowing = _enabled.Value && IsPowered() && _portFlowing.Value;
             ApplyAnimatorState(deviceActive);
             ApplyPortFlowingState(flowing);
+            if (HasRunningGlow)
+                (_runningGlow ??= AtmosRunningGlow.Create(gameObject)).Show(_enabled.Value && IsPowered(), flowing);
         }
+
+        private AtmosRunningGlow _runningGlow;
+
+        /// <summary>
+        /// Whether a status lamp on the body shows the device's state: dark while off or unpowered, amber while on with
+        /// nothing moving, green while gas flows (<see cref="AtmosRunningGlow"/>).
+        /// </summary>
+        protected virtual bool HasRunningGlow => false;
 
         private void ApplyAnimatorState(bool deviceActive)
         {

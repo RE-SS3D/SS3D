@@ -27,7 +27,10 @@ namespace EditorTests
             Assert.AreEqual(original.InterfaceId, roundTripped.InterfaceId);
             Assert.AreEqual(original.Title, roundTripped.Title);
             Assert.AreEqual(original.AreaName, roundTripped.AreaName);
-            Assert.AreEqual(original.Channels, roundTripped.Channels);
+            Assert.AreEqual(original.Breakers, roundTripped.Breakers);
+            Assert.AreEqual(original.Powered, roundTripped.Powered);
+            Assert.AreEqual(original.MainBreakerOn, roundTripped.MainBreakerOn);
+            Assert.AreEqual(original.ChargeModeOn, roundTripped.ChargeModeOn);
             Assert.AreEqual(original.PowerState, roundTripped.PowerState);
             Assert.AreEqual(original.GridInputKw, roundTripped.GridInputKw);
             Assert.AreEqual(original.LoadOutputKw, roundTripped.LoadOutputKw);
@@ -282,6 +285,32 @@ namespace EditorTests
         }
 
         [Test]
+        public void AirAlarmDevices_CarryRoomAndLinePressure_AndListThem()
+        {
+            AirAlarmInterfaceSnapshot original = new()
+            {
+                InterfaceId = MachineInterfaceIds.AirAlarm,
+                ConnectedDevices = new System.Collections.Generic.List<AirAlarmDeviceSnapshot>
+                {
+                    new() { Id = "1", Name = "Vent", Powered = true, RoomKpa = 101.2f, LineKpa = 340.4f },
+                    new() { Id = "2", Name = "Scrubber", Kind = 1, Powered = false, RoomKpa = 98f, LineKpa = float.NaN },
+                },
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteAirAlarmInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            AirAlarmInterfaceSnapshot read = reader.ReadAirAlarmInterfaceSnapshot();
+            reader.Store();
+            writer.Store();
+
+            AirAlarmConnectedDevice vent = AirAlarmInterfaceSnapshotSerializer.ToConnectedDevice(read.ConnectedDevices[0]);
+            AirAlarmConnectedDevice scrubber = AirAlarmInterfaceSnapshotSerializer.ToConnectedDevice(read.ConnectedDevices[1]);
+            Assert.AreEqual("On · 101 / 340 kPa", SS3D.UI.MachineInterface.Bindings.AirAlarmInterfaceBinder.DeviceState(vent));
+            Assert.AreEqual("Off · 98 kPa / no line", SS3D.UI.MachineInterface.Bindings.AirAlarmInterfaceBinder.DeviceState(scrubber));
+        }
+
+        [Test]
         public void ScrubberInterfaceSnapshotSerializer_RoundTripsFilterState()
         {
             ScrubberInterfaceSnapshot original = new()
@@ -319,7 +348,12 @@ namespace EditorTests
                 InterfaceId = MachineInterfaceIds.Apc,
                 Title = "APC · TEST",
                 AreaName = "Test Room",
-                Channels = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                Breakers = ApcBreakers.AllAuto
+                    .With(ApcControlFlags.Equipment, ApcChannelSetting.On)
+                    .With(ApcControlFlags.Environment, ApcChannelSetting.Off),
+                Powered = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                MainBreakerOn = true,
+                ChargeModeOn = false,
                 PowerState = (byte)ApcPowerState.Nominal,
                 GridInputKw = 12.4f,
                 LoadOutputKw = 9.8f,

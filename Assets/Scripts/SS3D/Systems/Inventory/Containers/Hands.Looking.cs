@@ -3,8 +3,6 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
-using SS3D.Interactions;
-using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
 
@@ -61,7 +59,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            if (!MayLook())
+            if (!BodyAttention.MayLook(this))
             {
                 _headLookState.Value = default;
                 return;
@@ -74,24 +72,5 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The owner let go of the look button.</summary>
         [ServerRpc]
         public void CmdStopLooking() => _headLookState.Value = default;
-
-        /// <summary>
-        /// Help intent, on its feet and the right button not the gun's aim hold: the owner's button asks before it looks and the
-        /// server before it takes a look. Only the owner's own body knows of an aim hold (a host's too); a remote owner sends
-        /// no look during one.
-        /// </summary>
-        internal bool MayLook()
-        {
-            IIntentProvider intent = GetComponentInParent<IIntentProvider>();
-            if (intent == null)
-            {
-                intent = GetComponent<IIntentProvider>();
-            }
-
-            bool help = intent == null || intent.CurrentIntent == IntentType.Help;
-            bool onFeet = !TryGetComponent(out Ragdoll ragdoll) || (!ragdoll.IsKnockedDown && !ragdoll.IsDowned);
-            bool aimHold = AimHoldsRightButton != null && AimHoldsRightButton();
-            return HeadLookRules.CanLook(help, onFeet, aimHold);
-        }
     }
 }

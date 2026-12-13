@@ -68,7 +68,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.ModelLabel = model.ModelLabel;
-                _shell.PowerOk = model.Scenario != CanisterScenario.Burst;
+                // A canister draws no power; a burst one says so in its status, not as NO PWR.
+                _shell.PowerOk = true;
             }
 
             if (_connectionRow != null)

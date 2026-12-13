@@ -27,6 +27,8 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly ChannelRow _lightingChannel;
         private readonly ChannelRow _equipmentChannel;
         private readonly ChannelRow _environmentChannel;
+        private readonly ToggleSwitch _mainBreaker;
+        private readonly ToggleSwitch _chargeMode;
         private readonly DeviceFooter _footer;
         private readonly AccessGatedRegion _accessRegion;
 
@@ -46,6 +48,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             _lightingChannel = queryRoot.Q<ChannelRow>("channel-lighting");
             _equipmentChannel = queryRoot.Q<ChannelRow>("channel-equipment");
             _environmentChannel = queryRoot.Q<ChannelRow>("channel-environment");
+            _mainBreaker = queryRoot.Q<ToggleSwitch>("main-breaker");
+            _chargeMode = queryRoot.Q<ToggleSwitch>("charge-mode");
             _footer = queryRoot.Q<DeviceFooter>("footer");
 
             _accessRegion = queryRoot.Q<AccessGatedRegion>("access-region");
@@ -69,22 +73,26 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _shell.CloseClicked += HandleCloseRequested;
             }
 
-            if (_lightingChannel != null)
-            {
-                _lightingChannel.ValueChanged += value =>
-                    BoolControlChanged?.Invoke(MachineInterfaceControlIds.Apc.Lighting, value);
-            }
+            WireChannel(_lightingChannel, MachineInterfaceControlIds.Apc.Lighting);
+            WireChannel(_equipmentChannel, MachineInterfaceControlIds.Apc.Equipment);
+            WireChannel(_environmentChannel, MachineInterfaceControlIds.Apc.Environment);
+            WireSwitch(_mainBreaker, MachineInterfaceControlIds.Apc.MainBreaker);
+            WireSwitch(_chargeMode, MachineInterfaceControlIds.Apc.ChargeMode);
+        }
 
-            if (_equipmentChannel != null)
+        private void WireChannel(ChannelRow row, byte controlId)
+        {
+            if (row != null)
             {
-                _equipmentChannel.ValueChanged += value =>
-                    BoolControlChanged?.Invoke(MachineInterfaceControlIds.Apc.Equipment, value);
+                row.SettingChanged += setting => ActionControlChanged?.Invoke(controlId, (int)setting);
             }
+        }
 
-            if (_environmentChannel != null)
+        private void WireSwitch(ToggleSwitch toggle, byte controlId)
+        {
+            if (toggle != null)
             {
-                _environmentChannel.ValueChanged += value =>
-                    BoolControlChanged?.Invoke(MachineInterfaceControlIds.Apc.Environment, value);
+                toggle.ValueChanged += value => BoolControlChanged?.Invoke(controlId, value);
             }
         }
 
@@ -145,19 +153,32 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_lightingChannel != null)
             {
                 _lightingChannel.LoadKw = model.LightingLoadKw;
+                _lightingChannel.Setting = model.LightingSetting;
                 _lightingChannel.IsOn = model.LightingOn;
             }
 
             if (_equipmentChannel != null)
             {
                 _equipmentChannel.LoadKw = model.EquipmentLoadKw;
+                _equipmentChannel.Setting = model.EquipmentSetting;
                 _equipmentChannel.IsOn = model.EquipmentOn;
             }
 
             if (_environmentChannel != null)
             {
                 _environmentChannel.LoadKw = model.EnvironmentLoadKw;
+                _environmentChannel.Setting = model.EnvironmentSetting;
                 _environmentChannel.IsOn = model.EnvironmentOn;
+            }
+
+            if (_mainBreaker != null)
+            {
+                _mainBreaker.IsOn = model.MainBreakerOn;
+            }
+
+            if (_chargeMode != null)
+            {
+                _chargeMode.IsOn = model.ChargeModeOn;
             }
 
             _accessRegion?.ApplyAccessState(model.AccessGranted, model.AccessScanning, model.AccessDenied);

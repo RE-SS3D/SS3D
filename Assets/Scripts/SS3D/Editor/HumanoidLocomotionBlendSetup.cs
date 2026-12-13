@@ -394,7 +394,7 @@ namespace SS3D.Editor
             melee.motion = meleeTree;
             rangedTree.blendParameter = PistolStanceAnimation.StrafeParameter;
             ranged.motion = BuildRangedHoldBlend(controller, rangedTree, pistolTree);
-            // Only one-handed guns set MirrorUpperBody (two-handed rifles never mirror), so this mirrors
+            // Only guns held with one hand set MirrorUpperBody (a rifle held with both hands never mirrors), so this mirrors
             // the legs for a left-hand pistol alone. See PistolStanceAnimation.StrafeParameter.
             EnableMirrorParameter(ranged, "MirrorUpperBody");
             injured.motion = injuredTree;

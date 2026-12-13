@@ -17,7 +17,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A throw readying or being thrown: it eases round to the throw's yaw.</summary>
         Throw,
 
-        /// <summary>A held facing (an interaction, a throw's release): it stays on the yaw.</summary>
+        /// <summary>A held facing (an interaction, a throw's release): it eases round to the yaw quickly and stays on it.</summary>
         Held,
 
         /// <summary>A standing body following the cursor it looks at (<c>HeadLookAim</c>): it eases round to the yaw, slower than a throw.</summary>
@@ -56,7 +56,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
         public MovementInertia.State Inertia;
 
-        /// <summary>The throw turn's rate, degrees per second (<see cref="BodyFacing.Throw"/>).</summary>
+        /// <summary>
+        /// The throw turn's rate, degrees per second (<see cref="BodyFacing.Throw"/>), and a held facing's after it
+        /// (<see cref="BodyFacing.Held"/>), so the turn into a throw carries on into the hold at its release.
+        /// </summary>
         public float ThrowTurnRate;
 
         /// <summary>The look turn's rate, degrees per second (<see cref="BodyFacing.Look"/>); 0 after a step that faces anything else.</summary>
@@ -116,6 +119,14 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public const float ThrowTurnSeconds = 0.17f;
         public const float ThrowTurnRate = 600f;
+
+        /// <summary>
+        /// A body turns to a held facing (what an interaction acts on: a table it puts something on) eased over about this
+        /// long, seconds, no faster than <see cref="HeldTurnRate"/>, degrees/s: quick, as the hand reaches out meanwhile, but
+        /// not a snap (the owner, 2026-12-08).
+        /// </summary>
+        public const float HeldTurnSeconds = 0.15f;
+        public const float HeldTurnRate = 600f;
 
         /// <summary>
         /// A body turns to follow the cursor it looks at eased over about this long, seconds, no faster than
@@ -187,7 +198,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
                     break;
                 case BodyFacing.Held:
-                    state.Rotation = Quaternion.Euler(0f, input.FacingYaw, 0f);
+                    if (deltaTime > 0f)
+                    {
+                        float yaw = Mathf.SmoothDampAngle(state.Rotation.eulerAngles.y, input.FacingYaw, ref state.ThrowTurnRate,
+                            HeldTurnSeconds, HeldTurnRate, deltaTime);
+                        state.Rotation = Quaternion.Euler(0f, yaw, 0f);
+                    }
+
                     break;
                 case BodyFacing.Look:
                     if (deltaTime > 0f)

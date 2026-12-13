@@ -1,8 +1,11 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Interactions;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using NetworkConnection = FishNet.Connection.NetworkConnection;
@@ -25,6 +28,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private InputAction _toggleIntentAction;
         private bool _intentSubscribed;
+
+        /// <summary>
+        /// The F presses. With a gun to put the other hand on (or a second one to aim), a first press waits <see cref="DoubleTapDetector.WindowSeconds"/>
+        /// for a second: two presses then do that and leave the intent alone, instead of toggling it twice.
+        /// </summary>
+        private DoubleTapDetector _toggleIntentTap;
+
+        /// <summary>The intent when the held F was pressed: the toggle it stands for is away from this one.</summary>
+        private IntentType _intentAtHeldPress;
 
         protected override void OnAwake()
         {
@@ -107,6 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _toggleIntentAction.performed -= HandleToggleIntent;
             _toggleIntentAction = null;
             _intentSubscribed = false;
+            _toggleIntentTap.Clear();
         }
 
         private void HandleToggleIntent(InputAction.CallbackContext context)
@@ -116,7 +129,50 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _interactionController?.RequestToggleIntent();
+            float now = Time.unscaledTime;
+            ToggleIntentIfHeldPressExpired(now);
+
+            // F twice quickly puts the other hand on the gun (or aims the second one), or takes it off: the intent does not change at
+            // all. With nothing for the other hand to do, a press toggles the intent at once, as it always did; with something, the
+            // first press waits for the second (and toggles the intent when none comes).
+            bool canDouble = TryGetComponent(out Hands hands) && OtherHandRules.Next(hands) != OtherHandAction.None;
+            switch (_toggleIntentTap.Press(now, canDouble))
+            {
+                case TapKind.Single:
+                    _interactionController?.RequestToggleIntent();
+                    break;
+                case TapKind.Held:
+                    _intentAtHeldPress = _interactionController != null ? _interactionController.CurrentIntent : IntentType.Help;
+                    break;
+                case TapKind.Double:
+                    if (hands != null)
+                    {
+                        hands.RequestToggleOtherHand();
+                    }
+
+                    break;
+            }
+        }
+
+        private void Update()
+        {
+            if (_toggleIntentTap.IsHeld)
+            {
+                ToggleIntentIfHeldPressExpired(Time.unscaledTime);
+            }
+        }
+
+        /// <summary>
+        /// A first F that waited out the window with no second was a plain toggle: do it now, away from the intent at the press. When
+        /// the intent already moved meanwhile (the right button raised Harm to aim), it is where the press asked: toggling again
+        /// would drop to Help while the gun is aimed.
+        /// </summary>
+        private void ToggleIntentIfHeldPressExpired(float now)
+        {
+            if (_toggleIntentTap.TakeExpired(now) && _interactionController != null && _interactionController.CurrentIntent == _intentAtHeldPress)
+            {
+                _interactionController.RequestToggleIntent();
+            }
         }
 
         /// <summary>

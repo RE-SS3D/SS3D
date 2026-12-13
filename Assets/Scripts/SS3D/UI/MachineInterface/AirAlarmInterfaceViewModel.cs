@@ -40,6 +40,12 @@ namespace SS3D.UI.MachineInterface
 
         public float TargetKpa;
 
+        /// <summary>Pressure on the device's tile (its "external" side), kPa.</summary>
+        public float RoomKpa;
+
+        /// <summary>Pressure in its line (its "internal" side), kPa; NaN with no line.</summary>
+        public float LineKpa = float.NaN;
+
         public Dictionary<string, bool> Filters = new();
     }
 

@@ -6,7 +6,7 @@ todos:
     content: "blind — design rules from the self-grill into electricity.md §2/§8/§9/§11, atmospherics.md §6, health.md §2/§4/§9, armor.md §3/§5/§8 (done on this branch)"
     status: completed
   - id: catalog
-    content: "blind — expected-content-station.md: CE2 note refreshed and linked to this plan; new Station Engineer row ENG17 'Start the supermatter' (later, MVP3); generate_roadmap.py"
+    content: "blind — expected-content-station.md: CE2 note refreshed and linked to this plan; new Station Engineer row ENG18 'Start the supermatter' (later, MVP3); generate_roadmap.py"
     status: completed
   - id: he-pipes
     content: "blind — Atmospherics/Pipes: HE Surface-pipe variant (no junction); GasPipeNetworkRecord keeps its HE segment list, rebuilt with the topology; HE pass after flows: per segment C_part = C_net × segVol/netVol, Q = k × ΔT × C_part·C_cell/(C_part+C_cell), skip |ΔT| < 20 K; vacuum cell = virtual 2.7 K sink with C 7000; indoors through a new AtmosSimulation heat-add API (joules, ActivateRegion); glow state above 500 K. EditMode: space cooling rate, indoor exchange both ways, split/join keeps the HE list"
@@ -69,7 +69,7 @@ todos:
     content: "rig — check the /tg/ power numbers in play (stations barely draw load today, so no load-matching); set the blast cap from the scenario's drain time; playtest the cold start. Blast cap kept at 600: the big-blast profile drains a 600 blast on Firststation in ~1.0 s, inside the ~2 s target. Left: /tg/ power numbers and the cold start, in the owner's hand test"
     status: in_progress
   - id: docs-sync
-    content: "each PR — update-system-docs: new system map systems/supermatter.md; atmospherics, electricity, health, machine-interface maps; INDEX coverage; CE2 / ENG17 status"
+    content: "each PR — update-system-docs: new system map systems/supermatter.md; atmospherics, electricity, health, machine-interface maps; INDEX coverage; CE2 / ENG18 status"
     status: pending
 isProject: false
 ---
@@ -78,7 +78,7 @@ isProject: false
 
 ## Implements
 
-- Catalog row **CE2** ([expected-content-station.md](../milestones/expected-content-station.md), Chief Engineer, slice MVP3), decision 13 (the supermatter, 2026-12-01), and the new Station Engineer row **ENG17** "Start the supermatter" (slice MVP3) this plan adds. No MVP3 gate doc exists yet, so there is no slice **Done when** to quote; this plan's **Done when** stands in until the owner writes one.
+- Catalog row **CE2** ([expected-content-station.md](../milestones/expected-content-station.md), Chief Engineer, slice MVP3), decision 13 (the supermatter, 2026-12-01), and the new Station Engineer row **ENG18** "Start the supermatter" (slice MVP3) this plan adds. No MVP3 gate doc exists yet, so there is no slice **Done when** to quote; this plan's **Done when** stands in until the owner writes one.
 - [electricity.md](../design/electricity.md) §2 (supermatter, emitters, arcs and coils, touching it, the monitor, delamination, radiation), §7 (arc shocks), §8, §9.
 - [atmospherics.md](../design/atmospherics.md) §6 (heat-exchange pipes, thermomachines), §3 (the four gases).
 - [health.md](../design/health.md) §2 (radiation), §4 (turned to ash); [armor.md](../design/armor.md) §3 (radiation suit).
@@ -200,7 +200,7 @@ None is open.
 | 54 | Items `StationBound` marker on the nuke disk relocates it to a random station tile; steal items are dusted | tg | `stationloving.dm`, `nuclear_authentication_disk.dm:25`, `objective_items.dm:611` |
 | 55 | Layout: chamber behind reinforced windows, emitters outside, coils inside, HE array on the hull | taste | vision.md §3 |
 | 56 | All sabotage levers physical; none traitor-only; Engineering access is the gate | SS3D + tg | electricity.md §2 |
-| 57 | Engineering access for the room door and emitter lock; the monitor is open; ENG17 added at MVP3 | tg + low-confidence | `emitter.dm` ACCESS_ENGINE_EQUIP |
+| 57 | Engineering access for the room door and emitter lock; the monitor is open; ENG18 added at MVP3 (was ENG17 until develop's power-cell row took it) | tg + low-confidence | `emitter.dm` ACCESS_ENGINE_EQUIP |
 | 58 | Firststation, placed by the owner by hand; agents build a scenario test room | owner | owner 2026-12-12 |
 | 59 | Edge cases: no power keeps it inert; breach causes space-exposure damage; simultaneous toggles, last wins; closed valve causes heat damage; remote client in the beam takes the hit; ghosts exempt; dragged body dusted | tg | per Q49 |
 | 60 | Tests: EditMode models and real-AtmosSimulation balance tests; PlayMode wiring only; MPPM for remote visuals and the beam | implementation | testing philosophy |

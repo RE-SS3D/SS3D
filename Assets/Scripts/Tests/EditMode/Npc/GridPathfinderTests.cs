@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Navigation;
 using SS3D.Systems.Tile;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
@@ -211,12 +212,20 @@ namespace EditorTests.Npc
             rows[100] = new string('#', 200);
             TextGrid grid = new(NavMode.Flyer, rows);
             _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path); // warm up
-            Stopwatch watch = Stopwatch.StartNew();
-            NavResult result = _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path);
-            watch.Stop();
-            UnityEngine.Debug.Log($"[Nav] {result} after {_finder.LastNodesOpened} tiles in {watch.Elapsed.TotalMilliseconds:F2} ms");
+            // Best of five: a shared CI runner can stall any single run past the bound, but not all of them.
+            NavResult result = NavResult.TooFar;
+            double fastestMs = double.MaxValue;
+            for (int run = 0; run < 5; run++)
+            {
+                Stopwatch watch = Stopwatch.StartNew();
+                result = _finder.FindPath(grid, new Vector2Int(10, 10), new Vector2Int(190, 190), _path);
+                watch.Stop();
+                fastestMs = Math.Min(fastestMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            UnityEngine.Debug.Log($"[Nav] {result} after {_finder.LastNodesOpened} tiles, fastest of 5 in {fastestMs:F2} ms");
             Assert.LessOrEqual(_finder.LastNodesOpened, GridPathfinder.MaxNodes + 8);
-            Assert.Less(watch.Elapsed.TotalMilliseconds, 10.0, "editor timing is noisy: this only catches a blow-up");
+            Assert.Less(fastestMs, 10.0, "editor timing is noisy: this only catches a blow-up");
         }
     }
 }

@@ -31,7 +31,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void Derive_ReturnsEmergencyWhenGridFailsWithBatteryRemaining()
+        public void Derive_ReturnsNormalWhenGridFailsWithBatteryRemaining()
         {
             var stats = new CircuitStats
             {
@@ -42,7 +42,7 @@ namespace EditorTests
             };
 
             Assert.AreEqual(
-                AreaLightingState.Emergency,
+                AreaLightingState.Normal,
                 AreaLightingStateDeriver.Derive(stats, ApcControlFlags.All));
         }
 

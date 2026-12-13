@@ -3190,6 +3190,99 @@ MonoBehaviour:
     m_Localized: It has <k=danger>burst open</k>. It's empty.
     m_Metadata:
       m_Items: []
+  - m_Id: 309408409103204354
+    m_Localized: Its cover is {0} and the power cell is {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204355
+    m_Localized: Its charge reads {0}%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204356
+    m_Localized: 'Current charge: {0}%.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204357
+    m_Localized: High-Capacity Power Cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204358
+    m_Localized: Holds ten times what a standard cell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204359
+    m_Localized: Super-Capacity Power Cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204360
+    m_Localized: Holds twenty times what a standard cell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204361
+    m_Localized: Hyper-Capacity Power Cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204362
+    m_Localized: Holds thirty times what a standard cell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204363
+    m_Localized: Bluespace Power Cell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204364
+    m_Localized: Holds forty times what a standard cell does, more than should fit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682926125056
+    m_Localized: Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039616
+    m_Localized: The big cell that runs an APC. It does not fit a cell charger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039617
+    m_Localized: Upgraded Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039618
+    m_Localized: Holds two and a half times what a megacell does. APCs come with
+      one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039619
+    m_Localized: High-Capacity Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039620
+    m_Localized: Holds ten times what a megacell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039621
+    m_Localized: Super-Capacity Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039622
+    m_Localized: Holds twenty times what a megacell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039623
+    m_Localized: Hyper-Capacity Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039624
+    m_Localized: Holds thirty times what a megacell does.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039625
+    m_Localized: Bluespace Megacell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039626
+    m_Localized: Holds forty times what a megacell does, more than should fit.
+    m_Metadata:
+      m_Items: []
   - m_Id: 308584149434597376
     m_Localized: Epinephrine Medipen
     m_Metadata:
@@ -3281,6 +3374,14 @@ MonoBehaviour:
   - m_Id: 309124356786909184
     m_Localized: An emergency shutter with a window. It rises out of the floor when
       the air beside it turns dangerous, and holds it there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307877395171450880
+    m_Localized: Set to semi-auto.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307877395217588224
+    m_Localized: Set to auto.
     m_Metadata:
       m_Items: []
   - m_Id: 309081249282289664

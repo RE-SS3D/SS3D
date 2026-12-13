@@ -438,9 +438,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             PublishSnapshot();
         }
 
-        public void SetRangedHold(bool pistolHold, bool offHandBusy)
+        /// <summary>
+        /// The wielded gun's hold: held as a pistol or not, and whether the other hand is off it (a pistol's other hand holding
+        /// an item) or the gun is aimed with the one hand (<paramref name="oneHanded"/>: any gun, a hip hold unless it is a
+        /// pistol, which then holds it out with its other arm free).
+        /// </summary>
+        public void SetRangedHold(bool pistolHold, bool offHandBusy, bool oneHanded = false)
         {
-            offHandBusy &= pistolHold;
+            offHandBusy = BodyAnimationSnapshot.OffHandFlag(pistolHold, offHandBusy, oneHanded);
             if (_snapshot.PistolHold == pistolHold && _snapshot.OffHandBusy == offHandBusy)
             {
                 return;
@@ -552,17 +557,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
-        /// The client chooses combat or peaceful (its intent); the server picks melee or ranged from its own copy of the
-        /// inventory (tech-debt P1.6).
+        /// The client chooses combat or peaceful (its intent), and asks for Ranged while it aims a gun; the server grants
+        /// Ranged only when its own copy of the inventory wields one (tech-debt P1.6), and otherwise gives Melee.
         /// </summary>
         [ServerRpc]
         public void CmdSetCombatMode(HumanoidCombatMode mode)
         {
             if (mode.IsCombat())
             {
-                mode = TryGetComponent(out HumanoidBodyStateBridge bridge)
+                HumanoidCombatMode wielded = TryGetComponent(out HumanoidBodyStateBridge bridge)
                     ? bridge.ResolveCombatStance()
                     : HumanoidCombatMode.Melee;
+                mode = wielded.HarmStance(mode == HumanoidCombatMode.Ranged);
             }
 
             _snapshot.CombatMode = mode;

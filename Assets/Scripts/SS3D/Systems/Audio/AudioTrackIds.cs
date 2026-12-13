@@ -29,5 +29,7 @@ namespace SS3D.Systems.Audio
 
         /// <summary>SS14 Effects/adminhelp.ogg (CC0), the "bwoink": an admin's message to you (comms.md §7).</summary>
         public const string AdminMessageCue = "e31a744c82a8ceb46a1e48519b860b29";
+
+        public const string Panel = "ad29110d81908efdf8efa944c2965c2b";
     }
 }

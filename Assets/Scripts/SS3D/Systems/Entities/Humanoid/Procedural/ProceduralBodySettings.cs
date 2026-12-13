@@ -258,6 +258,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Range(0f, 1f)]
         public float HarmHeadLookWeight = 0.9f;
 
+        [Header("Hip hold (a gun aimed with one hand)")]
+        [Tooltip("The gun hand sits this far out along the aim line from the base of the neck, metres.")]
+        public float HipAimReach = 0.4f;
+        [Tooltip("And this far below the base of the neck, metres (about the waist).")]
+        public float HipAimDrop = 0.55f;
+        [Tooltip("And this far out to the side of the gun hand, metres.")]
+        public float HipAimSide = 0.1f;
+        [Tooltip("The torso takes this share of the aim's pitch; the arm raises or lowers the gun for the rest.")]
+        [Range(0f, 1f)]
+        public float HipPitchShare = 0.3f;
+
         [Header("Pistol hold")]
         [Tooltip("The grip sits this far out along the aim line from the base of the neck, metres.")]
         public float PistolReach = 0.5f;
@@ -266,8 +277,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("The torso takes this share of the aim's pitch; the arms raise or lower the gun for the rest.")]
         [Range(0f, 1f)]
         public float PistolPitchShare = 0.4f;
+
+        [Header("Dual wield (a gun in each hand)")]
+        [Tooltip("Each hand's lateral distance from the body's centre line, metres, for a pistol held out and for a gun held at the hip "
+            + "(this replaces the hip hold's own side). A shoulder is about 0.2 out, so more than that spreads the arms wider than the body.")]
+        public float DualHandSide = 0.26f;
+        [Tooltip("Two pistols held out: each grip sits this far out along the aim line from the base of the neck, metres "
+            + "(a pistol held with both hands uses the pistol hold's own reach).")]
+        public float DualPistolReach = 0.5f;
+        [Tooltip("And this far below the aim line, metres.")]
+        public float DualPistolDrop = 0.15f;
+        [Tooltip("How long the arms, fingers and guns take to move into the new pose when a second gun joins or leaves a dual wield, or the "
+            + "aim swaps to the gun in the other hand (Swap Hands), seconds. 0 snaps.")]
+        public float GunSwitchSeconds = 0.3f;
         [Tooltip("The support hand cups the gun hand: this far toward its own side, below and ahead of it, metres.")]
         public Vector3 SupportHandOffset = new(0.045f, -0.035f, 0.01f);
+        [Tooltip("How much the gun arm keeps the body's own arm motion (the walking swing, the shoulder's turn, the wrist's droop and "
+            + "the fingers' walking curl) while a pistol hangs from the gun hand: one held out in one hand, or one whose combat hold's "
+            + "anchor is the primary hand, in its captured stance. 0 holds the arm as the stance and the aim set it, 1 leaves it as "
+            + "free as an arm at the side. The aim still puts the gun on the target. A pistol placed from the chest or the body has "
+            + "both hands on its grips: this does not touch it.")]
+        [Range(0f, 1f)]
+        public float PistolArmFreedom = 0.35f;
 
         [Header("Actions")]
         [Tooltip("During a swing the torso's turn toward the aim steps aside at this rate per second, and comes back after "

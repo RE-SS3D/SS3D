@@ -20,9 +20,14 @@ namespace SS3D.UI.MachineInterface
                 BatteryCharge = snapshot.BatteryCharge,
                 BatteryStateText = GetBatteryStateText((ApcBatteryState)snapshot.BatteryState),
                 BatteryEtaText = "—",
-                LightingOn = (snapshot.Channels & ApcControlFlags.Lighting) != 0,
-                EquipmentOn = (snapshot.Channels & ApcControlFlags.Equipment) != 0,
-                EnvironmentOn = (snapshot.Channels & ApcControlFlags.Environment) != 0,
+                LightingSetting = snapshot.Breakers.SettingOf(ApcControlFlags.Lighting),
+                EquipmentSetting = snapshot.Breakers.SettingOf(ApcControlFlags.Equipment),
+                EnvironmentSetting = snapshot.Breakers.SettingOf(ApcControlFlags.Environment),
+                LightingOn = (snapshot.Powered & ApcControlFlags.Lighting) != 0,
+                EquipmentOn = (snapshot.Powered & ApcControlFlags.Equipment) != 0,
+                EnvironmentOn = (snapshot.Powered & ApcControlFlags.Environment) != 0,
+                MainBreakerOn = snapshot.MainBreakerOn,
+                ChargeModeOn = snapshot.ChargeModeOn,
                 LightingLoadKw = snapshot.LightingLoadKw,
                 EquipmentLoadKw = snapshot.EquipmentLoadKw,
                 EnvironmentLoadKw = snapshot.EnvironmentLoadKw,
@@ -32,7 +37,7 @@ namespace SS3D.UI.MachineInterface
                 AccessDenied = snapshot.AccessDenied,
             };
 
-            ApplyStatusCopy(model);
+            ApplyStatusCopy(model, (ApcBatteryState)snapshot.BatteryState);
             return model;
         }
 
@@ -71,12 +76,24 @@ namespace SS3D.UI.MachineInterface
             {
                 ApcBatteryState.Discharging => "DISCHARGING",
                 ApcBatteryState.Critical => "CRITICAL",
+                ApcBatteryState.Missing => "NO CELL",
+                ApcBatteryState.Charging => "CHARGING",
+                ApcBatteryState.NotCharging => "NOT CHARGING",
                 _ => "CHARGED",
             };
         }
 
-        private static void ApplyStatusCopy(ApcInterfaceViewModel model)
+        private static void ApplyStatusCopy(ApcInterfaceViewModel model, ApcBatteryState batteryState)
         {
+            if (batteryState == ApcBatteryState.Missing)
+            {
+                model.StatusHeadline = "NO POWER CELL";
+                model.StatusExplanation = "Nothing is powered until a cell is fitted.";
+                model.HeaderReadout = "NO CELL";
+                model.ChassisPowerOk = false;
+                return;
+            }
+
             switch (model.State)
             {
                 case ApcPowerState.Critical:

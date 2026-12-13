@@ -100,6 +100,39 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Lower.rotation = Quaternion.FromToRotation(currentLowerDirection, desiredLowerDirection) * Lower.rotation;
         }
 
+        /// <summary>
+        /// Moves <see cref="End"/> to <paramref name="target"/> from the pose the bones are in: the joint bends in the plane it
+        /// already bends in and the upper bone swings, so a target on the end changes nothing. For moving a limb a little that
+        /// was posed some other way (a captured stance): <see cref="Solve"/> lays it on the pole and the hinge instead, which
+        /// jumps there however small the move. Leaves the end bone's own rotation to the caller.
+        /// </summary>
+        public void Shift(Vector3 target)
+        {
+            Vector3 root = Upper.position;
+            Vector3 upper = Lower.position - root;
+            Vector3 lower = End.position - Lower.position;
+            float upperLength = upper.magnitude;
+            float lowerLength = lower.magnitude;
+            if (upperLength < 1e-5f || lowerLength < 1e-5f)
+            {
+                return;
+            }
+
+            // A limb already straighter (or more folded) than a solve allows keeps that.
+            float current = Vector3.Distance(root, End.position);
+            float length = upperLength + lowerLength;
+            float distance = Mathf.Clamp(Vector3.Distance(root, target),
+                Mathf.Min(current, length * MinReachFraction), Mathf.Max(current, length * MaxReachFraction));
+            float cosBend = ((distance * distance) - (upperLength * upperLength) - (lowerLength * lowerLength))
+                / (2f * upperLength * lowerLength);
+            float bend = Mathf.Acos(Mathf.Clamp(cosBend, -1f, 1f)) * Mathf.Rad2Deg;
+
+            Vector3 axis = Vector3.Cross(upper, lower);
+            axis = axis.sqrMagnitude > 1e-8f ? axis.normalized : HingeWorld;
+            Lower.rotation = Quaternion.AngleAxis(bend - Vector3.Angle(upper, lower), axis) * Lower.rotation;
+            Upper.rotation = Quaternion.FromToRotation(End.position - root, target - root) * Upper.rotation;
+        }
+
         /// <summary>Turns the lower bone about the hinge by <paramref name="degrees"/> (positive flexes).</summary>
         public void Flex(float degrees)
         {

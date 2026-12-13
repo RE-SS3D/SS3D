@@ -1,5 +1,6 @@
 using System;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -7,64 +8,46 @@ using UnityEngine;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// Equip / fire / stance rules for firearms that occupy both hands (M4: right-only, left reserved).
+    /// How a gun is held, any gun (rifles and pistols alike): in one hand, the other hand free for something else, or with both
+    /// hands on it. Held with one hand a rifle is aimed from the hip and a pistol held out on the aim line. Both hands on it is the
+    /// player's choice (<see cref="Hands.TwoHandGrip"/>, replicated by the server): the gun then sits in its
+    /// <see cref="RangedWeaponProfile.RequiredHand"/>, the other hand rests on it and is reserved, and the body takes the stance
+    /// of the gun's hold style (the rifle's, or the pistol's with the other hand cupping it). The state is only kept while it holds
+    /// (<see cref="TryGetGrippedWeapon"/>), so a gun that leaves its hand, or an item in the reserved hand, never leaves a grip
+    /// behind. <see cref="RangedWeaponProfile.RequiresBothHands"/> is not what decides this any more (it only marks a heavy gun).
     /// </summary>
     public static class TwoHandedWeaponRules
     {
-        /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), for the HUD.</summary>
+        /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), or a gun's grip changed (<see cref="Hands.TwoHandGrip"/>), for the HUD.</summary>
         public static event Action ReservationChanged;
 
         public static void NotifyReservationChanged() => ReservationChanged?.Invoke();
 
-        public static bool RequiresBothHands(Item item, out HandSide requiredHand)
+        /// <summary>Whether <paramref name="item"/> is a gun, which any hand holds and both can be put on, and the hand it sits in when they are.</summary>
+        public static bool CanTakeBothHands(Item item, out HandSide gripHand)
         {
-            requiredHand = HandSide.Right;
+            gripHand = HandSide.Right;
             if (item == null || !item.TryGetComponent(out RangedWeaponItemExtension weapon))
             {
                 return false;
             }
 
-            if (!weapon.Profile.RequiresBothHands)
-            {
-                return false;
-            }
-
-            requiredHand = weapon.Profile.RequiredHand;
+            gripHand = weapon.Profile.RequiredHand;
             return true;
         }
 
         /// <summary>
-        /// Whether <paramref name="item"/> may enter <paramref name="targetHand"/>.
-        /// Two-hand weapons must land in <see cref="RangedWeaponProfile.RequiredHand"/> with the
-        /// off-hand empty; a reserved off-hand rejects any new item while the rifle is wielded.
+        /// Whether <paramref name="item"/> may enter <paramref name="targetHand"/>: only the hand the other hand's grip
+        /// reserves refuses. A two-handed gun fits either hand.
         /// </summary>
         public static bool CanPlaceInHand(Item item, Hand targetHand, Hands hands, Hand vacated = null)
         {
-            if (item == null || targetHand == null)
-            {
-                return true;
-            }
-
-            if (RequiresBothHands(item, out HandSide requiredHand))
-            {
-                if (targetHand.Side != requiredHand)
-                {
-                    return false;
-                }
-
-                Hand offHand = FindOtherHand(hands, targetHand);
-                if (offHand != null && offHand != vacated && !offHand.IsEmpty())
-                {
-                    return false;
-                }
-            }
-
-            return !IsHandReserved(targetHand, hands, vacated);
+            return item == null || targetHand == null || !IsHandReserved(targetHand, hands, vacated);
         }
 
         /// <summary>
-        /// Picks the hand that should receive <paramref name="item"/>. Two-hand firearms route to
-        /// <see cref="RangedWeaponProfile.RequiredHand"/> even when the other hand is active.
+        /// Picks the hand that should receive <paramref name="item"/>: <paramref name="preferredHand"/> when it is free (a
+        /// two-handed gun included, in whichever hand it is picked up with).
         /// </summary>
         /// <remarks>
         /// <paramref name="vacated"/> counts as empty: a hand whose item is already on its way elsewhere.
@@ -78,18 +61,6 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            if (RequiresBothHands(item, out HandSide requiredSide))
-            {
-                Hand required = FindHand(hands, requiredSide);
-                if (required == null || !CanPlaceInHand(item, required, hands, vacated) || !(required == vacated || required.IsEmpty()))
-                {
-                    return false;
-                }
-
-                targetHand = required;
-                return true;
-            }
-
             if (preferredHand == null || !(preferredHand == vacated || preferredHand.IsEmpty())
                 || !CanPlaceInHand(item, preferredHand, hands, vacated))
             {
@@ -101,8 +72,8 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// When dropping onto a hand well, retarget two-hand firearms from the wrong/reserved hand
-        /// to the required grip hand so HUD highlight and transfer match pickup auto-route.
+        /// When dropping onto a hand well, checks the hand it stands for can take <paramref name="item"/>, so the HUD highlight
+        /// and the transfer agree with a pickup.
         /// </summary>
         public static bool TryResolveHandContainerForItem(
             Hands hands,
@@ -163,8 +134,8 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// True when the other hand holds a two-hand weapon in its required hand, or an item that takes both hands now
-        /// (<see cref="IOccupiesBothHands"/>) — this hand is blocked.
+        /// True when the other hand is on a gun held with both hands, or holds an item that takes both hands now
+        /// (<see cref="IOccupiesBothHands"/>): this hand rests on it, takes nothing and cannot be selected.
         /// </summary>
         public static bool IsHandReserved(Hand hand, Hands hands, Hand vacated = null)
         {
@@ -180,68 +151,92 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
-            if (!RequiresBothHands(otherItem, out HandSide requiredHand))
-            {
-                return false;
-            }
-
-            return other.Side == requiredHand;
+            return hands.TwoHandGrip && CanTakeBothHands(otherItem, out HandSide gripHand) && other.Side == gripHand;
         }
 
         /// <summary>
-        /// Held firearm for fire/reload. Two-hand rifles resolve from their required hand even when
-        /// the other hand is selected for UI; one-hand guns use the selected hand only.
+        /// The gun both hands are on: the grip was chosen (<see cref="Hands.TwoHandGrip"/>), the gun sits in its grip hand and the
+        /// other hand is empty. <paramref name="gunHand"/> is the hand that holds it.
         /// </summary>
-        public static bool TryGetWieldedRangedWeapon(
-            Hands hands,
-            out Hand holdingHand,
-            out RangedWeaponItemExtension weapon)
+        public static bool TryGetGrippedWeapon(Hands hands, out Hand gunHand, out RangedWeaponItemExtension weapon)
         {
-            holdingHand = null;
+            gunHand = null;
             weapon = null;
-            if (hands?.PlayerHands == null)
+            return hands != null && hands.TwoHandGrip && TryFindGunInGripHand(hands, out gunHand, out weapon);
+        }
+
+        /// <summary>
+        /// A gun that both hands could be put on: in one hand, the other hand empty, no drag in it, both arms working
+        /// and the body able to act. <paramref name="gripHand"/> is the hand it would sit in (its grip hand, so it moves when it
+        /// is in the other one); false while the hands are already on it.
+        /// </summary>
+        public static bool TryFindGripCandidate(Hands hands, out Hand gunHand, out Hand gripHand, out RangedWeaponItemExtension weapon)
+        {
+            gunHand = null;
+            gripHand = null;
+            weapon = null;
+            if (hands?.PlayerHands == null || TryGetGrippedWeapon(hands, out _, out _))
             {
                 return false;
             }
 
             foreach (Hand hand in hands.PlayerHands)
             {
-                if (hand == null)
-                {
-                    continue;
-                }
-
-                Item item = hand.ItemInHand;
+                Item item = hand != null && hand.Container != null ? hand.ItemInHand : null;
                 if (item == null || !item.TryGetComponent(out RangedWeaponItemExtension candidate))
                 {
                     continue;
                 }
 
-                if (!candidate.Profile.RequiresBothHands)
+                Hand other = FindOtherHand(hands, hand);
+                Hand grip = FindHand(hands, candidate.Profile.RequiredHand);
+                if (other == null || other.Container == null || !other.IsEmpty() || DragHands.IsDraggingHand(other)
+                    || (grip != hand && grip != other) || !hand.CanActNow() || !other.CanUseHand)
                 {
                     continue;
                 }
 
-                if (hand.Side != candidate.Profile.RequiredHand)
-                {
-                    continue;
-                }
-
-                holdingHand = hand;
+                gunHand = hand;
+                gripHand = grip;
                 weapon = candidate;
                 return true;
             }
 
-            Hand selected = hands.SelectedHand;
-            Item selectedItem = selected?.ItemInHand;
+            return false;
+        }
+
+        /// <summary>Server: puts the gun in <paramref name="from"/> into <paramref name="to"/>, the empty hand, when it is not there.</summary>
+        public static bool TryMoveGun(Hand from, Hand to)
+        {
+            if (from == to)
+            {
+                return true;
+            }
+
+            Item gun = from != null ? from.ItemInHand : null;
+            return gun != null && to != null && from.Container.TransferItemToOther(gun, Vector2Int.zero, to.Container);
+        }
+
+        /// <summary>
+        /// Held firearm for fire/reload: the gun both hands are on, from its hand even when another hand is selected, else
+        /// whatever gun the selected hand holds (a pistol, or a two-handed gun held with one hand).
+        /// </summary>
+        public static bool TryGetWieldedRangedWeapon(
+            Hands hands,
+            out Hand holdingHand,
+            out RangedWeaponItemExtension weapon)
+        {
+            if (TryGetGrippedWeapon(hands, out holdingHand, out weapon))
+            {
+                return true;
+            }
+
+            holdingHand = null;
+            weapon = null;
+            Hand selected = hands != null ? hands.SelectedHand : null;
+            Item selectedItem = selected != null ? selected.ItemInHand : null;
             if (selectedItem != null && selectedItem.TryGetComponent(out weapon))
             {
-                if (weapon.Profile.RequiresBothHands && selected.Side != weapon.Profile.RequiredHand)
-                {
-                    weapon = null;
-                    return false;
-                }
-
                 holdingHand = selected;
                 return true;
             }
@@ -250,7 +245,7 @@ namespace SS3D.Systems.Combat
             return false;
         }
 
-        /// <summary>Item that drives combat stance / arm-hold while a two-hand rifle is wielded.</summary>
+        /// <summary>Item that drives combat stance / arm-hold while a gun is wielded.</summary>
         public static Item ResolvePresentationItem(Hands hands)
         {
             if (TryGetWieldedRangedWeapon(hands, out Hand holdingHand, out _))
@@ -261,11 +256,10 @@ namespace SS3D.Systems.Combat
             return hands?.SelectedHand?.ItemInHand;
         }
 
-        /// <summary>Two-hand rifles stay right-posed; otherwise mirror follows the selected hand.</summary>
+        /// <summary>A gun held with both hands stays right-posed; otherwise mirror follows the selected hand.</summary>
         public static bool ShouldMirrorUpperBody(Hands hands)
         {
-            if (TryGetWieldedRangedWeapon(hands, out _, out RangedWeaponItemExtension weapon)
-                && weapon.Profile.RequiresBothHands)
+            if (TryGetGrippedWeapon(hands, out _, out _))
             {
                 return false;
             }
@@ -275,8 +269,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// True when the wielded gun uses <see cref="WeaponHoldStyle.Pistol"/>. <paramref name="offHandBusy"/>
-        /// is true when the other hand holds an item, so that arm keeps its own hold pose instead of the grip.
+        /// True when the wielded gun uses <see cref="WeaponHoldStyle.Pistol"/>. <paramref name="offHandBusy"/> is true when the
+        /// pistol is aimed with one hand: both hands are not on it (<see cref="TryGetGrippedWeapon"/>, as for any gun) or the other
+        /// hand holds an item, so that arm keeps its own hold pose instead of the grip.
         /// </summary>
         public static bool IsPistolHold(Hands hands, out bool offHandBusy)
         {
@@ -288,10 +283,58 @@ namespace SS3D.Systems.Combat
             }
 
             Hand offHand = FindOtherHand(hands, holdingHand);
-            offHandBusy = offHand != null && !offHand.IsEmpty();
+            offHandBusy = !TryGetGrippedWeapon(hands, out _, out _) || (offHand != null && !offHand.IsEmpty());
             return true;
         }
 
+        /// <summary>
+        /// True when the wielded gun is aimed with one hand from the hip: a gun that is not held as a pistol (it holds itself out
+        /// in one hand already) and does not have both hands on it, aimed this way until the player puts the other hand on it
+        /// (<see cref="TryGetGrippedWeapon"/>). A pistol aimed with one hand keeps the pistol's hold, held out on the aim line
+        /// (<see cref="IsPistolHold"/>'s <c>offHandBusy</c>). Between the two this is the one place that says when any gun is aimed
+        /// one-handed; the body only follows it (<c>HumanoidBodyStateMachine.SetRangedHold</c>).
+        /// </summary>
+        public static bool IsAimedOneHanded(Hands hands)
+        {
+            return TryGetWieldedRangedWeapon(hands, out _, out RangedWeaponItemExtension weapon)
+                && weapon.Profile.HoldStyle != WeaponHoldStyle.Pistol
+                && !TryGetGrippedWeapon(hands, out _, out _);
+        }
+
+        /// <summary>A two-handed gun in the hand it is gripped from, with the other hand empty: the structure of a grip, chosen or not.</summary>
+        private static bool TryFindGunInGripHand(Hands hands, out Hand gunHand, out RangedWeaponItemExtension weapon)
+        {
+            gunHand = null;
+            weapon = null;
+            if (hands.PlayerHands == null)
+            {
+                return false;
+            }
+
+            foreach (Hand hand in hands.PlayerHands)
+            {
+                Item item = hand != null && hand.Container != null ? hand.ItemInHand : null;
+                if (item == null || !item.TryGetComponent(out RangedWeaponItemExtension candidate)
+                    || hand.Side != candidate.Profile.RequiredHand)
+                {
+                    continue;
+                }
+
+                Hand other = FindOtherHand(hands, hand);
+                if (other == null || other.Container == null || !other.IsEmpty())
+                {
+                    continue;
+                }
+
+                gunHand = hand;
+                weapon = candidate;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The hand that is not <paramref name="hand"/> (a body has two), or null.</summary>
         public static Hand FindOtherHand(Hands hands, Hand hand)
         {
             if (hands?.PlayerHands == null || hand == null)

@@ -29,6 +29,7 @@ namespace SS3D.Tests.AssetAudit
         private static readonly Dictionary<string, RangedWeaponProfile> RangedProfiles = new()
         {
             { "M4", RangedWeaponProfile.M4 },
+            { "M16A1", RangedWeaponProfile.M4 },
             { "C20R", RangedWeaponProfile.C20R },
             { "Stechkin", RangedWeaponProfile.Stechkin },
             { "SecurityPistol", RangedWeaponProfile.SecurityPistol },

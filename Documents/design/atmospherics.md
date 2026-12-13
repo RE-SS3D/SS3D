@@ -41,6 +41,8 @@ The station keeps its own air breathable, room by room.
 - **Vents** push air from the distribution pipe network into a room, up to a target pressure.
 - **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network.
 - **Air alarms** are the room's brain. Each one watches the air in **its area** (`area.md` §4) and drives that area's vents and scrubbers. It has a small set of **presets** — normal operation, siphon the room, refill after a breach, panic — that an engineer switches between on its screen.
+- **Every vent and scrubber the alarm drives is listed with its own pressures**: the room's pressure on its tile and the pressure in the line behind it, as /tg/'s air alarm lists each one's external and internal pressure. A vent that can't fill the room because its line is empty shows it at a glance.
+- **Settings step, and run to their ends in one press.** A machine's setting moves one step per click, ten with Shift held, and MIN and MAX set it to the end of its range. A scrubber's rate reads as the moles a second it pulls at full power, not litres.
 
 **An alarm actually alarms.** When its area's air goes bad — pressure dropping, oxygen low, plasma present, too hot — it sounds and lights up, so the people inside know to leave or put a mask on. That's the cheapest, most legible survival information on the station, and it costs no HUD chrome: the alarm on the wall is the readout.
 
@@ -112,6 +114,8 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 - **Filters** split a stream: the gases an engineer selects leave by the side port and everything else carries straight on. They offer every gas individually, unlike a scrubber, which also has a broad toxins setting. If either outlet is full, the filter stops.
 - **Mixers** combine two inlets at a set ratio up to a target outlet pressure, and stop if either inlet runs dry, so a bad mix can't slip out unnoticed.
 - **Volume pumps** move a set amount of gas rather than chasing a target pressure.
+- **Pumps and mixers top out at 4500 kPa**, /tg/'s maximum output pressure and the pressure at which a filter calls its outlet full (owner, 2026-12-13: the old 9000 had no source).
+- **Running devices show it.** Pumps, filters and mixers carry a small status lamp: dark when off or unpowered, amber when on but nothing is flowing, green while gas moves. Filters and mixers hum while they run, quieter than a pump.
 - **Meters** read a line's pressure on the device itself, the same "world carries the information" convention as a pump's gauge (§7).
 - **Injectors** release a line's gas into the room through a floor nozzle.
 - **Ignitors** make a spark on demand (§5).

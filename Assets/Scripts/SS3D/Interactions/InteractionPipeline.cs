@@ -404,6 +404,11 @@ namespace SS3D.Interactions
 
         public static bool MatchesIntent(IInteraction interaction, IntentType intent)
         {
+            if (interaction is IAnyIntentInteraction)
+            {
+                return true;
+            }
+
             if (interaction is IIntentRestrictedInteraction restricted)
             {
                 return restricted.AllowedIntent == intent;

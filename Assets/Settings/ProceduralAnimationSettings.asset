@@ -206,10 +206,19 @@ MonoBehaviour:
     MeleePitchShare: 0.4
     HarmPitchShare: 0.7
     HarmHeadLookWeight: 0.9
+    HipAimReach: 0.4
+    HipAimDrop: 0.55
+    HipAimSide: 0.1
+    HipPitchShare: 0.3
     PistolReach: 0.5
     PistolDrop: 0.12
     PistolPitchShare: 0.4
+    DualHandSide: 0.26
+    DualPistolReach: 0.5
+    DualPistolDrop: 0.15
+    GunSwitchSeconds: 0.3
     SupportHandOffset: {x: 0.045, y: -0.035, z: 0.01}
+    PistolArmFreedom: 0.35
     SwingAimStepAsideRate: 6
     PunchFollowThroughRate: 1.6
     MaxStrikePull: 0.25

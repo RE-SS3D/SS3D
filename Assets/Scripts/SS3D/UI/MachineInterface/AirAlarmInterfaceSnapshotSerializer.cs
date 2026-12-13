@@ -90,6 +90,8 @@ namespace SS3D.UI.MachineInterface
                 Kind = (byte)device.Kind,
                 Powered = device.Powered,
                 TargetKpa = device.TargetKpa,
+                RoomKpa = device.RoomKpa,
+                LineKpa = device.LineKpa,
                 FilterO2 = device.Filters.TryGetValue("O2", out bool o2) && o2,
                 FilterN2 = device.Filters.TryGetValue("N2", out bool n2) && n2,
                 FilterCo2 = device.Filters.TryGetValue("CO2", out bool co2) && co2,
@@ -106,6 +108,8 @@ namespace SS3D.UI.MachineInterface
                 Name = string.IsNullOrEmpty(snapshot.Name) ? snapshot.Id : snapshot.Name,
                 Powered = snapshot.Powered,
                 TargetKpa = snapshot.TargetKpa,
+                RoomKpa = snapshot.RoomKpa,
+                LineKpa = snapshot.LineKpa,
                 Filters = new Dictionary<string, bool>
                 {
                     ["O2"] = snapshot.FilterO2,
@@ -123,6 +127,8 @@ namespace SS3D.UI.MachineInterface
             writer.WriteUInt8Unpacked(device.Kind);
             writer.WriteBoolean(device.Powered);
             writer.WriteSingle(device.TargetKpa);
+            writer.WriteSingle(device.RoomKpa);
+            writer.WriteSingle(device.LineKpa);
             writer.WriteBoolean(device.FilterO2);
             writer.WriteBoolean(device.FilterN2);
             writer.WriteBoolean(device.FilterCo2);
@@ -138,6 +144,8 @@ namespace SS3D.UI.MachineInterface
                 Kind = reader.ReadUInt8Unpacked(),
                 Powered = reader.ReadBoolean(),
                 TargetKpa = reader.ReadSingle(),
+                RoomKpa = reader.ReadSingle(),
+                LineKpa = reader.ReadSingle(),
                 FilterO2 = reader.ReadBoolean(),
                 FilterN2 = reader.ReadBoolean(),
                 FilterCo2 = reader.ReadBoolean(),

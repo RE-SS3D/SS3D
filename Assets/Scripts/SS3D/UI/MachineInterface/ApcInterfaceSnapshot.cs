@@ -15,7 +15,16 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Display name of the room this APC powers; empty when unassigned.</summary>
         public string AreaName;
 
-        public ApcControlFlags Channels;
+        /// <summary>Where the three channel switches are set.</summary>
+        public ApcBreakers Breakers;
+
+        /// <summary>The channels the APC feeds now.</summary>
+        public ApcControlFlags Powered;
+
+        public bool MainBreakerOn;
+
+        public bool ChargeModeOn;
+
 
         public byte PowerState;
 

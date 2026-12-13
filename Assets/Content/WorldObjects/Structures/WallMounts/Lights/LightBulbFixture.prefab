@@ -402,8 +402,8 @@ MonoBehaviour:
   _emergencyRangeMultiplier: 0.65
   _emergencyTint: {r: 1, g: 0.25, b: 0.2, a: 1}
   _bulb: {fileID: 8084387858195731502}
-  _cellRunSeconds: 120
-  _cellRechargeSeconds: 60
+  _cellRunSeconds: 600
+  _cellRechargeSeconds: 600
 --- !u!114 &8301714305325130111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -419,7 +419,7 @@ MonoBehaviour:
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: -7828078595381397262}
   _networkObjectCache: {fileID: -7828078595381397262}
-  _powerConsumption: 0.25
+  _powerConsumption: 0.08
   _channel: 0
 --- !u!114 &-7419120924986984554
 MonoBehaviour:

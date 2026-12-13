@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open.
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open. Since 2026-12-12 it reads with at most two readers and re-runs stay light (decision 40).
 
 # Independent review (Nov 2026)
 
@@ -333,6 +333,17 @@ Settled with the owner in a grilling session, 2026-11-17.
       and item 6 fires only on what stays unread past that: about 7,500 runtime lines, six PRs in that period
       (#1553, #1569, #1586, #1587, #1615, #1626). Risk-route reviews cost about $5 (median) with one reader; the
       cost with three is not measured yet.
+40. **Review cost: two readers, light re-runs** (owner, 2026-12-12, after a cost audit). The review took 55–88%
+    of the owner's daily Claude usage from 2026-12-01 to 12-12: 13–35 reviews a day, about $2–3 each (API list-price
+    equivalent). With up to three readers (decision 39), first reviews of 5,000+ line PRs rose to $6–10. Readers
+    were about 42% of the spend and re-runs about 27%. A re-run of #1763 spent most of its calls untangling
+    develop merges out of `git diff <old>..<new>` and reading CI logs for failures develop also had. So:
+    - **At most two Engineering readers** (~3,000 lines read). Item 6's unread bar rises from 3,000 to 4,500 so
+      it still fires at about 7,500 runtime lines, as decision 39 set.
+    - **Re-runs are light.** The re-run diff keeps to the PR's own files, so develop merges stay out. Up to
+      1,500 new counted lines it runs inline with no sub-agents, and it builds on the earlier sources file.
+    - **CI logs** are read only for a failure develop's latest run doesn't share.
+    - Readers run on Sonnet, set by the launcher (`CLAUDE_CODE_SUBAGENT_MODEL`), not by the skill.
 
 ## Phases
 

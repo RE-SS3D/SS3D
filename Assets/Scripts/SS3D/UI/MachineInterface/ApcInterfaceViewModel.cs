@@ -9,7 +9,7 @@ namespace SS3D.UI.MachineInterface
 
         public string ModelLabel { get; set; } = "APC-7 · area power controller";
 
-        public string DeviceTitle { get; set; } = "APC-ENG-03";
+        public string DeviceTitle { get; set; } = "APC";
 
         public string Subtitle { get; set; } = ApcInterfaceSnapshotMapper.UnassignedSubtitle;
 
@@ -37,6 +37,13 @@ namespace SS3D.UI.MachineInterface
 
         public string BatteryEtaText { get; set; } = "—";
 
+        public ApcChannelSetting LightingSetting { get; set; } = ApcChannelSetting.Auto;
+        public ApcChannelSetting EquipmentSetting { get; set; } = ApcChannelSetting.Auto;
+        public ApcChannelSetting EnvironmentSetting { get; set; } = ApcChannelSetting.Auto;
+        public bool MainBreakerOn { get; set; } = true;
+        public bool ChargeModeOn { get; set; } = true;
+
+        /// <summary>Whether each channel is fed now, which a low cell or the main breaker can make differ from its switch.</summary>
         public bool LightingOn { get; set; } = true;
 
         public bool EquipmentOn { get; set; } = true;

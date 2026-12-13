@@ -91,12 +91,26 @@
     align-self: center;
 }
 
+.apc-breaker-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 14px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ss3d-border-subtle);
+}
+
+.apc-breaker-row__name {
+    font-size: 13px;
+    color: var(--ss3d-text-primary);
+}
+
 .apc-shed-hint {
     font-size: 11px;
     color: var(--ss3d-text-tertiary);
     white-space: normal;
     line-height: 1.4;
-    margin-top: 4px;
+    margin: 4px 14px 12px 14px;
 }
 
 .apc-body-column .panel-section {

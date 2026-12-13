@@ -50,9 +50,9 @@ Each Area's lighting sits in one of three states, driven by its APC's power stat
 
 | State | Trigger | What it looks like |
 |---|---|---|
-| **Normal** | APC powered | Full fixture set active, at the Area's authored color/intensity |
-| **Emergency** | APC unpowered, backup battery available; or an emergency beacon turning in the Area, power or not (`atmospherics.md` §5) | A distinct, reduced subset of fixtures — dim, red-tinted, battery-backed. Not a red-tinted variant of normal lighting; a genuinely separate authored state |
-| **Dark** | APC unpowered, no backup remaining | No Key-tier light at all. Only Hero (personal light) or Effect (hazard light) sources illuminate anything in the room |
+| **Normal** | The APC is lighting the room, from the grid or its own cell | Full fixture set active, at the Area's authored color/intensity |
+| **Emergency** | The APC no longer lights it (cell low or empty, Lighting or the main breaker switched off, APC broken or gone) and the fixtures' own batteries hold; or an emergency beacon turning in the Area, power or not (`atmospherics.md` §5) | A distinct, reduced subset of fixtures — dim, red-tinted, battery-backed. Not a red-tinted variant of normal lighting; a genuinely separate authored state |
+| **Dark** | The APC doesn't light it and no fixture battery is left | No Key-tier light at all. Only Hero (personal light) or Effect (hazard light) sources illuminate anything in the room |
 
 **Emergency lighting is worth treating as its own state because it's one of the most recognizable "something is wrong" signals SS13 has**, and it's free diegetic information exactly per §1's third rule — no alert icon required, the room itself says it. Collapsing it into "normal lighting, but red" would lose the distinct fixture read (usually fewer, specific emergency units, not every fixture dimmed).
 

@@ -72,6 +72,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: PowerCellAdmin
       objectReference: {fileID: 0}
+    - target: {fileID: 3603767621897936612, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _infinite
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3603767621897936612, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _maxCapacityKwh
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 3603767621897936612, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _maxChargeRateKw
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 3603767621897936612, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _maxDischargeRateKw
+      value: 1000
+      objectReference: {fileID: 0}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _asset
       value: 

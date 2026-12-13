@@ -15,6 +15,8 @@ namespace SS3D.UI.MachineInterface
                 Name = record.Name,
                 Powered = record.Powered,
                 TargetKpa = record.TargetKpa,
+                RoomKpa = record.RoomKpa,
+                LineKpa = record.LineKpa,
                 Filters = new System.Collections.Generic.Dictionary<string, bool>
                 {
                     ["O2"] = record.FilterO2,

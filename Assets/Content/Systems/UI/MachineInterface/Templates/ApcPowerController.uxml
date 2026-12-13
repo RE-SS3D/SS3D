@@ -33,7 +33,7 @@
             readout-text="GRID FEED NOMINAL" />
         <ui:VisualElement class="apc-identity-row">
             <ss3d:DeviceIdentityBlock name="identity"
-                title="APC-ENG-03"
+                title="APC"
                 subtitle="Engineering Bay 3" />
             <ss3d:GlanceableStatusChip name="status-chip" />
         </ui:VisualElement>
@@ -78,20 +78,37 @@
                     <ui:VisualElement name="access-controls"
                         class="access-gated-region__controls access-gated-region__controls--hidden">
                         <ss3d:AccessStrip name="access-strip" authorized-text="Engineering — Authorized" />
+                        <ui:VisualElement class="panel-section" name="breakers-section">
+                            <ui:VisualElement class="panel-section__clip">
+                                <ui:VisualElement class="panel-section__header">
+                                    <ui:Label class="panel-section__header-title font-titling" text="Breakers" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="panel-section__content">
+                                    <ui:VisualElement class="apc-breaker-row">
+                                        <ui:Label class="apc-breaker-row__name font-body" text="Main breaker" />
+                                        <ss3d:ToggleSwitch name="main-breaker" horizontal="true" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="apc-breaker-row">
+                                        <ui:Label class="apc-breaker-row__name font-body" text="Cell charging" />
+                                        <ss3d:ToggleSwitch name="charge-mode" horizontal="true" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                         <ui:VisualElement class="panel-section" name="channels-section">
                             <ui:VisualElement class="panel-section__clip">
                                 <ui:VisualElement class="panel-section__header">
                                     <ui:Label class="panel-section__header-title font-titling" text="Connected Systems" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="panel-section__content">
-                                    <ss3d:ChannelRow name="channel-lighting" channel-name="Lighting" load-kw="0" is-on="true" />
-                                    <ss3d:ChannelRow name="channel-equipment" channel-name="Equipment" load-kw="0" is-on="true" />
-                                    <ss3d:ChannelRow name="channel-environment" channel-name="Environment" load-kw="0" is-on="true" />
+                                    <ss3d:ChannelRow name="channel-lighting" channel-name="Lighting" load-kw="0" setting="Auto" is-on="true" />
+                                    <ss3d:ChannelRow name="channel-equipment" channel-name="Equipment" load-kw="0" setting="Auto" is-on="true" />
+                                    <ss3d:ChannelRow name="channel-environment" channel-name="Environment" load-kw="0" setting="Auto" is-on="true" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:Label name="shed-hint"
-                            text="Turning a system off here immediately reduces load — safe to disable Equipment or Environment during a shortage; Lighting is cheapest to keep on."
+                            text="Auto cuts a system as the cell runs low. On keeps it until the cell is empty. Off cuts its load now."
                             class="font-body apc-shed-hint" />
                     </ui:VisualElement>
                 </ss3d:AccessGatedRegion>

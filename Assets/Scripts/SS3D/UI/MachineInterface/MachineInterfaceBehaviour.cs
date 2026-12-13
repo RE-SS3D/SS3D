@@ -7,6 +7,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile.MapEditor;
@@ -31,6 +32,20 @@ namespace SS3D.UI.MachineInterface
         /// console.
         /// </summary>
         protected virtual bool IsConsole => false;
+
+        /// <summary>
+        /// Whether the panel's screen is on (electricity.md §4). Without power it goes dark and takes no input; only close
+        /// works. Default: a machine that draws power needs it, and one that draws none (a canister, a meter) is always on.
+        /// Read on the server, which tells each viewer.
+        /// </summary>
+        public virtual bool ScreenPowered
+        {
+            get
+            {
+                TryGetComponent(out IPowerConsumer consumer);
+                return PowerGate.IsPowered(consumer, NullConsumerPolicy.Allow);
+            }
+        }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -106,7 +121,7 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetControl(byte controlId, bool value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn))
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !ScreenPowered)
             {
                 return;
             }
@@ -121,7 +136,7 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetNumericControl(byte controlId, float delta, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !RpcInput.IsFinite(delta))
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !RpcInput.IsFinite(delta) || !ScreenPowered)
             {
                 return;
             }
@@ -136,7 +151,7 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetActionControl(byte controlId, int value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn))
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !ScreenPowered)
             {
                 return;
             }
@@ -232,11 +247,13 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            bool powered = ScreenPowered;
             foreach (NetworkConnection viewer in _viewers)
             {
                 if (viewer.IsValid)
                 {
                     SendRefreshToViewer(viewer);
+                    TargetSetScreen(viewer, powered);
                 }
             }
         }
@@ -273,6 +290,9 @@ namespace SS3D.UI.MachineInterface
 
             EnsureTickSubscription();
             SendOpenToViewer(conn);
+
+            // After the open, on the same reliable channel: the panel exists by the time this arrives.
+            TargetSetScreen(conn, ScreenPowered);
         }
 
         protected abstract void SendOpenToViewer(NetworkConnection conn);
@@ -392,6 +412,22 @@ namespace SS3D.UI.MachineInterface
             }
 
             subsystem.CloseFromNetwork(this);
+        }
+
+        [TargetRpc(RunLocally = true)]
+        private void TargetSetScreen(NetworkConnection conn, bool powered)
+        {
+            if (!ShouldApplyTargetedUi(conn))
+            {
+                return;
+            }
+
+            if (!SubSystems.TryGet(out MachineInterfaceSubSystem subsystem))
+            {
+                return;
+            }
+
+            subsystem.SetScreenFromNetwork(this, powered);
         }
 
         private bool ValidateViewer(NetworkConnection conn, InteractionEvent interactionEvent)

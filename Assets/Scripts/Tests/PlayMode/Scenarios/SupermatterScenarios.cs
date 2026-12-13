@@ -186,7 +186,8 @@ namespace SS3D.Tests
             yield return WaitFor(() => wrench == null, "a wrench dropped on the crystal is consumed", 5f);
 
             Item disk = items.SpawnItem(Items.NuclearAuthenticationDisk, top, Quaternion.identity);
-            yield return WaitFor(() => disk != null && Vector3.Distance(disk.transform.position, crystal.transform.position) > 2f,
+            // The landing tile is random and may be the one beside the crystal, so only "off the crystal's tile" holds.
+            yield return WaitFor(() => disk != null && Chebyshev(disk.transform.position, crystal.transform.position) >= 1,
                 "the disk lands somewhere else on the station", 5f);
 
             Teleport(Body, start + (Vector3.up * Body.transform.position.y));
