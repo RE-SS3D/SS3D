@@ -31,6 +31,7 @@ MonoBehaviour:
   _resetView: {fileID: 7388822144124034973, guid: a39de330cfc8f1bfcbb10426fb9aecad, type: 3}
   _layers: {fileID: 7388822144124034973, guid: 6b1afc38e37a4ad4781a0ac10cb5ab74, type: 3}
   _eyeOff: {fileID: 7388822144124034973, guid: e81346976a7d5a8e6b460beeadef1dda, type: 3}
+  _lightbulb: {fileID: 7388822144124034973, guid: 3c21c445abe0445190be334b1cec5de4, type: 3}
   _camera: {fileID: 7388822144124034973, guid: bd761adbd9bf0aed68fe127e29c609d7, type: 3}
   _settings: {fileID: 7388822144124034973, guid: 1aeda4b24f664d348af21d625225f576, type: 3}
   _search: {fileID: 7388822144124034973, guid: 1fe2738261f78b8428f0b8a63c8877d1, type: 3}
