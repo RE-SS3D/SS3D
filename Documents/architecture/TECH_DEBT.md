@@ -593,6 +593,8 @@ New content is added by editing shared lists, so parallel branches conflict and 
 - **Shared assets:** `Sounds.asset`, `DefaultPrefabObjects`, the Examine shared data; merges have dropped entries
   (`57eb3dca7`, `128c5428f`).
 
+Console commands (`CommandRegistry`) and admin inspector kinds (`InspectorKinds`) are already found by type: a new one is a new file.
+
 Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase C.
 
 ### 1.34 No session-scope or start-order contract

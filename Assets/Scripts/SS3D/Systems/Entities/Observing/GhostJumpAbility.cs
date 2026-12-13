@@ -20,8 +20,11 @@ namespace SS3D.Systems.Entities.Observing
     /// </summary>
     public sealed class GhostJumpAbility : NetworkBehaviour, IAbilitySource
     {
+        /// <summary>List and jump requests a client may send in a second, together; the rest are dropped without an answer.</summary>
+        public const int MaxRequestsPerSecond = 4;
+
         /// <summary>Server: one request budget per client over list and jump requests, across every ghost it owns.</summary>
-        private static GhostJumpLimiter Limiter = new();
+        private static RequestLimiter Limiter = new(MaxRequestsPerSecond);
         private static ServerManager SubscribedServer;
 
         [SerializeField]
@@ -60,7 +63,7 @@ namespace SS3D.Systems.Entities.Observing
                 SubscribedServer.OnRemoteConnectionState -= HandleRemoteConnectionState;
 
             SubscribedServer = null;
-            Limiter = new GhostJumpLimiter();
+            Limiter = new RequestLimiter(MaxRequestsPerSecond);
         }
 
         /// <summary>Recipes and tests: the slot's look.</summary>
