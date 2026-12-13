@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T18:44:24.667096+00:00",
+  "generated_at": "2026-12-12T22:14:06.099497+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5897
+      "file_count": 5899
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 5897,
+    "in_game_files": 5899,
     "ss3d_art_files": 2517,
     "unique_assets": 8107,
-    "imported": 307,
+    "imported": 309,
     "in_game_only": 5600,
-    "ss3d_art_only": 2200,
-    "available_for_import": 1985,
+    "ss3d_art_only": 2198,
+    "available_for_import": 1983,
     "artwork_only": 215
   },
   "categories": [
@@ -65,19 +65,19 @@
     },
     {
       "path": "Icons",
-      "in_game": 4817,
+      "in_game": 4818,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4817,
+      "in_game_only": 4818,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 193,
+      "in_game": 194,
       "ss3d_art": 752,
-      "imported": 95,
-      "in_game_only": 98,
-      "ss3d_art_only": 657
+      "imported": 97,
+      "in_game_only": 97,
+      "ss3d_art_only": 655
     },
     {
       "path": "Sound",
@@ -747,10 +747,10 @@
     },
     {
       "path": "Icons/Alerts",
-      "in_game": 20,
+      "in_game": 21,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 20,
+      "in_game_only": 21,
       "ss3d_art_only": 0
     },
     {
@@ -1139,11 +1139,11 @@
     },
     {
       "path": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 4,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 4
+      "ss3d_art_only": 3
     },
     {
       "path": "Models/Entities/Creatures/Aliens/Xenobiology/Slime",
@@ -1227,11 +1227,11 @@
     },
     {
       "path": "Models/Entities/Humanoids/Human",
-      "in_game": 3,
+      "in_game": 2,
       "ss3d_art": 2,
-      "imported": 0,
-      "in_game_only": 3,
-      "ss3d_art_only": 2
+      "imported": 1,
+      "in_game_only": 1,
+      "ss3d_art_only": 1
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Facial",
@@ -1539,10 +1539,10 @@
     },
     {
       "path": "Models/Items/Clothing",
-      "in_game": 2,
+      "in_game": 1,
       "ss3d_art": 1,
       "imported": 0,
-      "in_game_only": 2,
+      "in_game_only": 1,
       "ss3d_art_only": 1
     },
     {
@@ -1923,10 +1923,10 @@
     },
     {
       "path": "Models/Items/Weapons",
-      "in_game": 1,
+      "in_game": 3,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 1,
+      "in_game_only": 3,
       "ss3d_art_only": 0
     },
     {
@@ -3412,9 +3412,9 @@
   ],
   "extensions": {
     "svg": 4256,
-    "png": 2169,
-    "blend": 662,
-    "fbx": 387,
+    "png": 2170,
+    "blend": 660,
+    "fbx": 388,
     "ogg": 342,
     "wav": 196,
     "ttf": 31,
@@ -16711,6 +16711,17 @@
       "extension": "png",
       "category": "Graphics/UI/Windows",
       "in_game_path": "Assets/Art/Graphics/UI/Windows/Window5.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "bitten.png",
+      "stem": "bitten",
+      "extension": "png",
+      "category": "Icons/Alerts",
+      "in_game_path": "Assets/Art/Icons/Alerts/bitten.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -69814,15 +69825,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "SpaceCarp.blend",
+      "name": "SpaceCarp.fbx",
       "stem": "spacecarp",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx",
       "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.blend",
       "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/SpaceCarp.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Spiders.blend",
@@ -70248,32 +70259,10 @@
       "extension": "fbx",
       "category": "Models/Entities/Humanoids/Human",
       "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "HumanHair.fbx",
-      "stem": "humanhair",
-      "extension": "fbx",
-      "category": "Models/Entities/Humanoids/Human",
-      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Human/HumanHair.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "HumanTemporary.blend",
-      "stem": "humantemporary",
-      "extension": "blend",
-      "category": "Models/Entities/Humanoids/Human",
-      "in_game_path": null,
       "ss3d_art_path": "Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/HumanTemporary.fbx",
-      "status": "ss3d_art_only"
+      "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx",
+      "status": "imported"
     },
     {
       "name": "Amish.fbx",
@@ -72903,17 +72892,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Doodad.blend",
       "import_target_path": "Assets/Art/Models/Items/Doodad.fbx",
       "status": "imported"
-    },
-    {
-      "name": "ClothingTemporary.fbx",
-      "stem": "clothingtemporary",
-      "extension": "fbx",
-      "category": "Models/Items/Clothing",
-      "in_game_path": "Assets/Art/Models/Items/Clothing/ClothingTemporary.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
     },
     {
       "name": "JumpsuitsFolded.fbx",
@@ -76577,6 +76555,28 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Supply/Shovel.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Supply/Shovel.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "Bullets.fbx",
+      "stem": "bullets",
+      "extension": "fbx",
+      "category": "Models/Items/Weapons",
+      "in_game_path": "Assets/Art/Models/Items/Weapons/Bullets.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "M16A1.fbx",
+      "stem": "m16a1",
+      "extension": "fbx",
+      "category": "Models/Items/Weapons",
+      "in_game_path": "Assets/Art/Models/Items/Weapons/M16A1.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "M4.fbx",

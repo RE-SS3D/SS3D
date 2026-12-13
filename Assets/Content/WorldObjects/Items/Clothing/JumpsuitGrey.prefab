@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 414388142646750405}
-  m_Mesh: {fileID: -6331385627053906942, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+  m_Mesh: {fileID: -6331385627053906942, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
 --- !u!23 &8896475282095744704
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -312,7 +312,7 @@ MonoBehaviour:
   _clothMeshes:
     _list:
     - _key: 5
-      _value: {fileID: -6331385627053906942, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      _value: {fileID: -6331385627053906942, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers:
