@@ -19,6 +19,7 @@ python3 Tools/map_import/asset_ids.py Builds/Game/Data/StationTemplates/*.json T
 
 - `classic_ministation.py` — the one-time build of the 2021 MiniStation (RE-SS3D #857) from git history.
   `Builds/Game/Data/StationTemplates/classic-ministation.json` is the source of truth now, edited in the
-  map editor. The script only writes with `--overwrite-map-edits`, which loses those edits.
+  map editor. The script only writes with `--overwrite-map-edits`, which loses those edits. It also
+  writes classic walls, while the shipped map is on the dual-grid walls since 2026-12-13.
 
 Do not commit full tgstation maps or converted Box/Meta station templates. Keep fixtures tiny under EditMode tests.
