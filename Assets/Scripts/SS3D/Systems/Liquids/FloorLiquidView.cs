@@ -357,7 +357,13 @@ namespace SS3D.Systems.Liquids
 
                 if (hasDriedUp || wet.IsSettled)
                 {
+                    // Built once more as still, so it stops being drawn running (FloorLiquidMeshes.FlowOf).
                     wet.IsEasing = false;
+                    if (!hasDriedUp)
+                    {
+                        FloorLiquidMeshes.MarkAround(wet.Tile, wet.FloorY, wet.Spill);
+                    }
+
                     Easing[i] = Easing[^1];
                     Easing.RemoveAt(Easing.Count - 1);
                 }

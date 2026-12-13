@@ -69,7 +69,7 @@ namespace SS3D.Systems.Liquids
                  + "is seen going. A level pool holds still. 0 turns it off.")]
         public float FlowRunPerLitre = 0.3f;
 
-        [Tooltip("Litres more than a neighbour a tile must hold over its film (and 4% of what it holds besides) before it is "
+        [Tooltip("Litres more than a neighbour a tile must hold over its film (and 5% of what it holds besides), while it is still changing, before it is "
                  + "drawn running toward it: smaller differences in a settled pool hold still.")]
         public float FlowFromLitres = 0.4f;
 

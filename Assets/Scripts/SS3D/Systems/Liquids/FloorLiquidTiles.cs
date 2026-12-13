@@ -50,8 +50,9 @@ namespace SS3D.Systems.Liquids
         // A tile's liquid changing speed by less than this, in metres per second, isn't news.
         private const float SameRun = 0.04f;
 
-        // What dries up loses a share of itself, and this share of a full film besides, so the last of it goes too. The rate
-        // is such that a full film takes its DrySeconds.
+        // What dries up loses a share of itself, at most of a full film (it dries off its surface, so a deep pool lasts: owner,
+        // 2026-12-13, a flood was half gone in 40 s), and this share of a full film besides, so the last of it goes too. The
+        // rate is such that a full film takes its DrySeconds.
         private const float LeastDrying = 0.15f;
         private static readonly float DryTimes = Mathf.Log(1f + 1f / LeastDrying);
 
@@ -368,7 +369,7 @@ namespace SS3D.Systems.Liquids
                     else if (traits.Drying == FloorLiquidDrying.DriesUp)
                     {
                         float film = traits.Thickness * _filmLitres;
-                        float lost = (held + LeastDrying * film * held / litres) * DryTimes * seconds / traits.DrySeconds;
+                        float lost = (Mathf.Min(litres, film) + LeastDrying * film) * held / litres * DryTimes * seconds / traits.DrySeconds;
                         tile.Mix.Litres[slot] = Mathf.Max(held - lost, 0f);
                         dried = true;
                     }

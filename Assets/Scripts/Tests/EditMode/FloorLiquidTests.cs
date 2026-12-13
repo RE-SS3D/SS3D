@@ -412,6 +412,19 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Water_DriesOffItsSurface_SoADeepPoolLasts()
+        {
+            float film = Film * Kinds[Water].Thickness;
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.WallRing(-1, -1, 1, 1);
+            Pour(Tile(0, 0), film * 10f, Water);
+
+            AgeBy(Kinds[Water].DrySeconds);
+
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.GreaterThan(film * 7f), "it dries off its surface, not its whole depth");
+        }
+
+        [Test]
         public void Blood_DriesWhereItLies_AndRunsNowhere()
         {
             _terrain.Floor(0, 0, 1, 0);

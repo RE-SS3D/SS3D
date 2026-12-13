@@ -21,7 +21,7 @@ namespace SS3D.Systems.Liquids
         // The four sides as Open's bits are (0 +Z, 1 +X, 2 −Z, 3 −X), and metres a mound leans its middle down a full run.
         private static readonly Vector2Int[] FlowSides = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
         private const float FlowLean = 0.15f;
-        private const float FlowFromShare = 0.04f;
+        private const float FlowFromShare = 0.05f;
 
         private static readonly ProfilerMarker SampleMarker = new("FloorLiquidView.Sample");
         private static readonly ProfilerMarker DrawMarker = new("FloorLiquidView.Draw");
@@ -714,8 +714,10 @@ namespace SS3D.Systems.Liquids
         // liquid running out (a flood let out, a pool sucked into space) is seen going (owner, 2026-12-13).
         private static Vector2 FlowOf(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
         {
+            // Only while what it holds still changes: a settled pool's tiles stay drawn a little apart, and that showed as wind
+            // on still water (owner, 2026-12-13). Once it stops easing it is built again without (FloorLiquidView.Tick).
             float head = HeadOf(wet, catalog);
-            if (head <= 0f || catalog.FlowRunPerLitre <= 0f)
+            if (head <= 0f || catalog.FlowRunPerLitre <= 0f || !wet.IsEasing)
             {
                 return Vector2.zero;
             }
