@@ -1236,6 +1236,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: M16A1
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: M4
     Mode: 2
     Subcategory: 306
@@ -1344,6 +1353,60 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: Megacell
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: MegacellBluespace
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: MegacellHigh
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: MegacellHyper
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: MegacellSuper
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: MegacellUpgraded
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: MicroLaser
     Mode: 2
     Subcategory: 301
@@ -1635,6 +1698,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: PowerCellBluespace
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: PowerCellCharger
     Mode: 0
     Subcategory: 105
@@ -1643,6 +1715,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: PowerCellHigh
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PowerCellHyper
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PowerCellSuper
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: SMES
     Mode: 0
     Subcategory: 105

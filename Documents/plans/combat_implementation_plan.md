@@ -233,7 +233,7 @@ Current energy content: ion rifle, laser rifle and taser share the hitscan/refil
   actual connect timer (`ServerScheduleMeleeConnect`) at the same lengthened duration as the
   recovery lock — the client-side optimistic lock stays unscaled since the server's
   `TargetNotifyMeleeRecovery` RPC corrects it moments later. Main HUD's ranged reticle bloom
-  (`MainHudSubSystem.GetSelectedRangedBloom01`) now reads the same `ExertionPenalty` so the
+  (`ReticleReadout.Bloom01`) now reads the same `ExertionPenalty` so the
   preview matches the server-fired spread. **Block drain deliberately not done** — no block
   interaction exists in code yet (Phase 6 is still pending/optional-for-MVP and owns building
   the block mechanic itself); wiring a drain-over-time onto a nonexistent interaction would be

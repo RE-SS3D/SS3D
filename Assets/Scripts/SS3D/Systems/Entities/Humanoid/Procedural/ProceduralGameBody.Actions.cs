@@ -88,8 +88,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _throwTargetsYaw = true;
                     break;
                 case AnimationTriggerId.Reload:
-                    // The pistol has no reload clip; the game skips its trigger too.
-                    if (_state == null || !_state.Snapshot.PistolHold)
+                    // The pistol has no reload clip, nor has a gun aimed in one hand; the game skips its trigger too.
+                    if (_state == null || (!_state.Snapshot.PistolHold && !_state.Snapshot.OneHandedAim))
                     {
                         Begin(ProceduralAction.Reload, 0, 0f, false, default);
                     }

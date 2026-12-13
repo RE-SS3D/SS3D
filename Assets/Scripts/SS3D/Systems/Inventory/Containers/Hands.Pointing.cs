@@ -2,12 +2,7 @@ using System;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
-using SS3D.Systems.Combat;
-using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Entities.Humanoid.Body;
-using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -17,7 +12,8 @@ namespace SS3D.Systems.Inventory.Containers
     /// server which hand points where, and the server tells the others in a line and shows them the arm. A point is a few
     /// seconds long and every client ends it by itself, so nothing is stored for a client that joins late, and nothing
     /// needs to be replicated as state. A body that may point but whose arm can't (hurt, busy, aiming a gun, or holding
-    /// something that takes both hands) still gets its line, with the arm left down (<see cref="PointRules.CanRaiseArm"/>).
+    /// something with both hands) still gets its line, with the arm left down (<see cref="PointRules.CanRaiseArm"/>). What the
+    /// body may do now is <see cref="BodyAttention"/>'s.
     /// </summary>
     public partial class Hands
     {
@@ -55,14 +51,14 @@ namespace SS3D.Systems.Inventory.Containers
         {
             bool sideMatches = SelectedHand != null && SelectedHand.Side == side;
             if (!PointRules.ServerAccepts(Time.time, _nextPointAllowed, RpcInput.IsInStation(point), sideMatches,
-                    sideMatches && MayPointWith(SelectedHand)))
+                    sideMatches && BodyAttention.MayPointWith(this, SelectedHand)))
             {
                 return;
             }
 
             _nextPointAllowed = Time.time + PointRules.MinRepeatSeconds;
             // The owner's word can only keep the arm down: it alone knows a reach, a drop's aim or a drag's hold has it.
-            if (raiseArm && MayRaiseArm(SelectedHand, true))
+            if (raiseArm && BodyAttention.MayRaiseArm(this, SelectedHand, true))
             {
                 _pointRelayed = true;
                 RpcPointed(side, point);
@@ -77,88 +73,9 @@ namespace SS3D.Systems.Inventory.Containers
             NarratePoint(point, target);
         }
 
-        /// <summary>
-        /// Whether this body may point with <paramref name="hand"/> now, so the others are told at what: a hand selected, and
-        /// on its feet, in Help and Harm alike. Whether the arm also rises is <see cref="MayRaiseArm"/>.
-        /// </summary>
-        internal bool MayPointWith(Hand hand)
-        {
-            bool down = TryGetComponent(out Ragdoll ragdoll) && (ragdoll.IsKnockedDown || ragdoll.IsDowned);
-            return PointRules.CanPoint(hand != null, !down);
-        }
-
-        /// <summary>
-        /// Whether <paramref name="hand"/>'s arm rises for a point, by what the owner and the server both know: the hand can
-        /// act (<see cref="Hand.CanActNow"/>: a working arm, not getting up or staggered), it is not dragging, and no gun has
-        /// it: one aimed in Harm, which already points where the cursor is, or one that takes both hands. The owner also needs
-        /// the arm free of a reach, a swing, a throw, a drop's aim or a drag's hold, which only clients pose, and passes that
-        /// as <paramref name="armFree"/>.
-        /// </summary>
-        internal bool MayRaiseArm(Hand hand, bool armFree)
-        {
-            if (hand == null)
-            {
-                return false;
-            }
-
-            Item held = hand.ItemInHand;
-            bool gunHasArm = (held != null && TwoHandedWeaponRules.RequiresBothHands(held, out _))
-                || (TryGetComponent(out HumanoidBodyStateMachine body) && body.CombatMode == HumanoidCombatMode.Ranged);
-            return PointRules.CanRaiseArm(hand.CanActNow(), armFree && !DragHands.IsDraggingHand(hand), gunHasArm);
-        }
-
-        /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else a fixed height above the root.</summary>
-        internal Vector3 PointEye()
-        {
-            Entity entity = GetComponentInParent<Entity>();
-            if (entity != null && entity.ViewPoint != null)
-            {
-                return entity.ViewPoint.transform.position;
-            }
-
-            Transform root = entity != null ? entity.transform : transform;
-            return root.position + (Vector3.up * CombatAimRay.FallbackEyeHeight);
-        }
-
         /// <summary>Server: tells everyone who can see this body what it points at ("X is pointing at Y").</summary>
         private void NarratePoint(Vector3 point, NetworkObject target) =>
-            ServerPointed?.Invoke(NetworkObject, IsPointedAt(target, point) ? target : null);
-
-        /// <summary>
-        /// Whether <paramref name="target"/> is at <paramref name="point"/>, and the point is within naming range of the eye
-        /// (with the same slack, for a body that moved on since the owner clicked). A collider of it must be there; an item
-        /// something holds has its colliders off, so its place stands for them, and only one in plain view counts (in a hand,
-        /// not in a bag). This body itself always is: the click lands on it and the point on what lies behind, and naming it
-        /// tells nobody anything they don't see.
-        /// </summary>
-        private bool IsPointedAt(NetworkObject target, Vector3 point)
-        {
-            if (target == NetworkObject)
-            {
-                return true;
-            }
-
-            if (target == null || !PointRules.IsInNameRange(PointEye(), point, PointRules.NameSlackMetres))
-            {
-                return false;
-            }
-
-            float sqrSlack = PointRules.NameSlackMetres * PointRules.NameSlackMetres;
-            if (target.TryGetComponent(out Item item) && OpenStorage.IsStored(item))
-            {
-                return OpenStorage.IsStoredInPlainView(item) && (item.transform.position - point).sqrMagnitude <= sqrSlack;
-            }
-
-            foreach (Collider collider in target.GetComponentsInChildren<Collider>())
-            {
-                if (collider.enabled && !collider.isTrigger && collider.bounds.SqrDistance(point) <= sqrSlack)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+            ServerPointed?.Invoke(NetworkObject, BodyAttention.IsPointedAt(this, target, point) ? target : null);
 
         /// <summary>
         /// The owner called the point off. Relayed once per relayed point, so stops reach the others no faster than points

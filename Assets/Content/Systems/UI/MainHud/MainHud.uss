@@ -136,6 +136,12 @@
     opacity: 1;
 }
 
+/* Dual wield: the other gun's well is outlined too, dimmer; the active hand's rule below keeps the selected one bright. */
+.main-hud .hands-gear-strip__hands--dual-wield .inventory-slot__well {
+    border-width: 2px;
+    border-color: var(--ss3d-accent-rust-dim);
+}
+
 /* Active hand: outline the icon well only, not the label chip. */
 .main-hud .inventory-slot--active-hand .inventory-slot__well {
     border-width: 2px;

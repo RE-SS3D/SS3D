@@ -62,6 +62,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             VisualElement strip = CreateToolbarStrip();
             AddSystemsViewButton(strip, SystemsViewKind.Atmos, MapEditorSubcategory.GasPipes, "Atmos view");
             AddSystemsViewButton(strip, SystemsViewKind.Power, MapEditorSubcategory.Cables, "Power view");
+            strip.Add(MapEditorRealLightingButton.Wire(CreateIconButton(_icons?.RealLighting, null, null)));
             region.Add(strip);
         }
 

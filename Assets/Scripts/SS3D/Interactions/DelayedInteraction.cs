@@ -197,14 +197,16 @@ namespace SS3D.Interactions
         protected abstract void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference);
 
         /// <summary>
-        /// World position used for cancel-on-move. Override when the source transform is a moving bone
-        /// (e.g. hand during a swing anim) so the character root is checked instead.
+        /// World position used for cancel-on-move: the body that holds the source, which only a step moves. A hand sits at the
+        /// body's side and swings round it when the body turns in place (an interaction eases the body round to face its
+        /// target), so the hand itself would cancel on the turn. Override when the source has no such body.
         /// </summary>
         protected virtual Vector3 ResolveMoveCheckPosition(InteractionEvent interactionEvent)
         {
             if (interactionEvent.Source.GetRootSource() is IGameObjectProvider provider)
             {
-                return provider.GameObject.transform.position;
+                Component body = provider.GameObject.GetComponentInParent<IHandsController>() as Component;
+                return (body != null ? body.transform : provider.GameObject.transform).position;
             }
 
             return _startPosition;

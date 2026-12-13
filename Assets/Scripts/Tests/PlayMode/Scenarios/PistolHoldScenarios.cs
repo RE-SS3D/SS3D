@@ -22,14 +22,14 @@ namespace SS3D.Tests
 
         /// <summary>The left hand mirrors the whole pose, legs included (PistolStanceAnimation.StrafeParameter).</summary>
         [UnityTest]
-        public IEnumerator Taser_GripsWithBothHands_UntilTheOffHandIsFull([Values(HandSide.Left, HandSide.Right)] HandSide side)
+        public IEnumerator Taser_IsHeldWithOneHand_UntilTheOtherHandIsOnIt([Values(HandSide.Left, HandSide.Right)] HandSide side)
         {
             Hands hands = Body.GetComponent<Hands>();
             Hand gunHand = TwoHandedWeaponRules.FindHand(hands, side);
-            Hand offHand = hands.PlayerHands.First(hand => hand != gunHand);
             hands.ServerSelectHand(gunHand);
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
-            Assert.IsTrue(gunHand.Container.AddItem(items.SpawnItem(Taser, Body.transform.position, Quaternion.identity)), "The taser goes in the hand");
+            Item taserItem = items.SpawnItem(Taser, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(gunHand.Container.AddItem(taserItem), "The taser goes in the hand");
             HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
             body.CmdSetCombatMode(HumanoidCombatMode.Ranged);
 
@@ -38,14 +38,28 @@ namespace SS3D.Tests
                 "Harm with a taser plays the pistol idle");
             yield return Hold(0.5f);
             yield return null;
-            RangedWeaponItemExtension taser = gunHand.ItemInHand.GetComponent<RangedWeaponItemExtension>();
+            RangedWeaponItemExtension taser = taserItem.GetComponent<RangedWeaponItemExtension>();
             taser.GetMuzzleWorldPose(out _, out Vector3 muzzleForward);
-            float gripGap = HandGap(animator);
+            float oneHandGap = HandGap(animator);
             float aimAngle = Vector3.Angle(Flat(muzzleForward), Flat(Body.transform.forward));
-            Debug.Log($"[PistolHoldScenarios] {gunHand.Side} hand: grip gap {gripGap:F3} m, muzzle {aimAngle:F1}° off body forward");
-            Assert.Less(gripGap, 0.15f, "Both hands hold the grip");
+            Debug.Log($"[PistolHoldScenarios] {gunHand.Side} hand: one-hand gap {oneHandGap:F3} m, muzzle {aimAngle:F1}° off body forward");
+            Assert.IsTrue(body.Snapshot.OffHandBusy, "A pistol is aimed with one hand until the other is put on it");
+            Assert.Greater(oneHandGap, 0.25f, "The other hand is not on the grip");
             Assert.Less(aimAngle, 30f, "The taser points where the body faces");
 
+            // The other hand goes on it (the gun moves to its grip hand): both hands hold the grip.
+            Assert.IsTrue(hands.ServerSetTwoHandGrip(true), "The other hand goes on the taser");
+            yield return WaitFor(() => body.Snapshot.PistolHold && !body.Snapshot.OffHandBusy, "the snapshot carries both hands on the gun");
+            yield return Hold(0.5f);
+            yield return null;
+            float gripGap = HandGap(animator);
+            Debug.Log($"[PistolHoldScenarios] both hands: grip gap {gripGap:F3} m");
+            Assert.Less(gripGap, 0.15f, "Both hands hold the grip");
+            hands.ServerSetTwoHandGrip(false);
+            yield return WaitFor(() => body.Snapshot.OffHandBusy, "the other hand comes off it");
+
+            // The taser stays in its grip hand after the other hand lets go, so the free hand is the one without it.
+            Hand offHand = hands.PlayerHands.First(hand => hand.ItemInHand != taserItem);
             Assert.IsTrue(offHand.Container.AddItem(items.SpawnItem(Taser, Body.transform.position, Quaternion.identity)), "A second item fills the off-hand");
             yield return WaitFor(() => body.Snapshot.OffHandBusy, "the snapshot carries the full off-hand");
             yield return Hold(0.5f);

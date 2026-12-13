@@ -28,9 +28,16 @@ namespace SS3D.Systems.Combat.Interactions
         [SerializeField] private Vector3 _magazineHandEuler = new Vector3(356.06f, 298.24f, 93.93f);
 
         /// <summary>Share of a pistol's reload at which the new magazine seats (no clip to time it against).</summary>
-        private const float PistolMagazineInShare = 0.6f;
+        public const float PistolMagazineInShare = 0.6f;
         /// <summary>Share of a pistol's reload at which the slide is released.</summary>
-        private const float PistolCockShare = 0.85f;
+        public const float PistolCockShare = 0.85f;
+
+        /// <summary>
+        /// How early a shot may reach the server before its cooldown ends. The holder paces fire on its own clock, so a shot sent
+        /// the moment the holder's cooldown ends can arrive a network tick before the server's does, and held fire sends every shot
+        /// at that moment. An early shot's cooldown runs from when it was due, not from its arrival, so the fire rate never rises.
+        /// </summary>
+        public const float ServerFireGraceSeconds = 0.05f;
 
         private int _rounds;
         /// <summary>Recoil at <see cref="_recoilSince"/>; read it through <see cref="RecoilStacks"/>.</summary>
@@ -53,6 +60,12 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Detachable magazine mesh, or null when the weapon has none.</summary>
         public Transform Magazine => _magazine;
 
+        /// <summary>
+        /// The reload clip takes the magazine to the left hand: a rifle's does. A pistol has no clip, so its magazine stays on the gun
+        /// (<see cref="FirearmParts"/> moves it) and <c>ReloadMagazineHandoff</c> leaves it alone.
+        /// </summary>
+        public bool MagazineGoesToHand => _magazine != null && _profile.HoldStyle == WeaponHoldStyle.Rifle;
+
         /// <summary>Carried magazine position in the left hand bone's local space.</summary>
         public Vector3 MagazineHandPosition => _magazineHandPosition;
 
@@ -60,6 +73,25 @@ namespace SS3D.Systems.Combat.Interactions
         public Quaternion MagazineHandRotation => Quaternion.Euler(_magazineHandEuler);
 
         public int RoundsRemaining => _rounds;
+
+        /// <summary>
+        /// The rounds as this peer can see them: the server's own count, and on a client the one <see cref="RangedWeaponRoundsReadout"/>
+        /// replicates to everyone, the holder included (a holder's own count goes stale while someone else has the gun). Presentation
+        /// reads this; the holder's HUD reads <see cref="RoundsRemaining"/>.
+        /// </summary>
+        public int DisplayedRounds
+        {
+            get
+            {
+                EnsureInitialized();
+                if (!IsServerAuthority() && (_readout != null || TryGetComponent(out _readout)) && _readout.PublishedRounds >= 0)
+                {
+                    return _readout.PublishedRounds;
+                }
+
+                return _rounds;
+            }
+        }
 
         public int MagazineSize => Mathf.Max(1, _profile.MagazineSize);
 
@@ -106,6 +138,29 @@ namespace SS3D.Systems.Combat.Interactions
 
         public bool IsBusy => IsReloading || IsOnCooldown;
 
+        /// <summary>The fire selector is on automatic (<see cref="RangedWeaponProfile.HasAutoFire"/>), as the server last set it.</summary>
+        public bool IsAutomatic => _profile.HasAutoFire && (_readout != null || TryGetComponent(out _readout)) && _readout.Automatic;
+
+        /// <summary>Holding the trigger keeps firing: a flamethrower's jet, or a gun set to automatic.</summary>
+        public bool FiresWhileHeld => _profile.VisualStyle == RangedVisualStyle.Flame || IsAutomatic;
+
+        /// <summary>Server: switch the fire selector and click it. A gun without auto fire stays on semi.</summary>
+        public void ServerSetAutomatic(bool automatic)
+        {
+            automatic &= _profile.HasAutoFire;
+            if (automatic == IsAutomatic || (_readout == null && !TryGetComponent(out _readout)) || !_readout.ServerSetAutomatic(automatic))
+            {
+                return;
+            }
+
+            AudioSubSystem audio = SubSystems.Get<AudioSubSystem>();
+            if (audio != null)
+            {
+                audio.PlayAudioSource(AudioType.Sfx, automatic ? CombatAudioTrackIds.FireSelectorAuto : CombatAudioTrackIds.FireSelectorSemi,
+                    transform.position, null, false, 0.8f, 1f, 1f, 12f);
+            }
+        }
+
         private void Awake()
         {
             _networkObject = GetComponent<NetworkObject>();
@@ -122,6 +177,13 @@ namespace SS3D.Systems.Combat.Interactions
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             // Fire is Harm-primary on InteractionController — not a discovered Hit.
+            // Any gun takes both hands, as any gun is held with one.
+            interactions.Add(InteractionEntry.SourceOnly(new TwoHandGripInteraction(this)));
+            if (_profile.HasAutoFire)
+            {
+                interactions.Add(InteractionEntry.SourceOnly(new FireModeInteraction(this)));
+            }
+
             if (!CanStartReload())
             {
                 return;
@@ -167,11 +229,16 @@ namespace SS3D.Systems.Combat.Interactions
             _recoilSince = Time.time;
         }
 
+        /// <summary>
+        /// Server: fire one round if the gun is loaded, not reloading and its cooldown has ended, allowing a shot up to
+        /// <see cref="ServerFireGraceSeconds"/> early. Callers need not check <see cref="CanStartFire"/> first, which allows none.
+        /// </summary>
         public bool ServerTryConsumeRound()
         {
             EnsureInitialized();
             TryCompleteReloadIfDue();
-            if (IsBusy || _rounds <= 0)
+            float now = Time.time;
+            if (IsReloading || _rounds <= 0 || now < _cooldownUntil - ServerFireGraceSeconds)
             {
                 return false;
             }
@@ -179,9 +246,9 @@ namespace SS3D.Systems.Combat.Interactions
             _rounds--;
             PublishRounds();
             _recoilStacks = RecoilStacks + Mathf.Max(0f, _profile.RecoilPerShot);
-            _recoilSince = Time.time;
+            _recoilSince = now;
             float cooldown = Mathf.Max(0.01f, _profile.FireCooldownSeconds);
-            _cooldownUntil = Time.time + cooldown;
+            _cooldownUntil = Mathf.Max(now, _cooldownUntil) + cooldown;
             return true;
         }
 
@@ -197,6 +264,11 @@ namespace SS3D.Systems.Combat.Interactions
             _reloadStartedAt = Time.time;
             _reloadCuesPlayed = 0;
             _reloadUntil = _reloadStartedAt + Mathf.Max(0.01f, _profile.ReloadSeconds);
+            if (_readout != null || TryGetComponent(out _readout))
+            {
+                _readout.ServerAnnounceReload();
+            }
+
             return true;
         }
 

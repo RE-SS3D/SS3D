@@ -17,29 +17,22 @@ namespace SS3D.Systems.Area
                 return AreaLightingState.Dark;
             }
 
-            if (stats.GridMeetsLoad)
+            // As in /tg/, a room running on its APC's cell looks as it always does. When the cell runs low the APC cuts the
+            // Lighting channel (ApcLoadShedding), and each fixture falls back to its own emergency cell.
+            if (stats.GridMeetsLoad || stats.TotalSupplyKw >= stats.LightingLoadKw || stats.ApcBatteryCharge > 0f)
             {
                 return AreaLightingState.Normal;
-            }
-
-            if (stats.TotalSupplyKw >= stats.LightingLoadKw)
-            {
-                return AreaLightingState.Normal;
-            }
-
-            if (stats.ApcBatteryCharge > 0f)
-            {
-                return AreaLightingState.Emergency;
             }
 
             return AreaLightingState.Dark;
         }
 
         /// <summary>
-        /// Whether the area's machines are running: the Equipment channel is on and the grid covers
-        /// the load. A battery only carries the lights, so this goes first when the grid fails.
+        /// Whether the area's machines are running: the Equipment channel is on, and either the grid covers
+        /// the load or the APC's cell has charge. A low cell cuts the channel first (ApcLoadShedding).
         /// </summary>
         public static bool DeriveEquipmentPowered(CircuitStats stats, ApcControlFlags channels) =>
-            (channels & ApcControlFlags.Equipment) != 0 && stats.TotalSupplyKw > 0f && stats.GridMeetsLoad;
+            (channels & ApcControlFlags.Equipment) != 0
+            && ((stats.TotalSupplyKw > 0f && stats.GridMeetsLoad) || stats.ApcBatteryCharge > 0f);
     }
 }

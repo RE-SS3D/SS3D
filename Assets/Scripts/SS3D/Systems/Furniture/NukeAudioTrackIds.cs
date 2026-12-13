@@ -1,3 +1,5 @@
+using SS3D.Systems.Audio;
+
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
@@ -24,7 +26,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Station-wide alarm for the last ten seconds.</summary>
         public const string Alarm = "04ede92dcec9390a7a7ed55931e847e0";
         /// <summary>The wiring panel being unscrewed (at the device).</summary>
-        public const string Panel = "ad29110d81908efdf8efa944c2965c2b";
+        public const string Panel = AudioTrackIds.Panel;
         /// <summary>The wirecutters snipping as the defuse completes (at the device).</summary>
         public const string WireCut = "c71b390cba490a1af818076d0edd59f2";
         /// <summary>Wires cut: the device is disarmed (at the device).</summary>

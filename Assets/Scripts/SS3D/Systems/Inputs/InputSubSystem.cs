@@ -27,8 +27,14 @@ namespace SS3D.Systems.Inputs
         /// <summary>Held while inspecting (Shift). Bound in code, arbitrated by the Gameplay context.</summary>
         public InputAction DetailedExamine => _detailedExamine;
 
-        /// <summary>Toggles Help/Harm intent (F). Bound in code, arbitrated by the Gameplay context.</summary>
+        /// <summary>Toggles Help/Harm intent (2). Bound in code, arbitrated by the Gameplay context.</summary>
         public InputAction ToggleIntent => _toggleIntent;
+
+        /// <summary>
+        /// F: shoves what is under the cursor, in Help or Harm (<c>ShoveInteraction</c>). Bound in code, arbitrated by the Gameplay
+        /// context; <c>HumanoidCombatController</c> runs the shove entry under the cursor.
+        /// </summary>
+        public InputAction Shove => _shove;
 
         /// <summary>Opens local-speech compose (T). Bound in code, arbitrated by the Gameplay context.</summary>
         public InputAction OpenLocalSpeechCompose => _openLocalSpeechCompose;
@@ -74,6 +80,12 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="AlternativeSnapRight"/>. Ability 3, which had it, has no default key.</summary>
         public const string AlternativeSnapRightKey = "<Keyboard>/3";
 
+        /// <summary>Default key of <see cref="ToggleIntent"/> (owner, 2026-12-12). Ability 2, which had it, has no default key.</summary>
+        public const string ToggleIntentKey = "<Keyboard>/2";
+
+        /// <summary>Default key of <see cref="Shove"/> (owner, 2026-12-12), the intent's old key.</summary>
+        public const string ShoveKey = "<Keyboard>/f";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
         /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
@@ -107,6 +119,7 @@ namespace SS3D.Systems.Inputs
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
         private InputAction _toggleIntent;
+        private InputAction _shove;
         private InputAction _openLocalSpeechCompose;
         private InputAction _toggleDebugMenu;
         private InputAction _openBugReport;
@@ -155,7 +168,7 @@ namespace SS3D.Systems.Inputs
             // generated Controls asset. Erase those bindings — Tab is compose-only now.
             EraseAllBindings(inputs.Other.Fade);
             EraseAllBindings(inputs.Other.SpawnCans);
-            // Unused Other/Attack and Other/Show Owner both sat on F; F is ToggleIntent now.
+            // Unused Other/Attack and Other/Show Owner both sat on F; F is Shove now.
             EraseAllBindings(inputs.Other.Attack);
             EraseAllBindings(inputs.Other.ShowOwner);
             // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
@@ -217,7 +230,9 @@ namespace SS3D.Systems.Inputs
             _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
             _detailedExamine.AddBinding("<Keyboard>/leftShift");
             _detailedExamine.AddBinding("<Keyboard>/rightShift");
-            _toggleIntent = _systemMap.AddAction("ToggleIntent", InputActionType.Button, "<Keyboard>/f");
+            // 2 changes the intent and F shoves (owner, 2026-12-12): Ability 2, which had 2, has no default key.
+            _toggleIntent = _systemMap.AddAction("ToggleIntent", InputActionType.Button, ToggleIntentKey);
+            _shove = _systemMap.AddAction("Shove", InputActionType.Button, ShoveKey);
             _openLocalSpeechCompose = _systemMap.AddAction(
                 "OpenLocalSpeechCompose", InputActionType.Button, "<Keyboard>/t");
             // Editor and development builds only (owner's call): release builds get no binding.
@@ -292,7 +307,7 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, interactions, hotkeys, abilities, other },
                     new[]
                     {
-                        consoleOpen, tileToggle, _detailedExamine, _toggleIntent,
+                        consoleOpen, tileToggle, _detailedExamine, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
                         _alternativeSnapLeft, _alternativeSnapRight,

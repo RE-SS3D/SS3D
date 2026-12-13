@@ -35,6 +35,40 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
+        /// Where <paramref name="prefab"/> is gripped, as the game measures it (<see cref="ContainerItemDisplay.GripInItem"/>): its
+        /// <c>AttachmentPoint</c> in the item root's frame (the left hand's own <c>AttachmentPointAlt</c> when there is one, else the
+        /// <c>AttachmentPoint</c> mirrored). An item with no grip point is held by its origin and axes.
+        /// </summary>
+        public static void GripFor(GameObject prefab, bool leftHand, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            Item item = prefab.GetComponent<Item>();
+            Transform attachment = null;
+            if (item != null)
+            {
+                attachment = leftHand && item.AttachmentPointAlt != null ? item.AttachmentPointAlt : item.AttachmentPoint;
+            }
+
+            if (attachment != null)
+            {
+                ContainerItemDisplay.GripInItem(prefab.transform, attachment, leftHand && attachment == item.AttachmentPoint,
+                    out position, out rotation);
+            }
+        }
+
+        /// <summary>
+        /// Hangs <paramref name="copy"/> from <paramref name="pivot"/> (a child of the hand's socket) so the grip lands on the
+        /// socket, position and axes. Safe to call every frame, so a grip edited live moves the item in the hand.
+        /// </summary>
+        public static void PlaceByGrip(Transform pivot, Transform copy, Vector3 gripPosition, Quaternion gripRotation)
+        {
+            pivot.localRotation = Quaternion.Inverse(gripRotation);
+            copy.localRotation = Quaternion.identity;
+            copy.localPosition = -Vector3.Scale(gripPosition, copy.localScale);
+        }
+
+        /// <summary>
         /// Builds the copy under <paramref name="display"/> and returns its grip pivot (destroy it to let go).
         /// <paramref name="muzzle"/> is the copy's muzzle for a gun, null otherwise.
         /// </summary>
@@ -46,30 +80,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>As <see cref="Attach(GameObject, Transform, bool, out Transform)"/>; <paramref name="itemRoot"/> is the copy of the prefab's root.</summary>
         public static GameObject Attach(GameObject prefab, Transform display, bool leftHand, out Transform muzzle, out Transform itemRoot)
         {
-            muzzle = null;
-            Item item = prefab.GetComponent<Item>();
-            Transform attachment = null;
-            if (item != null)
-            {
-                attachment = leftHand && item.AttachmentPointAlt != null ? item.AttachmentPointAlt : item.AttachmentPoint;
-            }
+            return Attach(prefab, display, leftHand, null, out muzzle, out itemRoot);
+        }
 
-            Vector3 gripPosition = Vector3.zero;
-            Quaternion gripRotation = Quaternion.identity;
-            if (attachment != null)
+        /// <summary>As above, gripped by <paramref name="grip"/> instead of the prefab's own (the throw grip, for an item about to be thrown).</summary>
+        public static GameObject Attach(GameObject prefab, Transform display, bool leftHand, ItemGrip? grip, out Transform muzzle, out Transform itemRoot)
+        {
+            muzzle = null;
+            GripFor(prefab, leftHand, out Vector3 gripPosition, out Quaternion gripRotation);
+            if (grip.HasValue)
             {
-                ContainerItemDisplay.GripInItem(prefab.transform, attachment, leftHand && attachment == item.AttachmentPoint,
-                    out gripPosition, out gripRotation);
+                gripPosition = grip.Value.Position;
+                gripRotation = grip.Value.Rotation;
             }
 
             GameObject pivot = new($"Held {prefab.name}");
             pivot.transform.SetParent(display, false);
-            pivot.transform.localRotation = Quaternion.Inverse(gripRotation);
 
             Transform copy = CopyVisual(prefab.transform, pivot.transform);
             itemRoot = copy;
-            copy.localRotation = Quaternion.identity;
-            copy.localPosition = -Vector3.Scale(gripPosition, copy.localScale);
+            PlaceByGrip(pivot.transform, copy, gripPosition, gripRotation);
 
             RangedWeaponItemExtension weapon = prefab.GetComponent<RangedWeaponItemExtension>();
             if (weapon != null)

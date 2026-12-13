@@ -16,7 +16,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
-| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 16 of 33 things done · Full shift: 9 of 46 things done |
+| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 16 of 33 things done · Full shift: 9 of 47 things done |
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
 | [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
 
@@ -60,7 +60,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 |---|---|---|
 | **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
 | **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅⬜⬜⬜⬜⬜⬜⬜ |
+| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡⬜⬜⬜⬜⬜⬜⬜ |
 | **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | 🟡⬜⬜ | ✅🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
@@ -109,7 +109,7 @@ What each job can do (click to expand):
 | | What you can do | Stage |
 |---|---|---|
 | 🟡 | Bring power online at round start: switch on the generators before the SMES drains | Basics |
-| ✅ | Check SMES and APC charge; flip an APC's channel breakers | Basics |
+| ✅ | Check SMES and APC charge; set an APC's channels and breakers | Basics |
 | ⬜ | Lay cable with a coil; cut it with wirecutters | Basics |
 | ✅ | Seal a hull breach and refill the room | Basics |
 | ✅ | Rebuild walls, windows and floors from sheets and tiles | Basics |
@@ -121,6 +121,7 @@ What each job can do (click to expand):
 | ⬜ | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) | Full shift |
 | ⬜ | See underfloor cable and pipe with a T-ray scanner | Full shift |
 | ⬜ | Live cable and powered machines shock; insulated gloves protect | Full shift |
+| 🟡 | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger | Full shift |
 
 </details>
 

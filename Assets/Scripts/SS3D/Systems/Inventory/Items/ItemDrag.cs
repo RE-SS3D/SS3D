@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -182,6 +183,18 @@ namespace SS3D.Systems.Inventory.Items
             if (!IsLoose(item) || _rope.Advance(item.transform, _dragger, seconds) != DragEndReason.None)
             {
                 EndDrag(item);
+            }
+        }
+
+        /// <summary>
+        /// Server: pulls the item along <paramref name="route"/> onto a tile's middle, and keeps the rope long enough to leave
+        /// it there until the dragger walks off (<see cref="RopeDrag.Place"/>, <see cref="DragPlaceInteraction"/>).
+        /// </summary>
+        public void Place(Item item, IReadOnlyList<Vector3> route)
+        {
+            if (InProgress && item.IsServerInitialized && item.Dragged)
+            {
+                _rope.Place(item.transform, _dragger, route);
             }
         }
 

@@ -66,6 +66,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private float _turnTarget;
         private float _heldFacingYaw;
         private float _heldFacingSeconds;
+        private float _heldTurnRate;
 
         /// <summary>Root position relative to the lane origin.</summary>
         public Vector3 Position { get; set; } = new(0f, 0f, 2f);
@@ -94,14 +95,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// As <c>HumanoidController.HoldFacing</c>: snaps the body to <paramref name="yaw"/> and keeps it there for
-        /// <paramref name="seconds"/> while it stands or strafes; walking in Peaceful ends the hold.
+        /// As <c>HumanoidController.HoldFacing</c>: turns the body to <paramref name="yaw"/>, quickly but eased
+        /// (<see cref="BodyMoveStep.HeldTurnSeconds"/>), and keeps it there for <paramref name="seconds"/> while it stands or
+        /// strafes; walking in Peaceful ends the hold.
         /// </summary>
         public void HoldFacing(float yaw, float seconds)
         {
+            if (_heldFacingSeconds <= 0f)
+            {
+                _heldTurnRate = 0f;
+            }
+
             _heldFacingYaw = yaw;
             _heldFacingSeconds = Mathf.Max(0f, seconds);
-            Yaw = yaw;
         }
 
         /// <summary>
@@ -233,7 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (_heldFacingSeconds > 0f)
             {
                 _heldFacingSeconds -= dt;
-                Yaw = _heldFacingYaw;
+                Yaw = Mathf.SmoothDampAngle(Yaw, _heldFacingYaw, ref _heldTurnRate, BodyMoveStep.HeldTurnSeconds, BodyMoveStep.HeldTurnRate, dt);
             }
             else if (strafe)
             {

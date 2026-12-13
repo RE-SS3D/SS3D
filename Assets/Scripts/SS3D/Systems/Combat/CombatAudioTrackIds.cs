@@ -83,6 +83,12 @@ namespace SS3D.Systems.Combat
 
         private static readonly FirearmSounds Pistol = new(new[] { "37abdfb80932497d816d807666e68320" }); // TG/Gunshot.ogg
 
+        /// <summary>Fire selector moved to automatic (SS3D-Art AR-15 foley).</summary>
+        public const string FireSelectorAuto = "66c7be1399df456dab9df6d0fe70688d"; // AR Fire Selector Down.wav
+
+        /// <summary>Fire selector moved back to semi-automatic.</summary>
+        public const string FireSelectorSemi = "4ac791bc41dd4265839487e58464e2d0"; // AR Fire Selector Up.wav
+
         /// <summary>Dry-fire click when the mag is empty.</summary>
         public const string GunEmpty = "c09143590f9c417ab03c13e03f8fb274"; // Empty.ogg
 

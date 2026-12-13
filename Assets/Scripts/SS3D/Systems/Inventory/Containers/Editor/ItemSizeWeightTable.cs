@@ -164,6 +164,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Weapons/IonRifle", SizeClass.Normal, 2.5f),
             new("Weapons/LaserRifle", SizeClass.Normal, 2.5f),
             new("Weapons/M4", SizeClass.Normal, 3.5f),
+            new("Weapons/M16A1", SizeClass.Normal, 3.5f),
             new("Weapons/C20R", SizeClass.Normal, 2.4f),
             new("Weapons/Stechkin", SizeClass.Small, 0.8f),
             new("Weapons/SecurityPistol", SizeClass.Small, 0.8f),

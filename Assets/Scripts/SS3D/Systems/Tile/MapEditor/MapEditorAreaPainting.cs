@@ -53,21 +53,21 @@ namespace SS3D.Systems.Tile.MapEditor
             if (CurrentTool is not (MapEditorTool.Edit or MapEditorTool.Delete)) return;
             Vector3 world = TileHelper.GetPointedPosition(true, PickCamera);
             Vector2Int tile = new(Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
-            if (_controls.Place.WasPerformedThisFrame() && !MouseOverUI)
-            {
-                _areaStrokeStart = tile;
-                _areaStrokeEnd = null;
-                _areaStrokeRectangle = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
-            }
+            // Place is a release-only button, so a stroke started on it began and ended on the release tile: press and
+            // hold read the raw button, like tile drags, and Shift is read live (ConstructionHologramManager).
+            Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !MouseOverUI) (_areaStrokeStart, _areaStrokeEnd) = (tile, null);
             if (!_areaStrokeStart.HasValue) return;
-            if (_areaStrokeEnd != tile)
+            bool rectangle = _controls.SquareDrag.IsPressed();
+            if (_areaStrokeEnd != tile || rectangle != _areaStrokeRectangle)
             {
+                _areaStrokeRectangle = rectangle;
                 _areaStrokeEnd = tile;
                 _areaStrokeTiles = BuildAreaStroke(_areaStrokeStart.Value, tile, _areaStrokeRectangle);
                 ushort previewId = CurrentTool == MapEditorTool.Delete ? (ushort)0 : _selectedPaintAreaId;
                 _areaOverlay.ShowPaintPreview(_areaStrokeTiles, previewId, CurrentTool == MapEditorTool.Delete);
             }
-            if (_controls.Place.IsPressed()) return;
+            if (mouse != null && mouse.leftButton.isPressed) return;
             Vector2Int[] tiles = _areaStrokeTiles;
             CancelAreaStroke();
             if (MouseOverUI) return;

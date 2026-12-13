@@ -654,7 +654,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // If selected hand is empty and an item is present on the slot position in the container, transfer it to hand.
-            // Two-hand rifles auto-route to RequiredHand even when the other hand is selected.
+            // A gun that takes both hands goes in the selected hand like anything else.
             Item held = HeldAfterPending(Hands.SelectedHand);
             if (held == null)
             {

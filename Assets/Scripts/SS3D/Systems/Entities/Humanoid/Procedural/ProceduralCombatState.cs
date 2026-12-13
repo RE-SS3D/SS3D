@@ -89,15 +89,39 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>
-        /// Harm without a gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>) but
-        /// its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
+        /// but its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
         /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
         /// </summary>
         public bool FollowsAim;
+        /// <summary>A gun is wielded, aimed or not: its swing plays the Punch for now (the owner, 2026-12-08).</summary>
+        public bool WieldsGun;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
         /// <summary>With <see cref="HumanoidCombatMode.Ranged"/>: the gun is held as a pistol (arms out to a grip on the aim line).</summary>
         public bool PistolHold;
+        /// <summary>
+        /// With <see cref="HumanoidCombatMode.Ranged"/>: the gun is aimed with one hand from the hip, whatever it is (the hip
+        /// hold of a gun that is not a pistol: the gun hand reaches out by arm IK to a point at the hip on the aim line, the gun
+        /// hangs from it by its one-handed grip, and the other hand takes no part in it and swings free). A pistol aimed with one
+        /// hand keeps the pistol's own hold (<see cref="PistolHold"/> and <see cref="OffHandBusy"/>).
+        /// </summary>
+        public bool OneHanded;
+        /// <summary>The gun is held as a pistol (arms out to a grip on the aim line), not from the hip.</summary>
+        public readonly bool PistolStance => Mode == HumanoidCombatMode.Ranged && PistolHold && !OneHanded;
+        /// <summary>
+        /// A pistol aimed with one hand, the other holding something else or off it (<see cref="OffHandBusy"/>): held out on the aim
+        /// line by that arm alone, in the standing stance, not in the two-handed pistol stance's captured pose.
+        /// </summary>
+        public readonly bool PistolOneHanded => PistolStance && OffHandBusy;
+        /// <summary>The gun is held from the hip with one hand (<see cref="OneHanded"/>).</summary>
+        public readonly bool HipHold => Mode == HumanoidCombatMode.Ranged && OneHanded;
+        /// <summary>
+        /// The gun is held in one hand, from the hip (<see cref="HipHold"/>) or as a pistol held out with the other hand busy
+        /// (<see cref="PistolOneHanded"/>): the hold it hangs from the hand by, and the hand pose it takes, are its own one-handed ones
+        /// (<see cref="HeldItemSituation.AimOneHanded"/>), not the two-handed aim's.
+        /// </summary>
+        public readonly bool GunInOneHand => HipHold || PistolOneHanded;
         /// <summary>The held weapon is in the left hand (the game's <c>MirrorUpperBody</c>).</summary>
         public bool WeaponInLeftHand;
         /// <summary>With a pistol: the other hand holds something, so it leaves the grip and swings free.</summary>
@@ -114,6 +138,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 LookPoint;
         /// <summary>The held gun's muzzle, if any: the rifle aim turns the torso until it points at <see cref="AimPoint"/>.</summary>
         public Transform Muzzle;
+        /// <summary>
+        /// A second gun in the other hand, aimed alongside the held one (two pistols held out together, or two guns from the hip):
+        /// its muzzle, null when one gun is held. That arm takes the gun hand's pose on its own side and the held gun has no
+        /// support hand.
+        /// </summary>
+        public Transform OffHandMuzzle;
+        /// <summary>Two guns are aimed at once, one in each hand (<see cref="OffHandMuzzle"/>), each as a pistol held out or from the hip.</summary>
+        public readonly bool DualWield => OffHandMuzzle != null && (PistolStance || HipHold);
+        /// <summary>
+        /// While <see cref="DualWield"/>: each hand moves by this from where it reaches the body's dual wield grip, metres: x out from the
+        /// centre line, y further below the aim line, z further out along it (<see cref="HeldItemDualWield.Offset"/>, the held item's own).
+        /// </summary>
+        public Vector3 DualOffset;
         /// <summary>
         /// Where the holding hand grips the item when the item is placed by the body (a transform on the item): that hand
         /// reaches it by IK and takes its rotation. Null when the item hangs from the hand.

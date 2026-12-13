@@ -1,0 +1,12 @@
+# Client side of mppm:gun-holds: watches the host's body hold a rifle, grip it and let go, switch it to auto and move it to the other hand, then aim and fire two pistols.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+wait_players 2
+assert_gun_holds_seen
+wait_seconds 1
+disconnect

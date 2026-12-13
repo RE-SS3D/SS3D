@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.IdAccess;
 using UnityEngine;
@@ -206,13 +207,13 @@ namespace EditorTests
         }
     }
 
-    public sealed class GhostJumpLimiterTests
+    public sealed class GhostJumpRequestLimitTests
     {
         [Test]
         public void FifthRequestInASecond_IsDropped()
         {
-            GhostJumpLimiter limiter = new();
-            for (int i = 0; i < GhostJumpLimiter.MaxPerWindow; i++)
+            RequestLimiter limiter = new(GhostJumpAbility.MaxRequestsPerSecond);
+            for (int i = 0; i < GhostJumpAbility.MaxRequestsPerSecond; i++)
                 Assert.IsTrue(limiter.TryTake(1, 10.0 + i * 0.1), $"request {i + 1}");
 
             Assert.IsFalse(limiter.TryTake(1, 10.5), "the fifth inside one second");
@@ -222,8 +223,8 @@ namespace EditorTests
         [Test]
         public void AllowedAgainAfterOneSecond()
         {
-            GhostJumpLimiter limiter = new();
-            for (int i = 0; i < GhostJumpLimiter.MaxPerWindow; i++)
+            RequestLimiter limiter = new(GhostJumpAbility.MaxRequestsPerSecond);
+            for (int i = 0; i < GhostJumpAbility.MaxRequestsPerSecond; i++)
                 limiter.TryTake(1, 10.0);
 
             Assert.IsFalse(limiter.TryTake(1, 10.99));
@@ -233,8 +234,8 @@ namespace EditorTests
         [Test]
         public void Disconnect_ClearsTheClient()
         {
-            GhostJumpLimiter limiter = new();
-            for (int i = 0; i < GhostJumpLimiter.MaxPerWindow; i++)
+            RequestLimiter limiter = new(GhostJumpAbility.MaxRequestsPerSecond);
+            for (int i = 0; i < GhostJumpAbility.MaxRequestsPerSecond; i++)
                 limiter.TryTake(1, 10.0);
 
             limiter.Forget(1);

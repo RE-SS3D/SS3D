@@ -235,16 +235,17 @@ namespace EditorTests
         [Test]
         public void HeldFacing_KeepsAStandingBodyTurned_AndWalkingInPeacefulEndsIt()
         {
-            // As HumanoidController.HoldFacing for a throw: the body snaps to the target and stays while it stands.
+            // As HumanoidController.HoldFacing for a throw: the body eases round to the target quickly and stays while it stands.
             ViewerLocomotionDriver driver = new();
-            driver.HoldFacing(90f, 0.5f);
-            Assert.That(driver.Yaw, Is.EqualTo(90f).Within(1e-3f));
-            for (int i = 0; i < 10; i++)
+            driver.HoldFacing(90f, 2f);
+            driver.Tick(ViewerProgram.Manual, Vector2.zero, false, false, 0f, null, 1f / 60f);
+            Assert.That(driver.Yaw, Is.GreaterThan(0.5f).And.LessThan(89f), "The held facing snapped, or did not turn.");
+            for (int i = 0; i < 60; i++)
             {
                 driver.Tick(ViewerProgram.Manual, Vector2.zero, false, false, 0f, null, 1f / 60f);
             }
 
-            Assert.That(driver.Yaw, Is.EqualTo(90f).Within(1e-3f), "Standing, the held facing let go early.");
+            Assert.That(driver.Yaw, Is.EqualTo(90f).Within(0.1f), "Standing, the held facing let go early or did not reach its yaw.");
             Assert.IsTrue(driver.IsFacingHeld);
 
             for (int i = 0; i < 30; i++)

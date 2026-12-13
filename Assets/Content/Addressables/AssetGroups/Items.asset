@@ -320,6 +320,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27ee0289ca44ee548b8c6f798f4201d1
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellUpgraded.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 28b51865c4d37d44894c55b2f6782ac6
     m_Address: PaperBundle
     m_ReadOnly: 0
@@ -352,6 +357,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2ca5f2886cf2f19428b50bf284689b86
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Multitool.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2cedcc646417be640bbafeb1833472b0
+    m_Address: M16A1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -437,6 +447,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4099749ffee23ec59ab069d60911690f
     m_Address: IonRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40a0ca892165fab4e8cabb2a6e8e7331
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellHigh.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -560,6 +575,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4be972a464dcb57468b8811a9e55e095
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellSuper.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4c966398d6624164c910cd29c1faa980
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/APC.prefab
     m_ReadOnly: 0
@@ -652,6 +672,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 54d48c04501b2b100a0aef424d6b2851
     m_Address: LabCoat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 557a8504c19a16746bebbcac71ffe5f5
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/Megacell.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -797,6 +822,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 695d43ceb053fda4eb5045c81b18877e
     m_Address: LightTubeBroken
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6a6b0557f82291448952b41ac501eb9b
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellBluespace.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1035,6 +1065,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8fb0e460fde272f47a8d29e30b656f69
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellBluespace.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9107e0211e12367f1b1d484cf5db436a
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.prefab
     m_ReadOnly: 0
@@ -1132,6 +1167,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9c5418cbebef419429574992d3e296a3
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanIntestineSmall.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c65c1ceb048acd4aaa7549f5a577922
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellSuper.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1312,6 +1352,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b7976a98a25be4543ba45f1d5e26c072
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b8409366fae907c449f9d54c5fd45a50
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellHyper.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1640,6 +1685,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e83030e95d3af9a478dc390e5e491123
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellHyper.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e833d4cec8da5e6abaddd92b3829ad9c
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFilterL2.prefab
     m_ReadOnly: 0
@@ -1762,6 +1812,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fccdc78a6cf916047ba52f2877f755e5
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanHeart.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd0327f34fda074469661b2367954728
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellHigh.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

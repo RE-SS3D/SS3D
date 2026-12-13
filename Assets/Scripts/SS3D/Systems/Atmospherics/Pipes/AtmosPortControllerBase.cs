@@ -151,6 +151,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
             RefreshAnimatorAuthorityState();
         }
 
+        /// <summary>
+        /// Server: finds the networks on this device's ports again without running it, so a paused map editor's pipe edit
+        /// joins (and caps) the pump it was laid against before time moves.
+        /// </summary>
+        public void ServerResolvePorts()
+        {
+            if (IsServerInitialized)
+                ResolveConnectedNetwork();
+        }
+
         public void ServerTick(AtmosPipeSimulation pipeSimulation, AtmosSimulation turfSimulation, float deltaTime)
         {
             ResolveConnectedNetwork();

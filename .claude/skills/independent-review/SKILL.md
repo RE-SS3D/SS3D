@@ -64,7 +64,7 @@ Each kind names what makes it **confirmed**. Anything less is **suspected**: a s
 3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. Its **Scope** and **Gameplay** sections don't count here: bundling is judged by item 6 and gameplay fit is never a blocker, so a design-doc deviation or an unrecorded departure from SS13 is a noted item.
 4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save. A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.
 5. **A test that can't fail** without the change it claims to cover. Confirmed when the reason is traced.
-6. **Too large to review.** The PR is on the risk route and the unread runtime code (counted lines in `pr-<n>.unread.md` under `Assets/Scripts/SS3D/`, outside `Editor/`, `Tests/` and `Systems/Testing/`) passes **3,000 lines**, after the readers have taken their full budget (so about 7,500 lines of runtime code with three readers). Code nobody but the human approver reads is where bugs and poor architecture get in, so the review asks for a split it can read. Confirmed by the unread count. Raise **one** blocker that gives the count and proposes the split: along the deliveries from step 2 when there are several, else along the plan's steps or the systems touched. A bundle of unrelated work below this bar is a noted item.
+6. **Too large to review.** The PR is on the risk route and the unread runtime code (counted lines in `pr-<n>.unread.md` under `Assets/Scripts/SS3D/`, outside `Editor/`, `Tests/` and `Systems/Testing/`) passes **4,500 lines**, after the readers have taken their full budget (so about 7,500 lines of runtime code with two readers). Code nobody but the human approver reads is where bugs and poor architecture get in, so the review asks for a split it can read. Confirmed by the unread count. Raise **one** blocker that gives the count and proposes the split: along the deliveries from step 2 when there are several, else along the plan's steps or the systems touched. A bundle of unrelated work below this bar is a noted item.
 7. **Stray files:** files that belong to no delivery, such as repo-root notes and reports, research or scratch files, Unity reserialization of assets no delivery changes, or generated churn. Confirmed by listing them. One blocker lists them all; the fix is to delete them or move them to their own PR.
 8. **New tech debt of a named kind.** Confirmed when the finding quotes the rule (a TECH_DEBT §, a plan phase, the composition policy, a map's Extension points or Pitfalls) and the diff line that breaks it:
    - a second writer of state that has an owner, or that TECH_DEBT §1.40 lists as getting one;
@@ -104,7 +104,7 @@ An answer in the PR's comments settles a noted item, not a blocker.
    The left-out files still go through stray files and the hard rules (a vendored package without its README). "Counted lines" means this count everywhere in this skill. Then:
    - up to **300** → **inline route**: you run pass 1 yourself, with no sub-agents;
    - up to **3,000** → **agent route**;
-   - over **3,000** → **risk route**: the agent route on a **review set** of the riskiest files. The budget scales with the PR: about **1,500 counted lines per Engineering reader**, one reader per 1,500 lines of runtime code (`Assets/Scripts/SS3D/` outside `Editor/`, `Tests/` and `Systems/Testing/`, plus shaders and UI markup), at most **three**, so at most about 4,500 lines. Take whole files in this order until the next one would pass the budget; files in classes 1–3 join even past it:
+   - over **3,000** → **risk route**: the agent route on a **review set** of the riskiest files. The budget scales with the PR: about **1,500 counted lines per Engineering reader**, one reader per 1,500 lines of runtime code (`Assets/Scripts/SS3D/` outside `Editor/`, `Tests/` and `Systems/Testing/`, plus shaders and UI markup), at most **two**, so at most about 3,000 lines. Take whole files in this order until the next one would pass the budget; files in classes 1–3 join even past it:
      1. client-reachable server state: files that add or change a `ServerRpc`, an input handler that changes server state, or a `SyncVar`/`SyncType`;
      2. wire and save formats: `ProtocolVersion`, `PersistenceEnvelope`, serializers, anything old clients or saves read;
      3. code a touched map's **Pitfalls** name, and code the current milestone's (or its gate docs') **Done when** depends on;
@@ -114,7 +114,9 @@ An answer in the PR's comments settles a noted item, not a blocker.
 
      Write `pr-<n>.unread.md`: the files outside the set, grouped by system or folder, one line per group on what changed and its counted lines, read from `git diff --stat` and file names only, then the **unread runtime total** that bar item 6 checks. Done when every counted file is in the set or in a group. The comment's Correctness row names the riskiest unread group, with a hand-check request for it.
 5. **Re-run.** When `--out` holds `pr-<n>.md` for an older head that is an ancestor of the new one, this is a **scoped re-run**:
-   - The diff files, the route and pass 1 cover only `git diff <old head>..<new head>`.
+   - The diff files, the route and pass 1 cover only the PR's own new changes: `git diff <old head> <new head> -- <files>`, where `<files>` are the paths in the new head's merge-base diff, so code merged in from develop stays out.
+   - A re-run is **light**. Up to **1,500** counted lines it takes the inline route, with no sub-agents; above that, step 4's routes apply to the new changes, and Gameplay stays inline.
+   - Step 2 builds on the earlier `pr-<n>.sources.md`: add the maps and spec only for systems the new changes reach first, re-check CI on the new head, and keep the rest.
    - The earlier blockers, requests and noted items become **carried findings**. Pass 2 marks each **resolved**, **still open** or **answered** (the author replied in the PR with a reason, or reported a hand-check).
    - New findings come only from the new commits, so a re-run converges.
    - After a rebase (the old head isn't an ancestor), review the whole PR again.
@@ -146,7 +148,7 @@ Collect **paths and short facts**; pass 1 does the reading.
   - The **main delivery** is the one the head branch, title and spec name; when they disagree, the largest.
   - Everything that serves the main delivery belongs to it: refactors it needs, its tests, its doc and map syncs, fixes to code it touches. Several steps of one plan or effort are one delivery too.
   - List files that belong to no delivery as **stray**.
-- **CI:** conclusions, the last ~30 lines of any failed log, and open `nightly-failure` / `weekly-failure` / `editmode-nightly-failure` issues. A failure develop already has isn't the PR's.
+- **CI:** conclusions, the last ~30 lines of a failed log when develop's latest run of that workflow passes (when develop fails it too, say so and skip the log), and open `nightly-failure` / `weekly-failure` / `editmode-nightly-failure` issues. A failure develop already has isn't the PR's.
 
 Write these to `pr-<n>.sources.md`. Done when every changed code file is under a map or listed as unmapped, and every counted file is in exactly one delivery or listed as stray. On the risk route, "changed" means the review set for the maps; the deliveries always cover the whole diff.
 

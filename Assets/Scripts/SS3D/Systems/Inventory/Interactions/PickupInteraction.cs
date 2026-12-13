@@ -71,7 +71,7 @@ namespace SS3D.Systems.Inventory.Interactions
                     return false;
                 }
 
-                // Active left + empty right still offers Pick up for an M4 (auto-routes to right).
+                // The active hand takes it, a two-handed gun included, unless it is full or resting on a gun held with both hands.
                 return TwoHandedWeaponRules.TryResolveHandForItem(hands, item, hand, out _);
             }
 
@@ -85,7 +85,6 @@ namespace SS3D.Systems.Inventory.Interactions
             if (interactionEvent.Source is Hand hand && interactionEvent.Target is Item target)
             {
                 // and then we run the function that adds it to the container
-                // (Hand.Pickup auto-routes two-hand rifles to RequiredHand)
                 hand.Pickup(target);
             }
 

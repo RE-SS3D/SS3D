@@ -146,6 +146,7 @@ GameObject:
   - component: {fileID: 8006545930481202674}
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 4950656681103283328}
+  - component: {fileID: 3603767621897936612}
   m_Layer: 10
   m_Name: PowerCell
   m_TagString: Untagged
@@ -290,7 +291,10 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 4363965162719999430}
+  - {fileID: 6800495836141411361}
+  - {fileID: 3603767621897936612}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -391,6 +395,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 0
+--- !u!114 &3603767621897936612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 298076da2c2248b4f8a76f25b9a65b5f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.PowerCellItem
+  _componentIndexCache: 2
+  _addedNetworkObject: {fileID: 1602098408367427586}
+  _networkObjectCache: {fileID: 1602098408367427586}
+  _isMegacell: 0
+  _maxCapacityKwh: 0.0027777778
+  _maxDischargeRateKw: 10
+  _maxChargeRateKw: 10
+  _infinite: 0
 --- !u!1 &3296752347747623008
 GameObject:
   m_ObjectHideFlags: 0

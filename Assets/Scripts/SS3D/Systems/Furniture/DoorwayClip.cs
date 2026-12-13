@@ -59,7 +59,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Set once the door stands on its tile and its leaves draw the copies (<see cref="Start"/>).</summary>
         private bool _placed;
 
-        /// <summary>Bullet holes riding a leaf, switched off once wholly outside the box; this ticks only while there are any.</summary>
+        /// <summary>Bullet holes riding a leaf, their objects switched off once wholly outside the box; this ticks only while there are any.</summary>
         private readonly List<DecalProjector> _marks = new();
 
         public Vector3 Center => _center;
@@ -105,8 +105,10 @@ namespace SS3D.Systems.Furniture
         /// <summary>
         /// Keeps <paramref name="mark"/>, a decal parented to a leaf (a bullet hole), to the doorway. Give it
         /// <see cref="DecalRenderingLayers.DoorwayLeaf"/> alone, which every leaf renderer here carries: it then paints
-        /// only the leaves, and their pixels outside the box are discarded before decals read them. It is also switched
-        /// off once wholly outside the box, where a skinned door's frame, the same renderer as its leaves, would take it.
+        /// only the leaves, and their pixels outside the box are discarded before decals read them. Its object is also switched
+        /// off once wholly outside the box, where a skinned door's frame, the same renderer as its leaves, would take it. The
+        /// object, not the projector: a dent or hot glow stands on the hole as a mesh the box does not clip, and a dent turns
+        /// the flat projector off for good (BulletHoleDent).
         /// </summary>
         public void Attach(DecalProjector mark)
         {
@@ -220,9 +222,9 @@ namespace SS3D.Systems.Furniture
                 Vector4 point = new(at.x, at.y, at.z, 1f);
                 float reach = 0.5f * Mathf.Max(mark.size.x, mark.size.y);
                 bool shown = Reaches(row0, point, reach) && Reaches(row1, point, reach) && Reaches(row2, point, reach);
-                if (mark.enabled != shown)
+                if (mark.gameObject.activeSelf != shown)
                 {
-                    mark.enabled = shown;
+                    mark.gameObject.SetActive(shown);
                 }
             }
         }

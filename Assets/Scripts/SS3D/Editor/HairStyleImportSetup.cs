@@ -12,7 +12,7 @@ namespace SS3D.Editor
     /// Imports hair and facial hair styles from the SS3D-Art repo (lobby effort Phase 5). Each art FBX holds one style
     /// placed on the full-height human, while the game's style prefabs hang off the head bone (see
     /// <c>HumanoidStyleApplier</c>). This copies the FBX in, imports it without materials or animation, and builds a
-    /// prefab whose mesh child is moved into head space. The head pivot is read from <c>HumanHair.fbx</c>, whose meshes
+    /// prefab whose mesh child is moved into head space. The head pivot is read from <c>Human.fbx</c>, whose hair meshes
     /// are the reference fit. Styles that already have a prefab are skipped. Run it, then rebuild the lobby catalog
     /// and bake the style thumbnails.
     /// </summary>
@@ -23,7 +23,7 @@ namespace SS3D.Editor
 
         private const string ModelRoot = "Assets/Art/Models/Entities/Humanoids/Human/Hair/";
         private const string PrefabRoot = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/";
-        private const string ReferenceModel = "Assets/Art/Models/Entities/Humanoids/Human/HumanHair.fbx";
+        private const string ReferenceModel = "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx";
         private const string ReferenceMesh = "Hair - Anime";
         private const string HairMaterial = PrefabRoot + "HumanHair.mat";
 

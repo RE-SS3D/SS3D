@@ -80,7 +80,7 @@ namespace SS3D.Systems.Electricity
         }
 
         /// <summary>Powered or unpowered on examine, at any range (examine.md §7).</summary>
-        public void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
+        public virtual void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
             ExamineDeviceKeys.AppendPower(PowerStatus == PowerStatus.Powered, sections);
     }
 }

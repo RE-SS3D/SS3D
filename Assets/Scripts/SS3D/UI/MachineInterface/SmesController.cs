@@ -16,8 +16,11 @@ namespace SS3D.UI.MachineInterface
     public sealed class SmesController : AccessGatedMachineInterfaceBehaviour
     {
         private const float CriticalChargeThreshold = 0.05f;
-        private const float MinRateKw = 1f;
-        private const float MaxRateKw = 50f;
+        internal const float MinRateKw = 0f;
+        internal const float MaxRateKw = 200f;
+
+        // /tg/ SMES: input and output both start at 50 kW and go to 200.
+        private const float DefaultRateKw = 50f;
         private const float RateStepKw = 1f;
 
         [SerializeField]
@@ -31,9 +34,9 @@ namespace SS3D.UI.MachineInterface
 
         private readonly SyncVar<bool> _outputEnabled = new(true);
 
-        private readonly SyncVar<float> _inputMaxKw = new(10f);
+        private readonly SyncVar<float> _inputMaxKw = new(DefaultRateKw);
 
-        private readonly SyncVar<float> _outputMaxKw = new(10f);
+        private readonly SyncVar<float> _outputMaxKw = new(DefaultRateKw);
 
         private SmesBattery _battery;
 
@@ -49,6 +52,26 @@ namespace SS3D.UI.MachineInterface
         public override string InterfaceId => MachineInterfaceIds.Smes;
 
         protected override byte ReadIdControlId => MachineInterfaceControlIds.Smes.ReadId;
+
+        /// <summary>
+        /// An SMES powers its own panel from its charge, or from a producer on its circuit, whether or not its input is on:
+        /// a drained unit with the input switched off can still be switched back on once a generator runs.
+        /// </summary>
+        public override bool ScreenPowered
+        {
+            get
+            {
+                SmesBattery battery = _battery != null ? _battery : GetComponent<SmesBattery>();
+                if (battery == null || battery.StoredEnergyKwh > 0f)
+                {
+                    return true;
+                }
+
+                return SubSystems.TryGet(out ElectricitySubSystem electricitySystem)
+                    && electricitySystem.TryGetCircuitStats(battery, battery, out CircuitStats stats)
+                    && stats.TotalSupplyKw > 0f;
+            }
+        }
 
         public override void OnStartServer()
         {

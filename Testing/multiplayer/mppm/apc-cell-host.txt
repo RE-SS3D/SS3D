@@ -1,0 +1,18 @@
+# Guards: a remote client works an APC's cell itself: pries the cover, takes the cell and sees its room cut, reads the same open, empty, cut APC after rejoining, and seats the cell to relight the room (electricity.md §4) · Not cheaper because: the slot's SyncList, the cover, shed and fixture SyncVars and the verbs' server round trips only exist between two processes
+# Main editor (host) side. Player2 runs mppm/apc-cell-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+stage_apc_swap
+free_hand_at_open_apc
+wait_remote_clients 0
+wait_remote_clients 1
+wait_seconds 40

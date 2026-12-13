@@ -39,7 +39,10 @@ namespace SS3D.Tests.EditMode
             return input;
         }
 
-        /// <summary>A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a look's, a held facing and a stop: 170 ticks.</summary>
+        /// <summary>
+        /// A walk, a run, a turn, a reversal, a strafe at an aim, a throw's turn, a look's, a held facing and a stop: 195 ticks. The
+        /// held facing eases round (since 2026-12-08), so it holds a second to arrive.
+        /// </summary>
         private static BodyMoveInput InputAt(int tick)
         {
             Vector3 walk = Vector3.forward * MovementInertia.WalkGait;
@@ -52,12 +55,12 @@ namespace SS3D.Tests.EditMode
                 < 110 => new BodyMoveInput { Intent = Vector3.back * MovementInertia.WalkGait, Facing = BodyFacing.Aim, FacingYaw = 200f },
                 < 125 => new BodyMoveInput { Intent = Vector3.right * MovementInertia.WalkGait, Facing = BodyFacing.Throw, FacingYaw = 45f },
                 < 135 => new BodyMoveInput { Facing = BodyFacing.Look, FacingYaw = 100f },
-                < 140 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
+                < 165 => new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 300f },
                 _ => new BodyMoveInput(),
             };
         }
 
-        private const int Ticks = 170;
+        private const int Ticks = 195;
 
         private static BodyMoveState Start => new()
         {
@@ -171,8 +174,17 @@ namespace SS3D.Tests.EditMode
         public void EachFacing_TurnsTheBodyAsTheControllerDid()
         {
             BodyMoveState state = Start;
-            state = Step(state, new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 90f });
-            Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "A held facing snaps.");
+            float lastHeld = state.Rotation.eulerAngles.y;
+            for (int i = 0; i < 30; i++)
+            {
+                state = Step(state, new BodyMoveInput { Facing = BodyFacing.Held, FacingYaw = 90f });
+                float yaw = state.Rotation.eulerAngles.y;
+                Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(lastHeld, yaw)), BodyMoveStep.HeldTurnRate * TickDelta + 0.01f,
+                    "A held facing eases round no faster than its rate, not a snap.");
+                lastHeld = yaw;
+            }
+
+            Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "It reaches the held yaw within a second.");
 
             state = Step(state, new BodyMoveInput { Facing = BodyFacing.Keep });
             Assert.AreEqual(90f, state.Rotation.eulerAngles.y, 0.01f, "Keep leaves it.");

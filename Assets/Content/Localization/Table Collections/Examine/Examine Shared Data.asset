@@ -3079,6 +3079,98 @@ MonoBehaviour:
     m_Key: examine.canister.burst
     m_Metadata:
       m_Items: []
+  - m_Id: 309408409103204354
+    m_Key: examine.apc.cover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204355
+    m_Key: examine.powercell.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204356
+    m_Key: examine.cellcharger.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204357
+    m_Key: items.parts.power_cells.power_cell_high.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204358
+    m_Key: items.parts.power_cells.power_cell_high.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204359
+    m_Key: items.parts.power_cells.power_cell_super.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204360
+    m_Key: items.parts.power_cells.power_cell_super.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204361
+    m_Key: items.parts.power_cells.power_cell_hyper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204362
+    m_Key: items.parts.power_cells.power_cell_hyper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204363
+    m_Key: items.parts.power_cells.power_cell_bluespace.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309408409103204364
+    m_Key: items.parts.power_cells.power_cell_bluespace.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682926125056
+    m_Key: items.parts.power_cells.megacell.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039616
+    m_Key: items.parts.power_cells.megacell.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039617
+    m_Key: items.parts.power_cells.megacell_upgraded.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039618
+    m_Key: items.parts.power_cells.megacell_upgraded.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039619
+    m_Key: items.parts.power_cells.megacell_high.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039620
+    m_Key: items.parts.power_cells.megacell_high.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039621
+    m_Key: items.parts.power_cells.megacell_super.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039622
+    m_Key: items.parts.power_cells.megacell_super.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039623
+    m_Key: items.parts.power_cells.megacell_hyper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039624
+    m_Key: items.parts.power_cells.megacell_hyper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039625
+    m_Key: items.parts.power_cells.megacell_bluespace.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309421682989039626
+    m_Key: items.parts.power_cells.megacell_bluespace.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 308584149434597376
     m_Key: items.medical.epinephrine_medipen.name
     m_Metadata:
@@ -3165,6 +3257,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309124356786909184
     m_Key: structures.doors.firelock_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307877395171450880
+    m_Key: examine.weapon.fire_semi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307877395217588224
+    m_Key: examine.weapon.fire_auto
     m_Metadata:
       m_Items: []
   - m_Id: 309081249282289664

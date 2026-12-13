@@ -7,11 +7,15 @@ namespace SS3D.Systems.Atmospherics.Jobs
 
         // Equal-pressure composition mixing: when total pressures match within PressureEpsilon,
         // still exchange moles along partial-pressure gradients so breath / scrubber pockets
-        // dilute into the room. Stays slow so stable rooms do not thrash.
-        public const float DiffusionSpeed = 0.15f;
+        // dilute into the room. Each edge moves DiffusionSpeed × tick (0.12) of the gap a tick,
+        // under the 0.25 an explicit four-neighbour step stays stable at. At 0.15 a room's plasma
+        // reached one scrubber so slowly that 20 minutes left 4% (ScrubberDrainTests).
+        public const float DiffusionSpeed = 0.6f;
 
-        // Ignore tiny partial-pressure gaps so a nearly-uniform room can sleep.
-        public const float PartialPressureEpsilon = 0.05f;
+        // Ignore tiny partial-pressure gaps so a nearly-uniform room can sleep. The gaps stack across
+        // a room: at 0.05 kPa a 10-tile room held 0.23% plasma its scrubbers could never reach, over
+        // the air alarm's 0.1%; at 0.005 the residue is 0.02%.
+        public const float PartialPressureEpsilon = 0.005f;
 
         // A nearly-evacuated cell that can still drain (touches vacuum, or a neighbour that is
         // itself this empty) dumps its last traces and sleeps once it falls below this pressure.
