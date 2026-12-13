@@ -164,6 +164,22 @@ namespace SS3D.Data.Persistence
         /// The object's own setup components. A stored item is parented under its container, so components whose nearest
         /// <see cref="ISetupRecordRoot"/> is not the root's own are left out: they belong to the stored item's record.
         /// </summary>
+        /// <summary>The object's own setup components the map editor's Settings panel can edit, in capture order.</summary>
+        public static List<IEditableSetup> EditableComponents(GameObject root)
+        {
+            var editable = new List<IEditableSetup>();
+            if (root == null)
+                return editable;
+
+            foreach (IPersistentSetup component in CollectComponents(root))
+            {
+                if (component is IEditableSetup setup)
+                    editable.Add(setup);
+            }
+
+            return editable;
+        }
+
         private static List<IPersistentSetup> CollectComponents(GameObject root)
         {
             var result = new List<IPersistentSetup>();

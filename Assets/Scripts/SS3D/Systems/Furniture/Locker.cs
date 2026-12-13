@@ -24,7 +24,7 @@ namespace SS3D.Systems.Furniture
     /// <see cref="LockerDoor"/> and what lies inside <see cref="LockerContents"/>.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IPersistentSetup, IUseTarget
+    public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget
     {
         private static readonly int ColorPropertyIndex = Shader.PropertyToID("_Color");
 
@@ -84,9 +84,21 @@ namespace SS3D.Systems.Furniture
         [System.Serializable]
         private sealed class LockerSetup
         {
+            [SetupField("Open")]
             public bool isOpen;
+
+            [SetupField("Locked")]
             public bool isLocked;
         }
+
+        public string SetupTitle => "Locker";
+
+        public object DescribeSetup() => new LockerSetup { isOpen = IsOpen.Value, isLocked = IsLocked.Value };
+
+        /// <summary>A locker without a lock has nothing to lock.</summary>
+        public bool ShowsSetupField(string field) => field != nameof(LockerSetup.isLocked) || Lockable.Value;
+
+        public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
         public string CaptureSetup() =>
             IsOpen.Value == _defaultOpen && IsLocked.Value == _defaultLocked

@@ -2265,3 +2265,144 @@
 .map-editor-bottom-row--scripts .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-scripts);
 }
+
+/* The Select tool's Settings panel: a placed object's setup, a row per field, grouped by component. */
+/* Below the camera dial and the paused-simulation bar, both in the top right. */
+.map-editor-object-settings {
+    position: absolute;
+    right: 15px;
+    top: 215px;
+    width: 340px;
+    padding: 1.25px 0 10px 0;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-object-settings__header {
+    flex-direction: row;
+    align-items: center;
+    height: 32.5px;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-editor-object-settings__title {
+    margin: 0 10px 0 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__object {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.map-editor-object-settings__close,
+.map-editor-object-settings__step,
+.map-editor-object-settings__choice {
+    margin: 0;
+    padding: 0 7.5px;
+    min-height: 22.5px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--ui-editor-button);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11.25px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-editor-object-settings__close:hover,
+.map-editor-object-settings__step:hover,
+.map-editor-object-settings__choice:hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__choice--on,
+.map-editor-object-settings__choice--on:hover {
+    background-color: var(--ui-tool-select);
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__group {
+    margin: 7.5px 12.5px 2.5px 12.5px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-settings__row {
+    flex-direction: column;
+    margin: 2.5px 12.5px;
+}
+
+.map-editor-object-settings .map-editor-switch-row {
+    margin-left: 12.5px;
+    margin-right: 12.5px;
+}
+
+.map-editor-object-settings__label {
+    margin: 0 0 2.5px 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-object-settings__stepper,
+.map-editor-object-settings__choices {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.map-editor-object-settings__step {
+    margin-right: 2.5px;
+}
+
+.map-editor-object-settings__choice {
+    margin: 0 2.5px 2.5px 0;
+}
+
+.map-editor-object-settings__value {
+    width: 72px;
+    height: 22.5px;
+    margin: 0 2.5px 0 0;
+    padding: 0;
+}
+
+.map-editor-object-settings__value > .unity-base-field__input,
+.map-editor-object-settings__value > .unity-text-field__input {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0 5px;
+    background-color: var(--ui-editor-field);
+    border-width: 0;
+    border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 12.5px;
+    color: var(--ui-text);
+    -unity-text-align: middle-right;
+}
+
+.map-editor-object-settings__unit {
+    margin: 0 0 0 2.5px;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-object-settings__refusal {
+    margin: 2.5px 12.5px;
+    font-size: 12.5px;
+    color: var(--ui-warn);
+    white-space: normal;
+}

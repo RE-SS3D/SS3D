@@ -21,7 +21,7 @@ namespace SS3D.Systems.Furniture
     /// (<see cref="TileRelocation"/>). Documents/design/construction.md, Securing furniture.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject), typeof(Draggable))]
-    public sealed class FloorBolts : InteractionTargetNetworkBehaviour, IDragLock, IFloorAnchor, IPersistentSetup
+    public sealed class FloorBolts : InteractionTargetNetworkBehaviour, IDragLock, IFloorAnchor, IEditableSetup
     {
         /// <summary>/tg/'s 2 seconds.</summary>
         public const float WrenchSeconds = 2f;
@@ -111,8 +111,17 @@ namespace SS3D.Systems.Furniture
         [System.Serializable]
         private sealed class BoltSetup
         {
+            [SetupField("Bolted to the floor")]
             public bool bolted;
         }
+
+        public string SetupTitle => "Floor bolts";
+
+        public object DescribeSetup() => new BoltSetup { bolted = Anchored };
+
+        public bool ShowsSetupField(string field) => true;
+
+        public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
         private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {

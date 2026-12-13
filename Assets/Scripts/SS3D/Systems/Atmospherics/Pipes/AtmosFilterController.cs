@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using FishNet.Object;
 using System;
 using UnityEngine;
@@ -62,7 +63,53 @@ namespace SS3D.Systems.Atmospherics.Pipes
             public ulong selectedGases;
         }
 
+        /// <summary>The Settings panel sees one switch per gas; the save keeps the bitmask.</summary>
+        public override object DescribeSetup() => new FilterEdit
+        {
+            enabled = IsEnabled,
+            flowLitresPerSecond = _flowLitresPerSecond,
+            oxygen = IsSelected(AtmosConstants.Oxygen),
+            nitrogen = IsSelected(AtmosConstants.Nitrogen),
+            carbonDioxide = IsSelected(AtmosConstants.CarbonDioxide),
+            plasma = IsSelected(AtmosConstants.Plasma),
+        };
+
+        public override void ApplyEditedSetup(object setup)
+        {
+            if (setup is not FilterEdit edit)
+                return;
+
+            ulong gases = (edit.oxygen ? GasBit(AtmosConstants.Oxygen) : 0UL)
+                | (edit.nitrogen ? GasBit(AtmosConstants.Nitrogen) : 0UL)
+                | (edit.carbonDioxide ? GasBit(AtmosConstants.CarbonDioxide) : 0UL)
+                | (edit.plasma ? GasBit(AtmosConstants.Plasma) : 0UL);
+            ApplySetup(new FilterSetup { enabled = edit.enabled, flowLitresPerSecond = edit.flowLitresPerSecond, selectedGases = gases });
+        }
+
         protected override PortSetup DefaultSetup() => new FilterSetup();
+
+        // Owner hand test, 2026-12-13: the panel had no way to pick what a filter takes.
+        [Serializable]
+        private sealed class FilterEdit
+        {
+            [SetupField("On")]
+            public bool enabled = true;
+
+            [SetupField("Flow", Min = 0, Max = AtmosPortConstants.FilterMaxLitresPerSecond, Step = 5, Unit = "L/s")]
+            public int flowLitresPerSecond = AtmosPortConstants.FilterDefaultLitresPerSecond;
+
+            [SetupField("Takes O₂")]
+            public bool oxygen;
+
+            [SetupField("Takes N₂")]
+            public bool nitrogen;
+
+            [SetupField("Takes CO₂")]
+            public bool carbonDioxide;
+
+            [SetupField("Takes plasma")]
+            public bool plasma;
+        }
 
         protected override PortSetup CurrentSetup() => new FilterSetup
         {
