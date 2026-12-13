@@ -85,7 +85,10 @@ namespace SS3D.Systems.Testing
             Check("settings_expect", LastReply.Value, field, value);
         }
 
-        /// <summary>Client: sets <paramref name="field"/> to <paramref name="value"/>; the reply must read <paramref name="expected"/>.</summary>
+        /// <summary>
+        /// Client: sets <paramref name="field"/> to <paramref name="value"/>; the reply must read <paramref name="expected"/>,
+        /// or the field's own maximum for <c>max</c>.
+        /// </summary>
         private static IEnumerator Edit(string field, string value, string expected)
         {
             yield return Send(new ObjectSettingsEdit { ObjectId = ClientPumpId(), Key = Key, Field = Resolve(field), Value = value });
@@ -101,6 +104,8 @@ namespace SS3D.Systems.Testing
             ObjectSettingsField found = reply.Fields.FirstOrDefault(f => f.Key == Key && f.Field == name);
             if (found.Field == null)
                 throw new InvalidOperationException($"{step}: no {Key}.{name} in {Describe(reply)}");
+            if (value == "max")
+                value = Mathf.RoundToInt(found.Max).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (found.Value != value)
                 throw new InvalidOperationException($"{step}: {name} reads {found.Value}, not {value} ({Describe(reply)})");
 

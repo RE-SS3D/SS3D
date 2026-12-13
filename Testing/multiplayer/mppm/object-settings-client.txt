@@ -1,5 +1,5 @@
 # Client side of mppm:object-settings: with the editor closed an edit is refused; with it open the pump still reads
-# on, a 99999 kPa target clamps to 9000, and switching it off reaches the host.
+# on, a 99999 kPa target clamps to the field's maximum, and switching it off reaches the host.
 wait_timeout 90
 wait_connected
 wait_round Ongoing
@@ -11,7 +11,7 @@ wait_seconds 3
 settings_edit_refused
 open_map_editor
 settings_expect on true
-settings_edit target 99999 9000
+settings_edit target 99999 max
 settings_edit on false
 settings_expect on false
 close_map_editor
