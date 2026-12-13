@@ -193,7 +193,7 @@ None is open.
 | 47 | Continuous pulse with tg line insulation (Bresenham over TileMap; values on tile object data) plus delam irradiation within 20 tiles, no wall check | tg | `supermatter_extra_effects.dm`, `window.dm`, DEF radiation |
 | 48 | Irradiated is its own Health condition with a rad load, toxin intake above liver clearance, burn blisters, antitoxin lowers it | adaptation | `HealthConstants.LiverClearanceRate`; challenge C2 |
 | 49 | `RadiationProtection` with a `BodyZoneMask`; immune when all 7 zones are covered; suit + hood; hardsuits zero | tg + adaptation | `subsystem/radiation.dm:153`, `suits/utility.dm:214` |
-| 50 | Radiation closet: 1 geiger, 1 suit, 1 hood; two in Engineering; geigers only there | tg | `closets/utility_closets.dm:142` |
+| 50 | Radiation closet: 1 geiger, 1 suit, 1 hood; two in Engineering; geigers only there | tg | `closets/utility_closets.dm:142`. Owner 2026-12-13: closet not needed for now; the suit, hood and geiger are placed as items |
 | 51 | Geiger shows danger 1–4, resets after 5 s | tg | `geiger_counter.dm` |
 | 52 | Radiation HUD alert while irradiated; health scanner reports it | SS3D + tg | main-hud.md §9 |
 | 53 | Touch-dust triggers: interact, item attack, any body collision, thrown or dropped item; ghosts exempt; ash item; inventory destroyed; +800 per body, 70 × size per item | tg + adaptation | `components/supermatter_crystal.dm`, `death.dm:101` |

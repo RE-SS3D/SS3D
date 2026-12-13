@@ -24,6 +24,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     public static class ClothingImportSetup
     {
         public const string Art = "Assets/Art/Models/Items/Clothing/Jobs/";
+        private const string MapClothing = "Assets/Content/Data/TileMap/Resources/Items/Clothing";
         private const string Meshes = Art + "Meshes/";
         private const string Clothing = "Assets/Content/WorldObjects/Items/Clothing/";
         private const string Wearables = "Assets/Content/Data/Traits/Wearables/";
@@ -118,7 +119,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("GogglesMeson", "Engineering", Slot.Glasses, "Meson Goggles", "Green-lensed engineering goggles."),
             // /tg/ suits/utility.dm radiation suit and hood: they keep radiation out only together (RadiationGearSetup).
             new("RadiationSuit", "RadiationGear", Slot.Outer, "Radiation Suit",
-                "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'"),
+                "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'", coversBody: true),
             new("RadiationHood", "RadiationGear", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
             new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
@@ -151,6 +152,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 else BuildRooted(model, target, garment, palette);
             }
 
+            RegisterMapItems(garments);
             DB.SaveAssets();
             // The prefabs on disk are right, but replacing their meshes can leave the editor's loaded copies pointing at
             // dead meshes until a restart; reimport them so a rerun followed by Play shows the new clothes.
@@ -223,7 +225,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 item.ApplyModifiedPropertiesWithoutUndo();
 
                 ClothType type = garment.Slot == Slot.Jumpsuit ? ClothType.Jumpsuit : ClothType.ExoSuit;
-                SetCloth(root, new[] { (type, mesh) }, materials, garment.CoversBody ? CoveredBody : Array.Empty<string>());
+                SetCloth(root, new[] { (type, mesh) }, materials, Occluded(garment));
                 Hardsuit.WirePresentation(root, world, worn);
                 Finish(root, garment, path);
             }
@@ -456,6 +458,33 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>Body renderers a full-cover garment hides, as the hardsuit does (the neck is part of the head).</summary>
         private static readonly string[] CoveredBody =
             { "HumanTorso", "HumanArmLeft", "HumanArmRight", "HumanLegLeft", "HumanLegRight", "UnderwearTop", "UnderwearBottom" };
+
+        /// <summary>
+        /// The renderers a garment hides while worn: a sealed jumpsuit the body under it; a sealed outer suit (the radiation
+        /// suit) the jumpsuit as well, which would otherwise poke through it.
+        /// </summary>
+        private static string[] Occluded(Garment garment)
+        {
+            if (!garment.CoversBody)
+                return Array.Empty<string>();
+
+            return garment.Slot == Slot.Outer ? CoveredBody.Append("Jumpsuit").ToArray() : CoveredBody;
+        }
+
+        /// <summary>
+        /// Puts every named garment in the Map Editor's item palette (Items › Clothing), from the prefab and reference
+        /// <see cref="SetupAll"/> made.
+        /// </summary>
+        public static void RegisterMapItems(IEnumerable<Garment> garments)
+        {
+            foreach (Garment garment in garments)
+            {
+                var reference = DB.LoadAssetAtPath<SS3D.Data.AssetDatabases.ObjectAssetReference>(
+                    "Assets/Content/Data/ObjectAssetReferences/" + garment.Name + ".asset");
+                if (reference == null) throw new InvalidOperationException($"{garment.Name} has no asset reference; run SetupAll first");
+                ImportedItemPrefab.Register(reference, Clothing + garment.Name + ".prefab", garment.Name, MapClothing);
+            }
+        }
 
         private static void SetCloth(GameObject root, (ClothType type, Mesh mesh)[] meshes, Material[] materials, string[] occluded)
         {

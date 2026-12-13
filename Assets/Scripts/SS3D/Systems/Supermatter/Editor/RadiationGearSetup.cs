@@ -18,15 +18,13 @@ namespace SS3D.Systems.Supermatter.Editor
     /// <summary>
     /// Tier-B recipe for the engine's radiation gear (plan <c>prefab-recipes</c>, armor.md §3, §8): the geiger counter
     /// and the ash pile from SS3D-Art (Tools/export_item_meshes.py), radiation protection on the suit and hood that
-    /// <see cref="ClothingImportSetup"/> builds, and the radiation closet: a locker that packs one geiger, one suit and one
-    /// hood (/tg/ <c>closets/utility_closets.dm</c>). Run by <see cref="SupermatterContentPrefabRecipes"/> after the
-    /// clothing import. Idempotent.
+    /// <see cref="ClothingImportSetup"/> builds. The radiation closet was dropped for now (owner, 2026-12-13). Run by
+    /// <see cref="SupermatterContentPrefabRecipes"/> after the clothing import. Idempotent.
     /// </summary>
     public static class RadiationGearSetup
     {
         public const string GeigerName = "GeigerCounter";
         public const string AshName = "AshPile";
-        public const string ClosetName = "RadiationCloset";
         public const string SuitName = "RadiationSuit";
         public const string HoodName = "RadiationHood";
 
@@ -34,14 +32,7 @@ namespace SS3D.Systems.Supermatter.Editor
         private const string GeigerPath = Items + "Functional/Tools/Engineering/GeigerCounter.prefab";
         private const string AshPath = Items + "Cosmetic/Debris/AshPile.prefab";
         private const string ClothingFolder = Items + "Clothing/";
-        private const string LockerTemplate = "Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab";
-        private const string ClosetPath = "Assets/Content/WorldObjects/Furniture/Storage/Lockers/RadiationCloset.prefab";
-        private const string LockerTile = "Assets/Content/Data/TileMap/Resources/Furniture/Storage/Lockers/Locker.asset";
-        private const string ClosetTile = "Assets/Content/Data/TileMap/Resources/Furniture/Storage/Lockers/RadiationCloset.asset";
-        private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
-        private const string ReferenceFolder = "Assets/Content/Data/ObjectAssetReferences/";
         private const string ExamineItems = "Assets/Content/Data/Examine/String/Items/";
-        private const string ExamineFurniture = "Assets/Content/Data/Examine/String/Furniture/Storage/";
         private const string MapItems = "Assets/Content/Data/TileMap/Resources/Items/";
         private const string GeigerArt = "Assets/Art/Models/Items/Functional/Tools/Engineering/";
         private const string AshArt = "Assets/Art/Models/Items/Cosmetic/Debris/";
@@ -57,7 +48,6 @@ namespace SS3D.Systems.Supermatter.Editor
             Protect(SuitName, BodyZoneMask.Chest | BodyZoneMask.Groin | BodyZoneMask.LeftArm | BodyZoneMask.RightArm
                 | BodyZoneMask.LeftLeg | BodyZoneMask.RightLeg);
             Protect(HoodName, BodyZoneMask.Head);
-            BuildCloset();
             DB.SaveAssets();
         }
 
@@ -198,60 +188,6 @@ namespace SS3D.Systems.Supermatter.Editor
 
         private static T Require<T>(T asset, string what) where T : Object =>
             asset != null ? asset : throw new InvalidOperationException("Missing " + what);
-
-        private static void BuildCloset()
-        {
-            ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(LockerTemplate, ClosetPath, ClosetName);
-            GameObject root = PrefabUtility.LoadPrefabContents(ClosetPath);
-            try
-            {
-                root.name = ClosetName;
-                AttachedContainer container = root.transform.Find("Storage").GetComponent<AttachedContainer>();
-                SerializedObject settings = new(container);
-                // It packs itself when spawned, so a saved station mustn't pack it again.
-                settings.FindProperty("_saveContents").boolValue = false;
-                settings.ApplyModifiedPropertiesWithoutUndo();
-
-                ContainerStartingContents starting = root.TryGetComponent(out ContainerStartingContents found)
-                    ? found
-                    : root.AddComponent<ContainerStartingContents>();
-                SerializedObject packed = new(starting);
-                packed.FindProperty("_container").objectReferenceValue = container;
-                string[] contents = { GeigerName, SuitName, HoodName };
-                SerializedProperty items = packed.FindProperty("_items");
-                items.arraySize = contents.Length;
-                for (int i = 0; i < contents.Length; i++)
-                {
-                    items.GetArrayElementAtIndex(i).objectReferenceValue =
-                        Require(DB.LoadAssetAtPath<ObjectAssetReference>(ReferenceFolder + contents[i] + ".asset"), "reference " + contents[i]);
-                }
-
-                packed.ApplyModifiedPropertiesWithoutUndo();
-                ImportedItemPrefab.WireExamine(root, "furniture.storage.radiation_closet", ExamineFurniture + "RadiationCloset.asset",
-                    "Radiation Suit Closet", "A locker with a radiation suit, a hood and a geiger counter. The trefoil on the door says why.");
-
-                SerializedObject placed = new(root.GetComponent<PlacedTileObject>());
-                placed.FindProperty("_asset").objectReferenceValue = null;
-                placed.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(root, ClosetPath);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
-
-            SS3D.Data.AssetDatabases.AssetDatabase database = DB.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>(ItemsDatabase);
-            AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(reference.Id, database.AssetGroup).address = ClosetName;
-            database.Assets[reference.Id] = DB.LoadAssetAtPath<GameObject>(ClosetPath);
-            EditorUtility.SetDirty(database);
-
-            TileObjectSo template = DB.LoadAssetAtPath<TileObjectSo>(LockerTile);
-            TileObjectSo tile = ImportedItemPrefab.EnsureAsset<TileObjectSo>(ClosetTile);
-            EditorUtility.CopySerialized(template, tile);
-            tile.name = ClosetName;
-            tile.PrefabAsset = reference;
-            EditorUtility.SetDirty(tile);
-        }
     }
 }
 #endif

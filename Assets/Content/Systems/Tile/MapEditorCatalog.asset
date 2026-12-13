@@ -61,6 +61,24 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: ArmorVestSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ArmorVestSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: AshPile
     Mode: 2
     Subcategory: 307
@@ -343,6 +361,33 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: BackpackCommand
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: BackpackMedical
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: BackpackSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: Banana
     Mode: 2
     Subcategory: 304
@@ -479,6 +524,24 @@ MonoBehaviour:
     VariantLabel: Plasma
     SearchTags:
     - machines
+  - AssetName: CapCaptain
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: CapSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: CargoOrderingConsole
     Mode: 0
     Subcategory: 105
@@ -1069,7 +1132,34 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: GlassesSecurityHud
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: GloveInsulated
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GloveSyndicate
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: GogglesMeson
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -1086,6 +1176,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: HardHatYellow
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: Hatchet
     Mode: 2
     Subcategory: 300
@@ -1122,6 +1221,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: HelmetSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -1157,6 +1265,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitCaptain
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitEngineer
     Mode: 2
     Subcategory: 302
@@ -1175,7 +1292,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JumpsuitMedical
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: JumpsuitSecurity
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: JumpsuitSyndicate
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -1193,6 +1328,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: LabCoat
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: LargeTankAir
     Mode: 0
     Subcategory: 105
@@ -1824,6 +1968,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: RadiationHood
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: RadiationSuit
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: SMES
     Mode: 0
     Subcategory: 105
@@ -1982,6 +2144,24 @@ MonoBehaviour:
     - item
     - clothing
   - AssetName: ShoeJackboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeSyndicateBoots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: ShoeWorkBoots
     Mode: 2
     Subcategory: 302
     Heading: 
@@ -2768,6 +2948,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: WeldingMask
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: Wirecutters
     Mode: 2
     Subcategory: 300
