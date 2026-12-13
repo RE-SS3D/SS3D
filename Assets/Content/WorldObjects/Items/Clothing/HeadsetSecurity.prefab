@@ -39,11 +39,11 @@ PrefabInstance:
     - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _clothMeshes._list.Array.data[0]._value
       value: 
-      objectReference: {fileID: -1549501771742983402, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      objectReference: {fileID: -1549501771742983402, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _clothMeshes._list.Array.data[1]._value
       value: 
-      objectReference: {fileID: -6645550767686512298, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      objectReference: {fileID: -6645550767686512298, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_RootOrder
       value: 0
@@ -91,7 +91,7 @@ PrefabInstance:
     - target: {fileID: 8587914983834338332, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: -6645550767686512298, guid: 76ba5420c179bb841858ed042df97ba2, type: 3}
+      objectReference: {fileID: -6645550767686512298, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_Name
       value: HeadsetSecurity
