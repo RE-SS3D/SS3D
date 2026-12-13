@@ -155,7 +155,7 @@ None is open.
 | 9 | HE indoors: per-segment share of the pooled network, ΔT < 20 K skipped, heat into the cell through a new heat-add API | tg + adaptation | `datum_pipeline.dm` |
 | 10 | Port the formula with SS3D volumes, tune one constant against a balance target | taste | — |
 | 11 | HE pipe is a Surface variant with no junction; network keeps an HE segment list rebuilt with the topology | adaptation | atmospherics.md §6 line naming vs tg `heat_exchange/junction.dm` |
-| 12 | Thermomachine: unary Surface device, heater mode, T1 values, stand-in model | tg + taste | `thermomachine.dm` |
+| 12 | Thermomachine: unary Surface device, heater mode, T1 values; SS3D-Art's freezer and heater models as two prefabs of one machine, starting cold or hot like /tg/'s subtypes (owner, 2026-12-13) | tg + taste | `thermomachine.dm` |
 | 13 | Thermomachine on the Environment channel so it outlasts the emitters in a brownout | adaptation | electricity map shed order; challenge C3 |
 | 14 | Thermomachine panel has no ID gate | tg | `thermomachine.dm` (no req_access) |
 | 15 | HE glow above 500 K in; burning someone buckled to it out; no ignition from hot pipes | tg + taste | `he_pipes.dm` |

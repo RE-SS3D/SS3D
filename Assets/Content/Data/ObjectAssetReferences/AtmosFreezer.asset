@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d8ba336da0014235becfe02dce35b6ca, type: 3}
-  m_Name: AtmosThermomachine
+  m_Name: AtmosFreezer
   m_EditorClassIdentifier: SS3D.Data::SS3D.Data.AssetDatabases.ObjectAssetReference
   Id: d207e9d10d9729ee395fe737351c569f
   Database: c2644d7b34e956743a0bc485e7ca5e37

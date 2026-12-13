@@ -1551,7 +1551,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d207e9d10d9729ee395fe737351c569f
-    m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosThermomachine.prefab
+    m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosFreezer.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1872,6 +1872,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fb4767d80b9d9036e81093ec1f4386b3
     m_Address: Flamethrower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fb5036c3c7ed963f2bf89c8d637526a3
+    m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosHeater.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

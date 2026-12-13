@@ -23,7 +23,8 @@ namespace SS3D.Systems.Supermatter.Editor
             "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Engineering/TeslaCoil.asset",
             "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Engineering/GroundingRod.asset",
             "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Engineering/SupermatterMonitorConsole.asset",
-            "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/AtmosThermomachine.asset",
+            "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/AtmosFreezer.asset",
+            "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/AtmosHeater.asset",
         };
 
         [MenuItem("SS3D/Supermatter/Run Content Prefab Recipes")]

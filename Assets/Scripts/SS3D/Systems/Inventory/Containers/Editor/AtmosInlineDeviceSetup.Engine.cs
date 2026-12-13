@@ -14,20 +14,21 @@ namespace SS3D.Systems.Atmospherics.Editor
 {
     /// <summary>
     /// The supermatter loop's pipe pieces (atmospherics.md §6, plan <c>prefab-recipes</c>): the heat-exchange pipe from
-    /// SS3D-Art's <c>HEPipes</c>, the connector port from <c>PipeMachinery.fbx</c>, and the thermomachine on a machine-frame
-    /// stand-in until it has art.
+    /// SS3D-Art's <c>HEPipes</c>, the connector port from <c>PipeMachinery.fbx</c>, and the freezer and heater from
+    /// <c>AtmosThermalMachinery.fbx</c>.
     /// </summary>
     public static partial class AtmosInlineDeviceSetup
     {
         public const string HeatExchangePipeName = "AtmosPipesHeatExchange";
         public const string ConnectorPortName = "AtmosConnectorPort";
-        public const string ThermomachineName = "AtmosThermomachine";
+        public const string FreezerName = "AtmosFreezer";
+        public const string HeaterName = "AtmosHeater";
 
         private const string HeatExchangeModel = "Assets/Art/Models/Structures/Pipes/HEPipes.fbx";
-        private const string MachineFrameModel = "Assets/Art/Models/Furniture/Machines/MachineFrame.fbx";
+        private const string ThermalModel = "Assets/Art/Models/Structures/Pipes/AtmosThermalMachinery.fbx";
         private const string SurfaceTile = TileFolder + "SurfacePipeVariants/AtmosphericsPipesSurface.asset";
 
-        /// <summary>Builds the heat-exchange pipe, the connector port and the thermomachine. Needs <see cref="Run"/>'s pump visuals.</summary>
+        /// <summary>Builds the heat-exchange pipe, the connector port and the thermomachines. Needs <see cref="Run"/>'s pump visuals.</summary>
         public static void BuildEngineDevices()
         {
             BuildHeatExchangePipe();
@@ -59,7 +60,7 @@ namespace SS3D.Systems.Atmospherics.Editor
             portTile.indestructible = true;
             EditorUtility.SetDirty(portTile);
 
-            BuildThermomachine();
+            BuildThermomachines();
             DB.SaveAssets();
         }
 
@@ -115,23 +116,37 @@ namespace SS3D.Systems.Atmospherics.Editor
             throw new System.ArgumentException($"{HeatExchangeModel} has no mesh named {name}");
         }
 
-        private static void BuildThermomachine()
+        /// <summary>
+        /// /tg/'s freezer and heater subtypes: one machine, set either way, that starts at its coldest or hottest target. Each
+        /// has its own model, and the status strip on top lights as the pumps' does.
+        /// </summary>
+        public static void BuildThermomachines()
         {
-            Mesh frame = null;
-            foreach (Object asset in DB.LoadAllAssetsAtPath(MachineFrameModel))
+            BuildThermomachine(FreezerName, AtmosThermomachine.MinTargetTemperature, "Freezer",
+                "Cools the gas in the pipe it ends. Set it on and it pulls its line toward its target, as low as 73 K.");
+            BuildThermomachine(HeaterName, AtmosThermomachine.MaxTargetTemperature, "Heater",
+                "Heats the gas in the pipe it ends. Set it on and it pulls its line toward its target, as high as 573 K.");
+        }
+
+        private static void BuildThermomachine(string name, float target, string title, string description)
+        {
+            Mesh body = null;
+            foreach (Object asset in DB.LoadAllAssetsAtPath(ThermalModel))
             {
-                if (asset is Mesh mesh && mesh.name == "MachineFrame")
-                    frame = mesh;
+                if (asset is Mesh mesh && mesh.name == name)
+                    body = mesh;
             }
+
+            if (body == null)
+                throw new System.ArgumentException($"{ThermalModel} has no mesh named {name}");
 
             GameObject root = PrefabUtility.LoadPrefabContents(GasPumpPrefab);
             try
             {
-                root.name = ThermomachineName;
-                // No thermomachine art yet (plan art-sound): a machine frame over the pipe's end stands in.
-                root.GetComponent<MeshFilter>().sharedMesh = frame;
-                root.GetComponent<MeshCollider>().sharedMesh = frame;
-                FitMaterials(root.GetComponent<MeshRenderer>(), frame);
+                root.name = name;
+                root.GetComponent<MeshFilter>().sharedMesh = body;
+                root.GetComponent<MeshCollider>().sharedMesh = body;
+                FitMaterials(root.GetComponent<MeshRenderer>(), body);
                 RemovePumpVisuals(root);
                 Object.DestroyImmediate(root.GetComponent<AmbientLoopSource>());
                 Object.DestroyImmediate(root.GetComponent<PumpInterfaceController>());
@@ -148,11 +163,12 @@ namespace SS3D.Systems.Atmospherics.Editor
                 machine.FindProperty("_powerConsumer").objectReferenceValue = power;
                 machine.FindProperty("_onIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(OpenIcon);
                 machine.FindProperty("_offIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(ClosedIcon);
+                machine.FindProperty("_defaultTargetTemperature").floatValue = target;
                 machine.ApplyModifiedPropertiesWithoutUndo();
 
-                ImportedItemPrefab.WireExamine(root, "structures.pipes.thermomachine", ExamineFolder + ThermomachineName + ".asset",
-                    "Thermomachine", "A freezer that cools the gas in the pipe it ends. Set it on and it pulls its line toward 73 K.");
-                SaveTilePrefab(root, ThermomachineName, TileLayer.FurnitureBase);
+                ImportedItemPrefab.WireExamine(root, "structures.pipes." + title.ToLowerInvariant(), ExamineFolder + name + ".asset",
+                    title, description);
+                SaveTilePrefab(root, name, TileLayer.FurnitureBase);
             }
             finally
             {

@@ -110,6 +110,22 @@ MonoBehaviour:
     VariantLabel: Right
     SearchTags:
     - gas pipes
+  - AssetName: AtmosFreezer
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: AtmosHeater
+    Mode: 0
+    Subcategory: 105
+    Heading: Atmos
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: AtmosInjector
     Mode: 0
     Subcategory: 105
@@ -262,14 +278,6 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
-  - AssetName: AtmosThermomachine
-    Mode: 0
-    Subcategory: 105
-    Heading: Atmos
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - machines
   - AssetName: AtmosValveDigital
     Mode: 1
     Subcategory: 202

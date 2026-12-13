@@ -3291,14 +3291,6 @@ MonoBehaviour:
     m_Key: structures.pipes.connector_port.desc
     m_Metadata:
       m_Items: []
-  - m_Id: 309559160570355712
-    m_Key: structures.pipes.thermomachine.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 309559160570355713
-    m_Key: structures.pipes.thermomachine.desc
-    m_Metadata:
-      m_Items: []
   - m_Id: 309559173094547456
     m_Key: furniture.machines.engineering.supermatter_crystal.name
     m_Metadata:
@@ -3453,6 +3445,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309625262734286848
     m_Key: furniture.machines.engineering.grounding_rod.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859001359900672
+    m_Key: structures.pipes.freezer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859001389260800
+    m_Key: structures.pipes.freezer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859002018406400
+    m_Key: structures.pipes.heater.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859002018406401
+    m_Key: structures.pipes.heater.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

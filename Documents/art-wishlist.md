@@ -34,8 +34,8 @@ Heads of staff and the second job in each department.
 |---|---|---|
 | 3 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
 | 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 5 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 6 | Thermomachine, radiation suit, grounding rod | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 5 | Radiation suit | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
 | 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
 | 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 

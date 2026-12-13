@@ -81,6 +81,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         protected override bool ShouldAnimateWhileIdle() => false;
 
+        /// <summary>The freezer's and heater's status strip: dark off, amber on at its target, green while it moves heat.</summary>
+        protected override bool HasRunningGlow => true;
+
         protected override bool RunUnaryTick(AtmosPipeSimulation pipeSimulation, GasPipeNetworkRecord network, float deltaTime)
         {
             float capacity = network.GetHeatCapacity(pipeSimulation.SpecificHeats, pipeSimulation.GasTypeCount);

@@ -471,7 +471,7 @@ namespace SS3D.Systems.Atmospherics.Editor
 
         private static Material[] ImportedMaterials(Mesh mesh)
         {
-            foreach (Object asset in DB.LoadAllAssetsAtPath(MachineryModel))
+            foreach (Object asset in DB.LoadAllAssetsAtPath(DB.GetAssetPath(mesh)))
             {
                 // A mesh with shape keys imports under a SkinnedMeshRenderer, the rest under a MeshFilter.
                 if (asset is SkinnedMeshRenderer skinned && skinned.sharedMesh == mesh)
