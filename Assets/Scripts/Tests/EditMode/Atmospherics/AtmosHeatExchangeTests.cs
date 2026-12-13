@@ -101,7 +101,7 @@ namespace EditorTests.Atmospherics
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             PlacedTileObject west = CreatePipe(new Vector2Int(5, 5), heatExchange: true);
-            PlacedTileObject middle = CreatePipe(new Vector2Int(6, 5), heatExchange: false);
+            PlacedTileObject middle = CreatePipe(new Vector2Int(6, 5), heatExchange: true);
             PlacedTileObject east = CreatePipe(new Vector2Int(7, 5), heatExchange: true);
             RegisterOnMap(context.Map, west, new Vector3(5, 0, 5));
             RegisterOnMap(context.Map, middle, new Vector3(6, 0, 5));
@@ -111,7 +111,7 @@ namespace EditorTests.Atmospherics
             var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount, SpecificHeats);
             registry.RebuildAll(context.Map);
             Assert.IsTrue(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(west), out _, out GasPipeNetworkRecord joined));
-            Assert.AreEqual(2, joined.HeatExchangeSegments.Count);
+            Assert.AreEqual(3, joined.HeatExchangeSegments.Count);
 
             context.Map.GetOrCreateTileLocation(TileLayer.PipeSurface, new Vector3(6, 0, 5)).ClearAllPlacedObject();
             registry.RebuildAround(context.Map, new TileCoord(context.Map.MapId, 6, 5));
@@ -121,6 +121,39 @@ namespace EditorTests.Atmospherics
             Assert.AreNotSame(westRun, eastRun);
             Assert.AreEqual(1, westRun.HeatExchangeSegments.Count);
             Assert.AreEqual(1, eastRun.HeatExchangeSegments.Count);
+        }
+
+        [Test]
+        public void HeatExchangePipe_MeetsAPlainPipe_OnlyThroughAJunction_HeatExchangeEndInFront()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            PlacedTileObject exchange = CreatePipe(new Vector2Int(5, 5), heatExchange: true);
+            PlacedTileObject plain = CreatePipe(new Vector2Int(6, 5), heatExchange: false);
+            RegisterOnMap(context.Map, exchange, new Vector3(5, 0, 5));
+            RegisterOnMap(context.Map, plain, new Vector3(6, 0, 5));
+            RecomputeAdjacency(context.Map, exchange, plain);
+            var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount, SpecificHeats);
+            registry.RebuildAll(context.Map);
+            Assert.AreNotEqual(Network(registry, exchange), Network(registry, plain), "Side by side, the two kinds stay apart");
+
+            // HE (5,5) · junction (6,5) · plain (7,5): joined when the junction's front, its HE end, faces the HE pipe.
+            context.Map.GetOrCreateTileLocation(TileLayer.PipeSurface, new Vector3(6, 0, 5)).ClearAllPlacedObject();
+            PlacedTileObject junction = CreateJunction(new Vector2Int(6, 5), Direction.West);
+            PlacedTileObject beyond = CreatePipe(new Vector2Int(7, 5), heatExchange: false);
+            RegisterOnMap(context.Map, junction, new Vector3(6, 0, 5), Direction.West);
+            RegisterOnMap(context.Map, beyond, new Vector3(7, 0, 5));
+            RecomputeAdjacency(context.Map, exchange, junction, beyond);
+            registry.RebuildAll(context.Map);
+            Assert.AreEqual(Network(registry, exchange), Network(registry, beyond), "The junction joins the runs");
+            Assert.IsTrue(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(exchange), out _, out GasPipeNetworkRecord run));
+            Assert.AreEqual(1, run.HeatExchangeSegments.Count, "The junction itself is insulated");
+
+            context.Map.GetOrCreateTileLocation(TileLayer.PipeSurface, new Vector3(6, 0, 5)).ClearAllPlacedObject();
+            PlacedTileObject backwards = CreateJunction(new Vector2Int(6, 5), Direction.East);
+            RegisterOnMap(context.Map, backwards, new Vector3(6, 0, 5), Direction.East);
+            RecomputeAdjacency(context.Map, exchange, backwards, beyond);
+            registry.RebuildAll(context.Map);
+            Assert.AreNotEqual(Network(registry, exchange), Network(registry, beyond), "Turned round, it joins neither end");
         }
 
         [Test]
@@ -219,10 +252,24 @@ namespace EditorTests.Atmospherics
             return placed;
         }
 
-        private static void RegisterOnMap(TileMap map, PlacedTileObject placed, Vector3 worldPosition)
+        private PlacedTileObject CreateJunction(Vector2Int worldOrigin, Direction facing)
+        {
+            PlacedTileObject placed = CreatePipe(worldOrigin, heatExchange: false);
+            placed.gameObject.AddComponent<HeatExchangeJunction>();
+            SetPrivateField(placed, "_dir", facing);
+            return placed;
+        }
+
+        private static GasPipeNetworkId Network(GasPipeNetworkRegistry registry, PlacedTileObject segment)
+        {
+            Assert.IsTrue(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(segment), out GasPipeNetworkId id, out _), $"{segment.name} has a network");
+            return id;
+        }
+
+        private static void RegisterOnMap(TileMap map, PlacedTileObject placed, Vector3 worldPosition, Direction facing = Direction.North)
         {
             ITileLocation location = map.GetOrCreateTileLocation(TileLayer.PipeSurface, worldPosition);
-            location.AddPlacedObject(placed, Direction.North);
+            location.AddPlacedObject(placed, facing);
             placed.transform.SetParent(map.transform);
         }
 

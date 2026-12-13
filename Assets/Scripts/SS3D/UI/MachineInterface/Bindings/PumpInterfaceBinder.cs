@@ -99,8 +99,9 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_pressureReadout != null)
             {
-                _pressureReadout.ExternalLabel = "Inlet";
-                _pressureReadout.InternalLabel = "Outlet";
+                bool thermal = model.Regulation == PumpRegulation.Temperature;
+                _pressureReadout.ExternalLabel = thermal ? "Line" : "Inlet";
+                _pressureReadout.InternalLabel = thermal ? "Target" : "Outlet";
                 _pressureReadout.ExternalValue = model.InletPressureText;
                 _pressureReadout.InternalValue = model.OutletPressureText;
                 _pressureReadout.FlowGlyph = model.FlowGlyph;

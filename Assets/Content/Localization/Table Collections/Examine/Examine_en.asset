@@ -3593,6 +3593,15 @@ MonoBehaviour:
       toward its target, as high as 573 K.
     m_Metadata:
       m_Items: []
+  - m_Id: 309894440800198656
+    m_Localized: Heat Exchange Junction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309894440829558784
+    m_Localized: 'Joins a heat-exchange run to an insulated pipe: the flat end takes
+      the heat-exchange pipe.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

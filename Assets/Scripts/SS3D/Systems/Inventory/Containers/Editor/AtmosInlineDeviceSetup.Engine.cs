@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Linq;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
@@ -23,8 +24,10 @@ namespace SS3D.Systems.Atmospherics.Editor
         public const string ConnectorPortName = "AtmosConnectorPort";
         public const string FreezerName = "AtmosFreezer";
         public const string HeaterName = "AtmosHeater";
+        public const string JunctionName = "AtmosPipesHeatExchangeJunction";
 
         private const string HeatExchangeModel = "Assets/Art/Models/Structures/Pipes/HEPipes.fbx";
+        private const string JunctionModel = "Assets/Art/Models/Structures/Pipes/HEPipeMerger.fbx";
         private const string ThermalModel = "Assets/Art/Models/Structures/Pipes/AtmosThermalMachinery.fbx";
         private const string SurfaceTile = TileFolder + "SurfacePipeVariants/AtmosphericsPipesSurface.asset";
 
@@ -32,6 +35,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         public static void BuildEngineDevices()
         {
             BuildHeatExchangePipe();
+            BuildHeatExchangeJunction();
 
             GameObject port = PrefabUtility.LoadPrefabContents(GasPumpPrefab);
             try
@@ -101,6 +105,47 @@ namespace SS3D.Systems.Atmospherics.Editor
             tile.specificType = surface.specificType;
             tile.placementYOffset = surface.placementYOffset;
             // Structural damage doesn't reach the pipe layers yet, and the audit's undamageable list takes no new names.
+            tile.indestructible = true;
+            EditorUtility.SetDirty(tile);
+        }
+
+        /// <summary>
+        /// The heat-exchange junction (SS3D-Art <c>HEPipeMerger</c>): a Surface pipe whose front end takes a heat-exchange
+        /// pipe and back end a plain one (<see cref="HeatExchangeJunction"/>). Its mesh keeps the way it was placed.
+        /// </summary>
+        private static void BuildHeatExchangeJunction()
+        {
+            string path = PipeFolder + JunctionName + ".prefab";
+            DB.ImportAsset(JunctionModel, ImportAssetOptions.ForceSynchronousImport);
+            Mesh merger = DB.LoadAllAssetsAtPath(JunctionModel).OfType<Mesh>().First(m => m.name == "HEPipeMerger");
+            GameObject root = PrefabUtility.LoadPrefabContents(SurfacePipePrefab);
+            try
+            {
+                root.name = JunctionName;
+                root.GetComponent<MeshFilter>().sharedMesh = merger;
+                Object.DestroyImmediate(root.GetComponent<SimpleAdjacencyConnector>());
+                var connector = new SerializedObject(root.AddComponent<HeatExchangeJunctionConnector>());
+                SerializedProperty shapes = connector.FindProperty("simpleAdjacency");
+                foreach (string shape in new[] { "o", "u", "i", "l", "t", "x" })
+                    shapes.FindPropertyRelative(shape).objectReferenceValue = merger;
+                connector.ApplyModifiedPropertiesWithoutUndo();
+                root.AddComponent<HeatExchangeJunction>();
+
+                ImportedItemPrefab.WireExamine(root, "structures.pipes.heat_exchange_junction", ExamineFolder + JunctionName + ".asset",
+                    "Heat Exchange Junction", "Joins a heat-exchange run to an insulated pipe: the flat end takes the heat-exchange pipe.");
+                ClearAssetReference(root);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            var surface = DB.LoadAssetAtPath<TileObjectSo>(SurfaceTile);
+            TileObjectSo tile = RegisterTileObject(JunctionName, path, TileLayer.PipeSurface);
+            tile.genericType = surface.genericType;
+            tile.specificType = surface.specificType;
+            tile.placementYOffset = surface.placementYOffset;
             tile.indestructible = true;
             EditorUtility.SetDirty(tile);
         }
@@ -184,6 +229,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 AddFan(root, name);
                 Object.DestroyImmediate(root.GetComponent<AmbientLoopSource>());
                 Object.DestroyImmediate(root.GetComponent<PumpInterfaceController>());
+                root.AddComponent<ThermomachineInterfaceController>();
                 Object.DestroyImmediate(root.GetComponent<AtmosPumpController>());
 
                 BasicPowerConsumer power = root.GetComponent<BasicPowerConsumer>();
@@ -202,7 +248,11 @@ namespace SS3D.Systems.Atmospherics.Editor
 
                 ImportedItemPrefab.WireExamine(root, "structures.pipes." + title.ToLowerInvariant(), ExamineFolder + name + ".asset",
                     title, description);
-                SaveTilePrefab(root, name, TileLayer.FurnitureBase);
+                // On the pipe layer, as the connector port: a pipe can't sit under it, and the run behind draws into its port.
+                SaveTilePrefab(root, name, TileLayer.PipeSurface, MachineTileFolder);
+                TileObjectSo tile = DB.LoadAssetAtPath<TileObjectSo>(MachineTileFolder + name + ".asset");
+                tile.indestructible = true;
+                EditorUtility.SetDirty(tile);
             }
             finally
             {

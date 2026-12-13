@@ -14,14 +14,14 @@ GameObject:
   - component: {fileID: 5296724018388918843}
   - component: {fileID: 1964658513924421938}
   - component: {fileID: 2260753135354887957}
+  - component: {fileID: 1463549753845211961}
   - component: {fileID: 5865524997782228934}
   - component: {fileID: 5129009155766945625}
   - component: {fileID: 7929598764103888872}
   - component: {fileID: 106165167138012689}
   - component: {fileID: 17499008455815681}
+  - component: {fileID: 8980542073354635028}
   - component: {fileID: 3367089536994642600}
-  - component: {fileID: 3665856067102323774}
-  - component: {fileID: 2538024464292210806}
   m_Layer: 0
   m_Name: AtmosHeater
   m_TagString: Untagged
@@ -194,6 +194,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1463549753845211961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7534284509594119116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  key: {fileID: 11400000, guid: ea9c8c0aa4522f97c81eb843fafc0f71, type: 2}
 --- !u!114 &5865524997782228934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -273,6 +286,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.IdAccess.AuthLogDeviceBehaviour
   _deviceId: GasPump
   _logCapacity: 32
+--- !u!114 &8980542073354635028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7534284509594119116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150c430d5c39f786c921d064da2302ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ThermomachineInterfaceController
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1964658513924421938}
+  _networkObjectCache: {fileID: 0}
 --- !u!114 &3367089536994642600
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294,35 +322,3 @@ MonoBehaviour:
   _onIcon: {fileID: 21300000, guid: c7217613c25c9abe691739bddcc27e79, type: 3}
   _offIcon: {fileID: 21300000, guid: b09f8bcd9bd09721ca3c71e8796cc0a2, type: 3}
   _defaultTargetTemperature: 573.15
---- !u!114 &3665856067102323774
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7534284509594119116}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
-  _damagedPieces: []
-  _crackedPieces: []
-  _pieceSize: 1
-  _damagedScorchDarkness: 0.4
-  _crackedScorchDarkness: 0.85
-  _crackedHiss: {fileID: 0}
-  _hissVolume: 0.35
---- !u!114 &2538024464292210806
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7534284509594119116}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 23a78eb0cc1c4b01ad68f5123895213c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
-  key: {fileID: 11400000, guid: ea9c8c0aa4522f97c81eb843fafc0f71, type: 2}

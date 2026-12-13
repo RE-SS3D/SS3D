@@ -430,6 +430,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 _fan.Spinning = deviceActive;
             if (HasRunningGlow)
                 (_runningGlow ??= AtmosRunningGlow.Create(gameObject)).Show(_enabled.Value && IsPowered(), flowing);
+            ApplyRunningVisual(_enabled.Value && IsPowered());
+        }
+
+        /// <summary>Client: a device's own on-state visual (the heater's coil), shown while it is on and powered.</summary>
+        protected virtual void ApplyRunningVisual(bool running)
+        {
         }
 
         private AtmosRunningGlow _runningGlow;

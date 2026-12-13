@@ -25,6 +25,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private readonly SyncVar<float> _targetTemperature = new(AtmosThermomachine.MinTargetTemperature);
 
+        // The model's emissive palette slot: on the heater, its coil.
+        private const string CoilGlowMaterial = "PaletteEmission";
+
+        // The body's materials as built, so the coil slot can go back to glowing.
+        private Material[] _glowMaterials;
+
         public float TargetTemperature => _targetTemperature.Value;
 
         /// <summary>Heating when its target is above the gas it last worked on; a freezer otherwise.</summary>
@@ -80,6 +86,33 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         protected override bool ShouldAnimateWhileIdle() => false;
+
+        /// <summary>
+        /// The heater's coil: the model's emissive slots (PaletteEmission) glow while the machine is on and powered, and
+        /// fall back to the body's plain palette otherwise. The freezer has none.
+        /// </summary>
+        protected override void ApplyRunningVisual(bool running)
+        {
+            if (!TryGetComponent(out MeshRenderer body))
+                return;
+
+            Material[] slots = body.sharedMaterials;
+            _glowMaterials ??= (Material[])slots.Clone();
+            bool changed = false;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                Material lit = _glowMaterials[i];
+                if (lit == null || !lit.name.StartsWith(CoilGlowMaterial, StringComparison.Ordinal))
+                    continue;
+
+                Material wanted = running ? lit : _glowMaterials[0];
+                changed |= slots[i] != wanted;
+                slots[i] = wanted;
+            }
+
+            if (changed)
+                body.sharedMaterials = slots;
+        }
 
         /// <summary>The freezer's and heater's status strip: dark off, amber on at its target, green while it moves heat.</summary>
         protected override bool HasRunningGlow => true;

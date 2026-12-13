@@ -1250,6 +1250,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2c2e18418d90f51a9bb19a4be9b74a9
+    m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesHeatExchangeJunction.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a374d5c1f2179e941858d3a238d40b13
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockDoubleGlass.prefab
     m_ReadOnly: 0

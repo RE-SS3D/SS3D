@@ -3463,6 +3463,14 @@ MonoBehaviour:
     m_Key: structures.pipes.heater.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 309894440800198656
+    m_Key: structures.pipes.heat_exchange_junction.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309894440829558784
+    m_Key: structures.pipes.heat_exchange_junction.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

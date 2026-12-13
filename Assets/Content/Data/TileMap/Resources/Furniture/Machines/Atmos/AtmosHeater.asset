@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.TileObjectSo
   PrefabAsset: {fileID: 11400000, guid: 51feccc561b84c9e89da04e3b369f4ed, type: 2}
   icon: {fileID: 0}
-  layer: 7
+  layer: 4
   genericType: 0
   specificType: 0
   width: 1
@@ -23,7 +23,7 @@ MonoBehaviour:
   placementYOffset: 0
   freeRotation: 0
   structuralDamageEnabled: 1
-  indestructible: 0
+  indestructible: 1
   structuralMaxIntegrity: 0
   airtight: 1
   blocksVision: 1

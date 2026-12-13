@@ -111,21 +111,21 @@ MonoBehaviour:
     SearchTags:
     - gas pipes
   - AssetName: AtmosFreezer
-    Mode: 0
-    Subcategory: 105
-    Heading: Atmos
+    Mode: 1
+    Subcategory: 202
+    Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
-    - machines
+    - gas pipes
   - AssetName: AtmosHeater
-    Mode: 0
-    Subcategory: 105
-    Heading: Atmos
+    Mode: 1
+    Subcategory: 202
+    Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
-    - machines
+    - gas pipes
   - AssetName: AtmosInjector
     Mode: 0
     Subcategory: 105
@@ -175,6 +175,14 @@ MonoBehaviour:
     SearchTags:
     - gas pipes
   - AssetName: AtmosPipesHeatExchange
+    Mode: 1
+    Subcategory: 202
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - gas pipes
+  - AssetName: AtmosPipesHeatExchangeJunction
     Mode: 1
     Subcategory: 202
     Heading: 
