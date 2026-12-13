@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
@@ -556,7 +557,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 step = _actions.Throw.StepOffset(_frame, out bool leftSteps);
             _legs.Nudge(leftSteps, step);
             _legs.Solve(_frame);
-            _arms.Pose(_frame, _stances, _actions.LeftArmOwnership, _actions.RightArmOwnership, dt);
+            // An empty hand reaching for an interaction is open (the owner, 2026-12-12: a shove pushes with an open hand, not
+            // a fist): Harm curls the active hand (StanceMixer's grip curl), and an action's arm takes that curl in full.
+            float openHand = _actions.Kind == ProceduralAction.Interact && _frame.Combat.ArmHold == ArmHoldPose.Default
+                ? _actions.Ownership
+                : 0f;
+            _arms.Pose(_frame, _stances, _actions.LeftArmOwnership, _actions.RightArmOwnership, openHand, dt);
         }
 
         /// <summary>

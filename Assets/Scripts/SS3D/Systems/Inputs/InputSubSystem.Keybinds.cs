@@ -86,7 +86,7 @@ namespace SS3D.Systems.Inputs
             shown.Add(camera.Zoom);
 
             Controls.HotkeysActions hotkeys = Inputs.Hotkeys;
-            Plain("Hotkeys", hotkeys.SwapHands, "Swap Hands");
+            Plain("Hotkeys", hotkeys.SwapHands, "Swap Hands", hint: "Twice: both hands on a gun");
             Plain("Hotkeys", hotkeys.Use, "Use");
             Plain("Hotkeys", hotkeys.Drop, "Drop");
             Plain("Hotkeys", hotkeys.ToggleInternals, "Toggle Internals");
@@ -104,6 +104,7 @@ namespace SS3D.Systems.Inputs
             Plain("Interactions", _point, "Point", readOnly: true, hint: "Moving lowers it", fixedText: "Middle click");
 
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
+            Plain("General", _shove, "Shove", hint: "What is under the cursor");
             Plain("General", _openLocalSpeechCompose, "Local Chat");
             Plain("General", _voiceType, "Voice Typing", hint: "Hold");
             Plain("General", _talkOoc, "OOC Chat");
@@ -112,9 +113,8 @@ namespace SS3D.Systems.Inputs
             Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
             int gameplay = MaskOf(_toggleIntent);
             // Ctrl + click drags what is under the cursor, or lets go of what you drag (InteractionController reads Ctrl from
-            // the keyboard, as it does Shift). Alt + click is held back for Disarm, which has no code yet.
+            // the keyboard, as it does Shift). Disarm, once held back on Alt + click, is the shove on F (owner, 2026-12-12).
             AddFixedRow(rows, "General", "Drag", "<Keyboard>/ctrl", gameplay, "Hold Ctrl + click");
-            AddFixedRow(rows, "General", "Disarm", "<Keyboard>/alt", gameplay, "Hold Alt + click");
             Plain("General", Inputs.Other.ToggleMenu, "Menu", readOnly: true);
             Plain("General", _openBugReport, "Report a Bug");
             Plain("General", Inputs.Other.PrimaryClick, "Primary Click", readOnly: true, fixedText: "Left click");

@@ -10,7 +10,7 @@ namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
     /// The gun's menu entry for holding it with both hands, or letting go with one: the same toggle as clicking the gun's well with
-    /// the other hand empty, and F twice (<see cref="Hands.RequestToggleTwoHandGrip"/>). Offered while the gun is the selected hand's item,
+    /// the other hand empty, and X twice (<see cref="Hands.RequestToggleTwoHandGrip"/>). Offered while the gun is the selected hand's item,
     /// under any intent (it works while aiming), and never on a plain click.
     /// </summary>
     public sealed class TwoHandGripInteraction : IInteraction, IMenuOnlyInteraction, IAnyIntentInteraction

@@ -19,7 +19,7 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class OtherHandRules
     {
-        /// <summary>What the other hand would do now (F twice): let go of what it is on, or take hold of the gun or the second gun.</summary>
+        /// <summary>What the other hand would do now (X twice): let go of what it is on, or take hold of the gun or the second gun.</summary>
         public static OtherHandAction Next(Hands hands)
         {
             if (TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _))

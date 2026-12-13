@@ -1,8 +1,8 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
-using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -14,7 +14,9 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Drives combat stance presentation and attack telegraphs (#1246).
-    /// <c>F</c> toggles Help/Harm intent (combat mode follows Harm via <see cref="InteractionController"/>).
+    /// <c>2</c> toggles Help/Harm intent (combat mode follows Harm via <see cref="InteractionController"/>); <c>F</c> shoves
+    /// what is under the cursor in either intent (<see cref="ShoveInteraction"/>); <c>X</c> swaps hands, and <c>X</c> twice puts the
+    /// other hand on a gun or aims a second one (<see cref="OtherHandRules"/>).
     /// Combat subtype (Melee vs Ranged) comes from inventory via <see cref="HumanoidBodyStateBridge"/>.
     /// Melee swing / ranged fire / reload telegraphs are requested via <see cref="RequestAttack"/>.
     /// </summary>
@@ -27,16 +29,20 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private InteractionController _interactionController;
 
         private InputAction _toggleIntentAction;
-        private bool _intentSubscribed;
+        private InputAction _shoveAction;
+        private InputAction _swapHandsAction;
+        private bool _keysSubscribed;
+        private Hands _hands;
 
         /// <summary>
-        /// The F presses. With a gun to put the other hand on (or a second one to aim), a first press waits <see cref="DoubleTapDetector.WindowSeconds"/>
-        /// for a second: two presses then do that and leave the intent alone, instead of toggling it twice.
+        /// Swap Hands' presses (X; owner, 2026-12-12; the intent key had it before). With a gun to put the other hand on (or a
+        /// second one to aim), a first press waits <see cref="DoubleTapDetector.WindowSeconds"/> for a second: two presses then
+        /// do that and leave the hands as they are, instead of swapping twice.
         /// </summary>
-        private DoubleTapDetector _toggleIntentTap;
+        private DoubleTapDetector _swapHandsTap;
 
-        /// <summary>The intent when the held F was pressed: the toggle it stands for is away from this one.</summary>
-        private IntentType _intentAtHeldPress;
+        /// <summary>The selected hand when the held swap was pressed: the swap it stands for is away from this one.</summary>
+        private Hand _handAtHeldPress;
 
         protected override void OnAwake()
         {
@@ -60,6 +66,8 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _interactionController = GetComponent<InteractionController>();
             }
+
+            _hands = GetComponent<Hands>();
         }
 
         public override void OnOwnershipClient(NetworkConnection prevOwner)
@@ -67,11 +75,11 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnOwnershipClient(prevOwner);
             if (IsOwner)
             {
-                SubscribeToggleIntent();
+                SubscribeKeys();
             }
             else
             {
-                UnsubscribeToggleIntent();
+                UnsubscribeKeys();
             }
         }
 
@@ -80,19 +88,19 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnEnabled();
             if (IsOwner)
             {
-                SubscribeToggleIntent();
+                SubscribeKeys();
             }
         }
 
         protected override void OnDisabled()
         {
-            UnsubscribeToggleIntent();
+            UnsubscribeKeys();
             base.OnDisabled();
         }
 
-        private void SubscribeToggleIntent()
+        private void SubscribeKeys()
         {
-            if (_intentSubscribed)
+            if (_keysSubscribed)
             {
                 return;
             }
@@ -104,24 +112,55 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _toggleIntentAction = input.ToggleIntent;
             _toggleIntentAction.performed += HandleToggleIntent;
-            _intentSubscribed = true;
+            _shoveAction = input.Shove;
+            _shoveAction.performed += HandleShove;
+            _swapHandsAction = input.Inputs.Hotkeys.SwapHands;
+            _swapHandsAction.performed += HandleSwapHands;
+            _keysSubscribed = true;
         }
 
-        private void UnsubscribeToggleIntent()
+        private void UnsubscribeKeys()
         {
-            if (!_intentSubscribed || _toggleIntentAction == null)
+            if (!_keysSubscribed || _toggleIntentAction == null)
             {
-                _intentSubscribed = false;
+                _keysSubscribed = false;
                 _toggleIntentAction = null;
                 return;
             }
 
             _toggleIntentAction.performed -= HandleToggleIntent;
             _toggleIntentAction = null;
-            _intentSubscribed = false;
-            _toggleIntentTap.Clear();
+            if (_shoveAction != null)
+            {
+                _shoveAction.performed -= HandleShove;
+                _shoveAction = null;
+            }
+
+            if (_swapHandsAction != null)
+            {
+                _swapHandsAction.performed -= HandleSwapHands;
+                _swapHandsAction = null;
+            }
+
+            _keysSubscribed = false;
+            _swapHandsTap.Clear();
         }
 
+        /// <summary>
+        /// F: runs the shove entry on what is under the cursor, through the same Discover/RPC path as a click, so the server
+        /// checks it again (range, the hand, the target's own rules). Help or Harm alike.
+        /// </summary>
+        private void HandleShove(InputAction.CallbackContext context)
+        {
+            if (!IsOwner || InputInterface.IsCapturingText || _interactionController == null)
+            {
+                return;
+            }
+
+            _interactionController.TryRunViableEntryByName(ShoveInteraction.GenericName);
+        }
+
+        /// <summary>2: flips Help/Harm at once.</summary>
         private void HandleToggleIntent(InputAction.CallbackContext context)
         {
             if (!IsOwner || InputInterface.IsCapturingText)
@@ -129,49 +168,55 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            float now = Time.unscaledTime;
-            ToggleIntentIfHeldPressExpired(now);
+            _interactionController?.RequestToggleIntent();
+        }
 
-            // F twice quickly puts the other hand on the gun (or aims the second one), or takes it off: the intent does not change at
-            // all. With nothing for the other hand to do, a press toggles the intent at once, as it always did; with something, the
-            // first press waits for the second (and toggles the intent when none comes).
-            bool canDouble = TryGetComponent(out Hands hands) && OtherHandRules.Next(hands) != OtherHandAction.None;
-            switch (_toggleIntentTap.Press(now, canDouble))
+        private void HandleSwapHands(InputAction.CallbackContext context)
+        {
+            if (!IsOwner || InputInterface.IsCapturingText || _hands == null)
+            {
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            SwapIfHeldPressExpired(now);
+
+            // X twice quickly puts the other hand on the gun (or aims the second one), or takes it off: the hands are not
+            // swapped at all. With nothing for the other hand to do, a press swaps at once, as it always did; with something,
+            // the first press waits for the second (and swaps when none comes).
+            bool canDouble = OtherHandRules.Next(_hands) != OtherHandAction.None;
+            switch (_swapHandsTap.Press(now, canDouble))
             {
                 case TapKind.Single:
-                    _interactionController?.RequestToggleIntent();
+                    _hands.RequestSwapHands();
                     break;
                 case TapKind.Held:
-                    _intentAtHeldPress = _interactionController != null ? _interactionController.CurrentIntent : IntentType.Help;
+                    _handAtHeldPress = _hands.SelectedHand;
                     break;
                 case TapKind.Double:
-                    if (hands != null)
-                    {
-                        hands.RequestToggleOtherHand();
-                    }
-
+                    _hands.RequestToggleOtherHand();
                     break;
             }
         }
 
         private void Update()
         {
-            if (_toggleIntentTap.IsHeld)
+            if (_swapHandsTap.IsHeld)
             {
-                ToggleIntentIfHeldPressExpired(Time.unscaledTime);
+                SwapIfHeldPressExpired(Time.unscaledTime);
             }
         }
 
         /// <summary>
-        /// A first F that waited out the window with no second was a plain toggle: do it now, away from the intent at the press. When
-        /// the intent already moved meanwhile (the right button raised Harm to aim), it is where the press asked: toggling again
-        /// would drop to Help while the gun is aimed.
+        /// A first X press that waited out the window with no second was a plain swap: do it now, away from the hand selected
+        /// at the press. When the selection already moved meanwhile (a click on the other hand's well), it is where the press
+        /// asked: swapping again would take it back.
         /// </summary>
-        private void ToggleIntentIfHeldPressExpired(float now)
+        private void SwapIfHeldPressExpired(float now)
         {
-            if (_toggleIntentTap.TakeExpired(now) && _interactionController != null && _interactionController.CurrentIntent == _intentAtHeldPress)
+            if (_swapHandsTap.TakeExpired(now) && _hands != null && _hands.SelectedHand == _handAtHeldPress)
             {
-                _interactionController.RequestToggleIntent();
+                _hands.RequestSwapHands();
             }
         }
 

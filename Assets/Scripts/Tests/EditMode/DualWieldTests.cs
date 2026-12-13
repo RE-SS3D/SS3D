@@ -12,7 +12,7 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// A gun in each hand can be aimed together (F twice: "use the other hand too", as for a two-hand grip). These cover the rules the body,
+    /// A gun in each hand can be aimed together (X twice: "use the other hand too", as for a two-hand grip). These cover the rules the body,
     /// the input and the firing read (<see cref="DualWieldRules"/>, <see cref="OtherHandRules.Next"/>) on real hands and containers;
     /// the networked round (the RPC, the replicated flag) and the second gun's shot are the PlayMode scenarios.
     /// </summary>
@@ -78,7 +78,7 @@ namespace SS3D.Tests.EditMode
             _left.Container.AddItem(CreateGun(flamethrowerSelected ? RangedWeaponProfile.Stechkin : RangedWeaponProfile.Flamethrower));
 
             Assert.IsFalse(DualWieldRules.TryFindCandidate(_hands), "a flamethrower sprays on its own, never as one of two");
-            Assert.AreEqual(OtherHandAction.None, OtherHandRules.Next(_hands), "F twice has nothing to do");
+            Assert.AreEqual(OtherHandAction.None, OtherHandRules.Next(_hands), "X twice has nothing to do");
             SetDualWield(true);
             Assert.IsFalse(DualWieldRules.TryGet(_hands, out _, out _, out _, out _), "even a set flag makes no pair of them");
         }

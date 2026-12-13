@@ -26,10 +26,10 @@ namespace SS3D.Systems.Abilities
         public IReadOnlyList<IAbilitySource> Sources => _sources;
 
         /// <summary>
-        /// The Abilities map's default keys, as printed: digits, but J for slot 1 and none for slot 3, since 1 and 3 turn
-        /// the camera (alternative camera controls; owner, 2026-12-09).
+        /// The Abilities map's default keys, as printed: digits, but J for slot 1 and none for slots 2 and 3, since 1 and 3
+        /// turn the camera (alternative camera controls; owner, 2026-12-09) and 2 changes the intent (owner, 2026-12-12).
         /// </summary>
-        private static readonly string[] DefaultKeyLabels = { "J", "2", "", "4", "5", "6", "7", "8", "9" };
+        private static readonly string[] DefaultKeyLabels = { "J", "", "", "4", "5", "6", "7", "8", "9" };
 
         /// <summary>The key printed on a slot before the player rebinds it: "J" for slot 0.</summary>
         public static string DefaultKeyLabel(int slot) => slot is >= 0 and < MaxSlots ? DefaultKeyLabels[slot] : string.Empty;
