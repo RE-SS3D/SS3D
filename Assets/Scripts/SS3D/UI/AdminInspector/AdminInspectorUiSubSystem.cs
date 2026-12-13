@@ -3,9 +3,8 @@ using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
-using SS3D.Core.Settings;
-using SS3D.Permissions;
 using SS3D.Systems.Admin.Inspector;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Screens;
@@ -114,7 +113,7 @@ namespace SS3D.UI.AdminInspector
             }
 
             AdminInspectorSubSystem inspector = BindInspector(FindInspector());
-            bool admin = inspector != null && IsLocalAdmin();
+            bool admin = inspector != null && LocalChatRole.IsAdmin();
             InspectClickInput.Armed = admin && _input != null && !InputInterface.IsCapturingText
                 && !_input.IsContextPushed(InputContext.MapEditor) && !_input.IsContextPushed(InputContext.Menu);
             HoldClick(InspectClickInput.IsClaimed());
@@ -369,11 +368,6 @@ namespace SS3D.UI.AdminInspector
 
             return _inspector;
         }
-
-        private static bool IsLocalAdmin() => SubSystems.TryGet(out PermissionSubSystem permissions)
-            && permissions.HasLoadedPermissions.Value
-            && !string.IsNullOrEmpty(LocalPlayer.Ckey)
-            && permissions.IsAtLeast(LocalPlayer.Ckey, ServerRoleTypes.Administrator);
 
         private static Camera PlayerCamera()
         {
