@@ -124,6 +124,8 @@ namespace SS3D.Systems.Atmospherics.Editor
                 root.name = JunctionName;
                 root.GetComponent<MeshFilter>().sharedMesh = merger;
                 Object.DestroyImmediate(root.GetComponent<SimpleAdjacencyConnector>());
+                // A plain pipe has one facing; the junction's says which end takes the heat-exchange pipe.
+                Object.DestroyImmediate(root.GetComponent<SS3D.Systems.Tile.TileMapCreator.CustomGhostTileObjectRotation>());
                 var connector = new SerializedObject(root.AddComponent<HeatExchangeJunctionConnector>());
                 SerializedProperty shapes = connector.FindProperty("simpleAdjacency");
                 foreach (string shape in new[] { "o", "u", "i", "l", "t", "x" })

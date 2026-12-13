@@ -39,6 +39,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         // Floor-standing machines file under Machines in the palette by their folder (tile.md, Map Editor palette).
         // Map Editor variant families (palette S6): one folder per family, split by pipe layers.
         private const string InlineFilterTileFolder = TileFolder + "InlineFilterVariants/";
+        private const float InlineFilterLift = 0.218f;
         private const string FilterTileFolder = TileFolder + "FilterVariants/";
         private const string MixerTileFolder = TileFolder + "MixerVariants/";
         private const string MachineTileFolder = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/";
@@ -153,6 +154,14 @@ namespace SS3D.Systems.Atmospherics.Editor
         {
             BuildFilter("AtmosFilterL2", "FilterL2", sideOnLeft: true, AtmosDevicePipeResolver.InlineLayers, InlineFilterTileFolder);
             BuildFilter("AtmosFilterR2", "FilterR2", sideOnLeft: false, AtmosDevicePipeResolver.InlineLayers, InlineFilterTileFolder);
+            // FilterL2/R2's pivots sit this far above the floor in PipeMachinery.fbx; the others' sit on it.
+            foreach (string inline in new[] { "AtmosFilterL2", "AtmosFilterR2" })
+            {
+                var tile = DB.LoadAssetAtPath<TileObjectSo>(InlineFilterTileFolder + inline + ".asset");
+                tile.placementYOffset = InlineFilterLift;
+                EditorUtility.SetDirty(tile);
+            }
+
             BuildFilter("AtmosFilterL", "FilterL", sideOnLeft: true, AtmosDevicePipeResolver.PlateLayers, FilterTileFolder);
             BuildFilter("AtmosFilterR", "FilterR", sideOnLeft: false, AtmosDevicePipeResolver.PlateLayers, FilterTileFolder);
             BuildMixer("AtmosMixerL", "MixerL", sideOnLeft: true);

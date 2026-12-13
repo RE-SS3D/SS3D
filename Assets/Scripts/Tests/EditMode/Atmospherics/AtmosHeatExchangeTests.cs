@@ -157,6 +157,31 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void JunctionGhost_FacesItsHeatExchangeEndAtTheHeatExchangePipe()
+        {
+            PlacedTileObject exchange = CreatePipe(new Vector2Int(5, 5), heatExchange: true);
+            PlacedTileObject plain = CreatePipe(new Vector2Int(7, 5), heatExchange: false);
+            var around = new PlacedTileObject[8];
+
+            around[(int)Direction.West] = exchange;
+            around[(int)Direction.East] = plain;
+            Assert.IsTrue(HeatExchangeJunctionFacing.TryInfer(around, out Direction facing));
+            Assert.AreEqual(Direction.West, facing, "HE pipe to the west, plain across: face west");
+
+            around[(int)Direction.East] = null;
+            Assert.IsTrue(HeatExchangeJunctionFacing.TryInfer(around, out facing));
+            Assert.AreEqual(Direction.West, facing, "The one HE pipe alone");
+
+            around[(int)Direction.West] = null;
+            around[(int)Direction.North] = plain;
+            Assert.IsTrue(HeatExchangeJunctionFacing.TryInfer(around, out facing));
+            Assert.AreEqual(Direction.South, facing, "The one plain pipe alone: its back to it");
+
+            around[(int)Direction.South] = plain;
+            Assert.IsFalse(HeatExchangeJunctionFacing.TryInfer(around, out _), "Two plain pipes: the mapper's call");
+        }
+
+        [Test]
         public void Thermomachine_PullsItsLineTowardTheTarget_WithinItsRange()
         {
             float temperature = 400f;
