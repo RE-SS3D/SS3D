@@ -37,7 +37,10 @@ namespace SS3D.Systems.Atmospherics.Editor
             {
                 port.name = ConnectorPortName;
                 ShowMesh(port, "ConnectorPort");
-                RemovePumpVisuals(port);
+                // The pipe joins from behind (AtmosUnaryDeviceBase): the pump's inlet stub stays, always shown, to say
+                // where, and its placement arrow points away from it (owner, 2026-12-13: no direction indicator).
+                Object.DestroyImmediate(port.transform.Find(OutletCap).gameObject);
+                port.transform.Find(InletCap).gameObject.SetActive(true);
                 RemovePumpParts(port);
                 Object.DestroyImmediate(port.GetComponent<AtmosPumpController>());
                 port.AddComponent<AtmosConnectorPort>();
