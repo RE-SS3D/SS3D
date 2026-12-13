@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Tile;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,6 +20,13 @@ namespace SS3D.Systems.Health
 
         // Metres a splat floats off its surface.
         private const float Lift = 0.004f;
+
+        // Metres out from a splat that a recheck's ray starts, and how far it looks back for the surface.
+        private const float RecheckFrom = 0.05f;
+        private const float RecheckReach = 0.1f;
+
+        // Metres a removed object's bounds grow by, to take in splats floating off its faces.
+        private const float RemovedMargin = 0.05f;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SplatVertex
@@ -51,6 +60,11 @@ namespace SS3D.Systems.Health
         private static int Next;
         private static int DirtyFrom = int.MaxValue;
         private static int DirtyTo = -1;
+        private static int Live;
+        // Where tile objects left: splats there are rechecked once a frame has passed with none leaving.
+        private static Bounds Removed;
+        private static bool AnyRemoved;
+        private static int RemovedFrame;
 
         /// <summary>Lays a splat <paramref name="size"/> metres across at once (see <see cref="AddLater"/>).</summary>
         public static void Add(Vector3 at, Vector3 normal, Vector3 along, float size, float stretch, float strength)
@@ -62,7 +76,9 @@ namespace SS3D.Systems.Health
 
             int splat = Next;
             Next = (Next + 1) % MostSplats;
+            bool wasLive = Vertices[splat * 4].Shape.w > 0f;
             WriteQuad(splat, at, normal, along, size, stretch, strength);
+            Live += (Vertices[splat * 4].Shape.w > 0f ? 1 : 0) - (wasLive ? 1 : 0);
             DirtyFrom = Mathf.Min(DirtyFrom, splat);
             DirtyTo = Mathf.Max(DirtyTo, splat);
         }
@@ -106,6 +122,11 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            if (AnyRemoved && Time.frameCount > RemovedFrame)
+            {
+                RecheckRemoved();
+            }
+
             if (DirtyTo >= DirtyFrom)
             {
                 int first = DirtyFrom * 4;
@@ -130,15 +151,104 @@ namespace SS3D.Systems.Health
             }
         }
 
+        /// <summary>
+        /// A tile object left the station: once it is gone, the splats over where it stood that no longer lie on a
+        /// surface go too (a wall taken down, or a window broken, takes its blood with it).
+        /// </summary>
+        private static void OnTileObjectRemoved(PlacedTileObject removed)
+        {
+            if (Live == 0 || removed == null || removed.tileObjectSO == null
+                || TileUnderfloorVisibility.IsUnderfloorLayer(removed.Layer))
+            {
+                return;
+            }
+
+            Renderer[] renderers = removed.GetComponentsInChildren<Renderer>();
+            bool any = false;
+            Bounds bounds = default;
+            foreach (Renderer renderer in renderers)
+            {
+                if (!any)
+                {
+                    bounds = renderer.bounds;
+                    any = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+            }
+
+            if (!any)
+            {
+                return;
+            }
+
+            bounds.Expand(RemovedMargin * 2f);
+            if (AnyRemoved)
+            {
+                Removed.Encapsulate(bounds);
+            }
+            else
+            {
+                Removed = bounds;
+                AnyRemoved = true;
+            }
+
+            RemovedFrame = Time.frameCount;
+        }
+
+        // Each splat inside the removed bounds stays only while a ray back into its surface still finds one, the same
+        // ray that laid it (FloorLiquidGround.RaycastSolid).
+        private static void RecheckRemoved()
+        {
+            AnyRemoved = false;
+            if (Vertices == null || Live == 0)
+            {
+                return;
+            }
+
+            for (int splat = 0; splat < MostSplats; splat++)
+            {
+                int v = splat * 4;
+                if (Vertices[v].Shape.w <= 0f)
+                {
+                    continue;
+                }
+
+                Vector3 middle = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f;
+                if (!Removed.Contains(middle))
+                {
+                    continue;
+                }
+
+                Vector3 normal = Vertices[v].Normal;
+                if (!FloorLiquidGround.RaycastSolid(middle + normal * RecheckFrom, -normal, RecheckReach, out RaycastHit _))
+                {
+                    Erase(splat);
+                }
+            }
+        }
+
+        private static void Erase(int splat)
+        {
+            System.Array.Clear(Vertices, splat * 4, 4);
+            DirtyFrom = Mathf.Min(DirtyFrom, splat);
+            DirtyTo = Mathf.Max(DirtyTo, splat);
+            Live--;
+        }
+
         /// <summary>Takes every splat away (a round's end).</summary>
         public static void Clear()
         {
             Pending.Clear();
+            AnyRemoved = false;
             if (Vertices == null)
             {
                 return;
             }
 
+            Live = 0;
             System.Array.Clear(Vertices, 0, Vertices.Length);
             DirtyFrom = 0;
             DirtyTo = MostSplats - 1;
@@ -222,6 +332,10 @@ namespace SS3D.Systems.Health
             Next = 0;
             DirtyFrom = int.MaxValue;
             DirtyTo = -1;
+            Live = 0;
+            AnyRemoved = false;
+            PlacedTileObject.ClientRemoved -= OnTileObjectRemoved;
+            PlacedTileObject.ClientRemoved += OnTileObjectRemoved;
         }
     }
 }

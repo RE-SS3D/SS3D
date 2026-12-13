@@ -312,6 +312,24 @@ namespace SS3D.Systems.Tile
             RpcBlastStarted(worldPosition, reach);
         }
 
+        /// <summary>
+        /// As the whole current station starts to clear (a map load or a round reset): areas reset, and every machine
+        /// takes away the marks the last station kept (<see cref="Rounds.RoundMarks"/>), so a map loaded mid-round
+        /// starts clean. One-shot — do not BufferLast.
+        /// </summary>
+        public void NotifyStationClearing()
+        {
+            if (SubSystems.TryGet(out AreaSubSystem areas))
+                areas.ResetForMapClear();
+            if (IsSpawnedServer)
+                RpcStationCleared();
+            else
+                Rounds.RoundMarks.ClearLocal();
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void RpcStationCleared() => Rounds.RoundMarks.ClearLocal();
+
         [ObserversRpc(RunLocally = true)]
         private void RpcBlastStarted(Vector3 worldPosition, float reach)
         {
