@@ -26,7 +26,23 @@ namespace SS3D.Systems.Cleaning
             return interactionEvent.HasPoint
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetHeld(interactionEvent, out Spillable bucket) && bucket.CanThrowOut
-                   && InteractionExtensions.RangeCheck(interactionEvent, Reach);
+                   && InReach(interactionEvent);
+        }
+
+        // Every hand verb shares the hand's reach (InteractionExtensions.RangeCheck); a throw carries Reach times as far
+        // across, up to the hand's reach up and down, and not through a wall.
+        private static bool InReach(InteractionEvent interactionEvent)
+        {
+            if (interactionEvent.Source.GetComponentInTree<IInteractionRangeLimit>(out IGameObjectProvider provider) == null)
+            {
+                return true;
+            }
+
+            Vector3 origin = provider is IInteractionOriginProvider reaching ? reaching.ReachOrigin : provider.GameObject.transform.position;
+            RangeLimit hand = interactionEvent.Source.GetRange();
+            RangeLimit range = new(hand.Horizontal * Reach, hand.Vertical);
+            return range.IsInRange(origin, interactionEvent.Point)
+                   && InteractionExtensions.IsReachUnobstructed(origin, interactionEvent.Point, interactionEvent.Target);
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
