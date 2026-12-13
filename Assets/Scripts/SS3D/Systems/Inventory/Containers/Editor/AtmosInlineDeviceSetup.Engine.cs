@@ -128,6 +128,39 @@ namespace SS3D.Systems.Atmospherics.Editor
                 "Heats the gas in the pipe it ends. Set it on and it pulls its line toward its target, as high as 573 K.");
         }
 
+        /// <summary>
+        /// The model's <c>&lt;name&gt;Fan</c> child (only the freezer has one), placed where the FBX puts it, with an
+        /// <see cref="AtmosFanSpin"/> that turns it while the machine moves heat.
+        /// </summary>
+        private static void AddFan(GameObject root, string name)
+        {
+            string fanName = name + "Fan";
+            Transform existing = root.transform.Find(fanName);
+            if (existing != null)
+                Object.DestroyImmediate(existing.gameObject);
+
+            Transform source = null;
+            Mesh mesh = null;
+            foreach (Object asset in DB.LoadAllAssetsAtPath(ThermalModel))
+            {
+                if (asset is Transform node && node.name == fanName)
+                    source = node;
+                if (asset is Mesh found && found.name == fanName)
+                    mesh = found;
+            }
+
+            if (source == null || mesh == null)
+                return;
+
+            var fan = new GameObject(fanName);
+            fan.transform.SetParent(root.transform, false);
+            fan.transform.localPosition = source.localPosition;
+            fan.transform.localRotation = source.localRotation;
+            fan.AddComponent<MeshFilter>().sharedMesh = mesh;
+            fan.AddComponent<MeshRenderer>().sharedMaterial = root.GetComponent<MeshRenderer>().sharedMaterial;
+            fan.AddComponent<AtmosFanSpin>();
+        }
+
         private static void BuildThermomachine(string name, float target, string title, string description)
         {
             Mesh body = null;
@@ -148,6 +181,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 root.GetComponent<MeshCollider>().sharedMesh = body;
                 FitMaterials(root.GetComponent<MeshRenderer>(), body);
                 RemovePumpVisuals(root);
+                AddFan(root, name);
                 Object.DestroyImmediate(root.GetComponent<AmbientLoopSource>());
                 Object.DestroyImmediate(root.GetComponent<PumpInterfaceController>());
                 Object.DestroyImmediate(root.GetComponent<AtmosPumpController>());

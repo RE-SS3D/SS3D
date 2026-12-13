@@ -424,11 +424,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
             bool flowing = _enabled.Value && IsPowered() && _portFlowing.Value;
             ApplyAnimatorState(deviceActive);
             ApplyPortFlowingState(flowing);
+            if (_fan == null)
+                _fan = GetComponentInChildren<AtmosFanSpin>(true);
+            if (_fan != null)
+                _fan.Spinning = deviceActive;
             if (HasRunningGlow)
                 (_runningGlow ??= AtmosRunningGlow.Create(gameObject)).Show(_enabled.Value && IsPowered(), flowing);
         }
 
         private AtmosRunningGlow _runningGlow;
+
+        private AtmosFanSpin _fan;
 
         /// <summary>
         /// Whether a status lamp on the body shows the device's state: dark while off or unpowered, amber while on with

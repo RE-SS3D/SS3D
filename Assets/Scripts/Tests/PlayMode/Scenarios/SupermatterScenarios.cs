@@ -8,6 +8,7 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
@@ -45,6 +46,8 @@ namespace SS3D.Tests
         private const string PortAsset = "AtmosConnectorPort";
         private const string HeatExchangeAsset = "AtmosPipesHeatExchange";
         private const string CanisterAsset = "CanisterNitrogen";
+        private const string FreezerAsset = "AtmosFreezer";
+        private const string SurfacePipeAsset = "AtmosPipesSurface";
 
         /// <summary>A canister hot enough that the run's pull toward room temperature is plain within a minute.</summary>
         private const float HotKelvin = 600f;
@@ -216,6 +219,35 @@ namespace SS3D.Tests
 
             yield return WaitFor(() => canister.Contents.Temperature < HotKelvin - 50f,
                 $"the heat-exchange run cools the canister (now {canister.Contents.Temperature:F0} K)", 60f);
+        }
+
+        // Guards: a freezer at the end of a Surface run finds the pipe behind it and cools the gas a canister puts on the line, with its fan turning while it works (AtmosThermomachineController, AtmosDevicePipeResolver.TryResolveUnaryNetwork, AtmosFanSpin) · Not cheaper because: the freezer resolves its port through the placed pipe network and runs on the live pipe tick and APC power
+        [UnityTest]
+        public IEnumerator Freezer_AtTheEndOfARun_CoolsTheLine()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(TryFindRun(5, MinRunDistance, out Vector3 start, out Vector3 step, out Direction facing), "the room has a free run of five floor tiles");
+            // A unary device's port is on its back: the freezer at the start faces away from the run, the port at the end too.
+            AtmosThermomachineController freezer = Place(FreezerAsset, start, TileHelper.GetOpposite(facing)).GetComponent<AtmosThermomachineController>();
+            for (int i = 1; i < 4; i++)
+                Place(SurfacePipeAsset, start + (step * i), facing);
+
+            Place(PortAsset, start + (step * 4f), facing);
+            GasCanister canister = Place(CanisterAsset, start + (step * 4f), facing).GetComponent<GasCanister>();
+            Assert.IsTrue(canister.GetComponent<CanisterPortFastener>().ServerSetFastened(Tiles.CurrentMap, true),
+                "the canister fastens to the port at the far end");
+            float before = canister.Contents.Temperature;
+
+            yield return WaitFor(() => freezer.TryGetConnectedNetwork(out _), "the freezer finds the pipe behind it", 5f);
+            freezer.ServerSetEnabled(true);
+            yield return WaitFor(() => canister.Contents.Temperature < before - 30f,
+                $"the freezer cools the line and the canister on it (now {canister.Contents.Temperature:F0} K)", 60f);
+
+            AtmosFanSpin fan = freezer.GetComponentInChildren<AtmosFanSpin>();
+            Assert.IsNotNull(fan, "the freezer has its fan");
+            Quaternion turned = fan.transform.localRotation;
+            yield return Hold(0.3f);
+            Assert.AreNotEqual(turned, fan.transform.localRotation, "the fan turns while the freezer works");
         }
 
         /// <summary>
