@@ -49,6 +49,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     OffName = "Turn on",
                     // A machine's power switch, as the other machines' (not the injector's valve wheel).
                     Icon = InteractionIconLookup.Power,
+                    // The panel is a second target on this object; name the petal from this machine, not from it.
+                    Device = this,
                 },
             };
         }
