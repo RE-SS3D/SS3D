@@ -182,26 +182,31 @@ namespace SS3D.Systems.Testing
                 .Select(spawned => spawned != null ? spawned.GetComponent<AtmosPumpController>() : null)
                 .FirstOrDefault(pump => pump != null);
 
-        private static MeshRenderer Lamp(AtmosPumpController pump)
+        /// <summary>The lamp's current material: the body's status-strip slot, or a <c>RunningLamp</c> block on art without one.</summary>
+        private static Material Lamp(AtmosPumpController pump)
         {
-            Transform lamp = pump.transform.Find("RunningLamp");
-            return lamp != null ? lamp.GetComponent<MeshRenderer>() : null;
+            Transform block = pump.transform.Find("RunningLamp");
+            MeshRenderer renderer = block != null ? block.GetComponent<MeshRenderer>() : pump.GetComponent<MeshRenderer>();
+            if (renderer == null)
+                return null;
+
+            return renderer.sharedMaterials.FirstOrDefault(material =>
+                material != null && material.name.StartsWith("AtmosRunningLamp", StringComparison.Ordinal));
         }
 
         private static string LampName(AtmosPumpController pump)
         {
-            MeshRenderer lamp = Lamp(pump);
-            return lamp == null ? "missing" : lamp.sharedMaterial != null ? lamp.sharedMaterial.name : "unset";
+            Material lamp = Lamp(pump);
+            return lamp != null ? lamp.name : "missing";
         }
 
-        private static bool Shows(MeshRenderer lamp, string state)
+        private static bool Shows(Material lamp, string state)
         {
-            if (lamp == null || lamp.sharedMaterial == null)
+            if (lamp == null)
                 return false;
 
-            string name = lamp.sharedMaterial.name;
-            return state == "off" ? name.EndsWith("Off", StringComparison.Ordinal)
-                : name.EndsWith("Idle", StringComparison.Ordinal) || name.EndsWith("Flowing", StringComparison.Ordinal);
+            return state == "off" ? lamp.name.EndsWith("Off", StringComparison.Ordinal)
+                : lamp.name.EndsWith("Idle", StringComparison.Ordinal) || lamp.name.EndsWith("Flowing", StringComparison.Ordinal);
         }
 
         private static MethodInfo BaseMethod(Type type, string name)
