@@ -43,10 +43,15 @@ namespace SS3D.Systems.Selection
         }
 
         /// <summary>
-        /// Anything not placed on the tile map: items, characters and other free objects. Tile
-        /// objects make up nearly every source and stay put, so the pick index never polls them.
+        /// Anything not placed on the tile map: items, characters and other free objects; and the
+        /// tile objects that can leave their tile (<see cref="IMovableTileObject"/>: dragged furniture).
+        /// Other tile objects make up nearly every source and stay put, so the pick index never polls them.
         /// </summary>
         public bool CanMove => _canMove;
+
+        /// <summary>Whether <paramref name="source"/>'s selectable can move, as <see cref="CanMove"/> says.</summary>
+        public static bool IsMovable(Component source) =>
+            source.GetComponentInParent<PlacedTileObject>(true) == null || source.GetComponentInParent<IMovableTileObject>(true) != null;
 
         protected override void OnStart()
         {
@@ -54,7 +59,7 @@ namespace SS3D.Systems.Selection
             _selectionColor = SubSystems.Get<SelectionSubSystem>().RegisterSelectable(this);
             _registered = true;
             EnsurePickCache();
-            _canMove = GetComponentInParent<PlacedTileObject>(true) == null;
+            _canMove = IsMovable(this);
             SelectionPickContext.RegisterSource(this);
         }
 

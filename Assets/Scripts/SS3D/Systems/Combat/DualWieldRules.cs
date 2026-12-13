@@ -6,7 +6,7 @@ namespace SS3D.Systems.Combat
 {
     /// <summary>
     /// Two guns, one in each hand, aimed together: the owner's choice (<see cref="Hands.DualWield"/>, replicated by the server), made
-    /// the way the other hand goes on a gun held with one (F twice, <see cref="TwoHandedWeaponRules"/>): "use the other hand too".
+    /// the way the other hand goes on a gun held with one (X twice, <see cref="TwoHandedWeaponRules"/>): "use the other hand too".
     /// The selected hand's gun is the one the body is held by (its muzzle aims the torso, it is the one fired first); the other
     /// hand's gun is aimed at the same point and fired right after it. Like the grip, the state only holds while both hands hold a gun
     /// (<see cref="TryGet"/>), so a gun that leaves a hand never leaves a dual wield behind. A flamethrower is never one of the two:

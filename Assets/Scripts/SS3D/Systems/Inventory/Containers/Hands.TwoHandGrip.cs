@@ -7,7 +7,7 @@ namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>
     /// Both hands on a two-handed gun (<see cref="TwoHandedWeaponRules"/>). A gun that takes both hands is held with one until the
-    /// owner puts the other hand on it: clicking the gun's well with the empty hand selected, the gun's menu, or F twice. The server
+    /// owner puts the other hand on it: clicking the gun's well with the empty hand selected, the gun's menu, or X twice. The server
     /// moves the gun to its grip hand, keeps the other hand empty and reserved, and drops the state the moment that stops being true
     /// (the gun leaves its hand, a hand is lost). It is state, not a one-shot, so a client that joins late sees the rifle stance.
     /// </summary>

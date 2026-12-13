@@ -12,6 +12,8 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Dragging;
+using System.Collections.Generic;
 
 namespace SS3D.Systems.Inventory.Containers
 {
@@ -54,6 +56,9 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>This arm's shoulder joint, found on first use from the humanoid rig (see <see cref="ReachOrigin"/>).</summary>
         private Transform _shoulder;
+
+        /// <summary>The empty hand's Place, built once: the click's discovery asks for it on every hover probe.</summary>
+        private DragPlaceInteraction _placeDragged;
 
         /// <summary>
         /// the hands script controlling this hand.
@@ -187,6 +192,19 @@ namespace SS3D.Systems.Inventory.Containers
         public RangeLimit GetInteractionRange()
         {
             return _range;
+        }
+
+        /// <summary>
+        /// The empty hand's own verb, on whatever is clicked: while the body drags something, Place it on the clicked tile
+        /// (<see cref="DragPlaceInteraction"/>). A held item is the source instead, with its own Drop.
+        /// </summary>
+        public override void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> entries, InteractionEvent context)
+        {
+            base.CreateSourceInteractions(targets, entries, context);
+            if (DragPlaceInteraction.IsOfferedBy(this))
+            {
+                entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
         }
 
         public override bool CanExecuteInteraction(IInteraction interaction)

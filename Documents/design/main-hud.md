@@ -73,28 +73,37 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 **Self-targeting:** medical self-care reuses the same reticle system aimed at your own model (self-view / look-down), rather than reviving a doll just for that one case.
 
-**The pointer says what a click will do** (owner requests, 2026-12-05 to 2026-12-08). Away from a reticle, the in-round pointer is a small game cursor rather than the bare OS arrow: an open hand over what a plain click picks up, a closed hand where Ctrl+click would drag, a pressing finger over what a click operates (a panel, a door, a locker, a switch), a wrench where the held tool would do its work, and a placing cross where the held item would be put down, or where a throw or an aimed drop will land. When the click is sent, the cursor confirms it for a fraction of a second: the closed hand shakes on a grab, the cross presses in on a placing, the finger jabs on a use, the wrench twists on tool work. In harm the pointer is a small crosshair, red when nothing in hand aims and light with a gun; help with a treatment item keeps the zone brackets. A 2D sprite under the mouse shows what it is; in 3D the cursor carries that instead, so what a click will do stays readable (`vision.md` §3).
+**The pointer says what a click will do** (owner requests, 2026-12-05 to 2026-12-08). Away from a reticle, the in-round pointer is a small game cursor rather than the bare OS arrow: an open hand over what a plain click picks up, a closed hand where Ctrl+click would drag, a pressing finger over what a click operates (a panel, a door, a locker, a switch), a wrench where the held tool would do its work, and a placing cross where the held item would be put down, where a throw or an aimed drop will land, or where a click would place what you drag. When the click is sent, the cursor confirms it for a fraction of a second: the closed hand shakes on a grab, the cross presses in on a placing, the finger jabs on a use, the wrench twists on tool work. In harm the pointer is a small crosshair, red when nothing in hand aims and light with a gun; help with a treatment item keeps the zone brackets. A 2D sprite under the mouse shows what it is; in 3D the cursor carries that instead, so what a click will do stays readable (`vision.md` §3).
 
 **Open dependency — flag for camera team:** this reads correctly on screen only if the camera shows enough vertical separation of a body (head above chest above legs) to aim it, which an isometric/three-quarter camera does and a true orthographic top-down camera doesn't. If the camera lands closer to pure top-down, the fallback is screen-space vertical banding — cursor's vertical offset from the target's on-screen center maps to a zone — same player-facing result (hover, see a zone label, click), different resolution method underneath. Worth confirming before this is implementation-locked.
 
 ## 7. Intent & combat verbs
 
-SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, with disarm moved to a modifier-chorded click instead of a menu. Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
+SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
 
 | Input | Result |
 |---|---|
 | Plain click | Resolves per current intent (help = gentle/non-damaging, harm = attack) |
-| Tap toggle key | Flips persistent help/harm state |
+| Tap 2 | Flips persistent help/harm state |
+| F | Shove what is under the cursor: a person, a loose item or unbolted furniture |
 | Ctrl + click | Drag the body or object under the cursor; Ctrl + click again, anywhere, lets go |
-| Hold Alt + click | Disarm attempt |
+| Click the floor next to you while dragging, in help | Put what you drag on that tile, round you if it's on your other side; the drag goes on |
 | Middle click | Point at the spot under the cursor, in help or harm |
 | Tap R, then click | Throw the active hand's item at the clicked point |
 | Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held |
 
-Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or unanchored object, so it reuses existing muscle memory rather than teaching a new one (owner request 2026-12-04). Disarm moves to Alt, which no other in-round click uses.
+Ctrl + click drags because that is SS13's pull: a ctrl-click pulls any body or unanchored object, so it reuses existing muscle memory rather than teaching a new one (owner request 2026-12-04). Shift is not an intent modifier: it's examine (`examine.md` §4).
 
-**Why this isn't just a rebind.** In SS13, switching from help to disarm mid-fight costs an extra input — you have to change intent before you can act. Chording removes that tax: Alt+click disarms regardless of what the base toggle is set to. Shift is not an intent modifier: it's examine (`examine.md` §4).
+**A click on the floor places what you drag** (owner requests 2026-12-12). While you drag something, a plain click in help with an empty hand on the floor of your own tile, or one of the eight around it, puts what you drag on the middle of the clicked tile, and you keep dragging it. If it's on your other side, it goes round you by whichever side is free, so it can be put behind you in one click (owner, 2026-12-12). It can't get past you in a corridor one tile wide. This is SS13's `Move_Pulled`, which runs when you click a turf while pulling, so a body or a crate can be set exactly where it should go. SS13 moves the pulled thing one tile toward the click, which is enough there because a pulled thing always stands next to you; here it trails further behind on its rope, so it goes all the way to the clicked tile. The hand pushes it there open, as a shove does. A body or a piece of furniture can't be put on the tile you stand on, as SS13 refuses a dense pulled thing there; a loose item can. Nothing goes onto a tile taken by a wall, a closed door or furniture. A click on something with a verb of its own (an item to pick up, a door to open) still does that. In harm a click swings instead. SS13 also puts a pulled object onto a table you click and lets go; that isn't in this pass.
+
+**Shove is F, in help or harm** (owner request 2026-12-12). /tg/station folded its disarm intent into the shove, a right click in combat mode; here F always shoves, so a shove never waits on the toggle (owner, 2026-12-12). The hand pushes open, not as a fist. F shoves whatever is under the cursor within arm's reach, and costs the same short recovery as a swing (`combat.md` §2), which keeps it from being spammed. The toggle moved from F to 2 to make room, and holding the shove on a key rather than a chorded click keeps the mouse free for aiming. What a shove does follows /tg/'s `disarm`:
+
+- **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
+- **A loose item** is knocked away, lighter ones further.
+- **Unbolted furniture** (a locker, a crate) slides about a tile and stops at a wall. Bolted furniture doesn't move.
+
+/tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. Shoving someone into an open locker, and a staggered target dropping its gun to a shove (both in /tg/), are not in this pass.
 
 **No grab verb: dragging moves people, handcuffs hold them.** SS13's grab did two jobs, moving someone and stopping them, and stacked hidden escalation states on one input to do it. Here each job has its own plain interaction:
 
@@ -117,7 +126,7 @@ No hidden state changes what a click means: a click with cuffs in hand cuffs, a 
 
 **Pointing is a middle click** (owner request 2026-12-05). In help or harm alike, a middle click that doesn't move the mouse points the active hand's finger at the spot under the cursor, and everyone who can see you is told what it is (`action-messages.md` §2); a middle-button drag still turns the camera. The point lasts up to five seconds and ends early when you move, switch hands, or the hand is needed for something else. An arm that can't point (hurt, busy dragging, reaching, swinging or throwing, aiming a gun in harm, or holding something that takes both hands) stays down, and the others are still told; /tg/ likewise lets a restrained or armless body point. A spot more than 20 m away is pointed at, but the line names nothing there, and neither does a spot out of your sight (`fov.md` §6), since /tg/ names only what is in view. You can point at what someone holds, and at yourself. Harm used to rule pointing out because the arms are in the combat stance; the owner asked for it there too (2026-12-10), as /tg/ points whatever the combat mode, so an attack takes the arm back instead. SS13 points with shift + middle click or the Point To verb; here it is the plain middle click.
 
-**The cost is discoverability, and it needs a mitigation.** A four-icon selector is self-documenting — every option is visible, every time. A toggle plus invisible modifiers is faster but only for players who already know the modifiers exist, which is exactly the kind of thing that ends up wiki-only knowledge in SS13. Mitigate with fading hints: show modifier labels (ctrl — drag / alt — disarm / shift — examine / R — throw) next to the intent pip for new or infrequent players, and shrink them to unlabeled ticks once a player's demonstrably used each one a few times.
+**The cost is discoverability, and it needs a mitigation.** A four-icon selector is self-documenting — every option is visible, every time. A toggle plus invisible modifiers is faster but only for players who already know the modifiers exist, which is exactly the kind of thing that ends up wiki-only knowledge in SS13. The intent toggle itself is two icons, an open palm for help and a fist for harm, with the chosen side lit green or red, and no key labels beside it (owner, 2026-12-12). The keys are taught elsewhere: the Controls settings tab lists each one with a short line on what it does.
 
 ## 8. Hands & gear strip
 
@@ -163,7 +172,7 @@ Comms grew into its own system — local speech bubbles, distance/occlusion, cro
 
 | Step | What happens | HUD state |
 |---|---|---|
-| 1 | Player is set to help, but the attacker rushes in armed — no time to toggle | Holds Alt, clicks attacker: disarm attempt, no intent switch needed |
+| 1 | Player is set to help when the attacker rushes in armed | Taps 2 (the toggle lights the fist) and presses F on the attacker: a shove, which floors them against the wall behind |
 | 2 | Attacker aims at player mid-melee | Attacker's reticle shows zone chip "l_arm" on hover |
 | 3 | Hit connects | Player's screen edge pulses red once; wound appears on the arm model |
 | 4 | Bleeding starts | "Bleeding" alert chip lights up top-right |

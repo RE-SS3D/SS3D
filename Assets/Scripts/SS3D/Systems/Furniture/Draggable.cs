@@ -1,4 +1,5 @@
-﻿using Coimbra.Services.Events;
+﻿using System.Collections.Generic;
+using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Connection;
 using FishNet.Object;
@@ -10,6 +11,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Selection;
@@ -20,7 +22,7 @@ using SS3D.Systems.Inventory.Containers;
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
 /// </summary>
 [RequireComponent(typeof(Selectable))]
-public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget
+public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget, IDragPlaceable, IMovableTileObject
 {
     [SerializeField]
     private Transform _dragger;
@@ -82,20 +84,38 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         ApplyDrag(drag, dragger);
     }
 
+    /// <summary>Server: slides it along a route onto a tile's middle on the rope, swept like a drag (<see cref="DragPlaceInteraction"/>).</summary>
+    public void ServerPlace(IReadOnlyList<Vector3> route)
+    {
+        if (IsServerInitialized && Dragged && _dragger != null)
+            _rope.Place(transform, _dragger, route);
+    }
+
     /// <summary>
     /// How far (horizontally) the server lets a client's body be from this object when it starts a drag. Generous,
     /// because the object's pivot can sit well past the edge the player clicked, and the server's copy of the body lags.
     /// </summary>
     public const float MaxDragStartDistance = DragRules.MaxStartDistance;
 
+    /// <summary>Drag, or Drop on a drag; and Shove (F) while nobody drags it (<see cref="FurnitureShove"/>).</summary>
     public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
     {
         if (!Dragged && IsLocked)
             return System.Array.Empty<IInteraction>();
 
         DragInteraction dragInteraction = new DragInteraction(this);
-        return new IInteraction[] { dragInteraction };
+        if (Dragged)
+            return new IInteraction[] { dragInteraction };
+
+        _shoveInteraction ??= new ShoveInteraction(Shove);
+        return new IInteraction[] { dragInteraction, _shoveInteraction };
     }
+
+    private FurnitureShove _shove;
+    private ShoveInteraction _shoveInteraction;
+
+    /// <summary>The shove's slide (server), built at first use.</summary>
+    private FurnitureShove Shove => _shove ??= new FurnitureShove(this);
 
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
@@ -117,12 +137,18 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// <summary>
     /// The object trails on the rope (Decision 12) and never passes through walls, windows or closed door leaves: each
     /// step sweeps its colliders' box along the move and stops at the first hit (furniture map Pitfalls). The server runs
-    /// the end rules here too (Decision 13).
+    /// the end rules here too (Decision 13). Not dragged, it may be sliding from a shove.
     /// </summary>
     private void HandleUpdate(ref EventContext context, in UpdateEvent e)
     {
-        if (!IsServerInitialized || !Dragged)
+        if (!IsServerInitialized)
             return;
+
+        if (!Dragged)
+        {
+            _shove?.Tick(Time.deltaTime);
+            return;
+        }
 
         if (_rope.Advance(transform, _dragger, Time.deltaTime) != DragEndReason.None)
             ApplyDrag(false, null);
@@ -176,6 +202,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         _dragger = drag ? dragger : null;
         _draggerObject.Value = _dragger != null ? _dragger.GetComponent<NetworkObject>() : null;
         _rope.End();
+        _shove?.Stop();
 
         if (_dragger == null)
             return;
