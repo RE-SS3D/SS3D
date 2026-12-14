@@ -101,12 +101,15 @@ namespace SS3D.Systems.Combat
         /// <summary>
         /// A heavy gun: a downed shooter cannot fire it (<c>DownedFireRules</c>). The name is from when it could only be held with
         /// both hands. Every gun is held with one hand or both now, whatever this says: the player puts the other hand on it
-        /// (<c>Hands.TwoHandGrip</c>), and then it sits in <see cref="RequiredHand"/>, the other hand rests on it and takes
-        /// nothing (<c>TwoHandedWeaponRules</c>).
+        /// (<c>Hands.TwoHandGrip</c>), and then it sits in the selected hand, the other hand rests on it and takes nothing
+        /// (<c>TwoHandedWeaponRules</c>).
         /// </summary>
         public bool RequiresBothHands;
 
-        /// <summary>The hand a gun sits in when both hands are on it (M4: Right; the default is Right).</summary>
+        /// <summary>
+        /// The gun's authored hand (M4: Right; the default is Right). Nothing reads it in play any more: a gun held with both hands
+        /// sits in the hand the player selected (<c>TwoHandedWeaponRules.TryFindGripCandidate</c>, 2026-12-14).
+        /// </summary>
         public HandSide RequiredHand;
 
         /// <summary>

@@ -66,7 +66,7 @@ This is what main HUD §13 left out.
 
 **Click to take, click to put, hold to drag.** A plain click on an item in a panel takes it into the active hand, if that hand is empty. With something held, a click on an empty slot puts the held item there, if it fits. Anything else does nothing: a click with a full hand never swaps. This is what a click on a HUD slot already does. Pressing and moving the pointer is a drag, as above. A double-click on a container item opens it (§7); its single click waits a moment for that second click before taking it.
 
-**Closes when not in use.** No panel is ever pinned open — walking away from a world container, or unequipping your own worn one, closes its panel, consistent with main HUD's minimal-permanent-chrome rule (§1 rule 3). Your own equipped containers reopen instantly from the gear strip at any time; closing never means losing access.
+**Closes when not in use.** No panel is ever pinned open — walking away from a world container, or unequipping your own worn one, closes its panel, consistent with main HUD's minimal-permanent-chrome rule (§1 rule 3). Your own equipped containers reopen instantly from the gear strip at any time; closing never means losing access. Escape closes the panel opened last, one a press, before it opens the Escape menu (owner, 2026-12-14).
 
 ## 7. Nested containers
 

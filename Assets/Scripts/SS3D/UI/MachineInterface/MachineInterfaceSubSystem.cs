@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -267,6 +268,24 @@ namespace SS3D.UI.MachineInterface
             else
             {
                 Open(MachineInterfaceIds.Vending, model);
+            }
+        }
+
+        /// <summary>
+        /// Closes the open panel on Escape. Escape is read from the keyboard, as the paper window and the bug report read it,
+        /// because the UiCancel action alone did not close the panel in play (owner, 2026-12-14); only while no menu, dialog,
+        /// console or text field is over it.
+        /// </summary>
+        private void Update()
+        {
+            if (!IsOpen || _isClosing)
+            {
+                return;
+            }
+
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !EscapeOrder.IsTakenAbove(EscapeOrder.Taker.MachinePanel))
+            {
+                RequestCloseFromUi(_openInterfaceId);
             }
         }
 

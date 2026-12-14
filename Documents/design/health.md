@@ -135,6 +135,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 ### Field treatment — physical
 - Bandages/gauze — stop or slow bleeding, gradual brute healing over time
 - Burn dressing — gradual burn healing
+- Brute patch — heals 25 brute on the targeted body part at once and is used up, on yourself or someone else (owner, 2026-12-14; at once rather than gradual until chemistry applies it over time)
 - Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4)
 - Helping up — pull a Downed body back to its feet sooner than it would stand on its own (§4)
 

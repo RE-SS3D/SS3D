@@ -23,14 +23,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float MaxAcceleration = 45f;
         /// <summary>
         /// Metres per second the body slides faster per metre the held end lies off the grip. Gentle: the limb's spring is
-        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes.
+        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes (it did at 8).
+        /// 3, a quarter of <see cref="Frequency"/>, since 2026-12-14 (2 before), so the body keeps closer to the hand (owner).
         /// </summary>
-        private const float FollowGain = 2f;
+        private const float FollowGain = 3f;
         /// <summary>
-        /// The dragger's speed is eased over about this long, seconds (its position arrives in steps over the network), and the
-        /// place the grip hangs from is drawn back to theirs over about this long.
+        /// The place the grip hangs from is drawn back to the dragger's over about this long, seconds: their position arrives in
+        /// steps over the network (their speed is eased by <see cref="DraggerPace"/>).
         /// </summary>
-        private const float SpeedSmoothSeconds = 0.1f;
         private const float PlaceSmoothSeconds = 0.08f;
         /// <summary>
         /// The grip crosses from one side of the dragger to the other no faster than this, m/s over the dragger's own speed, so
@@ -45,9 +45,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly Rigidbody[] _lower = new Rigidbody[HumanoidLimbs.Count];
         private readonly float[] _distances = new float[HumanoidLimbs.Count];
         private int _limb = -1;
-        private Vector3 _watchedAt;
-        private bool _watching;
-        private Vector3 _draggerVelocity;
+        private readonly DraggerPace _pace = new();
         /// <summary>Where the grip hangs from: the dragger's place, moving evenly from step to step.</summary>
         private Vector3 _draggerAt;
         /// <summary>Where the grip is now, from the dragger.</summary>
@@ -73,27 +71,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public void Release()
         {
             _limb = -1;
-            _watching = false;
-            _draggerVelocity = Vector3.zero;
+            _pace.Reset();
         }
 
         /// <summary>
         /// Every frame while pulling: follows how fast the dragger goes. Physics steps fall unevenly between frames, so
         /// measured per step the speed jumps, and the body with it.
         /// </summary>
-        public void Watch(Transform dragger, float seconds)
-        {
-            Vector3 at = dragger.position;
-            if (_watching && seconds > 0f)
-            {
-                Vector3 step = at - _watchedAt;
-                Vector3 speed = Vector3.ClampMagnitude(new Vector3(step.x, 0f, step.z) / seconds, DragRules.CatchUpSpeed);
-                _draggerVelocity = Vector3.Lerp(_draggerVelocity, speed, 1f - Mathf.Exp(-seconds / SpeedSmoothSeconds));
-            }
-
-            _watchedAt = at;
-            _watching = true;
-        }
+        public void Watch(Transform dragger, float seconds) => _pace.Watch(dragger.position, seconds);
 
         /// <summary>
         /// One physics step of holding a limb for <paramref name="dragger"/>; the body lies at <paramref name="body"/>, on a
@@ -113,7 +98,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _draggerAt = _limb >= 0
-                ? Vector3.Lerp(_draggerAt + (_draggerVelocity * seconds), dragger.position, seconds / PlaceSmoothSeconds)
+                ? Vector3.Lerp(_draggerAt + (_pace.Velocity * seconds), dragger.position, seconds / PlaceSmoothSeconds)
                 : dragger.position;
 
             Vector3 offset = DragRules.GripPoint(dragger.position, dragger.right, body, hand, lying: true) - dragger.position;
@@ -141,7 +126,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // they stand within its rest distance. Coming round to face them is the turn's job.
             if (apart > rope)
             {
-                Vector3 wanted = _draggerVelocity + ((grip - end) * FollowGain);
+                Vector3 wanted = _pace.Velocity + ((grip - end) * FollowGain);
                 follow = toward * Mathf.Clamp(Vector3.Dot(wanted, toward), 0f, DragRules.CatchUpSpeed);
             }
 

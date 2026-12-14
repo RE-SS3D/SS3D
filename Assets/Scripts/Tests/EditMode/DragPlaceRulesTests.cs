@@ -209,7 +209,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void PlacedFurnitureSlidesOntoTheTileAndTheRopeLeavesItThere()
+        public void PlacedFurnitureSlidesOntoTheTileAndStaysUntilTheDraggerWalksOff()
         {
             (Transform target, Transform dragger) = Spawn(new Vector3(-0.8f, 0f, 0f), Vector3.zero);
             RopeDrag rope = new();
@@ -223,10 +223,17 @@ namespace EditorTests
             Run(rope, target, dragger, 1f);
             Assert.That(Vector3.Distance(target.position, middle), Is.LessThan(0.02f), "the rope doesn't pull it back");
 
-            dragger.position = new Vector3(2f, 0f, 0f);
-            Run(rope, target, dragger, 0.1f);
+            // Walking off, the stretched rope reels in again (owner, 2026-12-14: it stayed long and the locker trailed two tiles back).
+            for (float t = 0f; t < 1.5f; t += Step)
+            {
+                dragger.position += new Vector3(1.5f * Step, 0f, 0f);
+                rope.Advance(target, dragger, Step);
+            }
+
             Vector3 apart = target.position - dragger.position;
-            Assert.That(apart.magnitude, Is.EqualTo(Mathf.Sqrt(2f)).Within(0.02f), "and trails at that length once they walk off");
+            apart.y = 0f;
+            Assert.That(apart.magnitude, Is.EqualTo(DragRules.FurnitureHoldGap).Within(0.02f),
+                "and follows close behind once they walk off");
         }
 
         [Test]

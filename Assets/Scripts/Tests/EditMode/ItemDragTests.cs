@@ -95,13 +95,31 @@ namespace EditorTests
             rope.Begin(target, dragger);
 
             Assert.That(rope.Advance(target, dragger, 0.02f), Is.EqualTo(DragEndReason.None));
-            Assert.That(target.position.x, Is.EqualTo(DragRules.FurnitureMaxRestDistance).Within(1e-3f),
-                "picked up two metres off, it trails at the rope's longest");
+            Assert.That(target.position.x, Is.EqualTo(DragRules.FurnitureMaxRestDistance - (DragRules.ReelSpeed * 0.02f)).Within(1e-3f),
+                "picked up two metres off, it is taken to the rope's longest, which starts reeling in");
 
+            float at = target.position.x;
             dragger.position = new Vector3(0.5f, 0f, 0f);
             rope.Advance(target, dragger, 0.02f);
-            Assert.That(target.position.x, Is.EqualTo(DragRules.FurnitureMaxRestDistance).Within(1e-3f),
-                "a slack rope never pushes the target");
+            Assert.That(target.position.x, Is.EqualTo(at).Within(1e-3f), "a slack rope never pushes the target");
+        }
+
+        [Test]
+        public void TheRopeReelsFurnitureInCloseBehindTheDragger()
+        {
+            (Transform target, Transform dragger) = Spawn(new Vector3(1.4f, 0f, 0f), Vector3.zero);
+            RopeDrag rope = new();
+            rope.Begin(target, dragger);
+
+            for (int i = 0; i < 50; i++)
+            {
+                dragger.position += new Vector3(-1.5f * 0.02f, 0f, 0f);
+                Assert.That(rope.Advance(target, dragger, 0.02f), Is.EqualTo(DragEndReason.None));
+            }
+
+            // No colliders here, so nothing reaches past the pivot: the rope ends at the hand's room alone (owner, 2026-12-14).
+            Assert.That(target.position.x - dragger.position.x, Is.EqualTo(DragRules.FurnitureHoldGap).Within(1e-3f),
+                "a second of walking later it follows close behind");
         }
 
         [Test]
@@ -133,7 +151,7 @@ namespace EditorTests
         [Test]
         public void TheRopeOfAnItemReelsInToAnArmsLengthAtASetSpeed()
         {
-            Assert.That(DragRules.ItemRestDistance(2f, 0.1f), Is.EqualTo(2f - (DragRules.ItemReelSpeed * 0.1f)).Within(1e-5f));
+            Assert.That(DragRules.ItemRestDistance(2f, 0.1f), Is.EqualTo(2f - (DragRules.ReelSpeed * 0.1f)).Within(1e-5f));
             Assert.That(DragRules.ItemRestDistance(DragRules.ItemHoldDistance, 1f), Is.EqualTo(DragRules.ItemHoldDistance),
                 "and stops there");
             Assert.That(DragRules.ItemRestDistance(0.1f, 1f), Is.EqualTo(DragRules.ItemHoldDistance),

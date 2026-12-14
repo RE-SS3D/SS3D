@@ -8,7 +8,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// Both hands on a two-handed gun (<see cref="TwoHandedWeaponRules"/>). A gun that takes both hands is held with one until the
     /// owner puts the other hand on it: clicking the gun's well with the empty hand selected, the gun's menu, or X twice. The server
-    /// moves the gun to its grip hand, keeps the other hand empty and reserved, and drops the state the moment that stops being true
+    /// keeps the gun in the selected hand (moving it there when the selected hand was the empty one), keeps the other hand empty and reserved, and drops the state the moment that stops being true
     /// (the gun leaves its hand, a hand is lost). It is state, not a one-shot, so a client that joins late sees the rifle stance.
     /// </summary>
     public partial class Hands
@@ -54,8 +54,8 @@ namespace SS3D.Systems.Inventory.Containers
         public void CmdSetTwoHandGrip(bool grip) => ServerSetTwoHandGrip(grip);
 
         /// <summary>
-        /// Server: puts the other hand on the wielded two-handed gun, moving the gun to its grip hand and selecting it, or lets go
-        /// of it (the gun stays in its hand). False when there was nothing to do or the hands cannot.
+        /// Server: puts the other hand on the gun, which ends up in the selected hand (moved there when that was the empty one), or
+        /// lets go of it (the gun stays in its hand). False when there was nothing to do or the hands cannot.
         /// </summary>
         [Server]
         public bool ServerSetTwoHandGrip(bool grip)

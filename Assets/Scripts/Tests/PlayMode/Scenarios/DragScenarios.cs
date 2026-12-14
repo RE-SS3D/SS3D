@@ -21,7 +21,7 @@ namespace SS3D.Tests
 {
     // Guards: dragging on a rope (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
     // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
-    // reserved and can't break free, a corpse slides whole, a locker trails, stops at a wall and snags, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
+    // reserved and can't break free, a corpse slides whole, a locker trails and slides round a wall in its way without snagging, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
     // airlock open · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
     // furniture sweep against tile colliders and the airlock's doorway check only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
@@ -138,7 +138,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator Furniture_TrailsOnTheRope_StopsAtAWall_AndSnags(
+        public IEnumerator Furniture_TrailsOnTheRope_AndSlidesRoundAWall(
             [Values("Locker", "CanisterPlasma", "WaterTank", "OfficeChair")] string asset)
         {
             ChangesRoom = true;
@@ -155,19 +155,25 @@ namespace SS3D.Tests
             Assert.IsNull(Run(furniture, "Drag"), "An empty hand drags it");
             yield return WaitFor(() => draggable.Dragged, "the drag starts");
 
-            // A wall goes up on its way west: the rope pulls it, the sweep stops it there.
+            // A wall goes up on its way west: the rope pulls it into the wall at an angle, and the sweep slides it along the wall's
+            // face and round its corner instead of stopping it dead there, falling behind and snagging.
             var wallSo = (TileObjectSo)Tiles.GetAsset("SteelWall");
             Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(wallSo, new Vector3(0f, 0f, -2f), Direction.North, true, true, false, out _),
                 "A wall goes up in its way");
             yield return Hold(0.3f);
 
-            float westmost = furniture.transform.position.x;
-            Vector3 startedAt = furniture.transform.position;
-            yield return WalkTo(new Vector3(-1.9f, 0f, -1f), during: () => westmost = Mathf.Min(westmost, furniture.transform.position.x));
-            Assert.That(Planar(furniture.transform.position - startedAt), Is.GreaterThan(0.05f), "It follows until the wall");
-            Assert.That(westmost, Is.GreaterThan(0.5f), "It never enters the wall's tile");
-            yield return WaitFor(() => !draggable.Dragged, "held back more than 2.5 m for a second, the drag snags", 3f);
-            Assert.IsFalse(Body.GetComponent<HumanoidLivingController>().IsDragging);
+            bool enteredWall = false;
+            yield return WalkTo(new Vector3(-1.9f, 0f, -1f), during: () =>
+            {
+                Vector3 at = furniture.transform.position;
+                enteredWall |= Mathf.Abs(at.x) < 0.5f && Mathf.Abs(at.z + 2f) < 0.5f;
+            });
+            yield return Hold(0.5f);
+            Assert.IsFalse(enteredWall, "It never enters the wall's tile");
+            Assert.That(furniture.transform.position.x, Is.LessThan(0.5f), "It slid round the wall and followed past it");
+            Assert.IsTrue(draggable.Dragged, "The drag holds: nothing held it back");
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return WaitFor(() => !draggable.Dragged, "the dragger lets go");
         }
 
         [UnityTest]

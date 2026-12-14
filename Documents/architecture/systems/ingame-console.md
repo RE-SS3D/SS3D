@@ -15,7 +15,7 @@ Commands are grouped by `CommandCategory` (Admin, Debug, Session, Test). The cat
 
 **Condemned UI:** console panel uGUI — do not extend; move to UITK debug layer when UiShell lands ([agent-first composition](../2026-07_agent-first-composition.md)). Command dispatch is **not** condemned.
 
-**Log viewer:** the third-party `IngameDebugConsole` prefab in `Boot.unity` is separate from this command console. It shows Unity logs and toggles on `` ` ``; its corner counter is off unless Settings > Display > Show Log Indicator is on ([player settings](../2026-10_player-settings.md)). `IngameDebugConsole.Runtime` references `SS3D.Systems`, so code that touches `DebugLogManager` must live in a UI assembly, not Systems.
+**Log viewer:** the third-party `IngameDebugConsole` prefab in `Boot.unity` is separate from this command console. It shows Unity logs and toggles on `` ` `` (BackQuote, which types ' on some layouts), except while a text field has focus (`InputInterface.IsCapturingText`, an SS3D edit in `DebugLogManager`; owner 2026-12-14); its corner counter is off unless Settings > Display > Show Log Indicator is on ([player settings](../2026-10_player-settings.md)). `IngameDebugConsole.Runtime` references `SS3D.Systems`, so code that touches `DebugLogManager` must live in a UI assembly, not Systems.
 
 ## Start here
 

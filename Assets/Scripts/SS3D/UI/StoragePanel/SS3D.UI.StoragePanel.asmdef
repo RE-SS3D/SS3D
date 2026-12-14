@@ -8,7 +8,8 @@
         "SS3D.Data",
         "SS3D.Interactions",
         "SS3D.Systems",
-        "SS3D.UI.MachineInterface"
+        "SS3D.UI.MachineInterface",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
