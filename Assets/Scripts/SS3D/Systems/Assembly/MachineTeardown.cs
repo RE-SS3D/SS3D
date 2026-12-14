@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using FishNet;
+using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Engineering;
+using SS3D.Systems.Examine;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
+using UnityEngine;
+
+namespace SS3D.Systems.Assembly
+{
+    /// <summary>
+    /// Teardown host on a finished machine (construction.md §9a, decision 15). Sits beside a
+    /// <see cref="MaintenancePanel"/>: with the panel open, a crowbar empties every container on the
+    /// machine, swaps it to a bolted wired <c>AssemblyFrame</c> holding 5 cable, and drops the board and parts.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(PlacedTileObject), typeof(MaintenancePanel))]
+    public sealed class MachineTeardown : MonoBehaviour, IInteractionTarget, IAssemblyHost, IExamineContentProvider
+    {
+        private static readonly List<AssemblyStepRule> StepsScratch = new(2);
+
+        [Tooltip("Optional machine catalog name override; defaults to PlacedTileObject.NameString.")]
+        [SerializeField] private string _machineAssetName = string.Empty;
+
+        private PlacedTileObject _placed;
+        private MaintenancePanel _panel;
+
+        public string MachineAssetName =>
+            !string.IsNullOrEmpty(_machineAssetName)
+                ? _machineAssetName
+                : (_placed != null ? _placed.NameString : string.Empty);
+
+        public string Node => AssemblyNodes.MachineFinished;
+
+        public string BoardAssetName =>
+            AssemblyRecipes.TryGetBoardForMachine(MachineAssetName, out AssemblyBoardRecipe board)
+                ? board.BoardAssetName
+                : string.Empty;
+
+        public bool Anchored => true;
+
+        public bool PanelOpen => _panel != null && _panel.IsOpen;
+
+        public Vector3 Position => transform.position;
+
+        public Item HostItem => null;
+
+        private void Awake()
+        {
+            _placed = GetComponent<PlacedTileObject>();
+            _panel = GetComponent<MaintenancePanel>();
+        }
+
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            if (string.IsNullOrEmpty(BoardAssetName))
+            {
+                return System.Array.Empty<IInteraction>();
+            }
+
+            return AssemblyStepInteraction.CreateForHost(this, StepsScratch);
+        }
+
+        public bool IsInHandsOf(IInteractionSource source) => false;
+
+        public int GetStoredCount(string assetName) => 0;
+
+        public bool CanStore(string assetName, int count) => false;
+
+        public bool TryStore(string assetName, int count, IAssemblyInput input) => false;
+
+        public void Release(string assetName, int count)
+        {
+        }
+
+        public void SetNode(string node, string boardAssetName)
+        {
+        }
+
+        public bool TryDryRunReplace(string resultAssetName)
+        {
+            if (_placed == null || string.IsNullOrEmpty(resultAssetName))
+            {
+                return false;
+            }
+
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null)
+            {
+                return false;
+            }
+
+            if (tiles.GetAsset(resultAssetName) is not TileObjectSo frameSo)
+            {
+                return false;
+            }
+
+            Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
+            return tiles.CurrentMap.EvaluateBuild(frameSo, world, _placed.Direction, replaceExisting: true).Length == 0;
+        }
+
+        public bool TryReplace(string resultAssetName) => false;
+
+        public bool TryTeardown(AssemblyBoardRecipe board)
+        {
+            if (board == null || _placed == null || !InstanceFinder.IsServerStarted || !PanelOpen)
+            {
+                return false;
+            }
+
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null || tiles.Construction == null
+                || tiles.GetAsset(AssemblyNames.AssemblyFrame) is not TileObjectSo frameSo)
+            {
+                return false;
+            }
+
+            Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
+            Direction direction = _placed.Direction;
+            float yaw = _placed.YawOffset;
+            Vector3 dropPosition = transform.position;
+
+            if (tiles.CurrentMap.EvaluateBuild(frameSo, world, direction, replaceExisting: true).Length != 0)
+            {
+                return false;
+            }
+
+            // Release every machine-owned container first (so a charger's cell drops instead of being purged on despawn).
+            List<Item> released = ReleaseMachineContainers();
+
+            PlaceResult placed = tiles.Construction.TryPlaceTile(frameSo, world, direction, replaceExisting: true, yaw: yaw);
+            if (!placed.Success)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < released.Count; i++)
+            {
+                AssemblyItemSpawner.PlaceLooseAt(released[i], dropPosition);
+            }
+
+            if (placed.Instance != null)
+            {
+                // The frame prefab starts loose; a torn-down machine leaves a bolted wired frame (decision 15).
+                if (placed.Instance.TryGetComponent(out FloorBolts bolts))
+                {
+                    bolts.ServerSetBolted(tiles.CurrentMap, true);
+                }
+
+                if (placed.Instance.TryGetComponent(out FrameAssembly frame))
+                {
+                    frame.ServerInitializeWired();
+                }
+            }
+
+            // Drop the circuit board and every part listed by the board.
+            AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, dropPosition);
+            for (int i = 0; i < board.Parts.Count; i++)
+            {
+                AssemblyPartRequirement part = board.Parts[i];
+                AssemblyItemSpawner.SpawnDropped(part.AssetName, part.Count, dropPosition);
+            }
+
+            return true;
+        }
+
+        public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
+        {
+            if (sections != null && PanelOpen && !string.IsNullOrEmpty(BoardAssetName))
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(
+                    AssemblyExamineKeys.MachineTeardownHint, AssemblyExamineKeys.MachineTeardownHintFallback)));
+            }
+        }
+
+        private List<Item> ReleaseMachineContainers()
+        {
+            List<Item> released = new();
+            foreach (AttachedContainer container in GetComponentsInChildren<AttachedContainer>(true))
+            {
+                if (container == null || container.GetComponentInParent<Item>(true) != null)
+                {
+                    continue;
+                }
+
+                foreach (Item item in container.Items)
+                {
+                    if (item != null)
+                    {
+                        released.Add(item);
+                    }
+                }
+
+                container.ReleaseForDestruction();
+            }
+
+            return released;
+        }
+    }
+}

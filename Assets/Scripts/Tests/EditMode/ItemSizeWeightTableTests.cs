@@ -76,9 +76,10 @@ namespace EditorTests
             foreach (ItemSizeWeightTable.Entry entry in Entries)
             {
                 Item item = LoadItem(entry.PrefabPath);
-                if (item.SizeClass != entry.Size || !Mathf.Approximately(item.Weight, entry.Weight))
+                bool hasFixedWeight = item.GetComponent<FixedStackWeight>() != null;
+                if (item.SizeClass != entry.Size || !Mathf.Approximately(item.Weight, entry.Weight) || hasFixedWeight != entry.FixedStackWeight)
                 {
-                    drift.Add($"{entry.Path}: prefab {item.SizeClass}/{item.Weight}, table {entry.Size}/{entry.Weight}");
+                    drift.Add($"{entry.Path}: prefab {item.SizeClass}/{item.Weight}/fixed={hasFixedWeight}, table {entry.Size}/{entry.Weight}/fixed={entry.FixedStackWeight}");
                 }
             }
 

@@ -258,6 +258,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 // The nuclear device: a reach to slot the disk or set the arming switches.
                 case "NukeLoadDisk":
                 case "NukeArm":
+                // Instant hand-assembly steps (attaching a glass shard onto a wired rod).
+                case "AssemblyAttachSpearHead":
                     return DoorReach;
                 case "DefuseC4":
                 case "Perform CPR":
@@ -281,6 +283,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "ConstructionGlazeFrame":
                 case "ConstructionDismantleFrame":
                 case "ConstructionDismantleFrameReinforced":
+                case "ConstructionBuildMachineFrame":
+                case "ConstructionWeldMachineFrame":
+                // Machine frame assembly and teardown steps.
+                case "AssemblyWireFrame":
+                case "AssemblyUnwireFrame":
+                case "AssemblyInstallBoard":
+                case "AssemblyPryBoard":
+                case "AssemblyInsertPart":
+                case "AssemblyFinishFrame":
+                case "AssemblyTeardownMachine":
+                case "AssemblyWireRod":
                 // Wall panelling (WallPanels): fitting or prying a panel is wall work too.
                 case "WallPanelFit":
                 case "WallPanelFitSplit":

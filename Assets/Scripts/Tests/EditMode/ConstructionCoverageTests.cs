@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -82,8 +83,8 @@ namespace EditorTests
         public void EveryWallTile_IsDeconstructibleReinforcedOrListed()
         {
             HashSet<string> onLadder = new(ConstructionRecipes.Rules
-                .Where(rule => rule.Target == ConstructionTargetKind.NamedTile && rule.RequiresIntact)
-                .Select(rule => rule.TargetName));
+                .Where(rule => rule.RequiresIntact && rule.Layer == TileLayer.Turf)
+                .Select(rule => rule.FromNode));
             HashSet<string> listed = new(ConstructionRecipes.NotDeconstructible.Select(k => k.Tile));
             List<TileObjectSo> walls = TilesOf(TileObjectGenericType.Wall);
 

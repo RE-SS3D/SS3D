@@ -878,7 +878,7 @@ namespace SS3D.Systems.Construction
                 }
 
                 _panels.ServerSet(group, WallPanelKind.None);
-                ConstructionApply.GiveReturns(new ConstructionRule { ReturnItemName = TileItemFor(kind), ReturnCount = 1 }, hand,
+                ConstructionApply.GiveReturns(TileItemFor(kind), 1, hand,
                     _panels.transform.position + (Vector3.up * 0.8f));
             }
 
