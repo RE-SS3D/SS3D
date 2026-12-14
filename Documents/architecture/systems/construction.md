@@ -28,7 +28,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - `ConstructionCellRules.cs`: cell shape and validity (hull hole, bare plating, clear floor, wreckage), shared client/server
 - `ConstructionInteractions.cs`: discovers `AssemblyStepInteraction`s via `TileAssemblyHost` for tools, materials, and hover outlines
 - `ConstructionApply.cs`: server tile mutation helpers (`TryApplyCell`, `TryApplyObject`, `Repair`, `GiveReturns`, `ResultNameFor`, `ReturnNameFor`)
-- `ConstructionPlacementSubSystem.cs`: hull-hole ghost, cell ServerRpc and timer, work cues (`.Cues.cs`, registered onto `AssemblyToolAudio`)
+- `ConstructionPlacementSubSystem.cs`: hull-hole ghost (`ConstructionGhostPresenter`), cell ServerRpc and timer, work-cue RPCs (`.Cues.cs`, registered onto `AssemblyToolAudio`); client presentation in `ConstructionWorkCuePlayer` and `ConstructionWorkVfx` (rising `CollapseDust` smoke, `DebrisSpriteVfx` material particles, and `RendererHiding.Reason.InUse` consumable hiding while keeping tools visible)
 - `ConstructionFloorTiles.cs`: floor ↔ tile item kinds and `NotPryable`
 - `ConstructionTool.cs`, `ConstructionMaterial.cs`, `ConstructionInput.cs`: held-item markers
 - `WallPanels.cs`, `WallPanelPieces.cs`: wall panelling (fit, pry, pieces per wall shape); editor `WallPanelRecipe`

@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
@@ -56,9 +57,15 @@ namespace SS3D.Tests
 
             PlacedTileObject floor = GetTurf(BuildCell);
             Assert.IsNotNull(floor, "BuildCell has a floor tile");
+            Renderer sheetRenderer = sheets.GetComponentsInChildren<Renderer>().First(r => !InteractionOutlineView.IsOutlineRenderer(r));
+            Assert.IsNotNull(sheetRenderer, "Steel sheets have a world renderer");
             yield return RunObjectStep(floor.gameObject, "ConstructionBuildMachineFrame");
+            yield return WaitFor(() => RendererHiding.IsHidden(sheetRenderer, RendererHiding.Reason.InUse),
+                "Consumable steel sheets hide in hand while building machine frame", 2f);
             yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.AssemblyFrame,
                 "Build machine frame places AssemblyFrame", 6f);
+            Assert.IsFalse(RendererHiding.IsHidden(sheetRenderer, RendererHiding.Reason.InUse),
+                "Remaining steel sheets reappear in hand once build completes");
             Assert.AreEqual(5, sheets.StackCount, "Building a machine frame spends 5 steel sheets");
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
@@ -139,9 +146,13 @@ namespace SS3D.Tests
             yield return RunObjectStep(chargerTile.gameObject, "MaintenancePanel");
             yield return WaitFor(() => chargerTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
 
-            HoldNew(Items.Crowbar);
+            Hand crowbarHand = HoldNew(Items.Crowbar);
+            Renderer crowbarRenderer = crowbarHand.ItemInHand.GetComponentsInChildren<Renderer>().First(r => !InteractionOutlineView.IsOutlineRenderer(r));
             yield return Hold(0.2f);
             yield return RunObjectStep(chargerTile.gameObject, "AssemblyTeardownMachine");
+            yield return Hold(0.5f);
+            Assert.IsFalse(RendererHiding.IsHidden(crowbarRenderer, RendererHiding.Reason.InUse),
+                "Tools like crowbar must stay visible in hand during teardown");
             yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject torn) && torn.NameString == AssemblyNames.AssemblyFrame,
                 "crowbar tears down charger to AssemblyFrame", 5f);
             yield return Hold(0.3f);

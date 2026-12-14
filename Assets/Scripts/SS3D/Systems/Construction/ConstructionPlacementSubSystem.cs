@@ -87,6 +87,7 @@ namespace SS3D.Systems.Construction
             base.OnStartServer();
             AssemblyToolAudio.BeginWorkCue = HandleBeginWorkCue;
             AssemblyToolAudio.EndWorkCue = ServerEndWorkCue;
+            AssemblyToolAudio.CompleteWorkBurst = ServerPlayCompleteBurst;
         }
 
         public override void OnStopServer()
@@ -99,6 +100,11 @@ namespace SS3D.Systems.Construction
             if (AssemblyToolAudio.EndWorkCue == ServerEndWorkCue)
             {
                 AssemblyToolAudio.EndWorkCue = null;
+            }
+
+            if (AssemblyToolAudio.CompleteWorkBurst == ServerPlayCompleteBurst)
+            {
+                AssemblyToolAudio.CompleteWorkBurst = null;
             }
 
             foreach (PendingCellAction action in _pending.Values)
@@ -119,6 +125,7 @@ namespace SS3D.Systems.Construction
         public override void OnStopClient()
         {
             HideGhost();
+            ClearWorkCues();
             ReleaseClickHandler();
             base.OnStopClient();
         }
@@ -126,6 +133,7 @@ namespace SS3D.Systems.Construction
         protected override void OnDestroyed()
         {
             HideGhost();
+            ClearWorkCues();
             ReleaseClickHandler();
             base.OnDestroyed();
         }
@@ -448,7 +456,8 @@ namespace SS3D.Systems.Construction
                 action.Controller.ServerBeginStepAnimation(rule.GenericName, grid);
             }
             action.CueId = ServerBeginWorkCue(grid + Vector3.up * 0.1f, hands.transform.position,
-                ConstructionInputs.InputOf(rule), rule.Seconds);
+                ConstructionInputs.InputOf(rule), AssemblyWorkCueClassifier.ClassifyVfx(rule),
+                AssemblyWorkCueClassifier.ShouldHideHeldItem(rule) ? item.NetworkObject : null, rule.Seconds);
             TargetCellActionStarted(conn, action.Id);
         }
 
@@ -535,6 +544,8 @@ namespace SS3D.Systems.Construction
                     if (applied)
                     {
                         ConstructionToolAudio.ServerPlayPlaced(action.Rule, action.Grid);
+                        ServerPlayCompleteBurst(action.Grid + Vector3.up * 0.25f, action.Hands.transform.position,
+                            AssemblyWorkCueClassifier.ClassifyVfx(action.Rule));
                     }
                 }
 
