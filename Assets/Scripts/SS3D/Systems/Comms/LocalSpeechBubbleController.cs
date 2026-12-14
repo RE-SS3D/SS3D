@@ -1,6 +1,4 @@
 using Coimbra.Services.Events;
-using FishNet;
-using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
@@ -8,7 +6,6 @@ using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
-using SS3D.Systems.Health;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
@@ -448,14 +445,9 @@ namespace SS3D.Systems.Comms
                 _nextRerankTime = 0f; // Show the line at once, where the dots were.
             }
 
-            if (!_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
-            {
-                stack = new List<ActiveSpeech>(_config.MaxStackedMessagesPerSpeaker);
-                _activeSpeeches[speaker] = stack;
-            }
-
-            AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker), ListenerHearingCap());
-            stack.Add(new ActiveSpeech
+            AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker),
+                LocalSpeechListener.HearingCapOf(_localViewer));
+            SpeechStacks.Push(_activeSpeeches, speaker, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = speechEvent.Text,
                 Mode = speechEvent.Mode,
@@ -466,12 +458,6 @@ namespace SS3D.Systems.Comms
                 HeardTier = heard,
                 FromDots = landed,
             });
-
-            int maxStack = Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker);
-            while (stack.Count > maxStack)
-            {
-                stack.RemoveAt(0);
-            }
         }
 
         /// <summary>
@@ -480,22 +466,13 @@ namespace SS3D.Systems.Comms
         /// </summary>
         private void HandleDeadChatLine(OocChatMessage message)
         {
-            if (message.Channel != OocChannel.Dead || message.Replay || message.SpeakerObjectId < 0
-                || string.IsNullOrEmpty(message.Text) || !InstanceFinder.IsClientStarted
-                || !InstanceFinder.ClientManager.Objects.Spawned.TryGetValue(message.SpeakerObjectId, out NetworkObject nob)
-                || nob == null || !nob.TryGetComponent(out Entity ghost))
+            if (!DeadChatSpeaker.TryResolveGhost(message, out Entity ghost))
             {
                 return;
             }
 
-            if (!_activeSpeeches.TryGetValue(ghost, out List<ActiveSpeech> stack))
-            {
-                stack = new List<ActiveSpeech>(_config.MaxStackedMessagesPerSpeaker);
-                _activeSpeeches[ghost] = stack;
-            }
-
             float now = Time.time;
-            stack.Add(new ActiveSpeech
+            SpeechStacks.Push(_activeSpeeches, ghost, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = message.Text,
                 Mode = SpeechMode.Speak,
@@ -505,12 +482,6 @@ namespace SS3D.Systems.Comms
                 HeardTier = AudibilityTier.Clear,
                 Dead = true,
             });
-
-            while (stack.Count > Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker))
-            {
-                stack.RemoveAt(0);
-            }
-
             _nextRerankTime = 0f;
         }
 
@@ -527,17 +498,11 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!_activeSpeeches.TryGetValue(anchor, out List<ActiveSpeech> stack))
-            {
-                stack = new List<ActiveSpeech>(_config.MaxStackedMessagesPerSpeaker);
-                _activeSpeeches[anchor] = stack;
-            }
-
             float now = Time.time;
             int tier = line.Hostile && line.AimedAtViewer ? CrowdCapRanker.HostileActionTier
                 : line.AimedAtViewer ? CrowdCapRanker.ActionOnViewerTier
                 : CrowdCapRanker.RoutineActionTier;
-            stack.Add(new ActiveSpeech
+            SpeechStacks.Push(_activeSpeeches, anchor, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = line.Text,
                 Mode = SpeechMode.Action,
@@ -547,12 +512,6 @@ namespace SS3D.Systems.Comms
                 Tier = tier,
                 Gesture = line.Gesture,
             });
-
-            while (stack.Count > Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker))
-            {
-                stack.RemoveAt(0);
-            }
-
             _nextRerankTime = 0f;
         }
 
@@ -694,13 +653,6 @@ namespace SS3D.Systems.Comms
             {
                 _activeSpeeches.Remove(speaker);
             }
-        }
-
-        private AudibilityTier ListenerHearingCap()
-        {
-            return _localViewer != null && _localViewer.TryGetComponent(out HumanHealthController health)
-                ? LocalSpeechListener.HearingCap(health.Snapshot)
-                : AudibilityTier.Clear;
         }
 
         private void RecomputeVisibleSet()

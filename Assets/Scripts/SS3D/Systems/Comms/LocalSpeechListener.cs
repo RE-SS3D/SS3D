@@ -58,6 +58,14 @@ namespace SS3D.Systems.Comms
             return health.State == HealthState.Critical ? AudibilityTier.Muffled : AudibilityTier.Clear;
         }
 
+        /// <summary>The <see cref="HearingCap"/> of <paramref name="listener"/>'s body; clear for one with no health.</summary>
+        public static AudibilityTier HearingCapOf(Entity listener)
+        {
+            return listener != null && listener.TryGetComponent(out HumanHealthController health)
+                ? HearingCap(health.Snapshot)
+                : AudibilityTier.Clear;
+        }
+
         /// <summary>
         /// What a line shows now: the tier it was heard at, or worse if the listener has since moved out of range.
         /// Walking closer never un-garbles a line that was muffled when it was said.
