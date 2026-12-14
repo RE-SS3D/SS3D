@@ -5106,8 +5106,9 @@
             files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/MainHudView.cs' },
             summary: 'A refusal the player should hear about, top centre (added to the list: it ships in `MainHud.uss`).',
             changed: [['Plate', 'Amber-tinted box and border', 'Near-black plate with a 2 px warn edge; Kode']] },
-        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'], pending: true,
-            files: { uss: 'StoragePanel/StoragePanel.uss', view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs' },
+        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'ported', since: '2026-12-14', specimen: ['storage'], pending: true,
+            files: { uss: ['StoragePanel/StoragePanel.uss', MI + 'Components/InventorySlot.uss', 'MainHud/MainHud.uss'], view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs, StoragePanelLayout.cs, StoragePanelPlacement.cs, StoragePanelTether.cs, UI/MachineInterface/Components/InventorySlot.cs' },
+            needs: 'Nothing (`StoragePanelView`, `StoragePanel.uss`). The HUD’s hand and gear wells take the empty outline and the lit fill with it; the rest of the [strip’s redraw](#gameplay/hands-strip) is still to port.',
             summary: 'One panel per open container, above the slot it came from with a tether to it: by default (compact mode) the grid alone, its occupied cells lit; with compact mode off, a line with the icon, name, weight bar and × on top.',
             changed: [
                 ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
@@ -6244,7 +6245,7 @@
             ],
         },
         {
-            id: 'storage-slots-tether', rev: '2026-12-14 (5)', area: 'gameplay', surface: 'storage',
+            id: 'storage-slots-tether', rev: '2026-12-14 (6)', area: 'gameplay', surface: 'storage',
             title: 'Storage panels: a compact mode, lit slots, a tether that stretches',
             asked: 'lets make the container name hideable, will be on the game settings default off. I was checking the original videos and when a slot gets occupied the slot activates its background on. seems to then match the panel outer border color with the added opacity. hovering the slot makes that 50% opacity considering the new slot opacity at full value. these should be for the HUD stuff too. in the original demo when you moved the container panel you opened the point of the arrow that starts from the slot that item is at stays still while the other two points that snap to the container panel adjust to the container position, stretching it.',
             then: '[compact] not just names. the icons and weight shouldn’t be there too, in “compact mode” the whole top bar goes away, including the X. that’s because you can always click on the open/close container button. [tether] make the arrow the same color as the container panel border. [default] ok good, compact mode is default on note that somewhere [border] back to storage panels, the slot border seem to also change colors when an item is in that slot, I never asked for that. only the background color changes',
@@ -6268,9 +6269,11 @@
                 'A locker or a crate has no slot button, so its compact panel closes when its door shuts or you walk away. Keep a × on those?',
             ],
             code: [
-                'Not in the game yet. `StorageSlot` already toggles `storage-slot--empty`; `InventorySlot` would toggle `inventory-slot--filled` beside its icon’s placeholder class.',
-                'The tether: an element in the storage document drawing the triangle with Painter2D (`generateVisualContent`) from the slot’s `worldBound` and the panel’s layout, redrawn as the header drag moves the panel; `GpTether` in `gameplay/new.js` has the sums.',
-                'The setting: a display bool in `PlayerSettings` beside Show FPS, on by default; `StoragePanelView` hides its whole header by it and takes the header drag on its rim and empty cells instead. Design: `inventory-storage.md` §6.',
+                'In the game (2026-12-14). `StoragePanelView` is the panel: no set width, so it hugs its grid (or its header, when wider); 48 px cells 2 px apart, the header line (icon by the container’s name, Disket name, weight bar with the numbers in its place under the pointer, ×) and the `storage-panel--compact` class. USS: `StoragePanel.uss`, with `--ui-cell-filled` and `--ui-cell-filled-hover` added to `ui-tokens.uss`.',
+                'The fill: `InventorySlot` keeps an inner `inventory-slot__fill` element, absolute in the well and so inside its 2 px border, and toggles `inventory-slot--filled` beside its icon’s placeholder class; `StorageSlot` sets it by the bound item. `StoragePanel.uss` colours the cells’ fill, `MainHud.uss` the hand and gear wells’ (their empty wells now the 2 px `--ui-line-frame` outline alone).',
+                'The place and the tether: `StoragePanelLayout` places a panel when it first has a size, and again as the slot moves or compact mode changes its size, until the player drags it; `StoragePanelPlacement` has the sums (centred over the slot 12 px up, a box from a cell 18 px over its whole panel, moved 6 px clear of panels already open, kept on screen; `GpTether`’s base), tested in `StoragePanelPlacementTests`. `StoragePanelTether` is a child of the panel filled by Painter2D in `--tether-color` (the panel’s edge). `StoragePanelHost.RequestOpenNear` and `ToggleNear` take the slot element instead of a point; a locker’s panel, with no slot, cascades with no tether.',
+                'The drag: the panel captures a left press on its header or rim; an empty cell hands its press to the panel once it moves 6 px (`StorageSlot.PanelDragRequested`); a cell with an item drags the item. The ghost is a 48 px `--ui-float` square with a 2 px `--ui-line-active` line.',
+                'The setting: `PlayerDisplaySettings.CompactStoragePanels`, on by default, beside Show FPS (Settings › Display › Interface); `StoragePanelHost` reads it each frame. Design: `inventory-storage.md` §6.',
             ],
         },
         {
