@@ -54,12 +54,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// The move this tick from the shove (and, on an upright body, the wind's <see cref="AtmosWind.UprightPush"/>);
-        /// then the shove dies away a tick.
+        /// The move this tick from the shove (and, on an upright body, the wind's <see cref="AtmosWind.UprightPush"/>, held to a
+        /// share of the walk it braces against, <see cref="AtmosWind.BracedPush"/>); then the shove dies away a tick.
         /// </summary>
         public static Vector3 TakePush(ref BodyMoveState state, bool withWind, float deltaTime)
         {
-            Vector3 push = ((withWind ? AtmosWind.UprightPush(state.Wind) : Vector3.zero) + state.Shove) * deltaTime;
+            Vector3 push = ((withWind ? AtmosWind.BracedPush(AtmosWind.UprightPush(state.Wind), state.Brace) : Vector3.zero) + state.Shove) * deltaTime;
             state.Shove *= Mathf.Exp(-ShoveDecayRate * deltaTime);
             if (state.Shove.sqrMagnitude < ShoveRestSpeed * ShoveRestSpeed)
             {

@@ -46,7 +46,9 @@ namespace SS3D.Systems.Entities.Humanoid
             // Do not convert an existing health-owned timeless collapse to a timed knockdown. A floating body is
             // pushed along, never floored: there is no floor (M15 R3). Only a sustained gust floors (WindFooting).
             bool floating = TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating;
-            if (_wind.KnocksDown(wind, Time.time, IsKnockedDown, floating))
+            // Walking into it, a body leans in and keeps its feet (AtmosWind.BracedPush): only the unready are floored.
+            bool braced = TryGetComponent(out HumanoidLivingController living) && AtmosWind.IsBraced(wind, living.WindBrace);
+            if (!braced && _wind.KnocksDown(wind, Time.time, IsKnockedDown, floating))
             {
                 _windKnockdown = true;
                 ServerKnockdown(WindKnockdownSeconds);

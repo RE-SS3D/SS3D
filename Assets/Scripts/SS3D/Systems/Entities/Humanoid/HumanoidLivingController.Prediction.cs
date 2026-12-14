@@ -9,17 +9,16 @@ namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
     /// Predicted walking (Documents/architecture/systems/body-network.md Phase 4, P4.2). Each tick the owner turns its
-    /// keys, camera and mouse into a <see cref="BodyMoveReplicate"/> and steps the body with it; the server steps the same
-    /// input, and its result comes back as a <see cref="BodyMoveReconcile"/> the owner replays from (FishNet prediction v2,
-    /// state forwarding off: no other client gets the input). Watchers see the server's root through the body's timeline.
-    /// <para>
-    /// Floating, wind, a blast's shove and a throw's recoil are the step's (P4.4): the server decides floating from its map
-    /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). The movers the owner
-    /// doesn't control are the server's alone (P4.5): its step pulls a dragged body on its controller and plays the Downed
-    /// fall's root motion, and the owner sees them when the reconcile brings them. The owner never reports a root: one it
-    /// moved itself (a cheat, its own get-up) is corrected when the reconcile comes. The server simulates every ragdoll
-    /// (Phase 5), so its root follows its own pose while the body lies, and its step goes on from there.
-    /// </para>
+    /// keys, camera and mouse into a <see cref="BodyMoveReplicate"/> and steps the body with it; the server steps the
+    /// same input, and its result comes back as a <see cref="BodyMoveReconcile"/> the owner replays from (FishNet
+    /// prediction v2, state forwarding off: no other client gets the input). Watchers see the server's root through the
+    /// body's timeline. <para> Floating, wind, a blast's shove and a throw's recoil are the step's (P4.4): the server
+    /// decides floating from its map and takes each push at a tick, and the reconcile carries them (<see
+    /// cref="BodyPushStep"/>). The movers the owner doesn't control are the server's alone (P4.5): its step pulls a
+    /// dragged body on its controller and plays the Downed fall's root motion, and the owner sees them when the
+    /// reconcile brings them. The owner never reports a root: one it moved itself (a cheat, its own get-up) is
+    /// corrected when the reconcile comes. The server simulates every ragdoll (Phase 5), so its root follows its own
+    /// pose while the body lies, and its step goes on from there. </para>
     /// </summary>
     public partial class HumanoidLivingController
     {
@@ -421,6 +420,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TakePushes(in BodyMoveReplicate input, bool replayed, float deltaTime)
         {
             Vector3 windTarget = _move.Wind;
+            bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+            _move.Brace = BodyMoveStep.BraceFor(input.Intent, input.Has(BodyMoveFlags.Walks), running ? RunAnimatorValue : WalkAnimatorValue,
+                WorldSpeedPerGaitFor(input.Has(BodyMoveFlags.FacesAim), running));
             if (!IsServerInitialized)
             {
                 windTarget = _windSeen.OwnerTarget(input.GetTick(), replayed, transform.position, _move.Wind, _evaGear != null && _evaGear.MagbootsAnchored);
@@ -429,7 +431,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
                 {
-                    bool running = RunsWith(input.Has(BodyMoveFlags.Run));
                     bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position) == HumanoidSupportState.Unsupported;
                     BodyPushStep.SetFloating(ref _move, floating, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
                     BodyStateMachine?.SetFloating(_move.Floating);
@@ -582,8 +583,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here. Not while a ragdoll or
-        /// a get-up has the root: the first reconcile after it brings the server's. The first one with the body down on the
-        /// server places it, and none after it until one finds the body up again (<see cref="HeldDownByServer"/>).
+        /// a get-up has the root: the first reconcile after it brings the server's. One with the body down on the server holds
+        /// it where it stands, until one finds it up again (<see cref="HeldDownByServer"/>); the collapse eases it over (BodyTimeline).
         /// </summary>
         [Reconcile]
         private void ReconcileMove(BodyMoveReconcile data, Channel channel = Channel.Unreliable)
@@ -593,7 +594,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            bool takes = StepMovesRoot;
+            bool takes = StepMovesRoot && !data.Down;
             HeldDownByServer = data.Down;
             if (!takes)
             {

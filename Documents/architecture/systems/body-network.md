@@ -95,8 +95,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   A world object a body's step meets must be judged as it was at the input's `SeenTick`, on the owner, in its replays and
   on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind. A replay that reads the world as it is now
   undoes that, so the owner records what it felt per tick. The server's `wind off` switch and its 5 Hz hold aren't on the
-  client, so those still arrive as corrections, and a knockdown still moves a running owner back to where the server's
-  body fell (about 0.9 m in the wind-door breach, see Open checks).
+  client, so those still arrive as corrections. A knockdown still puts a running owner's body where the server's fell, but
+  the owner's root stays put once a reconcile says down (`ReconcileMove`), and its collapse eases from where it stood onto
+  the server's pose over `CollapseEaseSeconds` (0.25 s, `BodyTimeline.Pose`), so the 0.9–1.5 m isn't a one-frame jump.
 - **The packed animation state has no free bit:** `BodyAnimationSnapshot` packs 32 and uses them all. The one-handed gun aim
   reuses bit 28 (`OffHandBusy`) without the pistol bit (`OneHandedAim`), a pair that never occurred before ([entities](entities.md)).
   A new flag needs another combination that can't happen, or a wider field and `Protocol-Bump: yes`.
@@ -117,7 +118,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (a client running at an airlock that opens, calm and from vacuum into a draught, no reconcile over 25 cm, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:head-look` (a looking owner's predicted body turn agrees with the server's at 100 ms round trip, and a kneeling body doesn't turn), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (a client running at an airlock that opens, calm, from vacuum into a draught, and through a pried firelock: no reconcile over 25 cm, no drawn frame step over 25 cm, and a runner braced into the draught gets in on its feet, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:head-look` (a looking owner's predicted body turn agrees with the server's at 100 ms round trip, and a kneeling body doesn't turn), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
 - EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `DoorwayHoldTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks
@@ -128,7 +129,8 @@ The effort was archived with two of its Phase 5 "Done when" checks open (owner, 
   walking step read health and EVA gear as null there until `fd4bc7d3b`.
 - A playtest's `BodyNet` counters with the server's physics time while ragdolls are on it (Contract 14).
 - How far a running owner falls back when knocked down: `mppm:running-fall` measured 1.2–1.7 m at 75 ms each way and
-  ~3.8 m/s (2026-12-05), about 0.3–0.4 s of lead over the server's copy. The owner decides whether that needs work.
+  ~3.8 m/s (2026-12-05), about 0.3–0.4 s of lead over the server's copy. The owner chose to ease it over about 0.2 s
+  (2026-12-14, `CollapseEaseSeconds`); a hand check of how the slide reads is open.
 
 ## Depends on / Used by
 

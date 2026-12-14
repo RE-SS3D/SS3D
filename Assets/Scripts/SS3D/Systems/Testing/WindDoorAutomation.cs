@@ -67,6 +67,9 @@ namespace SS3D.Systems.Testing
         /// <summary>A correction under this is noise, not one a player could see (metres).</summary>
         private const float VisibleCorrection = 0.01f;
 
+        /// <summary>The most the drawn body may move in one frame: a run is 15 cm at 30 fps (metres).</summary>
+        private const float MaxFrameStep = 0.25f;
+
         /// <summary>The most one reconcile may move the owner: more is a visible teleport (metres).</summary>
         private const float MaxCorrection = 0.25f;
 
@@ -169,6 +172,20 @@ namespace SS3D.Systems.Testing
                     yield return null;
                 }
 
+                string[] placed = File.ReadAllText(GoFile(label)).Split(',');
+                Vector3 spot = new(
+                    float.Parse(placed[0], System.Globalization.CultureInfo.InvariantCulture), 0f,
+                    float.Parse(placed[1], System.Globalization.CultureInfo.InvariantCulture));
+                while (Flat(own.transform.position - spot).sqrMagnitude > 0.3f * 0.3f)
+                {
+                    if (Time.time - start > timeoutSeconds)
+                    {
+                        throw new TimeoutException($"run_wind_door {label}: the walker never reached {spot}");
+                    }
+
+                    yield return null;
+                }
+
                 AirLockOpener door = NearestDoor(own.transform.position);
                 Vector3 normal = Flat(door.transform.forward).normalized;
                 Vector3 dir = Vector3.Dot(door.transform.position - own.transform.position, normal) >= 0f ? normal : -normal;
@@ -196,10 +213,20 @@ namespace SS3D.Systems.Testing
                 {
                     yield return new WaitForEndOfFrame();
                     Vector3 p = own.transform.position;
+                    // Steers as a player does: at the gap until in it, then on past, so a draught's sideways part doesn't
+                    // carry it into the frame.
+                    bool outside = Vector3.Dot(p - door.transform.position, dir) < -0.4f;
+                    Vector3 toAim = Flat(door.transform.position + dir * (outside ? 0.2f : 1.5f) - p);
+                    if (toAim.sqrMagnitude > 0.04f && Vector3.Dot(toAim, dir) > 0f)
+                    {
+                        camera.Rotation = Quaternion.Euler(euler.x, Quaternion.LookRotation(toAim).eulerAngles.y, 0f);
+                    }
+
                     float along = Vector3.Dot(p - door.transform.position, dir);
                     bool down = ragdoll != null && ragdoll.IsKnockedDown;
+                    bool floating = body.Snapshot.IsFloating;
                     frames.Add(FormattableString.Invariant(
-                        $"{Time.time - t0:F4},{p.x:F4},{p.y:F4},{p.z:F4},{along:F4},{(door.IsOpen ? 1 : 0)},{(down ? 1 : 0)}"));
+                        $"{Time.time - t0:F4},{p.x:F4},{p.y:F4},{p.z:F4},{along:F4},{(door.IsOpen ? 1 : 0)},{(down ? 1 : 0)},{(floating ? 1 : 0)}"));
                 }
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.CapsLock));
@@ -370,7 +397,9 @@ namespace SS3D.Systems.Testing
                 yield return new WaitForSeconds(0.2f);
             }
 
-            File.WriteAllText(GoFile(label), "go");
+            // Where the walker stands: a lagged client sees the go before the server's placement reaches it.
+            Vector3 placed = walker.transform.position;
+            File.WriteAllText(GoFile(label), FormattableString.Invariant($"{placed.x:R},{placed.z:R}"));
             yield return new WaitForSeconds(OpenDelaySeconds);
             // A crowbar on the shutter while the walker runs at it, then the airlock behind it opens.
             if (firelock != null && !firelock.ServerPry(walker.GetComponent<Entity>()))
@@ -409,10 +438,10 @@ namespace SS3D.Systems.Testing
             }
 
             File.WriteAllLines(Path.Combine(SS3D.Application.MultiplayerPlayModePlayer.ResultDirectory, $"wind-door-{label}-server.csv"), server);
-            Judge(label, File.ReadAllLines(ResultFile(label)));
+            Judge(label, mode, File.ReadAllLines(ResultFile(label)));
         }
 
-        private static void Judge(string label, string[] lines)
+        private static void Judge(string label, string mode, string[] lines)
         {
             List<(float Time, float Metres)> corrections = lines[0]["# corrections=".Length..]
                 .Split(';', StringSplitOptions.RemoveEmptyEntries)
@@ -442,6 +471,17 @@ namespace SS3D.Systems.Testing
             if (worst.Metres > MaxCorrection)
             {
                 Failures.Add($"check_wind_door {label}: the owner was snapped: {summary}");
+            }
+
+            if (worstStep > MaxFrameStep)
+            {
+                Failures.Add($"check_wind_door {label}: the drawn body jumped: {summary}");
+            }
+
+            // Running in against the draught braces the body: it gets through, on its feet (AtmosWind.BracedPush).
+            if (mode != "calm" && (knocked || end < 0.5f))
+            {
+                Failures.Add($"check_wind_door {label}: a runner braced into the draught didn't get in on its feet: {summary}");
             }
         }
 
