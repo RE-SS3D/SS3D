@@ -390,7 +390,10 @@ namespace FishNet.Object
         {
             if (!asServer)
             {
-                TimeManager.OnUpdate += TimeManager_Update;
+                // SS3D patch: only objects with prediction listen; the handler does nothing for the rest. With every
+                // tile subscribed (~4.5k) each despawn copied the whole delegate to unsubscribe.
+                if (_enablePrediction)
+                    TimeManager.OnUpdate += TimeManager_Update;
 
                 if (PredictionSmoother != null)
                     PredictionSmoother.OnStartClient();
@@ -403,7 +406,7 @@ namespace FishNet.Object
             if (asServer)
                 return;
 
-            if (TimeManager != null)
+            if (TimeManager != null && _enablePrediction)
                 TimeManager.OnUpdate -= TimeManager_Update;
 
             if (PredictionSmoother != null)

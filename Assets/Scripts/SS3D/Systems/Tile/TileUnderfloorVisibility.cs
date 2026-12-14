@@ -111,13 +111,21 @@ namespace SS3D.Systems.Tile
             if (map == null)
                 return;
 
-            for (int i = 0; i < UnderfloorLayers.Length; i++)
+            // A doomed plenum takes everything on it when it goes: nothing on it is worth revealing first.
+            bool plenumDoomed = map.TryGetTileLocation(TileLayer.Plenum, worldPosition, out ITileLocation plenumLocation)
+                && plenumLocation.TryGetPlacedObject(out PlacedTileObject cellPlenum)
+                && TileRemovalSchedule.Contains(cellPlenum);
+
+            for (int i = 0; i < UnderfloorLayers.Length && !plenumDoomed; i++)
             {
                 if (!map.TryGetTileLocation(UnderfloorLayers[i], worldPosition, out ITileLocation location))
                     continue;
 
-                if (!location.TryGetPlacedObject(out PlacedTileObject placed) || placed == null)
+                if (!location.TryGetPlacedObject(out PlacedTileObject placed) || placed == null
+                    || TileRemovalSchedule.Contains(placed))
+                {
                     continue;
+                }
 
                 RefreshPlaced(placed);
             }
@@ -127,6 +135,7 @@ namespace SS3D.Systems.Tile
                 if (map.TryGetTileLocation(TileLayer.Plenum, worldPosition + SurroundingCells[i], out ITileLocation location)
                     && location.TryGetPlacedObject(out PlacedTileObject plenum)
                     && plenum != null
+                    && !TileRemovalSchedule.Contains(plenum)
                     && plenum.IsUnderfloorHideOutOfDate)
                 {
                     RefreshPlaced(plenum);

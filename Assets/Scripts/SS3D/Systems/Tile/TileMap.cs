@@ -768,8 +768,13 @@ namespace SS3D.Systems.Tile
             foreach (PlacedTileObject neighbour in neighbours)
             {
                 Direction dir = neighboursAtDirection[i];
-                neighbour?.UpdateSingleAdjacency(TileHelper.GetOpposite(dir), null, false);
                 i++;
+
+                // Going too, a few frames on: its joins are never seen.
+                if (TileRemovalSchedule.Contains(neighbour))
+                    continue;
+
+                neighbour?.UpdateSingleAdjacency(TileHelper.GetOpposite(dir), null, false);
             }
         }
 
