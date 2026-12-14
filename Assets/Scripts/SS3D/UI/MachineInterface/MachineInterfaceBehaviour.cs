@@ -82,14 +82,8 @@ namespace SS3D.UI.MachineInterface
         {
             ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
 
-            foreach (NetworkConnection viewer in _viewers)
-            {
-                if (viewer.IsValid)
-                {
-                    TargetCloseInterface(viewer);
-                }
-            }
-
+            // No close RPC here: the object is already deinitializing, so FishNet drops it. Each client closes its own
+            // panel in OnStopClient instead.
             _viewers.Clear();
             ReleaseTickSubscription();
             base.OnStopServer();
@@ -269,8 +263,16 @@ namespace SS3D.UI.MachineInterface
             RefreshAllViewers();
         }
 
+        /// <summary>The machine despawned or left this client's view: close its panel if it is the open one.</summary>
+        public override void OnStopClient()
+        {
+            CloseLocalPanel();
+            base.OnStopClient();
+        }
+
         protected override void OnDestroyed()
         {
+            CloseLocalPanel();
             if (IsServerInitialized && ServerManager != null)
             {
                 ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
@@ -278,6 +280,14 @@ namespace SS3D.UI.MachineInterface
 
             ReleaseTickSubscription();
             base.OnDestroyed();
+        }
+
+        private void CloseLocalPanel()
+        {
+            if (SubSystems.TryGet(out MachineInterfaceSubSystem subsystem))
+            {
+                subsystem.CloseFromNetwork(this);
+            }
         }
 
         [Server]

@@ -12,7 +12,7 @@ namespace SS3D.Systems.StructuralDamage
     /// swaps the tile for <see cref="EmptyFrame"/>, which carries this integrity on; breaking the frame clears the tile.
     /// Session-only like the window's own integrity (neither is saved).
     /// </summary>
-    public sealed class WindowFrameIntegrity : NetworkActor
+    public sealed class WindowFrameIntegrity : NetworkActor, IQueuedIntegrityPresentation
     {
         [Tooltip("The tile this window becomes when its glass breaks (WindowFrameRules).")]
         [SerializeField]
@@ -77,7 +77,17 @@ namespace SS3D.Systems.StructuralDamage
                 Present(next);
         }
 
+        bool IQueuedIntegrityPresentation.PresentationQueued { get; set; }
+
+        void IQueuedIntegrityPresentation.PresentQueuedIntegrity() => ApplyPresentation(Stage);
+
         private void Present(StructuralIntegrityStage stage)
+        {
+            if (!IntegrityPresentationQueue.TryEnqueue(this))
+                ApplyPresentation(stage);
+        }
+
+        private void ApplyPresentation(StructuralIntegrityStage stage)
         {
             if (!TryGetComponent(out StructuralIntegrityPresenter presenter))
                 presenter = gameObject.AddComponent<StructuralIntegrityPresenter>();

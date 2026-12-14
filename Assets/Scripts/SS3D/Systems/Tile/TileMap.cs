@@ -681,7 +681,7 @@ namespace SS3D.Systems.Tile
 
                 if (placed.TryGetComponent(out IAdjacencyConnector connector))
                 {
-                    List<PlacedTileObject> neighbours = connector.GetNeighbours();
+                    List<PlacedTileObject> neighbours = AdjacencyResetNeighbours.Of(connector);
                     ResetAdjacencies(placed, tileLocation, neighbours);
                 }
                 else
@@ -731,7 +731,7 @@ namespace SS3D.Systems.Tile
                 {
                     if (placedToClear != null && placedToClear.TryGetComponent(out IAdjacencyConnector connectorToClear))
                     {
-                        List<PlacedTileObject> neighbours = connectorToClear.GetNeighbours();
+                        List<PlacedTileObject> neighbours = AdjacencyResetNeighbours.Of(connectorToClear);
                         ResetAdjacencies(placedToClear, clearLocation, neighbours);
                     }
                 }
@@ -763,9 +763,9 @@ namespace SS3D.Systems.Tile
             int i = 0;
             foreach (PlacedTileObject neighbour in neighbours)
             {
-                Direction dir = neighboursAtDirection[i];
-                neighbour?.UpdateSingleAdjacency(TileHelper.GetOpposite(dir), null, false);
-                i++;
+                Direction dir = neighboursAtDirection[i++];
+                if (!TileRemovalSchedule.Contains(neighbour))
+                    neighbour?.UpdateSingleAdjacency(TileHelper.GetOpposite(dir), null, false);
             }
         }
 

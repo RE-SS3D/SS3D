@@ -70,6 +70,10 @@ namespace SS3D.Systems.Tile
             Setup();
         }
 
+        // Integrity looks a blast or a hit queued this frame (IntegrityPresentationQueue), a few at a time.
+        [ServerOrClient]
+        private void LateUpdate() => StructuralDamage.IntegrityPresentationQueue.Drain();
+
         [ServerOrClient]
         private void Setup()
         {

@@ -4760,8 +4760,10 @@
                 ['Level rows', 'Bare rows', 'Rows split by a rule in `--ui-cell-edge`'],
                 ['Toggle pills', 'Inset; blue tint when granted', 'Tinted; granted outlined and filled ok'],
                 ['Status and log lines', 'Green Spessman terminal text', 'Kode Mono: the prompt dim, the target white, the log faint (colour is kept for state)'],
+                ['Locked', 'Two grey lines (“Present Change ID clearance…”, “No target card inserted.”) over empty sections', 'Two card slots across the top (your ID, the card to edit), each saying what it holds or lacks in state colour; a Locked or Unlocked badge; the access lists dimmed under a veil naming what unlocks them'],
             ],
             calls: [
+                'Locked is redrawn from scratch (owner, 2026-12-13: not clear enough). Two states, the game’s two waits: your ID lacks Change ID (red, a lock that shakes once), or it has it and there is no card to edit (blue, the empty slot blinking). The veil goes when both are met.',
                 'Level rows get a hairline between them (new skin, no layout change) so a long list scans.',
                 'The console’s green terminal text goes neutral (prompt dim, target white, log faint): colour is kept for state.',
                 'Shipped bug, not fixed (the task is the bible only): `PanelSection` calls `Add` for its own tree, which goes to its content container, so every `ss3d:PanelSection` draws empty (this console and the component preview). Both are shown: as shipped, and patched at runtime.',
@@ -4827,11 +4829,13 @@
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],
                 ['Reserved off hand', 'Rust ring and slash', 'Faded, a dim-white ring and slash'],
                 ['Stack count', 'Black chip, styled inline in code', 'Bare Kode with a soft shadow, no chip (owner, 2026-12-11; C#: `InventorySlot`’s inline styles move to USS)'],
+                ['Dual wield', 'Both wells outlined, the other gun’s in dim rust; a 24 × 12 rust clip across the gap', 'The other well’s line at 0.38, the active one white; the clip in the active line on a dark well, snapping open as the guns pair'],
             ],
             calls: [
                 'The shipped four gear slots stay (belt, ID, pocket, back); the specimen shows two.',
                 'With the hands centred the strip is heavier on the left until EVA gear adds its switches on the right.',
                 'A reserved off hand is faded with a neutral ban badge, not a warning colour: it is unavailable, not wrong.',
+                'Dual wield (in the game since 2026-12-08) is drawn from the game’s classes on the captured strip, as there was no capture of it: the hands group gets `--dual-wield` and the clip element `HandsGearStrip` adds.',
             ] },
         { id: 'eva-switches', group: 'Inventory and HUD', name: 'EVA switches (internals, magboots)', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/GearToggleChip.cs' },
@@ -4878,17 +4882,13 @@
                 ['Label', 'Raised grey chip, caps', 'Floating plate, Disket'],
             ],
             calls: ['The warning and critical colours are the bible’s clearer `--ui-warn` / `--ui-danger`, not the muted ones `main-hud.md` §1 describes.'] },
-        { id: 'reticle', group: 'Inventory and HUD', name: 'Zone target reticle', layer: HUD_DOC, status: 'redrawn',
-            files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/Components/ZoneTargetReticle.cs' },
-            summary: 'Brackets and dot at the cursor in Harm, with the zone label for treatments in Help.',
-            changed: [
-                ['Idle', 'Grey', 'A white line at 0.48'],
-                ['Valid', 'Blue', 'White: active is a line'],
-                ['Recharging', 'Red', '`--ui-danger`'],
-                ['Zone label', 'Grey / blue / red caps', 'Disket in the reticle’s colour, with a shadow'],
-                ['Hit flash', 'White rounded arms', 'White arms'],
-            ],
-            calls: ['“In range” is white, not blue: blue is the bible’s news colour, and an active thing is a white line.'] },
+        { id: 'reticle', group: 'Inventory and HUD', name: 'Zone target reticle', layer: HUD_DOC, status: 'ported', since: '2026-12-05, with the game cursor', fresh: true,
+            files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/Components/ZoneTargetReticle.cs, ZoneReticleDriver.cs, ZoneReticleMode.cs' },
+            summary: 'In Harm a small crosshair at the cursor, red empty-handed and light with a gun; in Help with a treatment item, corner brackets and the zone’s name.',
+            calls: [
+                'Drawn as the game draws it, not restyled (owner, 2026-12-13): the colours are the game’s (grey, blue, red, light), the label its Spessman caps, the sizes the C#’s constants. The earlier redraw (white lines, Disket label) is gone.',
+                'Harm never shows the zone’s name; only treating does.',
+                'A throw or an aimed drop hides the reticle: the placing cross marks that spot instead.'] },
         { id: 'hud-notice', group: 'Inventory and HUD', name: 'HUD notice line', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/MainHudView.cs' },
             summary: 'A refusal the player should hear about, top centre (added to the list: it ships in `MainHud.uss`).',
@@ -4974,11 +4974,6 @@
                 ['Chip', 'Grey panel', 'Floating plate; Kode label, faint cancel hint'],
                 ['CAN’T', 'Red badge, light text', 'Danger plate, dark Disket'],
             ] },
-        { id: 'throw', group: 'Overlays', name: 'Throw-mode overlay', layer: OVERLAY, status: 'redrawn',
-            files: { uss: 'Interactions/ArmedInteractionOverlay/ArmedInteractionOverlay.uss', view: 'Systems/Interactions/UI/ThrowModeOverlayView.cs' },
-            summary: 'The flight arc and landing ring. Drawn with Painter2D from the stylesheet’s `color`.',
-            changed: [['Arc and ring', 'Green in range, rust clamped, red blocked', '`--ui-ok`, `--ui-warn`, `--ui-danger`']],
-            calls: ['Clamped (past range) is warn, not rust, which matches `main-hud.md` §7’s “warning colour”.'] },
         { id: 'progress-ring', group: 'Overlays', name: 'Delayed progress ring', layer: OVERLAY, status: 'redrawn',
             files: { view: 'Systems/Interactions/DelayedProgressRingSubSystem.cs, UI/ProgressRingElement.cs' },
             summary: 'A ring on the target for every timed step; done or the cancel reason linger briefly.',
@@ -5062,9 +5057,13 @@
         // ── Designed, not in the game ──
         // `fresh`: no shipped screen to compare with; drawn from the design (gameplay/new.js). `needs` is what the game
         // lacks before the screen can be built.
-        { id: 'paper', group: 'Handhelds', name: 'Paper window', layer: 'Shell · Modal', status: 'not-started', notes: 'In the game since 2026-12-01 (PR #1571), styled in C#; never captured or redrawn here.',
-            files: { view: 'Systems/Paper/PaperEditorView.cs, PaperUiStyle.cs (inline styles)' },
-            summary: 'Read, write, draw on or stamp a page, and turn it over. Added to the game after this page was drawn.' },
+        { id: 'paper', group: 'Handhelds', name: 'Paper window', layer: 'Shell · Modal', status: 'captured', fresh: true, notes: 'In the game since 2026-12-01 (PR #1571), styled in C#. Drawn here as it is; not redrawn yet.',
+            files: { view: 'Systems/Paper/PaperEditorView.cs, PaperTextZone.cs, PaperUiStyle.cs (inline styles)' },
+            summary: 'Read, write, draw on or stamp a page, and turn it over: the sheet on a dark panel, and a toolbar with the utensil’s ink, its tools and the page’s actions.',
+            calls: [
+                'Drawn from the code as the game has it (inline colours in `PaperEditorView`, Unity’s default font), so it can be compared with the rest before it is redrawn. It uses none of the `--ui-*` tokens: its own near-black panel, a green Done and a warn status line.',
+                'The game paints the text box’s dashes (9 px on, 6 off); the bible uses a CSS dashed border.',
+                'Redraw candidates: Kode labels for WRITING, TOOLS and PAGE, icons on the tools (pencil, brush, line, stamp), and Done in the machines’ blue.'] },
         { id: 'pda', group: 'Handhelds', name: 'PDA', layer: 'Shell · Overlay (proposed)', status: 'drawn', fresh: true, design: 'pda.md §2–§7',
             needs: 'The PDA itself (design deferred). The combined ID / PDA slot is in game.',
             summary: 'A held device with the ID in it: comms log, ID and access, crew manifest, messages, construction guide, and two tabs only antagonists see. A momentary chip when a message arrives.',
@@ -5121,6 +5120,13 @@
             needs: 'Shuttles; manual flight and the helm are later passes of the shuttle plan.',
             summary: 'A sensor display of real objects with velocity lines, autopilot or manual, a docking guide, and warnings.',
             calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
+        { id: 'airlock', group: 'Control and shared parts', name: 'Airlock', layer: MI_DOC, status: 'drawn', fresh: true, design: 'id-access.md, ai-cyborgs.md §3; /tg/’s airlock control and airlock electronics',
+            needs: 'Remote door control (bolts, electrify, emergency access, safety, speed as door settings) and who opens it: the AI and cyborgs, an admin, or a door remote. The door, its access check, its wires and its open/bolted map setting are in the game.',
+            summary: 'A door’s own window: one tile per control, the power feeds from the APC beside them, and an Access tab for who may pass.',
+            calls: [
+                'Who gets it? /tg/ gives the control window to silicons only (crew use the wires). Drawn for the AI, admins and a later door remote; a crew member with the panel open and the right access would get only the Access tab.',
+                'Electrify is a segmented choice (off, 30 s, always), as /tg/’s temporary and permanent shock. Safety off lets the door close on someone.',
+                'Its wires stay on [the wire panel](#gameplay/wire-panel): a cut AI-link wire would grey this window out with “No connection”.'] },
         { id: 'ai-cameras', group: 'AI, admin, ghost', name: 'AI cameras and control', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'ai-cyborgs.md §3, §8',
             needs: 'The AI and cyborgs (no effort yet).',
             summary: 'One feed at a time from a list grouped by network, the area’s doors, lights and APC, cyborgs, and the laws.',
@@ -5143,8 +5149,9 @@
             calls: ['Out of fiction, as the lobby and map editor are.', 'Round settings already live in the lobby; only the map-fits-mode check and the history are added.'] },
         { id: 'ghost', group: 'AI, admin, ghost', name: 'Ghost screen', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'observer.md §3–§4 (partly later)',
             needs: 'The nearby-ghost count, the speed readout and follow-lock. Dead chat is in the game, in the side chat, and a ghost has the ability bar with its jump.',
-            summary: 'Dead chat and a nearby-ghost count, nothing else; speed and follow show for a moment.',
-            calls: ['`observer.md` §3 gives dead chat its own slim panel; `comms.md` §7 puts it in the out-of-character column. Drawn as the panel: which?'] },
+            summary: 'Dead chat, a nearby-ghost count and the ability bar with the jump to a player; speed and follow show for a moment.',
+            calls: ['`observer.md` §3 gives dead chat its own slim panel; `comms.md` §7 puts it in the out-of-character column. Drawn as the panel: which?',
+                'The ability bar and its jump picker are the game’s (cards [ability bar](#gameplay/ability-bar) and [ghost jump](#gameplay/ghost-jump)), shown here so the whole ghost screen reads in one place.'] },
         { id: 'clone-prompt', group: 'AI, admin, ghost', name: 'Clone and possession prompt', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'death-cloning-respawn.md §5, observer.md §5 (later)',
             needs: 'Cloning and possession.',
             summary: 'The one question a ghost is asked: enter your clone, or possess a ghost-role body.',
@@ -5187,10 +5194,6 @@
                 'A tab, not a bare column: it gives the hover something to find and the player something to drag. Open is shown by lines (the tab’s and the panel’s frame), not a fill.',
                 'The compose box is drawn where the game opens it, over your character, not under the column.',
                 'Dead chat lives in this column, so the ghost card’s own dead-chat panel goes when the two are approved.'] },
-        { id: 'area-name', group: 'Inventory and HUD', name: 'Area name', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, design: 'area.md §7',
-            needs: 'The display. Areas are in game.',
-            summary: 'The area’s name for a moment as you cross into it.',
-            calls: ['The design gives no place or duration: drawn top centre, about 4 s.'] },
         { id: 'new-alerts', group: 'Inventory and HUD', name: 'Planned alerts', layer: HUD_DOC, status: 'drawn', fresh: true, design: 'armor.md §6, chemistry.md §11, virology.md §8, shuttles.md §8',
             needs: 'Each alert’s system: sealed gear, drug overdose, disease, shuttle flight, charges.',
             summary: 'The alerts later systems add to the shipped stack, in its two severities.',
@@ -5310,13 +5313,11 @@
         'equipment': [['Motion', 'Fade', 'The slots pop in one after another']],
         'intent': [['Icons only', '“Help”, “Harm” and “F toggle” in words', 'An open palm and a fist with no words (owner, 2026-11-30); no key hint (owner, 2026-12-12)']],
         'alerts': [['Motion', 'Critical border pulse', 'Chips pop in; a critical one pings and its glyph beats']],
-        'reticle': [['Motion', 'Shake on recharge', 'A snap in range, the same shake, a stamped hit flash']],
         'hud-notice': [['Wording', '“You don’t have permission to open the map editor.”', 'A ban icon, “No map editor access”']],
         'storage': [['Icon and motion', 'The title alone', 'An icon for the kind of container; slots pop in, the drag ghost bobs']],
         'examine-hover': [['Icons', '–', 'A magnifier on the name']],
         'examine-window': [['Wording', '“Click a slot to take”', 'A hand icon, “Take”']],
         'armed': [['Wording and icons', '“Esc or right-click to cancel”', 'An Esc key, a mouse, “cancel”'], ['Motion', '–', 'The reticle turns; an invalid target shakes']],
-        'throw': [['Motion', 'Static arc', 'The arc’s dashes march; the landing ring pulses']],
         'progress-ring': [['Motion', 'Fills', 'The arc draws in; a cancel shakes']],
         'speech': [['Icons', 'Style by type only', 'A megaphone on shouts, a mute on whispers and muffled lines, a hand on actions; “+3” with a chat icon'], ['Motion', 'Fade', 'Chips pop in, a shout shakes, the draft has a caret']],
         'comms-feed': [['Motion', 'Fade', 'Cards slide in from the left, the announcement drops from the top']],
@@ -5352,11 +5353,11 @@
         ['Atmospherics', 'var(--ui-cat-atmos)', { 'air-alarm': 'wind', scrubber: 'filter', vent: 'fan', filter: 'molecule', mixer: 'pipe', pump: 'valve', meter: 'gauge', canister: 'gas' }],
         ['Supply', 'var(--ui-cat-trade)', { vending: 'cart', 'cargo-console': 'crate', uplink: 'skull', fabricator: 'gears' }],
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
-        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel' }],
+        ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel', airlock: 'door' }],
         ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
-            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat', 'area-name': 'door',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat',
             'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
-        ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand', throw: 'send', 'progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
+        ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand','progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
             'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
         ['Handhelds', 'var(--ui-dept-civilian)', { paper: 'pencil', pda: 'chip', fdu: 'multitool' }],
         ['AI, admin, ghost', 'var(--ui-gas-plasma)', { 'ai-cameras': 'cctv', 'ai-laws': 'robot', notes: 'crown', 'admin-help': 'megaphone', 'admin-tools': 'badge', ghost: 'ghost', 'clone-prompt': 'dna',
@@ -5968,11 +5969,139 @@
     // words), what changed (before and now), where to look (live previews of the gameplay surfaces, links into the lobby),
     // what is still open, and what the code does once approved. `rev` is the date of the entry's last change: the
     // "reviewed" tick is remembered per browser against it, so an entry that changes again goes back to unreviewed.
+    // `reviewed: '<rev>'` marks an entry the owner has looked at, for every browser (2026-12-13: all six then).
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'slots-and-storage', rev: '2026-12-11 (2)', area: 'gameplay', surface: ['hands-strip', 'equipment', 'storage', 'pile-picker'],
+            id: 'airlock', rev: '2026-12-14', area: 'gameplay', surface: 'airlock',
+            title: 'Airlock: a window of its own',
+            asked: 'airlock doesn’t have its own UI anywhere, it needs to be interesting',
+            changed: [
+                ['Airlock window', 'None: an airlock has only its wire panel', 'A new card after /tg/’s airlock control and airlock electronics: one tile per control, the power feeds beside them, and an Access tab. A drawn door beside the controls was tried and dropped (2026-12-14)'],
+                ['Power', '–', 'Main and backup lines from the APC, current running along the one in use; a cut line turns red and the backup takes over in warn, with the time until main power returns'],
+                ['Controls', '–', 'Door (open / close), bolts, electrify (off, 30 s, ∞), emergency access, ID scan, safety, speed and bolt lights. A tile doing something unusual takes its state colour'],
+                ['Access tab', '–', 'The levels it asks for (all of them, or any one) and the sides that open for anyone leaving, on a little compass'],
+            ],
+            shots: [
+                ['airlock', 'closed', 'closed and powered'],
+                ['airlock', 'open', 'open, closing in 3 s'],
+                ['airlock', 'bolted', 'bolted'],
+                ['airlock', 'backup', 'on backup power'],
+                ['airlock', 'electrified', 'electrified'],
+                ['airlock', 'emergency', 'emergency access'],
+                ['airlock', 'access', 'the Access tab'],
+            ],
+            look: [['The airlock card', '#gameplay/airlock'], ['Its wires: the wire panel', '#gameplay/wire-panel']],
+            decide: [
+                'Who gets this window? /tg/ gives it to silicons only (crew use the wires). Drawn for the AI, admins and a later door remote, with crew who have the panel open and the access getting only the Access tab.',
+                'Electrify as off / 30 s / ∞ (/tg/’s temporary and permanent shock), or just on and off?',
+            ],
+            code: [
+                'A new `AirlockInterface.uxml` / `.uss` on `ui-tokens.uss` in the machine shell.',
+                'Bolts, electrify, emergency access, safety and speed become door settings the server owns; the window sends requests and the server checks the user’s authority (AI, admin, or access for the Access tab).',
+                'A cut AI-link wire greys the window out with “No connection”.',
+            ],
+        },
+        {
+            id: 'id-console-locked', rev: '2026-12-13', area: 'gameplay', surface: 'id-console',
+            title: 'ID console: what locks it is said plainly',
+            asked: 'ID console locked isn’t clear enough',
+            changed: [
+                ['Locked', 'Two grey lines (“Present Change ID clearance to unlock editing.”, “No target card inserted.”) over empty sections', 'Two card slots across the top, Your ID and Card to edit, each saying what it holds or lacks in red, green or blue; a Locked badge; the access lists dimmed under a box saying what unlocks them; its lock shakes once'],
+                ['Unlocked, no card', 'The same two grey lines', 'An Unlocked badge, your ID in green, the empty slot blinking blue, and “Insert a card” over the lists'],
+            ],
+            shots: [
+                ['id-console', 'locked', 'your ID lacks Change ID'],
+                ['id-console', 'no-card', 'unlocked, no card to edit'],
+            ],
+            look: [['The ID console card', '#gameplay/id-console']],
+            decide: ['Should the access lists show at all while locked (dimmed, as drawn), or hide until it can edit?'],
+            code: [
+                '`IdConsoleInterface.uxml` gains the two slots and the veil; `IdConsoleBinder` sets their text and tone from `EditorUnlocked` and `HasTargetCard` instead of the prompt line.',
+                'The shipped `PanelSection` bug (its sections draw empty) is fixed with it, or the lists stay empty under the veil.',
+            ],
+        },
+        {
+            id: 'reticle-as-game', rev: '2026-12-13', area: 'gameplay', surface: 'reticle', ported: '2026-12-05',
+            title: 'Zone target reticle drawn as the game draws it',
+            asked: 'zone target reticle should match whats ingame not whats on the bible',
+            changed: [
+                ['Harm', 'Brackets in white lines (the bible’s restyle)', 'The game’s small crosshair, a dot and four ticks: red with nothing that aims, light with a gun. States for firing (the ticks spread), busy (pulled in and dimmed) and a hit (white, punched out)'],
+                ['Treating', 'White and faint lines, a Disket label', 'The game’s grey, blue and red brackets at 24 px with the zone in Spessman caps; the corners shrink while it recharges'],
+                ['Earlier restyle', 'In skin.css', 'Gone, with the old 52 px screenshots'],
+            ],
+            shots: [
+                ['reticle', 'hostile', 'harm, empty hand'],
+                ['reticle', 'aim', 'harm, gun'],
+                ['reticle', 'busy', 'reloading'],
+                ['reticle', 'valid', 'treating, in range'],
+            ],
+            look: [['The reticle card', '#gameplay/reticle'], ['The parts page', '#kit']],
+            decide: [],
+            code: ['Nothing: the bible now follows `ZoneTargetReticle.cs` and `MainHud.uss`.'],
+        },
+        {
+            id: 'paper-window', rev: '2026-12-13', area: 'gameplay', surface: 'paper', ported: '2026-12-01',
+            title: 'Paper window added, as the game has it',
+            asked: 'paper window is on the game but not on the UI bible',
+            changed: [
+                ['Paper window', 'A “not started” row with no drawing', 'Drawn from `PaperEditorView.cs`: the sheet on its dark panel and the toolbar with the utensil’s ink, its tools and the page’s actions, in the game’s own colours and font'],
+                ['States', '–', 'Writing with a pen (the dashed text box, its move tab and resize grip), reading, stamping (the APPROVED stamp following the mouse in green) and a refused save'],
+            ],
+            shots: [
+                ['paper', 'write', 'writing with a pen'],
+                ['paper', 'stamp', 'stamping'],
+                ['paper', 'refused', 'a refused save'],
+            ],
+            look: [['The paper window card', '#gameplay/paper']],
+            decide: ['Redraw it in the bible’s look (Kode labels, icons on the tools, Done in the machines’ blue), or leave it as it is?'],
+            code: ['Nothing yet: a redraw, if wanted, moves `PaperEditorView`’s inline styles into a stylesheet on `ui-tokens.uss`.'],
+        },
+        {
+            id: 'ghost-ability', rev: '2026-12-13', area: 'gameplay', surface: 'ghost',
+            title: 'Ghost screen shows its ability',
+            asked: 'ghost screen doesnt show the ghost ability',
+            changed: [
+                ['Ghost screen', 'Dead chat and the nearby-ghost count only', 'The ability bar too, with the jump to a player (J), bottom-centre where the living have their hands'],
+                ['Jumping', '–', 'A new state with the jump picker open above the bar'],
+            ],
+            shots: [
+                ['ghost', 'free', 'free camera'],
+                ['ghost', 'jump', 'jumping to a player'],
+            ],
+            look: [['The ghost screen card', '#gameplay/ghost'], ['The ability bar card', '#gameplay/ability-bar']],
+            decide: [],
+            code: ['Nothing: the bar and picker are the game’s; only the ghost card was missing them.'],
+        },
+        {
+            id: 'dual-wield', rev: '2026-12-13', area: 'gameplay', surface: 'hands-strip', ported: '2026-12-08',
+            title: 'Dual wield shown on the hands strip',
+            asked: 'add dual wielding indicators',
+            changed: [
+                ['Dual wield', 'Not drawn', 'A pistol in each hand: the other gun’s slot outlined too, fainter than the active one, and a clip joining the two slots, as the game does, in the redraw’s lines'],
+            ],
+            shots: [['hands-strip', 'dual', 'dual wield']],
+            look: [['The hands + gear strip card', '#gameplay/hands-strip']],
+            decide: ['Is the clip enough, or should the pair read louder (both slots in the active line, or a ×2 mark)?'],
+            code: ['`HandsGearStrip.uss` and `MainHud.uss`: the dual-wield outline and clip take the redraw’s line colours when the strip is ported.'],
+        },
+        {
+            id: 'bible-trims', rev: '2026-12-13', area: 'gameplay', surface: 'clone-prompt',
+            title: 'Clone prompt shortened; area name and throw overlay removed',
+            asked: 'clone possession prompt = remove the "will wake weakened" part, keep only the clone ready - enter part · area name can be deleted, it doesnt exist in the game · throw mode overlay can be deleted, we removed that',
+            changed: [
+                ['Clone prompt', '“Clone ready — enter?” over “You will wake weakened”', '“Clone ready — enter?” alone, with Enter and Not now'],
+                ['Area name', 'A card drawn from area.md', 'Gone'],
+                ['Throw-mode overlay', 'A redrawn card with its arc and landing ring', 'Gone, with its captured screens and SS13 comparison'],
+            ],
+            shots: [['clone-prompt', 'ready', 'the clone prompt']],
+            look: [['The clone prompt card', '#gameplay/clone-prompt']],
+            decide: [],
+            code: ['Nothing in the game.'],
+        },
+        {
+            id: 'slots-and-storage', rev: '2026-12-11 (2)', reviewed: '2026-12-11 (2)', area: 'gameplay', surface: ['hands-strip', 'equipment', 'storage', 'pile-picker'],
             then: 'for the main inventory panel, the hands should be the center of that panel, centralized on the middle of the screen on the bottom, and the slots on its left. the hand slots should be a bit bigger than the other slots like 25%. the holds item icon can be 25% smaller. the stacked item counter doesnt need that black background to it. the storage panel arrow should be the black panel background color that we have on the panel not white. on the storage panel, the border, background and slot border don’t match the reference, opacity on the background need to be a bit weaker, on all slots on the whole inventory. [pile picker controls] not worried about controls now. [more than nine items] pages instead of scroll',
             title: 'Hands, equipment grid and storage match their component tabs; the pile picker is drawn',
             asked: '[gameplay/hands-strip] doesn’t match the wide hands slot on [slot], please fix that. The indicator that we currently have to show that an item you have has an inventory also can just not have that outline on it, the icon works fine. the pile picker is no where to be seen too. the equipment grid is also a bit different. [gameplay/storage] doesn’t match [storage], its very different. I’m ok with adding the icon, name and weight bar but they can all be on the same line to be very compact. adapt these please, they don’t need to match 100% but the direction is that.',
@@ -6007,7 +6136,7 @@
             ],
         },
         {
-            id: 'speech-bubbles', rev: '2026-12-04 (2)', area: 'gameplay', surface: 'speech', picker: true,
+            id: 'speech-bubbles', rev: '2026-12-04 (2)', reviewed: '2026-12-04 (2)', area: 'gameplay', surface: 'speech', picker: true,
             title: 'Chat bubbles: tighter, colour coded, in Chakra Petch',
             asked: 'those were fairly fine. could be more color coded and a bit more compact (like 25% less padding between text and background), and we could try another font for the text too. you can add a font selector with a few options for me to see.',
             then: 'I like the Chakra Petch font I think it works the best, could be a bit smaller and have more padding on the message text, the verb should highlight the name in the correct color too.',
@@ -6032,7 +6161,7 @@
             ],
         },
         {
-            id: 'lobby-follow', rev: '2026-12-04', area: 'lobby',
+            id: 'lobby-follow', rev: '2026-12-04', reviewed: '2026-12-04', area: 'lobby',
             title: 'Lobby chat follows new lines at the bottom',
             asked: 'lobby chat doesn’t auto-scroll to new message if you’re on the bottom, not sure about the others.',
             changed: [
@@ -6053,7 +6182,7 @@
             ],
         },
         {
-            id: 'lobby-chat-compact', rev: '2026-12-04', area: 'lobby',
+            id: 'lobby-chat-compact', rev: '2026-12-04', reviewed: '2026-12-04', area: 'lobby',
             title: 'Lobby chat: much smaller, many more lines',
             asked: 'chat in the lobby tab is also too big, can be way smaller, it barely fits a few messages because the text and its components are too large.',
             changed: [
@@ -6077,7 +6206,7 @@
             ],
         },
         {
-            id: 'ability-bar', rev: '2026-12-07', area: 'gameplay', surface: 'ability-bar', ported: '2026-12-07',
+            id: 'ability-bar', rev: '2026-12-07', reviewed: '2026-12-07', area: 'gameplay', surface: 'ability-bar', ported: '2026-12-07',
             title: 'Ability bar, and a ghost’s jump to a player',
             asked: 'Let’s work on a new feature: ghost teleport to player … any kind of ability requires some kind of re-usable ability bar and be inline with the UI bible.',
             changed: [
@@ -6113,7 +6242,7 @@
             ],
         },
         {
-            id: 'inspect', partly: 'the server side only, on its branch', rev: '2026-12-11b', area: 'gameplay', surface: 'inspect',
+            id: 'inspect', partly: 'the server side only, on its branch', rev: '2026-12-11b', reviewed: '2026-12-11b', area: 'gameplay', surface: 'inspect',
             title: 'Admin inspector: Ctrl+Shift+click anything to see and change it',
             asked: 'I want to prototype an admin/debug UI panel. You hover the mouse on an entity, object, tile, etc. you press a hotkey and it opens a menu similar to our machine menus to edit and view every state of that thing. If it’s a door, you can edit the power, lights, open state etc. If it’s a character you can edit outfit, name, gib them, heal them, everything. If it’s a container I can see the inventory, add things, remove things, etc.',
             changed: [
@@ -6171,7 +6300,12 @@
         return fig;
     }
 
-    const pendDone = p => (store.get('pending-reviewed') || {})[p.id] === p.rev;
+    // Reviewed is this browser's tick, or `reviewed` in the entry (the owner's, kept in the page so every browser shows
+    // it) unless this browser unticked it ('!' + rev). Either goes stale when `rev` moves on.
+    const pendDone = p => {
+        const local = (store.get('pending-reviewed') || {})[p.id];
+        return local === p.rev || (p.reviewed === p.rev && local !== '!' + p.rev);
+    };
 
     function pendSync() {
         const left = PENDING.filter(p => !pendDone(p)).length;
@@ -6201,8 +6335,9 @@
             tick.addEventListener('click', e => {
                 e.preventDefault(); // the summary would open or close the card
                 const now = store.get('pending-reviewed') || {};
-                if (pendDone(p)) delete now[p.id];
-                else now[p.id] = p.rev;
+                if (!pendDone(p)) now[p.id] = p.rev;
+                else if (p.reviewed === p.rev) now[p.id] = '!' + p.rev;
+                else delete now[p.id];
                 store.set('pending-reviewed', now);
                 pendSync();
             });
@@ -6498,9 +6633,10 @@
             ]],
             ['Notice', 'main-hud-notice', 'world', [['refusal', 'hud-notice', 'default', 'main-hud-notice', { width: 'auto' }]]],
             ['Zone reticle', 'zone-target-reticle', 'world', [
-                ['idle', 'reticle', 'idle', 'zone-target-reticle', { height: 52 }],
-                ['in range', 'reticle', 'valid', 'zone-target-reticle', { height: 52 }],
-                ['recharging', 'reticle', 'recharge', 'zone-target-reticle', { height: 52 }],
+                ['harm', 'reticle', 'hostile', 'zone-target-reticle', { height: 64 }],
+                ['harm, gun', 'reticle', 'aim', 'zone-target-reticle', { height: 64 }],
+                ['treating', 'reticle', 'idle', 'zone-target-reticle', { height: 24 }],
+                ['in range', 'reticle', 'valid', 'zone-target-reticle', { height: 24 }],
                 ['zone name', 'reticle', 'valid', 'zone-target-label', { width: 'auto' }],
             ]],
         ]],

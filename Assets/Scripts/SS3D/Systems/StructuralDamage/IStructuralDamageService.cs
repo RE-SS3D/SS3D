@@ -26,6 +26,15 @@ namespace SS3D.Systems.StructuralDamage
         bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force, StructuralDamageSource source,
             StructuralDamageKind kind = StructuralDamageKind.Blunt);
 
+        /// <summary>
+        /// Opens a blast: until <see cref="EndBlast"/> the hits may share what one blast reads many times (dragged
+        /// furniture) and hold back the tile-state notices atmos takes, one per tile at the end.
+        /// </summary>
+        void BeginBlast();
+
+        /// <summary>Closes <see cref="BeginBlast"/>: sends each held tile-state notice once.</summary>
+        void EndBlast();
+
         bool TryGetIntegrity(TileCoord coord, out StructuralIntegrityStage stage, out float remaining, out float max);
     }
 }

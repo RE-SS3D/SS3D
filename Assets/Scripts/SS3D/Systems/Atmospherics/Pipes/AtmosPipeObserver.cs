@@ -11,7 +11,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
     {
         private readonly TileMap _map;
         private readonly GasPipeNetworkRegistry _registry;
+        /// <summary>
+        /// Ticks a removal rebuild waits after the last one. A blast's demolition clears pipes over seconds, and each
+        /// rebuild re-floods every network it touched (~15 ms on Firststation's distro loop), so the cuts of one blast
+        /// gather into a rebuild a second instead of one per tick. A lone cut still rebuilds on the next tick.
+        /// </summary>
+        internal const int RemovalRebuildIntervalTicks = 5;
+
         private readonly HashSet<TileCoord> _pendingRebuild = new();
+        private int _ticksSinceRemovalRebuild = RemovalRebuildIntervalTicks;
 
         public AtmosPipeObserver(TileMap map, GasPipeNetworkRegistry registry)
         {
@@ -39,15 +47,21 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
         }
 
-        public void FlushPendingRebuilds()
+        /// <summary>
+        /// Rebuilds around cleared pipes. A pipe tick passes <paramref name="force"/> false and rebuilds at most every
+        /// <see cref="RemovalRebuildIntervalTicks"/>; the map editor forces it, so its views see an edit at once.
+        /// </summary>
+        public void FlushPendingRebuilds(bool force = true)
         {
-            if (_pendingRebuild.Count == 0)
+            if (!force && _ticksSinceRemovalRebuild < RemovalRebuildIntervalTicks)
+                _ticksSinceRemovalRebuild++;
+
+            if (_pendingRebuild.Count == 0 || (!force && _ticksSinceRemovalRebuild < RemovalRebuildIntervalTicks))
                 return;
 
-            foreach (TileCoord coord in _pendingRebuild)
-                _registry.RebuildAround(_map, coord);
-
+            _registry.RebuildAround(_map, _pendingRebuild);
             _pendingRebuild.Clear();
+            _ticksSinceRemovalRebuild = 0;
         }
     }
 }

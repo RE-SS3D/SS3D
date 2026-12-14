@@ -71,6 +71,13 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
+            // The item must still be in that hand: a drop waits for its animation's contact frame, and the item can leave
+            // the hand meanwhile while its Source still names the hand.
+            if (!IsStillHeld(interactionEvent.Source, hand))
+            {
+                return false;
+            }
+
             // The body holding it, from the hand: a held item can be an entity of its own (a severed head, which can
             // carry a mind) with no view point, and the source is the item.
             Entity entity = hand.GetComponentInParent<Entity>();
@@ -111,12 +118,22 @@ namespace SS3D.Systems.Inventory.Interactions
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             // Face entity yaw while keeping the prefab's authored rest pitch/roll (side-lying guns/tools).
-            Hand hand = interactionEvent.Source.GetRootSource() as Hand;
+            if (interactionEvent.Source.GetRootSource() is not Hand hand || !IsStillHeld(interactionEvent.Source, hand))
+            {
+                return false;
+            }
+
             Entity entity = hand.GetComponentInParent<Entity>();
             Quaternion rotation = ItemPlacement.WorldRotation(hand.ItemInHand, entity.transform.eulerAngles.y);
             hand.PlaceHeldItemOutOfHand(interactionEvent.Point, rotation);
 
             return false;
+        }
+
+        private static bool IsStillHeld(IInteractionSource source, Hand hand)
+        {
+            Item held = hand.ItemInHand;
+            return held != null && (source is not Item item || item == held);
         }
     }
 }

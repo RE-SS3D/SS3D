@@ -39,6 +39,12 @@ namespace SS3D.Systems.StructuralDamage
         private ITileQueryService _boundQuery;
         private IConstructionService _boundConstruction;
 
+        // Bodies and creatures by the tile they stand on, gathered once per detonation (IndexCrew): a big blast reaches
+        // thousands of tiles, and looking every body up again for each one cost ~20 ms.
+        private readonly Dictionary<TileCoord, List<HumanHealthController>> _bodiesByTile = new();
+        private readonly Dictionary<TileCoord, List<ICreatureHealth>> _creaturesByTile = new();
+        private bool _crewIndexed;
+
         /// <summary>
         /// Resolves against the current <see cref="TileSubSystem"/> map services.
         /// Do not cache at Awake — tile map is created later in TileSubSystem.OnStart.
@@ -132,7 +138,16 @@ namespace SS3D.Systems.StructuralDamage
             long start = Stopwatch.GetTimestamp();
             TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
             _lastBlastForces = null;
-            blast.Resolve(epicenter, yield, falloff);
+            IndexCrew(epicenter.MapId);
+            try
+            {
+                blast.Resolve(epicenter, yield, falloff);
+            }
+            finally
+            {
+                ForgetCrew();
+            }
+
             ExposeBlastHeat();
             LogBlast(epicenter, yield);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
@@ -148,7 +163,16 @@ namespace SS3D.Systems.StructuralDamage
             long start = Stopwatch.GetTimestamp();
             TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
             _lastBlastForces = null;
-            _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
+            IndexCrew(target.MapId);
+            try
+            {
+                _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
+            }
+            finally
+            {
+                ForgetCrew();
+            }
+
             ExposeBlastHeat();
             LogBlast(target, 240f);
             tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
@@ -274,6 +298,12 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
+            if (_crewIndexed)
+            {
+                ApplyIndexedCrewBrute(coord, force);
+                return;
+            }
+
             foreach (HumanHealthController health in HumanHealthController.ServerInstances)
             {
                 if (health != null && !HumanGibbing.HasBurst(health.NetworkObject))
@@ -290,6 +320,68 @@ namespace SS3D.Systems.StructuralDamage
                 if (!creature.IsDead && _boundQuery.WorldToTile(creature.Root.position, coord.MapId) == coord)
                 {
                     creature.ServerApplyHit(new CreatureHit(force, 0f, 0f, 0f, _boundQuery.TileToWorld(coord)));
+                }
+            }
+        }
+
+        /// <summary>Sorts every body and living creature on <paramref name="mapId"/> by the tile it stands on.</summary>
+        private void IndexCrew(int mapId)
+        {
+            ForgetCrew();
+            if (_boundQuery == null)
+                return;
+
+            foreach (HumanHealthController health in HumanHealthController.ServerInstances)
+            {
+                if (health == null)
+                    continue;
+
+                TileCoord tile = _boundQuery.WorldToTile(health.transform.position, mapId);
+                if (!_bodiesByTile.TryGetValue(tile, out List<HumanHealthController> bodies))
+                    _bodiesByTile[tile] = bodies = new List<HumanHealthController>(1);
+                bodies.Add(health);
+            }
+
+            IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
+            for (int i = 0; i < creatures.Count; i++)
+            {
+                ICreatureHealth creature = creatures[i];
+                if (creature == null || creature.IsDead)
+                    continue;
+
+                TileCoord tile = _boundQuery.WorldToTile(creature.Root.position, mapId);
+                if (!_creaturesByTile.TryGetValue(tile, out List<ICreatureHealth> onTile))
+                    _creaturesByTile[tile] = onTile = new List<ICreatureHealth>(1);
+                onTile.Add(creature);
+            }
+
+            _crewIndexed = true;
+        }
+
+        private void ForgetCrew()
+        {
+            _bodiesByTile.Clear();
+            _creaturesByTile.Clear();
+            _crewIndexed = false;
+        }
+
+        private void ApplyIndexedCrewBrute(TileCoord coord, float force)
+        {
+            if (_bodiesByTile.TryGetValue(coord, out List<HumanHealthController> bodies))
+            {
+                foreach (HumanHealthController health in bodies)
+                {
+                    if (health != null && !HumanGibbing.HasBurst(health.NetworkObject))
+                        health.ApplyDamage(BodyZone.Chest, force, 0f);
+                }
+            }
+
+            if (_creaturesByTile.TryGetValue(coord, out List<ICreatureHealth> creatures))
+            {
+                foreach (ICreatureHealth creature in creatures)
+                {
+                    if (!creature.IsDead)
+                        creature.ServerApplyHit(new CreatureHit(force, 0f, 0f, 0f, _boundQuery.TileToWorld(coord)));
                 }
             }
         }

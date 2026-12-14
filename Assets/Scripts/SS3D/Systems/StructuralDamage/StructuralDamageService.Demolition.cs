@@ -97,6 +97,7 @@ namespace SS3D.Systems.StructuralDamage
                 SS3D.Logging.Logs.Generic, _enqueued, _drainFrames, _drainMs);
             _pending.Clear();
             _pendingByPlaced.Clear();
+            TileRemovalSchedule.Clear();
             _nextPending = 0;
             _sortedUpTo = 0;
             _enqueued = 0;
@@ -159,6 +160,7 @@ namespace SS3D.Systems.StructuralDamage
             };
             _pending.Add(pending);
             _pendingByPlaced[placed] = pending;
+            TileRemovalSchedule.Add(placed);
             _remaining++;
             return true;
         }
@@ -196,6 +198,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             PlacedTileObject placed = pending.Placed;
             _pendingByPlaced.Remove(placed);
+            TileRemovalSchedule.Remove(placed);
             _remaining--;
 
             // Gone already: a plenum's removal took it, the round reset, or someone took it apart meanwhile.

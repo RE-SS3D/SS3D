@@ -38,6 +38,12 @@ namespace FishNet.Managing.Server
         /// Indexes within TimedNetworkObservers which are unset.
         /// </summary>
         private Queue<int> _emptiedTimedIndexes = new();
+        /// <summary>
+        /// SS3D patch: where each object sits in <see cref="_timedNetworkObservers"/>. Every underfloor tile has a timed
+        /// condition (~6k on Firststation), and finding one by IndexOf, twice per despawn, plus rebuilding the list every
+        /// 20 removals, cost ~0.2 ms a despawn: about 300 ms of a big blast's demolition.
+        /// </summary>
+        private readonly Dictionary<NetworkObject, int> _timedIndexByObject = new(TimedObserverReferenceComparer.Instance);
         #endregion
 
         /// <summary>
@@ -100,10 +106,21 @@ namespace FishNet.Managing.Server
         /// <param name = "networkObject">NetworkObject to be updated.</param>
         public void AddTimedNetworkObserver(NetworkObject networkObject)
         {
+            // SS3D patch: an object is listed once (the IndexOf removal only ever took out its first entry anyway).
+            if (_timedIndexByObject.ContainsKey(networkObject))
+                return;
+
             if (_emptiedTimedIndexes.TryDequeue(out int index))
+            {
                 _timedNetworkObservers[index] = networkObject;
+            }
             else
+            {
+                index = _timedNetworkObservers.Count;
                 _timedNetworkObservers.Add(networkObject);
+            }
+
+            _timedIndexByObject[networkObject] = index;
         }
 
         /// <summary>
@@ -112,22 +129,25 @@ namespace FishNet.Managing.Server
         /// <param name = "networkObject">NetworkObject to be updated.</param>
         public void RemoveTimedNetworkObserver(NetworkObject networkObject)
         {
-            int index = _timedNetworkObservers.IndexOf(networkObject);
-            if (index == -1)
+            // SS3D patch: found through _timedIndexByObject, not IndexOf.
+            if (!_timedIndexByObject.Remove(networkObject, out int index))
                 return;
 
             _emptiedTimedIndexes.Enqueue(index);
             _timedNetworkObservers[index] = null;
 
-            // If there's a decent amount missing then rebuild the collection.
-            if (_emptiedTimedIndexes.Count > 20)
+            // If there's a decent amount missing then rebuild the collection. SS3D patch: an eighth of the list rather
+            // than 20, so a blast's thousands of removals don't rebuild a 6k list every 20.
+            if (_emptiedTimedIndexes.Count > System.Math.Max(20, _timedNetworkObservers.Count / 8))
             {
                 List<NetworkObject> newLst = CollectionCaches<NetworkObject>.RetrieveList();
+                _timedIndexByObject.Clear();
                 foreach (NetworkObject nob in _timedNetworkObservers)
                 {
                     if (nob == null)
                         continue;
 
+                    _timedIndexByObject[nob] = newLst.Count;
                     newLst.Add(nob);
                 }
 
@@ -495,5 +515,15 @@ namespace FishNet.Managing.Server
                 CollectionCaches<NetworkObject>.Store(nestedNetworkObjects);
             }
         }
+    }
+
+    /// <summary>SS3D patch: identity, not UnityEngine.Object equality, for <see cref="ServerObjects"/>' timed observer index.</summary>
+    internal sealed class TimedObserverReferenceComparer : IEqualityComparer<NetworkObject>
+    {
+        public static readonly TimedObserverReferenceComparer Instance = new();
+
+        public bool Equals(NetworkObject x, NetworkObject y) => ReferenceEquals(x, y);
+
+        public int GetHashCode(NetworkObject obj) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
     }
 }

@@ -6,7 +6,7 @@ namespace SS3D.Systems.Comms
     /// Client-side, deterministic scramble of a muffled line's text - signals "someone's talking,
     /// I can't quite make it out" (comms.md §3) without revealing content. Seeded from message
     /// identity rather than a fresh random draw per call, so repeated re-renders of the same line
-    /// (UI rebuild, moving back into muffled range) show a stable pattern instead of flickering.
+    /// (UI rebuild, moving further away) show a stable pattern instead of flickering.
     /// </summary>
     public static class TextGarbler
     {

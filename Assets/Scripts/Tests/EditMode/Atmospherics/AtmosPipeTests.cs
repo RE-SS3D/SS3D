@@ -451,6 +451,113 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void TwoCutsInOneTick_SplitTheLineOnce_AndConserveGas()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            var origins = new[] { 3, 4, 5, 6, 7, 8 };
+            var pipes = new PlacedTileObject[origins.Length];
+            for (int i = 0; i < origins.Length; i++)
+            {
+                pipes[i] = CreateGasPipeAt(new Vector2Int(origins[i], 5), TileLayer.PipeMiddle);
+                RegisterOnMap(context.Map, pipes[i], TileLayer.PipeMiddle, new Vector3(origins[i], 0, 5));
+                TileMapTestUtilities.PlacePlenum(context, new Vector3(origins[i], 0, 5));
+            }
+
+            RecomputeAdjacency(context.Map, pipes);
+
+            AtmosSimulation turf = CreateTurf(context, origins);
+            using (turf)
+            {
+                var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
+                registry.RebuildAll(context.Map);
+                registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[0]), out _, out GasPipeNetworkRecord network);
+                network.Moles[AtmosConstants.Plasma.Value] = 60f;
+
+                var observer = new AtmosPipeObserver(context.Map, registry);
+                var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+
+                // Cut 4 and 7: left 3, middle 5–6, right 8.
+                var cuts = new[] { new TileCoord(context.Map.MapId, 4, 5), new TileCoord(context.Map.MapId, 7, 5) };
+                float turfPlasmaBefore = 0f;
+                foreach (TileCoord cut in cuts)
+                    turfPlasmaBefore += turf.GetMoles(cut, AtmosConstants.Plasma);
+
+                foreach (TileCoord cut in cuts)
+                {
+                    context.Map.GetOrCreateTileLocation(TileLayer.PipeMiddle, new Vector3(cut.Grid.x, 0, cut.Grid.y)).ClearAllPlacedObject();
+                    observer.OnTileCleared(null, cut, TileLayer.PipeMiddle);
+                }
+
+                pipeSimulation.Tick(AtmosConstants.TickInterval);
+
+                Assert.AreEqual(3, registry.NetworkCount);
+                registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[0]), out _, out GasPipeNetworkRecord left);
+                registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[2]), out _, out GasPipeNetworkRecord middle);
+                registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[5]), out _, out GasPipeNetworkRecord right);
+                Assert.AreSame(middle, registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[3]), out _, out GasPipeNetworkRecord alsoMiddle) ? alsoMiddle : null);
+                Assert.AreEqual(10f, left.Moles[AtmosConstants.Plasma.Value], 0.001f, "one of six segments");
+                Assert.AreEqual(20f, middle.Moles[AtmosConstants.Plasma.Value], 0.001f, "two of six segments");
+                Assert.AreEqual(10f, right.Moles[AtmosConstants.Plasma.Value], 0.001f, "one of six segments");
+
+                float turfPlasmaAfter = 0f;
+                foreach (TileCoord cut in cuts)
+                    turfPlasmaAfter += turf.GetMoles(cut, AtmosConstants.Plasma);
+
+                Assert.AreEqual(20f, turfPlasmaAfter - turfPlasmaBefore, 0.001f, "the two cut segments' shares");
+            }
+        }
+
+        [Test]
+        public void ACutRightAfterAnother_WaitsForTheRebuildInterval()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            var origins = new[] { 3, 4, 5, 6, 7, 8 };
+            var pipes = new PlacedTileObject[origins.Length];
+            for (int i = 0; i < origins.Length; i++)
+            {
+                pipes[i] = CreateGasPipeAt(new Vector2Int(origins[i], 5), TileLayer.PipeMiddle);
+                RegisterOnMap(context.Map, pipes[i], TileLayer.PipeMiddle, new Vector3(origins[i], 0, 5));
+                TileMapTestUtilities.PlacePlenum(context, new Vector3(origins[i], 0, 5));
+            }
+
+            RecomputeAdjacency(context.Map, pipes);
+
+            AtmosSimulation turf = CreateTurf(context, origins);
+            using (turf)
+            {
+                var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
+                registry.RebuildAll(context.Map);
+                var observer = new AtmosPipeObserver(context.Map, registry);
+                var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+
+                Cut(4);
+                pipeSimulation.Tick(AtmosConstants.TickInterval);
+                Assert.AreEqual(2, registry.NetworkCount, "a lone cut rebuilds on the next tick");
+
+                Cut(7);
+                for (int tick = 1; tick < AtmosPipeObserver.RemovalRebuildIntervalTicks; tick++)
+                {
+                    pipeSimulation.Tick(AtmosConstants.TickInterval);
+                    Assert.AreEqual(2, registry.NetworkCount, $"tick {tick} after a rebuild still waits");
+                }
+
+                pipeSimulation.Tick(AtmosConstants.TickInterval);
+                Assert.AreEqual(3, registry.NetworkCount, "the interval is up");
+
+                Cut(5);
+                pipeSimulation.FlushTopology();
+                Assert.AreEqual(3, registry.NetworkCount, "the map editor's flush does not wait: 5 cut leaves 6 alone, 3 and 8");
+                Assert.IsFalse(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipes[2]), out _, out _));
+
+                void Cut(int x)
+                {
+                    context.Map.GetOrCreateTileLocation(TileLayer.PipeMiddle, new Vector3(x, 0, 5)).ClearAllPlacedObject();
+                    observer.OnTileCleared(null, new TileCoord(context.Map.MapId, x, 5), TileLayer.PipeMiddle);
+                }
+            }
+        }
+
+        [Test]
         public void RemovingALoneSegment_ReleasesAllItsGasAndDropsTheNetwork()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

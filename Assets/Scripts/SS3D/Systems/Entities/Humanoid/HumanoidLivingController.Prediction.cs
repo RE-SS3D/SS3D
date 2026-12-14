@@ -48,8 +48,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The planar velocity of the last step, m/s, on the owner and on the server: what ranged spread reads.</summary>
         public Vector3 StepVelocity { get; private set; }
 
-        /// <summary>This peer steps the body: its owner, and the server for a body someone owns. Not one a host despawned and still holds, off.</summary>
-        private bool StepsHere => gameObject.activeInHierarchy && (IsOwner || (IsServerInitialized && Owner.IsValid));
+        /// <summary>
+        /// This peer steps the body: its owner, and the server for a body someone owns. Not one a host despawned and still holds,
+        /// off. Not once a death destroyed this component (<c>Human.RpcDestroyComponents</c>): FishNet keeps it among the
+        /// corpse's prediction behaviours and still replays <see cref="Move"/> on it, and <c>gameObject</c> would throw.
+        /// </summary>
+        private bool StepsHere => this != null && gameObject.activeInHierarchy && (IsOwner || (IsServerInitialized && Owner.IsValid));
 
         private Ragdoll BodyRagdoll => _ragdoll != null ? _ragdoll : _ragdoll = GetComponent<Ragdoll>();
 
@@ -589,7 +593,8 @@ namespace SS3D.Systems.Entities.Humanoid
         [Reconcile]
         private void ReconcileMove(BodyMoveReconcile data, Channel channel = Channel.Unreliable)
         {
-            if (!IsOwner || IsServerInitialized)
+            // A death destroyed this component, and FishNet still hands it the corpse's reconciles (see StepsHere).
+            if (this == null || !IsOwner || IsServerInitialized)
             {
                 return;
             }
