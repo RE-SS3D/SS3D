@@ -5122,9 +5122,8 @@
             calls: ['Thrust and heading are readouts: control is direct from the keys (§5), not clicked on screen.'] },
         { id: 'airlock', group: 'Control and shared parts', name: 'Airlock', layer: MI_DOC, status: 'drawn', fresh: true, design: 'id-access.md, ai-cyborgs.md §3; /tg/’s airlock control and airlock electronics',
             needs: 'Remote door control (bolts, electrify, emergency access, safety, speed as door settings) and who opens it: the AI and cyborgs, an admin, or a door remote. The door, its access check, its wires and its open/bolted map setting are in the game.',
-            summary: 'A door’s own window: the airlock drawn live (leaves, bolts, power lines, hazard stripes, sparks) beside one tile per control, and an Access tab for who may pass.',
+            summary: 'A door’s own window: one tile per control, the power feeds from the APC beside them, and an Access tab for who may pass.',
             calls: [
-                'The door is the picture, not a diagram beside the controls: a switch flipped shows on it at once, in the same lights the door shows in the world (bolt lamps red, emergency amber).',
                 'Who gets it? /tg/ gives the control window to silicons only (crew use the wires). Drawn for the AI, admins and a later door remote; a crew member with the panel open and the right access would get only the Access tab.',
                 'Electrify is a segmented choice (off, 30 s, always), as /tg/’s temporary and permanent shock. Safety off lets the door close on someone.',
                 'Its wires stay on [the wire panel](#gameplay/wire-panel): a cut AI-link wire would grey this window out with “No connection”.'] },
@@ -5975,12 +5974,11 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'airlock', rev: '2026-12-13', area: 'gameplay', surface: 'airlock',
-            title: 'Airlock: a window of its own, with the door drawn live',
+            id: 'airlock', rev: '2026-12-14', area: 'gameplay', surface: 'airlock',
+            title: 'Airlock: a window of its own',
             asked: 'airlock doesn’t have its own UI anywhere, it needs to be interesting',
             changed: [
-                ['Airlock window', 'None: an airlock has only its wire panel', 'A new card after /tg/’s airlock control and airlock electronics: the door drawn live on the left, one tile per control on the right, and an Access tab'],
-                ['The door', '–', 'Two leaves in the department’s colour that slide apart when open; bolt pins that drop and light red; three lamps (power, bolts, emergency); hazard stripes for emergency access; sparks when electrified; a ring counting down to the auto-close'],
+                ['Airlock window', 'None: an airlock has only its wire panel', 'A new card after /tg/’s airlock control and airlock electronics: one tile per control, the power feeds beside them, and an Access tab. A drawn door beside the controls was tried and dropped (2026-12-14)'],
                 ['Power', '–', 'Main and backup lines from the APC, current running along the one in use; a cut line turns red and the backup takes over in warn, with the time until main power returns'],
                 ['Controls', '–', 'Door (open / close), bolts, electrify (off, 30 s, ∞), emergency access, ID scan, safety, speed and bolt lights. A tile doing something unusual takes its state colour'],
                 ['Access tab', '–', 'The levels it asks for (all of them, or any one) and the sides that open for anyone leaving, on a little compass'],
@@ -5998,10 +5996,9 @@
             decide: [
                 'Who gets this window? /tg/ gives it to silicons only (crew use the wires). Drawn for the AI, admins and a later door remote, with crew who have the panel open and the access getting only the Access tab.',
                 'Electrify as off / 30 s / ∞ (/tg/’s temporary and permanent shock), or just on and off?',
-                'Is the live door the right centrepiece, or should the controls take the whole window?',
             ],
             code: [
-                'A new `AirlockInterface.uxml` / `.uss` on `ui-tokens.uss` in the machine shell, with a painter for the door (leaves, pins, lamps, stripes, sparks) fed from the door’s state.',
+                'A new `AirlockInterface.uxml` / `.uss` on `ui-tokens.uss` in the machine shell.',
                 'Bolts, electrify, emergency access, safety and speed become door settings the server owns; the window sends requests and the server checks the user’s authority (AI, admin, or access for the Access tab).',
                 'A cut AI-link wire greys the window out with “No connection”.',
             ],

@@ -355,23 +355,10 @@
     });
 
     // An airlock's own window (owner, 2026-12-13: "airlock doesn't have its own UI anywhere, it needs to be interesting").
-    // After /tg/'s airlock control (what a silicon gets clicking a door) and its airlock electronics (who may pass): the
-    // door itself is the picture, drawn live, so every switch shows on it. Leaves slide, bolts drop into the frame and
-    // light red, power runs in from the APC on two lines (main, then backup), emergency access paints hazard stripes,
-    // electrified throws sparks. The controls are one tile each beside it; Access is the electronics.
+    // After /tg/'s airlock control (what a silicon gets clicking a door) and its airlock electronics (who may pass): one
+    // tile per control, the power feeds from the APC beside them (main, then backup), and Access for the electronics.
+    // A drawn door beside the controls was tried and dropped (owner, 2026-12-14: "that didn't work well").
     define('airlock', () => {
-        // The door: frame, two leaves in the department's colour, bolt pins, three lamps, and what's happening to it.
-        const door = ({ open, bolted, emergency, shock, power = 'main', closing } = {}) => dept('engineering', col('n-al__door'
-                + (open ? ' is-open' : '') + (bolted ? ' is-bolted' : '') + (emergency ? ' is-emergency' : '') + (shock ? ' is-shock' : '') + ' n-al__door--' + power,
-            box('n-al__frame',
-                box('n-al__gap'),
-                box('n-al__leaf n-al__leaf--l', box('n-al__glass'), box('n-al__stripe')),
-                box('n-al__leaf n-al__leaf--r', box('n-al__glass'), box('n-al__stripe')),
-                box('n-al__hazard'),
-                shock && box('n-al__sparks', ic('zap', 'n-al__spark n-al__spark--a'), ic('zap', 'n-al__spark n-al__spark--b'), ic('zap', 'n-al__spark n-al__spark--c'))),
-            row('n-al__bolts', box('n-al__pin'), box('n-al__pin')),
-            row('n-al__lamps', box('n-al__lamp n-al__lamp--power'), box('n-al__lamp n-al__lamp--bolt'), box('n-al__lamp n-al__lamp--emergency')),
-            closing && row('n-al__timer', vars({ '--at': closing.at }, box('n-al__ring')), cap('', closing.words))));
         // Power in from the APC: a line per feed, its current running while it carries power.
         const feed = (name, st, words) => row('n-al__feed n-al__feed--' + st, ic('bolt'), cap('n-al__feedname', name), box('n-al__line'), txt('n-al__feedwords', words));
         const power = p => col('n-al__power',
@@ -391,7 +378,7 @@
             tile('bulb', 'Bolt lights', 'On', { act: toggle(true) })));
         const TABS = [['Control', 'sliders'], ['Access', 'key']];
         const dev = (st, tab, ...body) => shell('airlock', 'AL-ENG-03 · airlock', { title: 'Airlock', sub: 'Engineering Bay 3', state: row('n-al__head', seg(TABS, tab, 'n-seg--tabs'), st), width: 820 }, ...body);
-        const view = (st, o, note) => [st, dev(chip(...o.chip), 0, row('n-two', col('n-al__hero', door(o), power(o.power || 'main')), col('n-grow', controls(o)))), note];
+        const view = (st, o, note) => [st, dev(chip(...o.chip), 0, row('n-two', col('n-grow', controls(o)), col('n-side', section('Power', 'bolt', 'access', power(o.power || 'main'))))), note];
         // Access: the electronics. Which levels, all or any of them, and the sides that open for anyone leaving.
         const level = (name, icon, d, on) => dept(d, row('n-access n-al__level' + (on ? '' : ' n-access--no'), ic(icon, 'n-cat'), txt('n-access__name', name), toggle(on)));
         const side = (dir, on) => box(`n-al__side n-al__side--${dir}${on ? ' is-on' : ''}`, ic('arrow', 'n-al__sidearrow'));
@@ -406,12 +393,12 @@
                 txt('n-al__compasswords', 'East side opens for anyone leaving'))),
         ));
         const S = [
-            view('closed', { chip: ['success', 'Closed'] }, 'Closed and powered. Each control is a tile: what it is, what it is now, and its switch. The door on the left is drawn from the same state, so a switch shows on it at once.'),
-            view('open', { chip: ['info', 'Open', 'Closes in 3 s'], open: true, closing: { at: '60%', words: '3 s' } }, 'Open: the leaves slide back into the frame and a ring counts down to the auto-close.'),
-            view('bolted', { chip: ['danger', 'Bolted'], bolted: true }, 'Bolted: the pins drop into the frame and the bolt lamp goes red, as the bolt lights do on the door in the world. Open is off until the bolts lift.'),
+            view('closed', { chip: ['success', 'Closed'] }, 'Closed and powered. Each control is a tile: what it is, what it is now, and its switch. Power comes in from the APC on the right: main, with backup ready.'),
+            view('open', { chip: ['info', 'Open', 'Closes in 3 s'], open: true, closing: { at: '60%', words: '3 s' } }, 'Open: the header counts down to the auto-close.'),
+            view('bolted', { chip: ['danger', 'Bolted'], bolted: true }, 'Bolted: the tile goes red, and Open is off until the bolts lift.'),
             view('backup', { chip: ['warning', 'On backup', 'Main back in 42 s'], power: 'backup' }, 'Main power cut (its wire, or the APC): the backup line takes over in warn, with the time until main power comes back. Both cut, and the door is dead: it can only be pried.'),
-            view('electrified', { chip: ['danger', 'Electrified', '24 s'], shock: true }, 'Electrified: sparks play over the door, and the tile counts down. ∞ keeps it live until switched off.'),
-            view('emergency', { chip: ['warning', 'Emergency access'], emergency: true }, 'Emergency access: it opens for anyone, ID or not. Hazard stripes march across the leaves so it reads from across the room.'),
+            view('electrified', { chip: ['danger', 'Electrified', '24 s'], shock: true }, 'Electrified: the tile counts down. ∞ keeps it live until switched off.'),
+            view('emergency', { chip: ['warning', 'Emergency access'], emergency: true }, 'Emergency access: it opens for anyone, ID or not.'),
         ];
         return [
             ...S.map(([id, content, note]) => state(id, id === 'electrified' ? 'electrified' : id === 'emergency' ? 'emergency access' : id === 'backup' ? 'on backup power' : id, [920, 560], content, { note })),
