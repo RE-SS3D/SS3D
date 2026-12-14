@@ -31,22 +31,28 @@ Visual language matches the diagnostic interface and radial menu work already do
 
 | Zone | Contents | Always visible? |
 |---|---|---|
-| Top-left | Vitals cluster (§5) | Yes, compact |
 | Top-right | Alert icon stack (§9) | Only active alerts |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
 | Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Drawn in the UI bible | Ability bar (§8a) | Only while something grants you an ability |
+| Right edge, lower | Vitals column — health, body, internals (§5), standing clear above the intent module | Yes |
 | Bottom-right | Intent module — help/harm toggle + modifier hints (§7) | Yes |
 
 Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
 
-## 5. Vitals cluster — doll replacement, part 1
+## 5. Vitals column — health, body, internals
 
-A small always-on card, not a body diagram — clicking it opens self-examine (`examine.md` §2): an aggregate condition read plus four thin bars (brute, burn, toxin, oxy), each rendered as a labeled icon + bar rather than a silhouette. Bars that are at zero stay visually quiet — no "OK" clutter, just a flat empty bar — so the cluster only draws the eye when something's actually wrong.
+Three icons down the right edge, standing clear above the intent module and below the out-of-character column, always on (owner, 2026-12-14, after /tg/'s health, health doll and internals icons in `screen_gen.dmi`; its mood face is left out). They sit on the world with no panel behind them, only a faint dark glow. Pointed at, each names itself.
 
-**Screen-space feedback carries the rest of the load that the doll used to:**
+- **Health:** a heartbeat trace in the colour of your health band, with a bright pulse running along it once a beat. The bands are /tg/'s (`carbon.dm`): full; over 80, 60, 40, 20 and 0 % of max health; crit; dead. The trace goes from green to red through them and its beat races in the two worst. Its words are /tg/'s too: 100 % only when full and nothing in between, so you read your health from the colour, not a number. In crit, CRIT. flashes on a plate over a flat bar with a red pulse running along it; dead, DEAD sits on a red plate over a grey bar.
+- **Body:** the health scanner's doll, small, in /tg/'s doll colours: each part goes from blue when unhurt through lime, yellow, amber and orange to blinking red as its damage nears its limit. A lost part blinks grey, a disabled one is a red and grey checker, and dead the whole doll is grey. A wounded part's outline pulses red, as /tg/'s does. Clicking it checks you over (examine yourself, `examine.md` §2), as /tg/'s doll does.
+- **Internals:** the mask and tank with the state's word: OFF, ON, and ON on red with an empty tank. Clicking it turns internals on or off. /tg/'s icon file draws the third state but its code never shows it; here it warns that you are breathing from nothing.
+
+This replaces the earlier plan here, a top-left card of four damage bars that avoided a body diagram (owner, 2026-12-14).
+
+**Screen-space feedback backs the column up:**
 
 | Condition | Feedback |
 |---|---|
@@ -59,7 +65,7 @@ This is diegetic in the same sense the hacking interface is diegetic — the pla
 
 **On-demand detail:** examining yourself (`examine.md` §2) describes your condition in plain sentences — "your left arm is badly bruised", "you feel light-headed". A per-limb readout is a later pass (`health.md` §7).
 
-**The body itself is the doll now:** damage renders directly on the character model — visible wounds, blood, burns, a limp on a hurt leg — both to the player (via self-view/camera framing) and to anyone else looking at them. This is a genuine upgrade over the old system: a medic can eyeball someone's injuries at a glance without opening anything, which SS13's 2D sprites couldn't really do.
+**The body shows its damage too:** damage renders directly on the character model — visible wounds, blood, burns, a limp on a hurt leg — both to the player (via self-view/camera framing) and to anyone else looking at them. This is a genuine upgrade over the old system: a medic can eyeball someone's injuries at a glance without opening anything, which SS13's 2D sprites couldn't really do. The HUD doll is for your own body, which you mostly can't see.
 
 ## 6. Zone targeting — doll replacement, part 2
 
@@ -162,7 +168,7 @@ Comms grew into its own system — local speech bubbles, distance/occlusion, cro
 
 | HUD element | Touches existing system |
 |---|---|
-| Vitals cluster, on-demand readout | Per-limb damage model (unchanged data layer) |
+| Vitals column (health band, body doll), on-demand readout | Per-limb damage model (unchanged data layer) |
 | Zone targeting | Combat/medical damage application, character skeleton/rig |
 | Hands, gear strip | `inventory-storage.md` §3, §6 |
 | Intent module | Click-resolution logic (what a plain click and each modifier+click does) |

@@ -521,6 +521,93 @@
         });
     }
 
+    // ══ Vitals: every state of the three chips. GpVitals (gameplay/new.js) has the bands, traces, doll and renders, so
+    // the HUD card draws the same. ══
+    const vitalsUrl = src => `url("${REPO}${encodeURI(src)}")`;
+    function vitalsChip(kind, cls, name, ...kids) {
+        const c = h('div', `vitals__chip vitals__chip--${kind}` + (cls ? ' ' + cls : ''));
+        const face = h('div', 'vitals__face');
+        face.append(...kids.filter(Boolean));
+        c.append(face, h('div', 'vitals__name', { text: name }));
+        return c;
+    }
+
+    function vitalsHealth(pct, dead) {
+        const b = window.GpVitals.band(pct, dead);
+        let kids;
+        if (b.tag) {
+            const pulse = h('div', 'vitals-health__pulse');
+            pulse.append(h('div', 'vitals-health__tip'));
+            const bar = h('div', 'vitals-health__bar');
+            bar.append(pulse);
+            kids = [h('div', 'vitals-health__tag', { text: b.tag }), bar];
+        } else {
+            kids = [h('div', 'vitals-health__trace'), b.mark && h('div', 'vitals-health__mark', { text: b.mark })];
+        }
+        const c = vitalsChip('health', 'vitals-health--' + b.id, 'Health', ...kids);
+        c.style.setProperty('--tone', b.tone);
+        c.style.setProperty('--period', b.period + 's');
+        if (b.beat) c.style.setProperty('--trace', window.GpVitals.trace(b.beat));
+        return c;
+    }
+
+    function vitalsBody(parts, dead) {
+        const V = window.GpVitals;
+        const doll = h('div', 'vitals-doll');
+        const masked = (cls, src) => {
+            const e = h('div', cls);
+            e.style.webkitMaskImage = e.style.maskImage = vitalsUrl(src);
+            return e;
+        };
+        V.doll(parts, dead).forEach(l => {
+            if (l.rim) {
+                const rims = h('div', 'vitals-doll__rims vitals-doll__rims--pulse');
+                V.RIM.forEach(([x, y]) => {
+                    const r = masked('vitals-doll__rim', l.src);
+                    r.style.translate = `${x}px ${y}px`;
+                    rims.append(r);
+                });
+                doll.append(rims);
+            }
+            const p = masked('vitals-doll__part' + (l.blink ? ' vitals-doll__part--blink' : '') + (l.disabled ? ' vitals-doll__part--disabled' : ''), l.src);
+            p.style.backgroundColor = l.color;
+            if (l.blink) p.style.setProperty('--blink', l.blink);
+            doll.append(p);
+        });
+        return vitalsChip('body', '', 'Check yourself', doll);
+    }
+
+    function vitalsInternals(state) {
+        const it = window.GpVitals.INTERNALS[state];
+        const art = h('div', 'vitals-internals__art');
+        art.style.backgroundImage = vitalsUrl(it.src);
+        return vitalsChip('internals', 'vitals-internals--' + state, it.name, art, h('div', 'vitals-internals__word', { text: it.word }));
+    }
+
+    // A row per chip, a cell per state under its caption.
+    function buildVitals(el) {
+        const grid = h('div', 'vitals-spec');
+        const line = (title, cells) => {
+            const r = h('div', 'vitals-spec__row');
+            r.append(h('div', 'vitals-spec__title', { text: title }));
+            cells.forEach(([chip, caption]) => {
+                const cell = h('div', 'vitals-spec__cell');
+                cell.append(chip, h('div', 'vitals-spec__cap', { text: caption }));
+                r.append(cell);
+            });
+            grid.append(r);
+        };
+        line('Health', [[vitalsHealth(100), '100 %'], [vitalsHealth(90), 'over 80'], [vitalsHealth(70), 'over 60'], [vitalsHealth(50), 'over 40'],
+            [vitalsHealth(30), 'over 20'], [vitalsHealth(10), 'over 0'], [vitalsHealth(-20), 'crit'], [vitalsHealth(0, true), 'dead']]);
+        // Every /tg/ level once: the arm 1, the chest 2, the leg 3, 4 and 5.
+        line('Body', [[vitalsBody({}), 'unhurt'], [vitalsBody({ 'arm-r': { brute: 15 }, chest: { burn: 35 } }), 'scratched'],
+            [vitalsBody({ 'leg-l': { brute: 50, wound: true } }), 'bleeding leg'], [vitalsBody({ chest: { burn: 75 } }), 'burnt chest'],
+            [vitalsBody({ chest: { brute: 95 } }), 'mangled chest'], [vitalsBody({ 'arm-l': { severed: true } }), 'arm lost'],
+            [vitalsBody({ 'leg-r': { brute: 70, disabled: true } }), 'leg disabled'], [vitalsBody({ chest: { brute: 60 } }, true), 'dead']]);
+        line('Internals', [[vitalsInternals('off'), 'off'], [vitalsInternals('on'), 'on'], [vitalsInternals('empty'), 'tank empty']]);
+        el.replaceWith(grid);
+    }
+
     // ══════════════════════════════════════════════════════════════════════
     // UXML printer: the element tree as UXML, for the port
     // ══════════════════════════════════════════════════════════════════════
@@ -5073,6 +5160,17 @@
                 'Every inventory slot opens it over itself: the hands, the gear and equipment wells, the pocket, storage cells (owner, 2026-12-14). Only a right click on the world keeps the wheel.',
                 'Centred on its slot, a long list reaches over the slots beside it while it is open, and an edge pushes it back on screen; it closes on a pick.',
             ] },
+        { id: 'vitals', group: 'Inventory and HUD', name: 'Vitals', layer: HUD_DOC, status: 'drawn', since: '2026-12-14', fresh: true, specimen: ['vitals'], pending: true,
+            design: 'owner, 2026-12-14, after /tg/’s health, health doll and internals icons',
+            needs: 'New in game: nothing on the HUD shows your health, body or internals today. It reads the health and internals state the scanner and the EVA switch already use.',
+            summary: 'Health, body and internals down the right edge, 85 px over the help/harm toggle: a trace in the health band’s colour, the [health scanner](#gameplay/health-scanner)’s doll in /tg/’s damage colours, and the mask and tank. Pointed at, each names itself.',
+            calls: [
+                'Health keeps /tg/’s bands (full; over 80, 60, 40, 20 and 0 %; crit; dead) and its words: 100 % when full (in SquareDeal), nothing in between. The line is the icon’s middle and 4 px thick in every state, so it never jumps. The trace’s colour runs `--ui-ok` to `--ui-danger` through two in-between tokens, and its beat races in the two worst bands; a bright pulse sweeps it once a beat.',
+                'The body is the scanner’s part layers at 31 × 62 in /tg/’s doll colours (owner): each part’s damage over its max in fifths, blue unhurt, then lime, yellow, amber, orange, and red blinking at the worst. A lost part blinks grey, a disabled one is a red and grey checker, dead all grey. A wounded part’s outline pulses /tg/’s #ff0033 over 3 s. Its click checks you over (examine yourself).',
+                'Crit and death keep /tg/’s pictures: CRIT. on a plate flashing blue then yellow over a flat black bar edged orange, a red pulse with a white tip running along it; DEAD on a red plate edged grey over a grey-edged bar, a slow grey pulse.',
+                'Internals are the owner’s renders of /tg/’s three, with its word in the corner: OFF in black, ON (the hose joined, the tank green), and ON on a plate in the render’s outline red with an empty tank. /tg/ draws the third but never shows it.',
+                'No panels behind them (owner): the icons sit on the world under a faint black glow, a gear slot’s 64 px each, 8 px apart. No mood face (owner).',
+            ] },
         { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
             design: 'the old build’s many-items screenshot; owner, 2026-12-11',
             needs: 'New in game: nothing lists everything under the cursor today (the pick returns the topmost item only), so it needs that query and a small panel.',
@@ -5492,7 +5590,7 @@
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
         ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel', airlock: 'door' }],
         ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
-            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'held-menu': 'hand', 'pile-picker': 'box', 'ooc-column': 'chat',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'held-menu': 'hand', vitals: 'heartOrgan', 'pile-picker': 'box', 'ooc-column': 'chat',
             'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
         ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand','progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
             'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
@@ -6110,6 +6208,36 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'vitals-column', rev: '2026-12-14 (5)', area: 'gameplay', surface: 'vitals',
+            title: 'Vitals: health, body and internals down the right edge',
+            asked: 'lets add another part of the hud that has been missing. we can create a new entry for it, Vitals its 4 icons on the lower/mid right. icon 1 is mood. but we can ignore that. second is vitals, in screen_gen.dmi we have them under health+number I want to remake them. keep general vibe. third is bodyparts, you can use the same set you have in the medical scanner for the part icons. last one is internals, here’s the files. I’m not sure what the internal 2 is for. you can try to find it in the ss13 codebase',
+            then: '[look] could be worse, remove the slot panel from these, they don’t have one. make the 100% a bit bigger, make the pulse line thicker. the crit one is bad. the crit text needs to be above the line, keep it as “CRIT.”, needs a background panel that flashes blue with a lighter outline, and then flashes yellow with the text being red and the outline orange, with the line totally flat, black with orange outline, with the blood pulse animation as usual, red with a small white dot where the tip of the signal is. dead is also bad, needs to be on top, black bar with grey outline, and the text inside a red panel with grey outline too. with a very slow greyscale pulse. the internals part doesn’t have the OFF and ON texts. [line] the 100% isn’t centralized correctly with the pulse, and lets try using another font for it try squaredeal. can you add a little faint glow behind all the vitals elements? super subtle. the pulse line should be what defined the center of that panel, I don’t want the pulse indicator jumping around, the pulse line should be the same thickness in all states, now its too thick on critical/dead but not thick enough on healthy and hurt. the crit and dead text panels are also too big, they should be 30% smaller. the red on the oxigen tank empty also doesn’t matches the icon outline. [look] can we try a black glow instead. internals off text should be black, crit pulse line now is too thin, both crit and dead text panels are too big, the background panel should be smaller, keep the text size samey. make them a bit more rounded. [look] for bodyparts, can we keep the SS13 color scheme, and make the bodyparts container like 15% bigger. this whole menu can go 35% up too, its not glued to the intent menu at all.',
+            changed: [
+                ['Health', 'Nothing on the HUD', 'A 4 px line at the icon’s middle in every state: the band’s trace with a pulse sweeping it, 100 % under it in SquareDeal when full; in crit a flat bar, 4 px inside a 1 px orange edge, with a red pulse and white tip under CRIT. on a small round plate flashing blue then yellow; dead the same bar edged grey, a slow grey pulse, under DEAD on a red plate'],
+                ['Body', 'Nothing on the HUD (the scanner’s doll only)', 'The scanner’s part layers at 31 × 62 in /tg/’s doll colours, blue to blinking red by fifths; lost parts blink grey, disabled ones a red and grey checker; a wound’s outline pulses red; a click checks you over'],
+                ['Internals', 'An EVA switch beside the hands while a mask is worn', 'The owner’s renders of /tg/’s three states with OFF in black, ON, or ON on the render’s outline red for an empty tank; a click toggles'],
+                ['Place', 'The design’s top-left card of four bars, never built', 'Right edge, 85 px over the help/harm toggle, 64 px each, 8 px apart, no panel, a faint black glow behind each'],
+            ],
+            shots: [
+                ['vitals', 'healthy', 'healthy'],
+                ['vitals', 'hurt', 'hurt, on internals'],
+                ['vitals', 'critical', 'critical, tank empty'],
+                ['vitals', 'dead', 'dead'],
+            ],
+            look: [['Every state', '#vitals'], ['On the HUD', '#gameplay/vitals'], ['The scanner’s doll', '#gameplay/health-scanner'], ['EVA switches', '#gameplay/hands-strip']],
+            decide: [
+                'In /tg/, internal2 (the red outline) is in the icon file since 2014 but no code ever sets it; only off and on are used. Here it means on with an empty tank. Keep that, or a different warning (no mask, the tank running low)?',
+                'The internals switch beside the hands (EVA switches) does the same job. Drop it there and keep magboots alone, or keep both?',
+                'Internals always shows, as /tg/’s does, even with no mask or tank on you. Hide it until you wear a mask?',
+            ],
+            code: [
+                'Not in the game. One view in the main HUD document at the right edge, reading the health state the scanner reads (`HealthScanSnapshotMapper` bands and `ZoneFill`) and the internals state the EVA switch reads.',
+                'Health: Painter2D strokes the trace in the tone and a lighter stretch of it from a running offset; CRIT. and DEAD are Labels on plates, the crit plate swapping two classes on a timer, the bar a VisualElement with a pulse child tweened along it. `GpVitals` in `gameplay/new.js` has the bands, paths and periods.',
+                'Body: the scanner’s Harm layers at 31 × 62 with its rim technique, 1 px offsets, tinted from `GpVitals.doll`’s /tg/ levels; a checker texture for a disabled part. Internals: `Icons/Rendered/InternalsOff`, `InternalsOn`, `InternalsAlert` (new, the owner’s renders) and a Label.',
+                'Design: `main-hud.md` §4 and §5.',
+            ],
+        },
         {
             id: 'storage-slots-tether', rev: '2026-12-14 (4)', area: 'gameplay', surface: 'storage',
             title: 'Storage panels: a compact mode, lit slots, a tether that stretches',
@@ -7171,6 +7299,7 @@
         step('pile picker', () => $$('[data-build="pile"]').forEach(buildPile));
         step('radial', () => $$('[data-build="radial"]').forEach(buildRadial));
         step('held item menu', () => $$('[data-build="held"]').forEach(buildHeld));
+        step('vitals', () => $$('[data-build="vitals"]').forEach(buildVitals));
         step('map editor', () => {
             $$('[data-build="camera-dial"]').forEach(buildCameraDial);
             buildMapEditor();

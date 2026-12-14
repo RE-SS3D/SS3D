@@ -673,6 +673,225 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+ * Vitals (new, 2026-12-14, owner, after /tg/'s health, health doll and internals icons; their mood face is left out):
+ * three icons down the right edge, over the help/harm toggle, straight on the world with no panel (owner: "they don't
+ * have one"). Each takes a gear slot's 64 px. Pointed at, one names itself on a plate to its left; the body's click
+ * checks you over (examine yourself), the internals' turns them on or off.
+ * ══════════════════════════════════════════════════════════════════════════ */
+/* C# sets left and top: the column's right edge on the toggle's, its foot 85 px over it, so it reads as its own column
+   and not part of the toggle (owner, 2026-12-14: up 35 % of its height). */
+.vitals {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    row-gap: 8px;
+}
+
+.vitals__chip {
+    position: relative;
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+}
+
+/* What the icon draws, under a faint black glow (owner, 2026-12-14: "super subtle", then black), lifting it off a lit
+   floor. web-only: USS has no filter; C# puts a pre-blurred black copy of the icon behind it, or a soft sprite. */
+.vitals__face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.55));
+}
+
+/* The name plate: the gear slots' hover name, to the left, as the column is on the screen's edge. */
+.vitals__name {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    translate: 0 -50%;
+    display: none;
+    width: max-content; /* web-only: an absolute box on the screen's edge would shrink to the icon's width */
+    padding: 3px 7px;
+    white-space: nowrap;
+    background-color: var(--ui-float);
+    border: var(--ui-hairline) solid var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text);
+    font: 10px/1.2 var(--ui-font-label), monospace;
+}
+
+.vitals__chip:hover > .vitals__name,
+.vitals__chip.is-hover > .vitals__name { display: flex; }
+
+/* Health: the line is the icon's middle in every state, 4 px thick, so it never moves (owner); the words sit over or
+   under it. The band's trace in a 56 × 24 box, its baseline 14 px down (so the box's top is 18), its spike on the
+   centre, and a bright pulse sweeping along it once a beat. JS sets --tone, --period and --trace (GpVitals in
+   gameplay/new.js). C#: Painter2D strokes the trace in the tone and a short lighter stretch of it from an offset that
+   runs along its length. */
+.vitals-health__trace {
+    position: absolute;
+    left: 4px;
+    top: 18px;
+    width: 56px;
+    height: 24px;
+    -webkit-mask: var(--trace) 0 0 / 100% 100% no-repeat; /* web-only */
+    mask: var(--trace) 0 0 / 100% 100% no-repeat; /* web-only */
+    background-image: linear-gradient(90deg, var(--tone) 0 40%, var(--ui-text) 50%, var(--tone) 60% 100%);
+    background-size: 300% 100%;
+    animation: vitals-sweep var(--period) linear infinite; /* web-only */
+}
+
+/* 100 % under the line when full, as /tg/ writes it, and nothing in the bands below. In SquareDeal (owner). */
+.vitals-health__mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45px;
+    text-align: center;
+    color: var(--tone);
+    font: 15px/1 "SquareDeal", monospace; /* web-only. USS: -unity-font-definition */
+}
+
+/* Crit and dead, /tg/'s last two: the word on a small round plate over the line, here a flat black bar in a 1 px
+   edge, 4 px inside as the trace is, a pulse running along it. */
+.vitals-health__tag {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    translate: -50% 0;
+    padding: 1px 2px 0;
+    border: 1px solid;
+    border-radius: 4px;
+    white-space: nowrap;
+    font: 9px/1 var(--ui-font-label), monospace;
+    letter-spacing: 0.04em;
+}
+
+.vitals-health__bar {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 29px;
+    height: 6px;
+    border: 1px solid;
+    border-radius: 2px;
+    background-color: rgb(8, 8, 8);
+    overflow: hidden;
+}
+
+.vitals-health__pulse {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 100%;
+    animation: vitals-run var(--period) linear infinite; /* web-only. C#: left tweened 0 to 100 % of the bar */
+}
+
+/* The pulse's white tip, crit only. */
+.vitals-health__tip {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 3px;
+    height: 100%;
+    background-color: rgb(255, 255, 255);
+}
+
+/* CRIT.: the plate flashes blue (a lighter edge, a white word) then yellow (an orange edge, a red word), as /tg/'s
+   does; the bar edged orange, a red pulse with a white tip once a beat. */
+.vitals-health--crit .vitals-health__tag { animation: vitals-crit 0.8s step-end infinite; } /* web-only: C# swaps the classes */
+.vitals-health--crit .vitals-health__bar { border-color: rgb(255, 128, 32); }
+.vitals-health--crit .vitals-health__pulse { background-image: linear-gradient(90deg, rgba(230, 32, 32, 0), rgb(230, 32, 32) 60%); }
+
+/* DEAD: the word on a red plate in a grey edge, over a bar in the same grey, a slow grey pulse along it. */
+.vitals-health--dead .vitals-health__tag {
+    background-color: rgb(140, 22, 22);
+    border-color: rgb(140, 140, 140);
+    color: rgb(235, 235, 235);
+}
+
+.vitals-health--dead .vitals-health__bar { border-color: rgb(110, 110, 110); }
+.vitals-health--dead .vitals-health__pulse { width: 22px; background-image: linear-gradient(90deg, rgba(150, 150, 150, 0), rgb(150, 150, 150) 50%, rgba(150, 150, 150, 0)); }
+.vitals-health--dead .vitals-health__tip { display: none; }
+
+@keyframes vitals-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes vitals-run { from { left: 0; translate: -100% 0; } to { left: 100%; translate: 0 0; } }
+@keyframes vitals-crit {
+    0%, 100% { background-color: rgb(28, 84, 232); border-color: rgb(130, 180, 255); color: rgb(255, 255, 255); }
+    50% { background-color: rgb(255, 204, 40); border-color: rgb(255, 128, 32); color: rgb(220, 28, 28); }
+}
+@keyframes vitals-wound { 0%, 100% { opacity: 0; } 50% { opacity: 0.78; } }
+@keyframes vitals-blink { 50% { background-color: var(--blink); } }
+
+/* Body: the health scanner's part layers (Harm/HarmBase*, 296 × 585) drawn 31 × 62, in /tg/'s doll colours (owner,
+   2026-12-14), which JS sets on each part (GpVitals.doll). A rim is four copies of a part's mask 1 px off each way,
+   under it, in /tg/'s wound red. */
+.vitals-doll {
+    position: absolute;
+    left: 50%;
+    top: 1px;
+    width: 31px;
+    height: 62px;
+    translate: -50% 0;
+}
+
+.vitals-doll__part,
+.vitals-doll__rims,
+.vitals-doll__rim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.vitals-doll__part,
+.vitals-doll__rim {
+    -webkit-mask-size: 100% 100%; /* web-only: USS tints the image */
+    mask-size: 100% 100%;
+}
+
+.vitals-doll__rim { background-color: rgb(255, 0, 51); } /* /tg/'s wound outline, #ff0033 */
+.vitals-doll__rims--pulse { animation: vitals-wound 3s ease-in-out infinite; } /* web-only: C# tweens the rims' tint alpha */
+
+/* /tg/'s two-frame parts: the worst damage blinks red to bright red, a lost part grey to dark. JS sets --blink.
+   web-only: C# swaps the tint on a timer. */
+.vitals-doll__part--blink { animation: vitals-blink 1s step-end infinite; }
+
+/* A disabled part: /tg/'s red and grey checker, 2 px squares. web-only: C# draws a checker texture through the mask. */
+.vitals-doll__part--disabled { background-image: repeating-conic-gradient(rgb(189, 6, 0) 0 25%, transparent 0 50%); background-size: 4px 4px; }
+
+/* Internals: the owner's renders of the mask and tank, as they are, and the state's word in the corner as /tg/'s: OFF
+   black, ON white, and with the tank empty ON on a plate in the render's outline red. */
+.vitals-internals__art {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    background-position: center;
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+
+.vitals-internals__word {
+    position: absolute;
+    right: 0;
+    bottom: 1px;
+    padding: 2px 3px 1px;
+    border-radius: 3px;
+    color: var(--ui-text);
+    font: 12px/1 var(--ui-font-label), monospace;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.vitals-internals--off .vitals-internals__word { color: rgb(0, 0, 0); text-shadow: none; } /* owner: OFF in black */
+.vitals-internals--empty .vitals-internals__word { background-color: rgb(255, 18, 0); text-shadow: none; } /* the render's outline red */
+
+/* ══════════════════════════════════════════════════════════════════════════
  * Menu screens (character setup and its kin)
  * ══════════════════════════════════════════════════════════════════════════ */
 /* SquareDeal's line box is exactly 1 em (ascent .75 + descent .25), which is also UI Toolkit's line height for it:

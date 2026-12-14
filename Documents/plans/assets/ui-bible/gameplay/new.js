@@ -1179,6 +1179,115 @@
     // components.css styles; new.css only fits them to the gameplay tree. Places are the frame's: the hands' wells are
     // 110 px, 6 px apart, centred on 960 with their top at 980 (layout.css), and the band ends 12 px over them, as a
     // storage panel does.
+    // ══ Vitals ══════════════════════════════════════════════════════════════
+    // Health, body and internals down the right edge, over the help/harm toggle (owner, 2026-12-14, after /tg/'s
+    // screen_gen.dmi health, health doll and internals icons; their mood face is left out). The #vitals specimen
+    // (bible.js) and the HUD card both draw from these sums. C#: one view over the health and internals state.
+    window.GpVitals = (() => {
+        // /tg/'s carbon.dm bands: full; above 80, 60, 40, 20 and 0 % of max health; crit at 0 or under; dead. tone: the
+        // trace's colour; beat: its shape (TRACE); period: one run of the pulse along it, s; mark: the word under it, as
+        // /tg/ writes 100 % only when full and nothing in between; tag: crit's and death's word, on a plate over a flat bar.
+        const BANDS = [
+            { id: 'full', tone: 'var(--ui-ok)', beat: 'sinus', period: 1.4, mark: '100%' },
+            { id: 'fine', tone: 'var(--ui-ok)', beat: 'sinus', period: 1.4 },
+            { id: 'sore', tone: 'var(--ui-vitals-lime)', beat: 'sinus', period: 1.25 },
+            { id: 'hurt', tone: 'var(--ui-warn)', beat: 'sinus', period: 1.1 },
+            { id: 'bad', tone: 'var(--ui-vitals-orange)', beat: 'racing', period: 0.9 },
+            { id: 'worst', tone: 'var(--ui-danger)', beat: 'racing', period: 0.8 },
+            { id: 'crit', tone: 'var(--ui-danger)', period: 1.2, tag: 'CRIT.' },
+            { id: 'dead', tone: 'var(--ui-text-faint)', period: 4, tag: 'DEAD' },
+        ];
+        const band = (pct, dead) => BANDS[dead ? 7 : pct <= 0 ? 6 : pct >= 100 ? 0 : 6 - Math.ceil(pct / 20)];
+        // The traces in a 56 × 24 box, the baseline at 14 and the spike on the centre: a heartbeat, and a racing, ragged
+        // one (/tg/'s two worst bands). Drawn 4 px wide, as thick as crit's and death's bar.
+        const TRACE = {
+            sinus: 'M0 14H15.5L18 11L20.5 14H24L25.5 16.5L28 4L30.5 22L32 14H35.5L38 10H41.5L44 14H56',
+            racing: 'M0 14H16.5L18.5 7L20.5 19L23 4L25 21L27 6L29 20L31.5 4L34 21L36 8L38 18L39.5 14H56',
+        };
+        const trace = beat => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 24">'
+            + `<path d="${TRACE[beat]}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`) + '")';
+        // The health scanner's part layers in /tg/'s doll colours (owner, 2026-12-14; screen_objects.dm healthdoll/human,
+        // the fills of screen_gen.dmi's limb states). A part's level is its brute and burn over its max (here 100) in
+        // fifths, rounded up: 0 unhurt blue, lime, yellow, amber, orange, and 5 red blinking to bright red. A lost part
+        // blinks grey to dark, a disabled one is a red and grey checker, and dead the whole doll is grey.
+        const ZONES = { head: ['Head'], chest: ['Chest'], groin: ['Pelvis'], 'arm-l': ['ArmL1', 'ArmL2'], 'arm-r': ['ArmR1', 'ArmR2'],
+            'leg-l': ['LegL1', 'LegL2'], 'leg-r': ['LegR1', 'LegR2'] };
+        const LEVEL = ['#2a72aa', '#a6bd00', '#bda600', '#bd7e00', '#bd4200', '#bd0600'];
+        const GREY = '#5e5e5e';
+        const level = (brute = 0, burn = 0) => Math.max(0, Math.min(5, Math.ceil((brute + burn) / 20)));
+        // parts: { zone: { brute, burn, wound, severed, disabled } }. A layer per image: its source, colour, the colour it
+        // blinks to, a disabled checker, and whether its outline pulses /tg/'s wound red (WOUND) over 3 s.
+        const doll = (parts = {}, dead = false) => Object.entries(ZONES).flatMap(([zone, names]) => {
+            const p = parts[zone] || {};
+            const lv = level(p.brute, p.burn);
+            let color = LEVEL[lv], blink = lv === 5 ? '#ff0000' : null, disabled = false, rim = !!p.wound;
+            if (p.severed) { color = GREY; blink = '#343434'; rim = false; }
+            else if (p.disabled) { color = GREY; blink = null; disabled = true; }
+            if (dead) { color = GREY; blink = null; disabled = false; rim = false; }
+            return names.map(n => ({ src: 'Assets/Art/Graphics/UI/Harm/HarmBase' + n + '.png', zone, color, blink, disabled, rim }));
+        });
+        const WOUND = '#ff0033';
+        // The rim: four copies of a part's mask, 1 px off each way, under it (the scanner's rim, as USS has no blur).
+        const RIM = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        // The owner's renders (2026-12-14), /tg/'s internal0–2: off, on, and on with nothing to breathe, with /tg/'s word in
+        // the corner. /tg/ draws the third but never shows it; here it is an empty tank.
+        const R = 'Assets/Art/Icons/Rendered/';
+        const INTERNALS = {
+            off: { src: R + 'InternalsOff.png', name: 'Internals off', word: 'OFF' },
+            on: { src: R + 'InternalsOn.png', name: 'Internals on', word: 'ON' },
+            empty: { src: R + 'InternalsAlert.png', name: 'Tank empty', word: 'ON' },
+        };
+        return { BANDS, band, trace, doll, WOUND, RIM, INTERNALS };
+    })();
+
+    // The vitals column on the HUD: its right edge on the help/harm toggle's, its foot 85 px over it (owner: up 35 % of
+    // its height, not glued to the toggle). Higher, it would meet the OOC column, docked on the edge at 60 % height.
+    define('vitals', () => {
+        const CROP = [1560, 660, 360, 420];
+        const V = window.GpVitals;
+        const chip = (kind, cls, name, hover, ...kids) => box(`vitals__chip vitals__chip--${kind} ${cls}${hover ? ' is-hover' : ''}`,
+            box('vitals__face', ...kids), row('vitals__name', cap('', name)));
+        const health = (pct, dead, hover) => {
+            const b = V.band(pct, dead);
+            const kids = b.tag
+                ? [cap('vitals-health__tag', b.tag), box('vitals-health__bar', box('vitals-health__pulse', box('vitals-health__tip')))]
+                : [box('vitals-health__trace'), b.mark && cap('vitals-health__mark', b.mark)];
+            return vars({ '--tone': b.tone, '--period': b.period + 's', ...(b.beat ? { '--trace': V.trace(b.beat) } : {}) },
+                chip('health', 'vitals-health--' + b.id, 'Health', hover, ...kids));
+        };
+        const layer = (cls, src, tint, at) => with_(nd('VisualElement', cls, [], { pic: { src, fit: 'fill', tint } }),
+            at ? { i: { translate: `${at[0]}px ${at[1]}px` } } : {});
+        const body = (parts, dead, hover) => chip('body', '', 'Check yourself', hover,
+            box('vitals-doll', V.doll(parts, dead).flatMap(l => [
+                l.rim && box('vitals-doll__rims vitals-doll__rims--pulse', V.RIM.map(at => layer('vitals-doll__rim', l.src, V.WOUND, at))),
+                vars(l.blink ? { '--blink': l.blink } : {}, layer('vitals-doll__part' + (l.blink ? ' vitals-doll__part--blink' : '')
+                    + (l.disabled ? ' vitals-doll__part--disabled' : ''), l.src, l.color)),
+            ])));
+        const internals = (state, hover) => {
+            const it = V.INTERNALS[state];
+            return chip('internals', 'vitals-internals--' + state, it.name, hover,
+                nd('VisualElement', 'vitals-internals__art', [], { pic: { src: it.src, fit: 'contain' } }), cap('vitals-internals__word', it.word));
+        };
+        const s = (id, label, chips, note) => {
+            const column = with_(box('vitals', ...chips), { i: { left: 1836 - CROP[0] + 'px', top: 733 - CROP[1] + 'px' } });
+            const host = nd('TemplateContainer', 'n-stage n-stage--fill', [column], { r: CROP, sh: null });
+            host.sh = SHEETS();
+            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [shippedRoot('intent', 'help'), host] };
+        };
+        const HURT = { 'arm-r': { brute: 45, wound: true }, chest: { burn: 30 } };
+        const WRECKED = { head: { brute: 30 }, chest: { brute: 85, wound: true }, 'arm-l': { severed: true }, 'leg-l': { brute: 70, disabled: true }, 'leg-r': { burn: 60 } };
+        return [
+            s('healthy', 'healthy', [health(100), body({}), internals('off')],
+                'No panels: the icons sit on the world, each under a faint black glow. The line is the health icon’s middle in every state, so it never jumps. Full health writes 100 % under it in SquareDeal, as /tg/ does; below it the trace’s colour and beat tell the band, with no number. The body is the health scanner’s doll in /tg/’s colours, blue when unhurt. Internals: the mask and tank, OFF in black. The column stands 85 px over the help/harm toggle, its own thing.'),
+            s('hurt', 'hurt, on internals', [health(55), body(HURT, false, true), internals('on')],
+                'Between 40 and 60 % the trace goes amber. Each part takes /tg/’s colour for its damage: the burnt chest yellow, the beaten arm amber, its wound’s outline pulsing red. Pointed at, the doll names its click: Check yourself, which examines you. Internals ON: the hose joins the mask and the tank goes green.'),
+            s('critical', 'critical, tank empty', [health(-10), body(WRECKED), internals('empty', true)],
+                '/tg/’s CRIT.: the word on a plate flashing blue then yellow over the line, here a flat black bar edged orange, as thick inside as the trace and just as high, with a red pulse running along it and a white dot at its tip. The doll as /tg/ draws it: the chest at its worst blinking red, the lost arm blinking grey, the disabled leg a red and grey checker. Internals on with nothing in the tank: the render’s red outline, ON on a plate in the same red.'),
+            s('dead', 'dead', [health(0, true), body(WRECKED, true), internals('off')],
+                'DEAD on a red plate edged grey, over a black bar in the same grey with a slow grey pulse along it; the doll greys.'),
+        ];
+    });
+
     define('held-menu', () => {
         const CROP = [551, 860, 818, 220];
         const HAND_X = [902, 1018];

@@ -113,6 +113,8 @@
     --ui-warn-soft: rgba(255, 188, 64, 0.14);
     --ui-ok-soft: rgba(92, 214, 122, 0.14);
     --ui-info-soft: rgba(86, 178, 255, 0.14);
+    --ui-vitals-lime: rgb(174, 201, 93);   /* the health trace between --ui-ok and --ui-warn (vitals, /tg/'s third band) */
+    --ui-vitals-orange: rgb(249, 138, 69); /* and between --ui-warn and --ui-danger (its fifth) */
     /* Departments as UI text, glyphs, edges and soft fills (lobby, character window): brighter than the shipped
        pastels, so eight read apart. The decals' darker tones (DepartmentColorsSettings) stay in the world. */
     --ui-dept-command: rgb(112, 160, 255);
