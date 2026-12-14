@@ -4,7 +4,6 @@ using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
-using SS3D.Data;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -18,18 +17,16 @@ using SS3D.Systems.Screens;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.TileMapCreator;
-using SS3D.UI.Shell;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Construction
 {
     /// <summary>
     /// Held-item cell actions (D3 of 2026-11_construction-mvp1, revised D14): steel sheets on a hull hole, the
     /// one cell with no object to hover. The owning client shows a ghost of the plating under the cursor
-    /// through <see cref="ConstructionHologram"/>, with the fail reason and an "n / m" cost tag; a click sends
+    /// through <see cref="ConstructionGhostPresenter"/>, with the fail reason and an "n / m" cost tag; a click sends
     /// one ServerRpc with the cell and step. Girders, floor tiles and wreckage are interactions on the
-    /// hovered floor or plating (<see cref="ConstructionRule.ActsOnCell"/>). The server checks rule, reach,
+    /// hovered floor or plating (<see cref="AssemblyStepRule.IsCellAction"/>). The server checks rule, reach,
     /// materials and <see cref="BuildChecker"/>, runs the step on a timer with the same cancel rules as
     /// <see cref="DelayedInteraction"/>, and spends materials only at completion. Steps on existing objects
     /// (weld, plate, pry) are ordinary interactions, see <see cref="ConstructionInteractions"/>.
@@ -38,7 +35,6 @@ namespace SS3D.Systems.Construction
     public sealed partial class ConstructionPlacementSubSystem : NetworkSubSystem, IWorldClickHandler
     {
         private const float CheckInterval = 0.2f;
-        private const float GhostLift = 0.02f;
         private const float RejectShowSeconds = 1.5f;
 
         private sealed class PendingCellAction
@@ -68,12 +64,10 @@ namespace SS3D.Systems.Construction
 
         // Client
         private readonly List<AssemblyStepRule> _cellRules = new();
+        private readonly ConstructionGhostPresenter _ghost = new();
         private AssemblyStepRule _ghostRule;
         private Vector3 _ghostGrid;
         private bool _ghostValid;
-        private ConstructionHologram _hologram;
-        private TileObjectSo _hologramSource;
-        private Label _ghostLabel;
         private Camera _camera;
         private int _clientActionId = -1;
         private int _clientRingId = DelayedProgressFeedback.NoRing;
@@ -235,8 +229,7 @@ namespace SS3D.Systems.Construction
             _ghostRule = rule;
             _ghostGrid = grid;
             _ghostValid = valid;
-            ShowHologram(result, grid, valid);
-            ShowLabel(grid, message, valid);
+            _ghost.Show(result, grid, message, valid, ResolveCamera());
         }
 
         [Client]
@@ -309,106 +302,11 @@ namespace SS3D.Systems.Construction
         }
 
         [Client]
-        private void ShowHologram(TileObjectSo result, Vector3 grid, bool valid)
-        {
-            if (result == null)
-            {
-                DestroyHologram();
-                return;
-            }
-
-            if (_hologram == null || _hologramSource != result)
-            {
-                DestroyHologram();
-                GameObject prefab = Assets.Get<GameObject>(result.PrefabAsset);
-                if (prefab == null)
-                {
-                    return;
-                }
-
-                GameObject ghost = Instantiate(prefab);
-                // PlacedTileObject.Create places tiles with yaw only; match it (tile map Pitfall).
-                ghost.transform.localRotation = Quaternion.identity;
-                _hologram = new ConstructionHologram(ghost, grid, Direction.North, result.placementYOffset + GhostLift);
-                ghost.transform.position = grid + Vector3.up * (result.placementYOffset + GhostLift);
-                ghost.transform.rotation = _hologram.TargetWorldRotation;
-                _hologramSource = result;
-            }
-
-            _hologram.TargetPosition = grid;
-            _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
-            _hologram.UpdateRotationAndPosition();
-        }
-
-        [Client]
-        private void ShowLabel(Vector3 grid, string text, bool valid)
-        {
-            if (!EnsureLabel())
-            {
-                return;
-            }
-
-            Camera camera = ResolveCamera();
-            IPanel panel = _ghostLabel.panel;
-            Vector3 screen = camera != null ? camera.WorldToScreenPoint(grid + Vector3.up * 0.6f) : Vector3.back;
-            if (panel == null || screen.z <= 0f || string.IsNullOrEmpty(text))
-            {
-                _ghostLabel.style.display = DisplayStyle.None;
-                return;
-            }
-
-            Vector2 point = InputInterface.ScreenToPanel(panel, new Vector2(screen.x, screen.y));
-            _ghostLabel.text = text;
-            _ghostLabel.style.color = valid ? new Color(0.75f, 1f, 0.75f) : new Color(1f, 0.6f, 0.55f);
-            _ghostLabel.style.left = point.x - 150f;
-            _ghostLabel.style.top = point.y - 24f;
-            _ghostLabel.style.display = DisplayStyle.Flex;
-        }
-
-        [Client]
-        private bool EnsureLabel()
-        {
-            if (_ghostLabel != null && _ghostLabel.panel != null)
-            {
-                return true;
-            }
-
-            if (!SubSystems.TryGet(out UiShellSubSystem shell) || !shell.TryGetLayer(UiLayer.Overlay, out VisualElement layer))
-            {
-                return false;
-            }
-
-            _ghostLabel = new Label { name = "construction-ghost-label", pickingMode = PickingMode.Ignore };
-            _ghostLabel.style.position = UnityEngine.UIElements.Position.Absolute;
-            _ghostLabel.style.width = 300f;
-            _ghostLabel.style.unityTextAlign = TextAnchor.LowerCenter;
-            _ghostLabel.style.fontSize = 13f;
-            _ghostLabel.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), blurRadius = 2f, color = new Color(0f, 0f, 0f, 0.85f) };
-            layer.Add(_ghostLabel);
-            return true;
-        }
-
-        [Client]
         private void HideGhost()
         {
             _ghostRule = null;
             _ghostValid = false;
-            DestroyHologram();
-            if (_ghostLabel != null)
-            {
-                _ghostLabel.style.display = DisplayStyle.None;
-            }
-        }
-
-        private void DestroyHologram()
-        {
-            if (_hologram != null && _hologram.Hologram != null)
-            {
-                _hologram.Destroy();
-            }
-
-            _hologram = null;
-            _hologramSource = null;
+            _ghost.Hide();
         }
 
         private Camera ResolveCamera()
