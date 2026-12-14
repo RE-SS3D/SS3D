@@ -43,12 +43,10 @@ namespace SS3D.Systems.Entities.Humanoid
             bool rush = _wind.TakeRush(wind, Time.time);
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).
             if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return rush;
-            // Do not convert an existing health-owned timeless collapse to a timed knockdown. A floating body is
-            // pushed along, never floored: there is no floor (M15 R3). Only a sustained gust floors (WindFooting).
+            // Never turns a health-owned timeless collapse into a timed knockdown. Only a sustained gust floors (WindFooting), not a
+            // floating body (M15 R3) nor one walking into the wind, which leans in and keeps its feet (AtmosWind.IsBraced).
             bool floating = TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating;
-            // Walking into it, a body leans in and keeps its feet (AtmosWind.BracedPush): only the unready are floored.
-            bool braced = TryGetComponent(out HumanoidLivingController living) && AtmosWind.IsBraced(wind, living.WindBrace);
-            if (!braced && _wind.KnocksDown(wind, Time.time, IsKnockedDown, floating))
+            if (!(TryGetComponent(out HumanoidLivingController living) && AtmosWind.IsBraced(wind, living.WindBrace)) && _wind.KnocksDown(wind, Time.time, IsKnockedDown, floating))
             {
                 _windKnockdown = true;
                 ServerKnockdown(WindKnockdownSeconds);
