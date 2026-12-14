@@ -24,7 +24,7 @@ namespace SS3D.Tests
     {
         // Prefab GUIDs, the keys of the Items database.
         private const string Hardsuit = "e5e035169e67c766b8bc119007b84634";
-        private const string HardsuitHelmet = "9ae653f88306f6f55bc8000fcbfc2b67";
+        private const string TruckerCap = "1ef3c21a685ec2d4e9f0876719839d5f";
         private const string GasMask = "bf177f8bab26bc84b87fd9a971004418";
         private const string OxygenTank = "5479411218b869144b7d09d6db6dc58e";
         private const string EmergencyTank = "e220e4181141f914aa994d7672ed6ec5";
@@ -35,8 +35,10 @@ namespace SS3D.Tests
         public IEnumerator HitsAboveTheThreshold_WearTheSealUntilItPunctures()
         {
             HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            ClearSlot(ContainerType.Head);
             Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
-            Wear(HardsuitHelmet, ContainerType.Head);
+            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "The hardsuit deploys its integrated helmet");
             SealedGearItemExtension seal = suit.GetComponent<SealedGearItemExtension>();
             ArmorItemExtension armor = suit.GetComponent<ArmorItemExtension>();
             Assert.AreEqual(160f, armor.Integrity, "The suit starts at its authored integrity");
@@ -86,8 +88,9 @@ namespace SS3D.Tests
             Item tank = SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity);
             Assert.IsFalse(storage.CanContainItem(tank), "Suit storage needs a worn suit");
 
+            ClearSlot(ContainerType.Head);
             Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
-            Wear(HardsuitHelmet, ContainerType.Head);
+            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "The hardsuit deploys its integrated helmet");
             storage.AddItem(tank);
             GasTankItemExtension supply = tank.GetComponent<GasTankItemExtension>();
             yield return WaitFor(() => gear.InternalsAvailable, "a sealed helmet and a tank offer internals");
@@ -290,6 +293,41 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.IsTrue(gear.InternalsOn, "A critical body cannot switch internals off");
             Assert.IsFalse(gear.MagbootsOn, "Nor switch magboots on");
+        }
+
+        [UnityTest]
+        public IEnumerator IntegratedHelmet_TogglesLocksBlocksWithHatAndRetractsWithSuit()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            AttachedContainer head = Worn(ContainerType.Head);
+            ClearSlot(ContainerType.Head);
+
+            Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
+            yield return WaitFor(() => gear.HelmetAvailable && !gear.HelmetOn, "wearing the hardsuit offers the helmet switch");
+
+            // A hat on the head blocks deploying the integrated helmet until removed.
+            Item cap = Wear(TruckerCap, ContainerType.Head);
+            Assert.IsFalse(gear.ServerSetHelmet(true, playAudio: false), "A worn hat blocks deploying the integrated helmet");
+            Assert.IsFalse(gear.HelmetOn);
+
+            cap.Delete();
+            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "With the head free, the integrated helmet deploys");
+            yield return WaitFor(() => gear.HelmetOn && !head.Empty, "helmet deploys into head slot");
+
+            Item helmet = head.Items.Single();
+            Assert.IsFalse(head.CanRemoveItem(helmet), "A deployed integrated helmet cannot be removed directly");
+            head.RemoveItem(helmet);
+            Assert.IsFalse(head.Empty, "Direct removal leaves the integrated helmet in place");
+
+            // Taking the suit off automatically retracts its integrated helmet.
+            suit.Container.RemoveItem(suit);
+            yield return WaitFor(() => !gear.HelmetAvailable && !gear.HelmetOn && head.Empty, "removing the suit retracts the helmet");
+        }
+
+        private void ClearSlot(ContainerType slot)
+        {
+            foreach (Item worn in Worn(slot).Items.ToList())
+                worn.Delete();
         }
 
         private AttachedContainer Worn(ContainerType slot) => Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == slot);

@@ -106,13 +106,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             accepted.GetArrayElementAtIndex(0).objectReferenceValue = trait;
             filterSo.FindProperty("deniedTraits").arraySize = 0;
             filterSo.ApplyModifiedPropertiesWithoutUndo();
-            var suit = Build(model, target, Suit, "SyndicateHardsuitItem", "JumpsuitGrey", ClothType.ExoSuit, trait, materials);
             var helmet = Build(model, target, Helmet, null, "TruckerCap", ClothType.Head,
                 DB.LoadAssetAtPath<Trait>("Assets/Content/Data/Traits/Wearables/Hat.asset"), materials);
+            var suit = Build(model, target, Suit, "SyndicateHardsuitItem", "JumpsuitGrey", ClothType.ExoSuit, trait, materials, helmet);
             var magboot = BuildMagboot(model, target, materials);
             var loadout = DB.LoadAssetAtPath<RoleLoadout>("Assets/Content/Data/Roles/Loadouts/OperativeLoadout.asset");
             loadout.EquipmentAssets[ContainerType.ExoSuit] = suit;
-            loadout.EquipmentAssets[ContainerType.Head] = helmet;
+            loadout.EquipmentAssets.Remove(ContainerType.Head);
             loadout.EquipmentAssets[ContainerType.ShoeLeft] = magboot;
             EditorUtility.SetDirty(loadout);
             DB.SaveAssets();
@@ -154,8 +154,26 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothSo.FindProperty("_hidesFacialStyle").boolValue = type == ClothType.Head;
         }
 
+        /// <summary>Wires an integrated deployable helmet onto a hardsuit prefab. Reusable by future hardsuit recipes.</summary>
+        internal static void WireIntegratedHelmet(GameObject suitRoot, ObjectAssetReference helmetAsset, bool startsDeployedOnLoadout = true)
+        {
+            var integrated = suitRoot.GetComponent<IntegratedHelmetItemExtension>();
+            if (integrated == null) integrated = suitRoot.AddComponent<IntegratedHelmetItemExtension>();
+            var so = new SerializedObject(integrated);
+            so.FindProperty("_helmetAsset").objectReferenceValue = helmetAsset;
+            so.FindProperty("_startsDeployedOnLoadout").boolValue = startsDeployedOnLoadout;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Marks a helmet prefab as physically part of its hardsuit (non-removable, non-spawnable).</summary>
+        internal static void WireSuitBoundItem(GameObject helmetRoot)
+        {
+            if (helmetRoot.GetComponent<SuitBoundItem>() == null) helmetRoot.AddComponent<SuitBoundItem>();
+        }
+
         private static ObjectAssetReference Build(GameObject model, SkinnedMeshRenderer target, string name,
-            string foldedName, string template, ClothType type, Trait trait, Material[] materials)
+            string foldedName, string template, ClothType type, Trait trait, Material[] materials,
+            ObjectAssetReference integratedHelmet = null)
         {
             (Mesh mesh, Mesh preview) = ShapedMeshes(model, target, name);
             TunedItemPoses poses = TunedItemPoses.Read(Clothing + name + ".prefab");
@@ -203,6 +221,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_profile.BlocksStun").boolValue = true;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 if (root.GetComponent<SealedGearItemExtension>() == null) root.AddComponent<SealedGearItemExtension>();
+                if (type == ClothType.ExoSuit && integratedHelmet != null) WireIntegratedHelmet(root, integratedHelmet);
+                else if (type == ClothType.Head) WireSuitBoundItem(root);
                 WireExamine(root, name, type == ClothType.Head ? "syndicate_hardsuit_helmet" : "syndicate_hardsuit");
                 poses?.Apply(root, attachment.transform);
                 PrefabUtility.SaveAsPrefabAsset(root, path);

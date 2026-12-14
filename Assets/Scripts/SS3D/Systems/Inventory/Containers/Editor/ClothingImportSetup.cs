@@ -499,8 +499,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>Armor, rest pose (or the tuned poses on a rebuild, with <paramref name="grip"/> as the grip), examine, save.</summary>
         private static void Finish(GameObject root, Garment garment, string path, TunedItemPoses poses, Transform grip)
         {
-            // Copies of the hardsuit would carry its seal; job clothing never seals.
+            // Copies of the hardsuit would carry its seal or integrated helmet; job clothing never has either.
             foreach (var sealed_ in root.GetComponents<SealedGearItemExtension>()) UnityEngine.Object.DestroyImmediate(sealed_);
+            foreach (var integrated in root.GetComponents<IntegratedHelmetItemExtension>()) UnityEngine.Object.DestroyImmediate(integrated);
+            foreach (var bound in root.GetComponents<SuitBoundItem>()) UnityEngine.Object.DestroyImmediate(bound);
             var armor = root.GetComponent<ArmorItemExtension>();
             if (garment.Armor is ArmorProfile profile)
             {

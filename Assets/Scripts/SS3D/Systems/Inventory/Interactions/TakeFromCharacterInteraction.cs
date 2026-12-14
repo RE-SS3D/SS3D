@@ -65,7 +65,8 @@ namespace SS3D.Systems.Inventory.Interactions
             }
 
             if (!CharacterExamineContentBuilder.TryGetItemInSlot(_victimInventory, _slot, out Item current)
-                || current != _item)
+                || current != _item
+                || (current.Container != null && !current.Container.CanRemoveItem(current)))
             {
                 return false;
             }

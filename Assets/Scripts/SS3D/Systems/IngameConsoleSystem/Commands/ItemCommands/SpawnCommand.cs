@@ -37,6 +37,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
             }
 
             CommandItem item = args.Item();
+            if (SuitBoundItem.IsBound(item.Prefab))
+            {
+                return CommandResult.Error($"{item.Prefab.Name} is part of a suit and cannot be spawned on its own");
+            }
+
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
 
             if (args.Text("at") == Hand)

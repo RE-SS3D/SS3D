@@ -2384,15 +2384,6 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
-  - AssetName: SyndicateHardsuitHelmet
-    Mode: 2
-    Subcategory: 302
-    Heading: 
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - item
-    - clothing
   - AssetName: SyndicateMagboots
     Mode: 2
     Subcategory: 302

@@ -1,3 +1,5 @@
+using System;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -14,8 +16,9 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// The body's EVA switches (Documents/design/armor.md §3, §6). Internals need a tank plus a mask
     /// or sealed helmet, and the server turns them off the moment either goes away. Magboots need
-    /// both feet, and hold only while the body is upright over a floor. Switches stay where
-    /// they are once the body can no longer work them.
+    /// both feet, and hold only while the body is upright over a floor. Integrated suit helmets
+    /// deploy into a free head slot and retract automatically when the suit leaves. Switches stay
+    /// where they are once the body can no longer work them.
     /// </summary>
     public class EvaGearController : NetworkActor
     {
@@ -24,6 +27,10 @@ namespace SS3D.Systems.Health
         private const float ClunkPitchOn = 0.7f;
         private const float ClunkPitchOff = 0.9f;
         private const float ClunkRange = 10f;
+        private const float HelmetVolume = 0.55f;
+        private const float HelmetPitchOn = 1.15f;
+        private const float HelmetPitchOff = 0.95f;
+        private const float HelmetRange = 8f;
         private const float ValveVolume = 1f;
         private const float ValveMinRange = 3f;
         private const float ValveRange = 8f;
@@ -43,10 +50,18 @@ namespace SS3D.Systems.Health
 
         private readonly SyncVar<bool> _magbootsOn = new();
 
+        private readonly SyncVar<bool> _helmetAvailable = new();
+
+        private readonly SyncVar<bool> _helmetOn = new();
+
         private HumanInventory _inventory;
         private Ragdoll _ragdoll;
         private HumanoidBodyStateMachine _bodyState;
         private HumanHealthController _health;
+        private IntegratedHelmetItemExtension _trackedHelmetSuit;
+
+        /// <summary>Owner-only refusal feedback (e.g. trying to deploy a hardsuit helmet while wearing a hat).</summary>
+        public event Action<string> OwnerNotice;
 
         /// <summary>Whether this body can work its switches. <see cref="HealthSnapshot.IsConscious"/> stays true in critical, so it cannot answer this.</summary>
         public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms;
@@ -58,6 +73,10 @@ namespace SS3D.Systems.Health
         public bool MagbootsAvailable => _magbootsAvailable.Value;
 
         public bool MagbootsOn => _magbootsOn.Value;
+
+        public bool HelmetAvailable => _helmetAvailable.Value;
+
+        public bool HelmetOn => _helmetOn.Value;
 
         /// <summary>Whether the boots hold right now. Built from synced state, so it reads the same on every peer.</summary>
         public bool MagbootsAnchored => _magbootsOn.Value && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
@@ -82,6 +101,7 @@ namespace SS3D.Systems.Health
         {
             base.OnStartServer();
             _inventory.OnContainerContentChanged += HandleContainerContentChanged;
+            _inventory.OnInventorySetUp += HandleInventorySetUp;
             ServerRefresh();
         }
 
@@ -90,6 +110,7 @@ namespace SS3D.Systems.Health
             if (_inventory != null)
             {
                 _inventory.OnContainerContentChanged -= HandleContainerContentChanged;
+                _inventory.OnInventorySetUp -= HandleInventorySetUp;
             }
 
             base.OnDestroyed();
@@ -109,6 +130,11 @@ namespace SS3D.Systems.Health
         [Server]
         public void ServerSetInternals(bool on)
         {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
             ServerRefresh();
             bool next = on && _internalsAvailable.Value;
             if (next == _internalsOn.Value)
@@ -139,6 +165,11 @@ namespace SS3D.Systems.Health
         [Server]
         public void ServerSetMagboots(bool on)
         {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
             ServerRefresh();
             bool next = on && _magbootsAvailable.Value;
             if (next == _magbootsOn.Value)
@@ -149,6 +180,94 @@ namespace SS3D.Systems.Health
             _magbootsOn.Value = next;
             SubSystems.Get<AudioSubSystem>().PlayAudioSource(
                 AudioType.Sfx, AudioTrackIds.MagbootClunk, Transform.position, NetworkObject, false, ClunkVolume, next ? ClunkPitchOn : ClunkPitchOff, 1f, ClunkRange);
+        }
+
+        public void ClientToggleHelmet() => CmdToggleHelmet();
+
+        [ServerRpc]
+        private void CmdToggleHelmet()
+        {
+            if (CanSwitch)
+            {
+                ServerSetHelmet(!_helmetOn.Value, notifyOwner: true);
+            }
+        }
+
+        /// <summary>
+        /// Server: deploys or retracts the worn suit's integrated helmet. Deploying requires an empty
+        /// <see cref="ContainerType.Head"/> slot (any worn hat blocks deployment until removed).
+        /// </summary>
+        [Server]
+        public bool ServerSetHelmet(bool on, bool notifyOwner = false, bool playAudio = true)
+        {
+            if (!IsServerInitialized)
+            {
+                return false;
+            }
+
+            ServerRefresh();
+            IntegratedHelmetItemExtension suit = FindWornIntegratedHelmet();
+            if (suit == null || !_inventory.TryGetTypeContainer(ContainerType.Head, 0, out AttachedContainer head))
+            {
+                return false;
+            }
+
+            if (on)
+            {
+                if (suit.IsHelmetDeployed)
+                {
+                    return true;
+                }
+
+                if (!head.Empty)
+                {
+                    if (notifyOwner && Owner != null && Owner.IsActive)
+                    {
+                        TargetShowNotice(Owner, "Remove your headgear first.");
+                    }
+
+                    return false;
+                }
+
+                if (suit.HelmetAsset == null || string.IsNullOrEmpty(suit.HelmetAsset.Id))
+                {
+                    return false;
+                }
+
+                Item spawned = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(suit.HelmetAsset.Id, head);
+                if (spawned == null)
+                {
+                    return false;
+                }
+
+                suit.ServerAttachDeployedHelmet(spawned);
+                _trackedHelmetSuit = suit;
+            }
+            else
+            {
+                if (!suit.IsHelmetDeployed)
+                {
+                    return true;
+                }
+
+                suit.ServerRetractHelmet();
+            }
+
+            if (playAudio && SubSystems.TryGet(out AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(
+                    AudioType.Sfx, AudioTrackIds.MagbootClunk, Transform.position, NetworkObject, false,
+                    HelmetVolume, on ? HelmetPitchOn : HelmetPitchOff, 1f, HelmetRange);
+            }
+
+            ServerRefresh();
+            return true;
+        }
+
+        [TargetRpc]
+        private void TargetShowNotice(NetworkConnection owner, string message)
+        {
+            OwnerNotice?.Invoke(message);
         }
 
         /// <summary>Whether wind should leave this body alone. A lost foot takes its boot without a content change.</summary>
@@ -168,18 +287,77 @@ namespace SS3D.Systems.Health
             return _internalsOn.Value ? FindTank() : null;
         }
 
+        private void HandleInventorySetUp()
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            if (FindWornIntegratedHelmet() is { StartsDeployedOnLoadout: true, IsHelmetDeployed: false })
+            {
+                ServerSetHelmet(true, notifyOwner: false, playAudio: false);
+            }
+        }
+
         private void HandleContainerContentChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
+            if (type == ContainerChangeType.Remove
+                && container != null
+                && container.Type == ContainerType.ExoSuit
+                && oldItem != null
+                && oldItem.TryGetComponent(out IntegratedHelmetItemExtension removedSuit))
+            {
+                removedSuit.ServerRetractHelmet();
+                if (_trackedHelmetSuit == removedSuit)
+                {
+                    _trackedHelmetSuit = null;
+                }
+            }
+
             ServerRefresh();
         }
 
         [Server]
         private void ServerRefresh()
         {
+            IntegratedHelmetItemExtension suit = FindWornIntegratedHelmet();
+            bool hasHead = _inventory != null && _inventory.TryGetTypeContainer(ContainerType.Head, 0, out _);
+            if (_trackedHelmetSuit != null && (_trackedHelmetSuit != suit || !hasHead))
+            {
+                _trackedHelmetSuit.ServerRetractHelmet();
+                _trackedHelmetSuit = null;
+            }
+
+            if (suit != null && suit.IsHelmetDeployed)
+            {
+                _trackedHelmetSuit = suit;
+            }
+
+            _helmetAvailable.Value = suit != null && hasHead;
+            _helmetOn.Value = _helmetAvailable.Value && suit.IsHelmetDeployed;
             _internalsAvailable.Value = FindTank() != null && HasBreathingGear();
             _internalsOn.Value = _internalsOn.Value && _internalsAvailable.Value;
             _magbootsAvailable.Value = Wears<MagbootItemExtension>(ContainerType.ShoeLeft) && _inventory.TryGetTypeContainer(ContainerType.ShoeRight, 0, out _);
             _magbootsOn.Value = _magbootsOn.Value && _magbootsAvailable.Value;
+        }
+
+        private IntegratedHelmetItemExtension FindWornIntegratedHelmet()
+        {
+            if (_inventory == null || !_inventory.TryGetTypeContainer(ContainerType.ExoSuit, 0, out AttachedContainer container))
+            {
+                return null;
+            }
+
+            foreach (Item item in container.Items)
+            {
+                if (item.TryGetComponent(out IntegratedHelmetItemExtension integrated))
+                {
+                    return integrated;
+                }
+            }
+
+            return null;
         }
 
         private GasTankItemExtension FindTank()
