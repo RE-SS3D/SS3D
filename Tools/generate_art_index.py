@@ -25,6 +25,7 @@ CACHE_FILE = REPO_ROOT / "Tools" / ".ss3d-art-tree-cache.json"
 
 SS3D_ART_REPO = "RE-SS3D/SS3D-Art"
 SS3D_ART_BRANCH = "main"
+POSTER_SOURCE_ROOT = "Textures/Items/Functional/Generic/Posters/"
 SS3D_ART_TREE_URL = (
     f"https://api.github.com/repos/{SS3D_ART_REPO}/git/trees/{SS3D_ART_BRANCH}?recursive=1"
 )
@@ -51,6 +52,21 @@ ART_EXTENSIONS = {
 
 # SS3D-Art sources exported under another name, by the tool named beside each.
 EXPORTED_AS = {
+    # Poster sheets with shortened or normalized filenames.
+    "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Horizontal/Rebels.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/GreyTide.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/LustyXeno.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/Missing.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/Smoke.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterTheCaptainNeedsYou.png",
+    "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png":
+        "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRock.png",
     # Tools/human/export_human.py: the body, its pieces, hair and starter clothing (its outfit garments go to
     # Items/Clothing/Jobs/ and Syndicate/, which have no source file of their own to index)
     "Assets/Models/Entities/Humanoids/Human/HumanTemporary.blend": "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx",
@@ -113,6 +129,8 @@ def import_target_path(ss3d_art_path: str) -> str | None:
         return None
 
     relative = ss3d_art_path[len("Assets/") :]
+    if relative.startswith(POSTER_SOURCE_ROOT):
+        relative = "Textures/Items/Generic/Posters/" + relative[len(POSTER_SOURCE_ROOT):]
     path = Path(relative)
     export_extension = {
         "blend": "fbx",
@@ -231,13 +249,13 @@ def merge_ss3d_art_assets(
 
         path = Path(remote_path)
         category_dir, stem = normalize_key(remote_path, "ss3d_art")
-        if remote_path in EXPORTED_AS:
-            category_dir, stem = normalize_key(EXPORTED_AS[remote_path][len("Assets/Art/") :], "in_game")
+        target = import_target_path(remote_path)
+        if remote_path in EXPORTED_AS or remote_path.startswith(f"Assets/{POSTER_SOURCE_ROOT}"):
+            category_dir, stem = normalize_key(target[len("Assets/Art/") :], "in_game")
         category = category_dir or "(root)"
         key = (category_dir, stem)
 
         github_url = f"{SS3D_ART_BLOB_URL}/{remote_path}"
-        target = import_target_path(remote_path)
         if key in records:
             record = records[key]
             record.ss3d_art_path = remote_path

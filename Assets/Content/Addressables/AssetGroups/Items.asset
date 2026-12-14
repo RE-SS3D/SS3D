@@ -45,6 +45,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 062a29ce682d54b88817a6527f9e4494
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterDiagram1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06b6be83779804245b7f6411fe07b851
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanArmLeft.prefab
     m_ReadOnly: 0
@@ -120,6 +125,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ec29168d62f56f6b00461592ee63b6b
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRevolution.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0ef9cea3bb74e6c4788f77e711f92d4d
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Dirt/TileDirt1.prefab
     m_ReadOnly: 0
@@ -137,6 +147,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0f9b6f5806713b8bf9060d8288cbc430
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SurgeryAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 103125f39e905b34b13e43165e07d371
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPuff.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -195,6 +210,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17a32047357452918761f20f5489c101
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterCC64K.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1922170215c35adcb77fe29eda8b9397
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterMissingGloves.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1927b699e71f9833a82ed74dffe4acfd
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosPumpVolume.prefab
     m_ReadOnly: 0
@@ -245,8 +270,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1ed4506bf4c75e5fb236fe0c78fef346
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterArf.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ef3c21a685ec2d4e9f0876719839d5f
     m_Address: Assets/Content/WorldObjects/Items/Clothing/TruckerCap.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1fdbf899a87d5e1abae7a8b38741b651
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterDunkChips.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 213f881565555d058d1f09583ed4f511
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGloves.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -257,6 +297,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 236b51ddc6f9aa94ca92579082370c06
     m_Address: Assets/Content/WorldObjects/Items/Clothing/JumpsuitGrey.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2374c35794d95d2fafdfc70833442a4b
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterHonkMother.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -290,6 +335,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 253ef8b222185f3b9542b2e2ce7be2eb
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterBless.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 255de64ffc3237d49b37fe96108f8dac
     m_Address: PaperBin
     m_ReadOnly: 0
@@ -307,6 +357,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 267e053defcc6c6458a3b3bdb88235aa
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelWindow.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2729b9ab4b72540da6ce21cda08f4e10
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPunch.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -337,6 +392,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2a63163a4db141744a802f3ff67087db
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/SecurityPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2ac1bc931ff052949c00937a8b6ccec7
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSS13.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2b55c7706c515a7891b48d657c6cf916
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRedRum.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -385,8 +450,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 30081abefa235d95a01c0de16d3c2410
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterTakeMeHome.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30794a01d5f4c174a9d20b2c632f2dca
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanEarRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3133961f6b645ab7a46fb24918ca40aa
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterERPNo.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -405,8 +480,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33288b2e40c6545ba59dce4981ac7dfb
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterColoroid3.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3338069aeb4d4cca1940eb0ddd2a4291
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33cf8c913dfb584985916b4db19e0537
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRock.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -432,6 +517,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3f4cb34ca7d313d9497131616ada230b
     m_Address: SyndicateBombBeacon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3fc5c5f676fa58a4946bf012a51a2ca9
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterDonk.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -480,6 +570,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 429b92cafb5555e59d3fb794cdc1aba0
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterColoroid2.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 432a4ad70e41e5c4f8f913f76fe0e66c
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanArmRight.prefab
     m_ReadOnly: 0
@@ -495,6 +590,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45affce16f7a5aefab9ca63298d53361
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterTheCaptainNeedsYou.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 45cc43b84ee58e644b9523cb27682b39
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Engineering/PacManGenerator.prefab
     m_ReadOnly: 0
@@ -502,6 +602,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 45d13347efae0f54882e0e56dd770bb1
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWall.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46009dd2e0325e50973267168d15d5c9
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGlovesVandalized.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -545,6 +650,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 499ae480ae18519dada031cbb34b3dbe
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSS14.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 49f2097d4710d114a89821d9164dfce2
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Wood/TileWood.prefab
     m_ReadOnly: 0
@@ -552,6 +662,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4a1bd08646e8e1f4a861960d9b7485f8
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Plastic/PlasticChair.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a6330000ca2551f93cb227619783198
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGauss.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -655,6 +770,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5397a8874d365524877405bdb13ba7e8
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSafe.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5479411218b869144b7d09d6db6dc58e
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab
     m_ReadOnly: 0
@@ -705,6 +825,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 585abe9a06315be1a112d4ee3f0bf6d4
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterObey.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 599ccce5e855589f8e05e8f5220ea8b6
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterFunPolice.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 59ac4c9e46c8e794da547e8c778d4c3b
     m_Address: SupplyCrate
     m_ReadOnly: 0
@@ -725,6 +855,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5c0a579113d956b68adf2a513d85625a
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSpaceLeft.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5cab1a9f6c7f74948b84d0d625319efe
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/GlassShard.prefab
     m_ReadOnly: 0
@@ -732,6 +867,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5dba4171f2124fb48b0e32c0e10841e0
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirderUnbolted.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e01967a9b7c5d57bda3915b31f0af5f
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPodLeft.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -785,6 +925,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63af46bf3ef75ff7bff8691d44222180
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterColoroid1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64963df29d853dae7bf5ad269a6ff64f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -835,6 +980,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6b37b5210a2156b09a347539983a4ba4
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSyndicateRecruitment.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6c2559c2017ada740b245951a23c2e1d
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirder.prefab
     m_ReadOnly: 0
@@ -852,6 +1002,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6d54ade56133736a3aae1a4341530af3
     m_Address: LightBulbBroken
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6de8484419615affa201d5236ed57faa
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterScience.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -892,6 +1047,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7579883b8dd8801448a176adace4860b
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanBrain.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 76276b8d33bd5a378c8a6f3de4c8bb22
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterEat.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 770ba8907c5e587699b6f2c5ecb08583
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterNanotrasen4.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -942,6 +1107,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7c6bebf2e12702d48abd76acad4d1272
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalOutlet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7d1e2b56de0d5b6ca335d305e9b3cf7d
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGreyTide.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1035,6 +1205,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 870840f0565d5f309ebc8bf34dc66822
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/Poster12Gauge.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 88e2667f303b7336fa14723a217739c0
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileBar.prefab
     m_ReadOnly: 0
@@ -1052,6 +1227,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ae2f499d25bfcd41bf26b735c852ab1
     m_Address: Assets/Content/WorldObjects/Furniture/Flora/PottedPlants/PlantExotic.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c26198ed5715f70a1f7d1d4282fe1a7
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSmoke.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1087,6 +1267,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 929f49ae54d4b4ec9b7f95ee1486d091
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 92c49279de155afeba593b38e9ffb886
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterNanotrasen3.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1145,6 +1330,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 97e446697e74588e9258765c79759d4b
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterComrade.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 98ce0a84deb394b4bbd18f31f368317c
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Lights/LightBulbFixture.prefab
     m_ReadOnly: 0
@@ -1157,6 +1347,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a473edf6a92aaf3d88cfa1f6a8dbc39
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a9b55a8af9b53a49c0d1189530e41e3
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterKC13DOESNOTEXIST.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1192,6 +1387,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9cdf15c03c5be96bd9cad80217e28dbb
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9daf1a6a8fdf5b309126aca81e30d8c6
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterAI.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1275,6 +1475,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a84face698cb555783caa2d05393b272
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterNanotrasen2.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a861a9b7f77525f48b3553181189e94b
     m_Address: Paper
     m_ReadOnly: 0
@@ -1285,6 +1490,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8e2d7fb4bb956339611ce3de7729f89
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterMind.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a9ff569b31f555573ae2a038e2f46294
     m_Address: Assets/Content/WorldObjects/Structures/Doors/FirelockGlass.prefab
     m_ReadOnly: 0
@@ -1292,6 +1502,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: abcc60752234e584d8d98c9dec03e7cc
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWallReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac3b1ff64d7e57d599bae44036844968
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterCult.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1365,6 +1580,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b76d3508ed3b5a25a03f0d83b95ee1cc
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterQuestion.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b7976a98a25be4543ba45f1d5e26c072
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab
     m_ReadOnly: 0
@@ -1390,6 +1610,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bbe10087772e51d28dc9c138e629e097
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRobots.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbfcf87c20e87532a973edda6ea2615e
     m_Address: JumpsuitMedical
     m_ReadOnly: 0
@@ -1407,6 +1632,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: be5174cd6c3daf64a9739aff0f747a91
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Scrubber/Scrubber.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be650ea524ad55f69ef312df1aa999a8
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterCola.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1445,6 +1675,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c566eb6d03dd51cf982fc95c76a68b73
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterHonk.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c598d3290aa6b25a7997235b9a307741
     m_Address: CapCaptain
     m_ReadOnly: 0
@@ -1462,6 +1697,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c716ee6f27758511f9179164cea2c207
     m_Address: PortableDefibrillator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c7b8c541b8935f9782f8457c1be3251d
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterCohiba.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1500,6 +1740,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cc38b409f051511bbc2c7db9a51a77ef
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterNTPDA1000.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cc54bc74b2f4c2349b1f84b501b0a091
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanHead.prefab
     m_ReadOnly: 0
@@ -1520,6 +1765,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d05e3af048c45dfda194c34da66ffcfb
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterLove.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d07b5fba3896ff448855d6e54356c365
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/LightSwitch.prefab
     m_ReadOnly: 0
@@ -1527,6 +1777,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d14a86cc0a154e979953084c8fb580e0
     m_Address: ArmorVestSecurity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d1d72694d0945a508d3b89cefbf50ea2
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterColaNitro.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1542,6 +1797,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d32855055305ce5489c69379e2219a7d
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d47ecda18d475bed8fb884cc8b3856e7
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterChemicals.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1575,8 +1835,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d87eb218aa4a59f2b27a0b9f626d3d22
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterMind2.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d8b0c8d1ddcdeb24d9763054c103c9fe
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/IDCard.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d97433ed10965a5095283782dc99b07f
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterNanotrasen.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1632,6 +1902,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ddaa28fac1956b2428aff1dac1d89707
     m_Address: Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ddc7c44731a455908fcfaa727b0362a5
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPodRight.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1695,6 +1970,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4673ea958f65aa58b29b5b45070a10c
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterERPYes.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4acac1268c15a6f8d80db6590eb2adc
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSpessman.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e52eaa88b50e60ffe9ea8ce480f2268a
     m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1712,6 +1997,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e77c9738d6db709438b9cfdef5ee507d
     m_Address: StampDenied
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7e12e2fa304547b8a14f1b7f1ec98c5
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterED.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1747,6 +2037,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eae57942f8185a24a93795b9bc38ae48
     m_Address: StampCMO
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eb9bd509b5c95acd9b58790888386a32
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterClean.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1832,6 +2127,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f88a398ad3d01454f955de9c337d9b99
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/SteelReinforcedSheet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f9624bdac92a5f938d69a034678532cb
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSpaceRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa063b63f40750959e915f0330cca1a6
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterBuild.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

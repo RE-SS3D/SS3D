@@ -1115,6 +1115,494 @@ MonoBehaviour:
     m_Key: structures.wall_mounts.posters.poster_vertical.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 252934895022240034
+    m_Key: structures.wall_mounts.posters.poster_cult.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240035
+    m_Key: structures.wall_mounts.posters.poster_cult.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240036
+    m_Key: structures.wall_mounts.posters.poster_dunk_chips.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240037
+    m_Key: structures.wall_mounts.posters.poster_dunk_chips.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240038
+    m_Key: structures.wall_mounts.posters.poster_12_gauge.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240039
+    m_Key: structures.wall_mounts.posters.poster_12_gauge.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240040
+    m_Key: structures.wall_mounts.posters.poster_ai.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240041
+    m_Key: structures.wall_mounts.posters.poster_ai.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240042
+    m_Key: structures.wall_mounts.posters.poster_arf.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240043
+    m_Key: structures.wall_mounts.posters.poster_arf.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240044
+    m_Key: structures.wall_mounts.posters.poster_bless.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240045
+    m_Key: structures.wall_mounts.posters.poster_bless.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240046
+    m_Key: structures.wall_mounts.posters.poster_build.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240047
+    m_Key: structures.wall_mounts.posters.poster_build.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240048
+    m_Key: structures.wall_mounts.posters.poster_cc64_k.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240049
+    m_Key: structures.wall_mounts.posters.poster_cc64_k.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240050
+    m_Key: structures.wall_mounts.posters.poster_chemicals.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240051
+    m_Key: structures.wall_mounts.posters.poster_chemicals.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240052
+    m_Key: structures.wall_mounts.posters.poster_clean.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240053
+    m_Key: structures.wall_mounts.posters.poster_clean.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240054
+    m_Key: structures.wall_mounts.posters.poster_cohiba.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240055
+    m_Key: structures.wall_mounts.posters.poster_cohiba.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240056
+    m_Key: structures.wall_mounts.posters.poster_cola.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240057
+    m_Key: structures.wall_mounts.posters.poster_cola.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240058
+    m_Key: structures.wall_mounts.posters.poster_cola_nitro.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240059
+    m_Key: structures.wall_mounts.posters.poster_cola_nitro.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240060
+    m_Key: structures.wall_mounts.posters.poster_coloroid_1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240061
+    m_Key: structures.wall_mounts.posters.poster_coloroid_1.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240062
+    m_Key: structures.wall_mounts.posters.poster_coloroid_2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240063
+    m_Key: structures.wall_mounts.posters.poster_coloroid_2.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240064
+    m_Key: structures.wall_mounts.posters.poster_coloroid_3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240065
+    m_Key: structures.wall_mounts.posters.poster_coloroid_3.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240066
+    m_Key: structures.wall_mounts.posters.poster_comrade.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240067
+    m_Key: structures.wall_mounts.posters.poster_comrade.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240068
+    m_Key: structures.wall_mounts.posters.poster_diagram_1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240069
+    m_Key: structures.wall_mounts.posters.poster_diagram_1.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240070
+    m_Key: structures.wall_mounts.posters.poster_donk.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240071
+    m_Key: structures.wall_mounts.posters.poster_donk.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240072
+    m_Key: structures.wall_mounts.posters.poster_ed.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240073
+    m_Key: structures.wall_mounts.posters.poster_ed.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240074
+    m_Key: structures.wall_mounts.posters.poster_erp_no.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240075
+    m_Key: structures.wall_mounts.posters.poster_erp_no.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240076
+    m_Key: structures.wall_mounts.posters.poster_erp_yes.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240077
+    m_Key: structures.wall_mounts.posters.poster_erp_yes.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240078
+    m_Key: structures.wall_mounts.posters.poster_eat.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240079
+    m_Key: structures.wall_mounts.posters.poster_eat.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240080
+    m_Key: structures.wall_mounts.posters.poster_fun_police.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240081
+    m_Key: structures.wall_mounts.posters.poster_fun_police.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240082
+    m_Key: structures.wall_mounts.posters.poster_gauss.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240083
+    m_Key: structures.wall_mounts.posters.poster_gauss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240084
+    m_Key: structures.wall_mounts.posters.poster_gloves.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240085
+    m_Key: structures.wall_mounts.posters.poster_gloves.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240086
+    m_Key: structures.wall_mounts.posters.poster_gloves_vandalized.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240087
+    m_Key: structures.wall_mounts.posters.poster_gloves_vandalized.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240088
+    m_Key: structures.wall_mounts.posters.poster_grey_tide.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240089
+    m_Key: structures.wall_mounts.posters.poster_grey_tide.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240090
+    m_Key: structures.wall_mounts.posters.poster_honk.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240091
+    m_Key: structures.wall_mounts.posters.poster_honk.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240092
+    m_Key: structures.wall_mounts.posters.poster_honk_mother.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240093
+    m_Key: structures.wall_mounts.posters.poster_honk_mother.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240094
+    m_Key: structures.wall_mounts.posters.poster_kc13_doesnotexist.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240095
+    m_Key: structures.wall_mounts.posters.poster_kc13_doesnotexist.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240096
+    m_Key: structures.wall_mounts.posters.poster_love.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240097
+    m_Key: structures.wall_mounts.posters.poster_love.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240098
+    m_Key: structures.wall_mounts.posters.poster_mind.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240099
+    m_Key: structures.wall_mounts.posters.poster_mind.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240100
+    m_Key: structures.wall_mounts.posters.poster_mind_2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240101
+    m_Key: structures.wall_mounts.posters.poster_mind_2.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240102
+    m_Key: structures.wall_mounts.posters.poster_missing_gloves.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240103
+    m_Key: structures.wall_mounts.posters.poster_missing_gloves.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240104
+    m_Key: structures.wall_mounts.posters.poster_ntpda1000.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240105
+    m_Key: structures.wall_mounts.posters.poster_ntpda1000.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240106
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240107
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240108
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240109
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_2.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240110
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240111
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_3.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240112
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_4.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240113
+    m_Key: structures.wall_mounts.posters.poster_nanotrasen_4.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240114
+    m_Key: structures.wall_mounts.posters.poster_obey.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240115
+    m_Key: structures.wall_mounts.posters.poster_obey.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240116
+    m_Key: structures.wall_mounts.posters.poster_pod_left.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240117
+    m_Key: structures.wall_mounts.posters.poster_pod_left.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240118
+    m_Key: structures.wall_mounts.posters.poster_pod_right.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240119
+    m_Key: structures.wall_mounts.posters.poster_pod_right.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240120
+    m_Key: structures.wall_mounts.posters.poster_puff.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240121
+    m_Key: structures.wall_mounts.posters.poster_puff.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240122
+    m_Key: structures.wall_mounts.posters.poster_punch.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240123
+    m_Key: structures.wall_mounts.posters.poster_punch.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240124
+    m_Key: structures.wall_mounts.posters.poster_question.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240125
+    m_Key: structures.wall_mounts.posters.poster_question.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240126
+    m_Key: structures.wall_mounts.posters.poster_red_rum.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240127
+    m_Key: structures.wall_mounts.posters.poster_red_rum.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240128
+    m_Key: structures.wall_mounts.posters.poster_revolution.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240129
+    m_Key: structures.wall_mounts.posters.poster_revolution.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240130
+    m_Key: structures.wall_mounts.posters.poster_robots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240131
+    m_Key: structures.wall_mounts.posters.poster_robots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240132
+    m_Key: structures.wall_mounts.posters.poster_ss13.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240133
+    m_Key: structures.wall_mounts.posters.poster_ss13.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240134
+    m_Key: structures.wall_mounts.posters.poster_ss14.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240135
+    m_Key: structures.wall_mounts.posters.poster_ss14.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240136
+    m_Key: structures.wall_mounts.posters.poster_safe.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240137
+    m_Key: structures.wall_mounts.posters.poster_safe.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240138
+    m_Key: structures.wall_mounts.posters.poster_science.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240139
+    m_Key: structures.wall_mounts.posters.poster_science.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240140
+    m_Key: structures.wall_mounts.posters.poster_smoke.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240141
+    m_Key: structures.wall_mounts.posters.poster_smoke.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240142
+    m_Key: structures.wall_mounts.posters.poster_space_left.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240143
+    m_Key: structures.wall_mounts.posters.poster_space_left.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240144
+    m_Key: structures.wall_mounts.posters.poster_space_right.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240145
+    m_Key: structures.wall_mounts.posters.poster_space_right.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240146
+    m_Key: structures.wall_mounts.posters.poster_spessman.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240147
+    m_Key: structures.wall_mounts.posters.poster_spessman.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240148
+    m_Key: structures.wall_mounts.posters.poster_syndicate_recruitment.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240149
+    m_Key: structures.wall_mounts.posters.poster_syndicate_recruitment.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240150
+    m_Key: structures.wall_mounts.posters.poster_take_me_home.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240151
+    m_Key: structures.wall_mounts.posters.poster_take_me_home.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240152
+    m_Key: structures.wall_mounts.posters.poster_the_captain_needs_you.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240153
+    m_Key: structures.wall_mounts.posters.poster_the_captain_needs_you.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240154
+    m_Key: structures.wall_mounts.posters.poster_rock.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240155
+    m_Key: structures.wall_mounts.posters.poster_rock.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 252934895022240018
     m_Key: structures.walls.steel_girder.name
     m_Metadata:
