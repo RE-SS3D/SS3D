@@ -57,8 +57,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Rendering/URP/DecalRenderingLayers.cs` — floor vs character DecalProjector rendering-layer masks
 - `Assets/Content/WorldObjects/World/VFX/Health/BloodDecal.mat` + `BloodFloorDecal.prefab` — URP Decal assets (keep **Opaque**)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/IZoneTargetedTreatment.cs` — marker on every zone-targeted medical item extension; the Main HUD shows the zone reticle + body-part label in Help while one is in the selected hand ([inventory](inventory.md)). New zone-targeted treatment items must implement it.
-- `Assets/Scripts/SS3D/Systems/Health/Interactions/BurnDressingInteraction.cs` — zone burn heal (Phase 5)
-- `Assets/Scripts/SS3D/Systems/Health/Interactions/BruteDressingInteraction.cs` / `BruteDressingItemExtension.cs` — brute patch: heals `HealthConstants.BrutePatchHealAmount` (25) brute on the targeted zone, your own or another body's, and is used up (owner 2026-12-14)
+- `Assets/Scripts/SS3D/Systems/Health/Interactions/DressingInteraction.cs` / `DressingItemExtension.cs` / `DressingKind.cs` — one zone-targeted patch interaction for every dressing: the burn patch heals burn (`BurnDressingHealAmount`), the brute patch brute (`BrutePatchHealAmount`, 25; owner 2026-12-14), on your own or another body, and is used up; the patch prefab's `DressingItemExtension._heals` says which
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/SplintInteraction.cs` — limb splint (Phase 5)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/OxygenTreatmentInteraction.cs` — oxy debt relief (Phase 5)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/CprInteraction.cs` + `HandCprExtension.cs` — chest CPR (Phase 5)
@@ -78,6 +77,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `ApplyDamage(BodyZone, MeleeDamagePacket)` — melee combat input (`MeleeDamagePacket` lives in Health)
 - `ApplyDamage(BodyZone, brute, burn, side, bruteType)` — direct damage (console `hurt`, blast, napalm). It defaults to `HitSide.Center` and `BruteType.Blunt`; pass the real subtype or bleeding and severing are wrong
 - `ApplyTreatment(...)` — zone treatments including splint flag (Phase 5)
+- **New dressing** (a patch that heals one kind of damage on a zone): a `DressingKind` value and its case in each of `DressingInteraction`'s switches, a `DressingItemExtension` with that kind on the patch prefab, and its row in `DressingKindAuditTests`. Don't copy the interaction (it was copied once, for the brute patch, and folded back in review)
 - `ApplyBloodTransfusion` / `ApplyOxyRelief` / `ApplyAntitoxin` / `ApplyCpr` — systemic field treatments (Phase 5)
 - `ZoneTargetResolver.TryResolveCombatZone` — zone raycast + groin banding for Harm hits (`ZoneTargetCollider` is the contract; bones may be on Characters)
 - `ZoneTargetResolver.TryResolveHoverZone` / `GetReticleLabel` / `IsMeleeZoneReachInRange` — Main HUD + combat (exclude-self overload; AnatomyNode limb meshes; closest-point melee reach). Hover/hitscan accept optional `maxRayDistance` (default 8 m; ranged passes weapon max range).
@@ -133,7 +133,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,editmode`: the health simulation, treatment and environment exposure EditMode tests. `ShockSimulationTests` pins the M4 outcomes (center mass Downed at 6–9 hits, Critical at 10–14; arms not Downed before 12; hardsuit ≥ 1.5× the hits) through the same zone/armor/shock steps the controller runs.
-- `Testing/ui/validate.sh --steps compile,scenarios:Medical` (`MedicalScenarios`): bandaging a bleeding wound on yourself.
+- `Testing/ui/validate.sh --steps compile,scenarios:Medical` (`MedicalScenarios`): bandaging a bleeding wound on yourself; a brute patch isn't offered on an unhurt body, then heals 25 brute and is used up.
+- EditMode `DressingTests` (each kind reads, heals and names its own damage) and AssetAudit `DressingKindAuditTests` (each patch prefab heals what it's named for).
 - `Testing/ui/validate.sh --steps compile,scenarios:Combat` (`ShockScenarios`): an M4 burst downs a dummy, bandages stand it up, a second burst makes it Critical; Help up; a hardsuit takes more rounds. `scenarios:NukeOps` checks a Downed or Critical operative keeps the round going. `mppm:downed`: the remote owner sees its own body Downed and stands again after a heal. `ArmWoundScenarios` (Combat): three pistol rounds taking an arm to Severe empty that hand only; a Downed body keeps its gun. `mppm:bloodloss`: at 0.5 blood the remote owner can't sprint and moves at ≤ 0.85, then sprints again at 1.
 - EditMode: `LungTests` (oxy formula A × L table, weakest-link bottleneck, one-lung compensation, pressure floor and breach rescue, breathing-cue threshold, lateral lung damage), `DamageSubtypeTests`, `WeaponBruteTypeAuditTests` (prefab subtypes), `BloodCapacityTests`, `BloodBandTests`, `ArmDropTests`, `ShockSimulationTests` (M4 targets), `DownedBodyTests`, `ShockFeedbackTests`, `HitReactionTests`.
 - `Testing/ui/validate.sh --steps compile,scenarios:Environment` (`EnvironmentScenarios`): plasma in the room drives a body critical through the real atmos → health tick (~17 s: toxin intake is capped at 0.08/tick against 0.03/tick liver clearance, so more gas doesn't speed it up).
