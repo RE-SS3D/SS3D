@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -282,22 +283,10 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IsEscapeTakenAbove())
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !EscapeOrder.IsTakenAbove(EscapeOrder.Taker.MachinePanel))
             {
                 RequestCloseFromUi(_openInterfaceId);
             }
-        }
-
-        private bool IsEscapeTakenAbove()
-        {
-            if (InputInterface.IsCapturingText)
-            {
-                return true;
-            }
-
-            return _inputSystem != null
-                && (_inputSystem.IsContextPushed(InputContext.Menu) || _inputSystem.IsContextPushed(InputContext.Dialog)
-                    || _inputSystem.IsContextPushed(InputContext.Console) || _inputSystem.IsContextPushed(InputContext.TextEntry));
         }
 
         protected override void OnDestroyed()

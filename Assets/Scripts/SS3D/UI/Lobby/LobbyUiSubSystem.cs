@@ -512,13 +512,9 @@ namespace SS3D.UI.Lobby
             if (_shellView != null && _settingsPanel != null && _settingsPanel.ConsumeEscape()) return;
             // Before spawn the shell is the whole screen; Escape there belongs to other owners.
             if (!_spawned || _shellView == null) return;
-            if (SubSystems.TryGet(out ArmedInteractionSubSystem armed) && armed.IsArmed) return;
-            // A drop under way takes Escape to call itself off, and throw mode to leave it.
-            if (SS3D.Systems.Inventory.Containers.DropAim.ClaimsEscape) return;
-            if (SS3D.Systems.Combat.CombatInteractionNetwork.ThrowModeClaimsEscape) return;
-            // An open storage panel takes Escape to close itself, the last one opened first.
-            if (SS3D.Systems.Inventory.Containers.StoragePanelEscape.ClaimsEscape) return;
-            if (SubSystems.TryGet(out MapEditorSubSystem mapEditor) && mapEditor.IsActive) return;
+            // A machine panel, a drop under way, throw mode, an armed interaction, the map editor and an open storage panel
+            // all take Escape before the menu opens.
+            if (EscapeOrder.IsTakenAbove(EscapeOrder.Taker.EscapeMenu)) return;
             _menuOpen = !_menuOpen;
             _nextSessionRefresh = 0f;
             RefreshSession();
