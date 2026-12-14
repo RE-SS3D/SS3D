@@ -319,6 +319,27 @@ namespace SS3D.Tests
             head.RemoveItem(helmet);
             Assert.IsFalse(head.Empty, "Direct removal leaves the integrated helmet in place");
 
+            // Damage and breach the deployed helmet, then retract and redeploy: integrity and breach must persist.
+            ArmorItemExtension helmetArmor = helmet.GetComponent<ArmorItemExtension>();
+            SealedGearItemExtension helmetSeal = helmet.GetComponent<SealedGearItemExtension>();
+            helmetArmor.ServerAbsorb(50f, 0f);
+            helmetSeal.ServerTakeHit(60f, 0f, BruteType.Piercing);
+            float damagedIntegrity = helmetArmor.Integrity;
+            Assert.Less(damagedIntegrity, helmetArmor.Profile.MaxIntegrity);
+            Assert.IsTrue(helmetSeal.IsBreached);
+
+            Assert.IsTrue(gear.ServerSetHelmet(false, playAudio: false), "Helmet retracts cleanly");
+            yield return WaitFor(() => !gear.HelmetOn && head.Empty, "retracting frees the head slot");
+
+            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "Helmet redeploys into the free head slot");
+            yield return WaitFor(() => gear.HelmetOn && !head.Empty, "helmet redeploys into head slot");
+
+            Item redeployed = head.Items.Single();
+            Assert.AreEqual(damagedIntegrity, redeployed.GetComponent<ArmorItemExtension>().Integrity, 0.001f,
+                "Retracting and redeploying must not repair helmet integrity");
+            Assert.IsTrue(redeployed.GetComponent<SealedGearItemExtension>().IsBreached,
+                "Retracting and redeploying must not heal a helmet seal breach");
+
             // Taking the suit off automatically retracts its integrated helmet.
             suit.Container.RemoveItem(suit);
             yield return WaitFor(() => !gear.HelmetAvailable && !gear.HelmetOn && head.Empty, "removing the suit retracts the helmet");

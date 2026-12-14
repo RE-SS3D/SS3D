@@ -7,9 +7,9 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Marks an outer suit that carries a built-in deployable helmet (classic /tg/station hardsuits).
-    /// The helmet is deployed into the wearer's <c>Head</c> slot as a <see cref="SuitBoundItem"/> and
-    /// retracted back into the suit when toggled off or when the suit is removed. Durability and seal
-    /// breach state persist on the suit across toggle cycles so retracting never repairs or unbreaches it.
+    /// <see cref="EvaGearController"/> derives whether the helmet is deployed from the wearer's
+    /// <c>Head</c> slot; this extension supplies the helmet asset and persists armor integrity and
+    /// seal breach/wear in memory across retract/deploy cycles so toggling never repairs or unbreaches it.
     /// </summary>
     public sealed class IntegratedHelmetItemExtension : MonoBehaviour
     {
@@ -20,7 +20,6 @@ namespace SS3D.Systems.Health
         [SerializeField]
         private bool _startsDeployedOnLoadout = true;
 
-        private Item _deployedHelmet;
         private bool _hasSavedState;
         private float _savedIntegrity;
         private bool _savedBreached;
@@ -30,39 +29,17 @@ namespace SS3D.Systems.Health
 
         public bool StartsDeployedOnLoadout => _startsDeployedOnLoadout;
 
-        /// <summary>Server-side reference to the currently deployed helmet instance, or null while retracted.</summary>
-        public Item DeployedHelmet => _deployedHelmet;
+        public bool HasSavedState => _hasSavedState;
 
-        public bool IsHelmetDeployed => _deployedHelmet != null && _deployedHelmet.Container != null;
+        public float SavedIntegrity => _savedIntegrity;
 
-        /// <summary>Server: binds a freshly spawned helmet instance and restores any saved durability/seal state.</summary>
-        public void ServerAttachDeployedHelmet(Item helmet)
+        public bool SavedBreached => _savedBreached;
+
+        public float SavedSealWear => _savedSealWear;
+
+        /// <summary>Server: snapshots the helmet's current armor integrity and seal breach/wear onto this suit.</summary>
+        public void ServerCaptureState(Item helmet)
         {
-            _deployedHelmet = helmet;
-            if (!_hasSavedState || helmet == null)
-            {
-                return;
-            }
-
-            if (helmet.TryGetComponent(out ArmorItemExtension armor))
-            {
-                armor.ServerSetIntegrity(_savedIntegrity);
-            }
-
-            if (helmet.TryGetComponent(out SealedGearItemExtension seal))
-            {
-                seal.ServerSetSealState(_savedBreached, _savedSealWear);
-            }
-        }
-
-        /// <summary>
-        /// Server: captures the deployed helmet's durability and seal state onto this suit, then removes
-        /// and despawns it. Safe to call when already retracted or if the helmet was already destroyed.
-        /// </summary>
-        public void ServerRetractHelmet()
-        {
-            Item helmet = _deployedHelmet;
-            _deployedHelmet = null;
             if (helmet == null)
             {
                 return;
@@ -80,16 +57,24 @@ namespace SS3D.Systems.Health
                 _savedSealWear = seal.ServerWear;
                 _hasSavedState = true;
             }
-
-            helmet.Delete();
         }
 
-        private void OnDestroy()
+        /// <summary>Server: restores previously captured armor integrity and seal state onto a freshly deployed helmet.</summary>
+        public void ServerApplyState(Item helmet)
         {
-            // Safety net: if the suit is destroyed while its helmet is deployed, never leave an orphan helmet on the wearer.
-            if (_deployedHelmet != null && _deployedHelmet.IsServerInitialized)
+            if (!_hasSavedState || helmet == null)
             {
-                ServerRetractHelmet();
+                return;
+            }
+
+            if (helmet.TryGetComponent(out ArmorItemExtension armor))
+            {
+                armor.ServerSetIntegrity(_savedIntegrity);
+            }
+
+            if (helmet.TryGetComponent(out SealedGearItemExtension seal))
+            {
+                seal.ServerSetSealState(_savedBreached, _savedSealWear);
             }
         }
     }

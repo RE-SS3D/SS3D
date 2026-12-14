@@ -58,7 +58,6 @@ namespace SS3D.Systems.Health
         private Ragdoll _ragdoll;
         private HumanoidBodyStateMachine _bodyState;
         private HumanHealthController _health;
-        private IntegratedHelmetItemExtension _trackedHelmetSuit;
 
         /// <summary>Owner-only refusal feedback (e.g. trying to deploy a hardsuit helmet while wearing a hat).</summary>
         public event Action<string> OwnerNotice;
@@ -212,9 +211,10 @@ namespace SS3D.Systems.Health
                 return false;
             }
 
+            Item deployed = FindDeployedHelmet(head);
             if (on)
             {
-                if (suit.IsHelmetDeployed)
+                if (deployed != null)
                 {
                     return true;
                 }
@@ -240,17 +240,17 @@ namespace SS3D.Systems.Health
                     return false;
                 }
 
-                suit.ServerAttachDeployedHelmet(spawned);
-                _trackedHelmetSuit = suit;
+                suit.ServerApplyState(spawned);
             }
             else
             {
-                if (!suit.IsHelmetDeployed)
+                if (deployed == null)
                 {
                     return true;
                 }
 
-                suit.ServerRetractHelmet();
+                suit.ServerCaptureState(deployed);
+                deployed.Delete();
             }
 
             if (playAudio && SubSystems.TryGet(out AudioSubSystem audio))
@@ -294,7 +294,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            if (FindWornIntegratedHelmet() is { StartsDeployedOnLoadout: true, IsHelmetDeployed: false })
+            if (FindWornIntegratedHelmet() is { StartsDeployedOnLoadout: true })
             {
                 ServerSetHelmet(true, notifyOwner: false, playAudio: false);
             }
@@ -306,13 +306,12 @@ namespace SS3D.Systems.Health
                 && container != null
                 && container.Type == ContainerType.ExoSuit
                 && oldItem != null
-                && oldItem.TryGetComponent(out IntegratedHelmetItemExtension removedSuit))
+                && oldItem.TryGetComponent(out IntegratedHelmetItemExtension removedSuit)
+                && _inventory.TryGetTypeContainer(ContainerType.Head, 0, out AttachedContainer head)
+                && FindDeployedHelmet(head) is { } deployed)
             {
-                removedSuit.ServerRetractHelmet();
-                if (_trackedHelmetSuit == removedSuit)
-                {
-                    _trackedHelmetSuit = null;
-                }
+                removedSuit.ServerCaptureState(deployed);
+                deployed.Delete();
             }
 
             ServerRefresh();
@@ -322,24 +321,39 @@ namespace SS3D.Systems.Health
         private void ServerRefresh()
         {
             IntegratedHelmetItemExtension suit = FindWornIntegratedHelmet();
-            bool hasHead = _inventory != null && _inventory.TryGetTypeContainer(ContainerType.Head, 0, out _);
-            if (_trackedHelmetSuit != null && (_trackedHelmetSuit != suit || !hasHead))
+            AttachedContainer head = null;
+            bool hasHead = _inventory != null && _inventory.TryGetTypeContainer(ContainerType.Head, 0, out head);
+            Item deployed = hasHead ? FindDeployedHelmet(head) : null;
+            if (suit == null && deployed != null)
             {
-                _trackedHelmetSuit.ServerRetractHelmet();
-                _trackedHelmetSuit = null;
-            }
-
-            if (suit != null && suit.IsHelmetDeployed)
-            {
-                _trackedHelmetSuit = suit;
+                deployed.Delete();
+                deployed = null;
             }
 
             _helmetAvailable.Value = suit != null && hasHead;
-            _helmetOn.Value = _helmetAvailable.Value && suit.IsHelmetDeployed;
+            _helmetOn.Value = _helmetAvailable.Value && deployed != null;
             _internalsAvailable.Value = FindTank() != null && HasBreathingGear();
             _internalsOn.Value = _internalsOn.Value && _internalsAvailable.Value;
             _magbootsAvailable.Value = Wears<MagbootItemExtension>(ContainerType.ShoeLeft) && _inventory.TryGetTypeContainer(ContainerType.ShoeRight, 0, out _);
             _magbootsOn.Value = _magbootsOn.Value && _magbootsAvailable.Value;
+        }
+
+        private static Item FindDeployedHelmet(AttachedContainer head)
+        {
+            if (head == null)
+            {
+                return null;
+            }
+
+            foreach (Item item in head.Items)
+            {
+                if (SuitBoundItem.IsBound(item))
+                {
+                    return item;
+                }
+            }
+
+            return null;
         }
 
         private IntegratedHelmetItemExtension FindWornIntegratedHelmet()
