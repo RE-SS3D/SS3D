@@ -14,12 +14,16 @@ namespace SS3D.Systems.StructuralDamage
     /// </summary>
     public sealed class StructuralAudioPresenter : MonoBehaviour
     {
-        /// <summary>Past this range a blast is the distant rumble, not a quieter boom.</summary>
-        public const float BlastFarDistance = 30f;
+        /// <summary>
+        /// How far past a blast's reach its boom is heard as the near one: /tg/'s <c>shake_the_room</c> plays the near
+        /// sound within <c>near_distance + world.view - 2</c>, close enough to see the blast first-hand.
+        /// </summary>
+        public const float NearBlastViewTiles = 6f;
 
         /// <summary>
-        /// Past this range a big blast is only its echo through the hull, as /tg/'s <c>shake_the_room</c> plays
-        /// <c>echo_sound</c> past <c>far_dist</c>. A small blast isn't heard this far away.
+        /// The least range past which a big blast is only its echo through the hull, as /tg/'s <c>shake_the_room</c>
+        /// plays <c>echo_sound</c> past <c>far_dist</c>; a bigger blast's far rumble carries further
+        /// (<see cref="EchoBlastDistance"/>). A small blast isn't heard this far away.
         /// </summary>
         public const float BlastEchoDistance = 120f;
 
@@ -39,11 +43,17 @@ namespace SS3D.Systems.StructuralDamage
         private readonly StructuralSoundScheduler _scheduler = new();
         private readonly List<StructuralSound> _due = new();
 
+        /// <summary>Within this of a blast reaching <paramref name="reach"/> tiles, its boom is the near one.</summary>
+        public static float NearBlastDistance(float reach) => reach + NearBlastViewTiles;
+
+        /// <summary>Past this from a blast reaching <paramref name="reach"/> tiles, it is only its echo (/tg/ <c>far_dist</c>).</summary>
+        public static float EchoBlastDistance(float reach) => Mathf.Max(BlastEchoDistance, reach * BlastVfxFalloff.FarReachPerTile);
+
         /// <summary>Whether a listener this far from a blast hears the distant rumble.</summary>
-        public static bool IsDistantBlast(float distance) => distance > BlastFarDistance;
+        public static bool IsDistantBlast(float distance, float reach) => distance > NearBlastDistance(reach);
 
         /// <summary>Whether a listener this far from a blast hears only its echo, or nothing for a small blast.</summary>
-        public static bool IsEchoBlast(float distance) => distance > BlastEchoDistance;
+        public static bool IsEchoBlast(float distance, float reach) => distance > EchoBlastDistance(reach);
 
         /// <summary>
         /// The clips a cue draws on, or empty for a cue that has none. Living targets keep their
@@ -70,6 +80,7 @@ namespace SS3D.Systems.StructuralDamage
                         _ => StructuralAudioTrackIds.MetalStrain,
                     };
                 case StructuralImpactCue.Break:
+                case StructuralImpactCue.BlastBreak:
                     return material switch
                     {
                         StructuralMaterial.Wood => StructuralAudioTrackIds.WoodBreak,
@@ -90,6 +101,9 @@ namespace SS3D.Systems.StructuralDamage
                 case StructuralImpactCue.Break:
                     _scheduler.OnBreak(point, material, false, Time.time);
                     return;
+                case StructuralImpactCue.BlastBreak:
+                    _scheduler.OnBreak(point, material, false, Time.time, fromBlast: true);
+                    return;
                 case StructuralImpactCue.Strain:
                     Play(ClipsFor(StructuralImpactCue.Hit, material), point, 0.95f, ImpactMinRange, ImpactMaxRange);
                     Play(ClipsFor(cue, material), point, 1f, BreakMinRange, BreakMaxRange,
@@ -101,13 +115,14 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        /// <summary>A steel wall or table came down, with wreckage that lands a moment later.</summary>
-        public void OnSteelBreakup(Vector3 position)
+        /// <summary>A steel wall or table came down, with wreckage that lands a moment later; a blast's is its debris.</summary>
+        public void OnSteelBreakup(Vector3 position, bool fromBlast)
         {
-            _scheduler.OnBreak(position, StructuralMaterial.Metal, true, Time.time);
+            _scheduler.OnBreak(position, StructuralMaterial.Metal, true, Time.time, fromBlast);
         }
 
-        public void OnBlast(Vector3 epicenter, float yield, bool smallSound = false)
+        /// <param name="reach">Tiles the blast reaches: past it and a view, the boom is the distant one.</param>
+        public void OnBlast(Vector3 epicenter, float yield, float reach, bool smallSound = false)
         {
             _scheduler.OnBlast(Time.time);
 
@@ -115,19 +130,19 @@ namespace SS3D.Systems.StructuralDamage
             float distance = AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener)
                 ? Vector3.Distance(listener, epicenter)
                 : 0f;
-            if (IsEchoBlast(distance))
+            if (IsEchoBlast(distance, reach))
             {
                 // /tg/ plays the echo at a flat volume however far away, so its range spans the station.
                 if (!smallSound)
                     HoldStartAir(PlayClip(StructuralAudioTrackIds.BlastEcho, epicenter, BlastEchoVolume, BlastEchoRange,
-                        BlastEchoRange * 2f, 1f));
+                        BlastEchoRange * 2f, 1f), throughWalls: true);
                 return;
             }
 
-            if (IsDistantBlast(distance))
+            if (IsDistantBlast(distance, reach))
             {
                 HoldStartAir(PlayClip(StructuralAudioTrackIds.BlastFar, epicenter, volume * BlastFarVolume,
-                    BlastFarMinRange, BlastFarMaxRange, 1f));
+                    BlastFarMinRange, BlastFarMaxRange, 1f), throughWalls: true);
                 return;
             }
 
@@ -140,10 +155,15 @@ namespace SS3D.Systems.StructuralDamage
         /// A blast's breach empties the room within a second or two, while its clip runs 3-5 s. The boom keeps the
         /// air it started in, so the venting doesn't swallow it.
         /// </summary>
-        private static void HoldStartAir(AudioSource source)
+        /// <param name="throughWalls">The distant boom and echo: felt through the hull, not muffled by its walls.</param>
+        private static void HoldStartAir(AudioSource source, bool throughWalls = false)
         {
-            if (source != null && source.TryGetComponent(out AudioSourceOcclusion occlusion))
-                occlusion.HoldStartAir();
+            if (source == null || !source.TryGetComponent(out AudioSourceOcclusion occlusion))
+                return;
+
+            occlusion.HoldStartAir();
+            if (throughWalls)
+                occlusion.HearThroughWalls();
         }
 
         private void Update()

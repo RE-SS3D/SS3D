@@ -11,8 +11,12 @@ namespace SS3D.Systems.StructuralDamage
     /// </summary>
     public static class BlastVfxPresenter
     {
+        // /tg/'s far shake lasts 1 s to the near one's 1.5 s.
+        private const float FarShakeDurationShare = 0.67f;
+
+        /// <param name="reach">Tiles the blast reaches (yield over falloff): how far away it is felt.</param>
         /// <param name="flameTiles">The tiles the blast reached, from <see cref="BlastFlameTiles.Pack"/>; empty for none.</param>
-        public static void Play(Vector3 epicenter, float yield, byte[] flameTiles = null)
+        public static void Play(Vector3 epicenter, float yield, float reach, byte[] flameTiles = null)
         {
             BlastVfxCatalog catalog = BlastVfxCatalog.Instance;
             float yieldScale = BlastVfxFalloff.YieldScale(yield);
@@ -21,7 +25,7 @@ namespace SS3D.Systems.StructuralDamage
             SpawnBurst(epicenter, yieldScale, violence, catalog);
             BlastFlameFront.Spawn(epicenter, flameTiles);
             BlastScorchSpawner.SpawnAt(epicenter, yieldScale, catalog);
-            ApplyLocalFeedback(epicenter, yieldScale, violence, catalog);
+            ApplyLocalFeedback(epicenter, reach, yieldScale, violence, catalog);
         }
 
         private static void SpawnBurst(Vector3 epicenter, float yieldScale, float violence, BlastVfxCatalog catalog)
@@ -47,7 +51,7 @@ namespace SS3D.Systems.StructuralDamage
             effect.Play(yieldScale, catalog, violence);
         }
 
-        private static void ApplyLocalFeedback(Vector3 epicenter, float yieldScale, float violence, BlastVfxCatalog catalog)
+        private static void ApplyLocalFeedback(Vector3 epicenter, float reach, float yieldScale, float violence, BlastVfxCatalog catalog)
         {
             // A violent blast is felt and seen further away, not only harder up close.
             float shakeFull = (catalog != null ? catalog.ShakeFullRange : 6f) * violence;
@@ -60,17 +64,30 @@ namespace SS3D.Systems.StructuralDamage
 
             float distance = Vector3.Distance(listener, epicenter);
 
+            // Near, the shake falls off over its range; past it, /tg/'s far shake and a devastating blast's quake.
             float shakeAttenuation = BlastVfxFalloff.DistanceAttenuation(distance, shakeFull, shakeMax);
-            if (shakeAttenuation > 0.01f)
+            float farShake = BlastVfxFalloff.FarShake(distance, reach);
+            if (Mathf.Max(shakeAttenuation, farShake) > 0.01f)
             {
                 CameraFollow follow = SceneRegistry<CameraFollow>.Count > 0 ? SceneRegistry<CameraFollow>.All[0] : null;
                 if (follow != null)
                 {
                     // Mostly longer, barely wider: the shake is already metres wide at a big charge's full range.
-                    float amplitude = (catalog != null ? catalog.ShakeAmplitude : 0.75f) * yieldScale
-                        * Mathf.Sqrt(violence) * shakeAttenuation;
+                    float full = (catalog != null ? catalog.ShakeAmplitude : 0.75f) * yieldScale * Mathf.Sqrt(violence);
                     float duration = (catalog != null ? catalog.ShakeDuration : 0.85f) * violence * violence;
-                    follow.AddImpulse(amplitude, duration);
+                    if (shakeAttenuation >= farShake)
+                    {
+                        follow.AddImpulse(full * shakeAttenuation, duration);
+                    }
+                    else
+                    {
+                        duration *= FarShakeDurationShare;
+                        follow.AddImpulse(full * farShake, duration);
+                    }
+
+                    // A devastating blast rocks the station for a while, wherever you are.
+                    if (BlastVfxFalloff.IsDevastating(reach))
+                        follow.AddImpulse(full * Mathf.Max(shakeAttenuation, farShake), BlastVfxFalloff.DevastatingShakeSeconds);
                 }
             }
 

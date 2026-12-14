@@ -212,14 +212,14 @@ namespace SS3D.Systems.StructuralDamage
             switch (pending.Kind)
             {
                 case DemolitionKind.Glass:
-                    if (!BreakGlassNow(placed, pending.Coord))
-                        RemoveDestroyed(placed, pending.Coord);
+                    if (!BreakGlassNow(placed, pending.Coord, fromBlast: true))
+                        RemoveDestroyed(placed, pending.Coord, fromBlast: true);
                     break;
                 case DemolitionKind.Floor:
                     RemoveDestroyedFloor(placed, pending.Coord);
                     break;
                 default:
-                    RemoveDestroyed(placed, pending.Coord);
+                    RemoveDestroyed(placed, pending.Coord, fromBlast: true);
                     break;
             }
         }

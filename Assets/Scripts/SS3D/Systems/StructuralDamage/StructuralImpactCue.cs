@@ -17,6 +17,9 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>The structure broke and has no wreckage message of its own.</summary>
         Break = 4,
+
+        /// <summary>A <see cref="Break"/> a blast caused: heard as the blast's debris, not on its own.</summary>
+        BlastBreak = 5,
     }
 
     public static class StructuralImpactCues

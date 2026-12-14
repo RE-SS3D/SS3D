@@ -209,7 +209,7 @@ namespace SS3D.Systems.StructuralDamage
                 return true;
             }
 
-            if (!BreakGlassNow(placed, coord))
+            if (!BreakGlassNow(placed, coord, source == StructuralDamageSource.Blast))
                 return false;
 
             CountDestroyed(coord, source, force, "glass");
@@ -217,7 +217,8 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Swaps the glazed window for its empty frame; false when the frame can't be placed.</summary>
-        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord)
+        /// <param name="fromBlast">A blast broke it: clients hear it as the blast's debris.</param>
+        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord, bool fromBlast)
         {
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
@@ -244,7 +245,8 @@ namespace SS3D.Systems.StructuralDamage
                 empty.ServerSetIntegrity(frameLeft, StructuralIntegrityRules.StageFromRemaining(frameLeft, frameMax));
 
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass, StructuralImpactCue.Break);
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass,
+                    fromBlast ? StructuralImpactCue.BlastBreak : StructuralImpactCue.Break);
 
             // The frame lets air through: atmos and occupancy see the cell open.
             NotifyTileStateChanged(world);
@@ -257,10 +259,11 @@ namespace SS3D.Systems.StructuralDamage
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             CountDestroyed(coord, source, force, "structural tile");
             if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure))
-                RemoveDestroyed(placed, coord);
+                RemoveDestroyed(placed, coord, source == StructuralDamageSource.Blast);
         }
 
-        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord)
+        /// <param name="fromBlast">A blast destroyed it: clients hear its break as the blast's debris.</param>
+        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, bool fromBlast)
         {
             if (placed.Layer == TileLayer.FurnitureBase)
             {
@@ -289,9 +292,10 @@ namespace SS3D.Systems.StructuralDamage
                 // Steel's breakup carries its break sound. Anything else has no message of its
                 // own, so it borrows the impact message with no surface and no particles.
                 if (wreckage.Kind != 0)
-                    tiles.ServerAddSteelWreckage(wreckage);
+                    tiles.ServerAddSteelWreckage(wreckage, fromBlast);
                 else
-                    tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+                    tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material,
+                        fromBlast ? StructuralImpactCue.BlastBreak : StructuralImpactCue.Break);
             }
         }
 

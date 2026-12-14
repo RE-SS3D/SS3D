@@ -45,7 +45,7 @@ namespace SS3D.Systems.StructuralDamage
             ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
-                    material, StructuralImpactCue.Break);
+                    material, StructuralImpactCue.BlastBreak);
         }
 
         private void ReleaseUnsupportedContents(TileCoord coord)
