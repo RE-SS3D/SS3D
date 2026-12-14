@@ -38,6 +38,12 @@ namespace SS3D.Systems.Furniture.FireSafety
         /// <summary>How far from the doorway's middle whoever pried it may stand before it shuts behind them (metres).</summary>
         private const float HoldRadius = 1.6f;
 
+        /// <summary>
+        /// Seconds it stays up after whoever pried it lets go, before it may shut: /tg/'s 2 s for a pry that isn't held. Past
+        /// <see cref="HoldRadius"/> a runner is still in the doorway's draught, and it shut on their heels (owner, 2026-12-14).
+        /// </summary>
+        private const float ReleaseGraceSeconds = 2f;
+
         private const float KnockVolume = 0.7f;
 
         private static readonly int OpenState = Animator.StringToHash("Open");
@@ -70,6 +76,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private int _ticks;
         private float _lastDanger = float.NegativeInfinity;
+
+        /// <summary>Server: when the last holder let go (<see cref="ReleaseGraceSeconds"/>).</summary>
+        private float _releasedAt = float.NegativeInfinity;
 
         /// <summary>Out of the way: the doorway is open as far as this shutter goes.</summary>
         public bool IsOpen => !_shut.Value;
@@ -206,7 +215,11 @@ namespace SS3D.Systems.Furniture.FireSafety
                     return;
 
                 _holder = null;
+                _releasedAt = Time.time;
             }
+
+            if (Time.time - _releasedAt < ReleaseGraceSeconds)
+                return;
 
             WantsShut = ServerFindsDanger();
             if (WantsShut)
