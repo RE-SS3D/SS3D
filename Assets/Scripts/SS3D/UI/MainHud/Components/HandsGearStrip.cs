@@ -118,9 +118,6 @@ namespace SS3D.UI.MainHud.Components
             inventorySlot.SlotLabel = string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
         }
 
-        /// <summary>Panel-space bounds of a gear slot, used to anchor its storage panel near the click.</summary>
-        public Rect GetGearSlotWorldBound(GearSlot slot) => GetGearSlot(slot).worldBound;
-
         public InventorySlot GetGearInventorySlot(GearSlot slot) => GetGearSlot(slot);
 
         public InventorySlot GetHandInventorySlot(HandSlot slot) => slot == HandSlot.Left ? _handLeft : _handRight;

@@ -44,6 +44,13 @@ namespace SS3D.UI.MachineInterface.Components
             _well = new VisualElement();
             _well.AddToClassList("inventory-slot__well");
 
+            // The occupied fill (inventory-slot--filled): its own element inset by the well's border, because USS paints a
+            // background under the border too, and the outline must read the same full or empty. Hosts' USS colour it.
+            VisualElement fill = new();
+            fill.AddToClassList("inventory-slot__fill");
+            fill.pickingMode = PickingMode.Ignore;
+            _well.Add(fill);
+
             _unknownGlyph = new Label("?");
             _unknownGlyph.AddToClassList("inventory-slot__unknown-glyph");
             _unknownGlyph.AddToClassList("font-titling");
@@ -335,6 +342,8 @@ namespace SS3D.UI.MachineInterface.Components
 
         private void ApplyIcon()
         {
+            // Beside the icon's placeholder class: a slot showing an item has its fill on.
+            EnableInClassList("inventory-slot--filled", !_unknown && _itemIcon != null);
             if (_unknown)
             {
                 _icon.style.display = DisplayStyle.None;

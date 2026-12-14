@@ -14,6 +14,22 @@
     justify-content: center;
 }
 
+/* The occupied fill, under the icon and inside the well's border (InventorySlot.cs); hosts colour it on
+   inventory-slot--filled. A drop or take state's colour replaces it. */
+.inventory-slot__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.inventory-slot--valid-drop .inventory-slot__fill,
+.inventory-slot--invalid-drop .inventory-slot__fill,
+.inventory-slot--taking .inventory-slot__fill {
+    display: none;
+}
+
 .inventory-slot--unknown .inventory-slot__well {
     background-color: var(--ss3d-diegetic-panel-raised);
 }

@@ -17,6 +17,10 @@
     --ui-panel-edge: rgba(0, 0, 0, 0.42);
     --ui-cell-edge: rgba(255, 255, 255, 0.16);
     --ui-cell-edge-hover: rgba(255, 255, 255, 0.34);
+    /* An occupied cell or slot, the HUD's too: the panel's edge colour, its alpha and all (owner, 2026-12-14); pointed
+       at, half of it. Empty ones have none. On InventorySlot's inner fill, inside the outline (StoragePanel.uss). */
+    --ui-cell-filled: rgba(0, 0, 0, 0.42);
+    --ui-cell-filled-hover: rgba(0, 0, 0, 0.21);
     --ui-sheet: rgba(30, 30, 30, 0.53);
     --ui-plate: rgba(16, 20, 16, 0.54);
     --ui-sheet-line: rgba(255, 255, 255, 0.24);

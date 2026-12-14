@@ -400,7 +400,7 @@ namespace SS3D.UI.MainHud
             void Wire(InventorySlot slot, Func<Item> item)
             {
                 slot.OpenButtonIcon = _icons.OpenStorage;
-                slot.OpenRequested += () => ToggleItemStorageNear(item(), slot.worldBound);
+                slot.OpenRequested += () => ToggleItemStorageNear(item(), slot);
                 slot.ContextRequested += _ => ShowItemInteractions(item(), slot.worldBound);
                 _slotItems.Add((slot, item));
             }
@@ -956,7 +956,7 @@ namespace SS3D.UI.MainHud
                 }
 
                 HandsGearStrip.HandSlot handSlot = leftHand ? HandsGearStrip.HandSlot.Left : HandsGearStrip.HandSlot.Right;
-                ToggleItemStorageNear(held, _view.HandsGear.GetHandInventorySlot(handSlot).worldBound);
+                ToggleItemStorageNear(held, _view.HandsGear.GetHandInventorySlot(handSlot));
                 return;
             }
 
@@ -1042,10 +1042,10 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// The open button: opens the panel for storage on the item (bag grid, belt pouches) beside the well, or
+        /// The open button: opens the panel for storage on the item (bag grid, belt pouches) over the well, or
         /// closes it when open. Returns false when the item has no storage of its own.
         /// </summary>
-        private bool ToggleItemStorageNear(Item item, Rect slotBound)
+        private bool ToggleItemStorageNear(Item item, VisualElement slot)
         {
             if (_inventory?.containerViewer == null
                 || !ItemStorage.TryGetStorageOn(item, out AttachedContainer storage)
@@ -1054,7 +1054,7 @@ namespace SS3D.UI.MainHud
                 return false;
             }
 
-            panelHost.ToggleNear(_inventory.containerViewer, storage, new Vector2(slotBound.xMin, slotBound.yMin));
+            panelHost.ToggleNear(_inventory.containerViewer, storage, slot);
             return true;
         }
 
@@ -1174,16 +1174,10 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            Vector2 baseAnchor = new(120f, 200f);
-            if (_view != null)
-            {
-                Rect bound = _view.GetGearSlotWorldBound(HandsGearStrip.GearSlot.Pocket);
-                baseAnchor = new Vector2(bound.xMin, bound.yMin);
-            }
-
+            // Every pocket's panel goes over the pocket well; the host moves each clear of the others.
+            VisualElement anchor = _view?.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
             for (int i = 0; _inventory.TryGetTypeContainer(ContainerType.Pocket, i, out AttachedContainer pocket); i++)
             {
-                Vector2 anchor = baseAnchor + new Vector2(i * 40f, -i * 24f);
                 panelHost.RequestOpenNear(_inventory.containerViewer, pocket, anchor);
             }
         }

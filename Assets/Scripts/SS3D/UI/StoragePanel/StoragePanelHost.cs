@@ -60,13 +60,12 @@ namespace SS3D.UI.StoragePanel
         [SerializeField] private StyleSheet _inventorySlotStyle;
 
         private readonly Dictionary<AttachedContainer, StoragePanelView> _openPanels = new();
-        private readonly Dictionary<AttachedContainer, Vector2> _pendingAnchors = new();
-        private readonly Dictionary<AttachedContainer, string> _pendingBreadcrumbs = new();
+        private readonly Dictionary<AttachedContainer, VisualElement> _pendingAnchors = new();
         private readonly List<HudDropTarget> _hudDropTargets = new();
 
         private VisualElement _root;
+        private StoragePanelLayout _layout;
         private HumanInventory _localInventory;
-        private int _cascadeIndex;
 
         // Active drag state (panel slot and/or HUD-origin drag).
         private StoragePanelView _dragSourcePanel;
@@ -116,13 +115,21 @@ namespace SS3D.UI.StoragePanel
             EnsureMenuSubscription();
             EnsureMapEditorSubscription();
 
-            // Stack merges and spends change only an item's synced count, not container contents (no event).
+            // Stack merges and spends change only an item's synced count, not container contents (no event). The compact
+            // setting and the slots a panel hangs from are read here too, so a change shows without a subscription.
+            bool compact = CompactPanels;
             foreach (StoragePanelView panel in _openPanels.Values)
             {
                 panel.RefreshStackCounts();
                 panel.RefreshPending(_localInventory != null ? _localInventory.Pending : null);
+                panel.Compact = compact;
+                _layout.Track(panel);
             }
         }
+
+        /// <summary>The player setting Compact storage panels (on by default): the grid alone, no header.</summary>
+        private static bool CompactPanels =>
+            !SubSystems.TryGet(out PlayerSettingsSubSystem settings) || settings.Settings.Display.CompactStoragePanels;
 
         protected override void OnDestroyed()
         {
@@ -199,6 +206,7 @@ namespace SS3D.UI.StoragePanel
             _root.style.right = 0;
             _root.style.bottom = 0;
             _root.pickingMode = PickingMode.Ignore;
+            _layout = new StoragePanelLayout(_root, _openPanels.Values);
             ApplyMachineUiVisibility();
         }
 
@@ -414,7 +422,6 @@ namespace SS3D.UI.StoragePanel
             CleanupDrag();
             UnbindContainerViewer();
             _pendingAnchors.Clear();
-            _pendingBreadcrumbs.Clear();
 
             // Panels whose container was destroyed before the close could run.
             foreach (StoragePanelView view in new List<StoragePanelView>(_openPanels.Values))
@@ -423,7 +430,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             _openPanels.Clear();
-            _cascadeIndex = 0;
+            _layout.ResetCascade();
         }
 
         /// <summary>
@@ -445,19 +452,18 @@ namespace SS3D.UI.StoragePanel
         }
 
         /// <summary>
-        /// Requests opening a container's panel anchored near a screen position (gear-strip icon,
-        /// world-container click). The actual open still round-trips through ContainerViewer/the
-        /// server, same as every other container-open path — this only supplies a positioning hint
-        /// consumed once the OnContainerOpened callback fires.
+        /// Requests opening a container's panel over the slot it is opened from (a HUD well, a panel's cell; null for
+        /// none on screen). The actual open still round-trips through ContainerViewer/the server, same as every other
+        /// container-open path; the slot is kept until the OnContainerOpened callback fires (StoragePanelLayout).
         /// </summary>
-        public void RequestOpenNear(ContainerViewer viewer, AttachedContainer container, Vector2 screenAnchor)
+        public void RequestOpenNear(ContainerViewer viewer, AttachedContainer container, VisualElement anchor)
         {
             if (_openPanels.ContainsKey(container))
             {
                 return;
             }
 
-            _pendingAnchors[container] = screenAnchor;
+            _pendingAnchors[container] = anchor;
             viewer.CmdShowContainerUI(container);
         }
 
@@ -469,8 +475,8 @@ namespace SS3D.UI.StoragePanel
 
         public bool IsOpen(AttachedContainer container) => container != null && _openPanels.ContainsKey(container);
 
-        /// <summary>The open button: closes the container's panel if it is open, else opens it near the anchor.</summary>
-        public void ToggleNear(ContainerViewer viewer, AttachedContainer container, Vector2 screenAnchor)
+        /// <summary>The open button: closes the container's panel if it is open, else opens it over the slot.</summary>
+        public void ToggleNear(ContainerViewer viewer, AttachedContainer container, VisualElement anchor)
         {
             if (IsOpen(container))
             {
@@ -478,7 +484,7 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            RequestOpenNear(viewer, container, screenAnchor);
+            RequestOpenNear(viewer, container, anchor);
         }
 
         /// <summary>Player-initiated close (× button) — tears the panel down locally and notifies the server.</summary>
@@ -495,15 +501,10 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            Vector2 anchor = _pendingAnchors.TryGetValue(container, out Vector2 pending)
-                ? pending
-                : NextCascadePosition();
+            _pendingAnchors.TryGetValue(container, out VisualElement anchor);
             _pendingAnchors.Remove(container);
 
-            _pendingBreadcrumbs.TryGetValue(container, out string breadcrumb);
-            _pendingBreadcrumbs.Remove(container);
-
-            StoragePanelView view = new(breadcrumb, OpenStorageIcon);
+            StoragePanelView view = new(OpenStorageIcon) { Anchor = anchor, Compact = CompactPanels };
             view.CloseRequested += () => RequestClose(viewer, container);
             view.SlotDragStarted += HandleSlotDragStarted;
             view.SlotDragMoved += HandleSlotDragMoved;
@@ -514,7 +515,7 @@ namespace SS3D.UI.StoragePanel
             view.Bind(container);
 
             _root.Add(view);
-            PositionPanel(view, anchor);
+            _layout.Open(view);
             _openPanels[container] = view;
             container.OpenPanel = view;
             NotifyPanelsChanged();
@@ -558,78 +559,6 @@ namespace SS3D.UI.StoragePanel
             }
 
             NotifyPanelsChanged();
-        }
-
-        private void PositionPanel(StoragePanelView view, Vector2 anchor)
-        {
-            // Tentative placement; GeometryChanged repositions once the panel has a real size so
-            // bottom-of-screen gear anchors (belt etc.) open above the strip instead of off-screen.
-            view.style.left = anchor.x;
-            view.style.top = anchor.y;
-
-            EventCallback<GeometryChangedEvent> onGeometry = null;
-            onGeometry = _ =>
-            {
-                float width = view.resolvedStyle.width;
-                float height = view.resolvedStyle.height;
-                if (width <= 0f || height <= 0f || float.IsNaN(width) || float.IsNaN(height))
-                {
-                    return;
-                }
-
-                view.UnregisterCallback(onGeometry);
-                Vector2 positioned = ChoosePanelPosition(anchor, width, height);
-                view.style.left = positioned.x;
-                view.style.top = positioned.y;
-            };
-            view.RegisterCallback(onGeometry);
-        }
-
-        /// <summary>
-        /// Prefer opening above the anchor (Main HUD gear strip sits on the bottom edge), then clamp
-        /// into the host root so the panel never hangs off-screen.
-        /// </summary>
-        private Vector2 ChoosePanelPosition(Vector2 anchor, float width, float height)
-        {
-            const float margin = 8f;
-
-            float parentWidth = _root.resolvedStyle.width;
-            float parentHeight = _root.resolvedStyle.height;
-            if (parentWidth <= 0f || parentHeight <= 0f)
-            {
-                return anchor;
-            }
-
-            float top = anchor.y - height - margin;
-            if (top < 0f)
-            {
-                top = anchor.y + margin;
-            }
-
-            float left = Mathf.Clamp(anchor.x, 0f, Mathf.Max(0f, parentWidth - width));
-            top = Mathf.Clamp(top, 0f, Mathf.Max(0f, parentHeight - height));
-            return new Vector2(left, top);
-        }
-
-        private Vector2 NextCascadePosition()
-        {
-            Vector2 basePosition = new(160f, 120f);
-            Vector2 offset = new(_cascadeIndex * 40f, _cascadeIndex * 30f);
-            _cascadeIndex = (_cascadeIndex + 1) % 6;
-            return basePosition + offset;
-        }
-
-        // --- Nested containers -------------------------------------------------------------------
-
-        /// <summary>
-        /// Opens a nested container (e.g. a lockbox found inside an already-open locker) with an
-        /// origin breadcrumb, per Documents/design/inventory-storage.md §7 (one level deep, sequential
-        /// opening — this doesn't recurse further, matching the design doc's explicit limit).
-        /// </summary>
-        public void OpenNested(ContainerViewer viewer, AttachedContainer nestedContainer, AttachedContainer originContainer, Vector2Int originSlot, Vector2 screenAnchor)
-        {
-            _pendingBreadcrumbs[nestedContainer] = $"from {originContainer.ContainerName} — Slot {originSlot}";
-            RequestOpenNear(viewer, nestedContainer, screenAnchor);
         }
 
         // --- Drag and drop -------------------------------------------------------------------------
@@ -687,10 +616,8 @@ namespace SS3D.UI.StoragePanel
             _dragGhost.AddToClassList("storage-drag-ghost");
             _dragGhost.pickingMode = PickingMode.Ignore;
 
-            _dragGhostIcon = new Image { sprite = item.ItemSprite };
-            _dragGhostIcon.style.width = new Length(100, LengthUnit.Percent);
-            _dragGhostIcon.style.height = new Length(100, LengthUnit.Percent);
-            _dragGhostIcon.pickingMode = PickingMode.Ignore;
+            _dragGhostIcon = new Image { sprite = item.ItemSprite, pickingMode = PickingMode.Ignore };
+            _dragGhostIcon.AddToClassList("storage-drag-ghost__icon");
             _dragGhost.Add(_dragGhostIcon);
 
             _root.Add(_dragGhost);
@@ -846,7 +773,7 @@ namespace SS3D.UI.StoragePanel
             }
         }
 
-        /// <summary>The slot's open button: toggles the container item's panel, opened beside the slot.</summary>
+        /// <summary>The slot's open button: toggles the container item's panel, stacked above this one.</summary>
         private void HandleSlotNestedOpenRequested(StoragePanelView panel, StorageSlot slot)
         {
             if (_boundViewer == null || panel.Container == null || !ItemStorage.TryGetStorageOn(slot.BoundItem, out AttachedContainer nested))
@@ -860,14 +787,15 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            Vector2 anchor = new(slot.worldBound.xMax + 16f, slot.worldBound.y);
-            OpenNested(_boundViewer, nested, panel.Container, slot.Position, anchor);
+            // A box in a box stacks above the panel it was opened from (inventory-storage.md §7: one level at a time).
+            RequestOpenNear(_boundViewer, nested, slot);
         }
 
         private void PositionGhost(Vector2 position)
         {
-            _dragGhost.style.left = position.x - 26f;
-            _dragGhost.style.top = position.y - 26f;
+            // Centred on the pointer: the ghost is a 48 px cell (StoragePanel.uss).
+            _dragGhost.style.left = position.x - (StoragePanelView.SlotSizePx * 0.5f);
+            _dragGhost.style.top = position.y - (StoragePanelView.SlotSizePx * 0.5f);
         }
 
         private void UpdateDropHighlight(Vector2 position)

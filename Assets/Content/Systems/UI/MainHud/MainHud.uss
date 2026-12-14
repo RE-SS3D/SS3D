@@ -1,5 +1,6 @@
 @import url("../Tokens/ss3d-tokens.uss");
 @import url("../Tokens/ss3d-typography.uss");
+@import url("../Tokens/ui-tokens.uss");
 @import url("../MachineInterface/Tokens/diegetic-tokens.uss");
 
 .main-hud {
@@ -76,6 +77,29 @@
 
 .main-hud .inventory-slot--unknown .inventory-slot__well {
     background-color: var(--ss3d-surface-hud);
+}
+
+/* The hand and gear wells as the UI bible draws them (gameplay/skin.css, "HUD"): empty, the outline alone; holding an
+   item, a storage cell's fill on, inside the outline (InventorySlot's inner fill); pointed at, half of it. Before the
+   active-hand, dual-wield, pending and reserved rules below, which keep their outlines. */
+.main-hud .hands-gear-strip .inventory-slot__well {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+}
+
+.main-hud .hands-gear-strip .inventory-slot__fill {
+    border-radius: 8px; /* the well's 10 less its 2 px line */
+    transition-property: background-color;
+    transition-duration: 0.09s;
+}
+
+.main-hud .hands-gear-strip .inventory-slot--filled .inventory-slot__fill {
+    background-color: var(--ui-cell-filled);
+}
+
+.main-hud .hands-gear-strip .inventory-slot--filled:hover .inventory-slot__fill {
+    background-color: var(--ui-cell-filled-hover);
 }
 
 /*

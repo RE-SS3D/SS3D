@@ -371,12 +371,6 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.SetActiveHand(leftIsActive);
         }
 
-        /// <summary>Panel-space bounds of a gear slot, used to anchor its storage panel near the click.</summary>
-        public UnityEngine.Rect GetGearSlotWorldBound(HandsGearStrip.GearSlot slot)
-        {
-            return _handsGearStrip.GetGearSlotWorldBound(slot);
-        }
-
         public EquipmentGrid Equipment => _equipmentGrid;
 
         public HandsGearStrip HandsGear => _handsGearStrip;
