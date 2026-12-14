@@ -1,0 +1,252 @@
+using System;
+
+namespace SS3D.Systems.Assembly
+{
+    /// <summary>
+    /// Pure evaluation and execution of <see cref="AssemblyStepRule"/>s against any <see cref="IAssemblyHost"/>.
+    /// Every mutation rechecks node, missing count, held input and dry-run placement before spending anything.
+    /// </summary>
+    public static class AssemblyEngine
+    {
+        /// <summary>
+        /// Whether <paramref name="step"/> can run on <paramref name="host"/> with <paramref name="input"/>,
+        /// and how many units of the held input it will consume/store (<paramref name="spendCount"/>).
+        /// </summary>
+        public static bool CanRun(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input, out int spendCount)
+        {
+            spendCount = 0;
+            if (host == null || step == null)
+            {
+                return false;
+            }
+
+            if (!string.Equals(host.Node, step.FromNode, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (step.RequiresAnchored && !host.Anchored)
+            {
+                return false;
+            }
+
+            if (step.RequiresPanelOpen && !host.PanelOpen)
+            {
+                return false;
+            }
+
+            if (step.RequiresAllParts && !AssemblyRecipes.HasAllParts(host))
+            {
+                return false;
+            }
+
+            switch (step.Requirement)
+            {
+                case AssemblyRequirementKind.Tool:
+                    return step.Tool != AssemblyToolKind.None && input.Tool == step.Tool;
+
+                case AssemblyRequirementKind.Item:
+                    if (string.IsNullOrEmpty(step.ItemAssetName)
+                        || !string.Equals(input.AssetName, step.ItemAssetName, StringComparison.Ordinal)
+                        || step.Count <= 0)
+                    {
+                        return false;
+                    }
+
+                    if (step.AllowPartial)
+                    {
+                        if (input.Count <= 0)
+                        {
+                            return false;
+                        }
+
+                        spendCount = Math.Min(input.Count, step.Count);
+                        return true;
+                    }
+
+                    if (input.Count < step.Count)
+                    {
+                        return false;
+                    }
+
+                    spendCount = step.Count;
+                    return true;
+
+                case AssemblyRequirementKind.CircuitBoard:
+                    if (!AssemblyRecipes.IsCircuitBoard(input.AssetName) || input.Count < 1)
+                    {
+                        return false;
+                    }
+
+                    spendCount = 1;
+                    return true;
+
+                case AssemblyRequirementKind.BoardPart:
+                    if (string.IsNullOrEmpty(input.AssetName) || input.Count <= 0)
+                    {
+                        return false;
+                    }
+
+                    if (!AssemblyRecipes.TryGetBoard(host.BoardAssetName, out AssemblyBoardRecipe board))
+                    {
+                        return false;
+                    }
+
+                    int missing = AssemblyRecipes.GetMissingPartCount(host, board, input.AssetName);
+                    if (missing <= 0)
+                    {
+                        return false;
+                    }
+
+                    spendCount = step.AllowPartial ? Math.Min(input.Count, missing) : (input.Count >= missing ? missing : 0);
+                    return spendCount > 0;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Server: rechecks every precondition and dry-runs any placement before spending materials.
+        /// A refused placement or a lost race spends nothing and returns false.
+        /// </summary>
+        public static bool TryExecute(IAssemblyHost host, AssemblyStepRule step, IAssemblyInput input)
+        {
+            if (host == null || step == null || input == null)
+            {
+                return false;
+            }
+
+            AssemblyInputInfo info = input.Info;
+            if (!CanRun(host, step, info, out int spendCount))
+            {
+                return false;
+            }
+
+            switch (step.Outcome)
+            {
+                case AssemblyOutcomeKind.TransitionAndStore:
+                {
+                    if (!input.CanSpend(spendCount) || !host.CanStore(info.AssetName, spendCount))
+                    {
+                        return false;
+                    }
+
+                    if (!host.TryStore(info.AssetName, spendCount, input))
+                    {
+                        return false;
+                    }
+
+                    string nextBoard = step.Requirement == AssemblyRequirementKind.CircuitBoard
+                        ? info.AssetName
+                        : host.BoardAssetName;
+                    host.SetNode(step.NextNode, nextBoard);
+                    return true;
+                }
+
+                case AssemblyOutcomeKind.StorePart:
+                {
+                    if (!input.CanSpend(spendCount) || !host.CanStore(info.AssetName, spendCount))
+                    {
+                        return false;
+                    }
+
+                    return host.TryStore(info.AssetName, spendCount, input);
+                }
+
+                case AssemblyOutcomeKind.ReleaseAndTransition:
+                {
+                    if (step.ReleaseBoardAndParts)
+                    {
+                        string boardName = host.BoardAssetName;
+                        if (AssemblyRecipes.TryGetBoard(boardName, out AssemblyBoardRecipe board))
+                        {
+                            // Release installed parts first (subtracting baseline wiring cable), then the board.
+                            for (int i = 0; i < board.Parts.Count; i++)
+                            {
+                                AssemblyPartRequirement part = board.Parts[i];
+                                int installed = AssemblyRecipes.GetInstalledPartCount(host, part.AssetName);
+                                if (installed > 0)
+                                {
+                                    host.Release(part.AssetName, installed);
+                                }
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(boardName) && host.GetStoredCount(boardName) > 0)
+                        {
+                            host.Release(boardName, 1);
+                        }
+
+                        host.SetNode(step.NextNode, string.Empty);
+                        return true;
+                    }
+
+                    if (!string.IsNullOrEmpty(step.ReleaseAssetName) && step.ReleaseCount > 0)
+                    {
+                        int available = host.GetStoredCount(step.ReleaseAssetName);
+                        int toRelease = Math.Min(step.ReleaseCount, available);
+                        if (toRelease > 0)
+                        {
+                            host.Release(step.ReleaseAssetName, toRelease);
+                        }
+                    }
+
+                    host.SetNode(step.NextNode, string.Empty);
+                    return true;
+                }
+
+                case AssemblyOutcomeKind.BecomeBoardMachine:
+                {
+                    if (!AssemblyRecipes.TryGetBoard(host.BoardAssetName, out AssemblyBoardRecipe board))
+                    {
+                        return false;
+                    }
+
+                    if (!host.TryDryRunReplace(board.MachineAssetName))
+                    {
+                        return false;
+                    }
+
+                    return host.TryReplace(board.MachineAssetName);
+                }
+
+                case AssemblyOutcomeKind.TeardownToWiredFrame:
+                {
+                    if (!AssemblyRecipes.TryGetBoard(host.BoardAssetName, out AssemblyBoardRecipe board))
+                    {
+                        return false;
+                    }
+
+                    if (!host.TryDryRunReplace(AssemblyNames.AssemblyFrame))
+                    {
+                        return false;
+                    }
+
+                    return host.TryTeardown(board);
+                }
+
+                case AssemblyOutcomeKind.ConsumeAndBecome:
+                {
+                    if (string.IsNullOrEmpty(step.ResultAssetName)
+                        || !input.CanSpend(spendCount)
+                        || !host.TryDryRunReplace(step.ResultAssetName))
+                    {
+                        return false;
+                    }
+
+                    if (!host.TryReplace(step.ResultAssetName))
+                    {
+                        return false;
+                    }
+
+                    input.TrySpend(spendCount);
+                    return true;
+                }
+
+                default:
+                    return false;
+            }
+        }
+    }
+}

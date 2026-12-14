@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Construction/ (editor recipes in Editor/ and Editor/Content/)
 > Entry points: ConstructionRecipes, ConstructionStepInteraction, ConstructionPlacementSubSystem, ConstructionApply, ConstructionFloorTiles
 > Status: partial
-> Verified: 6c49dab49 — 2026-11-11
+> Verified: 702850b50 — 2026-12-14
 
 # Construction
 
@@ -10,7 +10,8 @@
 Crew repair and rebuild with a welder, a crowbar and stacks of steel sheets, glass sheets and floor tiles ([construction.md](../../design/construction.md) §2–§11). Every step is one row of the static rule table `ConstructionRecipes`: input, target, cost, seconds, outcome, result and returns. Almost every step is an ordinary target-bound interaction (`ConstructionStepInteraction`, a `DelayedInteraction`) offered by the held item's `ConstructionTool` or `ConstructionMaterial` marker:
 
 - **On an object:** weld or repair, plate or glaze a girder, weld seams, cut seams, pull a plate, lift a pane, dismantle a girder, pry a floor tile.
-- **On the cell under the hovered floor or plating** (`ConstructionRule.ActsOnCell`): "Construct girder", "Lay floor tile", "Clear wreckage".
+- **On the cell under the hovered floor or plating** (`ConstructionRule.ActsOnCell`): "Construct girder" (plain click, priority 35), "Build machine frame" (radial second choice, priority 34, faces builder, places loose `AssemblyFrame` on `FurnitureBase`), "Lay floor tile", "Clear wreckage".
+- **Machine frame weld-apart:** `WeldMachineFrame` cuts an empty, unbolted `AssemblyFrame` apart (gated by `IDeconstructGate`, drops returns at the frame's live world position rather than its registered cell). Further machine frame stages live in [assembly](assembly.md).
 - **Hull holes only** (`IsCellAction`): an empty cell has nothing to hover, so `ConstructionPlacementSubSystem` shows a plating ghost and runs the step through its own ServerRpc and timer.
 
 Wall stages are tile identity, not per-object state: `SteelGirder` → `SteelGirderPlated` → `SteelWall`, or girder → `SteelWindow`. A step replaces the tile, so stages sync, save and reach late joiners. On a map tagged `experimental_walls` ([tile](tile.md) dual-grid walls) the ladder ends in `DualGridSteelWall` / `DualGridSteelWindow` instead (`ConstructionApply.ResultNameFor` → `ExperimentalWallRules.ForMap`), and the deconstruction steps take those under their classic names (`ExperimentalWallRules.ClassicFor`). The reinforced dual-grid walls are refused like the classic ones, and the experimental glass panel is listed in `NotDeconstructible`. A dual-grid window whose glass broke stands as its empty frame (`WindowFrameRules`): glass sheets glaze it back into the window (`GlazeFrame`, the girder's cost and time) and a welder dismantles it for two steel sheets (`DismantleFrame`). The reinforced frame takes no glass, since no step builds a reinforced window; a welder cuts it away in 20 s instead (`DismantleFrameReinforced`, the one step on a reinforced tile, owner 2026-12-06), so the breach it leaves can be sealed. A stage step carries the wall's setup (`ObjectSetup.Capture`) into the next stage, so a panelled frame keeps its panels when glazed; the steps that would drop panelling refuse panelled walls instead. Materials are checked at start and spent only at completion; a cancelled step costs time, never sheets. Each laid floor has its own tile item (`ConstructionFloorTiles`): prying returns the floor's kind, and that kind lays the same floor back. Floors with no tile item refuse the crowbar.
@@ -22,7 +23,8 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 ## Start here
 
 - `ConstructionRecipes.cs`: the rule table; `NotDeconstructible` lists plain walls with no ladder
-- `ConstructionRule.cs`: steps, target kinds, outcomes, `ActsOnCell`, `NoReturnWhenCracked`
+- `ConstructionRule.cs`: steps, target kinds, outcomes, `ActsOnCell`, `NoReturnWhenCracked`, `Priority`, `FacesBuilder`
+- `IDeconstructGate.cs`: optional veto interface on a placed tile object blocking `Remove` deconstruction steps (implemented by `FrameAssembly` in [assembly](assembly.md))
 - `ConstructionObjectRules.cs`: which placed object a step acts on, and `CellFailure` for blocked cell steps
 - `ConstructionCellRules.cs`: cell shape and validity (hull hole, bare plating, clear floor, wreckage), shared client/server
 - `ConstructionStepInteraction.cs` / `ConstructionInteractions.cs`: the interaction and its discovery and outline probes
@@ -48,6 +50,8 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - **The ladder names the classic walls.** A map tagged `experimental_walls` refuses `SteelWall` and `SteelWindow` (`WallSetNotForThisMap`), so a step that read `rule.ResultName` directly welded for its full time there and built nothing. Resolve a result through `ConstructionApply.ResultNameFor`, and match a named target through `ExperimentalWallRules.ClassicFor`. `ConstructionLadderTests.EveryResult_IsBuildableOnBothWallSets` guards the results.
 - **Wreckage is not a target.** It has no collider or `Selectable`; "Clear wreckage" is offered on the plating or floor under it, and placement goes through `TileSubSystem.KeepWreckage()` so construction does not delete it (the Map Editor still does).
 - **Area ids do not replicate.** The hull-hole ghost reads green over open space on a client; the server refuses "Outside the station" and the label shows it briefly.
+- **Turf-only replacement on `ClearFloor`:** `ConstructionCellRules.ReplacesExisting` must check `rule.Layer == TileLayer.Turf`, or a `FurnitureBase` rule (`BuildMachineFrame`) on a floored cell would set `replaceExisting: true` and overwrite existing furniture.
+- **Pulled furniture returns:** a loose placed object stays registered on its old tile cell until bolted; `ConstructionApply.TryApplyObject` clears at `GridWorld(target)` but drops returns at `target.transform.position`.
 
 ## Tests
 

@@ -1,0 +1,31 @@
+{
+    "name": "AssemblyEditorAssembly",
+    "rootNamespace": "",
+    "references": [
+        "SS3D.Editor.PrefabKit",
+        "SS3D.Systems",
+        "SS3D.Core",
+        "SS3D.Data",
+        "SS3D.Interactions",
+        "ContainerEditorAssembly",
+        "FishNet.Runtime",
+        "GameKit.Dependencies",
+        "Unity.Addressables.Editor",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.Localization",
+        "Unity.Localization.Editor",
+        "Coimbra"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

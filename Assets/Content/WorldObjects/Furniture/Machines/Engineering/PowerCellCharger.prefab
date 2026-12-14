@@ -48,6 +48,8 @@ GameObject:
   - component: {fileID: 4137931792243172712}
   - component: {fileID: 5938898611042821550}
   - component: {fileID: 5170254402964814858}
+  - component: {fileID: 2574123157862713886}
+  - component: {fileID: 6287844604415121917}
   m_Layer: 0
   m_Name: PowerCellCharger
   m_TagString: Untagged
@@ -123,6 +125,7 @@ MonoBehaviour:
   - {fileID: 2453553823489989727}
   - {fileID: 5938898611042821550}
   - {fileID: 5170254402964814858}
+  - {fileID: 2574123157862713886}
   - {fileID: 1844984838143475955}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
@@ -178,7 +181,7 @@ MonoBehaviour:
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: 3714168549636017425}
   _networkObjectCache: {fileID: 3714168549636017425}
-  _asset: {fileID: 0}
+  _asset: {fileID: 11400000, guid: 927209024a2e722458a308e2433956cb, type: 2}
   _tileObjectSo: {fileID: 0}
 --- !u!114 &8294818951755783727
 MonoBehaviour:
@@ -247,6 +250,37 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 3714168549636017425}
   _networkObjectCache: {fileID: 3714168549636017425}
+--- !u!114 &2574123157862713886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4094910103892312607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: 3714168549636017425}
+  _networkObjectCache: {fileID: 3714168549636017425}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &6287844604415121917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4094910103892312607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: PowerCellCharger
 --- !u!1 &4098950247505109284
 GameObject:
   m_ObjectHideFlags: 0
@@ -479,7 +513,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 3
+  _componentIndexCache: 4
   _addedNetworkObject: {fileID: 3714168549636017425}
   _networkObjectCache: {fileID: 3714168549636017425}
   _saveContents: 0

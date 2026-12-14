@@ -119,6 +119,21 @@ namespace SS3D.Systems.Combat
             StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 KitchenKnife, Slash 10
         };
 
+        /// <summary>
+        /// Hand-assembled spear (crafting.md §2a, decision 23): kitchen knife's brute slash (12) on a slower
+        /// one-handed swing (/tg/ spear force 10).
+        /// </summary>
+        public static MeleeWeaponProfile MakeshiftSpear => new()
+        {
+            BruteDamage = 12f,
+            BurnDamage = 0f,
+            WindupSeconds = 0.35f,
+            RecoverySeconds = 0.8f,
+            StaminaCost = 11f,
+            BruteType = BruteType.Slash,
+            StructuralForce = 10f * StructuralIntegrityRules.ForcePerSs14Damage,
+        };
+
         /// <summary>A heavy steel bottle: hits about as hard as /tg/'s (force 13), slowly.</summary>
         public static MeleeWeaponProfile FireExtinguisher => new()
         {

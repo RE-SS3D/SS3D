@@ -23,6 +23,12 @@ namespace SS3D.Systems.Construction
         /// <summary>/tg/ <c>ratchet.ogg</c>.</summary>
         public const string Wrench = "10541495d24059f8889b16a9de27424a";
 
+        /// <summary>/tg/ <c>wirecutter.ogg</c> (registered via <c>NukeWireCut.ogg</c>).</summary>
+        public const string Wirecutters = "c71b390cba490a1af818076d0edd59f2";
+
+        /// <summary>/tg/ <c>screwdriver.ogg</c> and <c>screwdriver2.ogg</c>.</summary>
+        public static readonly string[] Screwdriver = { "323cd67371550844bacaffa5894e1b5d", "275d051198dc3b84a9d657b8a9445e38" };
+
         private const float Volume = 0.5f;
         private const float MaxRange = 14f;
 
@@ -40,6 +46,13 @@ namespace SS3D.Systems.Construction
 
         /// <summary>Server: a wrench starting on a bolt.</summary>
         public static void ServerPlayWrench(Vector3 position) => ServerPlay(Wrench, position);
+
+        /// <summary>Server: wirecutters snipping cables (/tg/ <c>wirecutter.ogg</c>).</summary>
+        public static void ServerPlayWirecutters(Vector3 position) => ServerPlay(Wirecutters, position);
+
+        /// <summary>Server: a screwdriver turning screws (/tg/ <c>screwdriver.ogg</c>/<c>screwdriver2.ogg</c>).</summary>
+        public static void ServerPlayScrewdriver(Vector3 position) =>
+            ServerPlay(Screwdriver[Random.Range(0, Screwdriver.Length)], position);
 
         /// <summary>Server: furniture bolted down or freed, /tg/'s clunk.</summary>
         public static void ServerPlaySecured(Vector3 position) => ServerPlay(Placed, position);

@@ -26,6 +26,8 @@ namespace SS3D.Systems.Construction
         GlazeFrame = 14,
         DismantleFrame = 15,
         DismantleFrameReinforced = 16,
+        BuildMachineFrame = 17,
+        WeldMachineFrame = 18,
     }
 
     /// <summary>What a rule acts on. Name-matched kinds also read <see cref="ConstructionRule.TargetName"/>.</summary>
@@ -124,5 +126,11 @@ namespace SS3D.Systems.Construction
 
         /// <summary>Reinforced walls and windows can be repaired but not taken apart (D10).</summary>
         public bool RefusesReinforced { get; init; }
+
+        /// <summary>Interaction priority. Defaults to 35; secondary radial options on the same target sit lower.</summary>
+        public int Priority { get; init; } = 35;
+
+        /// <summary>When true, a placed result faces the builder rather than always facing North.</summary>
+        public bool FacesBuilder { get; init; }
     }
 }

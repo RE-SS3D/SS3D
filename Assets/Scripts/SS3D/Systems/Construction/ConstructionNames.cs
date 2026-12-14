@@ -13,6 +13,7 @@ namespace SS3D.Systems.Construction
         public const string GirderPlated = "SteelGirderPlated";
         public const string Wall = "SteelWall";
         public const string Window = "SteelWindow";
+        public const string AssemblyFrame = "AssemblyFrame";
 
         // Items
         public const string SteelSheetItem = "SteelSheet";

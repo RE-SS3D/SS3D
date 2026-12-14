@@ -89,6 +89,7 @@ namespace SS3D.Systems.Construction
         /// <summary>A girder on a floored cell replaces the floor tile; everything else places into an empty layer.</summary>
         public static bool ReplacesExisting(TileMap map, ConstructionRule rule, Vector3 gridPosition) =>
             rule.Target == ConstructionTargetKind.ClearFloor
+            && rule.Layer == TileLayer.Turf
             && map.TryGetTileLocation(TileLayer.Turf, gridPosition, out ITileLocation turf)
             && !turf.IsFullyEmpty();
 

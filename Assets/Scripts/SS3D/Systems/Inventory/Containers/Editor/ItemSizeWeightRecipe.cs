@@ -57,6 +57,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_weight").floatValue = entry.Weight;
                 so.FindProperty("_sizeClass").enumValueIndex = (int)entry.Size;
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                FixedStackWeight fixedWeight = root.GetComponent<FixedStackWeight>();
+                if (entry.FixedStackWeight && fixedWeight == null)
+                {
+                    root.AddComponent<FixedStackWeight>();
+                }
+                else if (!entry.FixedStackWeight && fixedWeight != null)
+                {
+                    Object.DestroyImmediate(fixedWeight);
+                }
+
                 PrefabUtility.SaveAsPrefabAsset(root, entry.PrefabPath);
                 return true;
             }

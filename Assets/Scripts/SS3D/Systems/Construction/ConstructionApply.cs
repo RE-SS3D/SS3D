@@ -15,7 +15,8 @@ namespace SS3D.Systems.Construction
     public static class ConstructionApply
     {
         /// <summary>Completes a cell action at <paramref name="grid"/>.</summary>
-        public static bool TryApplyCell(ConstructionRule rule, Vector3 grid, TileObjectSo result, Item item, Hand hand)
+        public static bool TryApplyCell(ConstructionRule rule, Vector3 grid, TileObjectSo result, Item item, Hand hand,
+            Direction direction = Direction.North)
         {
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
             {
@@ -34,7 +35,7 @@ namespace SS3D.Systems.Construction
                     bool replace = ConstructionCellRules.ReplacesExisting(tiles.CurrentMap, rule, grid);
                     using (tiles.KeepWreckage())
                     {
-                        if (!tiles.Construction.TryPlaceTile(result, grid, Direction.North, replace).Success)
+                        if (!tiles.Construction.TryPlaceTile(result, grid, direction, replace).Success)
                         {
                             return false;
                         }
@@ -73,16 +74,19 @@ namespace SS3D.Systems.Construction
 
             Vector3 world = GridWorld(target);
 
-            // "Construct girder" on a floor tile, "Clear wreckage" on plating: the outcome lands on the cell.
+            // "Construct girder" on a floor tile, "Build machine frame", "Clear wreckage" on plating: the outcome lands on the cell.
             if (rule.ActsOnCell)
             {
                 string resultName = ResultNameFor(rule, item, tiles);
                 TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-                return TryApplyCell(rule, world, result, item, hand);
+                Direction direction = rule.FacesBuilder ? FacingBuilder(world, hand) : Direction.North;
+                return TryApplyCell(rule, world, result, item, hand, direction);
             }
 
             bool cracked = target.IntegrityStage == StructuralIntegrityStage.Cracked;
             string returnName = ReturnNameFor(rule, target);
+            // A loose object that was pulled away still clears at its registered cell, but returns drop where it stands.
+            Vector3 dropWorld = target.transform.position;
 
             switch (rule.Outcome)
             {
@@ -125,10 +129,10 @@ namespace SS3D.Systems.Construction
             }
 
             Spend(rule, item);
-            ConstructionToolAudio.ServerPlayPlaced(rule, world);
+            ConstructionToolAudio.ServerPlayPlaced(rule, dropWorld);
             if (!(cracked && rule.NoReturnWhenCracked))
             {
-                GiveReturns(rule, hand, world, returnName);
+                GiveReturns(rule, hand, dropWorld, returnName);
             }
 
             return true;
@@ -237,6 +241,42 @@ namespace SS3D.Systems.Construction
         }
 
         public static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
+
+        /// <summary>Cardinal direction from <paramref name="fromCell"/> facing toward the builder (+Z North, +X East).</summary>
+        public static Direction FacingTowards(Vector3 fromCell, Vector3 builderPosition, Vector3 builderForward)
+        {
+            Vector3 toBuilder = builderPosition - fromCell;
+            toBuilder.y = 0f;
+            if (toBuilder.sqrMagnitude < 1e-4f)
+            {
+                toBuilder = -builderForward;
+                toBuilder.y = 0f;
+            }
+
+            if (toBuilder.sqrMagnitude < 1e-4f)
+            {
+                return Direction.North;
+            }
+
+            if (Mathf.Abs(toBuilder.x) > Mathf.Abs(toBuilder.z))
+            {
+                return toBuilder.x >= 0f ? Direction.East : Direction.West;
+            }
+
+            return toBuilder.z >= 0f ? Direction.North : Direction.South;
+        }
+
+        private static Direction FacingBuilder(Vector3 cell, Hand hand)
+        {
+            if (hand == null)
+            {
+                return Direction.North;
+            }
+
+            Hands hands = hand.GetComponentInParent<Hands>();
+            Transform body = hands != null ? hands.transform : hand.transform;
+            return FacingTowards(cell, body.position, body.forward);
+        }
 
         /// <summary>Takes the rule's cost from the held stack. Tools are never spent.</summary>
         public static void Spend(ConstructionRule rule, Item item)

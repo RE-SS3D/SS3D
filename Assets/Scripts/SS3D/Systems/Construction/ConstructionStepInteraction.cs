@@ -32,8 +32,8 @@ namespace SS3D.Systems.Construction
 
         public ConstructionRule Rule => _rule;
 
-        /// <summary>Above pickup, store and open (≤ 30), below defuse (40).</summary>
-        public int Priority => 35;
+        /// <summary>Above pickup, store and open (≤ 30), below defuse (40). Secondary cell rules sit at 34.</summary>
+        public int Priority => _rule.Priority;
 
         public override string GetName(InteractionEvent interactionEvent) => _rule.Verb;
 
@@ -62,13 +62,21 @@ namespace SS3D.Systems.Construction
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             bool started = base.Start(interactionEvent, reference);
-            if (started && _target != null && SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
+            if (started && _target != null)
             {
                 Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : _target.transform.position + Vector3.up;
-                Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
-                    ? root.GameObject.transform.position
-                    : point;
-                _cueId = cues.ServerBeginWorkCue(point, worker, _rule.Input, _rule.Seconds);
+                if (SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
+                {
+                    Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
+                        ? root.GameObject.transform.position
+                        : point;
+                    _cueId = cues.ServerBeginWorkCue(point, worker, _rule.Input, _rule.Seconds);
+                }
+
+                if (_rule.Step == ConstructionStep.BuildMachineFrame)
+                {
+                    ConstructionToolAudio.ServerPlayPlaced(_rule, _target.transform.position);
+                }
             }
 
             return started;

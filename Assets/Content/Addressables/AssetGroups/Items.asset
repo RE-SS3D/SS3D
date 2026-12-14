@@ -915,6 +915,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7a1ab4608d3cfec40ab147f3ea64c97e
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardMicrowave.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7a47e5b68d8bab647b3f99ee3af524c7
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Steel/TileGrey.prefab
     m_ReadOnly: 0
@@ -1037,6 +1042,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 896ec393918780a7fad3f8324a49e9c3
     m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89d6621f14134cf45931b779a9e8c719
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Capacitor.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1460,6 +1470,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8c05ff580d76f74584c77709d4c618a
+    m_Address: Assets/Content/WorldObjects/Furniture/Machines/AssemblyFrame.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c8fd3011a9e3d0649a60148a7400b982
     m_Address: StampHOP
     m_ReadOnly: 0
@@ -1492,6 +1507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cc71128d4bcc0c548ac11481000ac424
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/ElectricalWire.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ce6f23e29a322ad458410faef95e6223
+    m_Address: Assets/Content/WorldObjects/Items/Weapons/MakeshiftSpear.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1562,6 +1582,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d9aabfd5d726a7f499b8e360d919eba4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d9b1cf6cf07879742bec8466fabe7d2f
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/WiredRod.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1687,6 +1712,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e77c9738d6db709438b9cfdef5ee507d
     m_Address: StampDenied
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7fcca7b6add12744978bd516a979e51
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCellCharger.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

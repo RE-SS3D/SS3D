@@ -143,6 +143,22 @@ namespace SS3D.Systems.Construction
                 Layer = TileLayer.Turf, Seconds = 10f, Outcome = ConstructionOutcome.Remove,
                 ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 2, RequiresIntact = true, RefusesReinforced = true,
             },
+
+            // Machine frames (construction.md §9a): girder stays the plain click (priority 35), frame is second on the radial (34).
+            new ConstructionRule
+            {
+                Step = ConstructionStep.BuildMachineFrame, GenericName = "ConstructionBuildMachineFrame", Verb = "Build machine frame",
+                Input = ConstructionInput.SteelSheet, Target = ConstructionTargetKind.ClearFloor, Layer = TileLayer.FurnitureBase,
+                Cost = 5, Seconds = 2.5f, Outcome = ConstructionOutcome.Place, ResultName = ConstructionNames.AssemblyFrame,
+                Priority = 34, FacesBuilder = true,
+            },
+            new ConstructionRule
+            {
+                Step = ConstructionStep.WeldMachineFrame, GenericName = "ConstructionWeldMachineFrame", Verb = "Weld apart",
+                Input = ConstructionInput.Welder, Target = ConstructionTargetKind.NamedTile, TargetName = ConstructionNames.AssemblyFrame,
+                Layer = TileLayer.FurnitureBase, Seconds = 2f, Outcome = ConstructionOutcome.Remove,
+                ReturnItemName = ConstructionNames.SteelSheetItem, ReturnCount = 5, RequiresIntact = false,
+            },
         };
 
         /// <summary>

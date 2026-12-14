@@ -1,0 +1,386 @@
+#if UNITY_EDITOR
+using FishNet.Object;
+using SS3D.Editor.PrefabKit;
+using SS3D.Systems.Audio;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Examine;
+using SS3D.Systems.Inventory.Containers.Editor;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
+using UnityEditor;
+using UnityEngine;
+using DB = UnityEditor.AssetDatabase;
+
+namespace SS3D.Systems.Assembly.Editor
+{
+    /// <summary>
+    /// Tier-B recipe for assembly items:
+    /// <list type="bullet">
+    /// <item><c>ElectricalCable</c>: stack limit 30, starts at 30, <see cref="FixedStackWeight"/> (decision 12, 26). <c>ElectricalWire</c> untouched.</item>
+    /// <item><c>SteelRod</c>: adds <see cref="ItemAssembly"/>.</item>
+    /// <item><c>WiredRod</c>: new item with <see cref="ItemAssembly"/>.</item>
+    /// <item><c>MakeshiftSpear</c>: new weapon with <see cref="MeleeWeaponItemExtension"/> (decision 23).</item>
+    /// <item><c>Capacitor</c>: new machine part from <c>MachineParts.fbx</c>.</item>
+    /// <item><c>CircuitBoardCellCharger</c> &amp; <c>CircuitBoardMicrowave</c>: new circuit board items with <see cref="AssemblyCircuitBoard"/>.</item>
+    /// </list>
+    /// </summary>
+    public static class AssemblyItemRecipe
+    {
+        public const string ElectricalCablePrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/ElectricalCable.prefab";
+        public const string SteelRodPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/SteelRod.prefab";
+        public const string WiredRodPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/WiredRod.prefab";
+        public const string MakeshiftSpearPrefab = "Assets/Content/WorldObjects/Items/Weapons/MakeshiftSpear.prefab";
+        public const string MicroLaserPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MicroLaser.prefab";
+        public const string CapacitorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Capacitor.prefab";
+        public const string CellChargerBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCellCharger.prefab";
+        public const string MicrowaveBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardMicrowave.prefab";
+
+        private const string MachinePartsFbx = "Assets/Art/Models/Items/Functional/Parts/MachineParts.fbx";
+        private const string SpearFbx = "Assets/Art/Models/Items/Functional/Materials/SteelRod&MakeshiftSpears.fbx";
+        private const string CircuitBoardsFbx = "Assets/Art/Models/Items/Functional/Parts/CircuitBoards.fbx";
+
+        private const string SteelRodExamine = "Assets/Content/Data/Examine/String/Items/Functional/Materials/SteelRod.asset";
+        private const string MicroLaserExamine = "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/MicroLaser.asset";
+
+        private const string MaterialsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Materials/";
+        private const string MachinePartsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/MachineParts/";
+        private const string CircuitBoardsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/CircuitBoards/";
+        private const string WeaponsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Weapons/";
+
+        private const string MaterialsExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Materials/";
+        private const string MachinePartsExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/";
+        private const string CircuitBoardsExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Parts/CircuitBoards/";
+        private const string WeaponsExamineFolder = "Assets/Content/Data/Examine/String/Items/Weapons/";
+
+        public const int CableMaxStack = 30;
+        public const int CableInitialStack = 30;
+
+        public static int SetupAll()
+        {
+            int updated = 0;
+            updated += SetupElectricalCable();
+            updated += SetupSteelRod();
+            updated += SetupCapacitor();
+            updated += SetupWiredRod();
+            updated += SetupMakeshiftSpear();
+            updated += SetupBoard(
+                CellChargerBoardPrefab,
+                AssemblyNames.CellChargerBoard,
+                AssemblyExamineKeys.CellChargerBoardName,
+                AssemblyExamineKeys.CellChargerBoardNameKey,
+                AssemblyExamineKeys.CellChargerBoardDescKey,
+                new string[] { "PowerMod", "Stdmod", "Motherboard" });
+            updated += SetupBoard(
+                MicrowaveBoardPrefab,
+                AssemblyNames.MicrowaveBoard,
+                AssemblyExamineKeys.MicrowaveBoardName,
+                AssemblyExamineKeys.MicrowaveBoardNameKey,
+                AssemblyExamineKeys.MicrowaveBoardDescKey,
+                new string[] { "Stdmod", "Motherboard", "BlankMod" });
+
+            DB.SaveAssets();
+            return updated;
+        }
+
+        private static int SetupElectricalCable()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(ElectricalCablePrefab);
+            if (root == null)
+            {
+                Debug.LogError($"[AssemblyItemRecipe] Missing {ElectricalCablePrefab}");
+                return 0;
+            }
+
+            try
+            {
+                if (!root.TryGetComponent(out Item item))
+                {
+                    Debug.LogError($"[AssemblyItemRecipe] No Item on {ElectricalCablePrefab}");
+                    return 0;
+                }
+
+                SerializedObject so = new(item);
+                so.FindProperty("_maxStackSize").intValue = CableMaxStack;
+                so.FindProperty("_initialStackCount").intValue = CableInitialStack;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                AssemblyPrefabHelper.GetOrAdd<FixedStackWeight>(root);
+                PrefabUtility.SaveAsPrefabAsset(root, ElectricalCablePrefab);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static int SetupSteelRod()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SteelRodPrefab);
+            if (root == null)
+            {
+                Debug.LogError($"[AssemblyItemRecipe] Missing {SteelRodPrefab}");
+                return 0;
+            }
+
+            try
+            {
+                AssemblyPrefabHelper.GetOrAdd<ItemAssembly>(root);
+                PrefabUtility.SaveAsPrefabAsset(root, SteelRodPrefab);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static int SetupCapacitor()
+        {
+            AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, CapacitorPrefab);
+            ItemObjectSo itemSo = AssemblyPrefabHelper.RegisterItemSo(
+                CapacitorPrefab, AssemblyNames.Capacitor, MachinePartsTileFolder + AssemblyNames.Capacitor + ".asset");
+            ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(
+                MicroLaserExamine,
+                MachinePartsExamineFolder + AssemblyNames.Capacitor + ".asset",
+                AssemblyExamineKeys.CapacitorNameKey,
+                AssemblyExamineKeys.CapacitorDescKey);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(CapacitorPrefab);
+            if (root == null)
+            {
+                return 0;
+            }
+
+            try
+            {
+                root.name = AssemblyNames.Capacitor;
+                ApplyItemBasics(root, itemSo.PrefabAsset, AssemblyExamineKeys.CapacitorName, examine,
+                    "Functional/Parts/MachineParts/Capacitor", ItemCollisionMaterial.Metal);
+
+                if (AssemblyPrefabHelper.TryFindMeshInModel(MachinePartsFbx, new string[] { "Capacitor" }, out Mesh mesh, out Material[] mats))
+                {
+                    AssemblyPrefabHelper.ApplyMeshToPrefab(root, mesh, mats);
+                    CenterAttachmentPoint(root, mesh.bounds.center);
+                }
+                else
+                {
+                    Debug.LogWarning($"[AssemblyItemRecipe] Could not find Capacitor mesh in {MachinePartsFbx}; keeping template mesh.");
+                }
+
+                RebuildNetwork(root);
+                PrefabUtility.SaveAsPrefabAsset(root, CapacitorPrefab);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static int SetupWiredRod()
+        {
+            AssemblyPrefabHelper.EnsureCopiedPrefab(SteelRodPrefab, WiredRodPrefab);
+            ItemObjectSo itemSo = AssemblyPrefabHelper.RegisterItemSo(
+                WiredRodPrefab, AssemblyNames.WiredRod, MaterialsTileFolder + AssemblyNames.WiredRod + ".asset");
+            ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(
+                SteelRodExamine,
+                MaterialsExamineFolder + AssemblyNames.WiredRod + ".asset",
+                AssemblyExamineKeys.WiredRodNameKey,
+                AssemblyExamineKeys.WiredRodDescKey);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(WiredRodPrefab);
+            if (root == null)
+            {
+                return 0;
+            }
+
+            try
+            {
+                root.name = AssemblyNames.WiredRod;
+                ApplyItemBasics(root, itemSo.PrefabAsset, AssemblyExamineKeys.WiredRodName, examine,
+                    "Functional/Materials/WiredRod", ItemCollisionMaterial.Metal);
+                AssemblyPrefabHelper.GetOrAdd<ItemAssembly>(root);
+
+                if (AssemblyPrefabHelper.TryFindMeshInModel(SpearFbx, new string[] { "SteelRod&Wire", "WiredRod", "Wired" }, out Mesh mesh, out Material[] mats))
+                {
+                    AssemblyPrefabHelper.ApplyMeshToPrefab(root, mesh, mats);
+                }
+
+                RebuildNetwork(root);
+                PrefabUtility.SaveAsPrefabAsset(root, WiredRodPrefab);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static int SetupMakeshiftSpear()
+        {
+            AssemblyPrefabHelper.EnsureCopiedPrefab(SteelRodPrefab, MakeshiftSpearPrefab);
+            ItemObjectSo itemSo = AssemblyPrefabHelper.RegisterItemSo(
+                MakeshiftSpearPrefab, AssemblyNames.MakeshiftSpear, WeaponsTileFolder + AssemblyNames.MakeshiftSpear + ".asset");
+            ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(
+                SteelRodExamine,
+                WeaponsExamineFolder + AssemblyNames.MakeshiftSpear + ".asset",
+                AssemblyExamineKeys.MakeshiftSpearNameKey,
+                AssemblyExamineKeys.MakeshiftSpearDescKey);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(MakeshiftSpearPrefab);
+            if (root == null)
+            {
+                return 0;
+            }
+
+            try
+            {
+                root.name = AssemblyNames.MakeshiftSpear;
+                ApplyItemBasics(root, itemSo.PrefabAsset, AssemblyExamineKeys.MakeshiftSpearName, examine,
+                    "Weapons/MakeshiftSpear", ItemCollisionMaterial.Metal);
+
+                if (root.TryGetComponent(out ItemAssembly assembly))
+                {
+                    Object.DestroyImmediate(assembly);
+                }
+
+                if (AssemblyPrefabHelper.TryFindMeshInModel(SpearFbx, new string[] { "MakeshiftSpear", "GlassSpear", "Spear" }, out Mesh mesh, out Material[] mats))
+                {
+                    AssemblyPrefabHelper.ApplyMeshToPrefab(root, mesh, mats);
+                }
+                else
+                {
+                    Debug.LogWarning($"[AssemblyItemRecipe] Could not find spear mesh in {SpearFbx}; keeping template mesh.");
+                }
+
+                MeleeWeaponItemExtension melee = AssemblyPrefabHelper.GetOrAdd<MeleeWeaponItemExtension>(root);
+                ApplyMeleeProfile(melee, MeleeWeaponProfile.MakeshiftSpear);
+
+                RebuildNetwork(root);
+                PrefabUtility.SaveAsPrefabAsset(root, MakeshiftSpearPrefab);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static int SetupBoard(string prefabPath, string assetName, string displayName,
+            string nameKey, string descKey, string[] meshCandidates)
+        {
+            AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, prefabPath);
+            ItemObjectSo itemSo = AssemblyPrefabHelper.RegisterItemSo(
+                prefabPath, assetName, CircuitBoardsTileFolder + assetName + ".asset");
+            ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(
+                MicroLaserExamine,
+                CircuitBoardsExamineFolder + assetName + ".asset",
+                nameKey,
+                descKey);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            if (root == null)
+            {
+                return 0;
+            }
+
+            try
+            {
+                root.name = assetName;
+                ApplyItemBasics(root, itemSo.PrefabAsset, displayName, examine,
+                    "Functional/Parts/CircuitBoards/" + assetName, ItemCollisionMaterial.Plastic);
+
+                AssemblyCircuitBoard board = AssemblyPrefabHelper.GetOrAdd<AssemblyCircuitBoard>(root);
+                SerializedObject boardSo = new(board);
+                boardSo.FindProperty("_boardAssetName").stringValue = assetName;
+                boardSo.ApplyModifiedPropertiesWithoutUndo();
+
+                if (AssemblyPrefabHelper.TryFindMeshInModel(CircuitBoardsFbx, meshCandidates, out Mesh mesh, out Material[] mats))
+                {
+                    AssemblyPrefabHelper.ApplyMeshToPrefab(root, mesh, mats);
+                    CenterAttachmentPoint(root, mesh.bounds.center);
+                }
+                else
+                {
+                    Debug.LogWarning($"[AssemblyItemRecipe] {CircuitBoardsFbx} not imported yet or no matching mesh for {assetName}; keeping template mesh.");
+                }
+
+                // Circuit boards lie flat on Y at rotation 0, unlike the upright MicroLaser template.
+                if (root.TryGetComponent(out Item boardItem))
+                {
+                    SerializedObject itemSo2 = new(boardItem);
+                    itemSo2.FindProperty("_restsUpright").boolValue = false;
+                    itemSo2.FindProperty("_restRotation").vector3Value = Vector3.zero;
+                    itemSo2.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                RebuildNetwork(root);
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                return 1;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void ApplyItemBasics(GameObject root, SS3D.Data.AssetDatabases.ObjectAssetReference reference,
+            string displayName, ExamineData examine, string tablePath, ItemCollisionMaterial collisionMaterial)
+        {
+            if (root.TryGetComponent(out Item item))
+            {
+                ItemSizeWeightTable.Entry sizeWeight = ItemSizeWeightTable.Get(tablePath);
+                SerializedObject so = new(item);
+                so.FindProperty("_asset").objectReferenceValue = reference;
+                so.FindProperty("_name").stringValue = displayName;
+                so.FindProperty("_maxStackSize").intValue = 1;
+                so.FindProperty("_initialStackCount").intValue = 1;
+                so.FindProperty("_weight").floatValue = sizeWeight.Weight;
+                so.FindProperty("_sizeClass").enumValueIndex = (int)sizeWeight.Size;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            NoisyCollision noisy = AssemblyPrefabHelper.GetOrAdd<NoisyCollision>(root);
+            SerializedObject noisySo = new(noisy);
+            noisySo.FindProperty("_material").enumValueIndex = (int)collisionMaterial;
+            noisySo.ApplyModifiedPropertiesWithoutUndo();
+
+            AssemblyPrefabHelper.SetSimpleExaminable(root, examine);
+        }
+
+        private static void ApplyMeleeProfile(MeleeWeaponItemExtension melee, MeleeWeaponProfile profile)
+        {
+            SerializedObject so = new(melee);
+            SerializedProperty prop = so.FindProperty("_profile");
+            prop.FindPropertyRelative("BruteDamage").floatValue = profile.BruteDamage;
+            prop.FindPropertyRelative("BurnDamage").floatValue = profile.BurnDamage;
+            prop.FindPropertyRelative("WindupSeconds").floatValue = profile.WindupSeconds;
+            prop.FindPropertyRelative("RecoverySeconds").floatValue = profile.RecoverySeconds;
+            prop.FindPropertyRelative("StaminaCost").floatValue = profile.StaminaCost;
+            prop.FindPropertyRelative("BruteType").enumValueIndex = (int)profile.BruteType;
+            prop.FindPropertyRelative("StructuralForce").floatValue = profile.StructuralForce;
+            prop.FindPropertyRelative("StaminaDamage").floatValue = profile.StaminaDamage;
+            prop.FindPropertyRelative("KnockdownSeconds").floatValue = profile.KnockdownSeconds;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CenterAttachmentPoint(GameObject root, Vector3 localCenter)
+        {
+            if (root.TryGetComponent(out Item item) && item.AttachmentPoint != null)
+            {
+                item.AttachmentPoint.localPosition = localCenter;
+            }
+        }
+
+        private static void RebuildNetwork(GameObject root)
+        {
+            if (root.TryGetComponent(out NetworkObject networkObject))
+            {
+                NetworkPrefabBehaviours.Rebuild(networkObject);
+            }
+        }
+    }
+}
+#endif

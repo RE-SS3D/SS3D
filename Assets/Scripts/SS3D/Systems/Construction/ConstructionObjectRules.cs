@@ -62,7 +62,8 @@ namespace SS3D.Systems.Construction
                 // wall or window answers to its classic name (ExperimentalWallRules.ClassicFor).
                 ConstructionTargetKind.NamedTile => ExperimentalWallRules.ClassicFor(placed.NameString) == rule.TargetName
                     && (!rule.RequiresIntact || (!IsDamaged(placed) && !WallPanels.IsPanelled(placed)))
-                    && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced),
+                    && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced)
+                    && (rule.Outcome != ConstructionOutcome.Remove || PassesDeconstructGate(placed)),
                 _ => false,
             };
         }
@@ -107,6 +108,9 @@ namespace SS3D.Systems.Construction
                 _ => false,
             };
         }
+
+        private static bool PassesDeconstructGate(PlacedTileObject placed) =>
+            !placed.TryGetComponent(out IDeconstructGate gate) || gate.CanDeconstruct;
 
         private static TileSubSystem ResolveTiles() =>
             UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem tiles) ? tiles : null;
