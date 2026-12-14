@@ -97,17 +97,8 @@ namespace SS3D.Systems.Atmospherics
                     continue;
                 }
 
-                if (!TryGetCoord(simulation, cell, out TileCoord coord))
-                    continue;
-
-                bool known = _levels.TryGetValue(coord, out float level);
-                if (level >= 1f || (!known && _levels.Count >= MaxCells))
-                    continue;
-
-                float next = Mathf.Min(1f, level + rate * seconds);
-                _levels[coord] = next;
-                if (ToByte(next) != ToByte(level))
-                    Dirty = true;
+                if (TryGetCoord(simulation, cell, out TileCoord coord))
+                    Char(coord, rate * seconds);
             }
 
             foreach (int cell in _cooled)
@@ -142,6 +133,22 @@ namespace SS3D.Systems.Atmospherics
 
         /// <summary>Every charred cell and its level.</summary>
         public IEnumerable<KeyValuePair<TileCoord, float>> Levels => _levels;
+
+        /// <summary>
+        /// Chars a cell further by <paramref name="amount"/>: this simulation's own fire, or a fire it doesn't run, such as burning
+        /// liquid on the floor. Past <see cref="MaxCells"/> a cell that isn't charred yet stays clean.
+        /// </summary>
+        public void Char(TileCoord coord, float amount)
+        {
+            bool known = _levels.TryGetValue(coord, out float level);
+            if (amount <= 0f || level >= 1f || (!known && _levels.Count >= MaxCells))
+                return;
+
+            float next = Mathf.Min(1f, level + amount);
+            _levels[coord] = next;
+            if (ToByte(next) != ToByte(level))
+                Dirty = true;
+        }
 
         /// <summary>Chars a cell to <paramref name="level"/> outright (automation and tests).</summary>
         public void Set(TileCoord coord, float level)

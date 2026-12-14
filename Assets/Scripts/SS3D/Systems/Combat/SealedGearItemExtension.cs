@@ -35,6 +35,9 @@ namespace SS3D.Systems.Combat
 
         public bool IsBreached => _breached.Value;
 
+        /// <summary>Server-side accumulated seal wear (persisted across integrated helmet retract/deploy).</summary>
+        public float ServerWear => _wear;
+
         public BodyZoneMask BloodKeptIn =>
             _keepsBloodIn && !IsBreached && TryGetComponent(out ArmorItemExtension armor)
                 ? armor.Profile.CoveredZones
@@ -65,6 +68,19 @@ namespace SS3D.Systems.Combat
             {
                 _breached.Value = true;
             }
+        }
+
+        /// <summary>Restores saved breach/wear state onto a redeployed suit-bound piece (e.g. integrated helmet).</summary>
+        [Server]
+        public void ServerSetSealState(bool breached, float wear)
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            _wear = Mathf.Max(0f, wear);
+            _breached.Value = breached;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

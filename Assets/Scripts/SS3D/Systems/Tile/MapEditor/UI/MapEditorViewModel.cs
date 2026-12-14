@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using SS3D.Systems.Tile.TileMapCreator;
@@ -195,6 +196,26 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         /// <summary>What the next placed gas marker writes, or what the marker form is editing.</summary>
         public GasMarkerRecord GasMarkerDraft { get; set; } = GasMarkerRecord.Default(GasMarkerKind.Source);
+
+        private float _liquidLitres = MapEditorLiquids.DefaultLitres;
+
+        /// <summary>Litres in the ball of liquid a click places.</summary>
+        public float LiquidLitres
+        {
+            get => _liquidLitres;
+            set
+            {
+                float litres = UnityEngine.Mathf.Clamp(value, MapEditorLiquids.LeastLitres, MapEditorLiquids.MostLitres);
+                if (litres == _liquidLitres)
+                    return;
+
+                _liquidLitres = litres;
+                LiquidLitresChanged?.Invoke();
+            }
+        }
+
+        public event Action LiquidLitresChanged;
+
         public string SaveMapName { get; set; } = "Untitled Map";
         public Direction CurrentRotation { get; set; } = Direction.North;
         public MapEditorSaveTarget SaveTarget { get; set; } = MapEditorSaveTarget.LocalTemplate;
@@ -616,6 +637,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (CurrentTool == MapEditorTool.Room)
             {
                 SelectedObjectHint = RoomHint();
+                return;
+            }
+
+            if (CurrentTool == MapEditorTool.Edit && MapEditorLiquidCatalog.TryDecode(SelectedEntry?.AssetName, out _))
+            {
+                SelectedObjectHint = "Click a tile — it floats there until you close the editor — right-click deletes";
                 return;
             }
 

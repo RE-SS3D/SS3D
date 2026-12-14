@@ -164,6 +164,15 @@ namespace SS3D.Systems.Cleaning
             return velocity.sqrMagnitude >= minSpeed * minSpeed;
         }
 
+        /// <summary>Server: everyone near hears someone slip at <paramref name="at"/>.</summary>
+        internal static void PlaySlip(Vector3 at, NetworkObject source)
+        {
+            if (SubSystems.TryGet(out AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(AudioType.Sfx, SlipSound, at, source, false, 0.9f, Random.Range(0.92f, 1.12f), 1f, 14f);
+            }
+        }
+
         private void SteppedOn(HumanoidLivingController body)
         {
             // A body lying on the floor, or dragged over it, rolls over the item without a squish.
@@ -175,27 +184,19 @@ namespace SS3D.Systems.Cleaning
             Vector3 velocity = body.StepVelocity;
             bool slipped = Slips(velocity, _minSlipSpeed, _slideTime >= 0f) && SlipLaunch.ServerSlip(ragdoll, velocity);
             RpcSquish(slipped);
-            AudioSubSystem audio = SubSystems.GetOrNull<AudioSubSystem>();
-            if (audio != null)
+            // /tg/'s slip for a slip, a soft squish for a careful step; never quite the same pitch twice.
+            if (!slipped)
             {
-                // /tg/'s slip for a slip, a soft squish for a careful step; never quite the same pitch twice.
-                if (slipped)
-                {
-                    audio.PlayAudioSource(AudioType.Sfx, SlipSound, transform.position, NetworkObject, false,
-                        0.9f, Random.Range(0.92f, 1.12f), 1f, 14f);
-                }
-                else
+                if (SubSystems.TryGet(out AudioSubSystem audio))
                 {
                     audio.PlayAudioSource(AudioType.Sfx, SquishSound, transform.position, NetworkObject, false,
                         0.4f, Random.Range(1f, 1.2f), 1f, 12f);
                 }
-            }
 
-            if (!slipped)
-            {
                 return;
             }
 
+            PlaySlip(transform.position, NetworkObject);
             Kick(body, velocity);
 
             ActionMessageSubSystem messages = SubSystems.GetOrNull<ActionMessageSubSystem>();

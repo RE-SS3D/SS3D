@@ -172,6 +172,8 @@ namespace SS3D.Systems.Entities.Character
         {
             if (_dummy == null) return;
             HumanoidStyleApplier.ApplyFace(_dummy, skin, eyes, eyebrows, browColor);
+            // Eyebrows were just respawned; an enclosed helmet already worn has to hide them.
+            ApplyOcclusion(_worn);
             SetLayerRecursively(_dummy.transform, PreviewLayer);
         }
 

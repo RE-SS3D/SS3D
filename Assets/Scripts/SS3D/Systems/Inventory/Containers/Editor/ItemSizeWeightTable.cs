@@ -78,6 +78,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             // /tg/ deadmouse: a tiny item (npcs.md §8).
             new("Consumable/Food/General/Vermin/DeadRatGrey", SizeClass.Tiny, 0.2f),
             new("Consumable/Food/General/Vermin/DeadRatBrown", SizeClass.Tiny, 0.2f),
+            // /tg/: both are normal (code/game/objects/items/mop.dm, reagent_containers/cups/_cup.dm).
+            new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
+            new("Functional/Storage/Substances/Bucket", SizeClass.Normal, 0.8f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
             new("Functional/Generic/Paper/Paper", SizeClass.Tiny, 0.1f),
@@ -203,6 +206,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Clothing/ArmorVestSecurity", SizeClass.Bulky, 3.0f),
             new("Clothing/ArmorVestSyndicate", SizeClass.Bulky, 3.5f),
             new("Clothing/ShoeWorkBoots", SizeClass.Normal, 1.2f),
+            new("Clothing/ShoeGaloshes", SizeClass.Normal, 0.8f),
             new("Clothing/ShoeSyndicateBoots", SizeClass.Normal, 1.2f),
             new("Clothing/GloveSyndicate", SizeClass.Small, 0.3f),
             new("Functional/Generic/Tanks/OxygenTank", SizeClass.Huge, 5.0f),

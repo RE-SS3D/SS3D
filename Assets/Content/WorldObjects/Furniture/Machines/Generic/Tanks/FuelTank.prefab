@@ -388,7 +388,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: -5414623717715724467}
   _initialMixture:
-  - ReagentId: diesel
+  - ReagentId: welding_fuel
     VolumeMl: 5000
   _defaultVolumeMl: 5000
 --- !u!114 &808270407970017625

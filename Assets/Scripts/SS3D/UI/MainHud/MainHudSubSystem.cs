@@ -93,7 +93,7 @@ namespace SS3D.UI.MainHud
         private AlertStackState _lastAlertState;
         private GameObject _localPlayer;
         private HumanHealthController _healthController;
-        private EvaGearController _evaGear;
+        private readonly EvaGearHud _evaGearHud = new();
         private StaminaController _stamina;
         private HumanInventory _inventory;
         private Hands _hands;
@@ -248,9 +248,7 @@ namespace SS3D.UI.MainHud
             RefreshZoneReticle();
             RefreshStackCounts();
             PendingMoveHighlight.Refresh(_view, _inventory, _hands);
-            _view.SetInternals(_evaGear != null && _evaGear.InternalsAvailable, _evaGear != null && _evaGear.InternalsOn);
-            _view.SetMagboots(_evaGear != null && _evaGear.MagbootsAvailable, _evaGear != null && _evaGear.MagbootsOn);
-            _view.SetGearLocked(_evaGear != null && !_evaGear.CanSwitch);
+            _evaGearHud.Refresh();
             _pinpointerHud.Refresh(_hands, _view);
         }
 
@@ -359,8 +357,7 @@ namespace SS3D.UI.MainHud
             _view.GearDragStarted += HandleGearDragStarted;
             _view.GearDragMoved += HandleHudDragMoved;
             _view.GearDragEnded += HandleHudDragEnded;
-            _view.InternalsToggleRequested += HandleToggleInternals;
-            _view.MagbootsToggleRequested += HandleToggleMagboots;
+            _evaGearHud.AttachView(_view);
             _view.HandDragStarted += HandleHandDragStarted;
             _view.HandDragMoved += HandleHudDragMoved;
             _view.HandDragEnded += HandleHudDragEnded;
@@ -672,7 +669,7 @@ namespace SS3D.UI.MainHud
         {
             _localPlayer = playerObject;
             _healthController = _localPlayer.GetComponentInChildren<HumanHealthController>();
-            _evaGear = _localPlayer.GetComponent<EvaGearController>();
+            _evaGearHud.Bind(_localPlayer.GetComponent<EvaGearController>());
             _stamina = _localPlayer.GetComponentInChildren<StaminaController>();
             _inventory = _localPlayer.GetComponentInChildren<HumanInventory>();
             _hands = _localPlayer.GetComponentInChildren<Hands>();
@@ -707,35 +704,9 @@ namespace SS3D.UI.MainHud
                 }
             }
 
-            if (SubSystems.TryGet(out InputSubSystem input))
-            {
-                input.Inputs.Hotkeys.ToggleInternals.performed += HandleToggleInternals;
-                input.Inputs.Hotkeys.ToggleMagboots.performed += HandleToggleMagboots;
-            }
-
             RefreshEquipmentAndGear();
             RefreshIntent();
             RefreshAlerts();
-        }
-
-        private void HandleToggleInternals(InputAction.CallbackContext context) => HandleToggleInternals();
-
-        private void HandleToggleInternals()
-        {
-            if (_evaGear != null && _evaGear.InternalsAvailable && _evaGear.CanSwitch)
-            {
-                _evaGear.ClientToggleInternals();
-            }
-        }
-
-        private void HandleToggleMagboots(InputAction.CallbackContext context) => HandleToggleMagboots();
-
-        private void HandleToggleMagboots()
-        {
-            if (_evaGear != null && _evaGear.MagbootsAvailable && _evaGear.CanSwitch)
-            {
-                _evaGear.ClientToggleMagboots();
-            }
         }
 
         private void UnbindLocalPlayer()
@@ -764,20 +735,12 @@ namespace SS3D.UI.MainHud
                 panelHost.UnbindContainerViewer();
             }
 
-            if (SubSystems.TryGet(out InputSubSystem input))
-            {
-                input.Inputs.Hotkeys.ToggleInternals.performed -= HandleToggleInternals;
-                input.Inputs.Hotkeys.ToggleMagboots.performed -= HandleToggleMagboots;
-            }
-
-            _view?.SetInternals(false, false);
-            _view?.SetMagboots(false, false);
+            _evaGearHud.Unbind();
             _view?.SetPinpointer(null, 0f);
             _view?.SetHandsDualWield(false);
             _view?.ReleaseGameCursor();
             _localPlayer = null;
             _healthController = null;
-            _evaGear = null;
             _stamina = null;
             _inventory = null;
             DragRegistry.Changed -= RefreshHandMarks;

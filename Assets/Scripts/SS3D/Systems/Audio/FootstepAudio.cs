@@ -17,7 +17,8 @@ namespace SS3D.Systems.Audio
     /// Client-local footfalls (audio.md §3): one sound each time a foot lands, chosen by the floor under it and what the feet
     /// wear (<see cref="FootstepSounds"/>), played where it landed and occluded like any positional sound. The procedural
     /// body's gait says when a foot lands (<see cref="ProceduralHumanoidAnimator.FootLanded"/>) on every peer, so this sends
-    /// nothing. A foot landing on a gib squishes as well (<see cref="GibAudio"/>). A body with no procedural animator steps on
+    /// nothing. A foot landing on a gib squishes as well (<see cref="GibAudio"/>), and in liquid splashes
+    /// (<see cref="Underfoot"/>). A body with no procedural animator steps on
     /// a timer from its speed. On <c>Human.prefab</c> through
     /// <c>FootstepContentSetup.WireHuman</c>; does nothing on a dedicated server.
     /// </summary>
@@ -47,6 +48,8 @@ namespace SS3D.Systems.Audio
         private Voice _right;
         /// <summary>The squish of a step on a gib, over the footfall; made the first time this body takes one.</summary>
         private Voice _squish;
+        /// <summary>The splash of a step in liquid (<see cref="Underfoot"/>), over the footfall.</summary>
+        private Voice _splash;
         private string _lastClip;
         private bool _loggedMissingClip;
 
@@ -54,6 +57,29 @@ namespace SS3D.Systems.Audio
         private bool _hasLastPosition;
         private float _fallbackStepIn;
         private float _fallbackSide = 1f;
+
+        /// <summary>
+        /// The sound a foot makes in what lies where it landed, over its footfall, for systems Audio doesn't know of: floor
+        /// liquid sets it (FloorLiquidAudio). Asked each step a listener is near enough to hear.
+        /// </summary>
+        public static System.Func<Vector3, UnderfootSound> Underfoot { get; set; }
+
+        /// <summary>What <see cref="Underfoot"/> plays: none when <see cref="Id"/> is null. One that is deep plays over a gib's squish too.</summary>
+        public readonly struct UnderfootSound
+        {
+            public readonly string Id;
+            public readonly float Volume;
+            public readonly float Pitch;
+            public readonly bool IsDeep;
+
+            public UnderfootSound(string id, float volume, float pitch, bool isDeep)
+            {
+                Id = id;
+                Volume = volume;
+                Pitch = pitch;
+                IsDeep = isDeep;
+            }
+        }
 
         /// <summary>One foot's source, so a step never cuts off the other foot's.</summary>
         private sealed class Voice
@@ -183,11 +209,21 @@ namespace SS3D.Systems.Audio
 
             Play(side < 0f ? _left : _right, clip, point, BaseVolume * sound.Volume, MaxDistance + sound.ExtraRange);
 
+            bool squished = false;
             if (GibAudio.IsUnderfoot(point) && Assets.TryGet(AssetDatabases.Sounds, GibAudio.Step, out AudioClip squish) && squish != null)
             {
                 _squish ??= CreateVoice("FootstepSquish");
                 _squish.Source.pitch = Random.Range(0.9f, 1.1f);
                 Play(_squish, squish, point, GibAudio.StepVolume, MaxDistance);
+                squished = true;
+            }
+
+            UnderfootSound under = Underfoot != null ? Underfoot(point) : default;
+            if (under.Id != null && (!squished || under.IsDeep) && Assets.TryGet(AssetDatabases.Sounds, under.Id, out AudioClip wet) && wet != null)
+            {
+                _splash ??= CreateVoice("FootstepSplash");
+                _splash.Source.pitch = under.Pitch;
+                Play(_splash, wet, point, under.Volume, MaxDistance);
             }
         }
 

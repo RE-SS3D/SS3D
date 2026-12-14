@@ -878,6 +878,24 @@
     border-radius: 10px;
 }
 
+/* A liquid: the ball a click places, in its own colour, with a spot of light. Rim and fill come from C#. */
+.map-editor-slot__icon--liquid {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border-width: 2px;
+}
+
+.map-editor-slot__liquid-shine {
+    position: absolute;
+    left: 18%;
+    top: 16%;
+    width: 24%;
+    height: 18%;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
 /* Spawn and gas marker glyphs: tinted like their in-world pins (blue job, red antagonist; gas by kind, from C#). */
 .map-editor-slot__icon--marker,
 .map-editor-slot__icon--spawn-job,

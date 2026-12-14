@@ -17,6 +17,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The gas marker the next placement writes, set in the marker form.</summary>
         GasMarkerRecord GasMarkerDraft { get; }
 
+        /// <summary>Litres in the ball of liquid the next click places.</summary>
+        float LiquidLitres { get; }
+
         /// <summary>Camera used for placement picks while the editor is open.</summary>
         Camera PickCamera { get; }
     }
