@@ -38,6 +38,12 @@ namespace SS3D.Systems.Furniture.FireSafety
         /// <summary>How far from the doorway's middle whoever pried it may stand before it shuts behind them (metres).</summary>
         private const float HoldRadius = 1.6f;
 
+        /// <summary>
+        /// Seconds it stays up after whoever pried it lets go, before it may shut: /tg/'s 2 s for a pry that isn't held. Past
+        /// <see cref="HoldRadius"/> a runner is still in the doorway's draught, and it shut on their heels (owner, 2026-12-14).
+        /// </summary>
+        private const float ReleaseGraceSeconds = 2f;
+
         private const float KnockVolume = 0.7f;
 
         private static readonly int OpenState = Animator.StringToHash("Open");
@@ -54,6 +60,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private readonly SyncVar<bool> _shut = new();
 
+        /// <summary>The server tick it last dropped on: a remote owner's step keeps the blocker until it saw it drop (<see cref="DoorwayHold"/>).</summary>
+        private readonly SyncVar<uint> _openedTick = new();
+
         private readonly AirlockDoorway _doorway = new();
 
         private AirlockPanelMotion _motion;
@@ -67,6 +76,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private int _ticks;
         private float _lastDanger = float.NegativeInfinity;
+
+        /// <summary>Server: when the last holder let go (<see cref="ReleaseGraceSeconds"/>).</summary>
+        private float _releasedAt = float.NegativeInfinity;
 
         /// <summary>Out of the way: the doorway is open as far as this shutter goes.</summary>
         public bool IsOpen => !_shut.Value;
@@ -203,7 +215,11 @@ namespace SS3D.Systems.Furniture.FireSafety
                     return;
 
                 _holder = null;
+                _releasedAt = Time.time;
             }
+
+            if (Time.time - _releasedAt < ReleaseGraceSeconds)
+                return;
 
             WantsShut = ServerFindsDanger();
             if (WantsShut)
@@ -254,6 +270,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private void SetShut(bool shut, bool forced)
         {
+            if (!shut && _shut.Value)
+                _openedTick.Value = TimeManager.Tick;
+
             _shut.Value = shut;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
@@ -267,7 +286,13 @@ namespace SS3D.Systems.Furniture.FireSafety
             // Before the first Show (a late joiner's spawn copy) the start callback shows it instead, without the motion.
             if (_shownShut.HasValue)
                 Show();
+
+            DoorwayHold.Note(this, !next, () => _openedTick.Value, 0f, BuildHoldBox);
         }
+
+        /// <summary>A copy of the blocker's box beside it: the blocker's own object is off while the shutter is down.</summary>
+        private BoxCollider BuildHoldBox() => _blocker == null ? null
+            : DoorwayHold.BuildBox(_blocker.transform.parent, _blocker.center, _blocker.size, _blocker.gameObject.layer, _blocker.transform);
 
         private void Show()
         {

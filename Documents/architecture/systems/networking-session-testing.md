@@ -126,6 +126,8 @@ Testing/ui/validate.sh --steps mppm:reconnect
 Testing/ui/validate.sh --steps mppm:breach         # breach wind reaches a remote owner
 Testing/ui/validate.sh --steps mppm:blast          # blast shoves, throws and recovers a remote owner
 Testing/ui/validate.sh --steps mppm:breach-budget  # atmos tick cost and traffic on atmostest, logged
+Testing/ui/validate.sh --steps mppm:wind-door      # a client runs at an opening airlock, calm and into a draught: no snap
+Testing/ui/validate.sh --steps mppm:wind-door-lag  # the same at 75 ms each way
 ```
 
 The main editor hosts and runs `Testing/multiplayer/mppm/<scenario>-host.txt`; Player 2 joins as a

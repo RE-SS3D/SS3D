@@ -109,6 +109,9 @@ namespace SS3D.Systems.Furniture
 
         private readonly SyncVar<bool> _isOpen = new();
 
+        /// <summary>The server tick the door last opened on: a remote owner's step holds its leaves shut until it saw them clear (<see cref="DoorwayHold"/>).</summary>
+        private readonly SyncVar<uint> _openedTick = new();
+
         /// <summary>The weld beads shown across the seam while the door is welded shut.</summary>
         [SerializeField]
         private GameObject[] _weldMarks = System.Array.Empty<GameObject>();
@@ -129,7 +132,7 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private readonly HashSet<HumanInventory> _closeHeldOccupants = new();
         private readonly HashSet<HumanInventory> _proximityScratch = new();
-        private readonly List<HumanInventory> _deniedPruneScratch = new();
+        private System.Predicate<HumanInventory> _notInProximity;
 
         private AirlockDoorLight _doorLight;
 
@@ -157,6 +160,8 @@ namespace SS3D.Systems.Furniture
         public ReadOnlyCollection<SkinnedMeshRenderer> SkinnedMeshesToColor => _skinnedMeshesToColor.AsReadOnly();
 
         public bool IsOpen => _isOpen.Value;
+
+        public uint OpenedTick => _openedTick.Value;
 
         public string OpenSoundId => string.IsNullOrEmpty(_openSoundId) ? Sounds.AirlockOpen : _openSoundId;
 
@@ -601,7 +606,7 @@ namespace SS3D.Systems.Furniture
                 _authorizedOccupants.Add(inventory);
             }
 
-            PruneDeniedOccupants();
+            _deniedOccupants.RemoveWhere(_notInProximity ??= inventory => inventory == null || !_proximityScratch.Contains(inventory));
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(held => held == null || !_proximityScratch.Contains(held));
 
@@ -636,23 +641,6 @@ namespace SS3D.Systems.Furniture
             else if (!wasEmpty)
             {
                 ScheduleCloseAfterDelay();
-            }
-        }
-
-        private void PruneDeniedOccupants()
-        {
-            _deniedPruneScratch.Clear();
-            foreach (HumanInventory inventory in _deniedOccupants)
-            {
-                if (inventory == null || !_proximityScratch.Contains(inventory))
-                {
-                    _deniedPruneScratch.Add(inventory);
-                }
-            }
-
-            for (int i = 0; i < _deniedPruneScratch.Count; i++)
-            {
-                _deniedOccupants.Remove(_deniedPruneScratch[i]);
             }
         }
 
@@ -729,6 +717,11 @@ namespace SS3D.Systems.Furniture
                 // used to push a body sideways into the wall beside the door. Wait until the doorway is clear instead.
                 _blockedCloseTimer ??= StartCoroutine(RunBlockedClose(ignorePower));
                 return;
+            }
+
+            if (open && !_isOpen.Value)
+            {
+                _openedTick.Value = TimeManager.Tick;
             }
 
             _isOpen.Value = open;
@@ -813,6 +806,7 @@ namespace SS3D.Systems.Furniture
             BasicPowerConsumer.UseEnergyOnce(_powerConsumer, asServer && IsPowered, 50f); // /tg/: 50 J to open, 50 J to close.
             UpdateAnimator();
             NotifyTileStateChanged();
+            DoorwayHold.Note(this, _isOpen.Value);
         }
 
         private void UpdateAnimator()

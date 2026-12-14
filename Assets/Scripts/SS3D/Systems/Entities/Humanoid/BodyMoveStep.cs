@@ -80,6 +80,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The share (0–1) of the asked-for ground move the body made, smoothed.</summary>
         public float MovedShare;
 
+        /// <summary>
+        /// The walk this tick's input asks for, m/s (<see cref="BodyMoveStep.BraceFor"/>). Walking into the wind braces the
+        /// body: the wind can't push it back past a share of this (<see cref="AtmosWind.BracedPush"/>). Set from the tick's own
+        /// input before the push, on the server and in every replay alike, so a reconcile needn't carry it.
+        /// </summary>
+        public Vector3 Brace;
+
         /// <summary>A body standing at <paramref name="root"/> with nothing carried yet.</summary>
         public static BodyMoveState At(Transform root) => new()
         {
@@ -101,6 +108,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public static void Stop(ref BodyMoveState state)
         {
             state.Movement = Vector3.zero;
+            state.Brace = Vector3.zero;
             state.Inertia = default;
             state.ThrowTurnRate = 0f;
             state.LookTurnRate = 0f;
@@ -154,6 +162,13 @@ namespace SS3D.Systems.Entities.Humanoid
             Turn(ref state, input, feel, combatTurnRate, deltaTime);
             return state.Movement * (worldSpeedPerGait * deltaTime);
         }
+
+        /// <summary>
+        /// The walk <paramref name="intent"/> asks for, m/s: held to <paramref name="gaitCap"/> gait units, as the step holds
+        /// it, at <paramref name="worldSpeedPerGait"/>. None when the input doesn't walk.
+        /// </summary>
+        public static Vector3 BraceFor(Vector3 intent, bool walks, float gaitCap, float worldSpeedPerGait) =>
+            walks ? Vector3.ClampMagnitude(new Vector3(intent.x, 0f, intent.z), gaitCap) * worldSpeedPerGait : Vector3.zero;
 
         /// <summary>Turns the body as <paramref name="input"/> asks; a crawling body no faster than <see cref="MovementFeel.CrawlTurnRate"/>.</summary>
         public static void Turn(ref BodyMoveState state, in BodyMoveInput input, MovementFeel feel, float combatTurnRate, float deltaTime)

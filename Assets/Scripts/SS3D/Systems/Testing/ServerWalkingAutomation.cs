@@ -163,13 +163,14 @@ namespace SS3D.Systems.Testing
         private static Transform Measured;
         private static bool Subscribed;
 
-        /// <summary>Also takes mppm:airlock-approach's steps (<see cref="AirlockApproachAutomation"/>), which run on its latency.</summary>
+        /// <summary>Also takes mppm:airlock-approach's and mppm:wind-door's steps (<see cref="AirlockApproachAutomation"/>, <see cref="WindDoorAutomation"/>), which run on its latency.</summary>
         public static bool Handles(string opcode) =>
-            opcode is "walking_latency" or "walk_server_path" or "check_server_walk" || AirlockApproachAutomation.Handles(opcode);
+            opcode is "walking_latency" or "walk_server_path" or "check_server_walk" || AirlockApproachAutomation.Handles(opcode) || WindDoorAutomation.Handles(opcode);
 
         public static IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             _ when AirlockApproachAutomation.Handles(opcode) => AirlockApproachAutomation.Run(opcode, args, timeoutSeconds),
+            _ when WindDoorAutomation.Handles(opcode) => WindDoorAutomation.Run(opcode, args, timeoutSeconds),
             "walking_latency" => SetLatency(int.Parse(args[0], CultureInfo.InvariantCulture)),
             "walk_server_path" => Walk(args[0], args[1], timeoutSeconds),
             "check_server_walk" => Check(args[0], args[1], timeoutSeconds),

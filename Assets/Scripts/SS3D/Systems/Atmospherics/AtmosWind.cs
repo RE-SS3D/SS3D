@@ -89,6 +89,49 @@ namespace SS3D.Systems.Atmospherics
         public static Vector3 UprightPush(Vector3 wind) =>
             wind * Mathf.Lerp(UprightShare, 1f, Mathf.InverseLerp(HoldDownSpeed, KnockdownSpeed, wind.magnitude));
 
+        /// <summary>
+        /// Share of its walk a body walking into the wind keeps, however hard it blows. Explosive decompression still takes
+        /// whoever stands, turns or goes with it; someone who sees it coming and leans in makes slow headway: a run about
+        /// 1 m/s through a doorway's full blast from a vacuum (owner, 2026-12-14).
+        /// </summary>
+        public const float BracedHeadwayShare = 0.25f;
+
+        /// <summary>How squarely into the wind a walk must point to brace: within 60°.</summary>
+        public const float BraceCosine = 0.5f;
+
+        /// <summary>Under this walk speed (m/s) a body isn't walking, so it isn't braced.</summary>
+        public const float MinBraceSpeed = 0.2f;
+
+        /// <summary>The body walks squarely into <paramref name="wind"/>: it leans in, and the wind doesn't floor it.</summary>
+        public static bool IsBraced(Vector3 wind, Vector3 walk)
+        {
+            wind.y = 0f;
+            walk.y = 0f;
+            return walk.sqrMagnitude >= MinBraceSpeed * MinBraceSpeed && wind.sqrMagnitude > 1e-6f
+                && Vector3.Dot(walk.normalized, -wind.normalized) >= BraceCosine;
+        }
+
+        /// <summary>
+        /// <paramref name="push"/> on a body walking at <paramref name="walk"/>: the part of it against the walk is held to all
+        /// but <see cref="BracedHeadwayShare"/> of the walk's speed, so a walk into any wind keeps a share of its headway. The
+        /// rest of the push is unchanged. It has no cut-off angle: a wind turning past one would jerk the body back on one peer
+        /// only (mppm:wind-door, 2026-12-14).
+        /// </summary>
+        public static Vector3 BracedPush(Vector3 push, Vector3 walk)
+        {
+            walk.y = 0f;
+            float speed = walk.magnitude;
+            if (speed < MinBraceSpeed)
+            {
+                return push;
+            }
+
+            Vector3 along = walk / speed;
+            float against = -Vector3.Dot(push, along);
+            float cap = speed * (1f - BracedHeadwayShare);
+            return against <= cap ? push : push + along * (against - cap);
+        }
+
         public static Vector3 Sample(AtmosSimulation simulation, TileCoord coord) =>
             simulation.TryGetCellIndex(coord, out int index) ? SampleCell(simulation, index) : Vector3.zero;
 

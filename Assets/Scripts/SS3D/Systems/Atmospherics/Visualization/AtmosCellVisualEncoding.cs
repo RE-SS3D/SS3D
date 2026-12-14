@@ -33,8 +33,20 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public const byte MaskVacuum = 2;
         public const byte MaskBlocked = 3;
 
-        /// <summary>Wind speed (m/s) at which encoded flow reaches full strength.</summary>
-        public const float FlowFullScaleSpeed = AtmosWind.KnockdownSpeed;
+        /// <summary>
+        /// Wind speed (m/s) at which encoded flow reaches full strength: the sim's top speed, so an owner predicting its
+        /// push from the atlas (<see cref="AtmosAtlasWind"/>) reads the wind the server pushes with.
+        /// </summary>
+        public const float FlowFullScaleSpeed = AtmosWind.MaxSpeed;
+
+        /// <summary>Wind speed at which streaks and gas visuals draw at full strength: a knockdown gale.</summary>
+        public const float VisualFullScaleSpeed = AtmosWind.KnockdownSpeed;
+
+        /// <summary>Encoded flow times this is visual strength (<see cref="VisualFlow"/>; the shader's <c>_AtmosFlowVisualGain</c>).</summary>
+        public static readonly float VisualFlowGain = Mathf.Sqrt(FlowFullScaleSpeed / VisualFullScaleSpeed);
+
+        /// <summary>Encoded flow as visuals use it: full strength at <see cref="VisualFullScaleSpeed"/> and above.</summary>
+        public static Vector2 VisualFlow(Vector2 flow) => Vector2.ClampMagnitude(flow * VisualFlowGain, 1f);
 
         /// <summary>
         /// Wind in -1..1 from a tile's air speed: it keeps direction, and length grows with the

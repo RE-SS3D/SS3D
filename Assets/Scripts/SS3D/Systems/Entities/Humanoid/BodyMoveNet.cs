@@ -46,6 +46,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The owner's <c>TimeManager.Tick</c> when it made this input: its motion sample of the same tick has it too.</summary>
         public uint MotionTick;
 
+        /// <summary>
+        /// The latest server tick the owner had heard when it made this input: the world it ran into was the server's at that
+        /// tick. Its step, its replays and the server's step hold opening doors shut as they were then (<see cref="BodyStepHolds"/>).
+        /// </summary>
+        public uint SeenTick;
+
         private uint _tick;
 
         public readonly bool Has(BodyMoveFlags flag) => (Flags & flag) != 0;
