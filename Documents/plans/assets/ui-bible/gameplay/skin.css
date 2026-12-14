@@ -871,6 +871,7 @@
    C# toggles inventory-slot--filled with the icon's placeholder class. */
 .gp .main-hud .inventory-slot:has(.inventory-slot__icon:not(.inventory-slot__icon--placeholder)) .inventory-slot__well {
     background-color: var(--ui-cell-filled);
+    background-clip: padding-box; /* inside the outline, which reads the same full or empty (components.css) */
 }
 
 .gp .main-hud .inventory-slot:has(.inventory-slot__icon:not(.inventory-slot__icon--placeholder)):hover .inventory-slot__well,
@@ -1088,7 +1089,7 @@
 .gp .storage-slot:hover .inventory-slot__well,
 .gp .storage-slot.is-hover .inventory-slot__well { border-color: rgba(255, 255, 255, 0.34); }
 /* An occupied cell turns its fill on: the panel's edge colour; pointed at, half of it (owner, 2026-12-14). */
-.gp .storage-slot:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled); }
+.gp .storage-slot:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled); background-clip: padding-box; }
 .gp .storage-slot:not(.storage-slot--empty):hover .inventory-slot__well,
 .gp .storage-slot.is-hover:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled-hover); }
 .gp .storage-slot.inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }

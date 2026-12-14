@@ -123,9 +123,13 @@
 }
 
 /* An occupied slot turns its fill on, a storage cell's (--ui-cell-filled); pointed at, half of it. C# toggles
-   inventory-slot--filled with the icon's placeholder class. */
+   inventory-slot--filled with the icon's placeholder class.
+   The fill stays inside the outline, so the outline reads the same full or empty (owner: only the background changes).
+   web-only: background-clip; USS paints the fill under the border, so C# keeps it off the border (an inner fill
+   element, inset by the border width). */
 .inventory-slot--filled .inventory-slot__well {
     background-color: var(--ui-cell-filled);
+    background-clip: padding-box;
 }
 
 .inventory-slot--filled:hover .inventory-slot__well {
@@ -330,9 +334,13 @@
 }
 
 /* An occupied cell turns its fill on: the panel's edge colour (owner, 2026-12-14, after the original demo); pointed at,
-   half of it. StorageSlot already toggles storage-slot--empty. */
+   half of it. StorageSlot already toggles storage-slot--empty.
+   The fill stays inside the outline, so the outline reads the same full or empty (owner: only the background changes).
+   web-only: background-clip; USS paints the fill under the border, so C# keeps it off the border (an inner fill
+   element, inset by the border width). */
 .storage-slot:not(.storage-slot--empty) {
     background-color: var(--ui-cell-filled);
+    background-clip: padding-box;
 }
 
 .storage-slot:not(.storage-slot--empty):hover {

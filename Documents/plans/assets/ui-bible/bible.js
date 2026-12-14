@@ -6239,13 +6239,13 @@
             ],
         },
         {
-            id: 'storage-slots-tether', rev: '2026-12-14 (4)', area: 'gameplay', surface: 'storage',
+            id: 'storage-slots-tether', rev: '2026-12-14 (5)', area: 'gameplay', surface: 'storage',
             title: 'Storage panels: a compact mode, lit slots, a tether that stretches',
             asked: 'lets make the container name hideable, will be on the game settings default off. I was checking the original videos and when a slot gets occupied the slot activates its background on. seems to then match the panel outer border color with the added opacity. hovering the slot makes that 50% opacity considering the new slot opacity at full value. these should be for the HUD stuff too. in the original demo when you moved the container panel you opened the point of the arrow that starts from the slot that item is at stays still while the other two points that snap to the container panel adjust to the container position, stretching it.',
-            then: '[compact] not just names. the icons and weight shouldn’t be there too, in “compact mode” the whole top bar goes away, including the X. that’s because you can always click on the open/close container button. [tether] make the arrow the same color as the container panel border. [default] ok good, compact mode is default on note that somewhere',
+            then: '[compact] not just names. the icons and weight shouldn’t be there too, in “compact mode” the whole top bar goes away, including the X. that’s because you can always click on the open/close container button. [tether] make the arrow the same color as the container panel border. [default] ok good, compact mode is default on note that somewhere [border] back to storage panels, the slot border seem to also change colors when an item is in that slot, I never asked for that. only the background color changes',
             changed: [
                 ['Header', 'Always: icon, name, weight bar, ×', 'Gone whole in compact mode, a setting on by default (Settings › Display › Interface, Compact storage panels): the grid alone. The slot’s open button, lit while the panel is open, closes it. Off, the line comes back'],
-                ['Slot fill', 'Storage: none, outlines only. HUD: the well’s fill, empty or not', 'An occupied cell or slot turns its fill on, the panel’s edge colour with its own alpha (`--ui-cell-filled`); an empty one is the outline alone, on the HUD too'],
+                ['Slot fill', 'Storage: none, outlines only. HUD: the well’s fill, empty or not', 'An occupied cell or slot turns its fill on, the panel’s edge colour with its own alpha (`--ui-cell-filled`), inside the outline so the outline looks the same full or empty (C#: an inner fill inset by the border, as USS paints a fill under its border); an empty one is the outline alone, on the HUD too'],
                 ['Slot pointed at', 'A brighter outline (the HUD’s fill darker too)', 'Half the fill (`--ui-cell-filled-hover`), the occupied fill taken as full; the outline still brightens'],
                 ['Caret', 'A 22 × 12 arrow under the panel', 'A tether: its point stays on the slot, its 22 px base rides the panel’s edge, so dragging the panel stretches it; in place it is the old arrow; in the panel’s edge colour, not solid (owner, 2026-12-14)'],
             ],
