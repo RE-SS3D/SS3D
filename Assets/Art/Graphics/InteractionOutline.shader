@@ -2,7 +2,9 @@ Shader "Custom/InteractionOutline"
 {
     Properties
     {
-        _OutlineColor ("Outline Color", Color) = (0, 1, 0, 1)
+        // Off until InteractionOutlineView sets a colour through the shell's property block: a shell copied without its
+        // block (Instantiate drops it) draws nothing instead of a solid green hull.
+        _OutlineColor ("Outline Color", Color) = (0, 0, 0, 0)
         _OutlineWidth ("Outline Width (px)", Range(0, 8)) = 2
         // Fill mode for flat tiles (floor, plating), whose normals face the camera so a hull shows nothing:
         // InteractionOutlineView sets Cull Back, a negative offset and alpha blend on a second material.
@@ -111,6 +113,7 @@ Shader "Custom/InteractionOutline"
                 float3 inBox = abs(float3(dot(_DoorwayClipRow0, doorwayPoint), dot(_DoorwayClipRow1, doorwayPoint),
                     dot(_DoorwayClipRow2, doorwayPoint)));
                 clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
+                clip(_OutlineColor.a - 0.001);
                 return _OutlineColor;
             }
             ENDHLSL
