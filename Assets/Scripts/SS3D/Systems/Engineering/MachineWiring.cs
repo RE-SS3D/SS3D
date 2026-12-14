@@ -154,20 +154,6 @@ namespace SS3D.Systems.Engineering
 
         public bool Bolted => _bolted.Value;
 
-        /// <summary>Server: an admin drops or raises the bolts, ignoring the wires and power. False when they already are.</summary>
-        [Server]
-        public bool ServerSetBolted(bool bolted)
-        {
-            if (Bolted == bolted)
-            {
-                return false;
-            }
-
-            Board.SetBolted(bolted);
-            ServerChanged?.Invoke();
-            return true;
-        }
-
         public bool Electrified => _electrified.Value;
 
         /// <summary>Server: the timer wire isn't cut, so an opened door closes by itself.</summary>
@@ -268,19 +254,21 @@ namespace SS3D.Systems.Engineering
         }
 
         /// <summary>
-        /// Server: drops or raises the bolts directly, as a door's map setup does (<c>AirlockSetup</c>), then tells the
-        /// door like a wire change would.
+        /// Server: drops or raises the bolts directly, whatever the wires and power say: a door's map setup
+        /// (<c>AirlockSetup</c>) or an admin (the admin inspector). The board tells the door like a wire change would.
+        /// False when they already are.
         /// </summary>
         [Server]
-        public void ServerSetBolted(bool bolted)
+        public bool ServerSetBolted(bool bolted)
         {
             if (Board.Bolted == bolted)
             {
-                return;
+                return false;
             }
 
             Board.SetBolted(bolted);
-            ((IWireBoardHost)this).WiringChanged();
+            ServerChanged?.Invoke();
+            return true;
         }
 
         /// <summary>Copies the board's flags into the synced ones, then tells the door.</summary>

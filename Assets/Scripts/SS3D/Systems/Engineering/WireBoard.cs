@@ -90,9 +90,6 @@ namespace SS3D.Systems.Engineering
 
         public bool Bolted { get; private set; }
 
-        /// <summary>Drops or raises the bolts with no wire touched: a map's setup, not a hack.</summary>
-        public void SetBolted(bool bolted) => Bolted = bolted;
-
         public bool Electrified { get; private set; }
 
         public bool SafetiesOn { get; private set; } = true;
@@ -421,8 +418,8 @@ namespace SS3D.Systems.Engineering
         }
 
         /// <summary>
-        /// An admin's bolts (the admin inspector): down or up whatever the wires and power say. A cut bolt wire stays cut, and
-        /// the next pulse works on what this left.
+        /// Drops or raises the bolts with no wire touched, whatever the wires and power say: a map's setup or an admin (the
+        /// admin inspector), not a hack. A cut bolt wire stays cut, and the next pulse works on what this left.
         /// </summary>
         public void SetBolted(bool bolted)
         {
