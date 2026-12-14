@@ -142,6 +142,9 @@
 
         // Field treatment (Phase 5).
         public const float BurnDressingHealAmount = 25f;
+
+        /// <summary>Brute one brute patch takes off a zone, as much as a burn patch takes of burn (2026-12-14).</summary>
+        public const float BrutePatchHealAmount = 25f;
         public const float OxygenTankOxyRelief = 0.35f;
         public const float OxygenTreatmentMoles = 5f;
         public const float CprOxyRelief = 0.25f;
