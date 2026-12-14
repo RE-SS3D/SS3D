@@ -97,6 +97,13 @@ namespace SS3D.Systems.Entities.Character
             if (_dummy != null)
             {
                 _dummy.SetActive(active);
+
+                // Showing the dummy again resets its Animator to the controller's defaults, the still idle: the lobby hides the
+                // booth until the player connects, so the stage always showed a frozen character (owner, 2026-12-14).
+                if (active)
+                {
+                    ConfigurePreviewLocomotion(_dummy, PreviewWalkSpeed, PreviewWalkSpeed);
+                }
             }
         }
 
