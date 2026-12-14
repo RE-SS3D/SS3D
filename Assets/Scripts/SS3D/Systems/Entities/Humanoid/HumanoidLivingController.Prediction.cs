@@ -436,7 +436,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     BodyStateMachine?.SetFloating(_move.Floating);
                 }
 
-                windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero);
+                windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero, IsOwner ? null : transform.position, _evaGear != null && _evaGear.MagbootsAnchored);
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
 

@@ -1,3 +1,4 @@
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Visualization;
 using UnityEngine;
 
@@ -10,6 +11,11 @@ namespace SS3D.Systems.Entities.Humanoid
     /// tick with its newest atlas, so the first reconcile in a draught threw it up to 70 cm (mppm:wind-door, 2026-12-14).
     /// Now the server follows the wind it held at the input's <see cref="BodyMoveReplicate.SeenTick"/>, and the owner replays
     /// each tick with the target it felt when it first stepped it. Both rings are per body.
+    /// <para>
+    /// Where the server holds the atlas it broadcast (<see cref="AtmosSentWind"/>), it reads that instead, as the owner had it
+    /// at the seen tick and at the body's position now, so in a doorway's steep draught the two copies aren't pushed apart
+    /// by a held sample from where the body stood a quarter second before (mppm:wind-door firelock, 2026-12-14).
+    /// </para>
     /// </summary>
     public sealed class BodyWindSeen
     {
@@ -36,13 +42,20 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Server: records <paramref name="current"/> at <paramref name="tick"/> and returns the target it held at
-        /// <paramref name="seenTick"/>, at most <see cref="Ticks"/> back; the oldest kept if that tick wasn't stepped.
+        /// Server: records <paramref name="current"/> at <paramref name="tick"/> and returns the target the owner read at
+        /// <paramref name="position"/> from the atlas it had at <paramref name="seenTick"/> (at most <see cref="Ticks"/> back);
+        /// without that atlas, the target held at the seen tick, or the oldest kept if that tick wasn't stepped. No
+        /// <paramref name="position"/> (the host's own body, which reads the sim as it is) skips the atlas.
         /// </summary>
-        public Vector3 ServerTarget(uint tick, uint seenTick, Vector3 current)
+        public Vector3 ServerTarget(uint tick, uint seenTick, Vector3 current, Vector3? position, bool anchored)
         {
             Record(tick, current);
             uint from = tick - seenTick >= Ticks ? tick - (Ticks - 1) : seenTick;
+            if (!AtmosWind.BodiesIgnoreWind && position.HasValue && AtmosSentWind.TrySampleAt(from, position.Value, out Vector3 sampled))
+            {
+                return BodyWind.TargetFrom(sampled, anchored);
+            }
+
             for (uint t = from; t <= tick; t++)
             {
                 if (TryGet(t, out Vector3 held))

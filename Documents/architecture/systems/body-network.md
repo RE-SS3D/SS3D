@@ -21,8 +21,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   in the server's step. The owner predicts the wind too: its step reads the wind target from its own atmos atlas
   (`AtmosAtlasWind`), so walking through a door into a draught isn't undone a round trip later (playtest 2026-12-14).
   Each input carries `SeenTick`, the latest server tick the owner had heard. The server pushes a remote owner with the
-  wind it held at that tick (`BodyWindSeen`, at most 16 ticks back), and the owner replays each tick with the wind target
-  it first read; an opening airlock's leaves stay shut for the step until they had cleared at that tick
+  wind the owner read: the atlas as it had broadcast it by that tick (`AtmosSentWind`, at most 16 ticks back), sampled at
+  the body's position now with the atlas's own blend and wire rounding (`BodyWindSeen`; its own held sample where no
+  patch covers the tile), and the owner replays each tick with the wind target it first read; an opening airlock's leaves stay shut for the step until they had cleared at that tick
   (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
@@ -62,7 +63,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - `Humanoid/BodyTimeline.cs` (+ `.Events`, `.Motion`, `.Pose`) — the streams and the render clock; `BodySpawnCopy` gives a late joiner the state with its spawn.
 - `Humanoid/HumanoidLivingController.Prediction.cs`, `BodyMoveStep.cs`, `BodyMoveNet.cs` (wire types), `BodyMoveServer.cs` (server intake) — predicted walking.
 - `Humanoid/BodyPushStep.cs` — float, coast, wind and shove inside the step.
-- `Humanoid/BodyWindSeen.cs` — the wind a remote owner's step follows as the owner felt it: the server's held target at the input's `SeenTick`, the owner's recorded target in a replay.
+- `Humanoid/BodyWindSeen.cs` — the wind a remote owner's step follows as the owner felt it: on the server, the broadcast atlas at the input's `SeenTick` sampled where the body is (`AtmosSentWind`), else its held target at that tick; the owner's recorded target in a replay.
 - `Humanoid/BodyStepHolds.cs` — world objects held solid for a remote owner's step as it saw them at `SeenTick` (`IBodyStepHold`; airlocks register theirs).
 - `Humanoid/BodyMover.cs` — `ServerTeleport`, the one way the server moves a standing body.
 - `Humanoid/BodyMotion.cs` — the motion sample and `OwnerTickOffset` (maps an owner's ticks to the server's, bounded by `MaxLeadTicks`).
@@ -94,7 +95,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   owner 1.1 m forward (1.9 m at 75 ms each way); a draught reaching it threw it 0.5–1 m (`mppm:wind-door`, 2026-12-14).
   A world object a body's step meets must be judged as it was at the input's `SeenTick`, on the owner, in its replays and
   on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind. A replay that reads the world as it is now
-  undoes that, so the owner records what it felt per tick. The server's `wind off` switch and its 5 Hz hold aren't on the
+  undoes that, so the owner records what it felt per tick. The server's own 5 Hz sample, held from where the body stood up
+  to a quarter second before, differed from the owner's atlas read by up to 1.2 m/s in a doorway's draught, which pushed
+  the two copies apart until one clipped the frame; the server now reads the broadcast atlas instead (`AtmosSentWind`). The server's `wind off` switch and its 5 Hz hold aren't on the
   client, so those still arrive as corrections. A knockdown still puts a running owner's body where the server's fell, but
   the owner's root stays put once a reconcile says down (`ReconcileMove`), and its collapse eases from where it stood onto
   the server's pose over `CollapseEaseSeconds` (0.25 s, `BodyTimeline.Pose`), so the 0.9–1.5 m isn't a one-frame jump.
@@ -118,7 +121,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (a client running at an airlock that opens, calm, from vacuum into a draught, and through a pried firelock: no reconcile over 25 cm, no drawn frame step over 25 cm, and a runner braced into the draught gets in on its feet, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:head-look` (a looking owner's predicted body turn agrees with the server's at 100 ms round trip, and a kneeling body doesn't turn), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (the host doesn't ready or embark, since its body blew into the doorway and each side pushed off it where it saw it; a client running at an airlock that opens, calm, from vacuum into a draught, and through a pried firelock: no reconcile over 25 cm, no drawn frame step over 25 cm, and a runner braced into the draught gets in on its feet, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:head-look` (a looking owner's predicted body turn agrees with the server's at 100 ms round trip, and a kneeling body doesn't turn), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
 - EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `DoorwayHoldTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks

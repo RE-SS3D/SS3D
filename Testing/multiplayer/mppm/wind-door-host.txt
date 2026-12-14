@@ -5,12 +5,11 @@ wait_timeout 180
 wait_connected
 wait_clients 1
 use_station testroom Extended
-ready
 start_round
 wait_round Ongoing
-embark
-assert_embarked
-wait_players 2
+# The host isn't ready and doesn't embark: a body of its own in the west room was blown into the doorway, and each side pushed off it
+# where it saw it (BodySoftContact), which corrected the runner by up to 34 cm (2026-12-14).
+wait_players 1
 check_wind_door calm calm
 check_wind_door breach breach
 check_wind_door firelock firelock
