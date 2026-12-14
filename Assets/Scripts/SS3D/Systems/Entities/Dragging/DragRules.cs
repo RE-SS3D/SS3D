@@ -70,8 +70,11 @@ namespace SS3D.Systems.Entities.Dragging
         /// </summary>
         public const float MaxStartDistance = 3f;
 
-        /// <summary>A dragged body trails this far behind the dragger.</summary>
-        public const float BodyRestDistance = 0.8f;
+        /// <summary>
+        /// A dragged body trails this far behind the dragger: its hips just clear of the dragger's 0.25 m capsule (0.8 m until the
+        /// owner found dragged things lagging up to two tiles behind, 2026-12-14: "needs to be closer to the hand").
+        /// </summary>
+        public const float BodyRestDistance = 0.65f;
 
         /// <summary>Furniture keeps the distance it was picked up at, up to this.</summary>
         public const float FurnitureMaxRestDistance = 1.5f;
@@ -119,23 +122,39 @@ namespace SS3D.Systems.Entities.Dragging
         /// </summary>
         public const float ItemHoldDistance = 0.4f;
 
-        /// <summary>Metres a second the rope shortens to <see cref="ItemHoldDistance"/> from where the item was picked up.</summary>
-        public const float ItemReelSpeed = 3f;
+        /// <summary>
+        /// Metres a second a rope shortens: an item's to <see cref="ItemHoldDistance"/> from where it was picked up, furniture's to
+        /// <see cref="FurnitureHoldDistance"/> and a body's to <see cref="BodyRestDistance"/>, from the start or once the dragger
+        /// walks off after a placing.
+        /// </summary>
+        public const float ReelSpeed = 3f;
+
+        /// <summary>
+        /// Dragged furniture is reeled in until its near side is this far from the dragger's middle, m: the dragger's 0.25 m capsule
+        /// and a hand's room, so it follows close behind (owner, 2026-12-14: it lagged up to two tiles behind).
+        /// </summary>
+        public const float FurnitureHoldGap = 0.45f;
 
         /// <summary>An item lying lower than this above the dragger's feet is reached for like a body on the floor, higher like a standing one.</summary>
         public const float ItemLowGripBelow = 0.76f;
 
-        /// <summary>A taut rope pulls an item at the dragger's speed plus this many metres a second per metre it lags the tether.</summary>
-        public const float ItemPullGain = 6f;
+        /// <summary>
+        /// A taut rope pulls an item at the dragger's speed plus this many metres a second per metre it lags the tether (6 until
+        /// 2026-12-14, with the two below: a snappier pull, owner).
+        /// </summary>
+        public const float ItemPullGain = 9f;
 
         /// <summary>The fastest a rope pulls an item along the floor, m/s.</summary>
         public const float ItemPullMaxSpeed = 6f;
 
-        /// <summary>The item's planar velocity closes on the wanted one over about this long, seconds.</summary>
-        public const float ItemPullResponse = 0.08f;
+        /// <summary>
+        /// The item's planar velocity closes on the wanted one over about this long, seconds: about twice as fast as
+        /// <see cref="ItemPullGain"/> closes the lag, so the pull doesn't overshoot.
+        /// </summary>
+        public const float ItemPullResponse = 0.05f;
 
-        /// <summary>The hardest the rope pulls an item, m/s²: more than friction and a brush with a wall, and no shove.</summary>
-        public const float ItemPullMaxAcceleration = 40f;
+        /// <summary>The hardest the rope pulls an item, m/s²: well over friction and a brush with a wall, and no shove.</summary>
+        public const float ItemPullMaxAcceleration = 60f;
 
         /// <summary>A floor this much higher than a dragged item's underside, m, is still level with it: tiles are, to the millimetre.</summary>
         public const float LevelFloorTolerance = 0.01f;
@@ -149,7 +168,36 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>The rope of an item dragged by hand after <paramref name="seconds"/>: it reels in to <see cref="ItemHoldDistance"/>.</summary>
         public static float ItemRestDistance(float current, float seconds) =>
-            Mathf.MoveTowards(current, ItemHoldDistance, ItemReelSpeed * seconds);
+            Mathf.MoveTowards(current, ItemHoldDistance, ReelSpeed * seconds);
+
+        /// <summary>A rope after <paramref name="seconds"/> of reeling in to <paramref name="hold"/>: it shortens, never lengthens.</summary>
+        public static float ReelIn(float rope, float hold, float seconds) =>
+            rope > hold ? Mathf.MoveTowards(rope, hold, ReelSpeed * seconds) : rope;
+
+        /// <summary>
+        /// How far a box reaches from its object's pivot toward <paramref name="toward"/> on the deck, m: its support distance
+        /// that way (<paramref name="centreOffset"/> from the pivot, half-size <paramref name="extents"/>, world axes). A dragger
+        /// further than that along the line can't be inside it. Never below zero.
+        /// </summary>
+        public static float BoxReach(Vector3 centreOffset, Vector3 extents, Vector3 toward)
+        {
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 1e-8f)
+            {
+                return 0f;
+            }
+
+            toward.Normalize();
+            float reach = (centreOffset.x * toward.x) + (centreOffset.z * toward.z)
+                + (Mathf.Abs(toward.x) * extents.x) + (Mathf.Abs(toward.z) * extents.z);
+            return Mathf.Max(0f, reach);
+        }
+
+        /// <summary>
+        /// The rope furniture reels in to: its <paramref name="reach"/> toward the dragger (<see cref="BoxReach"/>) plus
+        /// <see cref="FurnitureHoldGap"/>, so its near side ends just behind the dragger's hand and never inside them.
+        /// </summary>
+        public static float FurnitureHoldDistance(float reach) => reach + FurnitureHoldGap;
 
         /// <summary>
         /// The acceleration (m/s², planar, mass-free) a rope puts on a dragged item: none while it is slack
@@ -400,8 +448,11 @@ namespace SS3D.Systems.Entities.Dragging
             return DragEndReason.None;
         }
 
-        /// <summary>How fast a dragged Downed body's mover may catch up with the tether, so it keeps up with a walking dragger.</summary>
-        public const float CatchUpSpeed = 2.5f;
+        /// <summary>
+        /// How fast a dragged body may catch up with the tether, m/s: well over a 1.5 m/s walk, so it closes a gap quickly (2.5
+        /// until 2026-12-14, owner: "the target should be more snappy").
+        /// </summary>
+        public const float CatchUpSpeed = 3.5f;
 
         /// <summary>
         /// One frame of a character-controller body (Downed) following the tether: planar, at most
@@ -437,6 +488,32 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>A swept furniture move stops this far short of what it hit.</summary>
         public const float SweepSkin = 0.02f;
+
+        /// <summary>
+        /// What is left of a furniture move after its sweep stopped <paramref name="moved"/> into <paramref name="delta"/>, turned
+        /// along the surface it hit (<paramref name="hitNormal"/>), so furniture pulled at an angle slides round a door frame instead
+        /// of stopping dead on it, falling behind and snagging (2026-12-14). Planar; zero when there is nothing left or the surface
+        /// faces the move head on.
+        /// </summary>
+        public static Vector3 SlideRemainder(Vector3 delta, Vector3 moved, Vector3 hitNormal)
+        {
+            Vector3 rest = delta - moved;
+            rest.y = 0f;
+            hitNormal.y = 0f;
+            if (rest.sqrMagnitude < 1e-8f || hitNormal.sqrMagnitude < 1e-8f)
+            {
+                return Vector3.zero;
+            }
+
+            hitNormal.Normalize();
+            float into = Vector3.Dot(rest, hitNormal);
+            if (into < 0f)
+            {
+                rest -= hitNormal * into;
+            }
+
+            return rest.sqrMagnitude < 1e-8f ? Vector3.zero : rest;
+        }
 
         /// <summary>
         /// The planar move a dragged piece of furniture makes this step: all of <paramref name="delta"/>, or up to

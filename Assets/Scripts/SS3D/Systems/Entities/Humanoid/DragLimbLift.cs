@@ -23,9 +23,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private const float MaxAcceleration = 45f;
         /// <summary>
         /// Metres per second the body slides faster per metre the held end lies off the grip. Gentle: the limb's spring is
-        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes.
+        /// damped against that speed, and a strong correction makes the pair chase each other, so the limb buzzes (it did at 8).
+        /// 3, a quarter of <see cref="Frequency"/>, since 2026-12-14 (2 before), so the body keeps closer to the hand (owner).
         /// </summary>
-        private const float FollowGain = 2f;
+        private const float FollowGain = 3f;
         /// <summary>
         /// The dragger's speed is eased over about this long, seconds (its position arrives in steps over the network), and the
         /// place the grip hangs from is drawn back to theirs over about this long.
