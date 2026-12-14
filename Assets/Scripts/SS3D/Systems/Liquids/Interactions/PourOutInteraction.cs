@@ -26,7 +26,7 @@ namespace SS3D.Systems.Liquids
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetContainer(interactionEvent, out SubstanceContainer container)
                    && !container.Locked && HoldsLiquid(container)
-                   && InteractionExtensions.RangeCheck(interactionEvent)
+                   && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
                    && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
         }
 

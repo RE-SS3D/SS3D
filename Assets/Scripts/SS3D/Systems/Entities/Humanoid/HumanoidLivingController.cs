@@ -3,7 +3,6 @@ using FishNet.Connection;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Health;
-using SS3D.Systems.Liquids;
 using SS3D.Systems.Stamina;
 using UnityEngine;
 
@@ -44,10 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid
             DragTarget?.ServerSetDrag(false, transform);
         }
 
-        /// <summary>
-        /// Exhausted and wading bodies move slower; feet slow by the same factor (ExertionPenalty is a SyncVar, and every
-        /// client draws the same liquid, so remotes match).
-        /// </summary>
+        /// <summary>Exhausted and wading bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
         public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
@@ -62,8 +58,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
 
-        /// <summary>World speed scale from deep liquid the body wades through, as this client draws it.</summary>
-        public float WadeSpeedFactor => FloorLiquidWading.SpeedFactor(transform.position);
+        /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
+        public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
 
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.

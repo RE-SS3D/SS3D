@@ -47,6 +47,13 @@ namespace SS3D.Systems.Liquids
         public float FrozenShareAt(Vector3 point) =>
             SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null ? _heat.FrozenShare(tiles.QueryService.WorldToTile(point)) : 0f;
 
+        /// <summary>Metres the liquid on the tile under <paramref name="point"/> stands over its film, as the server holds it.</summary>
+        public float LevelAt(Vector3 point, FloorLiquidCatalog catalog) =>
+            SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null
+            && _tiles.TryGetPool(tiles.QueryService.WorldToTile(point), out FloorLiquidPool pool)
+                ? FloorLiquidMound.Level(catalog, pool.Litres, pool.Thickness)
+                : 0f;
+
         /// <summary>Every half second: the air's heat over every wet tile, and every fire heats its air and chars its floor.</summary>
         private void Feel(float seconds)
         {

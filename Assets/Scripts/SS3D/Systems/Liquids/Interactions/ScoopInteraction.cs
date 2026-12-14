@@ -38,7 +38,7 @@ namespace SS3D.Systems.Liquids
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetContainer(interactionEvent, out SubstanceContainer container)
                    && !container.Locked && container.RemainingVolumeMl > 1f
-                   && InteractionExtensions.RangeCheck(interactionEvent)
+                   && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
                    && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal)
                    && SubSystems.TryGet(out FloorLiquidSubSystem liquids)
                    && liquids.WetLitresAt(interactionEvent.Point) >= LeastLitres;

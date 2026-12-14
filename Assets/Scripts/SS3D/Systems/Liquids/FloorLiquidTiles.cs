@@ -263,7 +263,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Takes up to <paramref name="litres"/> of what is still wet on a tile, in the share it's mixed (scooped up into a
-        /// container); what has dried stays. Nothing if the tile holds nothing wet.
+        /// container); what has dried or frozen stays. Nothing if the tile holds nothing wet. Only the dried litres go back
+        /// into <see cref="Tile.Dryness"/>: the ice is the heat's (<see cref="FloorLiquidHeat.FrozenLitres"/>) and melts back
+        /// to liquid, where counted as dried it would have stayed a stain for good once it thawed.
         /// </summary>
         public FloorLiquidMix Scoop(TileCoord tile, float litres)
         {
@@ -272,8 +274,8 @@ namespace SS3D.Systems.Liquids
                 return default;
             }
 
-            float dry = wet.Litres * (1f - Loose(tile, wet));
-            float taken = Mathf.Min(litres, wet.Litres - dry);
+            float held = wet.Litres * (1f - Loose(tile, wet));
+            float taken = Mathf.Min(litres, wet.Litres - held);
             if (taken < DryLitres)
             {
                 return default;
@@ -288,7 +290,7 @@ namespace SS3D.Systems.Liquids
             else
             {
                 wet.Mix = wet.Mix.Share(left);
-                wet.Dryness = Mathf.Clamp01(dry / left);
+                wet.Dryness = Mathf.Clamp01(wet.Litres * wet.Dryness / left);
                 Measure(ref wet);
                 wet.Quiet = 0;
                 Store(tile, wet);

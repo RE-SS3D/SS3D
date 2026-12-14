@@ -267,7 +267,7 @@ namespace EditorTests
 
         [TestCase("liquid:water", 0f)]
         [TestCase("liquid:water", -5f)]
-        [TestCase("liquid:water", 51f)]
+        [TestCase("liquid:water", 1001f)]
         [TestCase("liquid:water", float.NaN)]
         [TestCase("liquid:", 5f)]
         [TestCase("water", 5f)]

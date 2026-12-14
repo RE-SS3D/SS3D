@@ -40,7 +40,7 @@ namespace SS3D.Systems.Cleaning
         {
             return interactionEvent.HasPoint && _mop != null
                    && interactionEvent.Source.GetRootSource() is Hand
-                   && InteractionExtensions.RangeCheck(interactionEvent)
+                   && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
                    && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
         }
 
