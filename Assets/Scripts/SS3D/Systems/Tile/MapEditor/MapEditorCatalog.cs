@@ -450,6 +450,8 @@ namespace SS3D.Systems.Tile.MapEditor
         private static readonly Dictionary<string, string> RenamedLabels = new(StringComparer.Ordinal)
         {
             ["ScrubberIntake"] = "Chamber Intake",
+            ["PosterVertical"] = "Lusty Xenomorph Poster",
+            ["PosterHorizontal"] = "Rebels Poster",
             [GlassPanelRules.Set] = "Dual Grid Glass Panel + Grille",
         };
 
