@@ -16,6 +16,14 @@ namespace SS3D.Systems.StructuralDamage
         private readonly List<StructuralHitTarget> _pieces = new(3);
         private readonly List<PlacedTileObject> _visitors = new();
 
+        // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
+        // state changed, told to atmos once each at the end.
+        private readonly Dictionary<TileCoord, List<PlacedTileObject>> _blastVisitors = new();
+        private readonly HashSet<Vector3Int> _blastNotices = new();
+        private readonly List<Vector3Int> _blastNoticeOrder = new();
+        private bool _inBlast;
+        private bool _blastVisitorsIndexed;
+
         /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
         /// hundreds, and a log line each cost tens of milliseconds (the editor takes a stack trace per line), so the
@@ -34,6 +42,24 @@ namespace SS3D.Systems.StructuralDamage
         {
             _query = query;
             _construction = construction;
+        }
+
+        public void BeginBlast()
+        {
+            _inBlast = true;
+            _blastVisitorsIndexed = false;
+            _blastVisitors.Clear();
+        }
+
+        public void EndBlast()
+        {
+            _inBlast = false;
+            _blastVisitors.Clear();
+            foreach (Vector3Int world in _blastNoticeOrder)
+                NotifyTileStateChanged(world);
+
+            _blastNotices.Clear();
+            _blastNoticeOrder.Clear();
         }
 
         public bool TryGetIntegrity(TileCoord coord, out StructuralIntegrityStage stage, out float remaining, out float max)
@@ -295,6 +321,14 @@ namespace SS3D.Systems.StructuralDamage
 
         private void NotifyTileStateChanged(Vector3 world)
         {
+            if (_inBlast)
+            {
+                var tile = Vector3Int.RoundToInt(world);
+                if (_blastNotices.Add(tile))
+                    _blastNoticeOrder.Add(tile);
+                return;
+            }
+
             // Prefer TileSubSystem when registered (Play Mode); EditMode tests pass a map-backed notify via construction map.
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles))
                 tiles.NotifyTileStateChanged(world);
@@ -330,12 +364,38 @@ namespace SS3D.Systems.StructuralDamage
                 floorDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
             }
 
-            _visitors.Clear();
-            DraggedFurniture.CollectVisitors(_query, coord, _visitors);
+            CollectVisitors(coord);
             foreach (PlacedTileObject visitor in _visitors)
             {
                 if (visitor.TryGetComponent(out BreakableDevice visitingDevice))
                     visitingDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
+            }
+        }
+
+        /// <summary>Fills <see cref="_visitors"/> with the furniture dragged onto <paramref name="coord"/>.</summary>
+        private void CollectVisitors(TileCoord coord)
+        {
+            _visitors.Clear();
+            if (!_inBlast)
+            {
+                DraggedFurniture.CollectVisitors(_query, coord, _visitors);
+                return;
+            }
+
+            if (!_blastVisitorsIndexed)
+            {
+                DraggedFurniture.IndexVisitors(_query, _blastVisitors);
+                _blastVisitorsIndexed = true;
+            }
+
+            if (!_blastVisitors.TryGetValue(coord, out List<PlacedTileObject> visitors))
+                return;
+
+            // Without deferred demolition a visitor can come off the map earlier in the same blast.
+            foreach (PlacedTileObject visitor in visitors)
+            {
+                if (visitor != null)
+                    _visitors.Add(visitor);
             }
         }
 
@@ -347,8 +407,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             _pieces.RemoveAll(piece => piece.Placed.Layer == TileLayer.FurnitureBase
                 && DraggedFurniture.IsAway(_query, piece.Placed));
-            _visitors.Clear();
-            DraggedFurniture.CollectVisitors(_query, coord, _visitors);
+            CollectVisitors(coord);
             foreach (PlacedTileObject visitor in _visitors)
             {
                 if (StructuralIntegrityRules.IsStructural(visitor))

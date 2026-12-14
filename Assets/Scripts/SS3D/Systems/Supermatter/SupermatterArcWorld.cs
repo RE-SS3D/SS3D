@@ -8,6 +8,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections;
 using UnityEngine;
 
 namespace SS3D.Systems.Supermatter
@@ -16,6 +17,10 @@ namespace SS3D.Systems.Supermatter
     /// The live station as an arc sees it (server). Targets come from a physics box around the jump point:
     /// coils, grounding rods, living bodies, machines (anything wired to power) and objects (items and furniture). An arc sees a
     /// tile it could see along the tile grid: walls and shut doors stop it, windows don't, as /tg/'s <c>oview</c>.
+    /// A step's arcs jump many times through the same room, so a target's collider is sorted once per step
+    /// (<see cref="Begin"/>), and the floors, walls and pipes that are no target are remembered for
+    /// <see cref="ForgetIgnoredSteps"/> steps. The query skips the layers that never hold a target, and a tile's
+    /// sight block is read once per step.
     /// </summary>
     public sealed class SupermatterArcWorld : ISupermatterArcWorld
     {
@@ -31,8 +36,16 @@ namespace SS3D.Systems.Supermatter
         /// <summary>How far above and below the jump point targets are looked for (m).</summary>
         private const float HalfHeight = 2f;
 
+        /// <summary>Steps a collider found to be no target is skipped unsorted (10 s of arcs at two steps a second).</summary>
+        internal const int ForgetIgnoredSteps = 20;
+
         private Collider[] _overlap = new Collider[256];
         private readonly HashSet<Component> _seen = new();
+        private readonly Dictionary<Collider, Sorted> _sorted = new();
+        private readonly HashSet<Collider> _ignored = new();
+        private readonly Dictionary<Vector2Int, bool> _blocksSight = new();
+        private int _stepsSinceForget;
+        private int _queryMask;
 
         private AtmosSimulation _turf;
         private ITileQueryService _tiles;
@@ -46,23 +59,65 @@ namespace SS3D.Systems.Supermatter
             _mapId = mapId;
             _source = source;
             _tiles = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.QueryService : null;
+            _sorted.Clear();
+            _blocksSight.Clear();
+            Sorts = 0;
+            if (++_stepsSinceForget > ForgetIgnoredSteps)
+            {
+                // Destroyed colliders drop out, and anything that became a target is seen again.
+                _ignored.Clear();
+                _stepsSinceForget = 1;
+            }
+
+            if (_queryMask == 0)
+            {
+                // Ceiling blocks and vision occluders are about 40% of a built room's colliders and never a target.
+                _queryMask = ~LayerMask.GetMask(StationBounds.CeilingLayerName, VisionOccluder.LayerName, "UI", "TransparentFX");
+            }
         }
+
+        /// <summary>Colliders sorted into the ladder since <see cref="Begin"/>; a repeat look at one is free.</summary>
+        internal int Sorts { get; private set; }
 
         public void Gather(in SupermatterArcTarget from, int range, List<SupermatterArcTarget> into)
         {
             Vector3 half = new(range + 0.5f, HalfHeight, range + 0.5f);
-            int count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+            int mask = _queryMask != 0 ? _queryMask : ~0;
+            int count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, mask, QueryTriggerInteraction.Collide);
             // A built room's floors, walls and pipes alone can fill the buffer and cut the real targets: grow it and ask again.
             while (count == _overlap.Length)
             {
                 _overlap = new Collider[_overlap.Length * 2];
-                count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+                count = Physics.OverlapBoxNonAlloc(from.Point, half, _overlap, Quaternion.identity, mask, QueryTriggerInteraction.Collide);
             }
 
             _seen.Clear();
             for (int i = 0; i < count; i++)
             {
-                if (!TryClassify(_overlap[i], out SupermatterArcTargetKind kind, out Component handle))
+                Collider collider = _overlap[i];
+                if (collider == null)
+                    continue;
+
+                if (_ignored.Contains(collider))
+                    continue;
+
+                if (!_sorted.TryGetValue(collider, out Sorted sorted))
+                {
+                    sorted = Sort(collider);
+                    Sorts++;
+                    if (sorted.Handle == null)
+                    {
+                        _ignored.Add(collider);
+                        continue;
+                    }
+
+                    _sorted[collider] = sorted;
+                }
+
+                Component handle = sorted.Handle;
+                SupermatterArcTargetKind kind = sorted.Kind;
+                // A body can die to an earlier bolt of the same step; a struck machine can break away.
+                if (handle == null || (sorted.Health != null && sorted.Health.Snapshot.State == HealthState.Dead))
                     continue;
 
                 if (ReferenceEquals(handle, from.Handle) || !_seen.Add(handle))
@@ -138,63 +193,58 @@ namespace SS3D.Systems.Supermatter
                 if (x == to.x && y == to.y)
                     return true;
 
-                if (_tiles.TryGetOccupancy(new TileCoord(_mapId, x, y), out TileOccupancy occupancy) && occupancy.BlocksVision)
+                if (BlocksSight(new Vector2Int(x, y)))
                     return false;
             }
         }
 
+        private bool BlocksSight(Vector2Int tile)
+        {
+            if (!_blocksSight.TryGetValue(tile, out bool blocks))
+            {
+                blocks = _tiles.TryGetOccupancy(new TileCoord(_mapId, tile.x, tile.y), out TileOccupancy occupancy) && occupancy.BlocksVision;
+                _blocksSight[tile] = blocks;
+            }
+
+            return blocks;
+        }
+
         public static int Chebyshev(Vector2Int a, Vector2Int b) => Mathf.Max(Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
 
-        /// <summary>Sorts a collider into the ladder. Floors, walls, cables and pipes aren't targets; nor is a crystal.</summary>
-        private static bool TryClassify(Collider collider, out SupermatterArcTargetKind kind, out Component handle)
+        /// <summary>
+        /// Sorts a collider into the ladder; no handle when it is no target. Floors, walls, cables and pipes aren't
+        /// targets; nor is a crystal. A body keeps its health so a later look can drop it once dead.
+        /// </summary>
+        private static Sorted Sort(Collider collider)
         {
-            kind = SupermatterArcTargetKind.Object;
-            handle = null;
-            if (collider == null || collider.GetComponentInParent<SupermatterCrystal>() != null)
-                return false;
+            if (collider.GetComponentInParent<SupermatterCrystal>() != null)
+                return default;
 
             TeslaCoil coil = collider.GetComponentInParent<TeslaCoil>();
             if (coil != null)
-            {
-                kind = coil.Anchored ? SupermatterArcTargetKind.Coil : SupermatterArcTargetKind.Machine;
-                handle = coil;
-                return true;
-            }
+                return new Sorted(coil.Anchored ? SupermatterArcTargetKind.Coil : SupermatterArcTargetKind.Machine, coil, null);
 
             GroundingRod rod = collider.GetComponentInParent<GroundingRod>();
             if (rod != null)
-            {
-                kind = rod.Anchored ? SupermatterArcTargetKind.Rod : SupermatterArcTargetKind.Machine;
-                handle = rod;
-                return true;
-            }
+                return new Sorted(rod.Anchored ? SupermatterArcTargetKind.Rod : SupermatterArcTargetKind.Machine, rod, null);
 
             Entity entity = collider.GetComponentInParent<Entity>();
             if (entity != null)
             {
                 HumanHealthController health = entity.GetComponentInChildren<HumanHealthController>();
-                if (health == null || health.Snapshot.State == HealthState.Dead)
-                    return false;
-
-                kind = SupermatterArcTargetKind.Living;
-                handle = entity;
-                return true;
+                return health != null ? new Sorted(SupermatterArcTargetKind.Living, entity, health) : default;
             }
 
             Item item = collider.GetComponentInParent<Item>();
             if (item != null)
-            {
-                handle = item;
-                return true;
-            }
+                return new Sorted(SupermatterArcTargetKind.Object, item, null);
 
             PlacedTileObject placed = collider.GetComponentInParent<PlacedTileObject>();
             if (placed == null || !IsStanding(placed.Layer))
-                return false;
+                return default;
 
-            handle = placed;
-            kind = placed.TryGetComponent(out Electricity.IElectricDevice _) ? SupermatterArcTargetKind.Machine : SupermatterArcTargetKind.Object;
-            return true;
+            return new Sorted(placed.TryGetComponent(out Electricity.IElectricDevice _) ? SupermatterArcTargetKind.Machine : SupermatterArcTargetKind.Object,
+                placed, null);
         }
 
         /// <summary>Furniture and wall mounts stand in the room; turfs, cables and pipes don't.</summary>
@@ -209,5 +259,22 @@ namespace SS3D.Systems.Supermatter
             SupermatterArcTargetKind.Object => 0.3f,
             _ => 0.8f,
         };
+
+        /// <summary>What a collider is to an arc: its handle and rung, and the body's health for a living one.</summary>
+        private readonly struct Sorted
+        {
+            public Sorted(SupermatterArcTargetKind kind, Component handle, HumanHealthController health)
+            {
+                Kind = kind;
+                Handle = handle;
+                Health = health;
+            }
+
+            public SupermatterArcTargetKind Kind { get; }
+
+            public Component Handle { get; }
+
+            public HumanHealthController Health { get; }
+        }
     }
 }
