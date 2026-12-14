@@ -7,11 +7,12 @@
 
 ## Overview
 
-Tile-independent build-and-transform graph for machine frames ([construction.md](../../design/construction.md) §9a) and item-on-item hand recipes ([crafting.md](../../design/crafting.md) §2a). `AssemblyRecipes` holds the static table of named nodes, circuit board part lists and steps; `AssemblyEngine` evaluates and runs steps against any `IAssemblyHost`. Every step rechecks node, missing count, held item and dry-run placement on the server before spending materials.
+Single unified build-and-transform graph for walls, windows, girders, floors, hull holes, wreckage, machine frames ([construction.md](../../design/construction.md) §2–§11), and item-on-item hand recipes ([crafting.md](../../design/crafting.md) §2a). `AssemblyRecipes` holds the single static table of named nodes, circuit board part lists, and steps; `AssemblyEngine` evaluates and runs every step against any `IAssemblyHost` (`ITileAssemblyHost` for tile/cell outcomes); `AssemblyStepInteraction` is the single timed/instant interaction class for every step. Every step rechecks node, integrity/reinforced/panel/anchor/storage gates, missing count, held item and dry-run placement on the server before spending materials.
 
-Three host components implement `IAssemblyHost`:
+Four host implementations participate in the unified graph:
 
-- **Machine frame (`FrameAssembly`):** tracks `FrameEmpty` → `FrameWired` → `FrameBoarded` on `AssemblyFrame` (loose by default via `FloorBolts`), stores every spent cable, board and part in a hidden persistent `AttachedContainer`, replicates node/board/stored counts to clients and late joiners, drives `AssemblyVisuals` (`Wires` on `FrameWired|FrameBoarded`, `CircuitBoard` on `FrameBoarded`), and swaps to the board's machine when bolted and screwdriver-finished.
+- **Tile & cell (`TileAssemblyHost` in `Systems/Construction/`):** lightweight adapter over hovered walls, windows, girders, floors, plating, wreckage, and hull holes (`ConstructionPlacementSubSystem`); handles dual-grid wall name resolution, carried `ObjectSetup`, `KeepWreckage()`, and returns.
+- **Machine frame (`FrameAssembly`):** tracks `FrameEmpty` → `FrameWired` → `FrameBoarded` on `AssemblyFrame` (loose by default via `FloorBolts`), stores every spent cable, board and part in a hidden persistent `AttachedContainer`, replicates node/board/stored counts to clients and late joiners, drives `AssemblyVisuals` (`Wires` on `FrameWired|FrameBoarded`, `CircuitBoard` on `FrameBoarded`), handles `ConstructionWeldMachineFrame` directly on `FrameEmpty` when unbolted and empty, and swaps to the board's machine when bolted and screwdriver-finished.
 - **Finished machine teardown (`MachineTeardown`):** sits beside `MaintenancePanel`; with the panel open, a crowbar empties every machine-owned container (`ReleaseForDestruction`), swaps to a bolted wired `AssemblyFrame` holding 5 cable, and drops the board and parts.
 - **Item (`ItemAssembly`):** plain component on hand-crafted items (`SteelRod`, `WiredRod`); the item's catalog name is its node, and completing a step replaces the item in the same hand/container or floor spot.
 
@@ -19,11 +20,11 @@ First content: cell charger and microwave boards/frames, capacitor, wired rod, a
 
 ## Start here
 
-- `AssemblyRecipes.cs` / `AssemblyRule.cs` / `AssemblyNodes.cs` / `AssemblyNames.cs` — recipe graph, board part tables, catalog names
-- `AssemblyEngine.cs` / `IAssemblyHost.cs` — pure step validation and atomic execution
-- `AssemblyStepInteraction.cs` — timed (or instant at 0 s) `DelayedInteraction` (`IToolInteraction`, `IHeldItemInteraction`)
-- `AssemblyToolCheck.cs` / `AssemblyToolKind.cs` — shared tool and selected-hand resolver (world and HUD radial)
-- `FrameAssembly.cs` / `AssemblyVisuals.cs` — machine frame host, persistence (`assemblyFrame`), examine, visuals seam
+- `AssemblyRecipes.cs` / `AssemblyRule.cs` / `AssemblyNodes.cs` / `AssemblyNames.cs` — single unified recipe graph (walls, windows, floors, hull, wreckage, frames, teardown, items)
+- `AssemblyEngine.cs` / `IAssemblyHost.cs` — pure step validation and atomic execution (`IAssemblyHost` + `ITileAssemblyHost`)
+- `AssemblyStepInteraction.cs` — single timed/instant `DelayedInteraction` (`IToolInteraction`, `IHeldItemInteraction`) with repeating work-cue hook
+- `AssemblyToolCheck.cs` / `AssemblyToolKind.cs` / `AssemblyToolAudio.cs` — shared tool/floor-tile resolver and `/tg/` tool audio table
+- `FrameAssembly.cs` / `AssemblyVisuals.cs` — machine frame host (`ITileAssemblyHost`), persistence (`assemblyFrame`), examine, stage visuals (`Wires`, `CircuitBoard`)
 - `MachineTeardown.cs` — finished-machine teardown host
 - `ItemAssembly.cs` — item-on-item host
 - `AssemblyCircuitBoard.cs` / `AssemblyExamineKeys.cs` — circuit board parts examine and localization keys
@@ -34,7 +35,8 @@ First content: cell charger and microwave boards/frames, capacitor, wired rod, a
 - **New machine:** add an `AssemblyBoardRecipe` row in `AssemblyRecipes.Boards`, wire `MaintenancePanel` + `MachineTeardown` in `AssemblyMachineTeardownRecipe`, add the board prefab in `AssemblyItemRecipe`, and add size/weight rows in `ItemSizeWeightTable`.
 - **New hand recipe:** add `AssemblyStepRule` rows in `AssemblyRecipes.Steps` and attach `ItemAssembly` to intermediate item prefabs via `AssemblyItemRecipe`.
 - **Stage visuals:** `AssemblyFrameRecipe` wires `Wires` (`FrameWired|FrameBoarded`) and `CircuitBoard` (`FrameBoarded`) on `AssemblyVisuals`; add `InstalledPart` entries (`(InstalledPart, Key, MinCount, Target)`) when individual part models arrive. `FrameAssembly.StateChanged` drives them on server, clients and late joiners.
-- **Construction weld-apart veto:** `Assembly` implements `Construction`'s `IDeconstructGate` so `Construction` never imports `Assembly` (`SystemsFolderCycleTests`).
+- **New tile/wall/floor step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry if referenced by `ConstructionRecipes.Get` / cell RPC) and map its generic name in `InteractionAnimation.ChooseClip`.
+- **One-way dependency (`Construction → Assembly`):** `Assembly` never imports `Construction`; repeating welder/crowbar work cues (`AssemblyToolAudio.BeginWorkCue`/`EndWorkCue`) and the floor-tile item matcher (`AssemblyToolCheck.FloorTileAssetMatcher`) are registered by `Construction` at startup (`SystemsFolderCycleTests` G4 clean).
 
 ## Pitfalls
 
@@ -55,8 +57,8 @@ First content: cell charger and microwave boards/frames, capacitor, wired rod, a
 
 ## Depends on / Used by
 
-- **Depends on:** [construction](construction.md) (`ConstructionTool`, `ConstructionApply`, `ConstructionToolAudio`, `IDeconstructGate`), [furniture](furniture.md) (`FloorBolts`, `Draggable`), [inventory](inventory.md) (`Item`, `AttachedContainer`, `ContainerContentsSetup`, `FixedStackWeight`), [tile](tile.md) (`TileSubSystem`, `PlacedTileObject`), [examine](examine.md), [interactions-framework](interactions-framework.md), `Engineering` (`MaintenancePanel`)
-- **Used by:** no other runtime `Systems/*` folder (one-way dependency, G4 clean)
+- **Depends on:** [furniture](furniture.md) (`FloorBolts`, `Draggable`), [inventory](inventory.md) (`Item`, `AttachedContainer`, `ContainerContentsSetup`, `FixedStackWeight`, `StorageAudio`), [tile](tile.md) (`TileSubSystem`, `PlacedTileObject`, `ExperimentalWallRules`, `WindowFrameRules`), [examine](examine.md), [interactions-framework](interactions-framework.md), [audio](audio.md), `Engineering` (`MaintenancePanel`)
+- **Used by:** [construction](construction.md) (`TileAssemblyHost`, `ConstructionRecipes`, `ConstructionInteractions`, `ConstructionPlacementSubSystem`, `ConstructionToolAudio` — one-way dependency, G4 clean)
 
 ## Related docs
 

@@ -8,6 +8,7 @@ using SS3D.Data;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
@@ -44,7 +45,7 @@ namespace SS3D.Systems.Construction
         {
             public int Id;
             public NetworkConnection Connection;
-            public ConstructionRule Rule;
+            public AssemblyStepRule Rule;
             public Vector3 Grid;
             public Hands Hands;
             public Hand Hand;
@@ -66,8 +67,8 @@ namespace SS3D.Systems.Construction
         private int _nextActionId = 1;
 
         // Client
-        private readonly List<ConstructionRule> _cellRules = new();
-        private ConstructionRule _ghostRule;
+        private readonly List<AssemblyStepRule> _cellRules = new();
+        private AssemblyStepRule _ghostRule;
         private Vector3 _ghostGrid;
         private bool _ghostValid;
         private ConstructionHologram _hologram;
@@ -87,8 +88,25 @@ namespace SS3D.Systems.Construction
         /// <summary>True while a ghost is shown under the cursor, valid or not.</summary>
         public bool HasGhost => _ghostRule != null;
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            AssemblyToolAudio.BeginWorkCue = HandleBeginWorkCue;
+            AssemblyToolAudio.EndWorkCue = ServerEndWorkCue;
+        }
+
         public override void OnStopServer()
         {
+            if (AssemblyToolAudio.BeginWorkCue == HandleBeginWorkCue)
+            {
+                AssemblyToolAudio.BeginWorkCue = null;
+            }
+
+            if (AssemblyToolAudio.EndWorkCue == ServerEndWorkCue)
+            {
+                AssemblyToolAudio.EndWorkCue = null;
+            }
+
             foreach (PendingCellAction action in _pending.Values)
             {
                 ReleaseDamage(action);
@@ -175,7 +193,11 @@ namespace SS3D.Systems.Construction
             _clientRingKey = DelayedProgressFeedback.KeyFor(hand.GameObject.transform);
             _clientRingId = DelayedProgressFeedback.Begin(_clientRingKey, null, _ghostGrid, _ghostRule.Seconds);
             _clientActionId = 0;
-            CmdRequestCellAction((byte)_ghostRule.Step, _ghostGrid);
+            if (ConstructionRecipes.TryGetStep(_ghostRule, out ConstructionStep step))
+            {
+                CmdRequestCellAction((byte)step, _ghostGrid);
+            }
+
             return true;
         }
 
@@ -197,7 +219,7 @@ namespace SS3D.Systems.Construction
         [Client]
         private void UpdateGhost()
         {
-            if (!TryResolveGhost(out ConstructionRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid))
+            if (!TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid))
             {
                 HideGhost();
                 return;
@@ -218,7 +240,7 @@ namespace SS3D.Systems.Construction
         }
 
         [Client]
-        private bool TryResolveGhost(out ConstructionRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid)
+        private bool TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid)
         {
             rule = null;
             grid = default;
@@ -266,7 +288,7 @@ namespace SS3D.Systems.Construction
             grid.y = 0f;
             TileMap map = tiles.CurrentMap;
 
-            foreach (ConstructionRule candidate in _cellRules)
+            foreach (AssemblyStepRule candidate in _cellRules)
             {
                 if (!ConstructionCellRules.Matches(map, candidate, grid, tiles.HasWreckage))
                 {
@@ -473,7 +495,7 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            ConstructionRule rule = ConstructionRecipes.Get((ConstructionStep)step);
+            AssemblyStepRule rule = ConstructionRecipes.Get((ConstructionStep)step);
             if (rule == null || !rule.IsCellAction)
             {
                 TargetCellActionRejected(conn, "Unknown step");
@@ -527,7 +549,8 @@ namespace SS3D.Systems.Construction
             {
                 action.Controller.ServerBeginStepAnimation(rule.GenericName, grid);
             }
-            action.CueId = ServerBeginWorkCue(grid + Vector3.up * 0.1f, hands.transform.position, rule.Input, rule.Seconds);
+            action.CueId = ServerBeginWorkCue(grid + Vector3.up * 0.1f, hands.transform.position,
+                ConstructionInputs.InputOf(rule), rule.Seconds);
             TargetCellActionStarted(conn, action.Id);
         }
 
@@ -604,7 +627,19 @@ namespace SS3D.Systems.Construction
                     continue;
                 }
 
-                bool applied = ConstructionApply.TryApplyCell(action.Rule, action.Grid, result, action.Item, action.Hand);
+                bool applied = false;
+                if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null)
+                {
+                    TileAssemblyHost cellHost = TileAssemblyHost.ForCell(action.Rule.FromNode, action.Grid,
+                        tiles.CurrentMap, tiles.HasWreckage, checkStation: true);
+                    AssemblyStepInteraction.ItemAssemblyInput input = new(action.Item);
+                    applied = AssemblyEngine.TryExecute(cellHost, action.Rule, input, action.Hand);
+                    if (applied)
+                    {
+                        ConstructionToolAudio.ServerPlayPlaced(action.Rule, action.Grid);
+                    }
+                }
+
                 EndAction(action, applied, DelayedCancelReason.Interrupted);
             }
         }
@@ -646,7 +681,7 @@ namespace SS3D.Systems.Construction
         }
 
         [Server]
-        private string ServerValidate(ConstructionRule rule, Vector3 grid, Hands hands, Item item, out TileObjectSo result)
+        private string ServerValidate(AssemblyStepRule rule, Vector3 grid, Hands hands, Item item, out TileObjectSo result)
         {
             result = null;
             if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
@@ -654,9 +689,10 @@ namespace SS3D.Systems.Construction
                 return "No map";
             }
 
-            if (!ConstructionInputs.TryGet(item, out ConstructionInput input) || input != rule.Input)
+            ConstructionInput expected = ConstructionInputs.InputOf(rule);
+            if (!ConstructionInputs.TryGet(item, out ConstructionInput input) || input != expected)
             {
-                return $"Needs {ConstructionInputs.Label(rule.Input)}";
+                return $"Needs {ConstructionInputs.Label(expected)}";
             }
 
             result = ResolveResult(tiles, rule);
@@ -677,9 +713,9 @@ namespace SS3D.Systems.Construction
 
         #region Shared
 
-        private static TileObjectSo ResolveResult(TileSubSystem tiles, ConstructionRule rule)
+        private static TileObjectSo ResolveResult(TileSubSystem tiles, AssemblyStepRule rule)
         {
-            string resultName = ConstructionApply.ResultNameFor(rule, null, tiles);
+            string resultName = ConstructionApply.ResultNameFor(rule, (string)null, tiles);
             return string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
         }
 
@@ -687,7 +723,7 @@ namespace SS3D.Systems.Construction
         /// Reach (the hand holding the item: its shoulder and its own reach, like every hand interaction) and materials, from
         /// the holder's side. Null when fine.
         /// </summary>
-        private static string CheckHolder(ConstructionRule rule, Hands hands, Item item, Vector3 grid)
+        private static string CheckHolder(AssemblyStepRule rule, Hands hands, Item item, Vector3 grid)
         {
             Hand hand = hands.SelectedHand;
             if (hand == null || !ConstructionCellRules.InReach(hand.ReachOrigin, grid, hand.GetInteractionRange().Horizontal))
@@ -695,7 +731,7 @@ namespace SS3D.Systems.Construction
                 return "Out of reach";
             }
 
-            if (ConstructionInputs.IsMaterial(rule.Input) && item.StackCount < rule.Cost)
+            if (rule.ConsumesMaterial && item.StackCount < rule.Count)
             {
                 return NotEnoughMessage(rule);
             }
@@ -703,18 +739,18 @@ namespace SS3D.Systems.Construction
             return null;
         }
 
-        private static string NotEnoughMessage(ConstructionRule rule) => $"Not enough {ConstructionInputs.Label(rule.Input)}";
+        private static string NotEnoughMessage(AssemblyStepRule rule) => $"Not enough {ConstructionInputs.Label(ConstructionInputs.InputOf(rule))}";
 
         /// <summary>"Patch hull · 1 / 20 steel sheets", or the fail reason in place of the verb.</summary>
-        private static string FormatGhostText(ConstructionRule rule, Item item, string failure)
+        private static string FormatGhostText(AssemblyStepRule rule, Item item, string failure)
         {
             string head = failure ?? rule.Verb;
-            if (!ConstructionInputs.IsMaterial(rule.Input) || rule.Cost <= 0)
+            if (!rule.ConsumesMaterial || rule.Count <= 0)
             {
                 return head;
             }
 
-            return $"{head} · {rule.Cost} / {item.StackCount} {ConstructionInputs.Label(rule.Input)}";
+            return $"{head} · {rule.Count} / {item.StackCount} {ConstructionInputs.Label(ConstructionInputs.InputOf(rule))}";
         }
 
         #endregion

@@ -22,24 +22,27 @@ namespace EditorTests
         [Test]
         public void BuildMachineFrame_IsSecondaryToGirder_AndNeverReplacesExistingFurniture()
         {
-            ConstructionRule girder = ConstructionRecipes.Get(ConstructionStep.PlaceGirder);
-            ConstructionRule frame = ConstructionRecipes.Get(ConstructionStep.BuildMachineFrame);
-            ConstructionRule weldApart = ConstructionRecipes.Get(ConstructionStep.WeldMachineFrame);
+            AssemblyStepRule girder = ConstructionRecipes.Get(ConstructionStep.PlaceGirder);
+            AssemblyStepRule frame = ConstructionRecipes.Get(ConstructionStep.BuildMachineFrame);
+            AssemblyStepRule weldApart = ConstructionRecipes.Get(ConstructionStep.WeldMachineFrame);
 
             Assert.IsNotNull(girder);
             Assert.IsNotNull(frame);
             Assert.IsNotNull(weldApart);
 
             Assert.Greater(girder.Priority, frame.Priority, "Construct girder must outrank Build machine frame so plain click stays girder");
-            Assert.AreEqual(5, frame.Cost);
+            Assert.AreEqual(5, frame.Count);
             Assert.AreEqual(2.5f, frame.Seconds);
             Assert.AreEqual(TileLayer.FurnitureBase, frame.Layer);
             Assert.IsTrue(frame.FacesBuilder);
 
             Assert.IsFalse(weldApart.RequiresIntact, "Welding a machine frame apart must not require Intact");
+            Assert.IsTrue(weldApart.RequiresUnanchored, "Welding a machine frame apart requires it to be unbolted");
+            Assert.IsTrue(weldApart.RequiresEmptyStorage, "Welding a machine frame apart requires an empty frame");
+            Assert.AreEqual(AssemblyNodes.FrameEmpty, weldApart.FromNode);
             Assert.AreEqual(2f, weldApart.Seconds);
             Assert.AreEqual(5, weldApart.ReturnCount);
-            Assert.AreEqual(ConstructionNames.SteelSheetItem, weldApart.ReturnItemName);
+            Assert.AreEqual(ConstructionNames.SteelSheetItem, weldApart.ReturnAssetName);
             Assert.AreEqual(TileLayer.FurnitureBase, weldApart.Layer);
         }
 
@@ -55,8 +58,8 @@ namespace EditorTests
                 TileObjectSo floor = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestFloor");
                 Assert.IsTrue(context.Map.PlaceTileObject(floor, floored, Direction.North, true, false, false, out _));
 
-                ConstructionRule girderRule = ConstructionRecipes.Get(ConstructionStep.PlaceGirder);
-                ConstructionRule frameRule = ConstructionRecipes.Get(ConstructionStep.BuildMachineFrame);
+                AssemblyStepRule girderRule = ConstructionRecipes.Get(ConstructionStep.PlaceGirder);
+                AssemblyStepRule frameRule = ConstructionRecipes.Get(ConstructionStep.BuildMachineFrame);
 
                 Assert.IsTrue(ConstructionCellRules.ReplacesExisting(context.Map, girderRule, floored),
                     "Girder on a floored cell replaces the floor tile");
@@ -234,6 +237,73 @@ namespace EditorTests
                 SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip("AssemblyWireRod"));
             Assert.AreEqual(SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.DoorReach,
                 SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip("AssemblyAttachSpearHead"));
+        }
+
+        [Test]
+        public void TileAssemblyHost_EvaluatesWallLadderAndDeconstructionGatesThroughAssemblyEngine()
+        {
+            List<GameObject> objects = new();
+            try
+            {
+                TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(objects);
+                Vector3 cell = new(2f, 0f, 2f);
+                TileMapTestUtilities.PlacePlenum(context, cell);
+
+                TileObjectSo girderSo = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, AssemblyNames.Girder);
+                girderSo.genericType = TileObjectGenericType.Wall;
+                Assert.IsTrue(context.Map.PlaceTileObject(girderSo, cell, Direction.North, true, false, false, out GameObject girderGo));
+                PlacedTileObject girder = girderGo.GetComponent<PlacedTileObject>();
+
+                List<string> nodes = new();
+                TileAssemblyHost.CollectNodes(girder, context.Map, null, nodes);
+                CollectionAssert.Contains(nodes, AssemblyNodes.SteelGirder);
+
+                TileAssemblyHost girderHost = new(AssemblyNodes.SteelGirder, girder, context.Map);
+                AssemblyStepRule plate = AssemblyRecipes.GetByGenericName("ConstructionPlateGirder");
+                AssemblyStepRule glaze = AssemblyRecipes.GetByGenericName("ConstructionGlazeGirder");
+                AssemblyStepRule weld = AssemblyRecipes.GetByGenericName("ConstructionWeldSeams");
+
+                Assert.IsTrue(AssemblyEngine.CanRun(girderHost, plate, new AssemblyInputInfo(AssemblyNames.SteelSheet, 2), out int spend));
+                Assert.AreEqual(2, spend);
+                Assert.IsFalse(AssemblyEngine.CanRun(girderHost, plate, new AssemblyInputInfo(AssemblyNames.SteelSheet, 1), out _));
+                Assert.IsTrue(AssemblyEngine.CanRun(girderHost, glaze, new AssemblyInputInfo(AssemblyNames.GlassSheet, 2), out _));
+                Assert.IsFalse(AssemblyEngine.CanRun(girderHost, weld, new AssemblyInputInfo(string.Empty, 1, AssemblyToolKind.Welder), out _));
+
+                // Dual-grid wall presents its classic node and enforces intact + reinforced gates through AssemblyEngine.
+                TileObjectSo wallSo = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "DualGridSteelWall");
+                wallSo.genericType = TileObjectGenericType.Wall;
+                Assert.IsTrue(context.Map.PlaceTileObject(wallSo, cell, Direction.North, true, false, false, out GameObject wallGo));
+                PlacedTileObject wall = wallGo.GetComponent<PlacedTileObject>();
+
+                TileAssemblyHost.CollectNodes(wall, context.Map, null, nodes);
+                CollectionAssert.Contains(nodes, AssemblyNodes.SteelWall);
+
+                TileAssemblyHost wallHost = new(AssemblyNodes.SteelWall, wall, context.Map);
+                AssemblyStepRule cut = AssemblyRecipes.GetByGenericName("ConstructionCutSeams");
+                AssemblyInputInfo welder = new(string.Empty, 1, AssemblyToolKind.Welder);
+                Assert.IsTrue(AssemblyEngine.CanRun(wallHost, cut, welder, out _));
+
+                wall.ServerSetIntegrity(40f, StructuralIntegrityStage.Damaged);
+                Assert.IsFalse(AssemblyEngine.CanRun(wallHost, cut, welder, out _), "Damaged wall refuses cut seams");
+                TileAssemblyHost.CollectNodes(wall, context.Map, null, nodes);
+                CollectionAssert.Contains(nodes, AssemblyNodes.DamagedStructure);
+                Assert.IsTrue(AssemblyEngine.CanRun(new TileAssemblyHost(AssemblyNodes.DamagedStructure, wall, context.Map),
+                    AssemblyRecipes.GetByGenericName("ConstructionRepairStructure"), welder, out _));
+
+                wall.ServerSetIntegrity(100f, StructuralIntegrityStage.Intact);
+                wallSo.reinforced = true;
+                Assert.IsFalse(AssemblyEngine.CanRun(wallHost, cut, welder, out _), "Reinforced wall refuses cut seams");
+            }
+            finally
+            {
+                foreach (GameObject go in objects)
+                {
+                    if (go != null)
+                    {
+                        Object.DestroyImmediate(go);
+                    }
+                }
+            }
         }
     }
 }

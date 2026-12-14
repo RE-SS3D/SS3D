@@ -6,7 +6,6 @@ using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
@@ -24,7 +23,7 @@ namespace SS3D.Systems.Assembly
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class FrameAssembly : NetworkBehaviour, IInteractionTarget, IAssemblyHost, IDeconstructGate,
+    public sealed class FrameAssembly : NetworkBehaviour, IInteractionTarget, ITileAssemblyHost,
         IPersistentSetup, IExamineContentProvider, IStorageAccessGate
     {
         private static readonly List<AssemblyStepRule> StepsScratch = new(4);
@@ -59,11 +58,14 @@ namespace SS3D.Systems.Assembly
         // Materials move only through assembly steps, never through the storage panel.
         public bool AllowsStorageAccess => false;
 
+        /// <summary>True when the hidden parts container holds nothing.</summary>
+        public bool IsStorageEmpty => _partsContainer == null || _partsContainer.Empty;
+
         /// <summary>Welding a machine frame apart requires it to be empty and unbolted (decision 13).</summary>
         public bool CanDeconstruct =>
             string.Equals(Node, AssemblyNodes.FrameEmpty, StringComparison.Ordinal)
             && !Anchored
-            && (_partsContainer == null || _partsContainer.Empty);
+            && IsStorageEmpty;
 
         public string SetupKey => "assemblyFrame";
 
@@ -298,7 +300,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = ConstructionApply.GridWorld(_placed);
+            Vector3 world = GridWorld(_placed);
             return tiles.CurrentMap.EvaluateBuild(machineSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
@@ -315,7 +317,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = ConstructionApply.GridWorld(_placed);
+            Vector3 world = GridWorld(_placed);
             Direction direction = _placed.Direction;
             float yaw = _placed.YawOffset;
 
@@ -331,6 +333,45 @@ namespace SS3D.Systems.Assembly
         }
 
         public bool TryTeardown(AssemblyBoardRecipe board) => false;
+
+        public bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input) => true;
+
+        public bool TryPlaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand) => false;
+
+        public bool TryReplaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand) => false;
+
+        public bool TryRemoveTile(AssemblyStepRule step, Hand actorHand)
+        {
+            if (!CanWriteState || _placed == null || !CanDeconstruct)
+            {
+                return false;
+            }
+
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
+            {
+                return false;
+            }
+
+            Vector3 world = GridWorld(_placed);
+            Vector3 dropPosition = transform.position;
+            if (!tiles.Construction.TryClearTile(world, step.Layer, _placed.Direction).Success)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrEmpty(step.ReturnAssetName) && step.ReturnCount > 0)
+            {
+                AssemblyItemSpawner.GiveOrDrop(step.ReturnAssetName, step.ReturnCount, actorHand, dropPosition);
+            }
+
+            return true;
+        }
+
+        public bool TryRepairTile(AssemblyStepRule step) => false;
+
+        public bool TryClearWreckage(AssemblyStepRule step, Hand actorHand) => false;
+
+        private static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
 
         /// <summary>Server: initializes a freshly placed teardown frame as wired with 5 cable stored inside.</summary>
         public void ServerInitializeWired()

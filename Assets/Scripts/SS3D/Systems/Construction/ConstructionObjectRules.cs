@@ -1,5 +1,6 @@
 using System;
 using SS3D.Core;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -7,8 +8,8 @@ using UnityEngine;
 namespace SS3D.Systems.Construction
 {
     /// <summary>
-    /// Which placed tile objects an object step (weld, pry, repair, construct a girder) acts on. Shared by
-    /// discovery, the hover outline, <c>CanInteract</c> and the server's completion check.
+    /// Which placed tile objects a tile step in <see cref="AssemblyRecipes"/> acts on. Shared by
+    /// <see cref="TileAssemblyHost"/>, hover outlines, <c>CanInteract</c> and server completion checks.
     /// </summary>
     public static class ConstructionObjectRules
     {
@@ -19,8 +20,8 @@ namespace SS3D.Systems.Construction
                 && frame.Stage is StructuralIntegrityStage.Damaged or StructuralIntegrityStage.Cracked);
 
         /// <summary>Whether <paramref name="placed"/> is the kind of object <paramref name="rule"/> acts on.</summary>
-        /// <remarks>Cell steps (<see cref="ConstructionRule.ActsOnCell"/>) read the current map from <see cref="TileSubSystem"/>.</remarks>
-        public static bool Matches(ConstructionRule rule, PlacedTileObject placed)
+        /// <remarks>Cell steps (<see cref="AssemblyStepRule.ActsOnCell"/>) read the current map from <see cref="TileSubSystem"/>.</remarks>
+        public static bool Matches(AssemblyStepRule rule, PlacedTileObject placed)
         {
             if (rule != null && rule.ActsOnCell)
             {
@@ -31,8 +32,8 @@ namespace SS3D.Systems.Construction
             return Matches(rule, placed, null, null);
         }
 
-        /// <summary><see cref="Matches(ConstructionRule, PlacedTileObject)"/> against an explicit map (EditMode tests).</summary>
-        public static bool Matches(ConstructionRule rule, PlacedTileObject placed, TileMap map,
+        /// <summary><see cref="Matches(AssemblyStepRule, PlacedTileObject)"/> against an explicit map (EditMode tests).</summary>
+        public static bool Matches(AssemblyStepRule rule, PlacedTileObject placed, TileMap map,
             Func<TileCoord, TileLayer, bool> hasWreckage)
         {
             if (rule == null || rule.IsCellAction || placed == null || placed.tileObjectSO == null)
@@ -42,8 +43,17 @@ namespace SS3D.Systems.Construction
 
             if (rule.ActsOnCell)
             {
+                TileMap resolvedMap = map;
+                Func<TileCoord, TileLayer, bool> resolvedWreckage = hasWreckage;
+                if (resolvedMap == null)
+                {
+                    TileSubSystem tiles = ResolveTiles();
+                    resolvedMap = tiles != null ? tiles.CurrentMap : null;
+                    resolvedWreckage ??= tiles != null ? tiles.HasWreckage : null;
+                }
+
                 return IsCellHost(rule, placed)
-                    && ConstructionCellRules.Matches(map, rule, ConstructionApply.GridWorld(placed), hasWreckage);
+                    && ConstructionCellRules.Matches(resolvedMap, rule, ConstructionApply.GridWorld(placed), resolvedWreckage);
             }
 
             if (placed.Layer != rule.Layer)
@@ -51,20 +61,21 @@ namespace SS3D.Systems.Construction
                 return false;
             }
 
-            return rule.Target switch
+            return rule.FromNode switch
             {
                 // Only floors with a tile item to hand back (D17); grass or carpet would just vanish.
-                ConstructionTargetKind.FloorTurf => placed.GenericType == TileObjectGenericType.Floor
+                AssemblyNodes.FloorTurf => placed.GenericType == TileObjectGenericType.Floor
                     && ConstructionFloorTiles.IsPryable(placed.NameString),
-                ConstructionTargetKind.DamagedPlenum => placed.GenericType == TileObjectGenericType.Plenum && IsDamaged(placed),
-                ConstructionTargetKind.DamagedStructure => placed.GenericType == TileObjectGenericType.Wall && IsDamaged(placed),
+                AssemblyNodes.DamagedPlenum => placed.GenericType == TileObjectGenericType.Plenum && IsDamaged(placed),
+                AssemblyNodes.DamagedStructure => placed.GenericType == TileObjectGenericType.Wall && IsDamaged(placed),
+                // Machine frames handle their own nodes via FrameAssembly.
+                AssemblyNodes.FrameEmpty or AssemblyNodes.FrameWired or AssemblyNodes.FrameBoarded
+                    or AssemblyNodes.MachineFinished => false,
                 // Deconstruction runs from Intact only, and only once the wall's panelling is pried off. A dual-grid
                 // wall or window answers to its classic name (ExperimentalWallRules.ClassicFor).
-                ConstructionTargetKind.NamedTile => ExperimentalWallRules.ClassicFor(placed.NameString) == rule.TargetName
+                _ => ExperimentalWallRules.ClassicFor(placed.NameString) == rule.FromNode
                     && (!rule.RequiresIntact || (!IsDamaged(placed) && !WallPanels.IsPanelled(placed)))
-                    && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced)
-                    && (rule.Outcome != ConstructionOutcome.Remove || PassesDeconstructGate(placed)),
-                _ => false,
+                    && (!rule.RefusesReinforced || !placed.tileObjectSO.reinforced),
             };
         }
 
@@ -72,7 +83,8 @@ namespace SS3D.Systems.Construction
         /// Why a matched cell step cannot run on <paramref name="placed"/>'s cell (wreckage in the way,
         /// furniture), or null when it can. Object steps that are not cell steps always pass.
         /// </summary>
-        public static string CellFailure(ConstructionRule rule, PlacedTileObject placed)
+        public static string CellFailure(AssemblyStepRule rule, PlacedTileObject placed, TileMap explicitMap = null,
+            Func<TileCoord, TileLayer, bool> explicitHasWreckage = null)
         {
             if (rule == null || !rule.ActsOnCell || placed == null)
             {
@@ -80,37 +92,36 @@ namespace SS3D.Systems.Construction
             }
 
             TileSubSystem tiles = ResolveTiles();
-            if (tiles == null || tiles.CurrentMap == null)
+            TileMap map = explicitMap != null ? explicitMap : (tiles != null ? tiles.CurrentMap : null);
+            Func<TileCoord, TileLayer, bool> hasWreckage = explicitHasWreckage ?? (tiles != null ? tiles.HasWreckage : null);
+            if (map == null)
             {
                 return "No map";
             }
 
-            string resultName = ConstructionApply.ResultNameFor(rule, null, tiles);
-            TileObjectSo result = string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
-            return ConstructionCellRules.Validate(tiles.CurrentMap, rule, ConstructionApply.GridWorld(placed), result,
-                checkStation: false, tiles.HasWreckage);
+            string resultName = ConstructionApply.ResultNameFor(rule, (string)null, tiles);
+            TileObjectSo result = tiles != null && !string.IsNullOrEmpty(resultName) ? tiles.GetAsset(resultName) as TileObjectSo : null;
+            return ConstructionCellRules.Validate(map, rule, ConstructionApply.GridWorld(placed), result,
+                checkStation: false, hasWreckage);
         }
 
         /// <summary>
         /// The hovered object a cell step is offered on: the plating for a floor tile or wreckage, the floor
-        /// tile or bare plating for a girder.
+        /// tile or bare plating for a girder or machine frame.
         /// </summary>
-        private static bool IsCellHost(ConstructionRule rule, PlacedTileObject placed)
+        private static bool IsCellHost(AssemblyStepRule rule, PlacedTileObject placed)
         {
             bool plating = placed.Layer == TileLayer.Plenum && placed.GenericType == TileObjectGenericType.Plenum
                 && placed.NameString.Contains(ConstructionNames.Plenum);
             bool floor = placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Floor;
 
-            return rule.Target switch
+            return rule.FromNode switch
             {
-                ConstructionTargetKind.BarePlating => plating,
-                ConstructionTargetKind.ClearFloor or ConstructionTargetKind.Wreckage => plating || floor,
+                AssemblyNodes.BarePlating => plating,
+                AssemblyNodes.ClearFloor or AssemblyNodes.Wreckage => plating || floor,
                 _ => false,
             };
         }
-
-        private static bool PassesDeconstructGate(PlacedTileObject placed) =>
-            !placed.TryGetComponent(out IDeconstructGate gate) || gate.CanDeconstruct;
 
         private static TileSubSystem ResolveTiles() =>
             UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem tiles) ? tiles : null;

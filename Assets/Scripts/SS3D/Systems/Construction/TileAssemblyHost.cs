@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
+using UnityEngine;
+
+namespace SS3D.Systems.Construction
+{
+    /// <summary>
+    /// Lightweight <see cref="ITileAssemblyHost"/> adapter over a placed tile object (wall, window, girder,
+    /// floor, plating) or an empty cell (hull hole). Feeds tile/cell states into the unified
+    /// <see cref="AssemblyEngine"/> and <see cref="AssemblyStepInteraction"/> without adding a per-tile component.
+    /// </summary>
+    public sealed class TileAssemblyHost : ITileAssemblyHost
+    {
+        private readonly string _node;
+        private readonly PlacedTileObject _placed;
+        private readonly Vector3 _cellWorld;
+        private readonly TileMap _explicitMap;
+        private readonly Func<TileCoord, TileLayer, bool> _explicitHasWreckage;
+        private readonly bool _checkStation;
+
+        public TileAssemblyHost(string node, PlacedTileObject placed, TileMap explicitMap = null,
+            Func<TileCoord, TileLayer, bool> explicitHasWreckage = null)
+        {
+            _node = node;
+            _placed = placed;
+            _cellWorld = placed != null ? ConstructionApply.GridWorld(placed) : Vector3.zero;
+            _explicitMap = explicitMap;
+            _explicitHasWreckage = explicitHasWreckage;
+            _checkStation = false;
+        }
+
+        private TileAssemblyHost(string node, Vector3 cellWorld, TileMap explicitMap,
+            Func<TileCoord, TileLayer, bool> explicitHasWreckage, bool checkStation)
+        {
+            _node = node;
+            _placed = null;
+            _cellWorld = cellWorld;
+            _explicitMap = explicitMap;
+            _explicitHasWreckage = explicitHasWreckage;
+            _checkStation = checkStation;
+        }
+
+        public static TileAssemblyHost ForCell(string node, Vector3 cellWorld, TileMap map,
+            Func<TileCoord, TileLayer, bool> hasWreckage = null, bool checkStation = true) =>
+            new(node, cellWorld, map, hasWreckage, checkStation);
+
+        public PlacedTileObject Target => _placed;
+
+        public string Node => _node;
+
+        public string BoardAssetName => string.Empty;
+
+        public bool Anchored => true;
+
+        public bool PanelOpen => false;
+
+        public bool IsIntact => _placed != null
+            && !ConstructionObjectRules.IsDamaged(_placed)
+            && !WallPanels.IsPanelled(_placed);
+
+        public bool IsReinforced => _placed != null && _placed.tileObjectSO != null && _placed.tileObjectSO.reinforced;
+
+        public bool IsStorageEmpty => true;
+
+        public Vector3 Position => _placed != null ? _placed.transform.position : _cellWorld;
+
+        public Item HostItem => null;
+
+        public bool IsInHandsOf(IInteractionSource source) => false;
+
+        public int GetStoredCount(string assetName) => 0;
+
+        public bool CanStore(string assetName, int count) => false;
+
+        public bool TryStore(string assetName, int count, IAssemblyInput input) => false;
+
+        public void Release(string assetName, int count)
+        {
+        }
+
+        public void SetNode(string node, string boardAssetName)
+        {
+        }
+
+        public bool TryDryRunReplace(string resultAssetName) => false;
+
+        public bool TryReplace(string resultAssetName) => false;
+
+        public bool TryTeardown(AssemblyBoardRecipe board) => false;
+
+        public bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input)
+        {
+            if (step == null)
+            {
+                return false;
+            }
+
+            if (step.IsCellAction)
+            {
+                TileMap map = ResolveMap(out Func<TileCoord, TileLayer, bool> hasWreckage);
+                if (map == null)
+                {
+                    return false;
+                }
+
+                TileObjectSo result = ResolveResultAsset(step, input.AssetName);
+                return ConstructionCellRules.Validate(map, step, _cellWorld, result, _checkStation, hasWreckage) == null;
+            }
+
+            if (_placed == null || _placed.tileObjectSO == null)
+            {
+                return false;
+            }
+
+            if (step.ActsOnCell)
+            {
+                return ConstructionObjectRules.Matches(step, _placed, _explicitMap, _explicitHasWreckage)
+                    && ConstructionObjectRules.CellFailure(step, _placed, _explicitMap, _explicitHasWreckage) == null;
+            }
+
+            return ConstructionObjectRules.Matches(step, _placed, _explicitMap, _explicitHasWreckage);
+        }
+
+        public bool TryPlaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand)
+        {
+            if (step == null)
+            {
+                return false;
+            }
+
+            if (step.IsCellAction)
+            {
+                if (!SubSystems.TryGet(out TileSubSystem tiles))
+                {
+                    return false;
+                }
+
+                TileObjectSo result = ResolveResultAsset(step, input?.Info.AssetName);
+                return ConstructionApply.TryApplyCell(step, _cellWorld, result, input?.HeldItem, actorHand);
+            }
+
+            return _placed != null && ConstructionApply.TryApplyObject(step, _placed, input?.HeldItem, actorHand);
+        }
+
+        public bool TryReplaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand) =>
+            _placed != null && ConstructionApply.TryApplyObject(step, _placed, input?.HeldItem, actorHand);
+
+        public bool TryRemoveTile(AssemblyStepRule step, Hand actorHand) =>
+            _placed != null && ConstructionApply.TryApplyObject(step, _placed, null, actorHand);
+
+        public bool TryRepairTile(AssemblyStepRule step) =>
+            _placed != null && ConstructionApply.TryApplyObject(step, _placed, null, null);
+
+        public bool TryClearWreckage(AssemblyStepRule step, Hand actorHand) =>
+            _placed != null && ConstructionApply.TryApplyObject(step, _placed, null, actorHand);
+
+        /// <summary>
+        /// Collects the assembly graph nodes that <paramref name="placed"/> currently presents (a floor tile
+        /// can simultaneously be <see cref="AssemblyNodes.FloorTurf"/>, <see cref="AssemblyNodes.ClearFloor"/>,
+        /// and <see cref="AssemblyNodes.Wreckage"/>). Machine frames and teardown hosts manage their own nodes.
+        /// </summary>
+        public static void CollectNodes(PlacedTileObject placed, TileMap map,
+            Func<TileCoord, TileLayer, bool> hasWreckage, List<string> into)
+        {
+            into.Clear();
+            if (placed == null || placed.tileObjectSO == null)
+            {
+                return;
+            }
+
+            Vector3 cell = ConstructionApply.GridWorld(placed);
+
+            if (placed.Layer == TileLayer.Plenum && placed.GenericType == TileObjectGenericType.Plenum)
+            {
+                if (ConstructionObjectRules.IsDamaged(placed))
+                {
+                    into.Add(AssemblyNodes.DamagedPlenum);
+                }
+
+                if (placed.NameString.Contains(ConstructionNames.Plenum) && map != null)
+                {
+                    if (ConstructionCellRules.MatchesNode(map, AssemblyNodes.BarePlating, cell, hasWreckage))
+                    {
+                        into.Add(AssemblyNodes.BarePlating);
+                    }
+
+                    if (ConstructionCellRules.MatchesNode(map, AssemblyNodes.ClearFloor, cell, hasWreckage))
+                    {
+                        into.Add(AssemblyNodes.ClearFloor);
+                    }
+
+                    if (ConstructionCellRules.MatchesNode(map, AssemblyNodes.Wreckage, cell, hasWreckage))
+                    {
+                        into.Add(AssemblyNodes.Wreckage);
+                    }
+                }
+
+                return;
+            }
+
+            if (placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Floor)
+            {
+                if (ConstructionFloorTiles.IsPryable(placed.NameString))
+                {
+                    into.Add(AssemblyNodes.FloorTurf);
+                }
+
+                if (map != null)
+                {
+                    if (ConstructionCellRules.MatchesNode(map, AssemblyNodes.ClearFloor, cell, hasWreckage))
+                    {
+                        into.Add(AssemblyNodes.ClearFloor);
+                    }
+
+                    if (ConstructionCellRules.MatchesNode(map, AssemblyNodes.Wreckage, cell, hasWreckage))
+                    {
+                        into.Add(AssemblyNodes.Wreckage);
+                    }
+                }
+
+                return;
+            }
+
+            if (placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Wall)
+            {
+                if (ConstructionObjectRules.IsDamaged(placed))
+                {
+                    into.Add(AssemblyNodes.DamagedStructure);
+                }
+
+                string classic = ExperimentalWallRules.ClassicFor(placed.NameString);
+                if (!string.IsNullOrEmpty(classic))
+                {
+                    into.Add(classic);
+                }
+            }
+        }
+
+        private TileMap ResolveMap(out Func<TileCoord, TileLayer, bool> hasWreckage)
+        {
+            if (_explicitMap != null)
+            {
+                hasWreckage = _explicitHasWreckage;
+                return _explicitMap;
+            }
+
+            if (UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                hasWreckage = tiles.HasWreckage;
+                return tiles.CurrentMap;
+            }
+
+            hasWreckage = null;
+            return null;
+        }
+
+        private static TileObjectSo ResolveResultAsset(AssemblyStepRule step, string heldItemName)
+        {
+            if (!UnityEngine.Application.isPlaying || !SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                return null;
+            }
+
+            string resultName = ConstructionApply.ResultNameFor(step, heldItemName, tiles);
+            return string.IsNullOrEmpty(resultName) ? null : tiles.GetAsset(resultName) as TileObjectSo;
+        }
+    }
+}

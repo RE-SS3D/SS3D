@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Inventory.Containers;
 
 namespace SS3D.Systems.Assembly
 {
@@ -30,7 +31,27 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            if (step.RequiresUnanchored && host.Anchored)
+            {
+                return false;
+            }
+
+            if (step.RequiresEmptyStorage && !host.IsStorageEmpty)
+            {
+                return false;
+            }
+
             if (step.RequiresPanelOpen && !host.PanelOpen)
+            {
+                return false;
+            }
+
+            if (step.RequiresIntact && !host.IsIntact)
+            {
+                return false;
+            }
+
+            if (step.RefusesReinforced && host.IsReinforced)
             {
                 return false;
             }
@@ -40,6 +61,24 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            bool matched = MatchRequirement(host, step, input, out spendCount);
+            if (!matched)
+            {
+                return false;
+            }
+
+            if (host is ITileAssemblyHost tileHost && !tileHost.CanApplyTileStep(step, input))
+            {
+                spendCount = 0;
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool MatchRequirement(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input, out int spendCount)
+        {
+            spendCount = 0;
             switch (step.Requirement)
             {
                 case AssemblyRequirementKind.Tool:
@@ -65,6 +104,15 @@ namespace SS3D.Systems.Assembly
                     }
 
                     if (input.Count < step.Count)
+                    {
+                        return false;
+                    }
+
+                    spendCount = step.Count;
+                    return true;
+
+                case AssemblyRequirementKind.FloorTile:
+                    if (!input.IsFloorTile || step.Count <= 0 || input.Count < step.Count)
                     {
                         return false;
                     }
@@ -110,7 +158,7 @@ namespace SS3D.Systems.Assembly
         /// Server: rechecks every precondition and dry-runs any placement before spending materials.
         /// A refused placement or a lost race spends nothing and returns false.
         /// </summary>
-        public static bool TryExecute(IAssemblyHost host, AssemblyStepRule step, IAssemblyInput input)
+        public static bool TryExecute(IAssemblyHost host, AssemblyStepRule step, IAssemblyInput input, Hand actorHand = null)
         {
             if (host == null || step == null || input == null)
             {
@@ -243,6 +291,65 @@ namespace SS3D.Systems.Assembly
                     input.TrySpend(spendCount);
                     return true;
                 }
+
+                case AssemblyOutcomeKind.PlaceTile:
+                {
+                    if (host is not ITileAssemblyHost tileHost)
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0 && !input.CanSpend(spendCount))
+                    {
+                        return false;
+                    }
+
+                    if (!tileHost.TryPlaceTile(step, input, actorHand))
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0)
+                    {
+                        input.TrySpend(spendCount);
+                    }
+
+                    return true;
+                }
+
+                case AssemblyOutcomeKind.ReplaceTile:
+                {
+                    if (host is not ITileAssemblyHost tileHost)
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0 && !input.CanSpend(spendCount))
+                    {
+                        return false;
+                    }
+
+                    if (!tileHost.TryReplaceTile(step, input, actorHand))
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0)
+                    {
+                        input.TrySpend(spendCount);
+                    }
+
+                    return true;
+                }
+
+                case AssemblyOutcomeKind.RemoveTile:
+                    return host is ITileAssemblyHost removeHost && removeHost.TryRemoveTile(step, actorHand);
+
+                case AssemblyOutcomeKind.RepairTile:
+                    return host is ITileAssemblyHost repairHost && repairHost.TryRepairTile(step);
+
+                case AssemblyOutcomeKind.ClearWreckage:
+                    return host is ITileAssemblyHost wreckageHost && wreckageHost.TryClearWreckage(step, actorHand);
 
                 default:
                     return false;

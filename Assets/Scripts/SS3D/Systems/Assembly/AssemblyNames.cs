@@ -1,15 +1,25 @@
-using SS3D.Systems.Construction;
+using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
 {
     /// <summary>
-    /// Catalog names (<c>GenericObjectSo.NameString</c>) used by assembly recipes so code compiles
-    /// before asset codegen runs.
+    /// Catalog names (<c>GenericObjectSo.NameString</c>) used by assembly and construction recipes so code
+    /// compiles before asset codegen runs.
     /// </summary>
     public static class AssemblyNames
     {
-        // Tile / machine objects
-        public const string AssemblyFrame = ConstructionNames.AssemblyFrame;
+        // Structural & tile objects
+        public const string Plenum = "Plenum";
+        public const string FloorTurf = "TileGrey";
+        public const string Girder = "SteelGirder";
+        public const string GirderPlated = "SteelGirderPlated";
+        public const string Wall = "SteelWall";
+        public const string Window = "SteelWindow";
+        public const string WindowFrame = WindowFrameRules.Frame;
+        public const string WindowFrameReinforced = WindowFrameRules.FrameReinforced;
+
+        // Machine frame & machines
+        public const string AssemblyFrame = "AssemblyFrame";
         public const string PowerCellCharger = "PowerCellCharger";
         public const string Microwave = "Microwave";
 
@@ -17,10 +27,13 @@ namespace SS3D.Systems.Assembly
         public const string CellChargerBoard = "CircuitBoardCellCharger";
         public const string MicrowaveBoard = "CircuitBoardMicrowave";
 
-        // Parts and materials
+        // Tools, parts and materials
+        public const string WelderItem = "Welder";
+        public const string CrowbarItem = "Crowbar";
+        public const string FloorTileItem = "FloorTile";
         public const string ElectricalCable = "ElectricalCable";
-        public const string GlassSheet = ConstructionNames.GlassSheetItem;
-        public const string SteelSheet = ConstructionNames.SteelSheetItem;
+        public const string GlassSheet = "GlassSheet";
+        public const string SteelSheet = "SteelSheet";
         public const string Capacitor = "Capacitor";
         public const string MicroLaser = "MicroLaser";
         public const string MatterBin = "MatterBin";

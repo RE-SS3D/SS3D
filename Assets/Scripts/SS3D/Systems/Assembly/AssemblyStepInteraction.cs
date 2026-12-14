@@ -1,14 +1,10 @@
 using System.Collections.Generic;
-using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Audio;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
-using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Assembly
 {
@@ -25,6 +21,7 @@ namespace SS3D.Systems.Assembly
 
         private readonly IAssemblyHost _host;
         private readonly AssemblyStepRule _step;
+        private int _cueId;
 
         public AssemblyStepInteraction(IAssemblyHost host, AssemblyStepRule step)
         {
@@ -36,7 +33,7 @@ namespace SS3D.Systems.Assembly
 
         public AssemblyStepRule Step => _step;
 
-        public int Priority => StepPriority;
+        public int Priority => _step.Priority;
 
         public override string GetName(InteractionEvent interactionEvent)
         {
@@ -109,17 +106,41 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            PlayStartCue();
-            return base.Start(interactionEvent, reference);
+            bool started = base.Start(interactionEvent, reference);
+            if (started)
+            {
+                if (_step.UsesWorkCue)
+                {
+                    Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : _host.Position + Vector3.up;
+                    Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
+                        ? root.GameObject.transform.position
+                        : point;
+                    _cueId = AssemblyToolAudio.ServerBeginWorkCue(point, worker, _step.Tool, _step.Seconds);
+                }
+                else
+                {
+                    PlayStartCue();
+                }
+            }
+
+            return started;
         }
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            EndCue();
             Complete(interactionEvent);
         }
 
-        public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
+        public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue();
+
+        private void EndCue()
         {
+            if (_cueId > 0)
+            {
+                AssemblyToolAudio.ServerEndWorkCue(_cueId);
+                _cueId = 0;
+            }
         }
 
         private bool InReach(InteractionEvent interactionEvent) =>
@@ -134,8 +155,9 @@ namespace SS3D.Systems.Assembly
             }
 
             Vector3 cuePosition = _host.Position;
+            Hand hand = AssemblyToolCheck.GetActingHand(interactionEvent);
             ItemAssemblyInput input = new(held);
-            if (AssemblyEngine.TryExecute(_host, _step, input))
+            if (AssemblyEngine.TryExecute(_host, _step, input, hand))
             {
                 PlayCompleteCue(cuePosition);
             }
@@ -147,57 +169,54 @@ namespace SS3D.Systems.Assembly
             switch (_step.Tool)
             {
                 case AssemblyToolKind.Crowbar:
-                    ConstructionToolAudio.ServerPlayCrowbar(position);
+                    AssemblyToolAudio.ServerPlayCrowbar(position);
                     return;
                 case AssemblyToolKind.Wirecutters:
-                    ConstructionToolAudio.ServerPlayWirecutters(position);
+                    AssemblyToolAudio.ServerPlayWirecutters(position);
                     return;
                 case AssemblyToolKind.Screwdriver:
-                    ConstructionToolAudio.ServerPlayScrewdriver(position);
+                    AssemblyToolAudio.ServerPlayScrewdriver(position);
                     return;
             }
 
-            // /tg/ constructable_frame.dm plays deconstruct.ogg when wiring starts; boards, parts and rod wrap rustle as they're fitted.
-            if (string.Equals(_step.GenericName, "AssemblyWireFrame", System.StringComparison.Ordinal))
+            // /tg/ constructable_frame.dm plays deconstruct.ogg when wiring or building a frame starts; boards, parts and rod wrap rustle.
+            if (string.Equals(_step.GenericName, "AssemblyWireFrame", System.StringComparison.Ordinal)
+                || string.Equals(_step.GenericName, "ConstructionBuildMachineFrame", System.StringComparison.Ordinal))
             {
-                ConstructionToolAudio.ServerPlaySecured(position);
+                AssemblyToolAudio.ServerPlaySecured(position);
             }
-            else
+            else if (!_step.ActsOnCell && _step.Outcome is not (AssemblyOutcomeKind.PlaceTile or AssemblyOutcomeKind.ReplaceTile))
             {
-                PlayRustle(position);
+                AssemblyToolAudio.ServerPlayRustle(position);
             }
         }
 
         private void PlayCompleteCue(Vector3 position)
         {
+            if (_step.UsesWorkCue)
+            {
+                return;
+            }
+
             switch (_step.Tool)
             {
                 case AssemblyToolKind.Wirecutters:
-                    ConstructionToolAudio.ServerPlayWirecutters(position);
+                    AssemblyToolAudio.ServerPlayWirecutters(position);
                     break;
                 case AssemblyToolKind.Crowbar:
                     if (_step.Outcome == AssemblyOutcomeKind.TeardownToWiredFrame)
                     {
-                        ConstructionToolAudio.ServerPlaySecured(position);
+                        AssemblyToolAudio.ServerPlaySecured(position);
                     }
                     else
                     {
-                        ConstructionToolAudio.ServerPlayCrowbar(position);
+                        AssemblyToolAudio.ServerPlayCrowbar(position);
                     }
 
                     break;
                 default:
-                    ConstructionToolAudio.ServerPlaySecured(position);
+                    AssemblyToolAudio.ServerPlaySecured(position);
                     break;
-            }
-        }
-
-        private static void PlayRustle(Vector3 position)
-        {
-            if (SubSystems.TryGet(out AudioSubSystem audio))
-            {
-                string clip = StorageAudio.Rustle[Random.Range(0, StorageAudio.Rustle.Length)];
-                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.5f, Random.Range(0.9f, 1.1f), 1f, 10f);
             }
         }
 
@@ -224,7 +243,7 @@ namespace SS3D.Systems.Assembly
             return result;
         }
 
-        private sealed class ItemAssemblyInput : IAssemblyInput
+        public sealed class ItemAssemblyInput : IAssemblyInput
         {
             private readonly Item _item;
 

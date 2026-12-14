@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -6,8 +7,9 @@ namespace SS3D.Systems.Construction
 {
     /// <summary>
     /// Shape and validity of construction cell steps: the hull-hole ghost and the steps offered on a hovered
-    /// floor or plating (<see cref="ConstructionRule.ActsOnCell"/>), shared by client and server. Pure over a <see cref="TileMap"/> plus a wreckage lookup; the
-    /// client map can be partial, so the server repeats every check before it starts or finishes a step.
+    /// floor or plating (<see cref="AssemblyStepRule.ActsOnCell"/>), shared by client and server. Pure over a
+    /// <see cref="TileMap"/> plus a wreckage lookup; the client map can be partial, so the server repeats every
+    /// check before it starts or finishes a step.
     /// </summary>
     public static class ConstructionCellRules
     {
@@ -16,17 +18,16 @@ namespace SS3D.Systems.Construction
         public static TileCoord CoordOf(TileMap map, Vector3 gridPosition) =>
             new(map.MapId, new Vector2Int(Mathf.RoundToInt(gridPosition.x), Mathf.RoundToInt(gridPosition.z)));
 
-        /// <summary>Whether the cell has the shape the rule acts on (a hull hole, bare plating, …).</summary>
-        /// <param name="hasWreckage">Wreckage lookup (<see cref="TileSubSystem.HasWreckage"/>); null means none.</param>
-        public static bool Matches(TileMap map, ConstructionRule rule, Vector3 gridPosition,
+        /// <summary>Whether the cell has the shape named by <paramref name="node"/> (a hull hole, bare plating, …).</summary>
+        public static bool MatchesNode(TileMap map, string node, Vector3 gridPosition,
             Func<TileCoord, TileLayer, bool> hasWreckage = null)
         {
-            if (map == null || rule == null || !(rule.IsCellAction || rule.ActsOnCell))
+            if (map == null || string.IsNullOrEmpty(node))
             {
                 return false;
             }
 
-            if (rule.Target == ConstructionTargetKind.Wreckage)
+            if (node == AssemblyNodes.Wreckage)
             {
                 return BuildChecker.WreckageBlocks(hasWreckage, CoordOf(map, gridPosition), TileLayer.Turf);
             }
@@ -39,13 +40,26 @@ namespace SS3D.Systems.Construction
             ITileLocation plenum = locations[(int)TileLayer.Plenum];
             ITileLocation turf = locations[(int)TileLayer.Turf];
 
-            return rule.Target switch
+            return node switch
             {
-                ConstructionTargetKind.HullHole => plenum.IsFullyEmpty(),
-                ConstructionTargetKind.BarePlating => IsPlating(plenum) && turf.IsFullyEmpty(),
-                ConstructionTargetKind.ClearFloor => IsPlating(plenum) && (turf.IsFullyEmpty() || IsFloor(turf)),
+                AssemblyNodes.HullHole => plenum.IsFullyEmpty(),
+                AssemblyNodes.BarePlating => IsPlating(plenum) && turf.IsFullyEmpty(),
+                AssemblyNodes.ClearFloor => IsPlating(plenum) && (turf.IsFullyEmpty() || IsFloor(turf)),
                 _ => false,
             };
+        }
+
+        /// <summary>Whether the cell has the shape <paramref name="rule"/> acts on (a hull hole, bare plating, …).</summary>
+        /// <param name="hasWreckage">Wreckage lookup (<see cref="TileSubSystem.HasWreckage"/>); null means none.</param>
+        public static bool Matches(TileMap map, AssemblyStepRule rule, Vector3 gridPosition,
+            Func<TileCoord, TileLayer, bool> hasWreckage = null)
+        {
+            if (map == null || rule == null || !(rule.IsCellAction || rule.ActsOnCell))
+            {
+                return false;
+            }
+
+            return MatchesNode(map, rule.FromNode, gridPosition, hasWreckage);
         }
 
         /// <summary>
@@ -53,7 +67,7 @@ namespace SS3D.Systems.Construction
         /// caller, which knows the held stack and the body.
         /// </summary>
         /// <param name="checkStation">Server only: area ids do not replicate, so clients skip the station check.</param>
-        public static string Validate(TileMap map, ConstructionRule rule, Vector3 gridPosition, TileObjectSo result,
+        public static string Validate(TileMap map, AssemblyStepRule rule, Vector3 gridPosition, TileObjectSo result,
             bool checkStation, Func<TileCoord, TileLayer, bool> hasWreckage = null)
         {
             if (!Matches(map, rule, gridPosition, hasWreckage))
@@ -61,12 +75,12 @@ namespace SS3D.Systems.Construction
                 return "Nothing to do here";
             }
 
-            if (rule.Target == ConstructionTargetKind.HullHole && checkStation && !IsInsideStation(map, gridPosition))
+            if (rule.FromNode == AssemblyNodes.HullHole && checkStation && !IsInsideStation(map, gridPosition))
             {
                 return "Outside the station";
             }
 
-            if (rule.Outcome != ConstructionOutcome.Place)
+            if (rule.Outcome != AssemblyOutcomeKind.PlaceTile)
             {
                 return null;
             }
@@ -87,8 +101,8 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>A girder on a floored cell replaces the floor tile; everything else places into an empty layer.</summary>
-        public static bool ReplacesExisting(TileMap map, ConstructionRule rule, Vector3 gridPosition) =>
-            rule.Target == ConstructionTargetKind.ClearFloor
+        public static bool ReplacesExisting(TileMap map, AssemblyStepRule rule, Vector3 gridPosition) =>
+            rule.FromNode == AssemblyNodes.ClearFloor
             && rule.Layer == TileLayer.Turf
             && map.TryGetTileLocation(TileLayer.Turf, gridPosition, out ITileLocation turf)
             && !turf.IsFullyEmpty();

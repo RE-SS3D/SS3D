@@ -1,8 +1,23 @@
 namespace SS3D.Systems.Assembly
 {
-    /// <summary>Named nodes in the assembly recipe graph.</summary>
+    /// <summary>Named nodes in the unified assembly recipe graph (tiles, machine frames, machines, and items).</summary>
     public static class AssemblyNodes
     {
+        // Tile cells & structural states (TileAssemblyHost).
+        public const string HullHole = "HullHole";
+        public const string BarePlating = "BarePlating";
+        public const string ClearFloor = "ClearFloor";
+        public const string FloorTurf = "FloorTurf";
+        public const string Wreckage = "Wreckage";
+        public const string DamagedPlenum = "DamagedPlenum";
+        public const string DamagedStructure = "DamagedStructure";
+        public const string SteelGirder = AssemblyNames.Girder;
+        public const string SteelGirderPlated = AssemblyNames.GirderPlated;
+        public const string SteelWall = AssemblyNames.Wall;
+        public const string SteelWindow = AssemblyNames.Window;
+        public const string WindowFrame = AssemblyNames.WindowFrame;
+        public const string WindowFrameReinforced = AssemblyNames.WindowFrameReinforced;
+
         // Machine frame stages (stored on FrameAssembly).
         public const string FrameEmpty = "FrameEmpty";
         public const string FrameWired = "FrameWired";

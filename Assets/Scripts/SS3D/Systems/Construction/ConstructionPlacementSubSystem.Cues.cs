@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Audio;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -35,6 +36,22 @@ namespace SS3D.Systems.Construction
         private readonly List<WorkCue> _workCues = new();
         private int _nextCueId = 1;
 
+        [Server]
+        private int HandleBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool, float seconds)
+        {
+            if (!IsServerInitialized)
+            {
+                return 0;
+            }
+
+            return tool switch
+            {
+                AssemblyToolKind.Welder => ServerBeginWorkCue(point, worker, ConstructionInput.Welder, seconds),
+                AssemblyToolKind.Crowbar => ServerBeginWorkCue(point, worker, ConstructionInput.Crowbar, seconds),
+                _ => 0,
+            };
+        }
+
         /// <summary>
         /// Starts the cue for a step at <paramref name="point"/>, facing the worker at <paramref name="worker"/>.
         /// Returns an id for <see cref="ServerEndWorkCue"/>, or 0 when the input has no cue.
@@ -42,7 +59,7 @@ namespace SS3D.Systems.Construction
         [Server]
         public int ServerBeginWorkCue(Vector3 point, Vector3 worker, ConstructionInput input, float seconds)
         {
-            if (input != ConstructionInput.Welder && input != ConstructionInput.Crowbar)
+            if (!IsServerInitialized || (input != ConstructionInput.Welder && input != ConstructionInput.Crowbar))
             {
                 return 0;
             }
@@ -58,7 +75,7 @@ namespace SS3D.Systems.Construction
         [Server]
         public void ServerEndWorkCue(int id)
         {
-            if (id > 0)
+            if (IsServerInitialized && id > 0)
             {
                 RpcEndWorkCue(id);
             }

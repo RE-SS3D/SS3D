@@ -78,6 +78,51 @@ namespace SS3D.Systems.Assembly
             return false;
         }
 
+        /// <summary>
+        /// Server: hands <paramref name="count"/> units of <paramref name="assetName"/> into a free or matching
+        /// hand of <paramref name="actorHand"/>'s body, falling back to placing them loose at <paramref name="worldPosition"/>.
+        /// </summary>
+        public static void GiveOrDrop(string assetName, int count, Hand actorHand, Vector3 worldPosition)
+        {
+            if (string.IsNullOrEmpty(assetName) || count <= 0)
+            {
+                return;
+            }
+
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || !SubSystems.TryGet(out ItemSubSystem items)
+                || tiles.GetAsset(assetName) is not ItemObjectSo itemSo || itemSo.PrefabAsset == null)
+            {
+                return;
+            }
+
+            Vector3 drop = worldPosition + Vector3.up * 0.2f;
+            Item spawned = items.SpawnItemAtRest(itemSo.PrefabAsset.Id, drop);
+            if (spawned == null)
+            {
+                return;
+            }
+
+            if (spawned.IsStackable)
+            {
+                spawned.SetStackCount(count);
+            }
+
+            Hands hands = actorHand != null ? actorHand.GetComponentInParent<Hands>() : null;
+            if (hands != null)
+            {
+                foreach (Hand candidate in hands.PlayerHands)
+                {
+                    if (candidate != null && candidate.Container != null
+                        && candidate.Container.CanContainItem(spawned) && candidate.Container.AddItem(spawned))
+                    {
+                        return;
+                    }
+                }
+            }
+
+            PlaceOnFloor(spawned, itemSo, drop, tiles);
+        }
+
         /// <summary>Server: places an already-spawned loose item cleanly at rest on the floor and tracks it on the tilemap.</summary>
         public static void PlaceLooseAt(Item item, Vector3 worldPosition)
         {

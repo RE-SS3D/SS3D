@@ -1,3 +1,6 @@
+using SS3D.Systems.Assembly;
+using UnityEngine;
+
 namespace SS3D.Systems.Construction
 {
     /// <summary>
@@ -8,6 +11,32 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionFloorTiles
     {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void RegisterFloorTileMatcher() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void RegisterFloorTileMatcherEditor() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+#endif
+
+        /// <summary>True when <paramref name="itemName"/> is one of the floor tile items in <see cref="Kinds"/>.</summary>
+        public static bool IsTileItem(string itemName)
+        {
+            if (string.IsNullOrEmpty(itemName))
+            {
+                return false;
+            }
+
+            foreach ((string _, string item, string _, bool _) in Kinds)
+            {
+                if (item == itemName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
         /// <summary>
         /// Floor turf name, floor tile item name, item display name, and whether the item sounds like wood.
         /// The first row is the default. Items other than the first are built by <c>FloorTileItemRecipe</c>.

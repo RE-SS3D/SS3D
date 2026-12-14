@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
 {
     /// <summary>
-    /// Static recipe graph for assembly (machine frames, machine teardown, and item-on-item hand recipes).
-    /// Decisions 2, 5–11, 13–15, 22 of <c>Documents/plans/assembly-crafting.plan.md</c>.
+    /// Single unified recipe graph for all assembly and construction: walls, windows, girders, floors,
+    /// hull holes, wreckage, machine frames, machine teardown, and item-on-item hand recipes.
     /// </summary>
     public static class AssemblyRecipes
     {
@@ -45,7 +46,302 @@ namespace SS3D.Systems.Assembly
 
         public static readonly IReadOnlyList<AssemblyStepRule> Steps = new[]
         {
+            // Floors, hull holes, repairs and wreckage (construction.md §4–§8).
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPlacePlating",
+                Verb = "Patch hull",
+                FromNode = AssemblyNodes.HullHole,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.SteelSheet,
+                Count = 1,
+                Seconds = 3f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.Plenum,
+                Layer = TileLayer.Plenum,
+                IsCellAction = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPlaceFloorTile",
+                Verb = "Lay floor tile",
+                FromNode = AssemblyNodes.BarePlating,
+                Requirement = AssemblyRequirementKind.FloorTile,
+                Count = 1,
+                Seconds = 1f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.FloorTurf,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPryTile",
+                Verb = "Pry tile",
+                FromNode = AssemblyNodes.FloorTurf,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Crowbar,
+                Seconds = 1f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.FloorTileItem,
+                ReturnCount = 1,
+                NoReturnWhenCracked = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionRepairPlating",
+                Verb = "Repair",
+                FromNode = AssemblyNodes.DamagedPlenum,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 4f,
+                Outcome = AssemblyOutcomeKind.RepairTile,
+                Layer = TileLayer.Plenum,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionRepairStructure",
+                Verb = "Repair",
+                FromNode = AssemblyNodes.DamagedStructure,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 4f,
+                Outcome = AssemblyOutcomeKind.RepairTile,
+                Layer = TileLayer.Turf,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionClearWreckage",
+                Verb = "Clear wreckage",
+                FromNode = AssemblyNodes.Wreckage,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Crowbar,
+                Seconds = 3f,
+                Outcome = AssemblyOutcomeKind.ClearWreckage,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 2,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+
+            // Girder ladder and windows forward (construction.md §6–§7, ~15 s girder to sealed).
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPlaceGirder",
+                Verb = "Construct girder",
+                FromNode = AssemblyNodes.ClearFloor,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.SteelSheet,
+                Count = 2,
+                Seconds = 5f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.Girder,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionBuildMachineFrame",
+                Verb = "Build machine frame",
+                FromNode = AssemblyNodes.ClearFloor,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.SteelSheet,
+                Count = 5,
+                Seconds = 2.5f,
+                Outcome = AssemblyOutcomeKind.PlaceTile,
+                ResultAssetName = AssemblyNames.AssemblyFrame,
+                Layer = TileLayer.FurnitureBase,
+                Priority = 34,
+                FacesBuilder = true,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPlateGirder",
+                Verb = "Plate girder",
+                FromNode = AssemblyNodes.SteelGirder,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.SteelSheet,
+                Count = 2,
+                Seconds = 5f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.GirderPlated,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionWeldSeams",
+                Verb = "Weld seams",
+                FromNode = AssemblyNodes.SteelGirderPlated,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 5f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.Wall,
+                Layer = TileLayer.Turf,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionGlazeGirder",
+                Verb = "Fit pane",
+                FromNode = AssemblyNodes.SteelGirder,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.GlassSheet,
+                Count = 2,
+                Seconds = 7f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.Window,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionGlazeFrame",
+                Verb = "Fit pane",
+                FromNode = AssemblyNodes.WindowFrame,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.GlassSheet,
+                Count = 2,
+                Seconds = 7f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.Window,
+                Layer = TileLayer.Turf,
+                Priority = 35,
+            },
+
+            // Wall and window deconstruction backwards (construction.md §9, Intact and unpanelled only).
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionCutSeams",
+                Verb = "Cut seams",
+                FromNode = AssemblyNodes.SteelWall,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 10f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.GirderPlated,
+                Layer = TileLayer.Turf,
+                RequiresIntact = true,
+                RefusesReinforced = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionPullPlate",
+                Verb = "Pull plate",
+                FromNode = AssemblyNodes.SteelGirderPlated,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Crowbar,
+                Seconds = 10f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.Girder,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 2,
+                RequiresIntact = true,
+                RefusesReinforced = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionLiftPane",
+                Verb = "Lift pane",
+                FromNode = AssemblyNodes.SteelWindow,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Crowbar,
+                Seconds = 14f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.Girder,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.GlassSheet,
+                ReturnCount = 2,
+                RequiresIntact = true,
+                RefusesReinforced = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionDismantleFrame",
+                Verb = "Dismantle frame",
+                FromNode = AssemblyNodes.WindowFrame,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 10f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 2,
+                RequiresIntact = true,
+                RefusesReinforced = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionDismantleFrameReinforced",
+                Verb = "Dismantle frame",
+                FromNode = AssemblyNodes.WindowFrameReinforced,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 20f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 2,
+                RequiresIntact = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionDismantleGirder",
+                Verb = "Dismantle girder",
+                FromNode = AssemblyNodes.SteelGirder,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 10f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.Turf,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 2,
+                RequiresIntact = true,
+                RefusesReinforced = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
+
             // Machine frame forward + reverse steps (construction.md §9a).
+            new AssemblyStepRule
+            {
+                GenericName = "ConstructionWeldMachineFrame",
+                Verb = "Weld apart",
+                FromNode = AssemblyNodes.FrameEmpty,
+                Requirement = AssemblyRequirementKind.Tool,
+                Tool = AssemblyToolKind.Welder,
+                Seconds = 2f,
+                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Layer = TileLayer.FurnitureBase,
+                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnCount = 5,
+                RequiresUnanchored = true,
+                RequiresEmptyStorage = true,
+                UsesWorkCue = true,
+                Priority = 35,
+            },
             new AssemblyStepRule
             {
                 GenericName = "AssemblyWireFrame",
@@ -201,6 +497,24 @@ namespace SS3D.Systems.Assembly
 
         public static bool IsCircuitBoard(string assetName) => TryGetBoard(assetName, out _);
 
+        public static AssemblyStepRule GetByGenericName(string genericName)
+        {
+            if (string.IsNullOrEmpty(genericName))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < Steps.Count; i++)
+            {
+                if (string.Equals(Steps[i].GenericName, genericName, StringComparison.Ordinal))
+                {
+                    return Steps[i];
+                }
+            }
+
+            return null;
+        }
+
         public static void StepsFrom(string node, List<AssemblyStepRule> into)
         {
             into.Clear();
@@ -212,6 +526,18 @@ namespace SS3D.Systems.Assembly
             for (int i = 0; i < Steps.Count; i++)
             {
                 if (string.Equals(Steps[i].FromNode, node, StringComparison.Ordinal))
+                {
+                    into.Add(Steps[i]);
+                }
+            }
+        }
+
+        public static void CellActionSteps(List<AssemblyStepRule> into)
+        {
+            into.Clear();
+            for (int i = 0; i < Steps.Count; i++)
+            {
+                if (Steps[i].IsCellAction)
                 {
                     into.Add(Steps[i]);
                 }
@@ -339,11 +665,22 @@ namespace SS3D.Systems.Assembly
                 if (!string.IsNullOrEmpty(step.ResultAssetName))
                 {
                     yield return step.ResultAssetName;
+
+                    string dualGrid = ExperimentalWallRules.ForMap(step.ResultAssetName, experimentalWallsMap: true);
+                    if (dualGrid != step.ResultAssetName)
+                    {
+                        yield return dualGrid;
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(step.ReleaseAssetName))
                 {
                     yield return step.ReleaseAssetName;
+                }
+
+                if (!string.IsNullOrEmpty(step.ReturnAssetName))
+                {
+                    yield return step.ReturnAssetName;
                 }
             }
         }

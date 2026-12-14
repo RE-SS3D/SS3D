@@ -3,7 +3,6 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
@@ -100,7 +99,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = ConstructionApply.GridWorld(_placed);
+            Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
             return tiles.CurrentMap.EvaluateBuild(frameSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
@@ -119,7 +118,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = ConstructionApply.GridWorld(_placed);
+            Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
             Direction direction = _placed.Direction;
             float yaw = _placed.YawOffset;
             Vector3 dropPosition = transform.position;

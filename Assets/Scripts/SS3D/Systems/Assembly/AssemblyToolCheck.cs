@@ -4,7 +4,6 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -20,12 +19,14 @@ namespace SS3D.Systems.Assembly
         public readonly string AssetName;
         public readonly int Count;
         public readonly AssemblyToolKind Tool;
+        public readonly bool IsFloorTile;
 
-        public AssemblyInputInfo(string assetName, int count = 1, AssemblyToolKind tool = AssemblyToolKind.None)
+        public AssemblyInputInfo(string assetName, int count = 1, AssemblyToolKind tool = AssemblyToolKind.None, bool isFloorTile = false)
         {
             AssetName = assetName;
             Count = count;
             Tool = tool;
+            IsFloorTile = isFloorTile || AssemblyToolCheck.IsFloorTileAsset(assetName);
         }
 
         public bool IsEmpty => string.IsNullOrEmpty(AssetName) && Tool == AssemblyToolKind.None;
@@ -106,6 +107,22 @@ namespace SS3D.Systems.Assembly
             return false;
         }
 
+        /// <summary>Optional hook registered by <c>ConstructionFloorTiles</c> to recognize every floor tile item.</summary>
+        public static Func<string, bool> FloorTileAssetMatcher;
+
+        /// <summary>True when <paramref name="assetName"/> is a floor tile stack item.</summary>
+        public static bool IsFloorTileAsset(string assetName)
+        {
+            if (string.IsNullOrEmpty(assetName))
+            {
+                return false;
+            }
+
+            return FloorTileAssetMatcher != null
+                ? FloorTileAssetMatcher(assetName)
+                : assetName.StartsWith(AssemblyNames.FloorTileItem, StringComparison.Ordinal);
+        }
+
         /// <summary>Matches a held item against <paramref name="tool"/> (decision 21).</summary>
         public static bool MatchesTool(Item item, AssemblyToolKind tool)
         {
@@ -116,8 +133,8 @@ namespace SS3D.Systems.Assembly
 
             return tool switch
             {
-                AssemblyToolKind.Welder => ConstructionTool.Is(item, ConstructionToolKind.Welder),
-                AssemblyToolKind.Crowbar => ConstructionTool.Is(item, ConstructionToolKind.Crowbar),
+                AssemblyToolKind.Welder => HasAssetId(item, Items.Welder),
+                AssemblyToolKind.Crowbar => HasAssetId(item, Items.Crowbar),
                 AssemblyToolKind.Screwdriver => HasAssetId(item, Items.ScrewdriverBlue),
                 AssemblyToolKind.Wirecutters => HasAssetId(item, Items.Wirecutters),
                 _ => false,
@@ -132,12 +149,12 @@ namespace SS3D.Systems.Assembly
                 return AssemblyToolKind.None;
             }
 
-            if (ConstructionTool.Is(item, ConstructionToolKind.Welder))
+            if (HasAssetId(item, Items.Welder))
             {
                 return AssemblyToolKind.Welder;
             }
 
-            if (ConstructionTool.Is(item, ConstructionToolKind.Crowbar))
+            if (HasAssetId(item, Items.Crowbar))
             {
                 return AssemblyToolKind.Crowbar;
             }

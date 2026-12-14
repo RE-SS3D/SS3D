@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -9,23 +10,24 @@ using UnityEngine;
 namespace SS3D.Systems.Construction
 {
     /// <summary>
-    /// Server side of a finished construction step: apply the outcome, then spend the materials. Nothing
-    /// is spent when the outcome fails (construction.md §3: a cancelled step costs time, never sheets).
+    /// Server-side tile mutation helpers invoked by <see cref="TileAssemblyHost"/> via <see cref="AssemblyEngine"/>:
+    /// applies the tile outcome and hands back returns. Material spending and completion audio are handled by
+    /// <see cref="AssemblyEngine"/> and <see cref="AssemblyStepInteraction"/> (nothing is spent when placement fails).
     /// </summary>
     public static class ConstructionApply
     {
-        /// <summary>Completes a cell action at <paramref name="grid"/>.</summary>
-        public static bool TryApplyCell(ConstructionRule rule, Vector3 grid, TileObjectSo result, Item item, Hand hand,
+        /// <summary>Applies a cell action at <paramref name="grid"/>.</summary>
+        public static bool TryApplyCell(AssemblyStepRule rule, Vector3 grid, TileObjectSo result, Item item, Hand hand,
             Direction direction = Direction.North)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
+            if (rule == null || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
             {
                 return false;
             }
 
             switch (rule.Outcome)
             {
-                case ConstructionOutcome.Place:
+                case AssemblyOutcomeKind.PlaceTile:
                 {
                     if (result == null || tiles.CurrentMap == null)
                     {
@@ -43,7 +45,7 @@ namespace SS3D.Systems.Construction
 
                     break;
                 }
-                case ConstructionOutcome.ClearWreckage:
+                case AssemblyOutcomeKind.ClearWreckage:
                 {
                     if (tiles.CurrentMap == null
                         || !tiles.RemoveWreckage(ConstructionCellRules.CoordOf(tiles.CurrentMap, grid), TileLayer.Turf))
@@ -57,16 +59,14 @@ namespace SS3D.Systems.Construction
                     return false;
             }
 
-            Spend(rule, item);
-            ConstructionToolAudio.ServerPlayPlaced(rule, grid);
-            GiveReturns(rule, hand, grid);
+            GiveReturns(rule.ReturnAssetName, rule.ReturnCount, hand, grid);
             return true;
         }
 
-        /// <summary>Completes an object step on <paramref name="target"/>. Re-checks the target first.</summary>
-        public static bool TryApplyObject(ConstructionRule rule, PlacedTileObject target, Item item, Hand hand)
+        /// <summary>Applies a tile step on <paramref name="target"/>. Re-checks the target first.</summary>
+        public static bool TryApplyObject(AssemblyStepRule rule, PlacedTileObject target, Item item, Hand hand)
         {
-            if (target == null || !ConstructionObjectRules.Matches(rule, target)
+            if (rule == null || target == null || !ConstructionObjectRules.Matches(rule, target)
                 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.Construction == null)
             {
                 return false;
@@ -90,10 +90,10 @@ namespace SS3D.Systems.Construction
 
             switch (rule.Outcome)
             {
-                case ConstructionOutcome.Repair:
+                case AssemblyOutcomeKind.RepairTile:
                     Repair(target, tiles.NotifyTileStateChanged);
                     break;
-                case ConstructionOutcome.Remove:
+                case AssemblyOutcomeKind.RemoveTile:
                 {
                     if (!tiles.Construction.TryClearTile(world, rule.Layer, target.Direction).Success)
                     {
@@ -102,7 +102,7 @@ namespace SS3D.Systems.Construction
 
                     break;
                 }
-                case ConstructionOutcome.Replace:
+                case AssemblyOutcomeKind.ReplaceTile:
                 {
                     // A stage step swaps the tile (D1): identity syncs, saves and reaches late joiners.
                     if (tiles.GetAsset(ResultNameFor(rule, item, tiles)) is not TileObjectSo next)
@@ -128,11 +128,9 @@ namespace SS3D.Systems.Construction
                     return false;
             }
 
-            Spend(rule, item);
-            ConstructionToolAudio.ServerPlayPlaced(rule, dropWorld);
             if (!(cracked && rule.NoReturnWhenCracked))
             {
-                GiveReturns(rule, hand, dropWorld, returnName);
+                GiveReturns(returnName, rule.ReturnCount, hand, dropWorld);
             }
 
             return true;
@@ -165,57 +163,31 @@ namespace SS3D.Systems.Construction
         /// Hands back what a step returns (a pried tile, pulled sheets): into a free or matching hand,
         /// else onto the floor at <paramref name="world"/>. Salvage sets its count explicitly (D12).
         /// </summary>
-        /// <param name="itemName">Item to hand back in place of the rule's own (the pried floor's kind of tile).</param>
-        public static void GiveReturns(ConstructionRule rule, Hand hand, Vector3 world, string itemName = null)
-        {
-            itemName ??= rule.ReturnItemName;
-            if (string.IsNullOrEmpty(itemName) || rule.ReturnCount <= 0)
-            {
-                return;
-            }
-
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || !SubSystems.TryGet(out ItemSubSystem items)
-                || tiles.GetAsset(itemName) is not ItemObjectSo itemSo || itemSo.PrefabAsset == null)
-            {
-                return;
-            }
-
-            Vector3 drop = world + Vector3.up * 0.2f;
-            Item spawned = items.SpawnItemAtRest(itemSo.PrefabAsset.Id, drop);
-            if (spawned == null)
-            {
-                return;
-            }
-
-            spawned.SetStackCount(rule.ReturnCount);
-
-            Hands hands = hand != null ? hand.GetComponentInParent<Hands>() : null;
-            if (hands != null)
-            {
-                foreach (Hand candidate in hands.PlayerHands)
-                {
-                    if (candidate != null && candidate.Container != null
-                        && candidate.Container.CanContainItem(spawned) && candidate.Container.AddItem(spawned))
-                    {
-                        return;
-                    }
-                }
-            }
-
-            ItemUtility.Place(spawned, drop, spawned.transform.rotation);
-            // Pass the lifted pose from ItemUtility.Place (inventory Pitfall: the raw point sinks the item).
-            tiles.Construction.TryPlaceItem(itemSo, spawned.transform.position, spawned.transform.rotation, spawned.gameObject);
-        }
+        public static void GiveReturns(string itemName, int count, Hand hand, Vector3 world) =>
+            AssemblyItemSpawner.GiveOrDrop(itemName, count, hand, world);
 
         /// <summary>
         /// The tile a step places: the floor matching the held tile item, else the rule's result in the current map's wall
         /// set (<see cref="ResultNameOnMap"/>).
         /// </summary>
-        public static string ResultNameFor(ConstructionRule rule, Item item, TileSubSystem tiles)
+        public static string ResultNameFor(AssemblyStepRule rule, Item item, TileSubSystem tiles)
         {
-            if (rule.Step == ConstructionStep.PlaceFloorTile && item != null && item.Asset != null && tiles != null)
+            string itemName = item != null && item.Asset != null && tiles != null
+                ? tiles.GetAsset(item.Asset)?.NameString
+                : null;
+            return ResultNameFor(rule, itemName, tiles);
+        }
+
+        public static string ResultNameFor(AssemblyStepRule rule, string itemName, TileSubSystem tiles)
+        {
+            if (rule == null)
             {
-                return ConstructionFloorTiles.TurfFor(tiles.GetAsset(item.Asset)?.NameString);
+                return null;
+            }
+
+            if (rule.Requirement == AssemblyRequirementKind.FloorTile && !string.IsNullOrEmpty(itemName))
+            {
+                return ConstructionFloorTiles.TurfFor(itemName);
             }
 
             return ResultNameOnMap(rule, tiles != null && tiles.HasMapTag(ExperimentalWallRules.MapTag));
@@ -226,18 +198,23 @@ namespace SS3D.Systems.Construction
         /// window; a tagged map refuses those (<c>WallSetNotForThisMap</c>), so it builds their dual-grid counterparts
         /// instead (<see cref="ExperimentalWallRules.ForMap"/>).
         /// </summary>
-        public static string ResultNameOnMap(ConstructionRule rule, bool experimentalWallsMap) =>
-            ExperimentalWallRules.ForMap(rule.ResultName, experimentalWallsMap);
+        public static string ResultNameOnMap(AssemblyStepRule rule, bool experimentalWallsMap) =>
+            ExperimentalWallRules.ForMap(rule.ResultAssetName, experimentalWallsMap);
 
         /// <summary>What a step hands back: the tile matching the pried floor (none for dirt or carpet), else the rule's item.</summary>
-        public static string ReturnNameFor(ConstructionRule rule, PlacedTileObject target)
+        public static string ReturnNameFor(AssemblyStepRule rule, PlacedTileObject target)
         {
-            if (rule.Step == ConstructionStep.PryFloorTile)
+            if (rule == null)
+            {
+                return string.Empty;
+            }
+
+            if (rule.FromNode == AssemblyNodes.FloorTurf)
             {
                 return target != null ? ConstructionFloorTiles.ItemFor(target.NameString) ?? string.Empty : string.Empty;
             }
 
-            return rule.ReturnItemName;
+            return rule.ReturnAssetName;
         }
 
         public static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
@@ -276,15 +253,6 @@ namespace SS3D.Systems.Construction
             Hands hands = hand.GetComponentInParent<Hands>();
             Transform body = hands != null ? hands.transform : hand.transform;
             return FacingTowards(cell, body.position, body.forward);
-        }
-
-        /// <summary>Takes the rule's cost from the held stack. Tools are never spent.</summary>
-        public static void Spend(ConstructionRule rule, Item item)
-        {
-            if (item != null && ConstructionInputs.IsMaterial(rule.Input) && rule.Cost > 0)
-            {
-                item.TryConsume(rule.Cost);
-            }
         }
     }
 }

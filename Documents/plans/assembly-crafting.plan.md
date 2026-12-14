@@ -63,10 +63,9 @@ New folder `Systems/Assembly/`. The core knows nothing about tiles: a **recipe g
 | Frame host | Synced on the object; materials in a hidden container | Machine frame |
 | Item host | The item's own identity; a step swaps the item | Rod, wired rod |
 | Teardown host | The finished machine's panel | Cell charger, microwave |
+| Tile host | Transient adapter over placed tiles and hull cells (`TileAssemblyHost`) | Walls, windows, girders, floors, hull holes, wreckage |
 
-`Assembly` may use `Construction`, never the reverse (`SystemsFolderCycleTests`): the weld-apart veto is an interface declared in `Construction`.
-
-**Later plan, not this one:** walls and floors move onto the graph. That needs a tile-cell host, the placement ghost, integrity gates, the experimental wall names and carried setup. The existing construction tests are the guard.
+`Construction` depends one-way on `Assembly` (`SystemsFolderCycleTests` G4 clean): all construction steps (walls, windows, girders, floors, hull holes, wreckage, repairs) and machine-frame/item steps now share the single `AssemblyRecipes` graph, `AssemblyEngine`, and `AssemblyStepInteraction`. The old `ConstructionRule`, `ConstructionStepInteraction`, and `IDeconstructGate` were removed.
 
 ## Owner questions
 

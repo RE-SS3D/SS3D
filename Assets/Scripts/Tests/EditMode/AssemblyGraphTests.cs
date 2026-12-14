@@ -161,17 +161,27 @@ namespace EditorTests
             Assert.AreEqual(AssemblyRecipes.Steps.Count,
                 AssemblyRecipes.Steps.Select(s => s.GenericName).Distinct().Count(), "duplicate GenericName");
 
-            // No two steps may share the same (FromNode, Requirement, Tool/ItemAssetName).
+            // No two steps may share the same (FromNode, Requirement, Tool/ItemAssetName, Priority).
+            // Distinct priorities allow intentional radial choices (e.g. ClearFloor + SteelSheet -> girder [35] vs frame [34]).
             HashSet<string> keys = new(StringComparer.Ordinal);
             foreach (AssemblyStepRule step in AssemblyRecipes.Steps)
             {
-                string key = $"{step.FromNode}|{step.Requirement}|{step.Tool}|{step.ItemAssetName}";
-                Assert.IsTrue(keys.Add(key), $"Duplicate node + input step: {key} ({step.GenericName})");
+                string key = $"{step.FromNode}|{step.Requirement}|{step.Tool}|{step.ItemAssetName}|{step.Priority}";
+                Assert.IsTrue(keys.Add(key), $"Duplicate node + input + priority step: {key} ({step.GenericName})");
             }
 
-            // Reachability from the entry nodes: FrameEmpty (built from 5 steel), SteelRod (item), MachineFinished (built/mapped).
+            // Reachability from the entry nodes: tile/cell roots, FrameEmpty, SteelRod, MachineFinished.
             HashSet<string> reachable = new(StringComparer.Ordinal)
             {
+                AssemblyNodes.HullHole,
+                AssemblyNodes.BarePlating,
+                AssemblyNodes.ClearFloor,
+                AssemblyNodes.FloorTurf,
+                AssemblyNodes.Wreckage,
+                AssemblyNodes.DamagedPlenum,
+                AssemblyNodes.DamagedStructure,
+                AssemblyNodes.WindowFrame,
+                AssemblyNodes.WindowFrameReinforced,
                 AssemblyNodes.FrameEmpty,
                 AssemblyNodes.SteelRod,
                 AssemblyNodes.MachineFinished,
