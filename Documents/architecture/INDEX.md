@@ -33,7 +33,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | cryogenics | [cryogenics](../design/cryogenics.md) | none yet | none yet |
 | death-cloning-respawn | [death-cloning-respawn](../design/death-cloning-respawn.md) | none yet | none yet |
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped | [disposal](systems/disposal.md) — partial |
-| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering tools plan](../plans/engineering-tools.plan.md) — planned; [supermatter engine plan](../plans/supermatter-engine.plan.md) — in-progress | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — partial |
+| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering tools plan](../plans/engineering-tools.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -87,7 +87,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [disposal](systems/disposal.md) | partial | Item disposal network |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
-| [supermatter](systems/supermatter.md) | partial | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
+| [supermatter](systems/supermatter.md) | shipped | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the bar and picker on the Hud layer |
 | [admin-inspector](systems/admin-inspector.md) | partial | Server core (Phase 1) for seeing and editing any spawned thing: server-described snapshots, Item and Generic kinds, All fields by reflection, the round's admin log with undo; reached by the `inspect` command until the Ctrl+Shift+click panel (Phase 2) |
@@ -176,7 +176,6 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [engineering-tools.plan](../plans/engineering-tools.plan.md) | planned (PR 1 in progress on `feature/engineering`) |
 | [shuttle_system_design_a3dd2e04.plan](../plans/shuttle_system_design_a3dd2e04.plan.md) | planned |
 | [station_structural_damage.plan](../plans/station_structural_damage.plan.md) | in-progress |
-| [supermatter-engine.plan](../plans/supermatter-engine.plan.md) | in-progress (phases 1–6 built on `feature/supermatter-plan`; engine room map, tune hand test and visual check left) |
 | [urp_lighting_look_plan_d42c32f5.plan](../plans/urp_lighting_look_plan_d42c32f5.plan.md) | planned |
 
 ## Player settings and developer tools

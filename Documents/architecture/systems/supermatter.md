@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Supermatter/
 > Entry points: SupermatterCrystal, SupermatterModel, SupermatterTurfExchange, SupermatterArcResolver, TeslaCoil, EmitterController, SupermatterWarnings
-> Status: partial
+> Status: shipped
 > Verified: 4807b54b3 + rig phase (uncommitted) — 2026-12-12
 
 # Supermatter
 
 ## Overview
 
-The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), the monitor (phase 4: data and panel), failure (phase 5: warnings, the blast, radiation, the geiger counter, touch-dust), and the rig (phase 6: prefabs, art, sounds, scenarios).
+The station's main engine ([electricity.md](../../design/electricity.md) §2), ported from /tg/'s `SM/supermatter.dm` by [supermatter-engine.plan.md](../../archive/plans/supermatter-engine.plan.md). Built so far: the crystal's rules and the crystal on its tile (plan phase 2), emitters, arcs and tesla coils (phase 3), the monitor (phase 4: data and panel), failure (phase 5: warnings, the blast, radiation, the geiger counter, touch-dust), and the rig (phase 6: prefabs, art, sounds, scenarios). Firststation's engine room is the playable one. Not built: heat-exchange pipes don't glow above 500 K (`atmospherics.md` §6), deferred by the owner on 2026-12-14.
 
 `SupermatterModel` is plain C#. One `Step` is one /tg/ `process_atmos` tick (0.5 s): it reads the absorbed gas (`SupermatterGasMix`, the four gases' coefficients from `SupermatterGasTable`), then works out internal energy (MeV), arc transmission and the arc pools (`SupermatterZapAccumulator`), the temperature limit and damage (0 healthy, past 100 the countdown starts), and finally writes waste heat, plasma and O₂ into the absorbed gas (`SupermatterWaste`). Each headline number keeps its named `SupermatterFactorList` for the monitor.
 
@@ -91,5 +91,5 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 
 ## Related docs
 
-- [supermatter-engine.plan.md](../../plans/supermatter-engine.plan.md)
+- [supermatter-engine.plan.md](../../archive/plans/supermatter-engine.plan.md)
 - Design: [electricity.md](../../design/electricity.md) §2, §8; [atmospherics.md](../../design/atmospherics.md) §6

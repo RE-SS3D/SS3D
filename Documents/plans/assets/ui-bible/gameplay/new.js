@@ -353,7 +353,7 @@
         ];
     });
 
-    // The supermatter monitor (electricity.md §2, plans/supermatter-engine.plan.md): read-only, open to all, one crystal.
+    // The supermatter monitor (electricity.md §2, archive/plans/supermatter-engine.plan.md): read-only, open to all, one crystal.
     // The surface keeps the id `reactor`, the card it replaced, so its /tg/ comparison (Supermatter.tsx) stays put.
     define('reactor', () => {
         const dev = (st, ...body) => shell('reactor', 'SM-1 · supermatter monitor', { title: 'Supermatter', sub: 'Engine room', state: st, width: 800 }, ...body);

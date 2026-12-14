@@ -9,14 +9,14 @@ todos:
     content: "blind — expected-content-station.md: CE2 note refreshed and linked to this plan; new Station Engineer row ENG18 'Start the supermatter' (later, MVP3); generate_roadmap.py"
     status: completed
   - id: he-pipes
-    content: "blind — Atmospherics/Pipes: HE Surface-pipe variant (no junction); GasPipeNetworkRecord keeps its HE segment list, rebuilt with the topology; HE pass after flows: per segment C_part = C_net × segVol/netVol, Q = k × ΔT × C_part·C_cell/(C_part+C_cell), skip |ΔT| < 20 K; vacuum cell = virtual 2.7 K sink with C 7000; indoors through a new AtmosSimulation heat-add API (joules, ActivateRegion); glow state above 500 K. EditMode: space cooling rate, indoor exchange both ways, split/join keeps the HE list"
-    status: in_progress
+    content: "blind — Atmospherics/Pipes: HE Surface-pipe variant (no junction); GasPipeNetworkRecord keeps its HE segment list, rebuilt with the topology; HE pass after flows: per segment C_part = C_net × segVol/netVol, Q = k × ΔT × C_part·C_cell/(C_part+C_cell), skip |ΔT| < 20 K; vacuum cell = virtual 2.7 K sink with C 7000; indoors through a new AtmosSimulation heat-add API (joules, ActivateRegion); glow state above 500 K (deferred, owner 2026-12-14). EditMode: space cooling rate, indoor exchange both ways, split/join keeps the HE list"
+    status: completed
   - id: thermomachine
     content: "blind — Atmospherics/Pipes: AtmosThermomachineController, unary Surface device, target temperature, freezer/heater mode, T1 values (5000 J/K, 73.15–573.15 K), equalises with a virtual body once per atmos tick (tg thermomachine.dm); area-APC consumer on Environment; machine panel with no ID gate (snapshot + GasPanelReadings). EditMode: reaches target, stops unpowered, heater mode"
-    status: in_progress
+    status: completed
   - id: connector-port
     content: "blind — Atmospherics/Pipes: ConnectorPort, a unary Surface device (model already in PipeMachinery.fbx); wrench a canister standing on it to fasten (tg portable_atmospherics.dm connect / wrench_act): the canister's gas joins the line as part of its pooled volume and evens out, the canister can't move; wrench again or moving it unfastens. EditMode: fasten pools gas both ways, unfasten splits by volume, one canister per port"
-    status: in_progress
+    status: completed
   - id: sm-model
     content: "blind — Systems/Supermatter/SupermatterModel (plain C#): tg five factor lists by name (internal energy, zap, temp limit, damage, waste), O2/N2/CO2/plasma coefficients verbatim, no pluoxium; status codes; 15% absorption; waste heat/plasma/O2; space exposure; external power/damage inputs; zap accumulator. EditMode against hand-computed tg values per factor. Built: SupermatterModel + GasMix, Waste, FactorList, ZapAccumulator (normal and high-energy pools, integrated over real seconds); no waste returned when it took in no gas"
     status: completed
@@ -60,14 +60,14 @@ todos:
     content: "rig, after the owner approves the bible card — SupermatterMonitor UITK panel through MachineUiAssetCatalog, factor rows expandable, gas mix; bible card status → built. Panel built 2026-12-12 (template, USS, SupermatterMonitorBinder, catalog rebuilt) and checked in a look-dev round with a stepped model (artifacts/sm-monitor/); left: the console prefab (SupermatterMonitorSetup in prefab-recipes), then the bible status goes to ported. Console prefab built 2026-12-12 (SupermatterMonitorConsole); bible card ported"
     status: completed
   - id: map-engine-room
-    content: "rig — a test engine room the scenarios load (chamber behind reinforced windows seen from the control room, emitters outside firing in, 4 coils inside, loop with pump, filter (plasma and O2 to waste), thermomachine, connector ports with 2 N2 canisters, HE array to space, 2 radiation closets, monitor console). The owner places the engine on Firststation by hand once it works (owner, 2026-12-12); the engine-room SMES there starts partly charged (~10–15 min of station load). 2026-12-12: the scenarios build compact rigs in code on the test room's free floor instead (the room has no six-tile clear run); the full engine room stays for the owner's Firststation placement"
-    status: pending
+    content: "rig — a test engine room the scenarios load (chamber behind reinforced windows seen from the control room, emitters outside firing in, 4 coils inside, loop with pump, filter (plasma and O2 to waste), thermomachine, connector ports with 2 N2 canisters, HE array to space, 2 radiation closets, monitor console). The owner places the engine on Firststation by hand once it works (owner, 2026-12-12); the engine-room SMES there starts partly charged (~10–15 min of station load). 2026-12-12: the scenarios build compact rigs in code on the test room's free floor instead (the room has no six-tile clear run); the full engine room stays for the owner's Firststation placement. 2026-12-14: the owner's engine room is in Firststation.json"
+    status: completed
   - id: scenarios
     content: "rig — PlayMode: emitter → crystal → coil → circuit power on the grid; delam: warnings → countdown → ResolveBlast with the resolve frame under 100 ms, every slice within 8 ms and the drain done within 2.5 s at the cap; touch-dust (body and item, disk relocates); HE loop cools a hot canister's gas. MPPM: remote client sees glow, arcs and countdown; remote client in the beam takes the burn. Built 2026-12-12: SupermatterScenarios (category Supermatter: emitter → crystal → coil → SMES and the monitor panel; neglect → countdown → blast; wrench consumed, disk relocated, body dusted to ash; HE run cools a 600 K canister) and mppm:supermatter (SupermatterAutomation: remote client sees glow, arcs, countdown start and abort, and takes the beam's burn). They found and fixed: InSight looping forever on the crystal's own tile, the arc and contact overlap buffers cutting targets in a built room, the ash pile looked up by name instead of id, and BodyRadiation's RequireComponent blocking OfflineHumanoid's strip"
     status: completed
   - id: tune
-    content: "rig — check the /tg/ power numbers in play (stations barely draw load today, so no load-matching); set the blast cap from the scenario's drain time; playtest the cold start. Blast cap kept at 600: the big-blast profile drains a 600 blast on Firststation in ~1.0 s, inside the ~2 s target. Left: /tg/ power numbers and the cold start, in the owner's hand test"
-    status: in_progress
+    content: "rig — check the /tg/ power numbers in play (stations barely draw load today, so no load-matching); set the blast cap from the scenario's drain time; playtest the cold start. Blast cap kept at 600: the big-blast profile drains a 600 blast on Firststation in ~1.0 s, inside the ~2 s target. Owner hand test 2026-12-14: stable with a proper cooling loop, with slack for riskier setups and room for engineers to improve the design; switched on with no cooling it spirals into a delamination, as intended"
+    status: completed
   - id: docs-sync
     content: "each PR — update-system-docs: new system map systems/supermatter.md; atmospherics, electricity, health, machine-interface maps; INDEX coverage; CE2 / ENG18 status"
     status: completed
@@ -78,11 +78,11 @@ isProject: false
 
 ## Implements
 
-- Catalog row **CE2** ([expected-content-station.md](../milestones/expected-content-station.md), Chief Engineer, slice MVP3), decision 13 (the supermatter, 2026-12-01), and the new Station Engineer row **ENG18** "Start the supermatter" (slice MVP3) this plan adds. No MVP3 gate doc exists yet, so there is no slice **Done when** to quote; this plan's **Done when** stands in until the owner writes one.
-- [electricity.md](../design/electricity.md) §2 (supermatter, emitters, arcs and coils, touching it, the monitor, delamination, radiation), §7 (arc shocks), §8, §9.
-- [atmospherics.md](../design/atmospherics.md) §6 (heat-exchange pipes, thermomachines), §3 (the four gases).
-- [health.md](../design/health.md) §2 (radiation), §4 (turned to ash); [armor.md](../design/armor.md) §3 (radiation suit).
-- [explosives-destruction.md](../design/explosives-destruction.md) §2 (the blast); [main-hud.md](../design/main-hud.md) §4 (machine screen), §9 (radiation alert); [construction.md](../design/construction.md) §2 (wrench to bolt).
+- Catalog row **CE2** ([expected-content-station.md](../../milestones/expected-content-station.md), Chief Engineer, slice MVP3), decision 13 (the supermatter, 2026-12-01), and the new Station Engineer row **ENG18** "Start the supermatter" (slice MVP3) this plan adds. No MVP3 gate doc exists yet, so there is no slice **Done when** to quote; this plan's **Done when** stands in until the owner writes one.
+- [electricity.md](../../design/electricity.md) §2 (supermatter, emitters, arcs and coils, touching it, the monitor, delamination, radiation), §7 (arc shocks), §8, §9.
+- [atmospherics.md](../../design/atmospherics.md) §6 (heat-exchange pipes, thermomachines), §3 (the four gases).
+- [health.md](../../design/health.md) §2 (radiation), §4 (turned to ash); [armor.md](../../design/armor.md) §3 (radiation suit).
+- [explosives-destruction.md](../../design/explosives-destruction.md) §2 (the blast); [main-hud.md](../../design/main-hud.md) §4 (machine screen), §9 (radiation alert); [construction.md](../../design/construction.md) §2 (wrench to bolt).
 - Owner, 2026-12-12: phase order 0–6 agreed; the monitor drafted in the UI bible before any Unity UI.
 - Deviates from no design doc. Every rule that goes past them was added to them on this branch (**Design changes**).
 
@@ -294,3 +294,10 @@ Phase 5 (failure), 2026-12-12, where the build went past or around the todos:
 - **The geiger has no on/off switch and no scan-a-person**; it always reads.
 - **Touch-dust by contact is a shell sweep**, not a collision callback: walls of the crystal's own colliders grown by 8 cm, checked every 0.1 s on the server, catches walking, crawling, dragged and thrown bodies and loose items alike.
 - **Ash needs the `AshPile` item** from `prefab-recipes`; until then a dusted body leaves nothing.
+
+Close-out, 2026-12-14:
+
+- **Firststation carries the engine.** The owner built the engine room by hand; it replaced `Firststation.json`, and the scenarios keep their compact rigs built in code. `delam_perf.py` (`Testing/performance/`) measures a delamination on it.
+- **Tune signed off by the owner's hand test:** with a proper cooling loop the engine runs stable with slack for riskier setups, and switched on with no cooling it spirals into a delamination, which is the intent. /tg/'s power numbers stay.
+- **HE pipes don't glow above 500 K yet** (`atmospherics.md` §6). Deferred by the owner to a follow-up; the engine works without it.
+- **Big blasts** got one distant boom heard through walls and a station-wide shake for a devastating blast (/tg/ `shake_the_room`), in place of a burst of per-tile break sounds; see the structural-destruction map.
