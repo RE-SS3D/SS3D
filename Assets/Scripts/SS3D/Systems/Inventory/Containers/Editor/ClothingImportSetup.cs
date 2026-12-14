@@ -488,6 +488,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SerializedProperty hidden = so.FindProperty("_occludedBodyRenderers");
             hidden.arraySize = occluded.Length;
             for (int i = 0; i < occluded.Length; i++) hidden.GetArrayElementAtIndex(i).stringValue = occluded[i];
+            // Copies of SyndicateHardsuit must not inherit hardsuit slot or facial occlusion.
+            so.FindProperty("_occludedClothTypes").arraySize = 0;
+            so.FindProperty("_hidesFacialStyle").boolValue = false;
             // New garments start as a copy of JumpsuitGrey; its ankle-only leg meshes fit only the standard jumpsuits.
             so.FindProperty("_bodyMeshOverrides").arraySize = 0;
             so.ApplyModifiedPropertiesWithoutUndo();

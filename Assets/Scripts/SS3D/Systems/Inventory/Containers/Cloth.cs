@@ -21,6 +21,25 @@ namespace SS3D.Systems.Inventory.Containers
             public Mesh CoveredMesh;
         }
 
+        /// <summary>Body renderers hidden by a full-coverage hardsuit (torso, limbs, hands and underwear).</summary>
+        public static readonly string[] HardsuitBodyRenderers =
+        {
+            "HumanTorso", "HumanArmLeft", "HumanArmRight", "HumanLegLeft", "HumanLegRight",
+            "HumanHandLeft", "HumanHandRight", "UnderwearTop", "UnderwearBottom",
+        };
+
+        /// <summary>Worn clothing slots hidden underneath a full-coverage hardsuit (jumpsuit and gloves).</summary>
+        public static readonly ClothType[] HardsuitOccludedClothTypes =
+        {
+            ClothType.Jumpsuit, ClothType.GloveLeft, ClothType.GloveRight,
+        };
+
+        /// <summary>Worn clothing slots hidden underneath an enclosed hardsuit helmet (masks, eyewear and earwear).</summary>
+        public static readonly ClothType[] HardsuitHelmetOccludedClothTypes =
+        {
+            ClothType.Mask, ClothType.Glasses, ClothType.EarLeft, ClothType.EarRight,
+        };
+
         [SerializeField]
         private SerializableDictionary<ClothType, Mesh> _clothMeshes;
 
@@ -29,6 +48,14 @@ namespace SS3D.Systems.Inventory.Containers
 
         [SerializeField]
         private string[] _occludedBodyRenderers;
+
+        [Tooltip("Other worn clothing slots hidden while this garment is equipped (e.g. a hardsuit hiding gloves and jumpsuits, or a hardsuit helmet hiding masks and eyewear).")]
+        [SerializeField]
+        private ClothType[] _occludedClothTypes;
+
+        [Tooltip("Hide spawned facial hair and eyebrows while worn (for full-face helmets and enclosed headgear).")]
+        [SerializeField]
+        private bool _hidesFacialStyle;
 
         [SerializeField]
         private BodyMeshOverride[] _bodyMeshOverrides;
@@ -39,18 +66,34 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Opaque equipment can conceal underlying body/clothing surfaces to prevent clipping.</summary>
         public string[] OccludedBodyRenderers => _occludedBodyRenderers;
 
+        /// <summary>Other worn clothing slots concealed underneath this garment to prevent clipping.</summary>
+        public ClothType[] OccludedClothTypes => _occludedClothTypes;
+
         /// <summary>Anything worn on the head (hats, helmets, hoods) hides the head hair, which would poke through it.</summary>
         public bool HidesHair => TryGetClothMesh(ClothType.Head, out _);
 
+        /// <summary>Whether wearing this garment hides facial hair and eyebrows (e.g. enclosed helmets).</summary>
+        public bool HidesFacialStyle => _hidesFacialStyle;
+
         /// <summary>
-        /// Whether wearing this item hides <paramref name="renderer"/>: a body renderer it names, or the head hair
-        /// when <see cref="HidesHair"/>. Beards and eyebrows stay visible.
+        /// Whether wearing this item hides <paramref name="renderer"/>: a body renderer it names, an underlying
+        /// worn clothing slot in <see cref="OccludedClothTypes"/>, the head hair when <see cref="HidesHair"/>,
+        /// or facial hair and eyebrows when <see cref="HidesFacialStyle"/>.
         /// </summary>
         public bool Occludes(Renderer renderer)
         {
             if (renderer == null) return false;
             if (_occludedBodyRenderers != null && Array.IndexOf(_occludedBodyRenderers, renderer.name) >= 0) return true;
-            return HidesHair && HumanoidStyleApplier.IsHeadHair(renderer.transform);
+            if (_occludedClothTypes != null && _occludedClothTypes.Length > 0
+                && renderer.TryGetComponent(out ClothedBodyPart part)
+                && !TryGetClothMesh(part.Type, out _)
+                && Array.IndexOf(_occludedClothTypes, part.Type) >= 0)
+            {
+                return true;
+            }
+
+            if (HidesHair && HumanoidStyleApplier.IsHeadHair(renderer.transform)) return true;
+            return _hidesFacialStyle && HumanoidStyleApplier.IsFacialStyle(renderer.transform);
         }
 
         /// <summary>Optional per-item materials; empty preserves the body's palette material.</summary>

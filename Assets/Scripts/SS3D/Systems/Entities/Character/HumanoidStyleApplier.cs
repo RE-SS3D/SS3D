@@ -104,6 +104,17 @@ namespace SS3D.Systems.Entities.Character
             return false;
         }
 
+        /// <summary>True for spawned facial hair or eyebrows: anything under the facial hair or eyebrow sockets.</summary>
+        public static bool IsFacialStyle(Transform transform)
+        {
+            for (Transform t = transform; t != null; t = t.parent)
+            {
+                if (t.name is FacialHairSocketName or EyebrowSocketName) return true;
+            }
+
+            return false;
+        }
+
         private static Transform EnsureSocket(GameObject root, string socketName)
         {
             Transform existing = FindDescendant(root.transform, socketName);

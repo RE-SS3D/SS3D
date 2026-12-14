@@ -128,6 +128,32 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return asset;
         }
 
+        /// <summary>
+        /// Writes standard full-coverage occlusion onto a hardsuit suit (<see cref="ClothType.ExoSuit"/>)
+        /// or enclosed hardsuit helmet (<see cref="ClothType.Head"/>). Reusable by future hardsuit recipes.
+        /// </summary>
+        internal static void ApplyHardsuitOcclusion(SerializedObject clothSo, ClothType type)
+        {
+            string[] hiddenRenderers = type == ClothType.ExoSuit ? Cloth.HardsuitBodyRenderers : Array.Empty<string>();
+            SerializedProperty occludedRenderers = clothSo.FindProperty("_occludedBodyRenderers");
+            occludedRenderers.arraySize = hiddenRenderers.Length;
+            for (int i = 0; i < hiddenRenderers.Length; i++)
+                occludedRenderers.GetArrayElementAtIndex(i).stringValue = hiddenRenderers[i];
+
+            ClothType[] hiddenSlots = type switch
+            {
+                ClothType.ExoSuit => Cloth.HardsuitOccludedClothTypes,
+                ClothType.Head => Cloth.HardsuitHelmetOccludedClothTypes,
+                _ => Array.Empty<ClothType>(),
+            };
+            SerializedProperty occludedSlots = clothSo.FindProperty("_occludedClothTypes");
+            occludedSlots.arraySize = hiddenSlots.Length;
+            for (int i = 0; i < hiddenSlots.Length; i++)
+                occludedSlots.GetArrayElementAtIndex(i).intValue = (int)hiddenSlots[i];
+
+            clothSo.FindProperty("_hidesFacialStyle").boolValue = type == ClothType.Head;
+        }
+
         private static ObjectAssetReference Build(GameObject model, SkinnedMeshRenderer target, string name,
             string foldedName, string template, ClothType type, Trait trait, Material[] materials)
         {
@@ -164,12 +190,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 list.GetArrayElementAtIndex(0).FindPropertyRelative("_value").objectReferenceValue = mesh;
                 var mats = so.FindProperty("_wornMaterials"); mats.arraySize = materials.Length;
                 for (int i = 0; i < materials.Length; i++) mats.GetArrayElementAtIndex(i).objectReferenceValue = materials[i];
-                var occluded = so.FindProperty("_occludedBodyRenderers");
-                string[] hidden = type == ClothType.ExoSuit
-                    ? new[] { "HumanTorso", "HumanArmLeft", "HumanArmRight", "HumanLegLeft", "HumanLegRight", "UnderwearTop", "UnderwearBottom", "Jumpsuit" }
-                    : Array.Empty<string>();
-                occluded.arraySize = hidden.Length;
-                for (int i = 0; i < hidden.Length; i++) occluded.GetArrayElementAtIndex(i).stringValue = hidden[i];
+                ApplyHardsuitOcclusion(so, type);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 WirePresentation(root, world, worn);
                 var armor = root.GetComponent<ArmorItemExtension>();

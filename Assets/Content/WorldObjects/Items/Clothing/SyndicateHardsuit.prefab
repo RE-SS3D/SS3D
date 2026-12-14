@@ -235,9 +235,12 @@ MonoBehaviour:
   - HumanArmRight
   - HumanLegLeft
   - HumanLegRight
+  - HumanHandLeft
+  - HumanHandRight
   - UnderwearTop
   - UnderwearBottom
-  - Jumpsuit
+  _occludedClothTypes: 050000000700000008000000
+  _hidesFacialStyle: 0
   _bodyMeshOverrides: []
 --- !u!114 &173897779263585381
 MonoBehaviour:
@@ -315,6 +318,10 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2527334834019670621}
   _networkObjectCache: {fileID: 2527334834019670621}
   _heatProtection: 0.7
+  _keepsBloodIn: 1
+  _breachedColdProtection: 0.75
+  _breachThreshold: 10
+  _breachStrength: 42
 --- !u!65 &5240366372594779017
 BoxCollider:
   m_ObjectHideFlags: 0

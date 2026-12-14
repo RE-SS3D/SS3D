@@ -229,6 +229,8 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   - {fileID: 2100000, guid: ca5fe5ab40dee8ba88d7881e8cff1179, type: 2}
   _occludedBodyRenderers: []
+  _occludedClothTypes: 0300000002000000090000000a000000
+  _hidesFacialStyle: 1
   _bodyMeshOverrides: []
 --- !u!114 &5067584742411346480
 MonoBehaviour:
@@ -307,6 +309,9 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -1921154974467191097}
   _heatProtection: 0.7
   _keepsBloodIn: 0
+  _breachedColdProtection: 0.75
+  _breachThreshold: 10
+  _breachStrength: 42
 --- !u!65 &2175455453694927281
 BoxCollider:
   m_ObjectHideFlags: 0

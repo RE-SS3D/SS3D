@@ -125,6 +125,76 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void HardsuitSuit_HidesGlovesAndHands_AndRestoresOnRemoval()
+        {
+            ClothesDisplayer display = _human.GetComponent<ClothesDisplayer>();
+            Item gloves = CreateItem("GloveSyndicate");
+            Item suit = CreateItem("SyndicateHardsuit");
+
+            Change(display, gloves, ClothType.GloveLeft, true);
+            Change(display, gloves, ClothType.GloveRight, true);
+            Assert.That(Renderer("GloveLeft").forceRenderingOff, Is.False);
+            Assert.That(Renderer("GloveRight").forceRenderingOff, Is.False);
+
+            Change(display, suit, ClothType.ExoSuit, true);
+            Assert.That(Renderer("GloveLeft").forceRenderingOff, Is.True);
+            Assert.That(Renderer("GloveRight").forceRenderingOff, Is.True);
+            Assert.That(Renderer("HumanHandLeft").forceRenderingOff, Is.True);
+            Assert.That(Renderer("HumanHandRight").forceRenderingOff, Is.True);
+
+            Change(display, suit, ClothType.ExoSuit, false);
+            Assert.That(Renderer("GloveLeft").forceRenderingOff, Is.False);
+            Assert.That(Renderer("GloveRight").forceRenderingOff, Is.False);
+            Assert.That(Renderer("HumanHandLeft").forceRenderingOff, Is.False);
+            Assert.That(Renderer("HumanHandRight").forceRenderingOff, Is.False);
+        }
+
+        [Test]
+        public void HardsuitHelmet_HidesMasksEyewearEarwearAndFacialStyle_AndRestoresOnRemoval()
+        {
+            ClothesDisplayer display = _human.GetComponent<ClothesDisplayer>();
+            Item mask = CreateItem("FacewearGasMask");
+            Item glasses = CreateItem("Sunglasses");
+            Item headset = CreateItem("Headset");
+            Item helmet = CreateItem("SyndicateHardsuitHelmet");
+
+            var beardSocket = new GameObject("FacialHairSocket");
+            beardSocket.transform.SetParent(_human.transform, false);
+            var beard = new GameObject("FullBeard", typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<Renderer>();
+            beard.transform.SetParent(beardSocket.transform, false);
+
+            var browSocket = new GameObject("EyebrowSocket");
+            browSocket.transform.SetParent(_human.transform, false);
+            var brows = new GameObject("Brows", typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<Renderer>();
+            brows.transform.SetParent(browSocket.transform, false);
+
+            Change(display, mask, ClothType.Mask, true);
+            Change(display, glasses, ClothType.Glasses, true);
+            Change(display, headset, ClothType.EarLeft, true);
+            Assert.That(Renderer("Mask").forceRenderingOff, Is.False);
+            Assert.That(Renderer("Glasses").forceRenderingOff, Is.False);
+            Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.False);
+            Assert.That(beard.forceRenderingOff, Is.False);
+            Assert.That(brows.forceRenderingOff, Is.False);
+
+            Change(display, helmet, ClothType.Head, true);
+            Assert.That(Renderer("Mask").forceRenderingOff, Is.True);
+            Assert.That(Renderer("Glasses").forceRenderingOff, Is.True);
+            Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.True);
+            Assert.That(Renderer("EarWearRight").forceRenderingOff, Is.True);
+            Assert.That(beard.forceRenderingOff, Is.True);
+            Assert.That(brows.forceRenderingOff, Is.True);
+            Assert.That(Renderer("Hat").forceRenderingOff, Is.False, "Helmet must never hide its own slot");
+
+            Change(display, helmet, ClothType.Head, false);
+            Assert.That(Renderer("Mask").forceRenderingOff, Is.False);
+            Assert.That(Renderer("Glasses").forceRenderingOff, Is.False);
+            Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.False);
+            Assert.That(beard.forceRenderingOff, Is.False);
+            Assert.That(brows.forceRenderingOff, Is.False);
+        }
+
         private Renderer Renderer(string name) => _human.GetComponentsInChildren<Renderer>(true).First(r => r.name == name);
         private Item CreateItem(string name) => ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ClothingRoot + name + ".prefab"), _scene)).GetComponent<Item>();
 
