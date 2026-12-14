@@ -1281,7 +1281,383 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: LockerArmory
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerAtmospherics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazard
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardCustodial
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardScience
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardSecurity
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardVirology
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBomb
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCE
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCMO
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCargo
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerChemistry
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerClown
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineering
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineeringElectrical
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineeringWelding
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEvidence
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFire
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFreezer
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFreezerReinforced
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerGenetics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerHOS
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMedical
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMime
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMining
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerOxygen
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerQM
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRD
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRadiation
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerReinforced
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRobotics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerScience
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: LockerSecure
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerSurgery
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerSyndicate
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerTools
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerVirology
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWarden
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeBlack
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeBlue
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeGreen
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeGrey
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeOrange
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobePurple
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeRainbow
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeRed
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeWhite
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeYellow
     Mode: 0
     Subcategory: 104
     Heading: Lockers

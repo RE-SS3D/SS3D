@@ -77,6 +77,8 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Bartender / Chef | Service |
 | Assistant | Civilian |
 
+Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This follows the distinction between ordinary and access-controlled closets in [expected content U12](../milestones/expected-content.md) and /tg/'s `code/game/objects/structures/crates_lockers/closets/secure/`.
+
 **Armory is a command-chain level.** Only the Warden, the Head of Security and the Captain carry it. An officer draws standard gear from the security lockers; the armory's heavier weapons are issued by whoever holds the key, so opening it is a decision someone answers for, and a round with no Warden or Head of Security leaves that decision with the Captain. That's SS13's rule: an officer's card never opens the armory, however small the crew.
 
 **Until Playtest 1 is done, officers keep Armory.** The Nuke Ops playtest has an M4 in the armory for Security to defend the station with, and an 8-player round may have no Captain to open it. The rule above takes over after Playtest 1, with the station round (`expected-content-station.md` Decision 7).
