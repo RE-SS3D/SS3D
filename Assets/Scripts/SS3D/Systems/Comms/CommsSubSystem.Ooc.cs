@@ -241,6 +241,7 @@ namespace SS3D.Systems.Comms
 
             OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
             message.Character = CharacterOf(conn);
+            message.SpeakerObjectId = GhostObjectIdOf(conn);
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
@@ -318,6 +319,15 @@ namespace SS3D.Systems.Comms
             return string.Empty;
         }
 
+        /// <summary>The object id of the connection's ghost, or -1 if it has none.</summary>
+        private static int GhostObjectIdOf(NetworkConnection conn)
+        {
+            foreach (FishNet.Object.NetworkObject nob in conn.Objects)
+                if (nob != null && nob.TryGetComponent(out SS3D.Systems.Entities.Humanoid.HumanoidGhostController _))
+                    return nob.ObjectId;
+            return -1;
+        }
+
         /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>
         private static bool IsDead(NetworkConnection conn, PlayerSubSystem players)
         {
@@ -353,6 +363,7 @@ namespace SS3D.Systems.Comms
             Text = text,
             UnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             IsSystem = system,
+            SpeakerObjectId = -1,
         };
 
         private static ServerRoleTypes GetRole(string ckey)

@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities;
+using SS3D.Systems.Health;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -42,6 +43,28 @@ namespace SS3D.Systems.Comms
             }
 
             return distance <= _config.GraceDistance ? AudibilityTier.Muffled : AudibilityTier.Inaudible;
+        }
+
+        /// <summary>
+        /// The best tier a listener in this health can hear: nothing while unconscious or dying, garbled while critical.
+        /// </summary>
+        public static AudibilityTier HearingCap(HealthSnapshot health)
+        {
+            if (health.State == HealthState.Dead || health.IsCardiacArrest || !health.IsConscious)
+            {
+                return AudibilityTier.Inaudible;
+            }
+
+            return health.State == HealthState.Critical ? AudibilityTier.Muffled : AudibilityTier.Clear;
+        }
+
+        /// <summary>
+        /// What a line shows now: the tier it was heard at, or worse if the listener has since moved out of range.
+        /// Walking closer never un-garbles a line that was muffled when it was said.
+        /// </summary>
+        public static AudibilityTier Settle(AudibilityTier heard, AudibilityTier now)
+        {
+            return (AudibilityTier)Mathf.Min((int)heard, (int)now);
         }
 
         /// <summary>

@@ -69,6 +69,11 @@ namespace SS3D.Systems.Comms
         /// instead of flashing it up. Marked here rather than told by timestamp, since the client's clock may be off.
         /// </summary>
         public bool Replay;
+        /// <summary>
+        /// Dead chat: the object id of the ghost that said it, so ghosts around it see a bubble over it (comms.md §7);
+        /// -1 for an observer with no ghost and on every other channel.
+        /// </summary>
+        public int SpeakerObjectId;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
