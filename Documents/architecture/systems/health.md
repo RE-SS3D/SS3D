@@ -71,7 +71,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 ## Extension points
 
-- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)).
+- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)). An admin's godmode is per body (`SetServerBody`, the [admin inspector](admin-inspector.md)) and server-only. Tools set a pool outright with `SetPool(SystemicPool, value)` (the `blood` command, the inspector), and `HealthAdmin` gives the inspector a full heal and brute and burn as totals.
 
 - `IHealthEffectModifier` — virology/chemistry/stamina deltas (Phase 7+)
 - `ApplyDamage(BodyZone, MeleeDamagePacket)` — melee combat input (`MeleeDamagePacket` lives in Health)

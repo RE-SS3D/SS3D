@@ -31,7 +31,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator SetRemoteBlood(float ratio)
         {
             HumanHealthController health = RemoteHealth();
-            if (!health.SetBloodVolumeRatio(ratio))
+            if (!health.SetPool(SystemicPool.Blood, ratio))
             {
                 throw new InvalidOperationException("blood_client: the remote body is invincible");
             }

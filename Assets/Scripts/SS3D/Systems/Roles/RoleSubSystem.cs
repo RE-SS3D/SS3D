@@ -570,6 +570,54 @@ namespace SS3D.Systems.Roles
             return job.Name;
         }
 
+        /// <summary>
+        /// Server: an admin moves <paramref name="entity"/>'s player to <paramref name="job"/>: their role, the job counts and
+        /// the crew manifest. Their ID's access and their clothes stay (<see cref="ServerDressAs"/> changes the clothes). False
+        /// for a body without a player or an unknown job.
+        /// </summary>
+        [Server]
+        public bool ServerReassignJob(Entity entity, string job)
+        {
+            Player player = entity.Mind != null ? entity.Mind.player.Value : null;
+            if (player == null || !_roleData.TryGetValue(job ?? string.Empty, out RoleData role))
+            {
+                return false;
+            }
+
+            Assign(player, job);
+            RefreshJobCounts();
+            RecordInManifest(player, entity, role);
+            return true;
+        }
+
+        /// <summary>
+        /// Server: dresses <paramref name="entity"/> in <paramref name="job"/>'s worn loadout, deleting the clothes, bag and belt
+        /// it wears first. The ID, PDA, pockets and hands stay. False for an unknown job or a body without an inventory.
+        /// </summary>
+        [Server]
+        public bool ServerDressAs(Entity entity, string job)
+        {
+            if (!_roleData.TryGetValue(job ?? string.Empty, out RoleData role) || role.Loadout == null
+                || !entity.TryGetComponent(out HumanInventory inventory))
+            {
+                return false;
+            }
+
+            Dictionary<ContainerType, AttachedContainer> outfit = new();
+            foreach (KeyValuePair<ContainerType, AttachedContainer> slot in WornContainers(inventory))
+            {
+                if (slot.Key is not (ContainerType.Pocket or ContainerType.Identification or ContainerType.Pda))
+                {
+                    slot.Value.Purge();
+                    outfit.Add(slot.Key, slot.Value);
+                }
+            }
+
+            SpawnLoadoutEquipment(outfit, role.Loadout);
+            inventory.TriggerInventorySetup();
+            return true;
+        }
+
         [Server]
         private void RecordInManifest(Player player, Entity entity, RoleData role)
         {

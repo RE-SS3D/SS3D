@@ -254,6 +254,20 @@ namespace SS3D.Tests.EditMode
         };
 
         [Test]
+        public void Here_EndsWithTheTileUnderTheMouse()
+        {
+            GameObject[] things = { Spawned("Locker"), Spawned("Wrench"), Spawned("Light"), Spawned("Wall") };
+
+            List<HereChip> chips = InspectHere.FromCandidates(things, new TileCoord(0, 3, -2));
+
+            CollectionAssert.AreEqual(new[] { "Locker", "Wrench", "Light", "Tile 3, -2" }, chips.Select(chip => chip.Name).ToArray(),
+                "The tile comes last and keeps its place in a full row");
+            Assert.AreEqual(InspectTargetKind.Tile, chips[3].Target.Kind);
+            Assert.AreEqual(new Vector2Int(3, -2), chips[3].Target.Tile.Grid);
+            Assert.AreEqual("hatch", chips[3].Icon);
+        }
+
+        [Test]
         public void TileCatalog_ListsOneLayersTiles_ByPaletteName()
         {
             GenericObjectSo[] assets =

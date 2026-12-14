@@ -47,6 +47,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
             /// <summary>A box too big to take.</summary>
             Refused,
+
+            /// <summary>The tile open in the admin inspector: red, as an inspected object's outline is.</summary>
+            Inspected,
         }
 
         public void ShowSelection(IReadOnlyCollection<Vector2Int> cells)
@@ -66,7 +69,7 @@ namespace SS3D.Systems.Tile.MapEditor
             (Color fill, Color edge, Color curtain) = style switch
             {
                 PreviewStyle.Move => (new Color(0.35f, 0.92f, 0.4f, 0.36f), new Color(0.65f, 1f, 0.68f, 1f), new Color(0.4f, 0.95f, 0.45f, 0.2f)),
-                PreviewStyle.Refused => (new Color(1f, 0.3f, 0.3f, 0.32f), new Color(1f, 0.5f, 0.5f, 1f), new Color(1f, 0.35f, 0.35f, 0.18f)),
+                PreviewStyle.Refused or PreviewStyle.Inspected => (new Color(1f, 0.3f, 0.3f, 0.32f), new Color(1f, 0.5f, 0.5f, 1f), new Color(1f, 0.35f, 0.35f, 0.18f)),
                 _ => (new Color(1f, 1f, 1f, 0.22f), new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0.14f)),
             };
             Fill(_preview ??= NewLayer("Preview"), cells, fill, edge, curtain);

@@ -87,10 +87,12 @@ namespace SS3D.Systems.IdAccess
             return _records.TryGetValue(recordId, out record);
         }
 
+        /// <param name="needsAll">False when any one of <paramref name="requiredAccess"/>'s levels will do (a door set to "any one").</param>
         public AccessCheckResult CheckAccess(
             HumanInventory inventory,
             AccessMask requiredAccess,
-            IAuthLogDevice device)
+            IAuthLogDevice device,
+            bool needsAll = true)
         {
             if (requiredAccess.IsNone)
             {
@@ -111,7 +113,7 @@ namespace SS3D.Systems.IdAccess
                 return noCredential;
             }
 
-            bool passed = record.Access.HasAll(requiredAccess);
+            bool passed = needsAll ? record.Access.HasAll(requiredAccess) : record.Access.HasAny(requiredAccess);
             var result = passed
                 ? AccessCheckResult.Pass(recordId, record.Access)
                 : AccessCheckResult.Fail(AccessCheckFailureReason.InsufficientAccess);

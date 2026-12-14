@@ -651,6 +651,28 @@ namespace SS3D.Systems.Health
             };
         }
 
+        /// <summary>
+        /// <paramref name="pools"/> with one pool set outright: blood clamped to 0–1, oxygen debt and toxin to 0 and up.
+        /// Testing and admin tools (the <c>blood</c> command, the admin inspector); the simulation only moves pools by deltas.
+        /// </summary>
+        public static SystemicPools WithPool(SystemicPools pools, SystemicPool pool, float value)
+        {
+            switch (pool)
+            {
+                case SystemicPool.Blood:
+                    pools.BloodVolumeRatio = Clamp01(value);
+                    break;
+                case SystemicPool.OxyDebt:
+                    pools.OxyDebt = Math.Max(0f, value);
+                    break;
+                case SystemicPool.Toxin:
+                    pools.ToxinConcentration = Math.Max(0f, value);
+                    break;
+            }
+
+            return pools;
+        }
+
         private static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
     }
 }
