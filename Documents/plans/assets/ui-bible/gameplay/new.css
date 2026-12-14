@@ -1101,3 +1101,12 @@
 .gp .gn.pile-picker__turn--next .gp-icon { rotate: -90deg; }
 .gp .gn.pile-picker__turn.is-off { opacity: 0.3; }
 .gp .gn.pile-picker__page { --gp-fs: 10px; }
+
+/* ══ Held item menu: the #held specimen (components.css .held-item-menu), fitted to the tree's base rules ══════════════ */
+.gp .gn.held-item-menu { position: absolute; align-items: center; }
+.gp .gn.held-item-menu__band { position: relative; flex-direction: row; }
+.gp .gn.held-item-menu__slice { position: absolute; left: var(--ui-held-pad); top: var(--ui-held-pad); }
+.gp .gn.held-item-menu__verb { align-items: center; justify-content: center; }
+.gp .gn.held-item-menu__icon { position: relative; flex: 0 0 auto; }
+.gp .gn.held-item-menu__label { --gp-fs: 11px; --gp-fk: 1; line-height: 1; color: rgba(255, 255, 255, 0.9); white-space: nowrap; }
+.gp .gn.held-item-menu__caret { flex: 0 0 auto; }

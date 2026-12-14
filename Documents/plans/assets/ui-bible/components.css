@@ -558,6 +558,93 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+ * Held item menu (new, 2026-12-14): what the item in the active hand can do, in a row over that hand. The radial's
+ * parts unrolled: its black band is a bar of verb containers with the hand well's corners, its wedge a white slice that
+ * slides to the container under the pointer, its petals the same icon over label. No hub: the item is in the hand right
+ * under it, and a caret points there.
+ * ══════════════════════════════════════════════════════════════════════════ */
+/* C# sets left and top: centred on the active hand, its band 12 px over the hand, as a storage panel. */
+.held-item-menu {
+    position: absolute;
+    align-items: center;
+    transform-origin: 50% 100%; /* web-only. USS: transform-origin: center bottom */
+    animation: held-pop 160ms ease-out both; /* web-only: in game the radial's scale-in, from the caret */
+}
+
+@keyframes held-pop { /* web-only */
+    from { opacity: 0; scale: 0.9; }
+}
+
+/* The containers 4 px in from the edge and 2 px apart: the band's 3 px padding plus each container's 1 px margin, as a
+   storage panel's (USS has no gap). Corners fixed in px, so a long row keeps them; parallel to the containers'. */
+.held-item-menu__band {
+    position: relative;
+    flex-direction: row;
+    padding: 3px; /* --ui-held-pad less half --ui-held-gap */
+    border-radius: var(--ui-held-band-radius);
+    background-color: var(--ui-held-band);
+}
+
+/* The wedge's part: the container under the pointer lit, hidden until the pointer is on the band. C# sets its
+   translate to that container's left. Web: --at is its index. */
+.held-item-menu__slice {
+    position: absolute;
+    left: var(--ui-held-pad);
+    top: var(--ui-held-pad);
+    width: var(--ui-held-cell);
+    height: var(--ui-held-cell-height);
+    border-radius: var(--ui-held-radius);
+    background-color: var(--ui-held-slice);
+    opacity: 0;
+    translate: calc(var(--at, 0) * (var(--ui-held-cell) + var(--ui-held-gap))) 0; /* web-only: calc */
+    transition-property: translate, opacity;
+    transition-duration: var(--ui-med), var(--ui-fast);
+    transition-timing-function: ease-out;
+}
+
+.held-item-menu__band.is-on > .held-item-menu__slice {
+    opacity: 1;
+}
+
+/* One verb's container: the radial petal's icon over label, centred with 10 % padding round it (72 × 60 round 48 px
+   of content and labels up to ~58 px). */
+.held-item-menu__verb {
+    width: var(--ui-held-cell);
+    height: var(--ui-held-cell-height);
+    margin: 1px; /* half --ui-held-gap */
+    align-items: center;
+    justify-content: center;
+}
+
+.held-item-menu__icon {
+    width: 28px;
+    height: 28px;
+    margin: 2px;
+    opacity: 0.94;
+}
+
+.held-item-menu__label {
+    margin-top: 5px;
+    font-family: var(--ui-font-text), monospace; /* web-only. USS: -unity-font-definition */
+    font-size: var(--ui-type-label);
+    line-height: 1; /* web-only */
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
+}
+
+/* The storage caret's sprite in the band's black, its point on the hand's centre; 1 px up into the band, as the
+   radial's band runs under its hub, so no seam shows. */
+.held-item-menu__caret {
+    width: 24px;
+    height: 14px;
+    margin-top: -5px;
+    background-image: url("../../../../Assets/Art/Graphics/UI/Chrome/DropdownArrow.png");
+    background-size: 100% 100%;
+    filter: brightness(0); /* web-only. USS: -unity-background-image-tint-color: var(--ui-held-band) */
+    opacity: 0.86;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
  * Menu screens (character setup and its kin)
  * ══════════════════════════════════════════════════════════════════════════ */
 /* SquareDeal's line box is exactly 1 em (ascent .75 + descent .25), which is also UI Toolkit's line height for it:

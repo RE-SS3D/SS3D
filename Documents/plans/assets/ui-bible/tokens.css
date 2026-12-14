@@ -76,6 +76,18 @@
     --ui-radial-ring: 90.5px;      /* hub inset from the disc's edge: (size - hub) / 2 */
     --ui-radial-band: 91.5px;      /* the disc's dark band: 1 px past the hub's edge, so the two anti-aliased edges
                                       don't meet and leave a light seam */
+    /* ── Held item menu (new, 2026-12-14): the radial's band unrolled into a row over the active hand ── */
+    --ui-held-band: rgba(0, 0, 0, 0.86);       /* the radial's disc: black at --ui-radial-disc-alpha */
+    --ui-held-slice: rgba(255, 255, 255, 0.41); /* the radial's wedge: white at --ui-radial-wedge-alpha */
+    /* Each verb is its own container, 10 % padding round its 48 px icon and label (owner, 2026-12-14), set into the
+       band as storage cells are into their panel */
+    --ui-held-cell: 72px;          /* a verb's container: width */
+    --ui-held-cell-height: 60px;   /* and height: 6 px over and under the 48 px of icon and label */
+    --ui-held-pad: 4px;            /* band edge to container, as a storage panel's edge to its first cell */
+    --ui-held-gap: 2px;            /* between containers, as storage cells */
+    --ui-held-radius: var(--ui-frame-radius); /* a container's corner: the hand well's 6 px (owner, 2026-12-14, over the
+                                                 gear slot's 9.6) */
+    --ui-held-band-radius: 10px;   /* the container's 6 plus the 4 px pad, so the corners run parallel */
     /* ── Map editor (B): new, no reference. The camera dial is the radial at 80 px, hub and band in the same way ── */
     --ui-dial: 100px;
     --ui-dial-hub: 47.5px;

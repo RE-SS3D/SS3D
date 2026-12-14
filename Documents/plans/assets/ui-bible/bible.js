@@ -201,6 +201,15 @@
             panel.style.top = (top - pw.h - 18) + 'px';
             panel.querySelector('.storage-panel__caret').style.left = (s.x + s.w / 2 - left) + 'px';
         });
+        // A held item menu: centred on its hand, the band 12 px over it. Its own size from offset*, which its pop-in
+        // scale doesn't change (C#: the same sums on the hand's worldBound).
+        $$('.held-item-menu[data-anchor]', root).forEach(menu => {
+            const src = $(menu.dataset.anchor, root);
+            if (!src || menu.offsetParent === null || src.offsetParent === null) return;
+            const s = local(src, root);
+            menu.style.left = (s.x + s.w / 2 - menu.offsetWidth / 2) + 'px';
+            menu.style.top = (s.y - 12 - $('.held-item-menu__band', menu).offsetHeight) + 'px';
+        });
     }
 
     // An element in a hidden tab has no boxes, so nothing in it can be measured or placed yet.
@@ -396,6 +405,69 @@
         const start = RADIAL.find(o => o.label === el.dataset.point);
         if (start) point(start.dir * RADIAL_STEP);
         el.replaceWith(m);
+    }
+
+    // ── Held item menu: the radial's band, wedge and petals unrolled into a row over the active hand ──
+    // The verbs of what each specimen hand holds: the item's own, then Drop. The radio is the radial's hub item; a
+    // pen's only use in hand is clicking its point in or out.
+    const HELD = {
+        'held-left': [['Interactions/Power', 'Turn on'], ['Interactions/Configure', 'Channel'], ['Interactions/Listen', 'Speaker'], ['Interactions/Discard', 'Drop']],
+        'held-right': [['Interactions/Retract', 'Click'], ['Interactions/Discard', 'Drop']],
+    };
+
+    function heldMenu(verbs, anchor) {
+        const m = h('div', 'held-item-menu');
+        m.dataset.anchor = anchor;
+        const band = h('div', 'held-item-menu__band');
+        band.append(h('div', 'held-item-menu__slice'));
+        verbs.forEach(([icon, label]) => {
+            const v = h('div', 'held-item-menu__verb');
+            v.append(h('div', 'held-item-menu__icon', { icon }), h('div', 'held-item-menu__label', { text: label }));
+            band.append(v);
+        });
+        m.append(band, h('div', 'held-item-menu__caret'));
+        return m;
+    }
+
+    // Over the active hand; clicking the other hand makes it active (wireHands) and opens its item's menu instead.
+    function buildHeld(el) {
+        const root = el.closest('.anchor-root');
+        const open = id => {
+            const m = heldMenu(HELD[id], '#' + id);
+            const old = $('.held-item-menu', root);
+            if (old) old.replaceWith(m);
+            else el.replaceWith(m);
+            anchorAll(root);
+        };
+        open(el.dataset.hand);
+        root.addEventListener('click', e => {
+            const hand = e.target.closest('[data-hands] > .inventory-slot');
+            if (hand && HELD[hand.id] && !hand.classList.contains('inventory-slot--active')) open(hand.id);
+        });
+    }
+
+    // The slice follows the pointer along any held item menu on the page, the gameplay cards' too, and goes when the
+    // pointer leaves the band. Coming back, it appears on the verb instead of sliding from the last one.
+    function wireHeldMenus() {
+        document.addEventListener('pointerover', e => {
+            const verb = e.target.closest('.held-item-menu__verb');
+            if (!verb) return;
+            const band = verb.parentElement;
+            const slice = $('.held-item-menu__slice', band);
+            const at = $$('.held-item-menu__verb', band).indexOf(verb);
+            if (!band.classList.contains('is-on') && slice) {
+                slice.style.transitionProperty = 'opacity';
+                band.style.setProperty('--at', at);
+                void slice.offsetWidth;
+                slice.style.transitionProperty = '';
+            }
+            band.style.setProperty('--at', at);
+            band.classList.add('is-on');
+        });
+        document.addEventListener('pointerout', e => {
+            const band = e.target.closest('.held-item-menu__band');
+            if (band && !band.contains(e.relatedTarget)) band.classList.remove('is-on');
+        });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -4936,6 +5008,17 @@
         { id: 'quick-look', group: 'Inventory and HUD', name: 'Character quick look', layer: OVERLAY, status: 'not-porting',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/CharacterQuickLookView.cs' },
             reason: 'Not porting: never shown. `ExamineOverlaySubSystem` only calls its `Hide()` (hovering a character shows the name; the sheet is Search only). Dead code to delete, not restyle.' },
+        { id: 'held-menu', group: 'Inventory and HUD', name: 'Held item menu', layer: OVERLAY, status: 'drawn', fresh: true, specimen: ['held'], pending: true,
+            design: 'owner, 2026-12-14',
+            needs: 'New view only: the list is the one a right click on the hand already builds (`InteractionController.ShowInventoryItemInteractions`, Drop included); for the held item it opens this row instead of the radial wheel.',
+            summary: 'What the item in the active hand can do, in a row over that hand: the [radial menu](#radial)’s band, wedge and labels unrolled.',
+            calls: [
+                'The radial’s own values: the black band at `--ui-radial-disc-alpha`, the white slice at its wedge’s 41 %, a 28 px icon over an 11 px Kode label. In game the slice takes the wheel’s 20 %, for the same linear-blending reason.',
+                'Each verb is its own 72 × 60 container, 10 % padding round its icon and label, 4 px in from the band’s edge and 2 px apart, as storage cells in their panel (owner, 2026-12-14). The containers take the hand well’s 6 px corners (owner’s pick over the gear slot’s 9.6), the band 10 px so the two run parallel (kept, owner, 2026-12-14); both fixed, so a long row keeps them.',
+                'No hub and no title: the item is in the hand right under it, and the caret points there.',
+                'A right click on anything else (a gear slot, a storage cell, the world) keeps the wheel.',
+                'Centred on its hand, a long list reaches over the other hand while it is open; it closes on a pick.',
+            ] },
         { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
             design: 'the old build’s many-items screenshot; owner, 2026-12-11',
             needs: 'New in game: nothing lists everything under the cursor today (the pick returns the topmost item only), so it needs that query and a small panel.',
@@ -5355,7 +5438,7 @@
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
         ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel', airlock: 'door' }],
         ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
-            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'held-menu': 'hand', 'pile-picker': 'box', 'ooc-column': 'chat',
             'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
         ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand','progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
             'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
@@ -5973,6 +6056,33 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'held-item-menu', rev: '2026-12-14 (5)', area: 'gameplay', surface: 'held-menu',
+            title: 'A menu for what you hold: the radial, unrolled into a row over the active hand',
+            asked: 'I want an interaction menu for things you’re holding, prototype a horizontal menu that opens above the inventory panel, with the same visual style as the radial menu.',
+            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px',
+            changed: [
+                ['Right click on the active hand', 'The radial wheel, centred on the hand', 'A row over the hand: the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the hand'],
+                ['Hub', 'The held item in the middle of the wheel', 'None: the item is in the hand under the caret'],
+                ['Place', 'The wheel kept on screen around the pointer', 'Centred on the active hand, 12 px above it, as a storage panel'],
+                ['Anything else', 'The wheel', 'The wheel, unchanged: gear slots, storage cells and the world'],
+            ],
+            shots: [
+                ['held-menu', 'stack', 'steel in the right hand'],
+                ['held-menu', 'stack-point', 'pointing at Split'],
+                ['held-menu', 'welder', 'a welder in the left hand'],
+            ],
+            look: [['Held item menu', '#held'], ['On the HUD', '#gameplay/held-menu'], ['Radial menu', '#radial']],
+            decide: [
+                'Only the item’s own verbs and Drop, as the wheel lists them today. Add Throw and the other hand-wide keys so the menu shows them too?',
+                'A caret on the hand, as the storage panels have. Keep it, or let the band sit alone?',
+            ],
+            code: [
+                '`InteractionController.ShowInventoryItemInteractions`: for the selected hand’s own item, open the row instead of `_radialMenu.Open`; same entries, same pick callback.',
+                'A small view beside `RadialInteractionMenuView` with the same entries and pick: the band, a slice element translated to the hovered cell (or painted, as `RadialWedgeElement` paints the wedge), one cell per verb, the caret. Placed from the hand slot’s `worldBound`.',
+                'USS: the `.held-item-menu` block in the bible’s `components.css`, `--ui-held-*` in `ui-tokens.uss`.',
+            ],
+        },
         {
             id: 'airlock', rev: '2026-12-14', area: 'gameplay', surface: 'airlock',
             title: 'Airlock: a window of its own',
@@ -6976,6 +7086,7 @@
         step('search sheet', () => $$('[data-build="paperdoll"]').forEach(buildPaperdoll));
         step('pile picker', () => $$('[data-build="pile"]').forEach(buildPile));
         step('radial', () => $$('[data-build="radial"]').forEach(buildRadial));
+        step('held item menu', () => $$('[data-build="held"]').forEach(buildHeld));
         step('map editor', () => {
             $$('[data-build="camera-dial"]').forEach(buildCameraDial);
             buildMapEditor();
@@ -7001,6 +7112,7 @@
         step('reference compare', wireCompare);
         step('stages', wireStages);
         step('hands', wireHands);
+        step('held menus', wireHeldMenus);
         step('menus', wireMenus);
         step('sliders', wireSliders);
         step('colour picker', wireColorPicker);

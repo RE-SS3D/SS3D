@@ -48,7 +48,7 @@
             <a href="#icons">Icons</a>
         </details>
         <details class="nav__group" open><summary>Components</summary>
-            <a href="#inventory" data-find="slot strip hands gear equipment storage pile picker search sheet">Inventory</a>
+            <a href="#inventory" data-find="slot strip hands gear equipment storage held item menu verbs pile picker search sheet">Inventory</a>
             <a href="#radial">Radial menu</a>
             <a href="#menu">Menu controls</a>
             <a href="#states" data-find="all elements hover pressed">All states</a>
@@ -134,8 +134,8 @@
 
 <section id="inventory">
     <div class="page-head"><h2>Inventory</h2></div>
-    <p class="sec-lede">The pieces as the reference screenshots show them. The HUD versions build on these: <a href="#gameplay/hands-strip">hands strip</a>, <a href="#gameplay/equipment">equipment</a>, <a href="#gameplay/storage">storage</a>, <a href="#gameplay/pile-picker">pile picker</a>.</p>
-    <nav class="jump" aria-label="On this page"><a href="#slot">slot</a><a href="#strip">hands and gear</a><a href="#equipment">equipment</a><a href="#storage">storage</a><a href="#pile">pile picker</a><a href="#search">search sheet</a></nav>
+    <p class="sec-lede">The pieces as the reference screenshots show them. The HUD versions build on these: <a href="#gameplay/hands-strip">hands strip</a>, <a href="#gameplay/equipment">equipment</a>, <a href="#gameplay/storage">storage</a>, <a href="#gameplay/held-menu">held item menu</a>, <a href="#gameplay/pile-picker">pile picker</a>.</p>
+    <nav class="jump" aria-label="On this page"><a href="#slot">slot</a><a href="#strip">hands and gear</a><a href="#equipment">equipment</a><a href="#storage">storage</a><a href="#held">held item menu</a><a href="#pile">pile picker</a><a href="#search">search sheet</a></nav>
     <div class="part" id="slot">
     <h3>Slot</h3>
     <p class="sec-lede">One box behind every hand, gear slot, worn slot and cell.</p>
@@ -222,6 +222,25 @@
         <div class="spec__notes">Cells have no fill of their own. The <a href="#gameplay/storage">HUD version</a> adds one line with the icon, name and weight.</div>
     </div>
     </div>
+    <div class="part" id="held">
+    <h3>Held item menu</h3>
+    <p class="sec-lede">What the item in your active hand can do, in a row above it. Point along it; click the other hand to switch.</p>
+    <div class="spec">
+        <div class="spec__bar"><span class="spec__name">.held-item-menu</span><span class="spec__src">new</span><div class="spec__tools"></div></div>
+        <div class="spec__stage bd-floor"><div class="spec__zoom ui">
+            <div class="anchor-root" style="position:relative;width:420px;height:230px" id="held-demo">
+                <div data-build="held" data-hand="held-left"></div>
+                <div class="hands-gear-strip" style="position:absolute;left:0;right:0;bottom:0;justify-content:center">
+                    <div class="hands-gear-strip__group" data-hands>
+                        <div data-slot="Rendered/Radio|wide|active|L" id="held-left"></div>
+                        <div data-slot="Rendered/Pen|wide|R" id="held-right"></div>
+                    </div>
+                </div>
+            </div>
+        </div></div>
+        <div class="spec__notes">The <a href="#radial">radial menu</a> unrolled: its black band with the hand well’s corners, its white wedge as a slice that slides to the verb, its icon over label. No hub: the item is in the hand under the caret.</div>
+    </div>
+    </div>
     <div class="part" id="pile">
     <h3>Pile picker</h3>
     <p class="sec-lede">Several items on one floor spot: hovering opens a 3 × 3 picker.</p>
@@ -247,7 +266,7 @@
     <div class="spec" data-cmp="radial">
         <div class="spec__bar"><span class="spec__name">.radial-interaction-menu</span><span class="spec__src">RadialInteractionMenu.uss</span><div class="spec__tools"></div></div>
         <div class="spec__stage bd-floor"><div class="spec__zoom ui"><div data-build="radial"></div></div></div>
-        <div class="spec__notes">Drawn in code, no sprites. The wedge is <code>generateVisualContent</code> in Unity; the disc is plain USS.</div>
+        <div class="spec__notes">Drawn in code, no sprites. The wedge is <code>generateVisualContent</code> in Unity; the disc is plain USS. For the item in your own hand, the same parts make a row: the <a href="#held">held item menu</a>.</div>
     </div>
 </section>
 

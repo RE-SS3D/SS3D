@@ -1130,6 +1130,62 @@
         ];
     });
 
+    // ══ Held item menu ══════════════════════════════════════════════════════
+    // What the item in the active hand can do, in a row over that hand (2026-12-14, owner: "a horizontal menu that opens
+    // above the inventory panel, with the same visual style as the radial menu"). The #held specimen's parts, which
+    // components.css styles; new.css only fits them to the gameplay tree. Places are the frame's: the hands' wells are
+    // 110 px, 6 px apart, centred on 960 with their top at 980 (layout.css), and the band ends 12 px over them, as a
+    // storage panel does.
+    define('held-menu', () => {
+        const CROP = [551, 860, 818, 220];
+        const HAND_X = [902, 1018];
+        // A verb's container is 72 × 60 with a 1 px margin, in a band padded 3 px (tokens.css --ui-held-*).
+        const PITCH = 74, BAND = 68;
+        const width = n => n * PITCH + 6;
+        const BAND_TOP = 980 - 12 - BAND;
+        const VERB = name => 'Assets/Art/Graphics/UI/Interactions/InteractionIcons/' + name + '.png';
+        // verbs: [icon, label]; at: the verb under the pointer, if any.
+        const menu = (hand, verbs, at) => {
+            const band = box('held-item-menu__band' + (at != null ? ' is-on' : ''),
+                box('held-item-menu__slice'),
+                verbs.map(([icon, label]) => box('held-item-menu__verb',
+                    nd('VisualElement', 'held-item-menu__icon', [], { pic: { src: VERB(icon), fit: 'contain' } }),
+                    txt('held-item-menu__label', label))));
+            if (at != null) vars({ '--at': String(at) }, band);
+            return with_(box('held-item-menu', band, box('held-item-menu__caret')),
+                { i: { left: HAND_X[hand] - width(verbs.length) / 2 - CROP[0] + 'px', top: BAND_TOP - CROP[1] + 'px' } });
+        };
+        // The captured strip (crowbar left, steel ×10 right), the active hand and its item swapped in.
+        const strip = (hand, left) => {
+            const root = shippedRoot('hands-strip', 'items');
+            within(root, 'hands-gear-strip__hands').k.forEach((slot, i) => {
+                slot.c = slot.c.filter(c => c !== 'inventory-slot--active-hand').concat(i === hand ? ['inventory-slot--active-hand'] : []);
+                if (i === 0 && left) {
+                    within(slot, 'inventory-slot__icon').pic.src = left;
+                    within(slot, 'inventory-slot__label').x = 'Welder';
+                }
+            });
+            return root;
+        };
+        const s = (id, label, hand, verbs, at, note) => {
+            const host = nd('TemplateContainer', 'n-stage n-stage--fill', [menu(hand, verbs, at)], { r: CROP, sh: null });
+            host.sh = SHEETS();
+            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [strip(hand, WELDER), host] };
+        };
+        // The game's in-hand list: the item's own verbs, then Drop (DropInteraction, the Discard icon).
+        // Build takes Crafting's parts-into-one, not Construct's trowel, which reads as a mouse pointer at 28 px.
+        const STEEL_VERBS = [['Crafting', 'Build'], ['Cut', 'Split'], ['Discard', 'Drop']];
+        const WELDER_VERBS = [['Ignite', 'Light'], ['Discard', 'Drop']];
+        return [
+            s('stack', 'steel ×10, right hand', 1, STEEL_VERBS, null,
+                'A right click on the active hand opens it, where today it opens the radial wheel: the wheel’s band, wedge and labels in a row over that hand, its caret on the hand. The item’s own verbs come first, then Drop. A click picks one and closes it; Esc or a click anywhere else closes it. E still runs the first verb without opening anything.'),
+            s('stack-point', 'pointing at Split', 1, STEEL_VERBS, 1,
+                'The white slice is the radial’s wedge: it slides to the verb under the pointer and goes when the pointer leaves the band. Move the pointer along it.'),
+            s('welder', 'welder, left hand', 0, WELDER_VERBS, null,
+                'It opens over whichever hand is active, a cell per verb either side of that hand’s centre, so a short list stays over its own hand.'),
+        ];
+    });
+
     // ══ Admin inspector ═════════════════════════════════════════════════════
     // admin-tools.md §4–§5 (owner, 2026-12-11: "you hover the mouse on an entity, object, tile, etc. you press a hotkey
     // and it opens a menu similar to our machine menus to edit and view every state of that thing"). Ctrl+Shift+click
