@@ -43,11 +43,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 0
-  m_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
-  m_Intensity: 4
+  m_Color: {r: 0.72156864, g: 0.84705883, b: 1, a: 1}
+  m_Intensity: 4.4
   m_Range: 6.12
   m_SpotAngle: 124.59806
-  m_InnerSpotAngle: 76.05569
+  m_InnerSpotAngle: 112.045105
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
     m_Type: 0
@@ -253,7 +253,7 @@ MonoBehaviour:
   _emissiveRenderers:
   - {fileID: 8972151215438808530}
   _respectDevBypass: 1
-  _applyDepartmentalLightTint: 0
+  _followRoomLightProfile: 1
   _fixtureCapability: 1
   _emergencyIntensityMultiplier: 0.1
   _emergencyRangeMultiplier: 0.7
