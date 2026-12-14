@@ -137,6 +137,8 @@
 .gp .alert-chip--critical .alert-chip__box { animation: gp-halo 900ms ease-in-out infinite; --halo: rgba(242, 88, 74, 0.45); }
 .gp .alert-chip--critical .alert-chip__glyph { animation: gp-beat 900ms ease-in-out infinite; }
 .gp .inventory-slot--active-hand .inventory-slot__well { animation: gp-halo 2.4s ease-in-out infinite; }
+.gp .hands-gear-strip__hands--dual-wield .hands-gear-strip__dual-link { animation: gp-clip 200ms ease-out both; }
+@keyframes gp-clip { from { scale: 0.3 1; opacity: 0; } }
 .gp .inventory-slot--pending .inventory-slot__well { border-style: dashed; animation: gp-blink 800ms ease-in-out infinite; }
 .gp .inventory-slot__take-progress { animation: gp-turn 800ms linear infinite; }
 .gp .inventory-slot--drop-target .inventory-slot__well,
@@ -150,9 +152,7 @@
 .gp .storage-drag-ghost { animation: gp-bob 700ms ease-in-out infinite; }
 .gp .intent-toggle__segment--active { animation: gp-pop 180ms ease-out; }
 .gp .main-hud-notice { animation: gp-rise 220ms ease-out both; }
-.gp .zone-target-reticle--valid { animation: gp-pop 150ms ease-out; }
-.gp .zone-target-reticle--recharging .zone-target-reticle__shake { animation: gp-shake 520ms ease-in-out infinite; }
-.gp .zone-target-reticle__cross-flash { animation: gp-stamp 260ms ease-out both; }
+.gp .gn.zone-target-reticle--hit .zone-target-reticle__shake { animation: gp-shake 300ms ease-out both; }
 .gp .examine-hover-name,
 .gp .examine-detail-text,
 .gp .examine-detail-image { animation: gp-rise 160ms ease-out both; }
@@ -163,8 +163,6 @@
 .gp .armed-interaction-reticle--invalid { animation: gp-shake 600ms ease-in-out infinite; }
 .gp .armed-interaction-chip { animation: gp-rise 180ms ease-out both; }
 .gp .armed-interaction-cant { animation: gp-stamp 240ms ease-out both; }
-.gp .gp-throw__arc { animation: gp-march 600ms linear infinite; }
-.gp .gp-throw__ring { transform-box: fill-box; transform-origin: center; animation: gp-blink 1s ease-in-out infinite; }
 .gp .gp-ring--running .gp-ring__arc { animation: gp-draw 1.8s ease-in-out infinite; }
 .gp .gp-ring--done .gp-ring__arc { animation: gp-draw 600ms ease-out both; }
 .gp .gp-ring--cancelled { animation: gp-shake 520ms ease-in-out both; }

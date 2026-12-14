@@ -200,13 +200,6 @@ window.GpRender = (() => {
         },
     };
 
-    // Throw mode draws the flight on a full-screen canvas: the dump carries the points.
-    function throwArc(root, w, hh, d) {
-        const line = pts => pts.map(p => p.join(',')).join(' ');
-        if (d.arc && d.arc.length > 1) svg('polyline', { points: line(d.arc), class: 'gp-throw__arc' }, root);
-        if (d.ring && d.ring.length > 2) svg('polygon', { points: line(d.ring), class: 'gp-throw__ring' }, root);
-    }
-
     // A screen the game doesn't have yet (gameplay/new.js) is written as the same kind of tree, with no resolved
     // layout: `free` elements are laid out by the stylesheets (new.css and, for the shared parts, shipped.css), and
     // `icon` elements are the redraw's icons.
@@ -244,8 +237,8 @@ window.GpRender = (() => {
         }
         if (n.pic) el.append(picture(n.pic));
         if (n.draw) {
-            const kind = n.draw.throw ? 'throw' : n.t;
-            const paint = kind === 'throw' ? throwArc : PAINTERS[kind];
+            const kind = n.t;
+            const paint = PAINTERS[kind];
             if (paint) {
                 const [, , w, hh] = n.r;
                 const canvas = svg('svg', { class: 'gp-paint gp-paint--' + kind, width: w, height: hh, viewBox: `0 0 ${w} ${hh}` });
