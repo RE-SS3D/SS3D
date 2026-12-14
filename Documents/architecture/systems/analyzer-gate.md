@@ -77,6 +77,17 @@ player-loop phase, add a UniTask `IPlayerLoopItem` with `PlayerLoopHelper.AddAct
 Coimbra's `UpdateEvent`, `LateUpdateEvent` and `FixedUpdateEvent` come from MonoBehaviour listeners and stay allowed. Editor
 code and tests are out of scope. It landed with the fix, with no suppressions, and allows none.
 
+#### SS3D0009
+State with one owner is written only by its owner (contributor-scale debt A6). A field, property or method marked
+`[SingleWriter("Full.Type.Name", …)]` (`Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs`) may be written only from
+its declaring type, the named writer types and types nested in them: an assignment, `ref`/`out`, increment or compound
+assignment, a mutating call (`Value`, `Add`, `Remove`, `Clear`, `Dirty`, …) on a SyncType or collection the member holds, or
+any call of a marked method, so a public mutator can't launder the write. Writers are full type names rather than `typeof`,
+so naming one adds no reference between folders. Unity and FishNet members with the same convention go in the analyzer's
+`Table`, since they can't carry the attribute. SS3D code (game and editor) is in scope; tests set state through reflection.
+Owners so far: the item holder (`Item.SetHolder`, its writers the containers and the disposal pipes), and what
+`ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`), from Phase D. It allows no suppression.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
@@ -86,6 +97,7 @@ code and tests are out of scope. It landed with the fix, with no suppressions, a
   `-- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName]` renames SS3D0005 sites by symbol
 - `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
 - `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
+- `Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs` — `SingleWriterAttribute` (SS3D0009)
 - `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts (any category); every
   suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
   `SS3D.Systems` passes the analyzer DLL

@@ -175,7 +175,9 @@ namespace SS3D.Systems.Inventory.Items
         [Server]
         public Item SpawnItemInContainer(GameObject item, AttachedContainer attachedContainer, bool logSpawn = true)
         {
-            Item itemInstance = Instantiate(item, Vector3.zero, Quaternion.identity).GetComponent<Item>();
+            // At the container, not the world origin: a client that never hears of the container still has it nearby.
+            Transform at = attachedContainer.transform;
+            Item itemInstance = Instantiate(item, at.position, at.rotation).GetComponent<Item>();
             ServerManager.Spawn(itemInstance.GameObject);
             if (!attachedContainer.AddItem(itemInstance))
             {

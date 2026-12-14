@@ -400,4 +400,78 @@ class Sample : MonoBehaviour
             Assert.Empty(Run("System.Type _type = typeof(PreLateUpdateEvent);", Harness.TestPath, "SS3D.Tests.EditMode"));
         }
     }
+
+    public sealed class SingleWriterTests
+    {
+        private const string Owned = @"
+using System.Collections.Generic;
+using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
+namespace Game
+{
+    class Holder
+    {
+        [SingleWriter(""Game.Applier"")] public int Applied;
+        [SingleWriter(""Game.Applier"")] public List<int> Items { get; } = new List<int>();
+        [SingleWriter(""Game.Applier"")] public readonly SyncVar<int> Synced = new SyncVar<int>();
+        [SingleWriter(""Game.Applier"")] public void SetHolder(int value) { Applied = value; }
+        public void Own() { Applied = 1; Synced.Value = 2; }
+    }
+";
+
+        private static string[] Run(string writer, string path = Harness.RuntimePath) =>
+            Harness.Run(new SingleWriterAnalyzer(), Owned + writer + @"
+}", path);
+
+        [Fact]
+        public void AllowsTheOwnerAndTheDeclaringType() =>
+            Assert.Empty(Run(@"
+    class Applier
+    {
+        void M(Holder h) { h.Applied = 3; h.Applied++; h.Items.Add(1); h.Synced.Value = 4; h.SetHolder(5); Nested.Go(h); }
+        static class Nested { public static void Go(Holder h) { h.Applied += 1; } }
+    }"));
+
+        [Fact]
+        public void FlagsEveryOtherWrite() =>
+            Assert.Equal(new[] { "SS3D0009:20", "SS3D0009:21", "SS3D0009:22", "SS3D0009:23", "SS3D0009:24", "SS3D0009:25" }, Run(@"
+    class Intruder
+    {
+        void M(Holder h)
+        {
+            h.Applied = 3;
+            h.Applied++;
+            h.Items.Add(1);
+            h.Synced.Value = 4;
+            h.SetHolder(5);
+            System.Threading.Interlocked.Exchange(ref h.Applied, 6);
+        }
+    }"));
+
+        [Fact]
+        public void AllowsReads() =>
+            Assert.Empty(Run(@"
+    class Reader
+    {
+        int M(Holder h) { foreach (int i in h.Items) { } return h.Applied + h.Synced.Value + h.Items.Count; }
+    }"));
+
+        [Fact]
+        public void IgnoresTests() =>
+            Assert.Empty(Run(@"
+    class Fixture
+    {
+        void M(Holder h) { h.Applied = 3; }
+    }", Harness.TestPath));
+
+        [Fact]
+        public void HonoursPragmaSuppression() =>
+            Assert.Empty(Run(@"
+    class Intruder
+    {
+#pragma warning disable SS3D0009 // reason
+        void M(Holder h) { h.Applied = 3; }
+#pragma warning restore SS3D0009
+    }"));
+    }
 }

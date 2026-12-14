@@ -54,7 +54,7 @@ namespace SS3D.Tests
             Assert.AreEqual(2, backChanges, "The host hears the back's add and remove once each");
 
             Assert.AreEqual(hand, backpack.Container, "The server keeps it in the hand");
-            Assert.AreEqual(hand, backpack.LocalHolder, "The host shows it in the hand");
+            Assert.AreEqual(hand, backpack.AppliedHolder, "The host shows it in the hand");
             Assert.IsTrue(backpack.GetComponent<Rigidbody>().isKinematic, "It stays frozen in the hand");
             Assert.IsTrue(backpack.transform.IsChildOf(hand.transform.root), "It stays on the body");
             Assert.Less(Vector3.Distance(backpack.transform.position, Body.transform.position), 1.5f, "It did not fall away");

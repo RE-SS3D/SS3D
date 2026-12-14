@@ -249,8 +249,16 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            item.Freeze();
-            SetTransitVisibility(item, visible: _debugShowTransitItems);
+            if (_debugShowTransitItems)
+            {
+                item.Freeze();
+            }
+            else
+            {
+                // Replicated on the item, so a late joiner sees it in the pipe too.
+                item.SetHolder(ItemHolder.Transit);
+            }
+
             DisposalCapsule capsule = new(item, destination, networkId, path);
             _activeCapsules.Add(capsule);
             PlayFlush(bin);
@@ -274,25 +282,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// </summary>
         public void RevealItem(Item item)
         {
-            SetTransitVisibility(item, visible: true);
-        }
-
-        private void SetTransitVisibility(Item item, bool visible)
-        {
-            if (item == null || item.NetworkObject == null)
+            if (item != null && item.Holder.Kind == HolderKind.Transit)
             {
-                return;
-            }
-
-            ObserversSetItemVisibility(item.NetworkObject, visible);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ObserversSetItemVisibility(NetworkObject itemObject, bool visible)
-        {
-            if (itemObject != null && itemObject.TryGetComponent(out Item item))
-            {
-                item.SetVisibility(visible);
+                item.SetHolder(ItemHolder.None);
             }
         }
 

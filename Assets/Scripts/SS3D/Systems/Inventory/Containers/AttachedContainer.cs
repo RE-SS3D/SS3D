@@ -1,4 +1,4 @@
-﻿using FishNet.Component.Transforming;
+﻿using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
 using System.Collections;
@@ -11,7 +11,6 @@ using FishNet.Object.Synchronizing;
 using System.Linq;
 using FishNet.Object;
 using SS3D.Logging;
-using SS3D.Systems.Tile;
 using UnityEditor;
 using SS3D.Systems.Entities.Dragging;
 
@@ -198,6 +197,16 @@ namespace SS3D.Systems.Inventory.Containers
 		public event EventHandler<Item> OnItemAttached;
         public event EventHandler<Item> OnItemDetached;
 
+        /// <summary>How this container shows what it holds; null hangs items at <see cref="AttachmentOffset"/>.</summary>
+        public IItemPresenter Presenter { get; private set; }
+
+        /// <summary>The items this peer presents in this container now (<see cref="ItemPlacementApplier"/> keeps it).</summary>
+        [SingleWriter("SS3D.Systems.Inventory.Items.ItemPlacementApplier")]
+        internal List<Item> AppliedItems { get; } = new();
+
+        /// <summary>A presenter takes over how this container shows its items; it registers in its own Awake.</summary>
+        public void SetPresenter(IItemPresenter presenter) => Presenter = presenter;
+
         public delegate void AttachedContainerHandler(AttachedContainer attachedContainer);
 
         public event AttachedContainerHandler OnAttachedContainerDisabled;
@@ -262,6 +271,41 @@ namespace SS3D.Systems.Inventory.Containers
             OnAttachedContainerDisabled?.Invoke(this);
         }
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            // Items stored before this container spawned (map load, a setup restore) sent its id unset: send it again.
+            foreach (StoredItem storedItem in _storedItems)
+            {
+                if (storedItem.Item != null)
+                {
+                    storedItem.Item.ServerResendHolder();
+                }
+            }
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ItemPlacementApplier.ContainerStarted(this);
+        }
+
+        public override void OnStopClient()
+        {
+            // A client loses a container that leaves its range while the server keeps the items in it: let them go first,
+            // so FishNet's Destroy doesn't take them along. A host's container only stops when the server despawns it.
+            if (!IsServerInitialized)
+            {
+                ItemPlacementApplier.ContainerLost(this);
+            }
+            else
+            {
+                ItemPlacementApplier.ContainerStopped(this);
+            }
+
+            base.OnStopClient();
+        }
+
         protected override void OnDestroyed()
         {
             base.OnDestroyed();
@@ -291,178 +335,39 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
-        /// Runs when the container was changed, networked
+        /// The contents model changed (grid, weight, UI, saves). It presents nothing: every peer places an item from the
+        /// item's own holder (<see cref="ItemPlacementApplier"/>), since a client may not have this container at all.
         /// </summary>
-        /// <param name="op">Type of change</param>
-        /// <param name="index">Which element was changed</param>
-        /// <param name="oldItem">Element before the change</param>
-        /// <param name="newItem">Element after the change</param>
         private void HandleStoredItemsChanged(SyncListOperation op, int index, StoredItem oldItem, StoredItem newItem, bool asServer)
         {
-            // A late read after a same-tick despawn hands the client prefab assets; hiding, freezing or reparenting
-            // one would write into the asset (inventory.md pitfall), so drop the change.
+            // A late read after a same-tick despawn hands the client prefab assets (inventory.md pitfall): drop the change.
             if (!asServer && (IsPrefabAsset(oldItem.Item) || IsPrefabAsset(newItem.Item)))
             {
                 return;
             }
 
-            // On a host FishNet runs every change twice: at once as server, then again as client when the host
-            // client reads the broadcast, grouped per container. The server pass already hid, froze and parented
-            // the item in the right order; replaying a quick hand → slot → hand round trip out of order would
-            // unfreeze the item in the hand and drop it to the floor (#1536).
+            // On a host FishNet runs every change twice: at once as server, then again as client. Listeners hear it once.
             if (!asServer && NetworkObject != null && IsServerInitialized)
             {
                 return;
             }
 
-            ContainerChangeType changeType = ContainerChangeType.None;
-
-            switch (op)
+            ContainerChangeType changeType = op switch
             {
-                case SyncListOperation.Add:
-                    changeType = ContainerChangeType.Add;
-					handleItemAdded(newItem.Item);
-					break;
-                case SyncListOperation.Insert:
-					break;
-				case SyncListOperation.Set:
-                    changeType = ContainerChangeType.Move;
-					break;
-                case SyncListOperation.RemoveAt:
-					changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item, asServer);
-					break;
-				case SyncListOperation.Clear:
-                    changeType = ContainerChangeType.Remove;
-					handleItemRemoved(oldItem.Item, asServer);
-					break;
-                case SyncListOperation.Complete:
-					break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(op), op, null);
-            }
+                SyncListOperation.Add => ContainerChangeType.Add,
+                SyncListOperation.Set => ContainerChangeType.Move,
+                SyncListOperation.RemoveAt or SyncListOperation.Clear => ContainerChangeType.Remove,
+                _ => ContainerChangeType.None,
+            };
 
-            if (changeType == ContainerChangeType.Add && newItem.Item.TryGetComponent(out NetworkTransform networkTransform))
+            if (changeType != ContainerChangeType.None)
             {
-                 networkTransform.SetSynchronizePosition(false);
-                 networkTransform.SetSynchronizeRotation(false);
+                InvokeOnContentChanged(oldItem.Item, newItem.Item, changeType);
             }
-
-            // SyncList.Clear reports a single change with default items, so oldItem.Item is null there.
-            // An item that another container still holds on this peer stays unsynced.
-            if (changeType == ContainerChangeType.Remove && oldItem.Item != null && oldItem.Item.LocalHolder == null
-                && oldItem.Item.TryGetComponent(out NetworkTransform networkTransform2))
-            {
-                networkTransform2.SetSynchronizePosition(true);
-                networkTransform2.SetSynchronizeRotation(true);
-                //Punpun.Information(this, "from container " + this.gameObject + ", removing item" + oldItem.Item?.name);
-            }
-
-			if (changeType == ContainerChangeType.None) {
-				return;
-			}
-
-            InvokeOnContentChanged(oldItem.Item, newItem.Item, changeType);
         }
 
         [ServerOrClient]
         private static bool IsPrefabAsset(Item item) => item != null && !item.IsSceneInstance;
-
-        private void handleItemRemoved(Item item, bool asServer)
-        {
-
-			if (item == null) return;
-
-            item.LocalHolders.Remove(this);
-
-            // A move between two containers (pocket to toolbox) syncs two network objects, and a client can
-            // get the new container's add first. The item then already belongs to that container: showing,
-            // unparenting or unfreezing it here would leave it visible, physical and stuck to the new holder.
-            bool movedOn = item.LocalHolder != null && item.LocalHolder != this;
-
-            // A client can replay a quick round trip (hand → shoe slot → hand) as hand remove, hand add, slot add, slot
-            // remove. The slot's add took the item last, but the hand still lists it: undo the slot's hiding and
-            // parenting, then let the hand take it in again rather than dropping it to the floor. The server sees
-            // changes in their real order, so the last one stands there.
-            AttachedContainer stillHolding = movedOn || asServer ? null : FindOtherLocalHolder(item);
-            if (!movedOn)
-            {
-                item.LocalHolder = null;
-
-                StoredItemPlacement.Reveal(this, item);
-                StoredItemPlacement.LetGo(item, transform);
-            }
-
-            ProcessItemDetached(item);
-            if (stillHolding != null)
-            {
-                stillHolding.handleItemAdded(item);
-            }
-            else if (!movedOn)
-            {
-                item.ApplyRestScale();
-                item.Unfreeze();
-            }
-        }
-
-        /// <summary>
-        /// Another container whose add ran for <paramref name="item"/> on this peer and that still lists it. A
-        /// <see cref="SyncList{T}.Clear"/> reports no items, so a holder that cleared since is skipped by the list check.
-        /// </summary>
-        [ServerOrClient]
-        private AttachedContainer FindOtherLocalHolder(Item item)
-        {
-            for (int i = item.LocalHolders.Count - 1; i >= 0; i--)
-            {
-                AttachedContainer holder = item.LocalHolders[i];
-                if (holder == null || holder == this)
-                {
-                    continue;
-                }
-
-                foreach (Item stored in holder.Items)
-                {
-                    if (stored == item)
-                    {
-                        return holder;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        [ServerOrClient]
-        private void handleItemAdded(Item item)
-        {
-			if (item == null) return;
-
-            item.LocalHolders.Remove(this);
-            item.LocalHolders.Add(this);
-            item.LocalHolder = this;
-			item.Freeze();
-
-            // Remove PlacedItemObject component if it exists to prevent saving items in containers
-            PlacedItemObject placedItemObject = item.GetComponent<PlacedItemObject>();
-            if (placedItemObject != null)
-            {
-                // Remove from TileMap tracking
-                TileMap tileMap = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-                if (tileMap != null)
-                {
-                    tileMap.RemovePlacedItemFromTracking(placedItemObject);
-                }
-                
-                // Destroy the PlacedItemObject component
-                DestroyImmediate(placedItemObject);
-            }
-
-            StoredItemPlacement.PutAway(this, item);
-            if (AttachItems)
-            {
-                ProcessItemAttached(item);
-            }
-        }
 
 		/// <summary>
 		/// Places an item into this container in the first available position
@@ -608,7 +513,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             _storedItems.Add(newItem);
-            newItem.Item.SetContainer(this);
+            newItem.Item.SetHolder(ItemHolder.In(this));
             return true;
 		}
 
@@ -668,11 +573,12 @@ namespace SS3D.Systems.Inventory.Containers
 
             if (!ignoreConditions && !CanRemoveItem(storedItem.Item)) return false;
 
-            storedItem.Item.SetContainer(null);
             lock (_modificationLock)
             {
                 _storedItems.RemoveAt(index);
             }
+
+            storedItem.Item.SetHolder(ItemHolder.None);
             return true;
            
         }

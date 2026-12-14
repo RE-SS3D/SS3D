@@ -536,7 +536,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // Where the item will be once waiting moves land.
-            AttachedContainer from = headed != null ? headed : item.LocalHolder;
+            AttachedContainer from = headed != null ? headed : item.AppliedHolder;
             if (headed != null && !TryPlanStorageMove(from, targetContainer, out _))
             {
                 // A move with no reach would land in the same frame as the waiting one: click again once it has arrived.

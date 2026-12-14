@@ -14,7 +14,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// Take for example a battery compartment, battery should appear side by side when placed inside the compartment container.
     /// Without this they would pile up in the same spot.
     /// </summary>
-    public class ContainerItemDisplay : MonoBehaviour
+    public class ContainerItemDisplay : MonoBehaviour, IItemPresenter
     {
         public AttachedContainer attachedContainer;
         public bool Mirrored;
@@ -37,38 +37,21 @@ namespace SS3D.Systems.Inventory.Containers
             Assert.IsNotNull(attachedContainer);
             
             _displayedItems = new Item[attachedContainer.Displays.Length];
-            attachedContainer.OnItemAttached += ContainerOnItemAttached;
-            attachedContainer.OnItemDetached += ContainerOnItemDetached;
+            attachedContainer.SetPresenter(this);
         }
 
         private void OnEnable() => SceneRegistry<ContainerItemDisplay>.Register(this);
 
         private void OnDisable() => SceneRegistry<ContainerItemDisplay>.Unregister(this);
 
-        public void OnDestroy()
+        /// <inheritdoc />
+        public bool Shows(Item item) => false;
+
+        /// <inheritdoc />
+        public void Present(Item item, AttachedContainer from)
         {
-            attachedContainer.OnItemAttached -= ContainerOnItemAttached;
-            attachedContainer.OnItemDetached -= ContainerOnItemDetached;
-        }
-
-        private void ContainerOnItemAttached(object sender, Item item)
-        {
-            // Taken in again after another container's late remove (a quick round trip replayed out of order): it keeps
-            // its display, and only needs placing again if that container's display took it off ours.
-            int index = System.Array.IndexOf(_displayedItems, item);
-            if (index >= 0)
-            {
-                Transform shown = attachedContainer.Displays[index];
-                Transform parent = item.transform.parent;
-                if (parent == shown || (parent != null && parent.parent == shown))
-                {
-                    return;
-                }
-
-                ClearEmptyPivots(shown);
-            }
-
             // Defines the transform of the item to be the first available position.
+            int index = -1;
             for (int i = 0; index == -1 && i < attachedContainer.Displays.Length; i++)
             {
                 if (_displayedItems[i] == null)
@@ -191,7 +174,8 @@ namespace SS3D.Systems.Inventory.Containers
 
         private const string PivotName = "TempPivotPoint";
 
-        private void ContainerOnItemDetached(object sender, Item item)
+        /// <inheritdoc />
+        public void Release(Item item, AttachedContainer to)
         {
             int index = -1;
             for (int i = 0; i < attachedContainer.Displays.Length; i++)
@@ -226,8 +210,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
             else
             {
-                // The item already moved on (its new container's add arrived first on this client): it is
-                // parented there now, so leave it and only clear away our empty pivots.
+                // Taken off the pivot already (it left this peer's network): only clear away our empty pivots.
                 ClearEmptyPivots(display);
             }
 

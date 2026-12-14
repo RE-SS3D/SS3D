@@ -134,13 +134,9 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (SubSystems.TryGet(out DisposalSubSystem disposalSubSystem))
+            if (item.Holder.Kind == HolderKind.Transit)
             {
-                disposalSubSystem.RevealItem(item);
-            }
-            else
-            {
-                item.SetVisibility(true);
+                item.SetHolder(ItemHolder.None);
             }
 
             item.Unfreeze();

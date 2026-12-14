@@ -118,6 +118,10 @@ namespace SS3D.Attributes
     {
         public AuthorityCheckAttribute(AuthorityKind kind, string reason) { }
     }
+    public sealed class SingleWriterAttribute : System.Attribute
+    {
+        public SingleWriterAttribute(params string[] writers) { }
+    }
 }
 ";
 

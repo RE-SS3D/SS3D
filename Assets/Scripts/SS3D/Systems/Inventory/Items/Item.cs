@@ -12,7 +12,6 @@ using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
-using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
@@ -118,10 +117,8 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         private readonly SyncList<Trait> _traits = new();
 
-        /// <summary>
-        /// Where the item is stored
-        /// </summary>
-        private readonly SyncVar<AttachedContainer> _container = new();
+        /// <summary>What holds the item: the one replicated source for where every peer presents it (<see cref="ItemPlacementApplier"/>).</summary>
+        private readonly SyncVar<ItemHolder> _holder = new();
 
         /// <summary>The body dragging this item on a rope, and the rope's hand: replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
         private readonly SyncVar<NetworkObject> _draggerObject = new();
@@ -176,24 +173,24 @@ namespace SS3D.Systems.Inventory.Items
 
         public ReadOnlyCollection<Trait> Traits => ((List<Trait>) _traits.Collection).AsReadOnly();
 
-        /// <summary>
-        /// Where the item is stored
-        /// </summary>
-        public AttachedContainer Container => _container.Value;
+        /// <summary>What holds the item, replicated on the item itself. Only the server sets it (<see cref="SetHolder"/>).</summary>
+        public ItemHolder Holder => _holder.Value;
 
         /// <summary>
-        /// On this peer, the container whose add callback last took the item in (hid, froze and parented it).
-        /// <see cref="Container"/> is server-only, and on a client the two containers' callbacks for one move
-        /// arrive in either order, so a late remove from the old container checks this before undoing anything.
+        /// The container that stores the item, from its own replicated <see cref="Holder"/>: every peer agrees once the
+        /// holder arrives, whatever order the containers' own messages come in. Null while loose or in a pipe, and on a client
+        /// that hasn't spawned the container (out of range), until it does.
         /// </summary>
-        public AttachedContainer LocalHolder { get; internal set; }
+        public AttachedContainer Container => ItemPlacementApplier.ContainerOf(_holder.Value, Placement);
 
-        /// <summary>
-        /// On this peer, the containers whose add callback ran for the item without a remove since, oldest first.
-        /// A quick round trip (hand → shoe slot → hand) can replay on a client as hand remove, hand add, slot add,
-        /// slot remove; the slot's late remove then hands the item back to the hand instead of dropping it.
-        /// </summary>
-        internal List<AttachedContainer> LocalHolders { get; } = new();
+        /// <summary>On this peer, the container the item is presented in now (parented, frozen, hidden as it keeps items).</summary>
+        public AttachedContainer AppliedHolder => Placement.Applied;
+
+        /// <summary>On this peer, whether the item is in plain view: not stored out of sight, pending or in a pipe.</summary>
+        public bool IsShown => Placement.Shown;
+
+        /// <summary>What this peer last applied for the item; <see cref="ItemPlacementApplier"/> owns it.</summary>
+        internal AppliedPlacement Placement { get; } = new();
 
         private bool _initialised = false;
         
@@ -294,6 +291,14 @@ namespace SS3D.Systems.Inventory.Items
             base.OnAwake();
             _restScale.Record(transform);
             _draggerObject.OnChange += (previous, next, _) => DragRegistry.OnDraggerChanged(this, previous, next);
+            // Every client, the host's included (a no-op there: the server applied it as it set it).
+            _holder.OnChange += (_, _, asServer) =>
+            {
+                if (!asServer)
+                {
+                    ItemPlacementApplier.Apply(this);
+                }
+            };
         }
 
         protected override void OnEnabled()
@@ -369,8 +374,15 @@ namespace SS3D.Systems.Inventory.Items
             base.OnStopServer();
         }
 
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ItemPlacementApplier.Apply(this);
+        }
+
         public override void OnStopNetwork()
         {
+            ItemPlacementApplier.Forget(this);
             DragRegistry.Forget(this);
             base.OnStopNetwork();
         }
@@ -530,73 +542,6 @@ namespace SS3D.Systems.Inventory.Items
             }
         }
         
-        /// <param name="visible">Should the item be visible</param>
-        [ServerOrClient]
-        public void SetVisibility(bool visible)
-        {
-            // Re-assert folded world form before enabling renderers so unequip/drop shows the pile,
-            // not the body-shaped child (ClothingItemPresentation / ClothesDisplayer).
-            if (visible && TryGetComponent(out ClothingItemPresentation clothingPresentation))
-            {
-                clothingPresentation.ApplyWorldForm();
-            }
-
-            // TODO: Make this handle multiple renderers, with different states
-            Renderer[] renderers = GetComponentsInChildren<Renderer>();
-            foreach (Renderer childRenderer in renderers)
-            {
-                // Interaction outline shells manage their own visibility (see InteractionOutlineView);
-                // toggling them here would leave them stuck visible when the outline is meant to be hidden.
-                if (SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
-                {
-                    continue;
-                }
-
-                // Hiding takes everything stored inside along. Showing must not: stored items sit at their
-                // container's position, so re-enabling them piled every nested toolbox's contents on top
-                // of the dropped one. They come back below only if their container shows its items.
-                if (visible && childRenderer.GetComponentInParent<Item>() != this)
-                {
-                    continue;
-                }
-
-                childRenderer.enabled = visible;
-                // FishNet's host view range also writes Renderer.enabled: an item cached as visible at spawn
-                // came back on inside its locker or medkit when the host walked into range. It never touches
-                // forceRenderingOff, so that is what keeps a stored item hidden (TileUnderfloorVisibility does
-                // the same for cover-hidden tiles). RendererHiding keeps the field of view from clearing it.
-                RendererHiding.Set(childRenderer, RendererHiding.Reason.Stored, !visible);
-            }
-
-            if (!visible)
-            {
-                return;
-            }
-
-            foreach (AttachedContainer container in GetComponentsInChildren<AttachedContainer>())
-            {
-                if (container.HideItems || container.GetComponentInParent<Item>() != this)
-                {
-                    continue;
-                }
-
-                foreach (Item storedItem in container.Items)
-                {
-                    if (storedItem != null)
-                    {
-                        storedItem.SetVisibility(true);
-                    }
-                }
-            }
-        }
-
-        public bool IsVisible()
-        {
-            // TODO: Make this handle multiple renderers
-            Renderer component = GetComponent<Renderer>();
-            return component != null && component.enabled && !RendererHiding.IsHidden(component, RendererHiding.Reason.Stored);
-        }
-
         public virtual IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack in hand. Drag (Ctrl+click), Shove (F, Harm)
@@ -647,7 +592,7 @@ namespace SS3D.Systems.Inventory.Items
         [ServerOrClient]
         public bool IsInContainer()
         {
-            return _container.Value != null;
+            return _holder.Value.Kind == HolderKind.Container;
         }
 
         /// <summary>
@@ -661,7 +606,7 @@ namespace SS3D.Systems.Inventory.Items
             {
                 traits += trait.Name + " ";
             }
-            return $"{Name}, weight = {_weight}, traits = {traits}, container is {_container.Value?.ContainerName}";
+            return $"{Name}, weight = {_weight}, traits = {traits}, held by {_holder.Value}";
         }
 
         /// <summary>
@@ -693,13 +638,26 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Modify the container of this item, can pass null to make this item not depending on any container.
+        /// Server (or offline): what holds the item now. The server puts it there at once (reach, hit zones and line of
+        /// sight see the parent), and every client from the replicated holder.
         /// </summary>
-        [Server]
-        public void SetContainer(AttachedContainer newContainer)
+        [SingleWriter("SS3D.Systems.Inventory.Containers.AttachedContainer", "SS3D.Systems.Furniture.Disposal.DisposalSubSystem",
+            "SS3D.Systems.Furniture.DisposalOutlet")]
+        public void SetHolder(ItemHolder holder)
         {
-            _container.Value = newContainer;
+            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
+            {
+                Log.Warning(this, "A client tried to set the holder of {item}", Logs.Generic, name);
+                return;
+            }
+
+            _holder.Value = holder;
+            ItemPlacementApplier.Apply(this);
         }
+
+        /// <summary>Server: sends the holder again, for a container that spawned after the item was stored in it.</summary>
+        [Server]
+        internal void ServerResendHolder() => _holder.DirtyAll();
 
         /// <summary>
         /// Whether this item and <paramref name="other"/> are the same stackable definition and could
@@ -869,7 +827,7 @@ namespace SS3D.Systems.Inventory.Items
 
             if (!useWornShapedForm || presentation == null)
             {
-                SetVisibility(true);
+                ItemPlacementApplier.ShowCopy(this);
                 return;
             }
 

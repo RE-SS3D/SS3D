@@ -49,7 +49,7 @@ namespace SS3D.Systems.Inventory.Items
         public bool InProgress => !ReferenceEquals(_dragger, null);
 
         /// <summary>In no hand, slot or container, as far as this peer knows.</summary>
-        private static bool IsLoose(Item item) => item.Container == null && item.LocalHolder == null;
+        private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;
 
         private bool HasOtherDragTarget(Item item)
         {
