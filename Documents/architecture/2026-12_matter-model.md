@@ -1,0 +1,222 @@
+> Implements: [chemistry.md §2](../design/chemistry.md#2-reagents), [§4–§6](../design/chemistry.md#4-reactions), [§8–§9](../design/chemistry.md#8-bloodstream--feeding-the-existing-systemic-model); [atmospherics.md §3](../design/atmospherics.md#3-the-gas-set), [§5](../design/atmospherics.md#5-fire); [health.md §2–§3](../design/health.md#2-damage-model--two-tiers); [cleaning.md §2](../design/cleaning.md#2-mess)
+> Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
+> Status: planned
+
+**Progress:** Designed in an implementation grill on 2026-12-14/15. No phase started. Phase 3 waits for #1786 (floor liquids for every reagent) to merge.
+
+# Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
+
+Atmos, floor liquids, chemistry and metabolism all describe the same thing: a mix of substances in a place, flowing to other places and reacting there. Today each one has its own registry, units, heat model and tick, and they meet through one-off calls. This effort gives them one substance registry, one mix-and-heat contract, one way to move matter between places, and one reaction engine. It keeps four separate solvers: gas, floor liquid, containers and bodies each move matter by their own rules.
+
+The point is the links between systems. Water boils into vapour and condenses on a cold floor. A hot beaker warms the room. A poisoned body bleeds poisoned blood. Plasma burns by the same recipe in a room, a puddle or a tank. Each link becomes one rule at one place, where a test can check that mass and energy are conserved.
+
+## Starting state (2026-12-14, develop `0e60c6045`)
+
+- **Registries.** `ReagentRegistry` (`CoreReagentRegistry.asset`) holds 13 reagents and 2 recipes. Each `ReagentDefinition` has molar mass, mL per mole, boiling, freezing and flash points, metabolism rate and overdose threshold. Atmos has its own four `GasDefinition` assets (O₂, N₂, CO₂, plasma), each with molar mass and specific heat. `GasDefinition.LinkedReagent` exists but is unset in all four. `AtmosConstants.MaxGasTypes` is 64.
+- **Units.** Atmos moves moles at a cell temperature. Containers hold `MixtureEntry { string ReagentId, float VolumeMl }`. Floor liquid holds litres.
+- **Heat.** Atmos conserves energy with specific heat per gas. A container's temperature is a `SyncVar` that lerps toward the cell's temperature (`SubstanceContainer.TickTemperature`), reading atmos but never writing back. A recipe changes it by a flat `_thermalDeltaKelvin`, whatever the volume. Floor liquid has no temperature.
+- **Reactions.** `ReactionResolver` matches container recipes on a pour, gated by temperature. `ReactAtmosJob` hardcodes one gas reaction, the plasma burn. The two share nothing.
+- **Bodies.** `SystemicPools` is three unitless floats: blood ratio, oxy debt and toxin. There is no bloodstream mix, stomach or kidney. The only toxin source is plasma in the air, as a formula (`HealthEnvironmentExposure.ToxinIntakeFromPlasma`, mole fraction × 0.08). `MetabolismRate` and `OverdoseThresholdMl` are never read.
+- **Links that exist.** Breathing takes 0.05 mol of O₂ from the cell and puts the same moles of CO₂ back (`HumanHealthController.ApplyBreathExchange`); it is the only exchange that conserves mass. Pipes move moles to and from turf by direct calls. Floor liquid reads wind by `AtmosWind.Sample` per tile. Container hazards (`HazardKind`: foam, gas release, ignition, flash-freeze, small blast) reach only a logging stub.
+- **No phase change anywhere.** No evaporation, boiling, condensation, smoke or vapour. Boiling points are unused.
+- **Ticks.** Atmos ticks every 0.2 s (share gas → react → conduct heat). Floor liquid steps every 0.2 s on the server main thread, keyed by `TileCoord` in a dictionary. Containers tick every frame in `SubstancesSubSystem.Update`. Health ticks on its own.
+- **#1786** (open, expected to merge first) turns floor liquid from gib blood into any reagent. It keeps up to four kinds a tile as a byte index into `ReagentRegistry`, adds drying, footprints, mopping and deep pools, and hooks fire, freezing, drains and breaches to atmos one by one (`FloorLiquidFire`, `FloorLiquidHeat`, `FloorLiquidHazards`).
+
+## Model
+
+### Reservoirs
+
+A **reservoir** is a place that holds a mix. Each kind keeps the layout and unit that suit it:
+
+| Reservoir | Storage | Unit inside | Shape | Ticks |
+|---|---|---|---|---|
+| Gas cell | atmos native arrays | moles + temperature | dense grid | Burst, every tick |
+| Floor tile | native arrays on the atmos cell index (phase 3) | litres + heat | sparse grid, active list | Burst, sleeps when quiet |
+| Pipe network | `GasPipeNetworkRecord` | moles + temperature | graph | atmos tick |
+| Container | `SubstanceContainer` | mL + heat | one object each | on change; heat while off ambient |
+| Stomach, blood | body mixes on the health controller | mL | two per body | health tick |
+
+### Substances
+
+The reagent is the only substance definition. A reagent may carry **gas-phase data** (specific heat as a gas, visual profile, toxicity, panel colour and symbol). When the registry is built, every reagent with gas-phase data gets a compact **gas index** (at most 64), which is what atmos arrays use. `GasDefinition` stops being a separate asset.
+
+Each reagent also gets heat capacity per phase and latent heat of vaporisation and fusion. A liquid below its freezing point is **frozen**: a flag on the liquid, not a solid item.
+
+At runtime every reservoir and every network message names a reagent by its `ushort` **registry index**. String ids are for authoring and for saves only. Clients check a hash of the registry when they connect.
+
+### The mix contract
+
+Inside a reservoir, a mix is whatever layout that reservoir uses. Between reservoirs, matter always moves as **(reagent index, moles, joules)**. Temperature is derived: heat ÷ heat capacity. Reagents already carry molar mass and mL per mole, so converting is cheap.
+
+### The exchange ledger
+
+Links between reservoirs don't call each other directly. Each link posts to a ledger:
+
+- a **request**: "take up to X mol of reagent r from cell n", answered with what was actually taken;
+- a **deposit**: "put Y mol and Z J into cell n" (or a floor tile or container).
+
+The exchange stage grants requests in a fixed order, scaling them down when a reservoir can't cover them, as edge flow already scales a cell's outflows. A requester reads what it got on the next tick. The ledger is the one place a conservation test can check every boundary.
+
+### The matter tick
+
+Every 0.2 s, in this order:
+
+1. **Atmos**: share gas, react, conduct heat (as today).
+2. **Floor liquid**: spread, wind, drying.
+3. **Exchange**: grant the ledger. This covers evaporation, boiling, condensation, venting container heat, bleeding onto the floor, breathing and inhaling.
+4. **Reactions**: rate-mode recipes in every reservoir that has matching contents.
+
+Containers react **instantly on a change** (a pour, a heat step), as chemistry §4 says, and join the batched exchange only while they're more than about 1 K from their cell. Floor tiles and containers sleep when quiet. Bodies post to the ledger from health's own tick.
+
+### Reactions
+
+One `RecipeDefinition` shape covers every reservoir:
+
+- ingredients, products and an optional catalyst, by reagent;
+- a temperature window;
+- **energy released per mole** (negative for endothermic);
+- a **mode**: *instant* (the whole ratio at once, for containers) or *rate* (a share per second while the conditions hold, for fire);
+- **where it runs**: any of container, floor, gas and body.
+
+At load the recipes compile into a Burst table. `ReactAtmosJob` reads that table instead of its plasma constants. The plasma burn is the first rate recipe, and fuel pools burning is a floor recipe instead of `FloorLiquidFire`'s hook.
+
+### Phase changes
+
+- **Drying** keeps #1786's stylised per-reagent `DrySeconds`. A reagent with a gas form now goes into the cell's air as vapour instead of vanishing. Stains still dry where they lie.
+- **Boiling**: above its boiling point, a liquid turns to gas as fast as its heat allows, with latent heat taken from the liquid.
+- **Condensation**: a gas cell colder than a vapour's boiling point and holding more than a threshold of it drops the excess as liquid onto its floor tile, giving the latent heat back to the air. A simple threshold, with no vapour-pressure curve.
+- **Freezing**: below the freezing point a liquid is frozen and doesn't run (#1786's `FloorLiquidHeat` behaviour, now driven by the tile's own heat).
+- **Open and sealed**: every container exchanges heat with its cell. Only an open container exchanges matter (evaporation, boiling off, condensation). A sealed container that boils doesn't pressurise or burst in this effort.
+
+**Water vapour** joins the gas set as the fifth gas.
+
+### Bodies
+
+Each body gets two reagent mixes next to `SystemicPools`:
+
+- **Stomach**: drinks and pills go here. It passes reagents to the blood at a slower, per-reagent rate (chemistry §9).
+- **Blood**: injection goes here directly. Each reagent metabolises at its own `MetabolismRate` while it applies its effect to the existing pools (chemistry §8). The liver's function scales toxin clearance (health §3). Going over `OverdoseThresholdMl` feeds the toxin pool.
+
+The blood ratio stays a `SystemicPools` value, so health's blood bands (85/80/60/40 %) and their tests don't move. Bleeding takes a proportional share of the blood mix with it: the blood on the floor carries what the body carried.
+
+Once metabolism works, inhaled toxic gas goes into the blood through the lungs as moles of that reagent, instead of the mole-fraction formula. It is tuned so a standard plasma exposure ends at today's toxin level. Antitoxin then treats inhaled and drunk poison the same way.
+
+### Networking and saves
+
+- **Network:** containers sync (`ushort`, mL) entries plus temperature; floor liquid syncs as #1786 does; stomach and blood are server-only and show through the health scanner and examine (chemistry §11). Nothing else new.
+- **Saves:** reagents are always saved by string id. A runtime index is never written, so reordering the registry can't corrupt a map. Saved atmos gas data maps through the reagent id on load. No schema version bump unless a phase needs one.
+
+## Decisions
+
+Settled in an implementation grill on 2026-12-14/15.
+
+| # | Decision |
+|---|---|
+| 1 | Scope: build the substrate plus one tested end-to-end slice per link. Chemistry gameplay (dispenser, analyzer, syringes, pills, IVs), virology, botany, food and foam stay out and get their own plans on top. |
+| 2 | Phases: liquid ↔ gas for every reagent with a gas form; frozen is a flag on a liquid, not a solid item. /tg/'s `water_vapor` gas and SS14's evaporating puddles are the precedent. Design changes below. |
+| 3 | Between reservoirs, matter moves as moles and joules. Each reservoir keeps its own unit inside and for display. |
+| 4 | Heat is real energy: heat capacity per phase, energy per mole per reaction, latent heat. Replaces the flat `_thermalDeltaKelvin`. |
+| 5 | The reagent is the single substance root, with optional gas-phase data. Atmos gives gas-capable reagents a compact index (≤64). `GasDefinition` as a separate asset goes away. |
+| 6 | `ushort` registry index at runtime and on the network; string ids in authoring and saves; registry hash checked at connect. |
+| 7 | Bodies get stomach and blood reagent mixes next to `SystemicPools`. The blood ratio stays a pool. Bleeding carries a proportional share of the blood mix. |
+| 8 | /tg/-style metabolism: per-reagent rate, liver function scales toxin clearance, stomach feeds blood more slowly. Kidneys and per-organ metabolizers can come later through the same contract. |
+| 9 | One ordered matter tick at 0.2 s: atmos → floor liquid → exchange → reactions. Containers react on change and leave the per-frame loop; quiet containers and tiles sleep. |
+| 10 | Every new link goes through the exchange ledger (requests and deposits, scaled when short). Breathing and pipes move onto it in phase 4, behind their existing tests. |
+| 11 | Floor liquid moves onto the atmos cell index as native arrays with an active list, in Burst, with a heat value per tile, inside this effort, after #1786 merges. #1786's behaviour and owner-tuned numbers are kept; `liquid_perf.py` guards against regressions. |
+| 12 | One recipe asset with an instant or rate mode and the reservoirs it runs in, compiled to a Burst table. The plasma burn is the first rate recipe; existing fire tests must pass unchanged before `ReactAtmosJob`'s hardcoded path is deleted. |
+| 13 | Drying stays stylised but sends vapour to the air; boiling uses latent heat; condensation is a threshold. Water vapour is added as a gas. |
+| 14 | Inhaled toxic gas reaches the toxin pool through the blood once metabolism lands, tuned to today's exposure. |
+| 15 | No new network sync beyond the id change; stomach and blood are server-only. |
+| 16 | Saves keep string ids; no schema bump unless a phase needs one. |
+| 17 | Phase order puts the body (phase 3 below) before the liquid port: it has the most gameplay value and needs only the registry and heat. |
+| 18 | Budget: liquid + exchange + reactions at most 1 ms per server tick in a normal round, at most 2 ms with a 5,000-tile flood and a breach, and 0 allocations a tick. Measured in phase 0, enforced from phase 4. |
+| 19 | Every container exchanges heat with its cell; only an open one exchanges matter. No pressurised or bursting containers in this effort. |
+| 20 | This effort wires gas release (gas into the cell through the ledger), ignition (the existing hotspot path), flash-freeze (heat out of the cell through the ledger) and small blast (the existing blast model, small yield). Foam stays in the chemistry gameplay plan. |
+| 21 | The design changes below go in the same branch as this doc. |
+
+## Phases
+
+Each phase is its own PR. Phase numbers follow the build order (Decision 17).
+
+### Phase 0: baselines
+
+- [ ] EditMode conservation fixtures: total moles and energy in a sealed atmos room over N ticks; total litres on a sealed floor (after #1786); a container's heat through a pour.
+- [ ] A server benchmark in `Testing/performance/`: a 5,000-tile flood with a breach, plus a normal round, reporting the liquid step, atmos tick and allocations. Records Decision 18's numbers on today's code.
+- [ ] Pin today's behaviour that later phases must keep: plasma fire spread and burn numbers, breath exchange, toxin from plasma exposure over 60 s, #1786's drying times.
+
+**Checks:** EditMode; targeted perf run.
+
+### Phase 1: one registry, integer ids
+
+- [ ] Gas-phase data on `ReagentDefinition`. Move O₂, N₂, CO₂ and plasma onto reagents, keeping each gas's current molar mass and specific heat exactly.
+- [ ] Registry build gives the compact gas index; atmos reads it instead of `GasDefinition`. Delete `GasDefinition` and the gas assets.
+- [ ] Heat capacity per phase and latent heats on every reagent; values for the current 13 reagents and the four gases.
+- [ ] `ushort` reagent index in `MixtureEntry`, `SubstanceContainer`'s SyncList, floor liquid kinds and network messages. String ids stay in saves.
+- [ ] Registry hash in the connect handshake, rejected the same way as a protocol mismatch.
+
+**Checks:** EditMode (registry build, index round-trip, save by string id loads after the registry is reordered); `scenarios:Atmos`; phase 0's atmos fixtures unchanged. `Protocol-Bump: yes`.
+
+### Phase 2: real heat in containers
+
+- [ ] A container stores heat; temperature is heat ÷ heat capacity of its contents.
+- [ ] Recipes release energy per mole instead of `_thermalDeltaKelvin`. Convert the two existing recipes so a 100 mL batch matches today's change in Kelvin.
+- [ ] Containers leave `SubstancesSubSystem.Update`: they react on change and exchange heat with their cell on the matter tick while more than 1 K off, posting the heat to the cell (venting, chemistry §5).
+- [ ] Wire the hazards (Decision 20): gas release, ignition, flash-freeze, small blast.
+
+**Checks:** EditMode (the same reaction warms a 5 mL vial more than a 500 mL beaker; a hot container warms its cell by the same energy it loses; an exotherm past the flash point ignites the cell). `scenarios:Environment`.
+
+### Phase 3: stomach, blood, metabolism
+
+- [ ] Stomach and blood mixes on the body, server-only. A transfer API for drinking (to the stomach) and injection (to the blood), with a test-only console command until the chemistry plan adds syringes.
+- [ ] Metabolism on health's tick: per-reagent rate, effects on the existing pools, liver scaling, overdose into toxin.
+- [ ] Reagent effects as data (pool, amount per mL per second) on the reagent. No parallel effect system (chemistry §1).
+- [ ] Bleeding takes a proportional share of the blood mix into the floor liquid it already drips.
+- [ ] Health scanner and examine list what's metabolising (chemistry §11).
+- [ ] One end-to-end slice: drink a toxin, toxin rises; inject an antitoxin, it falls.
+
+**Checks:** EditMode (metabolism rates, liver scaling, overdose, bleed carry); a PlayMode scenario for the slice; health's existing fixtures unchanged.
+
+### Phase 4: floor liquid on the atmos index
+
+Needs #1786 merged.
+
+- [ ] Floor tiles as native arrays on atmos cell indices with an active list; wind, temperature and edge openness read from atmos arrays, not per-tile calls. One topology: atmos neighbours plus #1786's corner pinch as a liquid-only rule.
+- [ ] Spread as per-edge flux (one flow per edge, then each tile gathers), in Burst.
+- [ ] Heat per floor tile; freezing driven by it.
+- [ ] Remove the `Dictionary<TileCoord, Tile>` path once the fixtures and `liquid_perf.py` match.
+
+**Checks:** phase 0's floor conservation fixture; #1786's EditMode suite; `liquid_perf.py` (floods, wading, spill, clearing) no worse than before; Decision 18's budget at a 5,000-tile flood.
+
+### Phase 5: exchange ledger and phase changes
+
+- [ ] The ledger and exchange stage, in the matter tick order.
+- [ ] Evaporation (drying into vapour), boiling with latent heat, condensation, for floor tiles and open containers.
+- [ ] Water vapour as a gas, with its look in the atmos visuals.
+- [ ] Breathing and pipes move onto the ledger.
+- [ ] Inhaled toxic gas goes into the blood (Decision 14), tuned against phase 0's plasma exposure pin.
+
+**Checks:** EditMode (a ledger request larger than a cell holds is scaled and conserved; water spilled on a hot floor raises the cell's vapour by the moles it loses; a cold room with vapour condenses onto the floor; latent heat balances); `scenarios:Environment`; breath and plasma exposure pins.
+
+### Phase 6: one reaction engine
+
+- [ ] Instant and rate modes, and reservoir flags, on `RecipeDefinition`; compile to a Burst table at load.
+- [ ] Plasma burn as a rate gas recipe; `ReactAtmosJob` reads the table. Delete the hardcoded path once phase 0's fire pins pass unchanged.
+- [ ] Fuel pools burning as a floor recipe, replacing `FloorLiquidFire`'s hook.
+- [ ] Container recipes run through the same table (instant mode).
+
+**Checks:** phase 0's fire pins; #1786's fire tests; EditMode recipe matching across reservoirs; Decision 18's budget.
+
+## Risks
+
+- **#1786 is large and still moving.** Phase 4 rebuilds its sim. Keep its tests and numbers as the contract, not its data structures.
+- **Fire tuning.** The plasma burn is tuned, and design §5 rules depend on it. Phase 6 must not change fire behaviour; that's why the hardcoded path stays until the pins pass.
+- **Registry migration touches assets.** Moving gases onto reagents changes asset references across atmos prefabs and content. Do it with an editor script, not hand YAML edits, and check that every gas-reading prefab still resolves.
+- **Toxin feel.** Routing inhaled plasma through the blood makes toxin build after leaving the gas. Tune against the phase 0 pin and playtest before calling phase 5 done.
+
+## Design changes
+
+Made in the same branch, each with its precedent:
+
+- [chemistry.md](../design/chemistry.md) §2 and §13: reagents can be liquid or gas, and a liquid can be frozen (/tg/ `water_vapor`, SS14 puddle evaporation). §5: a reaction's magnitude is energy, so the same reaction warms a small vial more than a big beaker. §6: gas release applies to any reagent with a gas form.
+- [atmospherics.md](../design/atmospherics.md) §3: water vapour joins the gas set (/tg/ `water_vapor`: wet, slippery floors and condensation).
+- [health.md](../design/health.md) §2: toxic gas reaches the toxin pool through the bloodstream and metabolism.

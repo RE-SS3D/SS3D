@@ -28,7 +28,7 @@ The rest of this doc builds on this layer.
 
 ## 3. The gas set
 
-The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), and **plasma** (toxic and flammable). Each has a real molar mass and specific heat.
+The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), **plasma** (toxic and flammable), and **water vapour** (what a hot spill or a boiling pot gives off; it condenses back into water on a cold floor and leaves it wet, as /tg/'s `water_vapor` does). Each has a real molar mass and specific heat. A gas is the gas form of a chemistry reagent (`chemistry.md` §2), so the same substance can be a puddle on the floor or vapour in the air.
 
 New gases join the set only when they bring something a player can do or must survive. A gas linked to a reagent (§1) is how chemistry's gas release lands in the room (`chemistry.md` §6): a reaction that releases a linked substance as gas adds that gas to the tile's mixture.
 
