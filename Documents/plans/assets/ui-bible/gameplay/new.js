@@ -755,7 +755,9 @@
             row('n-oocdraft n-ooc--' + (muted ? 'system' : TAG[tagName][0]),
                 row('n-ooc__tag', ic(muted ? 'ban' : TAG[tagName][1]), cap('', label || tagName)), txt('n-oocdraft__text', words), !muted && box('n-caret')),
             !muted && row('n-oocdraft__hint', key('Enter'), txt('', 'send'), key('Tab'), txt('', 'channel'), key('Esc'), txt('', 'cancel'))));
-        const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 290], place: 'fill', note });
+        // Docked: the tab centred on the right edge at half the screen's height (owner, 2026-12-14: up from 60 %, to clear
+        // the vitals under it).
+        const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 182], place: 'fill', note });
         const history = [
             line('SERVER', null, 'The round ends in 5 minutes.'), line('OOC', 'mira', 'anyone else lagging?'), line('LOOC', 'Ada Price (mira)', 'sorry, back now'),
             line('OOC', 'henk', 'gg that last round'), line('OOC', 'nova', 'wrench the bolts first'),
@@ -1240,10 +1242,10 @@
         return { BANDS, band, trace, doll, WOUND, RIM, INTERNALS };
     })();
 
-    // The vitals column on the HUD: its right edge on the help/harm toggle's, its foot 85 px over it (owner: up 35 % of
-    // its height, not glued to the toggle). Higher, it would meet the OOC column, docked on the edge at 60 % height.
-    define('vitals', () => {
-        const CROP = [1560, 660, 360, 420];
+    // The vitals column as a tree, for its own card and the main HUD frame: 96 px icons 12 px apart, its right edge on
+    // the help/harm toggle's, its top 25 px under the OOC column's docked tab (at half the screen's height), its foot
+    // 126 px over the toggle (owner, 2026-12-14: vitals down, chat up).
+    const VitalsTree = (() => {
         const V = window.GpVitals;
         const chip = (kind, cls, name, hover, ...kids) => box(`vitals__chip vitals__chip--${kind} ${cls}${hover ? ' is-hover' : ''}`,
             box('vitals__face', ...kids), row('vitals__name', cap('', name)));
@@ -1268,17 +1270,26 @@
             return chip('internals', 'vitals-internals--' + state, it.name, hover,
                 nd('VisualElement', 'vitals-internals__art', [], { pic: { src: it.src, fit: 'contain' } }), cap('vitals-internals__word', it.word));
         };
-        const s = (id, label, chips, note) => {
-            const column = with_(box('vitals', ...chips), { i: { left: 1836 - CROP[0] + 'px', top: 733 - CROP[1] + 'px' } });
-            const host = nd('TemplateContainer', 'n-stage n-stage--fill', [column], { r: CROP, sh: null });
-            host.sh = SHEETS();
-            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [shippedRoot('intent', 'help'), host] };
+        // A root holding the column in a frame crop.
+        const host = (crop, chips) => {
+            const column = with_(box('vitals', ...chips), { i: { left: 1804 - crop[0] + 'px', top: 588 - crop[1] + 'px' } });
+            const root = nd('TemplateContainer', 'n-stage n-stage--fill', [column], { r: crop, sh: null });
+            root.sh = SHEETS();
+            return root;
         };
         const HURT = { 'arm-r': { brute: 45, wound: true }, chest: { burn: 30 } };
         const WRECKED = { head: { brute: 30 }, chest: { brute: 85, wound: true }, 'arm-l': { severed: true }, 'leg-l': { brute: 70, disabled: true }, 'leg-r': { burn: 60 } };
+        return { health, body, internals, host, HURT, WRECKED };
+    })();
+
+    define('vitals', () => {
+        const CROP = [1480, 520, 440, 560];
+        const { health, body, internals, HURT, WRECKED } = VitalsTree;
+        const s = (id, label, chips, note) => ({ id, label, crop: CROP, world: 'world', img: null, note,
+            roots: [shippedRoot('intent', 'help'), VitalsTree.host(CROP, chips)] });
         return [
             s('healthy', 'healthy', [health(100), body({}), internals('off')],
-                'No panels: the icons sit on the world, each under a faint black glow. The line is the health icon’s middle in every state, so it never jumps. Full health writes 100 % under it in SquareDeal, as /tg/ does; below it the trace’s colour and beat tell the band, with no number. The body is the health scanner’s doll in /tg/’s colours, blue when unhurt. Internals: the mask and tank, OFF in black. The column stands 85 px over the help/harm toggle, its own thing.'),
+                'No panels: the icons sit on the world, each under a faint black glow. The line is the health icon’s middle in every state, so it never jumps. Full health writes 100 % under it in SquareDeal, as /tg/ does; below it the trace’s colour and beat tell the band, with no number. The body is the health scanner’s doll in /tg/’s colours, blue when unhurt. Internals: the mask and tank, OFF in black. Each icon is half again a gear slot, and the column stands on the right edge, well clear of the help/harm toggle.'),
             s('hurt', 'hurt, on internals', [health(55), body(HURT, false, true), internals('on')],
                 'Between 40 and 60 % the trace goes amber. Each part takes /tg/’s colour for its damage: the burnt chest yellow, the beaten arm amber, its wound’s outline pulsing red. Pointed at, the doll names its click: Check yourself, which examines you. Internals ON: the hose joins the mask and the tank goes green.'),
             s('critical', 'critical, tank empty', [health(-10), body(WRECKED), internals('empty', true)],
@@ -1616,4 +1627,25 @@
     const anchored = storageStates();
     tidyStorage();
     window.GP_TREES.storage.unshift(...anchored);
+    // The vitals column (new, 2026-12-14) in the main HUD frame: healthy with empty hands; critical with an empty tank in
+    // the busy frame, as its alerts are (fire, low oxygen, critical, bleeding, shock).
+    {
+        const { health, body, internals, host, WRECKED } = VitalsTree;
+        const frame = window.GP_TREES['main-hud'];
+        const add = (id, chips) => { const st = frame.find(s => s.id === id); st.roots.push(host(st.crop, chips)); };
+        add('default', [health(100), body({}), internals('off')]);
+        add('busy', [health(-10), body(WRECKED), internals('empty')]);
+        // The full UI (owner, 2026-12-14: "so we can see where things fit on screen"): the busy frame with everything else
+        // that is up in a busy moment, each part from its own card at its own place: speech chips (the speech card's,
+        // placed over the same room), the comms feed's radio cards and an announcement, the OOC column's new lines, the
+        // living's ability bar and a notice. Popups (a storage panel, the held item menu, the compose box) and the reticle
+        // stay out.
+        const copy = o => JSON.parse(JSON.stringify(o));
+        const root = (surface, id, i = 0) => copy(window.GP_TREES[surface].find(s => s.id === id).roots[i]);
+        const busy = frame.find(s => s.id === 'busy');
+        frame.unshift({ id: 'full', label: 'full UI', crop: [0, 0, 1920, 1080], world: busy.world, img: null,
+            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar over the hands, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
+            roots: [root('speech', 'chips'), copy(busy.roots[0]), root('comms-feed', 'full'), root('ooc-column', 'new'),
+                root('ability-bar', 'living', 1), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
+    }
 })();

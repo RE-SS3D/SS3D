@@ -37,14 +37,14 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Drawn in the UI bible | Ability bar (§8a) | Only while something grants you an ability |
-| Right edge, lower | Vitals column — health, body, internals (§5), standing clear above the intent module | Yes |
+| Right edge, lower | Vitals column — health, body, internals (§5), under the out-of-character column | Yes |
 | Bottom-right | Intent module — help/harm toggle + modifier hints (§7) | Yes |
 
 Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
 
 ## 5. Vitals column — health, body, internals
 
-Three icons down the right edge, standing clear above the intent module and below the out-of-character column, always on (owner, 2026-12-14, after /tg/'s health, health doll and internals icons in `screen_gen.dmi`; its mood face is left out). They sit on the world with no panel behind them, only a faint dark glow. Pointed at, each names itself.
+Three icons down the right edge, under the out-of-character column and clear of the intent module, each half again a gear slot's size, always on (owner, 2026-12-14, after /tg/'s health, health doll and internals icons in `screen_gen.dmi`; its mood face is left out). They sit on the world with no panel behind them, only a faint dark glow. Pointed at, each names itself.
 
 - **Health:** a heartbeat trace in the colour of your health band, with a bright pulse running along it once a beat. The bands are /tg/'s (`carbon.dm`): full; over 80, 60, 40, 20 and 0 % of max health; crit; dead. The trace goes from green to red through them and its beat races in the two worst. Its words are /tg/'s too: 100 % only when full and nothing in between, so you read your health from the colour, not a number. In crit, CRIT. flashes on a plate over a flat bar with a red pulse running along it; dead, DEAD sits on a red plate over a grey bar.
 - **Body:** the health scanner's doll, small, in /tg/'s doll colours: each part goes from blue when unhurt through lime, yellow, amber and orange to blinking red as its damage nears its limit. A lost part blinks grey, a disabled one is a red and grey checker, and dead the whole doll is grey. A wounded part's outline pulses red, as /tg/'s does. Clicking it checks you over (examine yourself, `examine.md` §2), as /tg/'s doll does.

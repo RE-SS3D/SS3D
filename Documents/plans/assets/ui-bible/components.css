@@ -682,34 +682,38 @@
 
 /* ══════════════════════════════════════════════════════════════════════════
  * Vitals (new, 2026-12-14, owner, after /tg/'s health, health doll and internals icons; their mood face is left out):
- * three icons down the right edge, over the help/harm toggle, straight on the world with no panel (owner: "they don't
- * have one"). Each takes a gear slot's 64 px. Pointed at, one names itself on a plate to its left; the body's click
- * checks you over (examine yourself), the internals' turns them on or off.
+ * three icons down the middle of the right edge, straight on the world with no panel (owner: "they don't have one").
+ * Each is half again a gear slot, 96 px (owner, 2026-12-14). Pointed at, one names itself on a plate to its left; the body's
+ * click checks you over (examine yourself), the internals' turns them on or off.
  * ══════════════════════════════════════════════════════════════════════════ */
-/* C# sets left and top: the column's right edge on the toggle's, its foot 85 px over it, so it reads as its own column
-   and not part of the toggle (owner, 2026-12-14: up 35 % of its height). */
+/* C# sets left and top: the column's right edge on the help/harm toggle's, its top 25 px under the OOC column's docked
+   tab (centred at half the screen's height), its foot 126 px over the toggle (owner, 2026-12-14: vitals down, chat up,
+   so neither covers the other). */
 .vitals {
     position: absolute;
     display: flex;
     flex-direction: column;
-    row-gap: 8px;
+    row-gap: 12px;
 }
 
 .vitals__chip {
     position: relative;
     flex: 0 0 auto;
-    width: 64px;
-    height: 64px;
+    width: 96px;
+    height: 96px;
 }
 
-/* What the icon draws, under a faint black glow (owner, 2026-12-14: "super subtle", then black), lifting it off a lit
-   floor. web-only: USS has no filter; C# puts a pre-blurred black copy of the icon behind it, or a soft sprite. */
+/* What the icon draws: laid out at 64 px and scaled 1.5 times from its corner, so every measure below is in that 64 px face
+   (USS: scale and transform-origin, as here). , Under a faint black glow (owner, 2026-12-14: "super subtle", then black), lifting it off a
+   lit floor. web-only: USS has no filter; C# puts a pre-blurred black copy of the icon behind it, or a soft sprite. */
 .vitals__face {
     position: absolute;
     left: 0;
     top: 0;
-    width: 100%;
-    height: 100%;
+    width: 64px;
+    height: 64px;
+    transform-origin: 0 0;
+    scale: 1.5;
     filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.55));
 }
 

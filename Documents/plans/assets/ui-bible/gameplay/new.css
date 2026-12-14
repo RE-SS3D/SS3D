@@ -829,8 +829,9 @@
 .gp .gn.steel-button.is-armed .steel-button__control { background-color: var(--ui-danger) !important; color: #fff !important; animation: n-breathe 1s ease-in-out infinite; }
 .gp .gn.steel-button.is-armed .steel-button__control .gp-icon { color: #fff !important; }
 
-/* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
-   the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
+/* The OOC column. The panel hangs off the tab: docked, the tab's centre sits at half the screen's height (owner,
+   2026-12-14: up from 60 %, to clear the vitals; C#: PlayerSettings.DefaultOocColumnTabPosition) and the lines grow up
+   from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
 .gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
 .gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 56px; top: 40px; }
 .gp .gn.n-ooccol--top { align-items: flex-start; }
@@ -1104,7 +1105,7 @@
 
 /* ══ Vitals: the #vitals specimen (components.css .vitals), fitted to the tree's base rules (.gp * makes everything
    relative and clears border colours) ══════════════════════════════════════════════════════════════════════════════ */
-.gp .gn.vitals { position: absolute; row-gap: 8px; }
+.gp .gn.vitals { position: absolute; row-gap: 12px; }
 .gp .gn.vitals__face,
 .gp .gn.vitals__name,
 .gp .gn.vitals-health__trace,
