@@ -462,6 +462,8 @@ showed its gauze loose in the locker). The current guard hides stored items thro
 Since then `RendererHiding` (`Rendering/URP/RendererHiding.cs`) has become the owner of `forceRenderingOff`,
 combining four hide reasons. `Renderer.enabled` still has no owner (§1.40).
 
+On 2026-12-14 the class showed twice on the dedicated server. Machine cells (SMES, APC) lay loose at the world origin for clients out of the machine's grid range: items are sent to every client, tile objects only within range, so those clients never received the add that hides them. And a client that despawns an out-of-range locker or machine destroys the items parented under it while the server still counts it as their observer. Both come from a client presenting an item from another object's messages. Neither shows on a host.
+
 **Fix:** [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D: a replicated holder applied by one routine on every peer (D1); one
 `ServerReleaseToWorld` and one `ServerDelete` (D2); `RendererHiding` owning `Renderer.enabled` too, with FishNet
 `UpdateHostVisibility` off and `OnHostVisibilityUpdated` feeding the view-range reason (D3); ref-counted physics holds
