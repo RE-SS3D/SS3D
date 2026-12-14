@@ -108,6 +108,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: PumpVolume Status Emission
     second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Filter Status Emission
+    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mixer Status Emission
+    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0
