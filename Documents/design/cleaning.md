@@ -67,7 +67,7 @@ Two kinds of mess, cleaned two ways:
 - **A dry mop does nothing**, and says so. It isn't dropped either: a click on the floor with a mop in hand always means mopping.
 - **Mopping is seen.** Everyone sees the body lean over and push the mop across the tile, with both hands if the other is free. /tg/ shows a progress bar over a sprite; in 3D the work itself can be shown.
 
-**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Oil, welding fuel and urine slip like water. That is a departure: in /tg/ only water wets a floor (`code/datums/components/wet_floor.dm`), and its oil and fuel pools don't slip. Here any thin liquid that looks wet slips like water, so a shiny floor is a slippery floor whatever was spilled (§1), and a player doesn't need to know the reagent to know to walk. Blood, vomit and feces, however much there is, don't slip, and neither does a dried stain or a trail of footprints. A mopped tile dries in patches, so it can be seen to be nearly safe.
+**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle of water is the same: slippery for as long as it lies there, and mopping one leaves the tile only briefly wet. Only water slips, as in /tg/, where only water wets a floor (`code/datums/components/wet_floor.dm`) and its oil and fuel pools don't slip (owner, 2026-12-14). Oil, welding fuel, urine, soda, blood, vomit and feces, however much there is, don't slip, and a mix slips only while it is mostly water, and neither does a dried stain or a trail of footprints. A mopped tile dries in patches, so it can be seen to be nearly safe.
 
 **The slip rule.** Moving onto a wet tile **faster than a walk** slips you:
 
@@ -75,7 +75,7 @@ Two kinds of mess, cleaned two ways:
 - **Walking is always safe.** Cross a wet floor at a walk and nothing happens. **Space lube and ice are the exceptions**, as in /tg/: they slip a walker too, and lube always sends them flying. Only shuffling onto them is safe.
 - **You don't slip twice on one tile** until you've left it, so a body that gets up in a spill can walk out of it.
 - **Everyone sees and hears it**: the slip sound, and "*Name* slips on the wet floor!" (`action-messages.md`).
-- **Galoshes are safe on water.** Worn in the shoes slot (`inventory-storage.md` §3), they stop slips on water and what slips like it, oil included, at any speed. Not on lube or ice, as in /tg/ (`TRAIT_NO_SLIP_WATER`). They're the Janitor's shoes.
+- **Galoshes are safe on water.** Worn in the shoes slot (`inventory-storage.md` §3), they stop slips on water at any speed. Not on lube or ice, as in /tg/ (`TRAIT_NO_SLIP_WATER`). They're the Janitor's shoes.
 - **Everyone else falls the same way.** Armor, magboots and job don't help; only walking and galoshes do.
 
 **Banana peels.** A banana peel lying on the floor slips whoever steps onto it: the Clown's classic, as in /tg/ (`code/modules/hydroponics/grown/banana.dm` `/obj/item/grown/bananapeel`, `code/datums/components/slippery.dm`). It differs from a wet tile in two ways, both from /tg/. **Walking doesn't save you**: only water slips spare a walker (`NO_SLIP_WHEN_WALKING`), so the safe way past a peel is around it, and only shuffling onto it at a crawl or being nudged onto it is safe. **Galoshes don't help**: they only stop water slips. It's still never bad luck: the peel is in plain view, and a player who slips walked onto it.
@@ -125,7 +125,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 | Step | What happens | Mess state |
 |---|---|---|
-| 1 | An engineer's welding fuel tank is knocked over in a corridor | An amber pool spreads across a few tiles; it slips a runner like water |
+| 1 | An engineer's welding fuel tank is knocked over in a corridor | An amber pool spreads across a few tiles; it doesn't slip anyone, but a spark lights it (§2) |
 | 2 | A shot-out light above it sparks | The pool catches; within a second or two the fire has run across every tile of fuel |
 | 3 | Someone runs through it | They catch fire; the room's oxygen drops and its air heats up |
 | 4 | The Janitor throws a bucket of water onto it | The tiles the water lands on go out; the rest burns down in half a minute |

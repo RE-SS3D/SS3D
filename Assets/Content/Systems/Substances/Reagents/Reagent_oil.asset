@@ -39,7 +39,7 @@ MonoBehaviour:
     _cohesion: 0
     _thickness: 0.8
     _flow: 0.6
-    _slip: 1
+    _slip: 0
     _drying: 2
     _drySeconds: 300
     _isKnownBySight: 1

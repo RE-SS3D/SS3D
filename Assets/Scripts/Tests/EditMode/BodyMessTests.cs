@@ -45,7 +45,7 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void VomitAndFeces_HaveBits_UrineRunsLikeWater()
+        public void VomitAndFeces_HaveBits_UrineRunsLikeWater_ButDoesNotSlip()
         {
             FloorLiquidTraits vomit = Reagent(ReagentIds.Vomit).Floor;
             FloorLiquidTraits urine = Reagent(ReagentIds.Urine).Floor;
@@ -54,7 +54,7 @@ namespace SS3D.Tests.EditMode
             Assert.That(vomit.Lumps, Is.GreaterThan(0.5f));
             Assert.That(feces.Lumps, Is.GreaterThan(0.5f));
             Assert.That(urine.Lumps, Is.Zero);
-            Assert.That(urine.Slip, Is.EqualTo(FloorLiquidSlip.Water));
+            Assert.That(urine.Slip, Is.EqualTo(FloorLiquidSlip.None), "only water slips, as in /tg/");
             Assert.That(feces.Slip, Is.EqualTo(FloorLiquidSlip.None));
             Assert.That(feces.Thickness, Is.GreaterThan(urine.Thickness), "a pile, not a puddle");
             Assert.That(urine.IsKnownBySight && feces.IsKnownBySight && vomit.IsKnownBySight, Is.True);

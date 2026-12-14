@@ -94,7 +94,8 @@ namespace SS3D.Systems.Substances
         [Tooltip("How fast it runs on, in times the catalog's (which is blood's). Wind drives what runs slowly more slowly too.")]
         [Range(0.02f, 1.5f)] [SerializeField] private float _flow = 1.3f;
 
-        [SerializeField] private FloorLiquidSlip _slip = FloorLiquidSlip.Water;
+        [Tooltip("Water slips a runner, as in /tg/, where only water wets a floor; the rest don't (owner, 2026-12-14). Lube and ice slip a walker too.")]
+        [SerializeField] private FloorLiquidSlip _slip = FloorLiquidSlip.None;
 
         [Header("Drying")]
         [SerializeField] private FloorLiquidDrying _drying = FloorLiquidDrying.DriesUp;
