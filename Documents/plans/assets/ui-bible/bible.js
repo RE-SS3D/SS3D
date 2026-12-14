@@ -6061,10 +6061,10 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'held-item-menu', rev: '2026-12-14 (7)', area: 'gameplay', surface: 'held-menu',
+            id: 'held-item-menu', rev: '2026-12-14 (8)', area: 'gameplay', surface: 'held-menu',
             title: 'A menu for what you carry: the radial, unrolled into a row over the slot',
             asked: 'I want an interaction menu for things you’re holding, prototype a horizontal menu that opens above the inventory panel, with the same visual style as the radial menu.',
-            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch. [in game] interaction name overflows, interacting with items on the slots still opens the old menu.',
+            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch. [in game] interaction name overflows, interacting with items on the slots still opens the old menu. [M4] I don’t see the M4 interactions there',
             changed: [
                 ['Right click on an inventory slot', 'The radial wheel, centred on the slot', 'A row over the slot (a hand, a gear or equipment well, the pocket, a storage cell): the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners, wider for a long name; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the slot'],
                 ['Hub', 'The item in the middle of the wheel', 'None: the item is in the slot under the caret'],
@@ -6078,11 +6078,11 @@
             ],
             look: [['Held item menu', '#held'], ['On the HUD', '#gameplay/held-menu'], ['Radial menu', '#radial']],
             decide: [
-                'The same verbs as the wheel: the held item’s own and Drop, and for anything else what the held item can do with it. Add Throw and the other hand-wide keys so the held item’s row shows them too?',
+                'For the held item, what the hand does with it and the item’s own verbs, as a world right click lists them (a gun’s grip, fire mode and reload); Drop and Hit stay off, as they need a spot or a target in the world. Add Throw and the other hand-wide keys so the held item’s row shows them too?',
                 'A caret on the slot, as the storage panels have. Keep it, or let the band sit alone?',
             ],
             code: [
-                'In the game (2026-12-14): `MainHudSubSystem` and `StoragePanelHost` pass the right-clicked slot’s `worldBound` through `InteractionController.ShowInventoryItemInteractions`; a right click on the world passes none and gets the wheel.',
+                'In the game (2026-12-14): `MainHudSubSystem` and `StoragePanelHost` pass the right-clicked slot’s `worldBound` through `InteractionController.ShowInventoryItemInteractions`; a right click on the world passes none and gets the wheel. On the held item the row adds the item’s own verbs with the item as their source (`InteractionDiscovery.HeldItemEvent`, `InHandEntries`; the server resolves it by `SourceOn`), so the M4 lists its grip, fire mode and reload.',
                 '`RadialInteractionSubSystem` opens `HeldItemMenuView` in place of the wheel and shares the wheel’s rules: it stays up after a click, a second right click cancels it, a held right press closes it on release, the left button is suppressed while it is up. A click off the row closes it.',
                 '`HeldItemMenuRules`: the placement and the picking (from the containers’ laid-out rects; a pointer in a gap picks the nearer one), tested in `HeldItemMenuRulesTests`. A container’s width comes from the layout (`min-width` and 7 px padding), so the view places the bar again on its `GeometryChangedEvent`. USS: `HeldItemMenu.uss`, `--ui-held-*` in `ui-tokens.uss`; the lit container slides by `translate` and `width` (DOTween, 160 ms), and fades in at the wheel’s 20 % white.',
             ],
