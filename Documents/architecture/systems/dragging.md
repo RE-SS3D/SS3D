@@ -27,7 +27,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/DragRules.cs`: pure rules (rope, break, end order, break-free, start cone, movers, sweep). EditMode `DragRulesTests`
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/DragInteraction.cs`: the Drag/Drop radial entry; keeps the target that offered it
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/RopeDrag.cs`: the server's rope step shared by furniture and items (end rules, tether, reel-in, swept move, placing)
-- `Assets/Scripts/SS3D/Systems/Entities/Dragging/DraggerPace.cs`: the dragger's eased speed, read by `RopeDrag` and `BodyDraggable` (an item's pull, walking off from a placing)
+- `Assets/Scripts/SS3D/Systems/Entities/Dragging/DraggerPace.cs`: the dragger's eased speed, read by `RopeDrag`, `BodyDraggable` and `DragLimbLift` (an item's pull, walking off from a placing, the held limb's follow)
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/DragPlaceInteraction.cs`: Place, the floor click while dragging (offered by `Hand.CreateSourceInteractions`); `DragPlaceRules.cs` (tile, reach, the way there, step, rope), `DragPlacing.cs` (one placing's state), `IDragPlaceable.cs` (`Draggable`, `ItemDragPull`, `BodyDraggable`). EditMode `DragPlaceRulesTests`
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/DeckSweep.cs`: the box around furniture's solid colliders, captured at rest and cast along a move on the deck; used by `RopeDrag` and `FurnitureShove`
 - `Assets/Scripts/SS3D/Systems/Entities/Dragging/DragContacts.cs`: edits the physics contacts of what is on a rope (Pitfalls: tile seams, doorway walls). `ItemDragPull` feeds it an item's level floors, `BodyDraggable` a pulled ragdoll's bones. EditMode `DragContactsTests`

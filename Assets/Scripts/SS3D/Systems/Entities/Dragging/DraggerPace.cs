@@ -5,7 +5,7 @@ namespace SS3D.Systems.Entities.Dragging
     /// <summary>
     /// How fast a dragger goes, planar, eased over a tenth of a second: their position arrives in network steps, and physics
     /// steps fall unevenly between frames, so measured raw it jumps, and what is dragged with it. Watched every frame by the
-    /// peer that moves the target (<see cref="RopeDrag"/>, <c>BodyDraggable</c>).
+    /// peer that moves the target (<see cref="RopeDrag"/>, <c>BodyDraggable</c> and its <c>DragLimbLift</c>).
     /// </summary>
     public sealed class DraggerPace
     {
