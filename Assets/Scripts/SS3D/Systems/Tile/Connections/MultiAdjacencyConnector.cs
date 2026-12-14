@@ -61,7 +61,7 @@ namespace SS3D.Systems.Tile.Connections
             {
                 IAdjacencyConnector inner = connector != null ? connector.GetComponent<IAdjacencyConnector>() : null;
                 if (inner != null)
-                    neighbours.AddRange(TileMap.NeighboursToReset(inner));
+                    neighbours.AddRange(AdjacencyResetNeighbours.Of(inner));
             }
 
             return neighbours;
