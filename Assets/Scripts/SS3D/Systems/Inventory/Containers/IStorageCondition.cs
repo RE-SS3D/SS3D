@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// Small interface for containers that can only store things and/or remove them under special conditions.
-/// Think about the jumpsuit that can't be removed when a belt is already worn.
+/// Think about the belt that needs a jumpsuit: when the jumpsuit comes off, <see cref="SS3D.Systems.Inventory.Containers.DependentSlots"/> drops it.
 /// </summary>
 public interface IStorageCondition
 {
