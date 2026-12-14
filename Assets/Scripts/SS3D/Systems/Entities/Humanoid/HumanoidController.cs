@@ -92,6 +92,12 @@ namespace SS3D.Systems.Entities.Humanoid
         private IInputHandle _gameplayHandle;
         private HumanoidBodyStateMachine _bodyStateMachine;
         private bool _inputSubscribed;
+
+        /// <summary>
+        /// The run toggle (Caps Lock) is bound while the local player owns the body, switched on or not: the ragdoll switches the
+        /// controller off while the body is down, and a press then was lost until it got up (the owner, 2026-12-14).
+        /// </summary>
+        private bool _runToggleBound;
         private float _previousYaw;
         private float _heldFacingYaw;
 
@@ -152,6 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid
             else if (prevOwner.Equals(LocalConnection))
             {
                 UnsubscribeFromInput();
+                BindRunToggle(false);
             }
         }
         protected override void OnAwake()
@@ -176,8 +183,12 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnDisabled();
 
             // Not gated on IsOwner: ownership is already gone when a session ends and the body is torn down,
-            // which leaked the Gameplay input context into the main menu.
+            // which leaked the Gameplay input context into the main menu. The run toggle stays bound while it is still owned.
             UnsubscribeFromInput();
+            if (!IsOwner)
+            {
+                BindRunToggle(false);
+            }
 
             TargetMovement = Vector3.zero;
             IntendedMovement = Vector3.zero;
@@ -194,9 +205,22 @@ namespace SS3D.Systems.Entities.Humanoid
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
         }
 
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            BindRunToggle(false);
+        }
+
+        protected override void OnDestroyed()
+        {
+            base.OnDestroyed();
+            BindRunToggle(false);
+        }
+
         private void SubscribeToInput()
         {
             EnsureInputReady();
+            BindRunToggle(true);
 
             // A body that gets its owner while it is switched off would never unbind; OnEnabled binds it if it comes on.
             if (_inputSystem == null || _inputSubscribed || !isActiveAndEnabled)
@@ -204,12 +228,29 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            MovementControls.ToggleRun.performed += HandleToggleRun;
-
             // Gameplay context enables Movement, Camera, Interactions and Hotkeys; it is released
             // deterministically on unsubscribe, so no per-frame re-enabling is needed.
             _gameplayHandle = _inputSystem.PushContext(InputContext.Gameplay);
             _inputSubscribed = true;
+        }
+
+        private void BindRunToggle(bool bind)
+        {
+            if (_inputSystem == null || bind == _runToggleBound)
+            {
+                return;
+            }
+
+            if (bind)
+            {
+                MovementControls.ToggleRun.performed += HandleToggleRun;
+            }
+            else
+            {
+                MovementControls.ToggleRun.performed -= HandleToggleRun;
+            }
+
+            _runToggleBound = bind;
         }
 
         private void EnsureInputReady()
@@ -236,8 +277,6 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 return;
             }
-
-            MovementControls.ToggleRun.performed -= HandleToggleRun;
 
             _gameplayHandle?.Dispose();
             _gameplayHandle = null;
