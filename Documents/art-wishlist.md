@@ -75,24 +75,18 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8) |
 | `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `bucket` | SS3D-Art | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
 | `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Janitor Jumpsuit.fbx` | *old Google Drive* | Janitor: join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map (JAN1) |
-| `mop` | SS3D-Art | Janitor: mop: wet it in a bucket of water, mop a dirty tile clean (JAN3) |
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
 | `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
 | `AtmosphericHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
 | `EngineerHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
-| `FootprintBoot` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
-| `FootprintHuman` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
-| `FootprintShoe` | SS3D-Art | Janitor: footprints: walking through blood leaves bloody footprints that also need mopping (JAN16) |
 | `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
-| `Rubber Boots.fbx` | *old Google Drive* | Janitor: galoshes: no slipping while worn (JAN10) |
 | `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
 | `trayscanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
 | `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

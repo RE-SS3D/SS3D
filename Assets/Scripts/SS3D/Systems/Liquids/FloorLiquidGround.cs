@@ -21,6 +21,10 @@ namespace SS3D.Systems.Liquids
         private const float RayAbove = 0.35f;
         private const float RayLength = 0.9f;
 
+        // Degrees from flat a surface may lean, and metres it may stand over the floor (a grate, a mat), and still count as it.
+        private const float MostLean = 10f;
+        private const float OverFloor = 0.12f;
+
         // Times a cell's ray looks again past something on the floor (a vent, then a pipe under it, and so on).
         private const int MostLooks = 4;
 
@@ -86,6 +90,15 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
+        /// Whether a place someone points at is the floor itself, not a table or a crate over it, and not a wall.
+        /// </summary>
+        public static bool IsFloorAt(Vector3 point, Vector3 normal)
+        {
+            return Vector3.Angle(normal, Vector3.up) <= MostLean
+                   && TryFloorUnder(point, out float floor) && Mathf.Abs(point.y - floor) <= OverFloor;
+        }
+
+        /// <summary>
         /// Floor liquid lies on: a placed plenum, or a turf that isn't a wall or a door. Not whatever stands on the floor.
         /// </summary>
         public static bool IsFloor(Collider collider)
@@ -101,10 +114,7 @@ namespace SS3D.Systems.Liquids
             }
 
             PlacedTileObject placed = collider.GetComponentInParent<PlacedTileObject>();
-            floor = placed != null
-                    && (placed.Layer == TileLayer.Plenum
-                        || (placed.Layer == TileLayer.Turf && placed.GenericType != TileObjectGenericType.Wall
-                            && placed.GenericType != TileObjectGenericType.Door));
+            floor = placed != null && IsFloor(placed);
 
             // Only the map's colliders are kept: bodies, parts and items come and go, and keeping theirs held every
             // gibbed part's collider for the round.
@@ -119,6 +129,14 @@ namespace SS3D.Systems.Liquids
             }
 
             return floor;
+        }
+
+        /// <summary>As <see cref="IsFloor(Collider)"/>, of a tile object.</summary>
+        public static bool IsFloor(PlacedTileObject placed)
+        {
+            return placed.Layer == TileLayer.Plenum
+                   || (placed.Layer == TileLayer.Turf && placed.GenericType != TileObjectGenericType.Wall
+                       && placed.GenericType != TileObjectGenericType.Door);
         }
 
         private static void ForgetDestroyed()
@@ -190,7 +208,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Fills the ground of a floor tile's 16 × 16 drawn cells, its floor expected near <paramref name="floorY"/>:
+        /// Fills the ground of a floor tile's drawn cells (FloorLiquidCells.Side square), its floor expected near <paramref name="floorY"/>:
         /// <see cref="FloorLiquidCells.NoGround"/> where there is none. A ray that meets something on the floor looks
         /// again from just under where it met it, all such rays in one batch, so a vent or a cart costs a batch or two.
         /// </summary>

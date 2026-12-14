@@ -1319,30 +1319,13 @@ namespace SS3D.Editor.Automation
 
         private static string ClientWindow()
         {
-            string[] windows = Xdotool($"search --onlyvisible --pid {Client.Id}").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            string[] windows = XdotoolRunner.Run($"search --onlyvisible --pid {Client.Id}").Split('\n', StringSplitOptions.RemoveEmptyEntries);
             if (windows.Length == 0) throw new InvalidOperationException($"No visible X11 window for client pid {Client.Id}");
             string window = windows[^1].Trim();
             // The client's frame can sit behind the editor; put it at the origin so the OsClick
             // coordinates are root coordinates too. uinput_input.py raises the frame per click.
-            Xdotool($"windowmove {window} 0 0");
+            XdotoolRunner.Run($"windowmove {window} 0 0");
             return window;
-        }
-
-        // Window lookup only: xdotool's XTEST input would raise GNOME's remote-interaction portal dialog every run.
-        private static string Xdotool(string arguments)
-        {
-            System.Diagnostics.ProcessStartInfo info = new("xdotool", arguments)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            };
-            using System.Diagnostics.Process process = System.Diagnostics.Process.Start(info);
-            string output = process.StandardOutput.ReadToEnd();
-            string error = process.StandardError.ReadToEnd();
-            if (!process.WaitForExit(10000) || process.ExitCode != 0)
-                throw new InvalidOperationException($"xdotool {arguments} failed: {error}");
-            return output;
         }
 
         // `Testing/ui/uinput_input.py serve`: one kernel-level virtual device for the whole run, no portal dialog.

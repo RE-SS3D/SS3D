@@ -31,6 +31,10 @@ namespace SS3D.Systems.Health
         // Seconds after the last removal before the recheck, so the object's own despawn has reached this machine.
         private const float RemovedSettle = 0.25f;
 
+        // Metres out from a splat's surface to the tile it belongs to, and how high over its floor a tile's walls reach.
+        private const float OffWall = 0.1f;
+        private const float WallHeight = 3f;
+
         [StructLayout(LayoutKind.Sequential)]
         private struct SplatVertex
         {
@@ -217,6 +221,34 @@ namespace SS3D.Systems.Health
             return false;
         }
 
+        /// <summary>
+        /// Takes away the splats over a floor tile, on its floor and on the walls that stand on it: it was mopped.
+        /// </summary>
+        private static void Wipe(Vector2Int tile, float floorY)
+        {
+            if (Vertices == null || Live == 0)
+            {
+                return;
+            }
+
+            for (int splat = 0; splat < MostSplats; splat++)
+            {
+                int v = splat * 4;
+                if (Vertices[v].Shape.w <= 0f)
+                {
+                    continue;
+                }
+
+                // Out from its surface: a splat on a wall belongs to the tile it faces.
+                float3 at = (Vertices[v].Position + Vertices[v + 3].Position) * 0.5f + Vertices[v].Normal * OffWall;
+                if ((int)math.round(at.x) == tile.x && (int)math.round(at.z) == tile.y
+                    && at.y >= floorY - OffWall * 2f && at.y <= floorY + WallHeight)
+                {
+                    Erase(splat);
+                }
+            }
+        }
+
         private static void Erase(int splat)
         {
             System.Array.Clear(Vertices, splat * 4, 4);
@@ -323,6 +355,8 @@ namespace SS3D.Systems.Health
             Removed.Clear();
             TileSubSystem.TileObjectRemoved -= OnTileObjectRemoved;
             TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
+            FloorLiquidSubSystem.Mopped -= Wipe;
+            FloorLiquidSubSystem.Mopped += Wipe;
         }
     }
 }

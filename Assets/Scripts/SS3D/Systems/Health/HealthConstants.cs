@@ -37,6 +37,9 @@
         // oxy critical lands after blood critical (not before), then heart failure opens a
         // ~15–30 s defib window (arrest brain drain) before brain death.
         public const float BleedingBloodDrainScale = 0.010f;
+
+        /// <summary>Litres a whole body holds: what it bleeds is that share of them, on the floor too.</summary>
+        public const float BodyBloodLitres = 5f;
         public const float LowBloodOxyDebtGainScale = 0.035f;
         public const float BaseOxygenDemand = 0.012f;
         public const float BloodDeliveryVolumeExponent = 1.75f;

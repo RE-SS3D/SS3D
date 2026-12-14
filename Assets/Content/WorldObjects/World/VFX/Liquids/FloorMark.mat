@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: BloodLiquid
-  m_Shader: {fileID: 4800000, guid: deafadd7f372406a878372f9f28f9721, type: 3}
+  m_Name: FloorMark
+  m_Shader: {fileID: 4800000, guid: 03da89dd6761fa847a223f2e67d4af58, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,23 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _EdgeDepth: 0.001
-    - _EdgeNoise: 0.5
-    - _FullDepth: 0.0035
-    - _Gloss: 0.3
-    - _GlossPower: 400
-    - _HighlightCut: 0.6
-    - _NoiseScale: 9
-    - _Opacity: 1
-    - _StreakDepth: 0.75
-    - _StreakFull: 0.5
-    - _StreakLength: 0.3
-    - _StreakScale: 14
-    - _StreakSpeed: 2
-    - _ThinOpacity: 1
-    - _ViewSteady: 0.8
-    m_Colors:
-    - _Color: {r: 0.24, g: 0.012, b: 0.008, a: 1}
-    - _ThinColor: {r: 0.45, g: 0.028, b: 0.018, a: 1}
+    - _Gloss: 0.35
+    - _GlossPower: 300
+    - _Grain: 95
+    - _HighlightCut: 0.5
+    - _Now: 0
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -17,6 +17,9 @@ namespace SS3D.Systems.Substances
         [SerializeField] private float _metabolismRate = 1f;
         [SerializeField] private float _overdoseThresholdMl = 50f;
 
+        [Tooltip("How it looks and behaves once it lies on a floor.")]
+        [SerializeField] private FloorLiquidTraits _floor = new();
+
         public string Id => string.IsNullOrEmpty(_id) ? name : _id;
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public ReagentCategory Category => _category;
@@ -29,6 +32,10 @@ namespace SS3D.Systems.Substances
             _flashPointKelvin >= 1e30f ? float.PositiveInfinity : _flashPointKelvin;
         public float MetabolismRate => _metabolismRate;
         public float OverdoseThresholdMl => _overdoseThresholdMl;
+        public FloorLiquidTraits Floor => _floor;
+
+        /// <summary>Whether it is a liquid in a room's air: what boils colder than that is a gas, and pools nowhere.</summary>
+        public bool IsLiquidAtRoomTemperature => _boilingPointKelvin > SubstanceConstants.DefaultAmbientKelvin;
 
         public float VolumeMlToMoles(float volumeMl)
         {

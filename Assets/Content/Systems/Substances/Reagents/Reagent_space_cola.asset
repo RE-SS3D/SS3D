@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f3126468f7044833a8d23ebf8f4e4f5c, type: 3}
-  m_Name: Reagent_soda
+  m_Name: Reagent_space_cola
   m_EditorClassIdentifier: 
-  _id: soda
-  _displayName: Soda
+  _id: space_cola
+  _displayName: Space Cola
   _category: 7
-  _color: {r: 0.6, g: 0.35, b: 0.15, a: 0.7}
+  _color: {r: 0.2, g: 0.1, b: 0.03, a: 0.9}
   _molarMass: 20
   _millilitersPerMole: 18
   _boilingPointKelvin: 373.15
@@ -23,3 +23,23 @@ MonoBehaviour:
   _flashPointKelvin: Infinity
   _metabolismRate: 1
   _overdoseThresholdMl: 50
+  _floor:
+    _hasColours: 1
+    _deep: {r: 0.2, g: 0.09, b: 0.03, a: 0.92}
+    _thin: {r: 0.42, g: 0.22, b: 0.09, a: 0.7}
+    _gloss: 0.7
+    _lumps: 0
+    _glow: 0
+    _sheen: 0
+    _fizz: 0.75
+    _spatter: 0
+    _ring: 0.7
+    _driesDarker: 0
+    _streaks: 0
+    _cohesion: 0
+    _thickness: 0.6
+    _flow: 1.2
+    _slip: 0
+    _drying: 1
+    _drySeconds: 240
+    _isKnownBySight: 0

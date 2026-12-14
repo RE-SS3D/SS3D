@@ -9,8 +9,8 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void NothingSkipped_ReturnsNull()
         {
-            Assert.IsNull(MapEditorSubSystem.DescribeSkipped(new Dictionary<string, int>()));
-            Assert.IsNull(MapEditorSubSystem.DescribeSkipped(null));
+            Assert.IsNull(MapLoadSummary.DescribeSkipped(new Dictionary<string, int>()));
+            Assert.IsNull(MapLoadSummary.DescribeSkipped(null));
         }
 
         [Test]
@@ -22,7 +22,7 @@ namespace SS3D.Tests.EditMode
             };
 
             Assert.AreEqual("5 × B, 4 × E, 3 × D, 2 × C and 2 more kinds",
-                MapEditorSubSystem.DescribeSkipped(skipped));
+                MapLoadSummary.DescribeSkipped(skipped));
         }
     }
 }

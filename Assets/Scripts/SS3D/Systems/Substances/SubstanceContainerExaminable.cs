@@ -104,7 +104,8 @@ namespace SS3D.Systems.Substances
             return (ExamineSubstanceKeys.TempScalding, ExamineSubstanceKeys.TempScaldingFallback);
         }
 
-        private static (string, string) DescribeColor(Color color)
+        /// <summary>The word for a liquid's colour: its string-table key and its English.</summary>
+        internal static (string, string) DescribeColor(Color color)
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
             if (s < 0.15f)

@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// The spawn points and gas markers standing on a set of grid cells, and how to take them off and put them back:
+    /// The spawn points, gas markers and balls of liquid on a set of grid cells, and how to take them off and put them back:
     /// <see cref="MoveCellsCommand"/> carries them along with the cells they stand on.
     /// </summary>
     internal static class CellMarkers
@@ -39,6 +40,45 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
 
             return found;
+        }
+
+        public static List<MapEditorLiquidBall> LiquidsIn(HashSet<Vector2Int> cells)
+        {
+            List<MapEditorLiquidBall> found = new();
+            if (MapEditorLiquids.Current == null)
+                return found;
+
+            foreach (MapEditorLiquidBall ball in MapEditorLiquids.Current.ServerBalls())
+            {
+                if (cells.Contains(SpawnPointRegistry.TileKey(ball.Position)))
+                    found.Add(ball);
+            }
+
+            return found;
+        }
+
+        public static void RemoveLiquids(List<MapEditorLiquidBall> balls)
+        {
+            foreach (MapEditorLiquidBall ball in balls)
+                MapEditorLiquids.Current?.ServerRemoveBall(ball.Position, out _);
+        }
+
+        /// <summary>Puts these balls on the map, shifted. One that moved has spilled nothing where it is now.</summary>
+        public static void PlaceLiquids(List<MapEditorLiquidBall> balls, Vector3 shift)
+        {
+            foreach (MapEditorLiquidBall ball in balls)
+            {
+                MapEditorLiquidBall moved = ball;
+                moved.Position += shift;
+                if (shift != Vector3.zero)
+                {
+                    moved.Liquids = (MapEditorLiquidPortion[])ball.Liquids.Clone();
+                    for (int i = 0; i < moved.Liquids.Length; i++)
+                        moved.Liquids[i].Spilled = 0f;
+                }
+
+                MapEditorLiquids.Current?.ServerPutBall(moved);
+            }
         }
 
         /// <summary>Takes these records off the map.</summary>

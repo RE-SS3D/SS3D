@@ -23,8 +23,8 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         private readonly SyncDictionary<int, byte> _scorchCells = new(new SyncTypeSettings(1f));
 
-        /// <summary>Server: how charred the cell at a tile is, 0..1.</summary>
-        public float ScorchAt(TileCoord coord) => _scorch.LevelAt(coord);
+        /// <summary>Server: chars a cell further from a fire atmos doesn't run (burning liquid); it syncs with the rest.</summary>
+        public void ServerChar(TileCoord coord, float amount) => _scorch.Char(coord, amount);
 
         /// <summary>Server: chars the cell at <paramref name="coord"/> to <paramref name="level"/> and syncs it now (automation).</summary>
         public void ServerScorch(TileCoord coord, float level)

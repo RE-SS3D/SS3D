@@ -270,6 +270,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f540929e5975ae1438b6473291c30df1
+    m_Address: Assets/Content/Systems/UI/Systems/Interactions/InteractionIcons/Clean.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f658f622e76d1fb38b2ba6a4e81216ac
     m_Address: Assets/Content/Systems/UI/Systems/Interactions/InteractionIcons/Reinforce.asset
     m_ReadOnly: 0

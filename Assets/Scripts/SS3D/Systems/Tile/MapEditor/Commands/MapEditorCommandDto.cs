@@ -55,6 +55,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// locker (<see cref="MapEditorCommandDto.SecondaryAssetName"/> at the position) (<see cref="StoreItemsCommand"/>).
         /// </summary>
         StoreItems,
+
+        /// <summary>Add <see cref="MapEditorCommandDto.Litres"/> of a liquid to the ball over a tile (<see cref="Liquids.PlaceLiquidCommand"/>).</summary>
+        PlaceLiquid,
+
+        /// <summary>Take away the ball of liquid over a tile (<see cref="Liquids.ClearLiquidCommand"/>).</summary>
+        ClearLiquid,
     }
 
     [Serializable]
@@ -103,6 +109,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// the map editor). Only furniture and machines (<see cref="MapEditorPlacementRules.AllowsFreeRotation"/>) and items take it.
         /// </summary>
         public float Yaw;
+
+        /// <summary>Place liquid: how much.</summary>
+        public float Litres;
     }
 
     [Serializable]

@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
 using System.Collections.Generic;
@@ -41,6 +42,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         // The markers on the moved and landing cells before the edit, and the rooms edit it made.
         private readonly List<SpawnPointRecord> _spawnPointsBefore = new();
         private readonly List<GasMarkerRecord> _gasMarkersBefore = new();
+        private readonly List<MapEditorLiquidBall> _liquidsBefore = new();
         private IRoomMembershipChange _rooms;
         private bool _movedSpawnPoints;
 
@@ -89,6 +91,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             _cellsBefore.Clear();
             _spawnPointsBefore.Clear();
             _gasMarkersBefore.Clear();
+            _liquidsBefore.Clear();
             _rooms = null;
             _movedSpawnPoints = false;
             if (ctx.Map == null || ctx.Construction == null || _step == Vector2Int.zero || _cells.Length == 0)
@@ -141,6 +144,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             if (_movedSpawnPoints)
                 _spawnPointsBefore.AddRange(CellMarkers.SpawnPointsIn(ctx, touched));
             _gasMarkersBefore.AddRange(CellMarkers.GasMarkersIn(ctx, touched));
+            List<MapEditorLiquidBall> liquidsMoving = CellMarkers.LiquidsIn(source);
+            _liquidsBefore.AddRange(CellMarkers.LiquidsIn(touched));
 
             // Items: the movers off first, then whatever lay in the way.
             CellContents.ClearItems(ctx, items, _itemsMoved);
@@ -182,6 +187,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             // The markers on the landing cells are replaced, the ones on the moved cells land there.
             CellMarkers.Remove(ctx, _spawnPointsBefore, _gasMarkersBefore);
             CellMarkers.Place(ctx, spawnPointsMoving, gasMarkersMoving, shift);
+            CellMarkers.RemoveLiquids(_liquidsBefore);
+            CellMarkers.PlaceLiquids(liquidsMoving, shift);
 
             // The rooms last, once the floors stand where they are going: a room left with no floor is retired.
             if (roomsMoving != null)
@@ -204,7 +211,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             // an item or a decal wipes it, and that must be an undo step or it is lost for good.
             Changed = _placed.Count > 0 || _removed.Count > 0 || _rooms != null
                       || _itemsMoved.Count > 0 || _itemsLanded.Count > 0 || _itemsReplaced.Count > 0
-                      || _spawnPointsBefore.Count > 0 || _gasMarkersBefore.Count > 0 || HasDecor(_cellsBefore);
+                      || _spawnPointsBefore.Count > 0 || _gasMarkersBefore.Count > 0 || _liquidsBefore.Count > 0
+                      || HasDecor(_cellsBefore);
         }
 
         private static bool HasDecor(Dictionary<Vector2Int, CellState> cells)
@@ -254,6 +262,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             HashSet<Vector2Int> touched = new(_cellsBefore.Keys);
             CellMarkers.Remove(ctx, _movedSpawnPoints ? CellMarkers.SpawnPointsIn(ctx, touched) : new(), CellMarkers.GasMarkersIn(ctx, touched));
             CellMarkers.Place(ctx, _spawnPointsBefore, _gasMarkersBefore, Vector3.zero);
+            CellMarkers.RemoveLiquids(CellMarkers.LiquidsIn(touched));
+            CellMarkers.PlaceLiquids(_liquidsBefore, Vector3.zero);
 
             _rooms?.Undo();
             _rooms = null;

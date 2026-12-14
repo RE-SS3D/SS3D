@@ -12,7 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0c9680e3dc422341989a4b792362103, type: 3}
   m_Name: FloorLiquidCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.FloorLiquidCatalog
-  _blood: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
+  _material: {fileID: 2100000, guid: 5881450cce4d46ef93c4553a0b629c58, type: 2}
+  _ballMaterial: {fileID: 2100000, guid: 6127fe35356c1b44986dd038c5b81584, type: 2}
+  _markMaterial: {fileID: 2100000, guid: a50dec5ac8a1fcc449751876b44ff6b9, type: 2}
+  _dropMaterial: {fileID: 2100000, guid: af5a53a5bf82c30439df60069f07f424, type: 2}
   FilmLitres: 1.2
   Flow: 0.12
   WindFrom: 0.4
@@ -20,5 +23,18 @@ MonoBehaviour:
   Thickness: 0.001
   PeakDepth: 0.0025
   MostReach: 0.9
+  LevelPerLitre: 0.04
+  MostLevel: 1.89
+  FastSpreadLitres: 3
+  MostSpreads: 8
+  DeepestWadeSpeed: 0.4
+  DeepestWadeLevel: 0.9
+  FloatsUnder: 1
+  FloatFrom: 0.02
+  FloatDrift: 4
+  FloatBob: 0.012
+  FlowRunPerLitre: 0.3
+  FlowFromLitres: 0.4
   Ease: 0.35
   WindStretch: 0.7
+  DripSpread: 1.9

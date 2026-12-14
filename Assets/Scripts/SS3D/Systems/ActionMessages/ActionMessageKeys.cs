@@ -28,6 +28,15 @@ namespace SS3D.Systems.ActionMessages
         public const string ShockedBy = "action.shocked_by";
         public const string ShockFelt = "action.shock_felt";
         public const string SlippedOn = "action.slipped_on";
+        public const string SlippedOnFloor = "action.slipped_on_floor";
+        public const string MopIsDry = "action.mop_is_dry";
+        public const string IsEmpty = "action.is_empty";
+        public const string ThrowsUp = "action.throws_up";
+        public const string Pees = "action.pees";
+        public const string Poops = "action.poops";
+        public const string PeesInto = "action.pees_into";
+        public const string PoopsInto = "action.poops_into";
+        public const string NoNeedToGo = "action.no_need_to_go";
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
         public const string OtherHandBusy = "action.other_hand_busy";
@@ -63,6 +72,15 @@ namespace SS3D.Systems.ActionMessages
             { ShockedBy, "{0} was shocked by the {1}!" },
             { ShockFelt, "You feel a powerful shock coursing through your body!" },
             { SlippedOn, "{0} slips on the {1}!" },
+            { SlippedOnFloor, "{0} slips on the wet floor!" },
+            { MopIsDry, "Your mop is dry." },
+            { IsEmpty, "The {2} is empty." },
+            { ThrowsUp, "{0} throws up!" },
+            { Pees, "{0} pees on the floor." },
+            { Poops, "{0} poops on the floor." },
+            { PeesInto, "{0} pees in the {2}." },
+            { PoopsInto, "{0} poops in the {2}." },
+            { NoNeedToGo, "You don't need to go." },
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
             { OtherHandBusy, "Your other hand needs to be free." },

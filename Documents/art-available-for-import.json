@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-14T15:32:22.535757+00:00",
+  "generated_at": "2026-12-14T23:22:58.949312+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1986,
+  "count": 1983,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6970,15 +6970,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/BoxingRing.blend"
     },
     {
-      "name": "Drain.blend",
-      "stem": "drain",
-      "extension": "blend",
-      "category": "Models/Furniture/Generic",
-      "ss3d_art_path": "Assets/Models/Furniture/Generic/Drain.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Generic/Drain.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Generic/Drain.blend"
-    },
-    {
       "name": "Fireplace.blend",
       "stem": "fireplace",
       "extension": "blend",
@@ -9634,15 +9625,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/Beakers.blend"
     },
     {
-      "name": "Bucket.blend",
-      "stem": "bucket",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Storage/Substances",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/Bucket.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/Bucket.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/Bucket.blend"
-    },
-    {
       "name": "CocktailShaker.blend",
       "stem": "cocktailshaker",
       "extension": "blend",
@@ -9911,15 +9893,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend"
-    },
-    {
-      "name": "Mop.blend",
-      "stem": "mop",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Mop.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Mop.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Mop.blend"
     },
     {
       "name": "MouseTrap.blend",

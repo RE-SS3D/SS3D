@@ -245,10 +245,10 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(PersistenceEnvelope.IsNewerThanThisBuild(PersistenceEnvelope.CurrentSchemaVersion));
             Assert.IsFalse(PersistenceEnvelope.IsNewerThanThisBuild(2));
 
-            Assert.IsNull(MapEditorSubSystem.DescribeLoad("Outpost", null, savedByNewerVersion: false));
-            StringAssert.Contains("newer version", MapEditorSubSystem.DescribeLoad("Outpost", null, savedByNewerVersion: true));
+            Assert.IsNull(MapLoadSummary.DescribeLoad("Outpost", null, savedByNewerVersion: false));
+            StringAssert.Contains("newer version", MapLoadSummary.DescribeLoad("Outpost", null, savedByNewerVersion: true));
             StringAssert.Contains("newer version",
-                MapEditorSubSystem.DescribeLoad("Outpost", "1 × AtmosValveManual settings", savedByNewerVersion: true));
+                MapLoadSummary.DescribeLoad("Outpost", "1 × AtmosValveManual settings", savedByNewerVersion: true));
         }
 
         [Test]

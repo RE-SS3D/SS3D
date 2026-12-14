@@ -1,5 +1,7 @@
+using System;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Tile;
+using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics
 {
@@ -18,6 +20,12 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>Plasma's ignition point (<c>PLASMA_MINIMUM_BURN_TEMPERATURE</c>, 373.15 K).</summary>
         public const float IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature;
 
+        /// <summary>
+        /// Every exposure, whether or not it caught: a spark, a flame or a blast touching a tile, with its heat. What else
+        /// burns on a tile listens (floor liquid: FloorLiquidHazards), and checks it is the simulation it tracks.
+        /// </summary>
+        public static event Action<AtmosSimulation, TileCoord, float> Exposed;
+
         public static bool CanIgnite(float oxygenMoles, float plasmaMoles, float sourceTemperature)
         {
             return sourceTemperature > AtmosFluxConstants.PlasmaIgnitionTemperature
@@ -31,6 +39,7 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public static bool TryExpose(AtmosSimulation simulation, TileCoord coord, float sourceTemperature)
         {
+            Exposed?.Invoke(simulation, coord, sourceTemperature);
             if (simulation == null || !simulation.TryGetCellTemperature(coord, out float cellTemperature)
                 || cellTemperature >= AtmosFluxConstants.PlasmaIgnitionTemperature)
             {
@@ -47,5 +56,8 @@ namespace SS3D.Systems.Atmospherics
             simulation.SetTemperature(coord, sourceTemperature);
             return true;
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Exposed = null;
     }
 }

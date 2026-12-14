@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -28,8 +29,8 @@ namespace SS3D.Systems.Health
         // Metres from where a foot lands to what it treads on.
         private const float FootReach = 0.16f;
 
-        // Litres on a tile that a step squishes in: a pool, not the film at its edge. The pools are what a burst body mostly
-        // leaves where it stood, as /tg/'s gibs are; the chunks fly metres off.
+        // Litres of wet blood on a tile that a step squishes in: a pool, not the film at its edge. The pools are what a burst
+        // body mostly leaves where it stood, as /tg/'s gibs are; the chunks fly metres off.
         private const float PoolLitres = 0.5f;
 
         private static readonly Collider[] Underfoot = new Collider[24];
@@ -46,7 +47,7 @@ namespace SS3D.Systems.Health
         /// <summary>Whether a foot landing at <paramref name="foot"/> treads on guts, an organ, a chunk of meat or a tile bloody enough.</summary>
         public static bool IsUnderfoot(Vector3 foot)
         {
-            if (FloorLiquidView.LitresUnder(foot) >= PoolLitres || GibChunks.LiesNear(foot, FootReach))
+            if (FloorLiquidView.WetLitresUnder(foot, ReagentIds.Blood) >= PoolLitres || GibChunks.LiesNear(foot, FootReach))
             {
                 return true;
             }

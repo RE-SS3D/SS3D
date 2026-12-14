@@ -236,6 +236,7 @@ namespace SS3D.Systems.Persistence
                 () => SubSystems.Get<TileSubSystem>()));
             RegisterContributor(new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
             RegisterContributor(new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
+            RegisterContributor(new LiquidPersistenceContributor());
             RegisterContributor(new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>()));
         }
 
