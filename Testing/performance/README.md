@@ -130,8 +130,8 @@ frame, but it must not stall visibly, and its remains must cost little while the
 
 `delam_perf.py` measures a supermatter delamination in a built player: the engine running hot, the blast's frame, the
 demolition of the wreckage after it, and the station once that is over. It runs the player `procedural_perf.py build`
-makes (`delam_perf.py build` is the same step), as a host playing an Extended round on `Firstation-supermatter`, the
-committed engine map: Firststation with its engine, about 8,000 spawned objects. A real station's load is the point:
+makes (`delam_perf.py build` is the same step), as a host playing an Extended round on Firststation, which has the
+supermatter engine: about 8,000 spawned objects. A real station's load is the point:
 the costs it found (FishNet despawns, underfloor reveals, cable and pipe rebuilds) grow with the station, and a test room
 doesn't show them.
 

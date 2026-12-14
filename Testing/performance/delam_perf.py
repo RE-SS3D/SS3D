@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import procedural_perf as shared  # noqa: E402  (the build, the player's path and waiting on it)
 
-STATION = "Firstation-supermatter"
+STATION = "Firststation"
 # Budgets. A delamination is rare, so its blast frame may cost more than a steady one; the demolition after it must
 # not stutter, and must be over soon.
 BLAST_FRAME_BUDGET_MS = 150.0   # the frame the blast is resolved in

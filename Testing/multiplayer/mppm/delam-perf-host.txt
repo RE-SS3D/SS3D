@@ -5,7 +5,7 @@
 wait_timeout 180
 wait_connected
 wait_clients 1
-use_station Firstation-supermatter Extended
+use_station Firststation Extended
 ready
 start_round
 wait_round Ongoing
