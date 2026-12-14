@@ -243,14 +243,17 @@ namespace SS3D.Systems.StructuralDamage
         {
             private readonly TimedCharge _charge;
             public ArmInteraction(TimedCharge charge) => _charge = charge;
+            // A minibomb's arm outranks its other in-hand verbs for Use; it is never offered on the floor, so pickup wins there.
             public int Priority => _charge._kind == ExplosiveKind.Minibomb ? 40 : 15;
             public string GetName(InteractionEvent e) => $"Arm {_charge.Label} ({_charge.FuseDuration:0} seconds)";
             public string GetGenericName() => "ArmC4";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed.Value && !_charge._spent
                 && (_charge._kind != ExplosiveKind.X4 || _charge._attached.Value)
-                && (_charge.GetComponent<Item>().Container == null
-                    || (_charge._kind == ExplosiveKind.Minibomb && _charge.HeldHand(e) != null))
+                // A minibomb arms in hand (Use) or on a throw, never on the floor; C4 and X4 arm loose or attached.
+                && (_charge._kind == ExplosiveKind.Minibomb
+                    ? _charge.HeldHand(e) != null
+                    : _charge.GetComponent<Item>().Container == null)
                 && InteractionExtensions.RangeCheck(e);
             public bool Start(InteractionEvent e, InteractionReference reference)
             {

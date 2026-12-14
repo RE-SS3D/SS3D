@@ -90,6 +90,21 @@ namespace EditorTests
             finally { Object.DestroyImmediate(chargeObject); Object.DestroyImmediate(cutters); Object.DestroyImmediate(crowbar); }
         }
 
+        [Test]
+        public void Arm_LooseMinibombIsPickedUpNotArmed()
+        {
+            GameObject bomb = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/SyndicateMiniBomb.prefab"));
+            GameObject cutters = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wirecutters.prefab"));
+            try
+            {
+                TimedCharge charge = bomb.GetComponent<TimedCharge>();
+                InteractionEvent click = new(cutters.GetComponent<Item>(), charge);
+                IInteraction arm = charge.CreateTargetInteractions(click).Single(i => i.GetGenericName() == "ArmC4");
+                Assert.False(arm.CanInteract(click), "A minibomb on the floor arms only in hand or on a throw");
+            }
+            finally { Object.DestroyImmediate(bomb); Object.DestroyImmediate(cutters); }
+        }
+
         [TestCase(1f, 0f)]
         [TestCase(-1f, 0f)]
         [TestCase(0f, 1f)]
