@@ -586,7 +586,8 @@
 }
 
 /* The wedge's part: the container under the pointer lit, hidden until the pointer is on the band. C# sets its
-   translate to that container's left. Web: --at is its index. */
+   translate and width to that container's, read from the layout. Web: --x and --w from the hovered container (bible.js),
+   or --at, its index, where every container is the narrowest (the HUD card). */
 .held-item-menu__slice {
     position: absolute;
     left: var(--ui-held-pad);
@@ -596,9 +597,10 @@
     border-radius: var(--ui-held-radius);
     background-color: var(--ui-held-slice);
     opacity: 0;
-    translate: calc(var(--at, 0) * (var(--ui-held-cell) + var(--ui-held-gap))) 0; /* web-only: calc */
-    transition-property: translate, opacity;
-    transition-duration: var(--ui-med), var(--ui-fast);
+    width: var(--w, var(--ui-held-cell));
+    translate: var(--x, calc(var(--at, 0) * (var(--ui-held-cell) + var(--ui-held-gap)))) 0; /* web-only: calc */
+    transition-property: translate, width, opacity;
+    transition-duration: var(--ui-med), var(--ui-med), var(--ui-fast);
     transition-timing-function: ease-out;
 }
 
@@ -607,9 +609,11 @@
 }
 
 /* One verb's container: the radial petal's icon over label, centred with 10 % padding round it (72 × 60 round 48 px
-   of content and labels up to ~58 px). */
+   of content). A longer name widens it and keeps 7 px either side (owner, 2026-12-14: "View Backpack" ran out of its box). */
 .held-item-menu__verb {
-    width: var(--ui-held-cell);
+    box-sizing: border-box; /* web-only: USS boxes are border-box already */
+    min-width: var(--ui-held-cell);
+    padding: 0 var(--ui-held-label-pad);
     height: var(--ui-held-cell-height);
     margin: 1px; /* half --ui-held-gap */
     align-items: center;

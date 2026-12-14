@@ -2,10 +2,11 @@
 
 /*
  * The held item menu, from the UI bible's #held specimen (Documents/plans/assets/ui-bible/components.css, "Held item menu"):
- * the radial's parts unrolled into a row over the active hand. Its black band is a bar of verb containers, its wedge a
- * lit container that slides to the verb under the pointer, its petals the same icon over name, and a caret points down at
- * the hand. HeldItemMenuView places the bar (left, top, width), slides the lit container (translate) and does the picking
- * (HeldItemMenuRules.VerbAt), so nothing here takes the pointer.
+ * the radial's parts unrolled into a row over the right-clicked inventory slot. Its black band is a bar of verb
+ * containers, its wedge a lit container that slides to the verb under the pointer, its petals the same icon over name, and
+ * a caret points down at the slot. HeldItemMenuView places the bar (left, top), slides the lit container (translate and
+ * width, read from the laid-out containers) and does the picking (HeldItemMenuRules.VerbAt), so nothing here takes the
+ * pointer.
  */
 .held-item-menu {
     position: absolute;
@@ -22,10 +23,10 @@
 
 /* The wedge's part: the container under the pointer lit, out while the pointer is off the bar. White at 20 %, not the
    bible's 41 %, as the radial's wedge: UI Toolkit blends in linear space, so the same alpha reads far whiter than on the
-   web and drowns the lit verb's white icon and name. */
+   web and drowns the lit verb's white icon and name. The view sets its translate and width to the lit container's. */
 .held-item-menu__slice {
     position: absolute;
-    left: var(--ui-held-pad);
+    left: 0;
     top: var(--ui-held-pad);
     width: var(--ui-held-cell);
     height: var(--ui-held-cell-height);
@@ -40,10 +41,13 @@
     opacity: 1;
 }
 
-/* One verb's container: the radial petal's icon over name, centred with 10 % padding round it. */
+/* One verb's container: the radial petal's icon over name, centred with 10 % padding round it. At least 72 px, and wider
+   for a long name, which keeps the same 7 px either side (owner, 2026-12-14: "View Backpack" ran out of its box). */
 .held-item-menu__verb {
-    width: var(--ui-held-cell);
+    min-width: var(--ui-held-cell);
     height: var(--ui-held-cell-height);
+    padding-left: var(--ui-held-label-pad);
+    padding-right: var(--ui-held-label-pad);
     margin: 1px;
     align-items: center;
     justify-content: center;

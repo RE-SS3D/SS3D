@@ -11,14 +11,19 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
-    /// UI Toolkit view for the held item menu: the UI bible's <c>#held</c> specimen (owner, 2026-12-14). What the item in the
-    /// active hand can do, in a row over that hand: the radial's black band unrolled into a bar of verb containers, its white
-    /// wedge a lit container that slides to the verb under the pointer, its petals the same icon over name, and a caret
-    /// pointing down at the hand. No hub: the item is right under it, in the hand.
+    /// UI Toolkit view for the held item menu: the UI bible's <c>#held</c> specimen (owner, 2026-12-14). What an item on you can
+    /// do, in a row over the inventory slot it was right-clicked in (a hand, a gear or equipment slot, a storage cell): the
+    /// radial's black band unrolled into a bar of verb containers, its white wedge a lit container that slides to the verb
+    /// under the pointer, its petals the same icon over name, and a caret pointing down at the slot. No hub: the item is
+    /// right under it.
     /// <para>
     /// A click menu like the wheel: it stays up once opened, the view takes the pointer itself
     /// (<see cref="HeldItemMenuRules.VerbAt"/> says which verb a point means), and a left click picks the lit verb or, off the
     /// bar, closes it. Opening and closing it on the right button is <see cref="RadialInteractionSubSystem"/>'s.
+    /// </para>
+    /// <para>
+    /// A container grows with a long name, so the bar's width is only known once it is laid out: it is placed as it opens from
+    /// its last width and placed again when its layout changes (<see cref="OnBarLaidOut"/>).
     /// </para>
     /// </summary>
     public sealed class HeldItemMenuView : IUiSurface, IInteractionMenuView
@@ -43,6 +48,7 @@ namespace SS3D.Systems.Interactions.UI
         });
 
         private readonly List<Verb> _verbPool = new();
+        private readonly List<Rect> _cells = new();
 
         private VisualElement _overlayRoot;
         private VisualElement _menuRoot;
@@ -51,9 +57,10 @@ namespace SS3D.Systems.Interactions.UI
         private VisualElement _caret;
         private Tweener _slide;
         private int _count;
+        private Rect _slot;
         private Vector2 _barOrigin;
         private int _pointed = -1;
-        private float _sliceX;
+        private Vector2 _sliceSpan;
 
         public HeldItemMenuView(StyleSheet styleSheet, Sprite missingIcon, int maxVerbs = 12)
         {
@@ -99,6 +106,7 @@ namespace SS3D.Systems.Interactions.UI
             KillSlide();
             _animator.CancelImmediate();
             IsShown = false;
+            _bar?.UnregisterCallback<GeometryChangedEvent>(OnBarLaidOut);
             _menuRoot = null;
             _bar = null;
             _slice = null;
@@ -108,8 +116,8 @@ namespace SS3D.Systems.Interactions.UI
             _overlayRoot = null;
         }
 
-        /// <param name="handWell">The active hand's well, in panel space (its <c>worldBound</c>): the row opens over it.</param>
-        public void Show(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent, Rect handWell)
+        /// <param name="slot">The right-clicked inventory slot, in panel space (its <c>worldBound</c>): the row opens over it.</param>
+        public void Show(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent, Rect slot)
         {
             if (_menuRoot == null)
             {
@@ -117,8 +125,12 @@ namespace SS3D.Systems.Interactions.UI
             }
 
             IsShown = true;
+            Vector2 min = _overlayRoot.WorldToLocal(slot.min);
+            Vector2 max = _overlayRoot.WorldToLocal(slot.max);
+            _slot = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+
             PopulateVerbs(interactions, interactionEvent);
-            PositionOver(handWell);
+            PlaceOverSlot();
             SetOverlayInteractive(true);
             _animator.PlayOpen(_menuRoot);
         }
@@ -155,6 +167,7 @@ namespace SS3D.Systems.Interactions.UI
             _bar = new VisualElement();
             _bar.AddToClassList("held-item-menu__band");
             _bar.pickingMode = PickingMode.Ignore;
+            _bar.RegisterCallback<GeometryChangedEvent>(OnBarLaidOut);
 
             _slice = new VisualElement();
             _slice.AddToClassList("held-item-menu__slice");
@@ -206,11 +219,27 @@ namespace SS3D.Systems.Interactions.UI
             }
         }
 
+        /// <summary>The bar's size or its containers' changed (new verbs, a longer name): place it again and keep the light on its verb.</summary>
+        private void OnBarLaidOut(GeometryChangedEvent evt)
+        {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            PlaceOverSlot();
+            if (_pointed >= 0 && TryGetCell(_pointed, out Rect cell))
+            {
+                KillSlide();
+                SetSlice(new Vector2(cell.x, cell.width));
+            }
+        }
+
         private void OnPointerMove(PointerMoveEvent evt)
         {
             if (IsShown && _menuRoot != null)
             {
-                Point(HeldItemMenuRules.VerbAt(OffsetFromBar(evt.position), _count));
+                Point(VerbAt(evt.position));
             }
         }
 
@@ -224,7 +253,7 @@ namespace SS3D.Systems.Interactions.UI
 
             evt.StopPropagation();
 
-            int verb = HeldItemMenuRules.VerbAt(OffsetFromBar(evt.position), _count);
+            int verb = VerbAt(evt.position);
             IInteraction interaction = verb >= 0 ? _verbPool[verb].Interaction : null;
             if (interaction != null)
             {
@@ -236,14 +265,30 @@ namespace SS3D.Systems.Interactions.UI
         }
 
         /// <summary>
-        /// <paramref name="panelPosition"/> from the bar's top-left corner, in the overlay's own space: not through the bar's
-        /// transform, which is scaled up while the row opens.
+        /// The verb at <paramref name="panelPosition"/>, measured from the bar's top-left corner in the overlay's own space: not
+        /// through the bar's transform, which is scaled up while the row opens.
         /// </summary>
-        private Vector2 OffsetFromBar(Vector2 panelPosition) => _overlayRoot.WorldToLocal(panelPosition) - _barOrigin;
+        private int VerbAt(Vector2 panelPosition)
+        {
+            _cells.Clear();
+            for (int i = 0; i < _count; i++)
+            {
+                _cells.Add(_verbPool[i].Root.layout);
+            }
+
+            Vector2 local = _overlayRoot.WorldToLocal(panelPosition) - _barOrigin;
+            return HeldItemMenuRules.VerbAt(local, _bar.layout.width, _cells);
+        }
+
+        private bool TryGetCell(int verb, out Rect cell)
+        {
+            cell = verb >= 0 && verb < _count ? _verbPool[verb].Root.layout : default;
+            return cell.width > 0f;
+        }
 
         /// <summary>
         /// Lights <paramref name="verb"/>'s container, or puts the light out off the bar, so what is lit is what a click does. It
-        /// fades in on its container and slides between two.
+        /// fades in on its container and slides between two, taking each one's width.
         /// </summary>
         private void Point(int verb)
         {
@@ -255,28 +300,30 @@ namespace SS3D.Systems.Interactions.UI
             bool wasOn = _pointed >= 0;
             _pointed = verb;
             _slice.EnableInClassList(SliceOnClass, verb >= 0);
-            if (verb < 0)
+            if (!TryGetCell(verb, out Rect cell))
             {
                 return;
             }
 
-            float target = HeldItemMenuRules.CellLeft(verb) - HeldItemMenuRules.Pad;
+            Vector2 target = new(cell.x, cell.width);
             KillSlide();
             if (!wasOn)
             {
-                SetSliceX(target);
+                SetSlice(target);
                 return;
             }
 
-            _slide = DOTween.To(() => _sliceX, SetSliceX, target, SlideDuration).SetEase(Ease.OutCubic).SetUpdate(true);
+            _slide = DOTween.To(() => _sliceSpan, SetSlice, target, SlideDuration).SetEase(Ease.OutCubic).SetUpdate(true);
         }
 
-        private void SetSliceX(float x)
+        /// <param name="span">The lit container's left edge in the bar (x) and its width (y).</param>
+        private void SetSlice(Vector2 span)
         {
-            _sliceX = x;
+            _sliceSpan = span;
             if (_slice != null)
             {
-                _slice.style.translate = new Translate(x, 0f);
+                _slice.style.translate = new Translate(span.x, 0f);
+                _slice.style.width = span.y;
             }
         }
 
@@ -286,21 +333,24 @@ namespace SS3D.Systems.Interactions.UI
             _slide = null;
         }
 
-        /// <summary>Centres the bar over <paramref name="handWell"/> (panel space) and points the caret at the hand's centre.</summary>
-        private void PositionOver(Rect handWell)
+        /// <summary>
+        /// Centres the bar over the slot and points the caret at its centre. Before the bar is laid out its width is a guess
+        /// (every container at its narrowest); <see cref="OnBarLaidOut"/> corrects it before anything is drawn.
+        /// </summary>
+        private void PlaceOverSlot()
         {
-            Vector2 min = _overlayRoot.WorldToLocal(handWell.min);
-            Vector2 max = _overlayRoot.WorldToLocal(handWell.max);
-            Rect well = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            float width = _bar.layout.width;
+            if (!(width > 0f))
+            {
+                width = (_count * (HeldItemMenuRules.CellWidth + 2f)) + 6f;
+            }
 
-            float width = HeldItemMenuRules.BarWidth(_count);
-            _barOrigin = HeldItemMenuRules.Place(well, _count, _overlayRoot.layout.width);
+            _barOrigin = HeldItemMenuRules.Place(_slot, width, _overlayRoot.layout.width);
             _menuRoot.style.left = _barOrigin.x;
             _menuRoot.style.top = _barOrigin.y;
-            _menuRoot.style.width = width;
 
-            // Pushed in from a screen edge, the bar is off centre but the caret still points at the hand.
-            float caretLeft = Mathf.Clamp(well.center.x - _barOrigin.x - (CaretWidth * 0.5f), 0f, Mathf.Max(0f, width - CaretWidth));
+            // Pushed in from a screen edge, the bar is off centre but the caret still points at the slot.
+            float caretLeft = Mathf.Clamp(_slot.center.x - _barOrigin.x - (CaretWidth * 0.5f), 0f, Mathf.Max(0f, width - CaretWidth));
             _caret.style.left = caretLeft;
             _caret.style.top = HeldItemMenuRules.BarHeight - CaretOverlap;
             _menuRoot.style.transformOrigin = new TransformOrigin(caretLeft + (CaretWidth * 0.5f), Length.Percent(100f));

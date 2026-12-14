@@ -81,7 +81,8 @@
     --ui-held-slice: rgba(255, 255, 255, 0.41); /* the radial's wedge: white at --ui-radial-wedge-alpha */
     /* Each verb is its own container, 10 % padding round its 48 px icon and label (owner, 2026-12-14), set into the
        band as storage cells are into their panel */
-    --ui-held-cell: 72px;          /* a verb's container: width */
+    --ui-held-cell: 72px;          /* a verb's container: its narrowest width; a long name widens it */
+    --ui-held-label-pad: 7px;      /* a long name's margin either side: 10 % of the narrowest container */
     --ui-held-cell-height: 60px;   /* and height: 6 px over and under the 48 px of icon and label */
     --ui-held-pad: 4px;            /* band edge to container, as a storage panel's edge to its first cell */
     --ui-held-gap: 2px;            /* between containers, as storage cells */

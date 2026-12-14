@@ -454,14 +454,18 @@
             if (!verb) return;
             const band = verb.parentElement;
             const slice = $('.held-item-menu__slice', band);
-            const at = $$('.held-item-menu__verb', band).indexOf(verb);
+            // The containers grow with a long name, so the slice takes the hovered one's left and width, not an index.
+            const put = () => {
+                band.style.setProperty('--x', verb.offsetLeft - 4 + 'px');
+                band.style.setProperty('--w', verb.offsetWidth + 'px');
+            };
             if (!band.classList.contains('is-on') && slice) {
                 slice.style.transitionProperty = 'opacity';
-                band.style.setProperty('--at', at);
+                put();
                 void slice.offsetWidth;
                 slice.style.transitionProperty = '';
             }
-            band.style.setProperty('--at', at);
+            put();
             band.classList.add('is-on');
         });
         document.addEventListener('pointerout', e => {
@@ -5011,13 +5015,13 @@
         { id: 'held-menu', group: 'Inventory and HUD', name: 'Held item menu', layer: OVERLAY, status: 'ported', since: '2026-12-14', fresh: true, specimen: ['held'], pending: true,
             design: 'owner, 2026-12-14',
             files: { uss: 'Interactions/HeldItemMenu/HeldItemMenu.uss', view: 'Systems/Interactions/UI/HeldItemMenuView.cs, HeldItemMenuRules.cs' },
-            summary: 'What the item in the active hand can do, in a row over that hand: the [radial menu](#radial)’s band, wedge and labels unrolled.',
+            summary: 'What an item on you can do, in a row over the slot you right-clicked it in (a hand, a gear slot, a storage cell): the [radial menu](#radial)’s band, wedge and labels unrolled.',
             calls: [
                 'The radial’s own values: the black band at `--ui-radial-disc-alpha`, the white slice at its wedge’s 41 %, a 28 px icon over an 11 px Kode label. In game the slice takes the wheel’s 20 %, for the same linear-blending reason.',
-                'Each verb is its own 72 × 60 container, 10 % padding round its icon and label, 4 px in from the band’s edge and 2 px apart, as storage cells in their panel (owner, 2026-12-14). The containers take the hand well’s 6 px corners (owner’s pick over the gear slot’s 9.6), the band 10 px so the two run parallel (kept, owner, 2026-12-14); both fixed, so a long row keeps them.',
-                'No hub and no title: the item is in the hand right under it, and the caret points there.',
-                'A right click on anything else (a gear slot, a storage cell, the world) keeps the wheel.',
-                'Centred on its hand, a long list reaches over the other hand while it is open; it closes on a pick.',
+                'Each verb is its own container, at least 72 × 60 with 10 % padding round its icon and label, and wider for a long name, which keeps 7 px either side (owner, 2026-12-14: “View Backpack” ran out of its box); 4 px in from the band’s edge and 2 px apart, as storage cells in their panel. The containers take the hand well’s 6 px corners (owner’s pick over the gear slot’s 9.6), the band 10 px so the two run parallel (kept, owner, 2026-12-14); both fixed, so a long row keeps them.',
+                'No hub and no title: the item is in the slot right under it, and the caret points there.',
+                'Every inventory slot opens it over itself: the hands, the gear and equipment wells, the pocket, storage cells (owner, 2026-12-14). Only a right click on the world keeps the wheel.',
+                'Centred on its slot, a long list reaches over the slots beside it while it is open, and an edge pushes it back on screen; it closes on a pick.',
             ] },
         { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
             design: 'the old build’s many-items screenshot; owner, 2026-12-11',
@@ -6057,15 +6061,15 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'held-item-menu', rev: '2026-12-14 (6)', area: 'gameplay', surface: 'held-menu',
-            title: 'A menu for what you hold: the radial, unrolled into a row over the active hand',
+            id: 'held-item-menu', rev: '2026-12-14 (7)', area: 'gameplay', surface: 'held-menu',
+            title: 'A menu for what you carry: the radial, unrolled into a row over the slot',
             asked: 'I want an interaction menu for things you’re holding, prototype a horizontal menu that opens above the inventory panel, with the same visual style as the radial menu.',
-            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch',
+            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch. [in game] interaction name overflows, interacting with items on the slots still opens the old menu.',
             changed: [
-                ['Right click on the active hand', 'The radial wheel, centred on the hand', 'A row over the hand: the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the hand'],
-                ['Hub', 'The held item in the middle of the wheel', 'None: the item is in the hand under the caret'],
-                ['Place', 'The wheel kept on screen around the pointer', 'Centred on the active hand, 12 px above it, as a storage panel'],
-                ['Anything else', 'The wheel', 'The wheel, unchanged: gear slots, storage cells and the world'],
+                ['Right click on an inventory slot', 'The radial wheel, centred on the slot', 'A row over the slot (a hand, a gear or equipment well, the pocket, a storage cell): the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners, wider for a long name; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the slot'],
+                ['Hub', 'The item in the middle of the wheel', 'None: the item is in the slot under the caret'],
+                ['Place', 'The wheel kept on screen around the pointer', 'Centred on the slot, 12 px above it, as a storage panel'],
+                ['The world', 'The wheel', 'The wheel, unchanged'],
             ],
             shots: [
                 ['held-menu', 'stack', 'steel in the right hand'],
@@ -6074,13 +6078,13 @@
             ],
             look: [['Held item menu', '#held'], ['On the HUD', '#gameplay/held-menu'], ['Radial menu', '#radial']],
             decide: [
-                'Only the item’s own verbs and Drop, as the wheel lists them today. Add Throw and the other hand-wide keys so the menu shows them too?',
-                'A caret on the hand, as the storage panels have. Keep it, or let the band sit alone?',
+                'The same verbs as the wheel: the held item’s own and Drop, and for anything else what the held item can do with it. Add Throw and the other hand-wide keys so the held item’s row shows them too?',
+                'A caret on the slot, as the storage panels have. Keep it, or let the band sit alone?',
             ],
             code: [
-                'In the game (2026-12-14): `MainHudSubSystem` passes the right-clicked well’s `worldBound`; `InteractionController.ShowInventoryItemInteractions` hands it on only for the selected hand’s own item, so everything else keeps the wheel.',
+                'In the game (2026-12-14): `MainHudSubSystem` and `StoragePanelHost` pass the right-clicked slot’s `worldBound` through `InteractionController.ShowInventoryItemInteractions`; a right click on the world passes none and gets the wheel.',
                 '`RadialInteractionSubSystem` opens `HeldItemMenuView` in place of the wheel and shares the wheel’s rules: it stays up after a click, a second right click cancels it, a held right press closes it on release, the left button is suppressed while it is up. A click off the row closes it.',
-                '`HeldItemMenuRules`: the layout and the picking (a pointer in a 2 px gap picks the nearer container), tested in `HeldItemMenuRulesTests`. USS: `HeldItemMenu.uss`, `--ui-held-*` in `ui-tokens.uss`; the lit container slides by `translate` (DOTween, 160 ms), and fades in at the wheel’s 20 % white.',
+                '`HeldItemMenuRules`: the placement and the picking (from the containers’ laid-out rects; a pointer in a gap picks the nearer one), tested in `HeldItemMenuRulesTests`. A container’s width comes from the layout (`min-width` and 7 px padding), so the view places the bar again on its `GeometryChangedEvent`. USS: `HeldItemMenu.uss`, `--ui-held-*` in `ui-tokens.uss`; the lit container slides by `translate` and `width` (DOTween, 160 ms), and fades in at the wheel’s 20 % white.',
             ],
         },
         {

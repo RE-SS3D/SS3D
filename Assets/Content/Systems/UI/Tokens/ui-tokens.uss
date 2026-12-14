@@ -60,7 +60,8 @@
        container, 10 % padding round its icon and name, set into the bar as storage cells are into their panel
        (HeldItemMenuRules holds the same numbers for the layout and the picking). */
     --ui-held-band: rgba(0, 0, 0, 0.86);
-    --ui-held-cell: 72px;
+    --ui-held-cell: 72px;          /* the narrowest a container gets; a long name widens it */
+    --ui-held-label-pad: 7px;      /* a long name's margin either side, 10 % of the narrowest container */
     --ui-held-cell-height: 60px;
     --ui-held-pad: 4px;
     --ui-held-radius: 6px;         /* the hand well's corner, --ui-frame-radius */

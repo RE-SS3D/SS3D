@@ -29,8 +29,9 @@ namespace SS3D.Systems.Interactions
     /// While it is up the left button is suppressed, so a pick or a dismissal never also clicks the world.
     /// </para>
     /// <para>
-    /// The item in the active hand gets the same menu unrolled into a row over its hand well (<see cref="HeldItemMenuView"/>,
-    /// owner 2026-12-14) when the open names that well; everything above holds for it too, a click off the row closing it.
+    /// An item in an inventory slot (a hand, a gear or equipment well, a storage cell) gets the same menu unrolled into a row
+    /// over that slot (<see cref="HeldItemMenuView"/>, owner 2026-12-14) when the open names the slot; everything above holds
+    /// for it too, a click off the row closing it.
     /// </para>
     /// </summary>
     public sealed class RadialInteractionSubSystem : SubSystem
@@ -120,11 +121,11 @@ namespace SS3D.Systems.Interactions
             _event = interactionEvent;
         }
 
-        /// <param name="heldWell">
-        /// The active hand's well (panel space) when the menu is its held item's own: the row opens over it. Null opens the wheel
-        /// at the pointer.
+        /// <param name="slot">
+        /// The inventory slot (panel space) the menu's item was right-clicked in: the row opens over it. Null opens the wheel at
+        /// the pointer.
         /// </param>
-        public void ShowInteractionsMenu(Rect? heldWell = null)
+        public void ShowInteractionsMenu(Rect? slot = null)
         {
             bool hasInteractions = _event != null && _interactions != null && !_interactions.IsNullOrEmpty();
             if (!hasInteractions || !EnsureMenuView())
@@ -134,7 +135,7 @@ namespace SS3D.Systems.Interactions
 
             // Counted so a menu still animating its close can't reset this one's entries when it finishes (Disappear).
             _opens++;
-            _shownView = heldWell.HasValue ? _heldMenuView : _menuView;
+            _shownView = slot.HasValue ? _heldMenuView : _menuView;
 
             // Disappear unsubscribes to avoid double-fires during close; the UiShell-backed view
             // is reused (unlike the old private UIDocument path that destroyed on hide), so each
@@ -151,9 +152,9 @@ namespace SS3D.Systems.Interactions
             _openedAt = Time.unscaledTime;
             _openedFrame = Time.frameCount;
 
-            if (heldWell.HasValue)
+            if (slot.HasValue)
             {
-                _heldMenuView.Show(_interactions, _event, heldWell.Value);
+                _heldMenuView.Show(_interactions, _event, slot.Value);
                 return;
             }
 

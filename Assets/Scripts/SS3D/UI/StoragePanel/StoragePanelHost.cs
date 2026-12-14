@@ -837,12 +837,12 @@ namespace SS3D.UI.StoragePanel
             _localInventory.ClientInteractWithContainerSlot(panel.Container, slot.Position);
         }
 
-        /// <summary>Right press on a stored item: the radial menu of its interactions, as in the world.</summary>
+        /// <summary>Right press on a stored item: its interactions, as a row over the cell.</summary>
         private void HandleSlotContextRequested(StoragePanelView panel, StorageSlot slot)
         {
             if (_localInventory != null && _localInventory.TryGetComponent(out InteractionController controller))
             {
-                controller.ShowInventoryItemInteractions(slot.BoundItem);
+                controller.ShowInventoryItemInteractions(slot.BoundItem, slot.worldBound);
             }
         }
 

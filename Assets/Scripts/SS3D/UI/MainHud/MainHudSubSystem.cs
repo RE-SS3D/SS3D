@@ -392,7 +392,7 @@ namespace SS3D.UI.MainHud
             InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
             pocketSlot.OpenButtonIcon = _icons.OpenStorage;
             pocketSlot.OpenRequested += TogglePocketPanels;
-            pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket));
+            pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket), pocketSlot.worldBound);
 
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Left), () => HandItemAt(0));
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Right), () => HandItemAt(1));
@@ -486,8 +486,8 @@ namespace SS3D.UI.MainHud
             }
         }
 
-        /// <summary>Right-click on a well: the item's radial menu (the active hand's: the row over its well), the selected hand as source.</summary>
-        private void ShowItemInteractions(Item item, Rect? well = null)
+        /// <summary>Right-click on a well: the item's menu, as a row over the well, with the selected hand as source.</summary>
+        private void ShowItemInteractions(Item item, Rect well)
         {
             if (item != null && _inventory != null && _inventory.TryGetComponent(out InteractionController controller))
             {
