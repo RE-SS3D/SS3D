@@ -2,7 +2,7 @@
 > Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
 > Status: in-progress
 
-**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as PR0–PR4 after two live bugs of its class. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as one PR in five steps (owner) after two live bugs of its class. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
 
 # Contributor-scale debt (Dec 2026)
 
@@ -169,7 +169,7 @@ This is the November paydown's P4.4, widened by the 2026-12-04 ownership audit (
 
 **Why now: two live bugs of the class (2026-12-14).**
 - *Machine cells loose at the world origin.* On the dedicated server, players tried to pick up a "high capacity megacell" lying in the middle of Firststation; the server refused every try (`target container CellBank`, 63 m away) and did the same for APC cells (`CellSlot`). Cause: tile objects carry FishNet's `GridCondition` (SMES.prefab, `TileGridObserverConfigurator`; HashGrid `_accuracy: 32` in Boot.unity), items carry no observer condition. A client out of the machine's range spawns the cell at its spawn pose (`SpawnItemInContainer` instantiates at `Vector3.zero`) and never spawns the machine, so neither the container's `SyncList` add nor the item's `_container` reference ever reaches it (`Reader.ReadNetworkObject` resolves an unspawned id once, to null). The host never shows it: its server pass already hid the item.
-- *Items lost when a container leaves a client's range.* A client despawns an out-of-range locker or machine with `Destroy` (`ManagedObjects.cs:262-297`). Items parented with plain `SetParent` aren't FishNet runtime children, so they go with it while the server still counts the client as their observer. Bodies are global (`Human.prefab` has no conditions) and aren't affected. Seen in code; the PR1 scenario confirms it in a run.
+- *Items lost when a container leaves a client's range.* A client despawns an out-of-range locker or machine with `Destroy` (`ManagedObjects.cs:262-297`). Items parented with plain `SetParent` aren't FishNet runtime children, so they go with it while the server still counts the client as their observer. Bodies are global (`Human.prefab` has no conditions) and aren't affected. Seen in code; the step 1 scenario confirms it in a run.
 
 The rule both break: a client may present an item only from the item's own replicated state, never from a message on another object that the client may not have.
 
@@ -177,7 +177,7 @@ The rule both break: a client may present an item only from the item's own repli
 
 | # | Decision | Tag | Source |
 |---|---|---|---|
-| D-1 | Fix the class, no separate hotfix; the live symptom stays until PR1. | owner | 2026-12-14 session |
+| D-1 | Fix the class, no separate hotfix; the live symptom stays until step 1. | owner | 2026-12-14 session |
 | D-2 | The holder is one `SyncVar<ItemHolder>` on `Item`: `{ AttachedContainer Container; int ObjectId; byte ComponentIndex; HolderKind Kind }`, `Kind` in `None, Container, Transit`, no pose. A custom writer emits the container's ids at send time (so a pre-spawn add at map load or `RestoreSetup` serializes); equality compares `Kind` plus the reference when both sides hold one, ids only while a client is pending. `_container` goes; `Item.Container` reads the holder. | code + low-confidence | `Reader.cs:984-1040`; `AttachedContainer.cs:610,671` |
 | D-3 | One `ItemPlacementApplier`, idempotent, on every peer. The server applies synchronously in `SetHolder` (reach, hit zones and LOS see the parent at once); every client, the host's included, applies from the SyncVar's OnChange and `OnStartClient`, and a host's second pass is a no-op by equality. The `asServer` host skip (`AttachedContainer.cs:313`), `LocalHolders` and `FindOtherLocalHolder` go. | code + low-confidence | `AttachedContainer.cs:300-433` |
 | D-4 | An unresolved holder (container not spawned on this peer) means hidden, frozen, not interactable, unparented in place. Resolved from the container's `OnStartClient`; a container's `OnStopClient` unparents its items in place before FishNet's `Destroy`. No holding root, no timeout. | low-confidence | `ManagedObjects.cs:262-297` (Deinitialize runs before Destroy) |
@@ -199,30 +199,30 @@ The rule both break: a client may present an item only from the item's own repli
 | D-20 | Holds are named flags, not counts. Stored and Transit come from the holder. Every other hold belongs to a component on the item; NukeSlot is the one exception, cleared by the Nuke's eject path, its `OnStopServer` and `ServerDelete`. `ServerReleaseToWorld` clears holds nobody owns. | low-confidence | `Nuke.cs:349-397` |
 | D-21 | Only `SyncVar<bool> _anchored` replicates. Client colliders are off only while Stored or in Transit, so a mounted C4 and a seated nuke disk stay clickable. NetworkTransform sync is toggled on the server only. `Item.ServerLaunch` covers throw, aimed drop, vending, gib throw and the outlet spit; `ApplySupportGravity` stays separate; `FrozenItem.cs` is deleted. | low-confidence / code | `Item.cs:482-531` |
 | D-22 | D5 lock-in under one A6 rule id (SS3D0009). `[SingleWriter]` on the holder, `_anchored`, the hold API and the reasons; the A6 table holds `forceRenderingOff`, NetworkTransform sync, `Despawn` on an Item-typed argument (writer `ItemLifecycle`) and the `ServerVisualsUtility` exemption. A dev-build check in `Item.OnStopServer` catches a despawn through an untyped `GameObject`. No suppression survives Phase D. | SS3D A6 + code | analyzer-gate.md |
-| D-23 | The divergence check: dev builds only, 32 items per frame round-robin, skipping in-flight presentation; log-only first, then a line in `known_unity_bad.patterns` a week after PR4. | code + taste | `Testing/multiplayer/lib/logwait.sh:88` |
+| D-23 | The divergence check: dev builds only, 32 items per frame round-robin, skipping in-flight presentation; log-only first, then a line in `known_unity_bad.patterns` a week after step 4. | code + taste | `Testing/multiplayer/lib/logwait.sh:88` |
 
-**PRs** (Decision 6: one per item, each starting from a test that is red on develop). *Blind* work builds without Unity; *rig* needs the editor (scenarios, MPPM, built smoke).
-- **PR0 — Host renderer cache (D-17).** Wire-neutral. Blind: the patch, recorded with the others in [networking-session](systems/networking-session.md). Red first: EditMode `HostRendererCacheTests`.
-- **PR1 — Holder and applier (D1 and the Stored part of D3: D-2 to D-12, D-18's PaperForm, D-19, D-22's holder entry).** `Protocol-Bump: yes`. Blind: `ItemHolder`, `ItemPlacementApplier`, `IItemPresenter` on ContainerItemDisplay, LockerContents and PowerCellCharger, `AppliedHolder`, the doc comment on `Item.Container`. Red first: EditMode `ItemPlacementApplierTests` (the six ContainerMoveOrderTests sequences; item-first, container-first and container-despawn orders; pre-spawn equality). Rig: `mppm:stored-out-of-range` on a fixture station with an SMES, an APC and a filled locker ≥ 100 m from the clone's spawn (far: hidden; in range: hidden and parented; out and back: still there and hidden; late join), the same scripts in the built dedicated smoke; `mppm:late-join`, `mppm:reconnect` and `QuickEquipScenarios` stay green.
-- **PR2 — One release and one delete (D2: D-13 to D-15, D-22's despawn entry).** Wire-neutral. Red first: rig `mppm:reset-no-loose-items` (after a round reset neither host nor clone has Item roots in the reset-health leftovers, and no cell flew).
-- **PR3 — Physics holds (D4: D-20, D-21).** `Protocol-Bump: yes`. Red first: PlayMode `ItemHoldScenarios` (a mounted C4 stays anchored through a container release; the nuke disk keeps NukeSlot without the Update re-assert; the `ca91e01dc` wall-break drop).
-- **PR4 — Visibility reasons (rest of D3: D-16, D-18, D-22's `forceRenderingOff` entry).** Wire-neutral. Red first: a PlayMode host scenario where severed and style-hidden parts stay hidden across a forced `SetRenderersVisible` on the body.
-- The divergence check ships log-only in PR1 (holder) and PR3 (holds); its bad-patterns line lands a week after PR4.
+**One PR, five steps** (owner, 2026-12-14: one PR addresses the architecture; this overrides Decision 6's one PR per item for Phase D, as review decision 35 keeps a coherent change in one PR at any size). The PR carries `Protocol-Bump: yes`. Each step is its own commit or commits and starts from a test that is red on develop, so the history reviews step by step. *Blind* work builds without Unity; *rig* needs the editor (scenarios, MPPM, built smoke).
+- **Step 0 — Host renderer cache (D-17).** Blind: the patch, recorded with the others in [networking-session](systems/networking-session.md). Red first: EditMode `HostRendererCacheTests`.
+- **Step 1 — Holder and applier (D1 and the Stored part of D3: D-2 to D-12, D-18's PaperForm, D-19, D-22's holder entry).** Blind: `ItemHolder`, `ItemPlacementApplier`, `IItemPresenter` on ContainerItemDisplay, LockerContents and PowerCellCharger, `AppliedHolder`, the doc comment on `Item.Container`. Red first: EditMode `ItemPlacementApplierTests` (the six ContainerMoveOrderTests sequences; item-first, container-first and container-despawn orders; pre-spawn equality). Rig: `mppm:stored-out-of-range` on a fixture station with an SMES, an APC and a filled locker ≥ 100 m from the clone's spawn (far: hidden; in range: hidden and parented; out and back: still there and hidden; late join), the same scripts in the built dedicated smoke; `mppm:late-join`, `mppm:reconnect` and `QuickEquipScenarios` stay green.
+- **Step 2 — One release and one delete (D2: D-13 to D-15, D-22's despawn entry).** Red first: rig `mppm:reset-no-loose-items` (after a round reset neither host nor clone has Item roots in the reset-health leftovers, and no cell flew).
+- **Step 3 — Physics holds (D4: D-20, D-21).** Red first: PlayMode `ItemHoldScenarios` (a mounted C4 stays anchored through a container release; the nuke disk keeps NukeSlot without the Update re-assert; the `ca91e01dc` wall-break drop).
+- **Step 4 — Visibility reasons (rest of D3: D-16, D-18, D-22's `forceRenderingOff` entry).** Red first: a PlayMode host scenario where severed and style-hidden parts stay hidden across a forced `SetRenderersVisible` on the body.
+- The divergence check ships log-only in step 1 (holder) and step 3 (holds); its bad-patterns line lands a week after step 4.
 
 **Done when**
-- A remote client out of a machine's range never sees a stored item; in range, out and back, and after a late join, every stored item stays hidden and parented (PR1, MPPM + built smoke).
-- `ContainerMoveOrderTests`' arrival orders hold with no host skip and no `LocalHolders` (PR1, EditMode).
-- A round reset leaves no loose Item roots on host or clone (PR2, MPPM).
-- A mounted C4, a seated nuke disk and a C4 on a breaking wall behave as today (PR3, PlayMode).
-- No `Renderer.enabled` write on a NetworkObject hierarchy outside FishNet and the exemptions, and SS3D0009 has no suppressions (PR4, analyzer + EditMode ratchet).
+- A remote client out of a machine's range never sees a stored item; in range, out and back, and after a late join, every stored item stays hidden and parented (step 1, MPPM + built smoke).
+- `ContainerMoveOrderTests`' arrival orders hold with no host skip and no `LocalHolders` (step 1, EditMode).
+- A round reset leaves no loose Item roots on host or clone (step 2, MPPM).
+- A mounted C4, a seated nuke disk and a C4 on a breaking wall behave as today (step 3, PlayMode).
+- No `Renderer.enabled` write on a NetworkObject hierarchy outside FishNet and the exemptions, and SS3D0009 has no suppressions (step 4, analyzer + EditMode ratchet).
 - The owner hand check: locker, medkit, throw and quick equip on a host and a remote client.
 
 **Risks**
 - *Lost tweens look wrong* (D-8): shows in the owner hand check of quick equip.
-- *The renderer-cache patch hides something FishNet used to hide on the host:* shows in PR0's test and a host walk past lockers.
+- *The renderer-cache patch hides something FishNet used to hide on the host:* shows in step 0's test and a host walk past lockers.
 - *A presenter still depends on callback order* (locker heap, PowerCellCharger): shows in `LockerScenarios` and `PowerCellScenarios` on the clone.
-- *The container-despawn loss (bug 2) isn't real, or has a second cause:* PR1's out-and-back step settles it before the applier is written.
-- *The live server keeps the origin pile until PR1 ships* (D-1).
+- *The container-despawn loss (bug 2) isn't real, or has a second cause:* step 1's out-and-back step settles it before the applier is written.
+- *The live server keeps the origin pile until step 1 ships* (D-1).
 
 ### Phase E — Session scope and start order
 
@@ -301,6 +301,6 @@ None. The A1 scope threshold was replaced by review decision 35 (2026-12-04): si
 
 Phase D, from the 2026-12-14 self-grill. The build follows each recommendation until the owner says otherwise:
 
-1. **Keep FishNet's host visibility on (D-16, blocking for PR4 only).** The earlier D3 text turned `UpdateHostVisibility` off and fed an `OutOfHostRange` reason from `OnHostVisibilityUpdated`, but that event only fires while host visibility is on. Recommendation: keep it on, and have SS3D hide only through `RendererHiding`. Touches PR0 and PR4.
-2. **Lost animation on a same-tick round trip (D-8).** A hand → back → hand move within one tick shows no grow/shrink on any client. Recommendation: accept it, checked in the hand test. Touches PR1.
-3. **No hotfix for the origin pile (D-1).** The owner chose the class fix; the live server keeps the symptom until PR1. Recorded here so it isn't revisited by accident.
+1. **Keep FishNet's host visibility on (D-16, blocking for step 4 only).** The earlier D3 text turned `UpdateHostVisibility` off and fed an `OutOfHostRange` reason from `OnHostVisibilityUpdated`, but that event only fires while host visibility is on. Recommendation: keep it on, and have SS3D hide only through `RendererHiding`. Touches steps 0 and 4.
+2. **Lost animation on a same-tick round trip (D-8).** A hand → back → hand move within one tick shows no grow/shrink on any client. Recommendation: accept it, checked in the hand test. Touches step 1.
+3. **No hotfix for the origin pile (D-1).** The owner chose the class fix; the live server keeps the symptom until Phase D's PR ships. Recorded here so it isn't revisited by accident.
