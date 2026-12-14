@@ -71,6 +71,11 @@ namespace SS3D.Systems.Liquids
             public Vector2 TargetEntry;
             public Vector2 Run;
             public Vector2 BuiltRun;
+
+            // What it read off its neighbours when it last marked its chunks (FloorLiquidMeshes.Snapshot).
+            public Vector2 BuiltFlow;
+            public float BuiltWhole;
+            public int BuiltReaches;
             public Vector2 TargetRun;
             public float FloorY;
             public byte Open;
@@ -345,6 +350,7 @@ namespace SS3D.Systems.Liquids
                     wet.BuiltRun = wet.Run;
                     wet.BuiltLook = wet.Look;
                     wet.Changed = false;
+                    FloorLiquidMeshes.Snapshot(wet, catalog);
                     FloorLiquidMeshes.MarkAround(wet.Tile, wet.FloorY, wet.Spill);
                 }
 
@@ -361,6 +367,7 @@ namespace SS3D.Systems.Liquids
                     wet.IsEasing = false;
                     if (!hasDriedUp)
                     {
+                        FloorLiquidMeshes.Snapshot(wet, catalog);
                         FloorLiquidMeshes.MarkAround(wet.Tile, wet.FloorY, wet.Spill);
                     }
 

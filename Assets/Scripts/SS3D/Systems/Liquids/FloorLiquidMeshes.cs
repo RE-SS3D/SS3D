@@ -635,7 +635,7 @@ namespace SS3D.Systems.Liquids
 
                     if (!Sources.TryGetValue(source, out (FloorLiquidBlob Blob, int Reaches) known))
                     {
-                        known = (Blob(source, wet, catalog, cutAt), ReachesRound(source, wet.Open));
+                        known = (Blob(source, wet, catalog, cutAt), wet.BuiltReaches);
                         Sources[source] = known;
                     }
 
@@ -672,16 +672,19 @@ namespace SS3D.Systems.Liquids
             return reaches;
         }
 
-        // A tile's mound as it was when it last marked the chunks round it (Built, BuiltEntry, BuiltRun, BuiltLook), not as
-        // it eases now: every chunk sharing an edge then draws it alike. Read live, a chunk rebuilt for its own reasons took
-        // up the litres a neighbour eased since, under the share it must change by to show, and the two edges stood apart:
-        // a crack the floor showed through along tile edges, about 2 cm in a flood 1.89 m deep (owner, 2026-12-13).
+        // A tile's mound as it was when it last marked the chunks round it (Built, BuiltEntry, BuiltRun, BuiltLook, and what it
+        // read off its neighbours then, BuiltFlow, BuiltWhole and BuiltReaches), not as it eases now: every chunk sharing an edge then draws
+        // it alike. Read live, a chunk rebuilt for its own reasons took up the litres a neighbour eased since, under the share
+        // it must change by to show, and the two edges stood apart: a crack the floor showed through along tile edges, about
+        // 2 cm in a flood 1.89 m deep (owner, 2026-12-13). Its flow, wholeness and reach were still read live off its neighbours, and
+        // a neighbour that changed rebuilt only the chunks within two of itself, so those three off kept the old mound and
+        // the cracks stayed (owner, 2026-12-13).
         private static FloorLiquidBlob Blob(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
             float litres = wet.Built;
             FloorLiquidLook look = wet.BuiltLook;
             float reach = FloorLiquidMound.Reach(catalog, litres, look.Thickness);
-            Vector2 run = wet.BuiltRun + FlowOf(tile, wet, catalog);
+            Vector2 run = wet.BuiltRun + wet.BuiltFlow;
             float driven = Mathf.Clamp01(run.magnitude / FloorLiquidView.FullRun);
             Vector2 centre = FloorLiquidMound.Centre(catalog, wet.BuiltEntry, litres, look.Thickness, driven)
                              + run * (FlowLean * driven / Mathf.Max(run.magnitude, 0.01f));
@@ -698,9 +701,7 @@ namespace SS3D.Systems.Liquids
                 Open = wet.Open,
                 Spill = wet.Spill,
                 Solid = wet.Solid,
-                Whole = Mathf.Clamp01(1f - (LitresAt(tile + Vector2Int.up) + LitresAt(tile + Vector2Int.down)
-                                            + LitresAt(tile + Vector2Int.left) + LitresAt(tile + Vector2Int.right))
-                                      / Mathf.Max(litres * 2f, 0.05f)),
+                Whole = wet.BuiltWhole,
                 Lobes = new float4(0.06f + 0.08f * Unit(hash, 0), 6.2832f * Unit(hash, 8), 0.03f + 0.05f * Unit(hash, 16),
                     6.2832f * Unit(hash, 24)),
                 Look = look,
@@ -737,6 +738,17 @@ namespace SS3D.Systems.Liquids
             }
 
             return Vector2.ClampMagnitude(flow * catalog.FlowRunPerLitre, FloorLiquidView.FullRun * 1.5f);
+        }
+
+        /// <summary>What a tile's mound reads off its neighbours, taken as it marks its chunks (<see cref="Blob"/>).</summary>
+        internal static void Snapshot(FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
+        {
+            Vector2Int tile = wet.Tile;
+            wet.BuiltFlow = FlowOf(tile, wet, catalog);
+            wet.BuiltReaches = ReachesRound(tile, wet.Open);
+            wet.BuiltWhole = Mathf.Clamp01(1f - (LitresAt(tile + Vector2Int.up) + LitresAt(tile + Vector2Int.down)
+                                                 + LitresAt(tile + Vector2Int.left) + LitresAt(tile + Vector2Int.right))
+                                           / Mathf.Max(wet.Built * 2f, 0.05f));
         }
 
         // Litres a tile holds over its film, as last built.
