@@ -80,6 +80,8 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 - `Tests/EditMode/RadiationTests.cs`: the crystal's threshold and chance, with Health's radiation
 - `Tests/PlayMode/Scenarios/SupermatterScenarios.cs` (category `Supermatter`): the real prefabs on the test room's free floor: emitter → crystal → coil → SMES and the monitor panel; neglect → countdown → blast; a wrench consumed, the disk relocated, a body dusted to ash; a grounding rod catching the crystal's arcs; an HE run cooling a 600 K canister
 - `mppm:supermatter` (`Testing/multiplayer/mppm/supermatter-*.txt`, `Systems/Testing/SupermatterAutomation.cs`): a remote client sees glow, arcs and the countdown start and abort, and its body takes an emitter beam's burn
+- `mppm:delam-perf` (`Systems/Testing/DelamPerfAutomation.cs`): the committed engine map delaminates through its blast and demolition with a remote client watching, without errors, and writes the frames
+- Performance, in a player build: `Testing/performance/delam_perf.py` ([runbook](../../../Testing/performance/README.md), Delamination) measures the engine running hot, the blast frame, the demolition drain and the aftermath on `Firstation-supermatter`
 - `Tests/EditMode/Supermatter/SupermatterBalanceTests.cs` with `SupermatterEngineRig`: a real chamber with combustion and an HE loop. The 1500 MeV N₂ engine holds, a blackout doesn't delaminate, a stopped loop or unfiltered waste ends badly. The findings are in the plan's **Balance findings**.
 
 ## Depends on / Used by

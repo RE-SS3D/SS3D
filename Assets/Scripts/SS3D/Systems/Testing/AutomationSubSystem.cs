@@ -576,9 +576,17 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // The performance runs (Testing/performance/): the procedural body's on a server, the gib's on a host.
-                case var perfStep when ProceduralPerfAutomation.Handles(perfStep) || GibPerfAutomation.Handles(perfStep):
-                    yield return GibPerfAutomation.Handles(perfStep) ? GibPerfAutomation.Run(this, instruction) : ProceduralPerfAutomation.Run(this, instruction);
+                // The performance runs (Testing/performance/): the procedural body's on a server, the gib's and the delamination's on a host.
+                case var perfStep when ProceduralPerfAutomation.Handles(perfStep):
+                    yield return ProceduralPerfAutomation.Run(this, instruction);
+                    break;
+
+                case var perfStep when GibPerfAutomation.Handles(perfStep):
+                    yield return GibPerfAutomation.Run(this, instruction);
+                    break;
+
+                case var perfStep when DelamPerfAutomation.Handles(perfStep):
+                    yield return DelamPerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).

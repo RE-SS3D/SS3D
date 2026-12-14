@@ -125,3 +125,66 @@ frame, but it must not stall visibly, and its remains must cost little while the
   so its pools and blasts would have nowhere to go.
 - The explode's decompression goes on after its window: later measurements would see the wind, hence last.
 - GPU time is not separated: a frame's time includes it while the GPU is the slower side.
+
+## Delamination
+
+`delam_perf.py` measures a supermatter delamination in a built player: the engine running hot, the blast's frame, the
+demolition of the wreckage after it, and the station once that is over. It runs the player `procedural_perf.py build`
+makes (`delam_perf.py build` is the same step), as a host playing an Extended round on `Firstation-supermatter`, the
+committed engine map: Firststation with its engine, about 8,000 spawned objects. A real station's load is the point:
+the costs it found (FishNet despawns, underfloor reveals, cable and pipe rebuilds) grow with the station, and a test room
+doesn't show them.
+
+```
+python Testing/performance/delam_perf.py build
+python Testing/performance/delam_perf.py run
+```
+
+- `run` takes about 3 minutes and writes `Logs/perf/delam/<time>/` with `report.md`, `host.json` and the player's log.
+  It exits non-zero when a check fails. Leave the window visible, as for the procedural run.
+- `run --capture` also writes a Profiler capture of the blast, `delam.raw`, from 2 s before it until the demolition
+  is over (development player). Recording slows those frames, so judge times from a run without it.
+- `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
+
+There is only one crystal and its blast breaks the engine, so a run has one delamination; compare runs, not repeats.
+
+In the Editor, `Testing/ui/validate.sh --steps mppm:delam-perf` runs the same opcodes with a second player watching
+and writes `Logs/perf/delam/mppm.json`; `delam_perf.py report Logs/perf/delam --json mppm.json` reads it. Editor frames
+are slower and noisier than a player's: compare them only with other Editor runs.
+
+### What it measures
+
+The test script's `delam_run` opcode (`DelamPerfAutomation`) runs on the host. The host's body is stood on open floor
+24 tiles from the crystal (`--distance`), outside the blast's reach of about 20, facing it.
+
+- **Quiet:** the engine as the map left it, 6 s of frames.
+- **Hot:** the crystal's energy held at 6000 MeV (`--hot`), so it arcs every step, 6 s of frames.
+- **The blast:** the crystal is held past the explosion point until its 15 s countdown runs out, and every frame is
+  kept from 3 s before the blast until the demolition queue (`TileRemovalSchedule`) has been empty for 1 s. The blast
+  frame is the one the crystal raised `Delaminated` in. The blast's yield is what the map's engine gas gives
+  (`SupermatterDelamination.BlastYield`): about 270 on the map's N₂ engine, under the 600 of a plasma one.
+- **After:** 6 s of frames once that is over, with the breach's wind still blowing.
+
+The markers are `SS3D.Supermatter.Arcs`, `SS3D.Blast.Spread`, `SS3D.Blast.Crew`, `SS3D.Blast.Floors`,
+`SS3D.Blast.Demolition`, `SS3D.Atmos.Sim` (the crystal ticks inside it, so it holds the blast too) and
+`SS3D.Electricity.Tick`.
+
+### Checks
+
+| Check | Limit |
+|---|---|
+| The crystal delaminated | in the run |
+| The blast frame | 150 ms |
+| The worst frame while the demolition drains, over the mean frame before the blast | 50 ms |
+| The demolition queue drained | within 3 s of the blast |
+| Arcs a frame, running hot | 1 ms |
+| Errors | none |
+
+These are first budgets, set over the Editor's first runs (blast frame 119 ms, worst demolition frame 31 ms over),
+not targets from a design.
+
+### What it does not cover
+
+- Only the host. `mppm:delam-perf` has a client watching, in the Editor; a player client's frames aren't measured.
+- A plasma engine's 600-yield blast: the map runs N₂. Hold a plasma mix in the chamber to measure it.
+- GPU time is not separated: a frame's time includes it while the GPU is the slower side.
