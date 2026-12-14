@@ -28,16 +28,24 @@ namespace SS3D.Systems.Interactions
     /// press held past <see cref="RadialWheelRules.ClickSeconds"/>: that is the head look, which closes the menu again on release.
     /// While it is up the left button is suppressed, so a pick or a dismissal never also clicks the world.
     /// </para>
+    /// <para>
+    /// The item in the active hand gets the same menu unrolled into a row over its hand well (<see cref="HeldItemMenuView"/>,
+    /// owner 2026-12-14) when the open names that well; everything above holds for it too, a click off the row closing it.
+    /// </para>
     /// </summary>
     public sealed class RadialInteractionSubSystem : SubSystem
     {
         public event Action<IInteraction> OnInteractionSelected;
 
         [SerializeField] private StyleSheet _menuStyleSheet;
+        [SerializeField] private StyleSheet _heldMenuStyleSheet;
         [SerializeField] private Sprite _missingIcon;
         [SerializeField] private int _maxPetals = 12;
 
         private RadialInteractionMenuView _menuView;
+        private HeldItemMenuView _heldMenuView;
+        private IInteractionMenuView _shownView;
+        private int _opens;
         private List<IInteraction> _interactions;
         private InteractionEvent _event;
         private Controls.InteractionsActions _controls;
@@ -49,8 +57,8 @@ namespace SS3D.Systems.Interactions
 
         public float MenuHeight => RadialInteractionMenuView.MenuDiameter;
 
-        /// <summary>The wheel is up, waiting for a pick or a dismissal.</summary>
-        public bool IsOpen => _menuView != null && _menuView.IsShown;
+        /// <summary>The wheel (or the held item's row) is up, waiting for a pick or a dismissal.</summary>
+        public bool IsOpen => _shownView != null && _shownView.IsShown;
 
         protected override void OnAwake()
         {
@@ -112,13 +120,21 @@ namespace SS3D.Systems.Interactions
             _event = interactionEvent;
         }
 
-        public void ShowInteractionsMenu()
+        /// <param name="heldWell">
+        /// The active hand's well (panel space) when the menu is its held item's own: the row opens over it. Null opens the wheel
+        /// at the pointer.
+        /// </param>
+        public void ShowInteractionsMenu(Rect? heldWell = null)
         {
             bool hasInteractions = _event != null && _interactions != null && !_interactions.IsNullOrEmpty();
             if (!hasInteractions || !EnsureMenuView())
             {
                 return;
             }
+
+            // Counted so a menu still animating its close can't reset this one's entries when it finishes (Disappear).
+            _opens++;
+            _shownView = heldWell.HasValue ? _heldMenuView : _menuView;
 
             // Disappear unsubscribes to avoid double-fires during close; the UiShell-backed view
             // is reused (unlike the old private UIDocument path that destroyed on hide), so each
@@ -134,6 +150,12 @@ namespace SS3D.Systems.Interactions
             _openedByButton = _controls.ViewInteractions.IsPressed();
             _openedAt = Time.unscaledTime;
             _openedFrame = Time.frameCount;
+
+            if (heldWell.HasValue)
+            {
+                _heldMenuView.Show(_interactions, _event, heldWell.Value);
+                return;
+            }
 
             Vector2 screenPos = Mouse.current.position.ReadValue();
             _menuView.Show(_interactions, _event, screenPos, HeldItemIcon(_event));
@@ -168,7 +190,7 @@ namespace SS3D.Systems.Interactions
 
         private void HandleInteractionSelected(IInteraction interaction)
         {
-            _menuView.InteractionSelected -= HandleInteractionSelected;
+            _shownView.InteractionSelected -= HandleInteractionSelected;
             ReleaseLeftButtonSuppression();
             // A click can land in the frame the target despawned, before Update closes the menu.
             bool canRun = CanRunSelection(_event);
@@ -212,14 +234,24 @@ namespace SS3D.Systems.Interactions
         private void Disappear()
         {
             _openedByButton = false;
-            if (_menuView == null)
+            if (_shownView == null)
             {
                 return;
             }
 
-            _menuView.InteractionSelected -= HandleInteractionSelected;
-            _menuView.CloseRequested -= HandleCloseRequested;
-            _menuView.Hide(ResetInteractionsMenu);
+            _shownView.InteractionSelected -= HandleInteractionSelected;
+            _shownView.CloseRequested -= HandleCloseRequested;
+
+            // The wheel's close can still be animating when the row opens (or the other way round): only the menu that is
+            // still the latest may clear the entries and event the next one now uses.
+            int open = _opens;
+            _shownView.Hide(() =>
+            {
+                if (open == _opens)
+                {
+                    ResetInteractionsMenu();
+                }
+            });
         }
 
         private void ResetInteractionsMenu()
@@ -268,35 +300,44 @@ namespace SS3D.Systems.Interactions
 
             _menuView = new RadialInteractionMenuView(_menuStyleSheet, _missingIcon, _maxPetals);
             _menuView.Attach(layerRoot);
-            BindMenuViewHandlers();
+            _heldMenuView = new HeldItemMenuView(_heldMenuStyleSheet, _missingIcon, _maxPetals);
+            _heldMenuView.Attach(layerRoot);
             return true;
         }
 
+        /// <summary>Binds the shown menu only, so a pick on the other (still closing) can't run.</summary>
         private void BindMenuViewHandlers()
         {
-            if (_menuView == null)
+            // Idempotent: safe if already bound or if Disappear already cleared them.
+            UnbindMenuViewHandlers(_menuView);
+            UnbindMenuViewHandlers(_heldMenuView);
+            if (_shownView == null)
             {
                 return;
             }
 
-            // Idempotent: safe if already bound or if Disappear already cleared them.
-            _menuView.InteractionSelected -= HandleInteractionSelected;
-            _menuView.CloseRequested -= HandleCloseRequested;
-            _menuView.InteractionSelected += HandleInteractionSelected;
-            _menuView.CloseRequested += HandleCloseRequested;
+            _shownView.InteractionSelected += HandleInteractionSelected;
+            _shownView.CloseRequested += HandleCloseRequested;
+        }
+
+        private void UnbindMenuViewHandlers(IInteractionMenuView view)
+        {
+            if (view != null)
+            {
+                view.InteractionSelected -= HandleInteractionSelected;
+                view.CloseRequested -= HandleCloseRequested;
+            }
         }
 
         private void DetachMenuView()
         {
-            if (_menuView == null)
-            {
-                return;
-            }
-
-            _menuView.InteractionSelected -= HandleInteractionSelected;
-            _menuView.CloseRequested -= HandleCloseRequested;
-            _menuView.Detach();
+            UnbindMenuViewHandlers(_menuView);
+            UnbindMenuViewHandlers(_heldMenuView);
+            _menuView?.Detach();
+            _heldMenuView?.Detach();
             _menuView = null;
+            _heldMenuView = null;
+            _shownView = null;
         }
     }
 }

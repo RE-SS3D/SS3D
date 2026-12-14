@@ -656,13 +656,12 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>
-        /// Right-click on an inventory slot (HUD well or storage panel): the radial menu for that item, with the selected
-        /// hand as source, the same as right-clicking it in the world. For the held item this is its in-hand menu
-        /// (Drop included); for anything else only target-bound entries show, so the menu never offers the held item's
-        /// own verbs (Drop) as if they were the clicked item's.
+        /// Right-click on an inventory slot (HUD well at <paramref name="well"/>, or storage panel): the radial menu for that item,
+        /// with the selected hand as source. For the held item this is its in-hand menu (Drop included), the row over its well;
+        /// for anything else only target-bound entries show, on the wheel, so the menu never offers the held item's own verbs.
         /// </summary>
         [Client]
-        public void ShowInventoryItemInteractions(Item item)
+        public void ShowInventoryItemInteractions(Item item, Rect? well = null)
         {
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             if (item == null || hand == null || !_radialMenu.IsAvailable)
@@ -670,7 +669,8 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            InteractInHand(item.gameObject, hand.gameObject, showMenu: true, includeSourceOnly: hand.ItemInHand == item);
+            bool held = hand.ItemInHand == item;
+            InteractInHand(item.gameObject, hand.gameObject, showMenu: true, includeSourceOnly: held, heldWell: held ? well : null);
         }
 
         /// <summary>Runs an instant verb picked from a world target's radial menu (<see cref="HandleView"/>).</summary>
@@ -699,11 +699,11 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         /// <param name="target">The target clicked on</param>
         /// <param name="source">The current selected item or the hands</param>
-        /// <param name="showMenu">If a selection menu should be shown</param>
+        /// <param name="showMenu">If a selection menu should be shown: the row over <c>heldWell</c> when given, else the wheel</param>
         /// <param name="includeSourceOnly">Keep the source's own verbs (Drop) in the list; off for items not in the source hand.</param>
         /// <returns>True when an interaction ran or a menu opened.</returns>
         [Client]
-        public bool InteractInHand(GameObject target, GameObject sourceObject, bool showMenu = false, bool includeSourceOnly = true)
+        public bool InteractInHand(GameObject target, GameObject sourceObject, bool showMenu = false, bool includeSourceOnly = true, Rect? heldWell = null)
         {
             if (!sourceObject.TryGetComponent(out IInteractionSource source))
             {
@@ -734,7 +734,7 @@ namespace SS3D.Systems.Interactions
             // Same click menu as the world radial (HandleView); the view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
             if (showMenu)
             {
-                _radialMenu.Open(entries, interactionEvent, (entry, pickEvent) => RunInHandInteraction(entry, pickEvent, target, sourceObject));
+                _radialMenu.Open(entries, interactionEvent, (entry, pickEvent) => RunInHandInteraction(entry, pickEvent, target, sourceObject), heldWell);
                 return true;
             }
 

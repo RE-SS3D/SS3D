@@ -56,6 +56,16 @@
     --ui-radial-band: 91.5px;      /* the disc's dark band: 1 px past the hub's edge, so the two anti-aliased edges
                                       don't meet and leave a light seam */
 
+    /* Held item menu: the radial's band unrolled into a row over the active hand (owner, 2026-12-14). Each verb is its own
+       container, 10 % padding round its icon and name, set into the bar as storage cells are into their panel
+       (HeldItemMenuRules holds the same numbers for the layout and the picking). */
+    --ui-held-band: rgba(0, 0, 0, 0.86);
+    --ui-held-cell: 72px;
+    --ui-held-cell-height: 60px;
+    --ui-held-pad: 4px;
+    --ui-held-radius: 6px;         /* the hand well's corner, --ui-frame-radius */
+    --ui-held-band-radius: 10px;   /* the containers' 6 plus the 4 px pad, so the corners run parallel */
+
     /* Menus (character setup and kin) */
     --ui-menu-tab: rgba(0, 0, 0, 0.46);
     --ui-menu-tab-text: rgba(255, 255, 255, 0.26);

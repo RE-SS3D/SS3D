@@ -5008,9 +5008,9 @@
         { id: 'quick-look', group: 'Inventory and HUD', name: 'Character quick look', layer: OVERLAY, status: 'not-porting',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/CharacterQuickLookView.cs' },
             reason: 'Not porting: never shown. `ExamineOverlaySubSystem` only calls its `Hide()` (hovering a character shows the name; the sheet is Search only). Dead code to delete, not restyle.' },
-        { id: 'held-menu', group: 'Inventory and HUD', name: 'Held item menu', layer: OVERLAY, status: 'drawn', fresh: true, specimen: ['held'], pending: true,
+        { id: 'held-menu', group: 'Inventory and HUD', name: 'Held item menu', layer: OVERLAY, status: 'ported', since: '2026-12-14', fresh: true, specimen: ['held'], pending: true,
             design: 'owner, 2026-12-14',
-            needs: 'New view only: the list is the one a right click on the hand already builds (`InteractionController.ShowInventoryItemInteractions`, Drop included); for the held item it opens this row instead of the radial wheel.',
+            files: { uss: 'Interactions/HeldItemMenu/HeldItemMenu.uss', view: 'Systems/Interactions/UI/HeldItemMenuView.cs, HeldItemMenuRules.cs' },
             summary: 'What the item in the active hand can do, in a row over that hand: the [radial menu](#radial)’s band, wedge and labels unrolled.',
             calls: [
                 'The radial’s own values: the black band at `--ui-radial-disc-alpha`, the white slice at its wedge’s 41 %, a 28 px icon over an 11 px Kode label. In game the slice takes the wheel’s 20 %, for the same linear-blending reason.',
@@ -6057,10 +6057,10 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'held-item-menu', rev: '2026-12-14 (5)', area: 'gameplay', surface: 'held-menu',
+            id: 'held-item-menu', rev: '2026-12-14 (6)', area: 'gameplay', surface: 'held-menu',
             title: 'A menu for what you hold: the radial, unrolled into a row over the active hand',
             asked: 'I want an interaction menu for things you’re holding, prototype a horizontal menu that opens above the inventory panel, with the same visual style as the radial menu.',
-            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px',
+            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch',
             changed: [
                 ['Right click on the active hand', 'The radial wheel, centred on the hand', 'A row over the hand: the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the hand'],
                 ['Hub', 'The held item in the middle of the wheel', 'None: the item is in the hand under the caret'],
@@ -6078,9 +6078,9 @@
                 'A caret on the hand, as the storage panels have. Keep it, or let the band sit alone?',
             ],
             code: [
-                '`InteractionController.ShowInventoryItemInteractions`: for the selected hand’s own item, open the row instead of `_radialMenu.Open`; same entries, same pick callback.',
-                'A small view beside `RadialInteractionMenuView` with the same entries and pick: the band, a slice element translated to the hovered cell (or painted, as `RadialWedgeElement` paints the wedge), one cell per verb, the caret. Placed from the hand slot’s `worldBound`.',
-                'USS: the `.held-item-menu` block in the bible’s `components.css`, `--ui-held-*` in `ui-tokens.uss`.',
+                'In the game (2026-12-14): `MainHudSubSystem` passes the right-clicked well’s `worldBound`; `InteractionController.ShowInventoryItemInteractions` hands it on only for the selected hand’s own item, so everything else keeps the wheel.',
+                '`RadialInteractionSubSystem` opens `HeldItemMenuView` in place of the wheel and shares the wheel’s rules: it stays up after a click, a second right click cancels it, a held right press closes it on release, the left button is suppressed while it is up. A click off the row closes it.',
+                '`HeldItemMenuRules`: the layout and the picking (a pointer in a 2 px gap picks the nearer container), tested in `HeldItemMenuRulesTests`. USS: `HeldItemMenu.uss`, `--ui-held-*` in `ui-tokens.uss`; the lit container slides by `translate` (DOTween, 160 ms), and fades in at the wheel’s 20 % white.',
             ],
         },
         {

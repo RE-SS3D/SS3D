@@ -4,6 +4,7 @@ using System.Linq;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Interactions
@@ -50,9 +51,10 @@ namespace SS3D.Systems.Interactions
 
         /// <summary>
         /// Opens the wheel on <paramref name="entries"/>. A picked instant verb goes to <paramref name="run"/> with its entry and
-        /// <paramref name="interactionEvent"/>; a targeted one arms the cursor. Does nothing with no entries.
+        /// <paramref name="interactionEvent"/>; a targeted one arms the cursor. Does nothing with no entries. Given the active
+        /// hand's well (<paramref name="heldWell"/>, panel space), the entries are its held item's own and open as the row over it.
         /// </summary>
-        public void Open(List<InteractionEntry> entries, InteractionEvent interactionEvent, Action<InteractionEntry, InteractionEvent> run)
+        public void Open(List<InteractionEntry> entries, InteractionEvent interactionEvent, Action<InteractionEntry, InteractionEvent> run, Rect? heldWell = null)
         {
             List<IInteraction> interactions = entries.Select(entry => entry.Interaction).ToList();
             if (interactions.Count <= 0)
@@ -80,7 +82,7 @@ namespace SS3D.Systems.Interactions
 
             _view.SetInteractions(interactions, interactionEvent, Mouse.current.position.ReadValue());
             SubscribeSelection(handleInteractionSelected);
-            _view.ShowInteractionsMenu();
+            _view.ShowInteractionsMenu(heldWell);
         }
 
         /// <summary>

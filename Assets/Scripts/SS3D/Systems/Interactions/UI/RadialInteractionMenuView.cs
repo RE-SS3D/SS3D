@@ -23,7 +23,7 @@ namespace SS3D.Systems.Interactions.UI
     /// subsystem's.
     /// </para>
     /// </summary>
-    public sealed class RadialInteractionMenuView : IUiSurface
+    public sealed class RadialInteractionMenuView : IUiSurface, IInteractionMenuView
     {
         public const float MenuDiameter = RadialWheelRules.Size;
         private const float ShowDuration = 0.2f;

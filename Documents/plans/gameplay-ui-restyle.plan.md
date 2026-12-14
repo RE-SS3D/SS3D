@@ -108,7 +108,7 @@ The Editor scripts that took the captures and dumps were one-off and are not in 
 
 ## Phase 2: the in-game port (pending)
 
-In the game so far (2026-12-11): the radial menu (2026-12-08) and the speech bubbles (2026-12-06). Not started in the bible: the gas canister panel, the disk pinpointer chip and the paper window, which the game gained after the first pass.
+In the game so far (2026-12-14): the radial menu (2026-12-08), the speech bubbles (2026-12-06) and the held item menu, the radial unrolled over the active hand (2026-12-14, `HeldItemMenuView`). Not started in the bible: the gas canister panel, the disk pinpointer chip and the paper window, which the game gained after the first pass.
 
 After the owner approves the cards. Per surface: rewrite its USS from the redraw's stylesheets, make `dress.js`'s changes in UXML and C# (icons as elements, the radial's new layout, the scanner's painters), write the motion with UiMotion and transitions with a reduced-motion setting, give labels explicit heights where the font asset's line box differs (UI Toolkit sizes them from the font), replace what USS can't say (`web-only` lines, `:last-child`, `:has`), move colours set in C# into classes, capture it in game, mark it ported then verified. Details are written when Phase 1 is approved.
 

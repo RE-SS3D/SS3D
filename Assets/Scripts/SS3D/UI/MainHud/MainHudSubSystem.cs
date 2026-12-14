@@ -401,7 +401,7 @@ namespace SS3D.UI.MainHud
             {
                 slot.OpenButtonIcon = _icons.OpenStorage;
                 slot.OpenRequested += () => ToggleItemStorageNear(item(), slot.worldBound);
-                slot.ContextRequested += _ => ShowItemInteractions(item());
+                slot.ContextRequested += _ => ShowItemInteractions(item(), slot.worldBound);
                 _slotItems.Add((slot, item));
             }
         }
@@ -486,12 +486,12 @@ namespace SS3D.UI.MainHud
             }
         }
 
-        /// <summary>Right-click on a well: the item's radial menu, with the selected hand as source.</summary>
-        private void ShowItemInteractions(Item item)
+        /// <summary>Right-click on a well: the item's radial menu (the active hand's: the row over its well), the selected hand as source.</summary>
+        private void ShowItemInteractions(Item item, Rect? well = null)
         {
             if (item != null && _inventory != null && _inventory.TryGetComponent(out InteractionController controller))
             {
-                controller.ShowInventoryItemInteractions(item);
+                controller.ShowInventoryItemInteractions(item, well);
             }
         }
 
