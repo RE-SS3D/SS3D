@@ -456,7 +456,7 @@ namespace SS3D.Systems.Inventory.Containers
         private bool CanPlaceInventoryItemInWorld(Item item, Vector3 point, Vector3 surfaceNormal)
         {
             AttachedContainer attachedTo = item.Container;
-            if (attachedTo == null || containerViewer == null || !containerViewer.CanModifyContainer(attachedTo))
+            if (attachedTo == null || !attachedTo.CanRemoveItem(item) || containerViewer == null || !containerViewer.CanModifyContainer(attachedTo))
             {
                 return false;
             }
@@ -543,7 +543,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
             // With nothing on its way what this peer sees is current: no reach for a move the server would refuse.
-            if (!Pending.Any && from != targetContainer && !targetContainer.CanContainItemAtPosition(item, position))
+            if (!Pending.Any && from != targetContainer
+                && ((from != null && !from.CanRemoveItem(item)) || !targetContainer.CanContainItemAtPosition(item, position)))
             {
                 return;
             }
@@ -624,6 +625,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             return containerViewer.CanModifyContainer(from) && containerViewer.CanModifyContainer(to)
+                && from.CanRemoveItem(item)
                 && Hands.SelectedHand.CanInteract(to.gameObject) && to.CanContainItemAtPosition(item, position);
         }
 

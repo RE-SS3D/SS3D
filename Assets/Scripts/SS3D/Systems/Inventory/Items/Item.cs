@@ -466,7 +466,7 @@ namespace SS3D.Systems.Inventory.Items
             // A loose item (dropped, thrown, map-placed) has no container to leave.
             if (Container != null)
             {
-                Container.RemoveItem(this);
+                Container.ServerForceRemoveItem(this);
             }
 
             if (GameObject != null)

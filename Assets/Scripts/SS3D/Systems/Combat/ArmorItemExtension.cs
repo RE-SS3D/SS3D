@@ -39,5 +39,17 @@ namespace SS3D.Systems.Combat
             _integrity.Value -= integrityLoss;
             return (remainingBrute, remainingBurn);
         }
+
+        /// <summary>Restores saved integrity onto a redeployed suit-bound piece (e.g. integrated helmet).</summary>
+        [Server]
+        public void ServerSetIntegrity(float integrity)
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            _integrity.Value = Mathf.Clamp(integrity, 0f, _profile.MaxIntegrity);
+        }
     }
 }

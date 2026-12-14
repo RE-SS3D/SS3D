@@ -677,10 +677,12 @@ namespace SS3D.Systems.Inventory.Containers
            
         }
 
-        public bool CanRemoveItem(Item item)
-        {
-            return !(bool)GetComponents<IStorageCondition>()?.Any(x => !x.CanRemove(this, item));
-        }
+        public bool CanRemoveItem(Item item) =>
+            !SuitBoundItem.IsBound(item) && !(bool)GetComponents<IStorageCondition>()?.Any(x => !x.CanRemove(this, item));
+
+        /// <summary>Removes <paramref name="item"/> bypassing removal locks (deleting or retracting suit-bound gear).</summary>
+        [Server]
+        public bool ServerForceRemoveItem(Item item) => FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions: true);
 
 		/// <summary>
 		/// Removes an item from the container
@@ -730,18 +732,11 @@ namespace SS3D.Systems.Inventory.Containers
 			return new Vector2Int(-1, -1);
 		}
 
-		/// <summary>
-		/// Empties the container, removing all items
-		/// </summary>
+		/// <summary>Empties the container, removing all removable items.</summary>
 		public void Dump()
 		{
-            Log.Verbose(this, "Dumping the content of container on {container}", Logs.Generic, gameObject);
-			Item[] oldItems = _storedItems.Select(x => x.Item).ToArray();
-
-            for(int i= _storedItems.Count-1; i>=0; i--)
-            {
-                RemoveStoredItem(i);
-            }
+			Log.Verbose(this, "Dumping the content of container on {container}", Logs.Generic, gameObject);
+			for (int i = _storedItems.Count - 1; i >= 0; i--) RemoveStoredItem(i);
 		}
 
         /// <summary>Release contents before their owner is destroyed, bypassing access/removal locks.</summary>
@@ -750,7 +745,11 @@ namespace SS3D.Systems.Inventory.Containers
         {
             InvokeContainerDisabled();
             for (int i = _storedItems.Count - 1; i >= 0; i--)
+            {
+                Item item = _storedItems[i].Item;
                 RemoveStoredItem(i, ignoreConditions: true);
+                if (SuitBoundItem.IsBound(item) && item.GameObject != null) ServerManager.Despawn(item.GameObject);
+            }
         }
 
 		/// <summary>
