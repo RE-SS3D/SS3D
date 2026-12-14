@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Outside pushes in the movement step (Documents/architecture/systems/body-network.md, Phase 4, P4.4): the float
     /// and its coast, wind, and a blast's shove. All of it is <see cref="BodyMoveState"/>, so the reconcile carries it. The
     /// server's step decides floating from its own map and takes each new push at a tick; the owner steps on from what the
-    /// last reconcile brought, holding the wind as it was, and sees a new push about a round trip late (Decision 22). Pure,
+    /// last reconcile brought, reads its wind from its atmos atlas, and sees a new shove about a round trip late (Decision 22). Pure,
     /// so EditMode tests it (<c>BodyPushStepTests</c>).
     /// </summary>
     public static class BodyPushStep
@@ -54,12 +54,12 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// The move this tick from the shove (and, on an upright body, the wind's <see cref="AtmosWind.UprightPush"/>);
-        /// then the shove dies away a tick.
+        /// The move this tick from the shove (and, on an upright body, the wind's <see cref="AtmosWind.UprightPush"/>, held to a
+        /// share of the walk it braces against, <see cref="AtmosWind.BracedPush"/>); then the shove dies away a tick.
         /// </summary>
         public static Vector3 TakePush(ref BodyMoveState state, bool withWind, float deltaTime)
         {
-            Vector3 push = ((withWind ? AtmosWind.UprightPush(state.Wind) : Vector3.zero) + state.Shove) * deltaTime;
+            Vector3 push = ((withWind ? AtmosWind.BracedPush(AtmosWind.UprightPush(state.Wind), state.Brace) : Vector3.zero) + state.Shove) * deltaTime;
             state.Shove *= Mathf.Exp(-ShoveDecayRate * deltaTime);
             if (state.Shove.sqrMagnitude < ShoveRestSpeed * ShoveRestSpeed)
             {

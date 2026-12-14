@@ -1,4 +1,4 @@
-using System.Linq;
+using SS3D.Systems.Inventory.Containers.Editor;
 using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Furniture;
@@ -14,9 +14,7 @@ namespace EditorTests
     /// </summary>
     public sealed class LockerPrefabTests
     {
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab")]
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerSecure.prefab")]
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/SecurityLocker.prefab")]
+        [TestCaseSource(typeof(LockerPrefabSetup), nameof(LockerPrefabSetup.LockerPaths))]
         public void Locker_IsDraggable_AndItsNetworkObjectListsTheDrag(string path)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -26,12 +24,15 @@ namespace EditorTests
             Assert.AreSame(prefab.GetComponent<NetworkObject>(), draggable.GetComponentInParent<NetworkObject>(true), "The Draggable sits on the root NetworkObject");
         }
 
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab")]
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerSecure.prefab")]
-        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/SecurityLocker.prefab")]
+        [TestCaseSource(typeof(LockerPrefabSetup), nameof(LockerPrefabSetup.LockerPaths))]
         public void Locker_HasItsDoorAndContents_AndNoAnimator(string path)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.IsNotNull(prefab, path);
+            Mesh cabinet = prefab.transform.Find("Body").GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsNotNull(cabinet);
+            Assert.Greater(cabinet.bounds.size.y, 1.5f, "The body mesh spans the cabinet's full height");
+            Assert.IsNotNull(prefab.transform.Find("Door").GetComponent<MeshFilter>().sharedMesh);
             Assert.IsEmpty(prefab.GetComponentsInChildren<Animator>(true), "No Animator");
             Assert.IsTrue(prefab.TryGetComponent(out LockerDoor door), "The root has LockerDoor");
             using SerializedObject serialized = new(door);

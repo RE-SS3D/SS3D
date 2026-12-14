@@ -44,7 +44,7 @@ namespace SS3D.Networking
             return Connected(manager?.GetPeerById(connection.ClientId));
         }
 
-        private static NetManager SocketManager(NetworkManager network, bool server)
+        internal static NetManager SocketManager(NetworkManager network, bool server)
         {
             Tugboat tugboat = network != null ? network.TransportManager.GetTransport<Tugboat>() : null;
             if (tugboat == null || SocketNetManagerField == null)

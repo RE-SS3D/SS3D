@@ -4047,6 +4047,382 @@ MonoBehaviour:
     m_Localized: A jagged glass shard lashed to a steel rod. Crude, but sharp.
     m_Metadata:
       m_Items: []
+  - m_Id: 310322110230929408
+    m_Localized: Armory Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322110251900928
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809920
+    m_Localized: Atmospherics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809921
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342272
+    m_Localized: Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342273
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794240
+    m_Localized: Custodial Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794241
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117357051904
+    m_Localized: Science Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117361246208
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118808281088
+    m_Localized: Security Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118812475392
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590656
+    m_Localized: Virology Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590657
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265408
+    m_Localized: Bomb Disposal Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265409
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123224883200
+    m_Localized: Cargo Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123229077504
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169344
+    m_Localized: Chief Engineer's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169345
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341568
+    m_Localized: Chemistry Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341569
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068224
+    m_Localized: Clown's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068225
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129155629056
+    m_Localized: Chief Medical Officer's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129159823360
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526592
+    m_Localized: Engineering Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526593
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898176
+    m_Localized: Electrical Supplies Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898177
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103936
+    m_Localized: Welding Supplies Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103937
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134612418560
+    m_Localized: Evidence Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134616612864
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136025899008
+    m_Localized: Fire Safety Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136030093312
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488320
+    m_Localized: Genetics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488321
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082688
+    m_Localized: Head of Security's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082689
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231488
+    m_Localized: Medical Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231489
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141675626496
+    m_Localized: Mime's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141679820800
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386688
+    m_Localized: Mining Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386689
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895616
+    m_Localized: Oxygen Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895617
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736192
+    m_Localized: Quartermaster's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736193
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879936
+    m_Localized: Radiation Safety Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879937
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023680
+    m_Localized: Research Director's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023681
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669952
+    m_Localized: Robotics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669953
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391552
+    m_Localized: Science Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391553
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501760
+    m_Localized: Surgery Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501761
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308800
+    m_Localized: Syndicate Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308801
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784192
+    m_Localized: Tool Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784193
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567808
+    m_Localized: Virology Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567809
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159815991296
+    m_Localized: Warden's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159820185600
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083136
+    m_Localized: Black Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083137
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174976
+    m_Localized: Blue Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174977
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626944
+    m_Localized: Green Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626945
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107392
+    m_Localized: Grey Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107393
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450496
+    m_Localized: Orange Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450497
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679680
+    m_Localized: Purple Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679681
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439872
+    m_Localized: Rainbow Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439873
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977280
+    m_Localized: Red Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977281
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154560
+    m_Localized: White Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154561
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160960
+    m_Localized: Yellow Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160961
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807232
+    m_Localized: Freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807233
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344640
+    m_Localized: Reinforced Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344641
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687744
+    m_Localized: Reinforced Freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687745
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

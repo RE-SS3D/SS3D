@@ -22,6 +22,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Whether <paramref name="wind"/> is strong enough to touch a body at all.</summary>
         public static bool Blows(Vector3 wind) => wind.sqrMagnitude >= AtmosWind.MinSpeed * AtmosWind.MinSpeed;
 
+        /// <summary>
+        /// What the server's <see cref="Ragdoll.ServerApplyWind"/> holds from <paramref name="sample"/>: nothing below
+        /// <see cref="AtmosWind.MinSpeed"/> or while boots hold. The owner's step predicts its wind with this.
+        /// </summary>
+        public static Vector3 TargetFrom(Vector3 sample, bool anchored) => anchored || !Blows(sample) ? Vector3.zero : sample;
+
         /// <summary>The held sample at <paramref name="now"/>, or none once it has run out.</summary>
         public Vector3 TargetAt(float now) => now < _expires ? _target : Vector3.zero;
 

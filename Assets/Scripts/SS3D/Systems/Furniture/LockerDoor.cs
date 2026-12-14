@@ -19,7 +19,7 @@ namespace SS3D.Systems.Furniture
     {
         /// <summary>After opening, bodies only push the door once it has had this long to swing out, seconds.</summary>
         private const float PushDelay = 0.45f;
-        private const float DoorLength = 0.5f;
+        [SerializeField] private float _doorLength = 0.5f;
         private const float BodyReach = 1.2f;
         private const float BodyHeight = 1.5f;
         private const float DefaultBodyRadius = 0.25f;
@@ -194,7 +194,7 @@ namespace SS3D.Systems.Furniture
                     _outside.Add(body, outside);
                 }
 
-                if (!LockerDoorRules.TryGetClearance(fromHinge.magnitude, radius, DoorLength, out float clearance))
+                if (!LockerDoorRules.TryGetClearance(fromHinge.magnitude, radius, _doorLength, out float clearance))
                 {
                     // Out of the door's way, it may come back on the other side.
                     _outside[body] = bearing > _angle;

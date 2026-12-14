@@ -34,6 +34,8 @@ float _AtmosDistortionNoiseSpeed;
 float _AtmosTurbulenceStrength;
 float _AtmosFlowNoiseScale;
 float _AtmosFlowSpeed;
+// Packed flow times this saturates at the wind the visuals were tuned for (AtmosCellVisualEncoding.VisualFlowGain).
+float _AtmosFlowVisualGain;
 float4 _AtmosFireCoreColor;
 float _AtmosFlickerAmount;
 float _AtmosFlickerSpeed;
@@ -153,9 +155,11 @@ float2 AtmosSampleFlow(float2 worldXZ)
     if (!AtmosIsAtlasUVValid(atlasUV))
         return 0.0;
 
-    // Flow atlas stores direction in 0..1; unpack to -1..1.
+    // Flow atlas stores direction in 0..1; unpack to -1..1, then to visual strength (full at knockdown wind).
     float2 packed = SAMPLE_TEXTURE2D_LOD(_AtmosFlow, sampler_AtmosFlow, atlasUV, 0).rg;
-    return packed * 2.0 - 1.0;
+    float2 flow = (packed * 2.0 - 1.0) * _AtmosFlowVisualGain;
+    float strength = length(flow);
+    return strength > 1.0 ? flow / strength : flow;
 }
 
 // Scroll noise with the wind. Two half-cycle-offset layers restart in turn, so a changing flow never

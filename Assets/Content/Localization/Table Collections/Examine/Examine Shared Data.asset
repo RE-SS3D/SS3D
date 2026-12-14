@@ -3923,6 +3923,382 @@ MonoBehaviour:
     m_Key: items.weapons.makeshift_spear.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 310322110230929408
+    m_Key: furniture.storage.lockers.lockerarmory.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322110251900928
+    m_Key: furniture.storage.lockers.lockerarmory.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809920
+    m_Key: furniture.storage.lockers.lockeratmospherics.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809921
+    m_Key: furniture.storage.lockers.lockeratmospherics.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342272
+    m_Key: furniture.storage.lockers.lockerbiohazard.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342273
+    m_Key: furniture.storage.lockers.lockerbiohazard.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794240
+    m_Key: furniture.storage.lockers.lockerbiohazardcustodial.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794241
+    m_Key: furniture.storage.lockers.lockerbiohazardcustodial.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117357051904
+    m_Key: furniture.storage.lockers.lockerbiohazardscience.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117361246208
+    m_Key: furniture.storage.lockers.lockerbiohazardscience.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118808281088
+    m_Key: furniture.storage.lockers.lockerbiohazardsecurity.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118812475392
+    m_Key: furniture.storage.lockers.lockerbiohazardsecurity.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590656
+    m_Key: furniture.storage.lockers.lockerbiohazardvirology.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590657
+    m_Key: furniture.storage.lockers.lockerbiohazardvirology.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265408
+    m_Key: furniture.storage.lockers.lockerbomb.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265409
+    m_Key: furniture.storage.lockers.lockerbomb.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123224883200
+    m_Key: furniture.storage.lockers.lockercargo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123229077504
+    m_Key: furniture.storage.lockers.lockercargo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169344
+    m_Key: furniture.storage.lockers.lockerce.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169345
+    m_Key: furniture.storage.lockers.lockerce.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341568
+    m_Key: furniture.storage.lockers.lockerchemistry.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341569
+    m_Key: furniture.storage.lockers.lockerchemistry.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068224
+    m_Key: furniture.storage.lockers.lockerclown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068225
+    m_Key: furniture.storage.lockers.lockerclown.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129155629056
+    m_Key: furniture.storage.lockers.lockercmo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129159823360
+    m_Key: furniture.storage.lockers.lockercmo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526592
+    m_Key: furniture.storage.lockers.lockerengineering.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526593
+    m_Key: furniture.storage.lockers.lockerengineering.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898176
+    m_Key: furniture.storage.lockers.lockerengineeringelectrical.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898177
+    m_Key: furniture.storage.lockers.lockerengineeringelectrical.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103936
+    m_Key: furniture.storage.lockers.lockerengineeringwelding.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103937
+    m_Key: furniture.storage.lockers.lockerengineeringwelding.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134612418560
+    m_Key: furniture.storage.lockers.lockerevidence.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134616612864
+    m_Key: furniture.storage.lockers.lockerevidence.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136025899008
+    m_Key: furniture.storage.lockers.lockerfire.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136030093312
+    m_Key: furniture.storage.lockers.lockerfire.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488320
+    m_Key: furniture.storage.lockers.lockergenetics.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488321
+    m_Key: furniture.storage.lockers.lockergenetics.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082688
+    m_Key: furniture.storage.lockers.lockerhos.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082689
+    m_Key: furniture.storage.lockers.lockerhos.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231488
+    m_Key: furniture.storage.lockers.lockermedical.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231489
+    m_Key: furniture.storage.lockers.lockermedical.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141675626496
+    m_Key: furniture.storage.lockers.lockermime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141679820800
+    m_Key: furniture.storage.lockers.lockermime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386688
+    m_Key: furniture.storage.lockers.lockermining.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386689
+    m_Key: furniture.storage.lockers.lockermining.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895616
+    m_Key: furniture.storage.lockers.lockeroxygen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895617
+    m_Key: furniture.storage.lockers.lockeroxygen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736192
+    m_Key: furniture.storage.lockers.lockerqm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736193
+    m_Key: furniture.storage.lockers.lockerqm.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879936
+    m_Key: furniture.storage.lockers.lockerradiation.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879937
+    m_Key: furniture.storage.lockers.lockerradiation.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023680
+    m_Key: furniture.storage.lockers.lockerrd.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023681
+    m_Key: furniture.storage.lockers.lockerrd.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669952
+    m_Key: furniture.storage.lockers.lockerrobotics.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669953
+    m_Key: furniture.storage.lockers.lockerrobotics.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391552
+    m_Key: furniture.storage.lockers.lockerscience.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391553
+    m_Key: furniture.storage.lockers.lockerscience.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501760
+    m_Key: furniture.storage.lockers.lockersurgery.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501761
+    m_Key: furniture.storage.lockers.lockersurgery.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308800
+    m_Key: furniture.storage.lockers.lockersyndicate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308801
+    m_Key: furniture.storage.lockers.lockersyndicate.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784192
+    m_Key: furniture.storage.lockers.lockertools.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784193
+    m_Key: furniture.storage.lockers.lockertools.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567808
+    m_Key: furniture.storage.lockers.lockervirology.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567809
+    m_Key: furniture.storage.lockers.lockervirology.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159815991296
+    m_Key: furniture.storage.lockers.lockerwarden.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159820185600
+    m_Key: furniture.storage.lockers.lockerwarden.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083136
+    m_Key: furniture.storage.lockers.lockerwardrobeblack.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083137
+    m_Key: furniture.storage.lockers.lockerwardrobeblack.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174976
+    m_Key: furniture.storage.lockers.lockerwardrobeblue.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174977
+    m_Key: furniture.storage.lockers.lockerwardrobeblue.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626944
+    m_Key: furniture.storage.lockers.lockerwardrobegreen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626945
+    m_Key: furniture.storage.lockers.lockerwardrobegreen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107392
+    m_Key: furniture.storage.lockers.lockerwardrobegrey.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107393
+    m_Key: furniture.storage.lockers.lockerwardrobegrey.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450496
+    m_Key: furniture.storage.lockers.lockerwardrobeorange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450497
+    m_Key: furniture.storage.lockers.lockerwardrobeorange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679680
+    m_Key: furniture.storage.lockers.lockerwardrobepurple.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679681
+    m_Key: furniture.storage.lockers.lockerwardrobepurple.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439872
+    m_Key: furniture.storage.lockers.lockerwardroberainbow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439873
+    m_Key: furniture.storage.lockers.lockerwardroberainbow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977280
+    m_Key: furniture.storage.lockers.lockerwardrobered.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977281
+    m_Key: furniture.storage.lockers.lockerwardrobered.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154560
+    m_Key: furniture.storage.lockers.lockerwardrobewhite.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154561
+    m_Key: furniture.storage.lockers.lockerwardrobewhite.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160960
+    m_Key: furniture.storage.lockers.lockerwardrobeyellow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160961
+    m_Key: furniture.storage.lockers.lockerwardrobeyellow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807232
+    m_Key: furniture.storage.lockers.lockerfreezer.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807233
+    m_Key: furniture.storage.lockers.lockerfreezer.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344640
+    m_Key: furniture.storage.lockers.lockerreinforced.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344641
+    m_Key: furniture.storage.lockers.lockerreinforced.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687744
+    m_Key: furniture.storage.lockers.lockerfreezerreinforced.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687745
+    m_Key: furniture.storage.lockers.lockerfreezerreinforced.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

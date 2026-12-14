@@ -9,8 +9,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Controls the movement for living biped characters that use the same armature
-    /// as the human model uses.
+    /// Controls the movement for living biped characters that use the same armature as the human model uses.
     /// </summary>
     [RequireComponent(typeof(AnimationOrchestrator))]
     [RequireComponent(typeof(CharacterController))]
@@ -69,6 +68,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Planar coast velocity while floating, as this peer's last step left it (the server's is the real one).</summary>
         public Vector3 CoastVelocity => _move.CoastVelocity;
 
+        /// <summary>The walk this peer's last step asked for, m/s: a body braced into the wind isn't floored (<see cref="SS3D.Systems.Atmospherics.AtmosWind.IsBraced"/>).</summary>
+        public Vector3 WindBrace => _move.Brace;
+
         /// <summary>The owner steps once per tick (body network state Phase 4, P4.1).</summary>
         public override float StepDeltaTime => TimeManager != null ? (float)TimeManager.TickDelta : Time.deltaTime;
 
@@ -79,9 +81,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public float RunSpeed => _movementSpeed * RunAnimatorValue * _peacefulRunSpeedFactor;
 
         /// <summary>
-        /// Walking acceleration, which traction is a share of (M15 Decision 34): run speed gained in
-        /// <see cref="TractionRampTime"/>. Walking eases with <see cref="MovementInertia"/>; traction keeps the value it was
-        /// tuned at.
+        /// Walking acceleration, which traction is a share of (M15 Decision 34): run speed gained in <see cref="TractionRampTime"/>.
+        /// Walking eases with <see cref="MovementInertia"/>; traction keeps the value it was tuned at.
         /// </summary>
         public float WalkAcceleration => _movementSpeed * RunAnimatorValue / TractionRampTime;
 

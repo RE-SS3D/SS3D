@@ -6,6 +6,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -117,12 +118,19 @@ namespace SS3D.Systems.Testing
             Hand hand = own.GetComponent<Hands>().SelectedHand;
 
             yield return Wait(() => Holds(hand, AssemblyNames.SteelSheet), timeoutSeconds, () => "client_build_boarded_frame: steel sheets in hand");
+            Renderer sheetRenderer = hand.ItemInHand.GetComponentsInChildren<Renderer>().First(r => !InteractionOutlineView.IsOutlineRenderer(r));
             PlacedTileObject floor = FindClientFloor(WorkCell);
             yield return Click(own, floor.gameObject, "ConstructionBuildMachineFrame");
+
+            yield return Wait(() => sheetRenderer != null && RendererHiding.IsHidden(sheetRenderer, RendererHiding.Reason.InUse),
+                timeoutSeconds, () => "client_build_boarded_frame: steel sheets hide in hand on remote client");
 
             FrameAssembly frame = null;
             yield return Wait(() => TryFindClientFrame(WorkCell, out frame) && frame.Node == AssemblyNodes.FrameEmpty,
                 timeoutSeconds, () => "client_build_boarded_frame: empty AssemblyFrame");
+
+            yield return Wait(() => sheetRenderer == null || !RendererHiding.IsHidden(sheetRenderer, RendererHiding.Reason.InUse),
+                timeoutSeconds, () => "client_build_boarded_frame: steel sheets unhide after build finishes");
 
             yield return Wait(() => Holds(hand, AssemblyNames.ElectricalCable), timeoutSeconds, () => "client_build_boarded_frame: cable in hand");
             yield return Click(own, frame.gameObject, "AssemblyWireFrame");
@@ -168,7 +176,13 @@ namespace SS3D.Systems.Testing
             yield return Wait(() => frame.Anchored, timeoutSeconds, () => "client_finish_frame: frame bolted");
 
             yield return Wait(() => Holds(hand, "ScrewdriverBlue"), timeoutSeconds, () => "client_finish_frame: screwdriver in hand");
+            Renderer screwdriverRenderer = hand.ItemInHand.GetComponentsInChildren<Renderer>().First(r => !InteractionOutlineView.IsOutlineRenderer(r));
             yield return Click(own, frame.gameObject, "AssemblyFinishFrame");
+            yield return new WaitForSeconds(0.2f);
+            if (screwdriverRenderer != null && RendererHiding.IsHidden(screwdriverRenderer, RendererHiding.Reason.InUse))
+            {
+                throw new InvalidOperationException("client_finish_frame: screwdriver tool was hidden in hand");
+            }
 
             yield return Wait(() => FindClientCharger(WorkCell) != null, timeoutSeconds, () => "client_finish_frame: PowerCellCharger appears");
             TestSignal.Emit(FindClientCharger(WorkCell), "ClientFinishedCharger");

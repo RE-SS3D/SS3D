@@ -23,7 +23,7 @@ First content: cell charger and microwave boards/frames, capacitor, wired rod, a
 - `AssemblyRecipes.cs` / `AssemblyRule.cs` / `AssemblyNodes.cs` / `AssemblyNames.cs` — single unified recipe graph (walls, windows, floors, hull, wreckage, frames, teardown, items)
 - `AssemblyEngine.cs` / `IAssemblyHost.cs` — pure step validation and atomic execution (`IAssemblyHost` + `ITileAssemblyHost`)
 - `AssemblyStepInteraction.cs` — single timed/instant `DelayedInteraction` (`IToolInteraction`, `IHeldItemInteraction`) with repeating work-cue hook
-- `AssemblyToolCheck.cs` / `AssemblyToolKind.cs` / `AssemblyToolAudio.cs` — shared tool/floor-tile resolver and `/tg/` tool audio table
+- `AssemblyToolCheck.cs` / `AssemblyToolKind.cs` / `AssemblyToolAudio.cs` / `AssemblyWorkVfxKind.cs` — shared tool/floor-tile resolver, `/tg/` tool audio table, work-cue VFX classifier, and consumable hand-hiding predicate (`ShouldHideHeldItem`)
 - `FrameAssembly.cs` / `AssemblyVisuals.cs` — machine frame host (`ITileAssemblyHost`), persistence (`assemblyFrame`), examine, stage visuals (`Wires`, `CircuitBoard`)
 - `MachineTeardown.cs` — finished-machine teardown host
 - `ItemAssembly.cs` — item-on-item host
@@ -51,7 +51,7 @@ First content: cell charger and microwave boards/frames, capacitor, wired rod, a
 
 ## Tests
 
-- EditMode: `AssemblyGraphTests` (graph reachability, reverses, unique node+input, branching boards, microwave cable release, lost race / refused placement spends nothing, spear chain, teardown gate), `AssemblyFrameAndConstructionTests` (girder vs frame priority, `ReplacesExisting` turf-only, builder facing, `FixedStackWeight`, spear profile, examine and visuals)
+- EditMode: `AssemblyGraphTests` (graph reachability, reverses, unique node+input, branching boards, microwave cable release, lost race / refused placement spends nothing, spear chain, teardown gate), `AssemblyFrameAndConstructionTests` (girder vs frame priority, `ReplacesExisting` turf-only, builder facing, `FixedStackWeight`, spear profile, examine and visuals), `AssemblyWorkFeedbackTests` (consumable-only hand hiding vs tools, VFX material classification across every step, `RendererHiding.Reason.InUse` isolation, smoke/sprite emitters)
 - PlayMode: `AssemblyScenarios` (`scenarios:Assembly` — full build loose/facing/bolt-gate/working cell charger/teardown/unwire/weld-apart, half-built frame destruction drop, `ObjectSetup` save/load with stack counts, makeshift spear on floor and in off-hand via `InteractInHand`); `ConstructionScenarios` (`scenarios:Construction` — walls and floors regression); `FirststationScenarios` (Zero skipped tiles/items on Firststation)
 - Multiplayer: `mppm:assembly` (`Testing/multiplayer/mppm/assembly-{host,client}.txt` + `AssemblyAutomation` — remote client spear + boarded frame build, hidden stored items, disconnect/rejoin late-joiner state & examine replication, finish into `PowerCellCharger`)
 

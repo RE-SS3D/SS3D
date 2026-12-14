@@ -1,4 +1,5 @@
 using System;
+using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Inventory.Containers;
@@ -38,20 +39,32 @@ namespace SS3D.Systems.Assembly
         private const float Volume = 0.5f;
         private const float MaxRange = 14f;
 
-        /// <summary>Server hook registered by <c>ConstructionPlacementSubSystem</c> for repeating welder/crowbar cues.</summary>
-        public static Func<Vector3, Vector3, AssemblyToolKind, float, int> BeginWorkCue;
+        /// <summary>Server hook registered by <c>ConstructionPlacementSubSystem</c> for repeating work cues, particles, and consumable hand hiding.</summary>
+        public static Func<Vector3, Vector3, AssemblyToolKind, AssemblyWorkVfxKind, NetworkObject, float, int> BeginWorkCue;
 
-        /// <summary>Server hook registered by <c>ConstructionPlacementSubSystem</c> to stop a work cue.</summary>
+        /// <summary>Server hook registered by <c>ConstructionPlacementSubSystem</c> to stop a work cue and restore hidden items.</summary>
         public static Action<int> EndWorkCue;
 
-        public static int ServerBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool, float seconds) =>
-            BeginWorkCue != null ? BeginWorkCue(point, worker, tool, seconds) : 0;
+        /// <summary>Server hook registered by <c>ConstructionPlacementSubSystem</c> for completion smoke and material particles.</summary>
+        public static Action<Vector3, Vector3, AssemblyWorkVfxKind> CompleteWorkBurst;
+
+        public static int ServerBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool,
+            AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds) =>
+            BeginWorkCue != null ? BeginWorkCue(point, worker, tool, vfx, hiddenItem, seconds) : 0;
 
         public static void ServerEndWorkCue(int cueId)
         {
             if (cueId > 0)
             {
                 EndWorkCue?.Invoke(cueId);
+            }
+        }
+
+        public static void ServerPlayCompleteBurst(Vector3 point, Vector3 worker, AssemblyWorkVfxKind vfx)
+        {
+            if (vfx != AssemblyWorkVfxKind.None)
+            {
+                CompleteWorkBurst?.Invoke(point, worker, vfx);
             }
         }
 

@@ -21,6 +21,7 @@ namespace SS3D.Rendering.URP
             Stored = 1 << 2,
             UnderfloorCover = 1 << 3,
             PartAway = 1 << 4,
+            InUse = 1 << 5,
         }
 
         private const int PruneAbove = 4096;
