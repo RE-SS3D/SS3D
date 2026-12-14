@@ -48,6 +48,7 @@ namespace SS3D.Rendering.URP
         private static readonly int AtmosTurbulenceStrengthId = Shader.PropertyToID("_AtmosTurbulenceStrength");
         private static readonly int AtmosFlowNoiseScaleId = Shader.PropertyToID("_AtmosFlowNoiseScale");
         private static readonly int AtmosFlowSpeedId = Shader.PropertyToID("_AtmosFlowSpeed");
+        private static readonly int AtmosFlowVisualGainId = Shader.PropertyToID("_AtmosFlowVisualGain");
         private static readonly int AtmosFireCoreColorId = Shader.PropertyToID("_AtmosFireCoreColor");
         private static readonly int AtmosGasScatterId = Shader.PropertyToID("_AtmosGasScatter");
         private static readonly int AtmosGasEmissionId = Shader.PropertyToID("_AtmosGasEmission");
@@ -268,6 +269,7 @@ namespace SS3D.Rendering.URP
                 material.SetFloat(AtmosTurbulenceStrengthId, _turbulenceStrength);
                 material.SetFloat(AtmosFlowNoiseScaleId, _flowNoiseScale);
                 material.SetFloat(AtmosFlowSpeedId, _flowSpeed);
+                material.SetFloat(AtmosFlowVisualGainId, snapshot.FlowVisualGain > 0f ? snapshot.FlowVisualGain : 1f);
                 material.SetColor(AtmosFireCoreColorId, _fireCoreColor);
                 if (snapshot.GasScatter != null)
                     material.SetVectorArray(AtmosGasScatterId, snapshot.GasScatter);

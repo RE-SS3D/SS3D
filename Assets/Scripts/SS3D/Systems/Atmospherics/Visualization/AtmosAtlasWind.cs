@@ -7,9 +7,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// <see cref="AtmosWind.SampleAt"/> read from a client's atlas instead of the simulation, so an owning client can predict
     /// the wind its body walks into (body-network.md, P4.4). The atlas holds each tile's <see cref="AtmosWind.SampleCell"/>,
     /// so this blends the same tiles with the same weights: only into tiles that aren't walls or closed doors, with vacuum as
-    /// still air. It differs from the server in three small ways: flow is 8 bits per axis on the wire; it tops out at
-    /// <see cref="AtmosCellVisualEncoding.FlowFullScaleSpeed"/> (5 m/s, where the push already matches a run); and an edge
-    /// sealed between two open tiles still blends, since the mask is per tile.
+    /// still air, up to the sim's top speed (<see cref="AtmosCellVisualEncoding.FlowFullScaleSpeed"/>). It differs from
+    /// the server in two small ways: flow is 8 bits per axis on the wire, and an edge sealed between two open tiles still
+    /// blends, since the mask is per tile.
     /// </summary>
     public static class AtmosAtlasWind
     {
