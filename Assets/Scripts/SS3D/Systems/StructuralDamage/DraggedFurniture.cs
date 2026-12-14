@@ -32,6 +32,32 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
+        /// <summary>
+        /// Every piece of furniture dragged off its home tile, by the tile it stands on: <see cref="CollectVisitors"/>
+        /// for a whole blast at once, which otherwise walks every draggable for each tile it reaches.
+        /// </summary>
+        public static void IndexVisitors(ITileQueryService query, Dictionary<TileCoord, List<PlacedTileObject>> into)
+        {
+            IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (!all[i].TryGetComponent(out PlacedTileObject placed))
+                    continue;
+
+                TileCoord standing = StandingTile(query, placed);
+                if (standing == HomeTile(placed))
+                    continue;
+
+                if (!into.TryGetValue(standing, out List<PlacedTileObject> visitors))
+                {
+                    visitors = new List<PlacedTileObject>(1);
+                    into[standing] = visitors;
+                }
+
+                visitors.Add(placed);
+            }
+        }
+
         private static TileCoord StandingTile(ITileQueryService query, PlacedTileObject placed) =>
             query.WorldToTile(placed.transform.position, placed.MapId);
     }

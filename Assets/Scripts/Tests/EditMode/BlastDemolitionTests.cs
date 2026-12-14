@@ -21,6 +21,31 @@ namespace EditorTests
             foreach (GameObject go in _objects)
                 if (go != null) Object.DestroyImmediate(go);
             _objects.Clear();
+            TileRemovalSchedule.Clear();
+        }
+
+        [Test]
+        public void QueuedPieces_AreOnTheRemovalSchedule_UntilTheyComeOff()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            for (int x = 0; x <= 3; x++)
+                TileMapTestUtilities.PlacePlenum(context, new Vector3(x, 0, 0));
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(1, 0, 0));
+            TileMapTestUtilities.PlaceAirtightWall(context, new Vector3(3, 0, 0));
+            StructuralDamageService service = new(context.Query, context.Construction) { DefersBlastDemolition = true };
+            new BlastResolutionService(context.Query, service).Resolve(Tile(context, 0), 300f, 20f);
+
+            PlacedTileObject near = Turf(context, 1);
+            PlacedTileObject far = Turf(context, 3);
+            Assert.IsTrue(TileRemovalSchedule.Contains(near));
+            Assert.IsTrue(TileRemovalSchedule.Contains(far));
+
+            service.RunPendingDemolition(0L, atLeastOne: true);
+            Assert.IsFalse(TileRemovalSchedule.Contains(near), "off the map, off the schedule");
+            Assert.IsTrue(TileRemovalSchedule.Contains(far), "the wall left standing still waits");
+
+            service.FlushDemolition();
+            Assert.That(TileRemovalSchedule.Count, Is.Zero);
         }
 
         [Test]

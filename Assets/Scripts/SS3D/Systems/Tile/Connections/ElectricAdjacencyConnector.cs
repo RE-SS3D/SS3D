@@ -10,7 +10,7 @@ namespace SS3D.Systems.Tile.Connections
     /// <summary>
     /// Base class for stuff that should connect in an electric circuit. 
     /// </summary>
-    public abstract class ElectricAdjacencyConnector : NetworkActor, IAdjacencyConnector
+    public abstract class ElectricAdjacencyConnector : NetworkActor, IAdjacencyConnector, IAdjacencyClearNeighbours
     {
         /// <summary>
         /// The placed object for this disposal pipe.
@@ -31,6 +31,12 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
             return ElectricNeighbourLookup.GetNeighbours(PlacedObject);
+        }
+
+        public List<PlacedTileObject> GetClearNeighbours()
+        {
+            Setup();
+            return ElectricNeighbourLookup.GetNearNeighbours(PlacedObject);
         }
 
         public bool IsConnected(PlacedTileObject neighbourObject)
@@ -69,6 +75,19 @@ namespace SS3D.Systems.Tile.Connections
                 neighbours.Add(neighbour);
             }
 
+            neighbours.Remove(placedObject);
+            neighbours.RemoveWhere(x => x == null || FloorAnchor.IsLoose(x));
+            return neighbours.ToList();
+        }
+
+        /// <summary><see cref="GetNeighbours"/> without the cable run: the devices on the same tile and beside it.</summary>
+        public static List<PlacedTileObject> GetNearNeighbours(PlacedTileObject placedObject)
+        {
+            if (placedObject == null)
+                return new List<PlacedTileObject>();
+
+            HashSet<PlacedTileObject> neighbours = new(GetElectricDevicesOnSameTile(placedObject));
+            neighbours.UnionWith(GetNeighbourElectricDevicesOnSameLayer(placedObject));
             neighbours.Remove(placedObject);
             neighbours.RemoveWhere(x => x == null || FloorAnchor.IsLoose(x));
             return neighbours.ToList();

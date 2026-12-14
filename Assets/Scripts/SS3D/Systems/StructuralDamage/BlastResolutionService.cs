@@ -132,6 +132,19 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             using ProfilerMarker.AutoScope spread = SpreadMarker.Auto();
+            _structural.BeginBlast();
+            try
+            {
+                return Spread(epicenter, yield, falloff, forward);
+            }
+            finally
+            {
+                _structural.EndBlast();
+            }
+        }
+
+        private Dictionary<TileCoord, float> Spread(TileCoord epicenter, float yield, float falloff, Vector2 forward)
+        {
             _cells.Clear();
             var bestForce = new Dictionary<TileCoord, float>();
             var queue = new ForceHeap();
