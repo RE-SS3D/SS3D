@@ -148,33 +148,43 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _topologyVersion++;
         }
 
-        public void RebuildAround(TileMap map, TileCoord coord)
+        public void RebuildAround(TileMap map, TileCoord coord) => RebuildAround(map, new[] { coord });
+
+        /// <summary>
+        /// Rebuilds the networks through and beside every coord in <paramref name="coords"/> in one pass: a blast
+        /// removes pipes over many tiles, and rebuilding per tile copied every segment key once per tile (~35 ms a tick).
+        /// </summary>
+        public void RebuildAround(TileMap map, ICollection<TileCoord> coords)
         {
-            if (map == null)
+            if (map == null || coords.Count == 0)
                 return;
 
             var segmentsToReprocess = new HashSet<GasPipeSegmentKey>();
             var networkIdsToClear = new HashSet<GasPipeNetworkId>();
+            var changed = coords as HashSet<TileCoord> ?? new HashSet<TileCoord>(coords);
 
             // A removed segment with no neighbours left can only be found through its key.
             foreach (KeyValuePair<GasPipeSegmentKey, GasPipeNetworkId> pair in _segmentNetworks)
             {
-                if (pair.Key.Coord.Equals(coord))
+                if (changed.Contains(pair.Key.Coord))
                     networkIdsToClear.Add(pair.Value);
             }
 
-            foreach (TileCoord affectedCoord in AtmosPipeConnectivity.EnumerateCoordsAround(map, coord))
+            foreach (TileCoord coord in changed)
             {
-                foreach (TileLayer layer in AtmosPipeConnectivity.GasPipeLayers)
+                foreach (TileCoord affectedCoord in AtmosPipeConnectivity.EnumerateCoordsAround(map, coord))
                 {
-                    if (!AtmosPipeConnectivity.TryGetSegment(map, affectedCoord, layer, out PlacedTileObject segment))
-                        continue;
+                    foreach (TileLayer layer in AtmosPipeConnectivity.GasPipeLayers)
+                    {
+                        if (!AtmosPipeConnectivity.TryGetSegment(map, affectedCoord, layer, out PlacedTileObject segment))
+                            continue;
 
-                    GasPipeSegmentKey key = GasPipeSegmentKey.From(segment);
-                    segmentsToReprocess.Add(key);
+                        GasPipeSegmentKey key = GasPipeSegmentKey.From(segment);
+                        segmentsToReprocess.Add(key);
 
-                    if (_segmentNetworks.TryGetValue(key, out GasPipeNetworkId networkId))
-                        networkIdsToClear.Add(networkId);
+                        if (_segmentNetworks.TryGetValue(key, out GasPipeNetworkId networkId))
+                            networkIdsToClear.Add(networkId);
+                    }
                 }
             }
 

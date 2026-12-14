@@ -47,7 +47,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public void Tick(float deltaTime)
         {
-            _observer?.FlushPendingRebuilds();
+            _observer?.FlushPendingRebuilds(force: false);
             ReleaseRemovedSegmentGas();
             UpdateNetworkTemperatures();
         }

@@ -146,7 +146,7 @@ namespace FishNet.Observing
             UnregisterTimedConditions();
 
             if (_serverManager != null)
-                _serverManager.OnRemoteConnectionState -= ServerManager_OnRemoteConnectionState;
+                ConnectionStateListeners.Remove(_serverManager, this);
 
             if (_conditionsInitializedPreviously)
             {
@@ -194,7 +194,7 @@ namespace FishNet.Observing
 
             _networkObject = networkObject;
             _serverManager = _networkObject.ServerManager;
-            _serverManager.OnRemoteConnectionState += ServerManager_OnRemoteConnectionState;
+            ConnectionStateListeners.Add(_serverManager, this);
 
             bool observerFound = _conditionsInitializedPreviously;
 
@@ -486,6 +486,63 @@ namespace FishNet.Observing
         {
             if (arg2.ConnectionState == RemoteConnectionState.Stopped)
                 _nonTimedMet.Remove(conn);
+        }
+
+        /// <summary>
+        /// SS3D patch: one OnRemoteConnectionState subscription per ServerManager, handing the event to a set of
+        /// observers. Each observer used to subscribe itself, and unsubscribing from a delegate with ~6k handlers (one
+        /// per underfloor tile) copies them all: ~40 µs of every despawn.
+        /// </summary>
+        private static class ConnectionStateListeners
+        {
+            private static readonly Dictionary<ServerManager, HashSet<NetworkObserver>> Listeners = new();
+            private static readonly Dictionary<ServerManager, System.Action<NetworkConnection, RemoteConnectionStateArgs>> Handlers = new();
+
+            public static void Add(ServerManager manager, NetworkObserver observer)
+            {
+                if (manager == null)
+                    return;
+
+                if (!Listeners.TryGetValue(manager, out HashSet<NetworkObserver> observers))
+                {
+                    observers = new HashSet<NetworkObserver>();
+                    Listeners[manager] = observers;
+                    System.Action<NetworkConnection, RemoteConnectionStateArgs> handler = (conn, args) => Raise(observers, conn, args);
+                    Handlers[manager] = handler;
+                    manager.OnRemoteConnectionState += handler;
+                }
+
+                observers.Add(observer);
+            }
+
+            public static void Remove(ServerManager manager, NetworkObserver observer)
+            {
+                if (!Listeners.TryGetValue(manager, out HashSet<NetworkObserver> observers) || !observers.Remove(observer)
+                    || observers.Count > 0)
+                {
+                    return;
+                }
+
+                Listeners.Remove(manager);
+                if (Handlers.Remove(manager, out System.Action<NetworkConnection, RemoteConnectionStateArgs> handler) && manager != null)
+                    manager.OnRemoteConnectionState -= handler;
+            }
+
+            private static readonly List<NetworkObserver> RaiseCache = new();
+
+            private static void Raise(HashSet<NetworkObserver> observers, NetworkConnection conn, RemoteConnectionStateArgs args)
+            {
+                // A handler may deinitialize observers: walk a copy.
+                RaiseCache.Clear();
+                RaiseCache.AddRange(observers);
+                foreach (NetworkObserver observer in RaiseCache)
+                {
+                    if (observer != null)
+                        observer.ServerManager_OnRemoteConnectionState(conn, args);
+                }
+
+                RaiseCache.Clear();
+            }
         }
 
         /// <summary>

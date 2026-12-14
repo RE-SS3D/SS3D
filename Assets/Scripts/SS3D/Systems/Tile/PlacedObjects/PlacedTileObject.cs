@@ -27,7 +27,8 @@ namespace SS3D.Systems.Tile
     /// <summary>
     /// Component that is added to every tile object that is part of the tilemap. Tiles are more restrictive and need to have an origin, fixed grid position and direction to face.
     /// </summary>
-    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface, ISetupRecordRoot
+    public class PlacedTileObject: NetworkBehaviour, IWorldObjectAsset, ITileOccupant, IReachBlocker, IReachSurface, ISetupRecordRoot,
+        IQueuedIntegrityPresentation
     {
         /// <summary>
         /// Creates a new PlacedTileObject from a TileObjectSO at a given position and direction. 
@@ -662,7 +663,17 @@ namespace SS3D.Systems.Tile
             NotifyIntegrityPresentation(next);
         }
 
+        bool IQueuedIntegrityPresentation.PresentationQueued { get; set; }
+
+        void IQueuedIntegrityPresentation.PresentQueuedIntegrity() => ApplyIntegrityPresentation(IntegrityStage);
+
         private void NotifyIntegrityPresentation(StructuralIntegrityStage stage)
+        {
+            if (!IntegrityPresentationQueue.TryEnqueue(this))
+                ApplyIntegrityPresentation(stage);
+        }
+
+        private void ApplyIntegrityPresentation(StructuralIntegrityStage stage)
         {
             if (!TryGetComponent(out StructuralIntegrityPresenter presenter)
                 && SteelWallDamageVfx.SupportsOverlay(this))
