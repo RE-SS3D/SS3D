@@ -1341,6 +1341,12 @@ table.port th {
     }
 }
 
+/* A storage panel in a specimen drags (the game's header drag). */
+.anchor-root .storage-panel[data-anchor] {
+    cursor: grab;
+    touch-action: none;
+}
+
 /* ── Stand-ins for things the game renders (3D preview, hair thumbnails) ─ */
 .anchored {
     position: absolute !important;

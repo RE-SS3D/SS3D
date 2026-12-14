@@ -16,6 +16,9 @@
     --ui-panel: rgba(24, 24, 24, 0.55);         /* container panel body; its cells have no fill of their own */
     --ui-panel-edge: rgba(0, 0, 0, 0.42);       /* container panel border: darker than the fill (measured) */
     --ui-cell-edge: rgba(255, 255, 255, 0.16);  /* container cell outline */
+    --ui-cell-filled: var(--ui-panel-edge);     /* an occupied cell or slot, the HUD's too: the panel's edge colour, its alpha
+                                                   and all (owner, 2026-12-14, after the original demo). Empty ones have none */
+    --ui-cell-filled-hover: rgba(0, 0, 0, 0.21); /* the same, pointed at: half, the occupied fill taken as full */
     --ui-sheet: rgba(30, 30, 30, 0.53);         /* search sheet */
     --ui-plate: rgba(16, 20, 16, 0.54);         /* pile picker */
     --ui-sheet-line: rgba(255, 255, 255, 0.24); /* search sheet slot outline: as bright as the sheet's glyphs */

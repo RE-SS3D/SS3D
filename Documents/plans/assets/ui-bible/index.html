@@ -199,7 +199,7 @@
     </div>
     <div class="part" id="storage">
     <h3>Storage panel</h3>
-    <p class="sec-lede">Opens above the slot it came from. Click the toolbox to close or reopen its panel.</p>
+    <p class="sec-lede">Opens above the slot it came from. Drag a panel by its rim or an empty cell: its tether stays on the slot and stretches. Click the toolbox to close or reopen its panel, back in place.</p>
     <div class="spec" data-cmp="storage">
         <div class="spec__bar"><span class="spec__name">.storage-panel</span><span class="spec__src">StoragePanel.uss</span><div class="spec__tools"></div></div>
         <div class="spec__stage bd-floor"><div class="spec__zoom ui">
@@ -219,7 +219,7 @@
                 </div>
             </div>
         </div></div>
-        <div class="spec__notes">Cells have no fill of their own. The <a href="#gameplay/storage">HUD version</a> adds one line with the icon, name and weight.</div>
+        <div class="spec__notes">Empty cells have no fill; an occupied one turns on the panel’s edge colour, half of it under the pointer. This is the compact panel, the default; with compact mode off, the <a href="#gameplay/storage">HUD version</a> adds one line with the icon, name, weight and ×.</div>
     </div>
     </div>
     <div class="part" id="held">
@@ -343,7 +343,7 @@
         <div class="spec__bar"><span class="spec__name">surfaces</span><span class="spec__src">what slots and cells sit on</span><div class="spec__tools"></div></div>
         <div class="spec__stage bd-floor"><div class="spec__zoom ui">
             <div class="demo-row" style="align-items:flex-start">
-                <div class="demo-item" id="el-panel"><div data-storage="el-panel" data-cols="4" data-items=";;;;;;;"></div><div class="cap" style="margin-top:22px">.storage-panel, __caret</div></div>
+                <div class="demo-item" id="el-panel"><div data-storage="el-panel" data-cols="4" data-items=";;;;;;;"></div><div class="cap" style="margin-top:22px">.storage-panel, __tether</div></div>
                 <div class="demo-item" id="el-pile"><div data-build="pile" data-empty></div><div class="cap">.pile-picker</div></div>
                 <div class="demo-item" id="el-sheet"><div data-build="paperdoll" data-empty></div><div class="cap">.character-paperdoll</div></div>
                 <div class="demo-item" id="el-equipment">

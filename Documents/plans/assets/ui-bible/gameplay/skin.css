@@ -851,10 +851,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
  * HUD: slots, the strip, equipment, intent, alerts, reticle, notice
  * ══════════════════════════════════════════════════════════════════════════ */
-/* The specimen's slot: the well and a 2 px outline; 15 % corners on gear slots, 6/64 on hands. */
+/* The specimen's slot: the well and a 2 px outline; 15 % corners on gear slots, 6/64 on hands. Empty: the outline alone. */
 .gp .main-hud .inventory-slot__well,
 .gp .main-hud .equipment-grid__panel .inventory-slot__well {
-    background-color: var(--ui-well);
+    background-color: rgba(0, 0, 0, 0);
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
@@ -864,8 +864,18 @@
 
 .gp .main-hud .inventory-slot:hover .inventory-slot__well,
 .gp .main-hud .inventory-slot.is-hover .inventory-slot__well {
-    background-color: var(--ui-well-hover);
     border-color: var(--ui-line-frame-hover);
+}
+
+/* An occupied slot turns its fill on, a storage cell's (owner, 2026-12-14); pointed at, half of it. web-only: :has().
+   C# toggles inventory-slot--filled with the icon's placeholder class. */
+.gp .main-hud .inventory-slot:has(.inventory-slot__icon:not(.inventory-slot__icon--placeholder)) .inventory-slot__well {
+    background-color: var(--ui-cell-filled);
+}
+
+.gp .main-hud .inventory-slot:has(.inventory-slot__icon:not(.inventory-slot__icon--placeholder)):hover .inventory-slot__well,
+.gp .main-hud .inventory-slot.is-hover:has(.inventory-slot__icon:not(.inventory-slot__icon--placeholder)) .inventory-slot__well {
+    background-color: var(--ui-cell-filled-hover);
 }
 
 /* The specimen's wide hand: the frame slot's corner, and L / R in the inner top corner. */
@@ -1027,6 +1037,18 @@
     border-radius: 11.2px; /* the cells' 7.2 plus the 4 px to the panel's edge, so the corners run parallel */
 }
 
+/* The tether (components.css), in the panel's edge colour (owner, 2026-12-14). */
+.gp .storage-panel__tether {
+    position: absolute !important;
+    background-color: var(--ui-panel-edge);
+    clip-path: var(--tether); /* web-only */
+    pointer-events: none;
+}
+
+/* Compact mode, a setting on by default (owner, 2026-12-14): the grid alone, the whole header gone, × included, since
+   the slot's open button closes the panel. C#: the header's display follows the setting. */
+.gp .storage-panel--compact .storage-panel__header { display: none !important; }
+
 /* The panel's colour (2026-12-11, owner), solid: at the panel's alpha a 12 px arrow is lost on a dark floor.
    web-only: USS tints the sprite. */
 .gp .storage-panel__caret {
@@ -1065,6 +1087,10 @@
 
 .gp .storage-slot:hover .inventory-slot__well,
 .gp .storage-slot.is-hover .inventory-slot__well { border-color: rgba(255, 255, 255, 0.34); }
+/* An occupied cell turns its fill on: the panel's edge colour; pointed at, half of it (owner, 2026-12-14). */
+.gp .storage-slot:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled); }
+.gp .storage-slot:not(.storage-slot--empty):hover .inventory-slot__well,
+.gp .storage-slot.is-hover:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled-hover); }
 .gp .storage-slot.inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
 .gp .storage-slot__stack-count { background-color: rgba(0, 0, 0, 0); color: var(--ui-text); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
 .gp .storage-drag-ghost { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-line-active); border-radius: 7.2px; }

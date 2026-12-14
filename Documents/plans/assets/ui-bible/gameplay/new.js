@@ -1016,6 +1016,34 @@
     const GLOVES = ITEM('gloveinsulated-clone--f206b52d');
     const TOOLBOX = 'Assets/Art/Icons/Rendered/ToolboxNote.png';
     const TOOLS = [SCREWDRIVER, WRENCH, CUTTERS, MULTITOOL, WELDER];
+    // The tether from a slot to its storage panel (owner, 2026-12-14, after the original demo): its point stays on the slot
+    // and its 22 px base rides the panel's edge facing it, 2 px off and clear of the corners, so dragging the panel stretches
+    // it; in place it is the old 22 × 12 caret. w, h: the panel's box; (ax, ay): the point, in that box's px. Returns the
+    // triangle's box in the same px and the triangle in that box (a clip-path polygon), or null while the point is under the
+    // panel. The #storage specimen (bible.js) draws it too; C# would do the same sums and draw it with Painter2D.
+    window.GpTether = (w, h, ax, ay) => {
+        const BASE = 22, GAP = 2, INSET = 12;
+        const out = (v, len) => (v < 0 ? -v : v > len ? v - len : 0);
+        const dx = out(ax, w), dy = out(ay, h);
+        if (!dx && !dy) return null;
+        const along = (v, len) => Math.max(INSET + BASE / 2, Math.min(len - INSET - BASE / 2, v));
+        let pts;
+        if (dy >= dx) {
+            const y = ay > h ? h + GAP : -GAP, x = along(ax, w);
+            pts = [[x - BASE / 2, y], [x + BASE / 2, y]];
+        } else {
+            const x = ax > w ? w + GAP : -GAP, y = along(ay, h);
+            pts = [[x, y - BASE / 2], [x, y + BASE / 2]];
+        }
+        pts.push([ax, ay]);
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        const left = Math.min(...xs), top = Math.min(...ys);
+        const px = v => +v.toFixed(2) + 'px';
+        return {
+            left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top,
+            poly: 'polygon(' + pts.map(([x, y]) => px(x - left) + ' ' + px(y - top)).join(', ') + ')',
+        };
+    };
     const storageStates = () => {
         const CROP = [400, 620, 800, 460];
         const dumped = () => copyOf(window.GP_TREES.storage.find(s => s.id === 'two').roots[0]);
@@ -1025,8 +1053,9 @@
             return b;
         };
         // items: a sprite, [sprite, 'holds' or 'open'] for one that holds things, or null. at: the panel's left and
-        // bottom and the caret's place along it, all px in the frame.
-        const panel = (title, cols, items, weight, fill, [left, bottom, caret], { point } = {}) => {
+        // bottom, and the slot's centre and top (2 px into its line), all px in the frame, up from its bottom. compact: no
+        // header (the setting, on by default); hover: the cell pointed at.
+        const panel = (title, cols, items, weight, fill, [left, bottom, slotX, slotTop = 98], { point, compact = true, hover } = {}) => {
             const p = dumped().k.find(k => within(k, 'storage-panel__title').x === 'Backpack');
             const cell = within(dumped().k[1], 'storage-slot'); // a filled one: the belt's first
             within(p, 'storage-panel__title').x = title;
@@ -1036,9 +1065,10 @@
             const rows = [];
             for (let r = 0; r < items.length; r += cols) {
                 const line = copyOf(within(p, 'storage-panel__grid-row'));
-                line.k = items.slice(r, r + cols).map(it => {
+                line.k = items.slice(r, r + cols).map((it, j) => {
                     const [src, holds] = [].concat(it);
                     const c = copyOf(cell);
+                    if (hover === r + j) c.c.push('is-hover');
                     const well = within(c, 'inventory-slot__well');
                     if (src) within(c, 'inventory-slot__icon').pic.src = src;
                     else { well.k = []; c.c.push('storage-slot--empty'); }
@@ -1049,7 +1079,15 @@
             }
             within(p, 'storage-panel__grid').k = rows;
             p.i = { left: left + 'px', bottom: bottom + 'px' };
-            p.k.push(nd('VisualElement', 'storage-panel__caret', [], { i: { left: caret - left - 2 + 'px' } }));
+            if (compact) p.c.push('storage-panel--compact');
+            // The panel's box from its grid: 50 px a cell, 6 of border and pad, 22 of header. The tether is its child,
+            // placed from inside the 2 px border.
+            const w = cols * 50 + 6, h = (compact ? 6 : 28) + Math.ceil(items.length / cols) * 50;
+            const g = window.GpTether(w, h, slotX - left, bottom + h - slotTop);
+            if (g) {
+                p.k.push(vars({ '--tether': g.poly }, nd('VisualElement', 'storage-panel__tether', [],
+                    { i: { left: g.left - 2 + 'px', top: g.top - 2 + 'px', width: g.width + 'px', height: g.height + 'px' } })));
+            }
             return p;
         };
         const s = (id, label, open, panels, note) => {
@@ -1066,13 +1104,18 @@
         const OVER = 112;
         return [
             s('from-slots', 'from their slots', [BELT, BACK],
-                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt]), pack(null, [706, OVER, X.back])],
-                'Each panel opens above the slot it came from, its caret on that slot’s centre, and two panels move apart so neither covers the other. A locker or a crate has no slot on screen, so its panel has no caret.'),
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { hover: 1 }), pack(null, [706, OVER, X.back])],
+                'Compact mode, the default: each panel is its grid alone. Each opens above the slot it came from, its tether on that slot’s centre, and two panels move apart so neither covers the other. A cell with an item turns its fill on, the panel’s edge colour, and half of it under the pointer (the wrench); an empty cell is its outline alone, as an empty slot on the strip is. A locker or a crate has no slot on screen, so its panel has no tether.'),
+            s('moved', 'dragged away', [BACK], [pack(null, [520, 230, X.back])],
+                'Dragged by its header, a panel stays where it is put. The tether’s point stays on the slot and its base rides the panel’s edge, so it stretches (as in the original demo). Closing the panel and opening it again puts it back above the slot.'),
             s('nested', 'a box in the backpack', [BACK],
-                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 308, 734])],
-                'A box opened from inside a panel stacks above that whole panel, its caret on the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
-            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true })],
-                'The bar is enough at a glance; pointing at it shows the numbers in its place.'),
+                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 286, 734, 262])],
+                'A box opened from inside a panel stacks above that whole panel, its tether reaching down to the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
+            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true, compact: false })],
+                'With compact mode off: the bar is enough at a glance; pointing at it shows the numbers in its place.'),
+            s('full', 'compact mode off', [BELT, BACK],
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { compact: false }), pack(null, [706, OVER, X.back], { compact: false })],
+                'Compact storage panels is on by default (Settings › Display › Interface): every other state is the grid alone, the slot’s open button, lit while its panel is open, closing it, and the panel dragging by its rim or an empty cell. Turned off, the line with the icon, name, weight bar and × comes back, and the panel drags by it.'),
         ];
     };
 

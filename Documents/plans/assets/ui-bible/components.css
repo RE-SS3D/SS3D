@@ -110,7 +110,7 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: var(--ui-well);
+    background-color: rgba(0, 0, 0, 0); /* empty: the outline alone */
     border-radius: var(--ui-slot-radius);
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
@@ -119,8 +119,17 @@
 }
 
 .inventory-slot:hover .inventory-slot__well {
-    background-color: var(--ui-well-hover);
     border-color: var(--ui-line-frame-hover);
+}
+
+/* An occupied slot turns its fill on, a storage cell's (--ui-cell-filled); pointed at, half of it. C# toggles
+   inventory-slot--filled with the icon's placeholder class. */
+.inventory-slot--filled .inventory-slot__well {
+    background-color: var(--ui-cell-filled);
+}
+
+.inventory-slot--filled:hover .inventory-slot__well {
+    background-color: var(--ui-cell-filled-hover);
 }
 
 /* The active hand's outline brightens, and stays bright under the pointer (the hover rule would outrank it). */
@@ -273,15 +282,6 @@
     margin: var(--ui-equipment-margin);
 }
 
-/* Equipment frames carry the slot's fill, fainter. */
-.equipment-grid .inventory-slot--frame .inventory-slot__well {
-    background-color: var(--ui-well-faint);
-}
-
-.equipment-grid .inventory-slot--frame:hover .inventory-slot__well {
-    background-color: var(--ui-well);
-}
-
 /* Except the pocket: a bare glyph, no fill at rest or on hover. Hovering lights the glyph instead. */
 .equipment-grid .inventory-slot--frameless .inventory-slot__well,
 .equipment-grid .inventory-slot--frameless:hover .inventory-slot__well {
@@ -293,9 +293,10 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
- * Storage panel: one per open container; a caret points at the slot it came from
+ * Storage panel: one per open container; a tether points at the slot it came from
  * ══════════════════════════════════════════════════════════════════════════
- * Just the grid: no header. Cells are outlines on the panel's own fill; an item's render brings its own backdrop. */
+ * Just the grid, as in compact mode, the default (with it off the HUD's adds a header). Empty cells are outlines on the panel's own fill; an
+ * occupied one turns its fill on. */
 .storage-panel {
     position: relative;
     align-items: stretch;
@@ -320,7 +321,7 @@
     border-width: var(--ui-hairline);
     border-color: var(--ui-cell-edge);
     border-radius: var(--ui-cell-radius);
-    transition-property: border-color;
+    transition-property: border-color, background-color;
     transition-duration: var(--ui-fast);
 }
 
@@ -328,12 +329,35 @@
     border-color: rgba(255, 255, 255, 0.34);
 }
 
+/* An occupied cell turns its fill on: the panel's edge colour (owner, 2026-12-14, after the original demo); pointed at,
+   half of it. StorageSlot already toggles storage-slot--empty. */
+.storage-slot:not(.storage-slot--empty) {
+    background-color: var(--ui-cell-filled);
+}
+
+.storage-slot:not(.storage-slot--empty):hover {
+    background-color: var(--ui-cell-filled-hover);
+}
+
 .storage-slot__icon {
     width: 94%;
     height: 94%;
 }
 
-/* Caret under the panel. `left` is set per panel to the source slot's centre (C#: style.left). */
+/* The tether to the slot the panel came from (owner, 2026-12-14, after the original demo): its point stays on that slot
+   and its 22 px base rides the panel's edge facing it, 2 px off, so dragging the panel by its header stretches it. In
+   place it is the old caret. In the panel's edge colour, alpha and all (owner, 2026-12-14). JS sets its box and
+   --tether, the triangle in that box
+   (GpTether in gameplay/new.js); C#: the same sums from the slot's worldBound and the panel's layout, drawn by Painter2D
+   in generateVisualContent, redrawn as the header drag moves the panel. */
+.storage-panel__tether {
+    position: absolute;
+    background-color: var(--ui-panel-edge);
+    clip-path: var(--tether); /* web-only */
+    pointer-events: none; /* web-only. USS: picking-mode: ignore */
+}
+
+/* The caret the tether replaced, still on the plates that point sideways (popovers, hints). */
 .storage-panel__caret {
     position: absolute;
     top: 100%;

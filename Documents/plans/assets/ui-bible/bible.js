@@ -102,7 +102,7 @@
     }
 
     function buildSlot(o) {
-        const root = h('div', 'inventory-slot');
+        const root = h('div', 'inventory-slot' + (o.icon && o.kind === 'item' ? ' inventory-slot--filled' : ''));
         o.mods.forEach(m => root.classList.add('inventory-slot--' + m));
         const well = h('div', 'inventory-slot__well');
         root.append(well);
@@ -135,6 +135,7 @@
             if (f.startsWith('id=')) c.id = f.slice(3);
             else if (f.includes('/')) c.append(h('div', 'storage-slot__icon', { icon: f }));
         });
+        if (!$('.storage-slot__icon', c)) c.classList.add('storage-slot--empty');
         return c;
     }
 
@@ -152,10 +153,7 @@
             for (let c = 0; c < cols; c++) row.append(buildCell(items[r * cols + c] || ''));
             grid.append(row);
         }
-        p.append(grid);
-        const caret = h('div', 'storage-panel__caret');
-        if (!el.dataset.anchor) caret.style.left = '50%'; // a free-standing panel points from its middle
-        p.append(caret);
+        p.append(grid, h('div', 'storage-panel__tether'));
         el.replaceWith(p);
     }
 
@@ -197,9 +195,13 @@
             const top = host ? local(host, root).y : s.y;
             let left = s.x + s.w / 2 - pw.w / 2;
             left = Math.max(6, Math.min(left, rootW - pw.w - 6));
-            panel.style.left = left + 'px';
-            panel.style.top = (top - pw.h - 18) + 'px';
-            panel.querySelector('.storage-panel__caret').style.left = (s.x + s.w / 2 - left) + 'px';
+            // A panel dragged off its place stays where it was put; its tether still ends on the slot.
+            if (panel.dataset.moved !== '1') {
+                panel.style.left = left + 'px';
+                panel.style.top = (top - pw.h - 18) + 'px';
+            }
+            const at = local(panel, root);
+            drawTether(panel, s.x + s.w / 2 - at.x, s.y + 2 - at.y);
         });
         // A held item menu: centred on its hand, the band 12 px over it. Its own size from offset*, which its pop-in
         // scale doesn't change (C#: the same sums on the hand's worldBound).
@@ -212,6 +214,22 @@
         });
     }
 
+    // The tether's triangle (GpTether, gameplay/new.js) to a point in the panel's box, 2 px into the slot's top edge. The
+    // tether is the panel's child, so its box is measured from inside the border.
+    function drawTether(panel, ax, ay) {
+        const t = $(':scope > .storage-panel__tether', panel);
+        if (!t) return;
+        const g = window.GpTether(panel.offsetWidth, panel.offsetHeight, ax, ay);
+        t.style.display = g ? '' : 'none';
+        if (!g) return;
+        const cs = getComputedStyle(panel);
+        Object.assign(t.style, {
+            left: g.left - parseFloat(cs.borderLeftWidth) + 'px', top: g.top - parseFloat(cs.borderTopWidth) + 'px',
+            width: g.width + 'px', height: g.height + 'px',
+        });
+        t.style.setProperty('--tether', g.poly);
+    }
+
     // An element in a hidden tab has no boxes, so nothing in it can be measured or placed yet.
     const shown = el => el.getClientRects().length > 0;
     const anchorRoots = () => $$('.anchor-root');
@@ -220,6 +238,9 @@
         $$('.spec').forEach(fitSpec);
         $$('.stage').filter(shown).forEach(fitStage);
         anchorRoots().forEach(anchorAll);
+        // A specimen panel on its own points down from its middle, as an anchored one in place does (the gameplay cards'
+        // panels carry their own).
+        $$('.storage-panel[data-panel]:not([data-anchor])').filter(shown).forEach(p => drawTether(p, p.offsetWidth / 2, p.offsetHeight + 14));
         $$('[data-cmp]').forEach(placeRef);
         if ($('#kit.is-active')) $$('.kit-stage').forEach(st => st.classList.toggle('is-wide', st.firstChild.offsetWidth > st.clientWidth));
         const parts = $('#parts-table');
@@ -245,10 +266,36 @@
             const panel = src && $$('.storage-panel[data-anchor]', root).find(p => $(p.dataset.anchor, root) === src);
             if (panel) setPanel(root, panel, panel.classList.contains('is-hidden'));
         });
+        // Dragging a panel moves it off its place: by its header, or with none (this one is the compact panel) by its rim
+        // or an empty cell, since a cell with an item drags the item. Its tether keeps its point on the slot and stretches;
+        // a panel opened from inside it follows.
+        root.addEventListener('pointerdown', e => {
+            const panel = e.target.closest('.storage-panel[data-anchor]');
+            if (!panel || e.button !== 0 || e.target.closest('.storage-slot:not(.storage-slot--empty)')) return;
+            const k = local(panel, root).k;
+            const from = { x: e.clientX, y: e.clientY, left: parseFloat(panel.style.left) || 0, top: parseFloat(panel.style.top) || 0 };
+            const move = m => {
+                panel.dataset.moved = '1';
+                panel.style.left = from.left + (m.clientX - from.x) / k + 'px';
+                panel.style.top = from.top + (m.clientY - from.y) / k + 'px';
+                anchorAll(root);
+            };
+            const stop = () => {
+                panel.removeEventListener('pointermove', move);
+                panel.removeEventListener('pointerup', stop);
+                panel.removeEventListener('pointercancel', stop);
+            };
+            panel.setPointerCapture(e.pointerId);
+            panel.addEventListener('pointermove', move);
+            panel.addEventListener('pointerup', stop);
+            panel.addEventListener('pointercancel', stop);
+            e.preventDefault();
+        });
     }
 
     function setPanel(root, panel, open) {
         panel.classList.toggle('is-hidden', !open);
+        if (open) panel.dataset.moved = ''; // reopened in its place
         if (!open) {
             // Close anything opened from inside this panel.
             $$('.storage-panel[data-anchor]', root).forEach(child => {
@@ -2311,6 +2358,8 @@
                     { key: 'showFps', label: 'Show FPS counter', seg: MM_OFF_ON },
                     { key: 'showLog', label: 'Show log indicator', seg: MM_OFF_ON,
                         note: () => 'On-screen error and warning count, for bug reports.' },
+                    { key: 'compactStorage', label: 'Compact storage panels', seg: MM_OFF_ON,
+                        note: () => 'On by default. The grid alone: no name, weight or close button; a slot’s open button opens and closes its panel.' },
                 ]],
             ],
         },
@@ -2339,7 +2388,7 @@
     };
     const MM_SETTING_DEFAULTS = {
         resolution: '1920 × 1080', windowMode: 1, vsync: 1, frameCap: 0, quality: 2, renderScale: 0, upscaler: 0, aa: 3,
-        uiScale: 100, showFps: 0, showLog: 0, volMaster: 80, volMusic: 50, volSFX: 80, volAmbience: 70, volPersonal: 80,
+        uiScale: 100, showFps: 0, showLog: 0, compactStorage: 1, volMaster: 80, volMusic: 50, volSFX: 80, volAmbience: 70, volPersonal: 80,
         muteAll: 0, muteUnfocused: 0, menuMusic: 1,
     };
     const MM_BASE = {
@@ -4969,23 +5018,24 @@
             files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/MainHudView.cs' },
             summary: 'A refusal the player should hear about, top centre (added to the list: it ships in `MainHud.uss`).',
             changed: [['Plate', 'Amber-tinted box and border', 'Near-black plate with a 2 px warn edge; Kode']] },
-        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'],
+        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'], pending: true,
             files: { uss: 'StoragePanel/StoragePanel.uss', view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs' },
-            summary: 'One panel per open container, above the slot it came from with a caret on it: one line with the icon, name and weight bar, then the bare grid.',
+            summary: 'One panel per open container, above the slot it came from with a tether to it: by default (compact mode) the grid alone, its occupied cells lit; with compact mode off, a line with the icon, name, weight bar and × on top.',
             changed: [
                 ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
-                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'One 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
+                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'None by default: compact mode, a setting on by default, is the grid alone and the slot’s open button closes the panel (owner, 2026-12-14). Off, one 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
                 ['Weight numbers', 'Always shown', 'In the bar’s place while it is pointed at'],
-                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the caret the origin'],
+                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the tether the origin'],
                 ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a light track, 5 px'],
-                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, outline only, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes'],
-                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot with a caret in the panel’s colour; neighbours move apart; a nested box stacks above its parent'],
+                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes. Empty: the outline alone; occupied: lit with the panel’s edge colour, half of it under the pointer (owner, 2026-12-14, after the original demo; the HUD’s slots too)'],
+                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot, a tether in the panel’s edge colour from the slot to the panel; neighbours move apart; a nested box stacks above its parent. Dragged by its header, the panel stays put and the tether stretches (owner, 2026-12-14)'],
                 ['Drag ghost', 'Raised square', 'A floating square with a white line'],
             ],
             calls: [
                 'Cells are 48 px, not the specimen’s 37: gameplay UI draws at screen size, and 37 px would shrink the items.',
-                'The caret is the panel’s colour drawn solid: at the panel’s 55 % so small an arrow is lost on a dark floor.',
-                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the first three show where the redraw puts them.',
+                'The tether is the panel’s edge colour, its alpha and all (owner, 2026-12-14; the caret before it was the panel’s colour drawn solid). Its point stays on the slot (2 px into its line) and its 22 px base rides the panel’s edge facing the slot, 2 px off and clear of the corners; in place it is the old 22 × 12 caret.',
+                'Every corner is a fixed px radius (the panel’s 11.2, a cell’s 7.2), so a wider or taller panel keeps the same corner.',
+                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the others show where the redraw puts them.',
             ] },
         { id: 'examine-hover', group: 'Inventory and HUD', name: 'Examine: hover name and detail', layer: OVERLAY, status: 'redrawn',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/GenericExamineHoverView.cs' },
@@ -6060,6 +6110,36 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'storage-slots-tether', rev: '2026-12-14 (4)', area: 'gameplay', surface: 'storage',
+            title: 'Storage panels: a compact mode, lit slots, a tether that stretches',
+            asked: 'lets make the container name hideable, will be on the game settings default off. I was checking the original videos and when a slot gets occupied the slot activates its background on. seems to then match the panel outer border color with the added opacity. hovering the slot makes that 50% opacity considering the new slot opacity at full value. these should be for the HUD stuff too. in the original demo when you moved the container panel you opened the point of the arrow that starts from the slot that item is at stays still while the other two points that snap to the container panel adjust to the container position, stretching it.',
+            then: '[compact] not just names. the icons and weight shouldn’t be there too, in “compact mode” the whole top bar goes away, including the X. that’s because you can always click on the open/close container button. [tether] make the arrow the same color as the container panel border. [default] ok good, compact mode is default on note that somewhere',
+            changed: [
+                ['Header', 'Always: icon, name, weight bar, ×', 'Gone whole in compact mode, a setting on by default (Settings › Display › Interface, Compact storage panels): the grid alone. The slot’s open button, lit while the panel is open, closes it. Off, the line comes back'],
+                ['Slot fill', 'Storage: none, outlines only. HUD: the well’s fill, empty or not', 'An occupied cell or slot turns its fill on, the panel’s edge colour with its own alpha (`--ui-cell-filled`); an empty one is the outline alone, on the HUD too'],
+                ['Slot pointed at', 'A brighter outline (the HUD’s fill darker too)', 'Half the fill (`--ui-cell-filled-hover`), the occupied fill taken as full; the outline still brightens'],
+                ['Caret', 'A 22 × 12 arrow under the panel', 'A tether: its point stays on the slot, its 22 px base rides the panel’s edge, so dragging the panel stretches it; in place it is the old arrow; in the panel’s edge colour, not solid (owner, 2026-12-14)'],
+            ],
+            shots: [
+                ['storage', 'from-slots', 'lit cells, the wrench pointed at'],
+                ['storage', 'moved', 'the backpack dragged away'],
+                ['storage', 'full', 'compact mode off'],
+            ],
+            look: [['Storage panels', '#gameplay/storage'], ['The specimen: drag a panel', '#storage'], ['Hands + gear strip', '#gameplay/hands-strip'], ['Settings', '#mainmenu']],
+            decide: [
+                'The fill is the panel’s edge colour at its own 42 %, and half that (21 %) under the pointer: my reading of “with the added opacity” and “at full value”. If the videos show the edge colour solid, it is one token.',
+                'An empty slot under the pointer only brightens its outline. Give it the half fill too?',
+                'Dragged beside the slot rather than above it, the tether’s base moves to the panel’s side edge; dragged over the slot, the tether goes.',
+                'A compact panel has no header to drag by, so it drags by its rim (the 4 px round its cells) or an empty cell; a cell with an item still drags the item. Enough of a handle?',
+                'A locker or a crate has no slot button, so its compact panel closes when its door shuts or you walk away. Keep a × on those?',
+            ],
+            code: [
+                'Not in the game yet. `StorageSlot` already toggles `storage-slot--empty`; `InventorySlot` would toggle `inventory-slot--filled` beside its icon’s placeholder class.',
+                'The tether: an element in the storage document drawing the triangle with Painter2D (`generateVisualContent`) from the slot’s `worldBound` and the panel’s layout, redrawn as the header drag moves the panel; `GpTether` in `gameplay/new.js` has the sums.',
+                'The setting: a display bool in `PlayerSettings` beside Show FPS, on by default; `StoragePanelView` hides its whole header by it and takes the header drag on its rim and empty cells instead. Design: `inventory-storage.md` §6.',
+            ],
+        },
         {
             id: 'held-item-menu', rev: '2026-12-14 (8)', area: 'gameplay', surface: 'held-menu',
             title: 'A menu for what you carry: the radial, unrolled into a row over the slot',
