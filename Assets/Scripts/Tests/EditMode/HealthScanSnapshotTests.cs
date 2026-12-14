@@ -150,6 +150,7 @@ namespace EditorTests
             HealthScanSnapshot original = Scan(vitals, zones, new[] { 90f, 80f, 70f, 60f, 50f });
             original.InterfaceId = MachineInterfaceIds.HealthScanner;
             original.DeviceTitle = "VSU-5R";
+            original.Irradiated = true;
 
             PooledWriter writer = WriterPool.Retrieve();
             writer.WriteHealthScanSnapshot(original);
@@ -169,6 +170,7 @@ namespace EditorTests
             CollectionAssert.AreEqual(original.ZoneSeverity, read.ZoneSeverity);
             Assert.AreEqual(4f, read.IncomingPain);
             Assert.AreEqual(0.5f, read.TotalBleedingRate);
+            Assert.IsTrue(read.Irradiated);
 
             reader.Store();
             writer.Store();

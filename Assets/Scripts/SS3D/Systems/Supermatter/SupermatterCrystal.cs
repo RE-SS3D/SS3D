@@ -117,6 +117,7 @@ namespace SS3D.Systems.Supermatter
         {
             base.OnStartServer();
             SceneRegistry<SupermatterCrystal>.Register(this);
+            SceneRegistry<IHitscanAbsorber>.Register(this);
             if (SubSystems.TryGet(out AtmosSubSystem atmos))
             {
                 atmos.RegisterTurfDevice(this);
@@ -132,6 +133,7 @@ namespace SS3D.Systems.Supermatter
 
             _registered = false;
             SceneRegistry<SupermatterCrystal>.Unregister(this);
+            SceneRegistry<IHitscanAbsorber>.Unregister(this);
             base.OnStopServer();
         }
 

@@ -132,7 +132,7 @@ None is open.
 | electricity.md §2 | Delamination irradiates everyone near, walls or not. A running crystal radiates constantly; walls stop most of it from a healthy crystal, glass less | tg `supermatter_extra_effects.dm` emit_radiation, `DEF radiation.dm`, `delamination_effects.dm` |
 | electricity.md §8 | The crystal's readout is glow, light, sound and examine text; the monitor is a machine screen; radiation alert while irradiated | tg light/overlay states; `main-hud.md` §9 |
 | electricity.md §9, §11 | Integration rows for the loop, blast and touch. The supermatter and radiation lines are removed from out of scope; /tg/ extras listed instead | this plan |
-| atmospherics.md §6 | Heat-exchange pipes: Surface pipes that trade heat with a room or with space, no junction, glow when hot | tg `pipes/heat_exchange/he_pipes.dm`; junction cut (adaptation) |
+| atmospherics.md §6 | Heat-exchange pipes: Surface pipes that trade heat with a room or with space, joined to plain pipes only by a junction (decision 11), glow when hot (deferred by the owner 2026-12-14) | tg `pipes/heat_exchange/he_pipes.dm`; junction cut (adaptation) |
 | atmospherics.md §6 | Connector ports: a wrench fastens a canister on a port; its gas joins the line; it can't move while fastened | tg `portable/portable_atmospherics.dm` connect, wrench_act |
 | atmospherics.md §6 | Thermomachines: freezer or heater on the Surface line, powered on Environment, open to anyone who can reach them | tg `unary_devices/thermomachine.dm` (no req_access); Environment channel is an adaptation (C3) |
 | health.md §2 | Radiation leaves you irradiated: toxin outpaces the liver, burn blisters, wears off over minutes, antitoxin shortens it, a scanner shows it. No mutations | tg `status_effects/debuffs/radiation.dm`; own condition is an adaptation (owner question 5) |
@@ -154,7 +154,7 @@ None is open.
 | 8 | HE on a vacuum tile: virtual 2.7 K sink, C 7000, coefficient 0.1; in the pipe pass, not the sim | tg + adaptation | `he_pipes.dm`, `datum_pipeline.dm` temperature_interact |
 | 9 | HE indoors: per-segment share of the pooled network, ΔT < 20 K skipped, heat into the cell through a new heat-add API | tg + adaptation | `datum_pipeline.dm` |
 | 10 | Port the formula with SS3D volumes, tune one constant against a balance target | taste | — |
-| 11 | HE pipe is a Surface variant with no junction; network keeps an HE segment list rebuilt with the topology | adaptation | atmospherics.md §6 line naming vs tg `heat_exchange/junction.dm` |
+| 11 | HE pipe is a Surface variant; network keeps an HE segment list rebuilt with the topology. Superseded 2026-12-13: the owner asked for /tg/'s junction, the only link between HE and plain pipes | adaptation | atmospherics.md §6 line naming vs tg `heat_exchange/junction.dm` |
 | 12 | Thermomachine: unary Surface device, heater mode, T1 values; SS3D-Art's freezer and heater models as two prefabs of one machine, starting cold or hot like /tg/'s subtypes (owner, 2026-12-13) | tg + taste | `thermomachine.dm` |
 | 13 | Thermomachine on the Environment channel so it outlasts the emitters in a brownout | adaptation | electricity map shed order; challenge C3 |
 | 14 | Thermomachine panel has no ID gate | tg | `thermomachine.dm` (no req_access) |

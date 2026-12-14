@@ -101,6 +101,8 @@ Each tile carries up to four lines, and a pipe's name says what plugs into it, s
 
 The first three run under the floor. A vent or scrubber connects to the matching line on its own tile by itself; a pipe it can't use may pass through that tile without touching it.
 
+Pipes are insulated, as /tg/'s are: the gas in a line keeps its temperature whatever room it runs through. Only heat-exchange pipes (below) trade heat with their surroundings ([supermatter-engine](../archive/plans/supermatter-engine.plan.md)).
+
 ### Where station air comes from
 
 **Storage chambers** are rooms held at a fixed mix that never runs out, so oxygen and nitrogen are places on the map, with intakes, pumps and mixers feeding the distribution network from them. A chamber opened to the station keeps pouring gas into it until someone seals the breach. A map can also start a line already filled, so a station has air from the first moment of the shift.

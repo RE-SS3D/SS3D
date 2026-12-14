@@ -8,8 +8,9 @@ namespace SS3D.UI.MachineInterface
 {
     /// <summary>
     /// A freezer's or heater's panel, on the pump's (<see cref="PumpRegulation.Temperature"/>): power, and the target
-    /// temperature in 10 K steps between /tg/'s 73.15 and 573.15 K, against the line's own temperature. An Engineering
-    /// ID unlocks it, as the pump's.
+    /// temperature in 10 K steps between /tg/'s 73.15 and 573.15 K, against the line's own temperature. Unlike the pump's,
+    /// it has no ID gate: anyone who can reach one can set it, as /tg/'s thermomachine has no req_access. The panel always
+    /// reports access granted, so the pump layout shows its controls unlocked, and the ID reader does nothing.
     /// </summary>
     public sealed class ThermomachineInterfaceController : AtmosMachineInterfaceBehaviour
     {
@@ -27,9 +28,11 @@ namespace SS3D.UI.MachineInterface
             base.OnStartServer();
         }
 
+        protected override bool ApplyActionControl(byte controlId, int value) => controlId == ReadIdControlId;
+
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.Power || !AccessGranted || Machine == null)
+            if (controlId != MachineInterfaceControlIds.Atmos.Power || Machine == null)
                 return false;
 
             Machine.ServerSetEnabled(value);
@@ -39,7 +42,7 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyNumericControl(byte controlId, float delta)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.TargetPressure || !AccessGranted || Machine == null)
+            if (controlId != MachineInterfaceControlIds.Atmos.TargetPressure || Machine == null)
                 return false;
 
             // The pump's stepper sends a hundredth of a kPa step; here ten of those are a kelvin, as the client predicts.
@@ -76,9 +79,9 @@ namespace SS3D.UI.MachineInterface
                 Powered = Machine != null && Machine.IsEnabled,
                 Connected = connected,
                 Scenario = (byte)(working ? PumpScenario.Pumping : PumpScenario.Idle),
-                AccessGranted = AccessGranted,
-                AccessScanning = AccessScanning,
-                AccessDenied = AccessDenied,
+                AccessGranted = true,
+                AccessScanning = false,
+                AccessDenied = false,
                 Regulation = (byte)PumpRegulation.Temperature,
                 TargetOutletPressureKpa = Machine != null ? Mathf.RoundToInt(Machine.TargetTemperature) : 0,
                 InletPressureKpa = Machine != null ? Machine.LastNetworkTemperature : 0f,
