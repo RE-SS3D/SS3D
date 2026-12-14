@@ -148,7 +148,7 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public static float WetLitresUnder(Vector3 foot, string reagentId)
         {
-            return Tiles.TryGetValue(TileUnder(foot), out Wet wet) && Mathf.Abs(wet.FloorY - foot.y) < FootHeight
+            return Tiles.TryGetValue(TileUnder(foot), out Wet wet) && wet.Target > 0f && Mathf.Abs(wet.FloorY - foot.y) < FootHeight
                                                                    && FloorLiquidKinds.Current is { } kinds
                                                                    && kinds.TryGetKind(reagentId, out byte kind)
                 ? wet.Mix.LitresOf(kind) * (1f - wet.Dryness)

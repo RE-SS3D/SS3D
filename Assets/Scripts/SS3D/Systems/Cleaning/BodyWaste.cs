@@ -90,12 +90,12 @@ namespace SS3D.Systems.Cleaning
         }
 
         /// <summary>
-        /// Aimed by one of this body's own hands, within its reach, at the floor or an open container: nobody makes anyone
-        /// else go.
+        /// Aimed by one of this body's own hands, at the floor or an open container, with the point aimed at within its reach:
+        /// nobody makes anyone else go, and a client can't name a floor across the station.
         /// </summary>
         internal bool CanAim(InteractionEvent interactionEvent) =>
             interactionEvent.Source.GetRootSource() is Hand hand && hand.GetComponentInParent<BodyWaste>() == this
-            && InteractionExtensions.RangeCheck(interactionEvent) && WasteAim.TryResolve(interactionEvent, out _);
+            && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true) && WasteAim.TryResolve(interactionEvent, out _);
 
         /// <summary>Server: starts peeing where it's aimed, or says there's no need. False if it didn't start.</summary>
         internal bool ServerStartPee(InteractionEvent interactionEvent)
