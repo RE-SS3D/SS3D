@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: planned
 
-**Progress:** Designed in an implementation grill on 2026-12-14/15. No phase started. Phase 3 waits for #1786 (floor liquids for every reagent) to merge.
+**Progress:** Designed in an implementation grill on 2026-12-14/15. No phase started. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -20,7 +20,7 @@ The point is the links between systems. Water boils into vapour and condenses on
 - **Links that exist.** Breathing takes 0.05 mol of O₂ from the cell and puts the same moles of CO₂ back (`HumanHealthController.ApplyBreathExchange`); it is the only exchange that conserves mass. Pipes move moles to and from turf by direct calls. Floor liquid reads wind by `AtmosWind.Sample` per tile. Container hazards (`HazardKind`: foam, gas release, ignition, flash-freeze, small blast) reach only a logging stub.
 - **No phase change anywhere.** No evaporation, boiling, condensation, smoke or vapour. Boiling points are unused.
 - **Ticks.** Atmos ticks every 0.2 s (share gas → react → conduct heat). Floor liquid steps every 0.2 s on the server main thread, keyed by `TileCoord` in a dictionary. Containers tick every frame in `SubstancesSubSystem.Update`. Health ticks on its own.
-- **#1786** (open, expected to merge first) turns floor liquid from gib blood into any reagent. It keeps up to four kinds a tile as a byte index into `ReagentRegistry`, adds drying, footprints, mopping and deep pools, and hooks fire, freezing, drains and breaches to atmos one by one (`FloorLiquidFire`, `FloorLiquidHeat`, `FloorLiquidHazards`).
+- **#1786** (merged 2026-12-15, after this starting state) turns floor liquid from gib blood into any reagent. It keeps up to four kinds a tile as a byte index into `ReagentRegistry`, adds drying, footprints, mopping and deep pools, and hooks fire, freezing, drains and breaches to atmos one by one (`FloorLiquidFire`, `FloorLiquidHeat`, `FloorLiquidHazards`).
 
 ## Model
 
@@ -178,7 +178,7 @@ Each phase is its own PR. Phase numbers follow the build order (Decision 17).
 
 ### Phase 4: floor liquid on the atmos index
 
-Needs #1786 merged.
+Builds on #1786 (merged).
 
 - [ ] Floor tiles as native arrays on atmos cell indices with an active list; wind, temperature and edge openness read from atmos arrays, not per-tile calls. One topology: atmos neighbours plus #1786's corner pinch as a liquid-only rule.
 - [ ] Spread as per-edge flux (one flow per edge, then each tile gathers), in Burst.
@@ -208,7 +208,7 @@ Needs #1786 merged.
 
 ## Risks
 
-- **#1786 is large and still moving.** Phase 4 rebuilds its sim. Keep its tests and numbers as the contract, not its data structures.
+- **#1786 is large.** Phase 4 rebuilds its sim. Keep its tests and numbers as the contract, not its data structures.
 - **Fire tuning.** The plasma burn is tuned, and design §5 rules depend on it. Phase 6 must not change fire behaviour; that's why the hardcoded path stays until the pins pass.
 - **Registry migration touches assets.** Moving gases onto reagents changes asset references across atmos prefabs and content. Do it with an editor script, not hand YAML edits, and check that every gas-reading prefab still resolves.
 - **Toxin feel.** Routing inhaled plasma through the blood makes toxin build after leaving the gas. Tune against the phase 0 pin and playtest before calling phase 5 done.
