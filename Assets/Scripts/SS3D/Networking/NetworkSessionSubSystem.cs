@@ -123,6 +123,7 @@ namespace SS3D.Networking
             InstanceFinder.PredictionManager.SetMaximumServerReplicates(ServerInputQueueCap);
 
             ClientConnectionRecovery.EnsureOn(networkManager);
+            SimulatedLag.EnsureOn(networkManager);
             ProtocolVersionAuthenticator.EnsureOn(networkManager);
 
             NetworkSettings networkSettings = ScriptableSettings.GetOrFind<NetworkSettings>();
