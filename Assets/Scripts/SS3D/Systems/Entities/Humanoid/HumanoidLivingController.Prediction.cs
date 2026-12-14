@@ -1,6 +1,5 @@
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
-using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
@@ -25,6 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid
     public partial class HumanoidLivingController
     {
         private readonly ServerRootMotion _serverFall = new();
+        private readonly BodyWindSeen _windSeen = new();
         private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
         private TickHandlers _ticks;
@@ -250,7 +250,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private BodyMoveReplicate OwnerMoveInput()
         {
-            BodyMoveReplicate input = new() { MotionTick = TimeManager.Tick };
+            BodyMoveReplicate input = new() { MotionTick = TimeManager.Tick, SeenTick = TimeManager.LastPacketTick.LastRemoteTick };
             if (!enabled || !PrepareOwnerMovement())
             {
                 // The body can't move: the walk eases to rest.
@@ -357,15 +357,19 @@ namespace SS3D.Systems.Entities.Humanoid
             if (server)
             {
                 input = _serverInputs.Take(input, state.ContainsCreated(), (float)TimeManager.TickDelta);
+                // An owner can only have seen the past: a later claim would let it through leaves still shut here.
+                input.SeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick);
             }
 
             float deltaTime = (float)TimeManager.TickDelta;
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
+            // The host's own body sees the world as the server does: nothing to hold.
+            bool held = !(IsServerInitialized && IsOwner) && BodyStepHolds.Begin(start, input.SeenTick);
             if (enabled && !RootIsRagdolls)
             {
-                TakePushes(input, deltaTime);
+                TakePushes(input, state.ContainsReplayed(), deltaTime);
                 if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
@@ -383,6 +387,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 {
                     PushStep(deltaTime);
                 }
+            }
+
+            if (held)
+            {
+                BodyStepHolds.End();
             }
 
             if (IsServerInitialized && StepMovesRoot)
@@ -406,16 +415,17 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>
         /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
         /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's and reads its wind from its
-        /// atmos atlas, so walking into a draught isn't undone a round trip later; a replay reads the latest atlas.
+        /// atmos atlas, so walking into a draught isn't undone a round trip later. Both sides follow the wind as the owner felt
+        /// it at the input (<see cref="BodyWindSeen"/>): the server the one it held at the seen tick, a replay the one first read.
         /// </summary>
-        private void TakePushes(in BodyMoveReplicate input, float deltaTime)
+        private void TakePushes(in BodyMoveReplicate input, bool replayed, float deltaTime)
         {
             Vector3 windTarget = _move.Wind;
-            if (!IsServerInitialized && AtmosAtlasWind.TrySampleAt(transform.position, out Vector3 sampled))
+            if (!IsServerInitialized)
             {
-                windTarget = BodyWind.TargetFrom(sampled, _evaGear != null && _evaGear.MagbootsAnchored);
+                windTarget = _windSeen.OwnerTarget(input.GetTick(), replayed, transform.position, _move.Wind, _evaGear != null && _evaGear.MagbootsAnchored);
             }
-            else if (IsServerInitialized)
+            else
             {
                 if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
                 {
@@ -425,7 +435,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     BodyStateMachine?.SetFloating(_move.Floating);
                 }
 
-                windTarget = BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero;
+                windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero);
                 _serverPushes.ApplyTo(ref _move, RunSpeed);
             }
 

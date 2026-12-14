@@ -1,0 +1,13 @@
+# Client side of mppm:wind-door-lag, at 75 ms each way: asks to be put behind the airlock, then runs at it as the host opens it, first in calm air, then from vacuum into the draught; records every reconcile's correction.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+run_wind_door calm
+run_wind_door breach
+wait_seconds 3
+disconnect
