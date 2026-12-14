@@ -29,7 +29,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - Its server `Update` ticks the ledger and spawns due crates.
   - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`).
 - `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders and Ledger tabs.
-- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate.
+- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate. `ServerAdminSetLocked` locks or unlocks a closed secure crate without an ID (the [admin inspector](admin-inspector.md)).
   - A heavy `Item` with storage, gated by `IStorageAccessGate` until it's opened. One prefab, the one-tile crate; the large models are exported but not built into a crate yet.
   - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.
   - The root keeps the collider and rigidbody; the body is drawn by a `Body` child pivoted at its base, with the lid and the contents preview under it, so the crate can squash and stretch.

@@ -185,6 +185,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 275d051198dc3b84a9d657b8a9445e38
+    m_Address: Screwdriver2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 27a0b839e6354407a248abf0f4cbfed5
     m_Address: Timer
     m_ReadOnly: 0
@@ -247,6 +252,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 32238aa5df8c4f3b91abd97f3926549d
     m_Address: FootstepWoodBarefoot2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 323cd67371550844bacaffa5894e1b5d
+    m_Address: Screwdriver
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

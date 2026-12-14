@@ -139,12 +139,23 @@ namespace SS3D.Systems.Admin.Inspector
 
         /// <summary>
         /// Server: the spawned object <paramref name="target"/> names, climbed to the root of a nested object (a body part to
-        /// its body).
+        /// its body), or a tile of the loaded map (Decision 5's bounds check, <see cref="TileInspectorKind.IsOnMap"/>).
         /// </summary>
         [Server]
         public bool TryResolve(InspectTarget target, string admin, out InspectSubject subject, NetworkConnection connection = null)
         {
             subject = default;
+            if (target.Kind == InspectTargetKind.Tile)
+            {
+                if (!TileInspectorKind.IsOnMap(target.Tile))
+                {
+                    return false;
+                }
+
+                subject = new InspectSubject(InspectTarget.ForTile(target.Tile), null, null, admin, connection);
+                return true;
+            }
+
             if (target.Kind != InspectTargetKind.Object || ServerManager == null
                 || !ServerManager.Objects.Spawned.TryGetValue(target.ObjectId, out NetworkObject networkObject) || networkObject == null)
             {

@@ -23,6 +23,7 @@ namespace SS3D.Tests.AssetAudit
             { "FireExtinguisher", MeleeWeaponProfile.FireExtinguisher },
             { "Hatchet", MeleeWeaponProfile.Hatchet },
             { "KitchenKnife", MeleeWeaponProfile.KitchenKnife },
+            { "MakeshiftSpear", MeleeWeaponProfile.MakeshiftSpear },
             { "StunBaton", MeleeWeaponProfile.StunBaton },
         };
 
@@ -70,7 +71,7 @@ namespace SS3D.Tests.AssetAudit
         {
             foreach ((string name, MeleeWeaponProfile profile) in MeleeProfiles)
             {
-                Assert.AreEqual(name is "KitchenKnife" or "Hatchet", profile.CanSever, name);
+                Assert.AreEqual(name is "KitchenKnife" or "Hatchet" or "MakeshiftSpear", profile.CanSever, name);
             }
 
             foreach ((string name, RangedWeaponProfile profile) in RangedProfiles)

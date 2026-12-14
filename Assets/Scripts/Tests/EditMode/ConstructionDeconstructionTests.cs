@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Construction.Editor;
 using SS3D.Systems.StructuralDamage;
@@ -31,7 +32,7 @@ namespace EditorTests
             _objects.Clear();
         }
 
-        private static ConstructionRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
+        private static AssemblyStepRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
 
         private static PlacedTileObject Wall(TileMapTestUtilities.MapContext context, string name, Vector3 position, bool reinforced = false)
         {
@@ -48,18 +49,18 @@ namespace EditorTests
         public void ReverseLadder_SealedPlatedGirderOpen_AndWindowGirder()
         {
             Assert.AreEqual((ConstructionNames.Wall, ConstructionNames.GirderPlated),
-                (Rule(ConstructionStep.CutSeams).TargetName, Rule(ConstructionStep.CutSeams).ResultName));
+                (Rule(ConstructionStep.CutSeams).FromNode, Rule(ConstructionStep.CutSeams).ResultAssetName));
             Assert.AreEqual((ConstructionNames.GirderPlated, ConstructionNames.Girder),
-                (Rule(ConstructionStep.PullPlate).TargetName, Rule(ConstructionStep.PullPlate).ResultName));
+                (Rule(ConstructionStep.PullPlate).FromNode, Rule(ConstructionStep.PullPlate).ResultAssetName));
             Assert.AreEqual((ConstructionNames.Window, ConstructionNames.Girder),
-                (Rule(ConstructionStep.LiftPane).TargetName, Rule(ConstructionStep.LiftPane).ResultName));
-            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.DismantleGirder).TargetName);
-            Assert.AreEqual(ConstructionOutcome.Remove, Rule(ConstructionStep.DismantleGirder).Outcome, "A cut girder leaves open floor");
+                (Rule(ConstructionStep.LiftPane).FromNode, Rule(ConstructionStep.LiftPane).ResultAssetName));
+            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.DismantleGirder).FromNode);
+            Assert.AreEqual(AssemblyOutcomeKind.RemoveTile, Rule(ConstructionStep.DismantleGirder).Outcome, "A cut girder leaves open floor");
 
-            Assert.AreEqual(ConstructionInput.Welder, Rule(ConstructionStep.CutSeams).Input);
-            Assert.AreEqual(ConstructionInput.Crowbar, Rule(ConstructionStep.PullPlate).Input);
-            Assert.AreEqual(ConstructionInput.Crowbar, Rule(ConstructionStep.LiftPane).Input);
-            Assert.AreEqual(ConstructionInput.Welder, Rule(ConstructionStep.DismantleGirder).Input);
+            Assert.AreEqual(ConstructionInput.Welder, ConstructionInputs.InputOf(Rule(ConstructionStep.CutSeams)));
+            Assert.AreEqual(ConstructionInput.Crowbar, ConstructionInputs.InputOf(Rule(ConstructionStep.PullPlate)));
+            Assert.AreEqual(ConstructionInput.Crowbar, ConstructionInputs.InputOf(Rule(ConstructionStep.LiftPane)));
+            Assert.AreEqual(ConstructionInput.Welder, ConstructionInputs.InputOf(Rule(ConstructionStep.DismantleGirder)));
         }
 
         [TestCase(ConstructionStep.CutSeams, ConstructionStep.WeldPlated)]
@@ -74,13 +75,13 @@ namespace EditorTests
         [Test]
         public void Returns_GiveBackWhatTheStageCost()
         {
-            Assert.IsNull(Rule(ConstructionStep.CutSeams).ReturnItemName, "Cutting seams returns nothing");
-            Assert.AreEqual(ConstructionNames.SteelSheetItem, Rule(ConstructionStep.PullPlate).ReturnItemName);
-            Assert.AreEqual(Rule(ConstructionStep.PlateGirder).Cost, Rule(ConstructionStep.PullPlate).ReturnCount);
-            Assert.AreEqual(ConstructionNames.GlassSheetItem, Rule(ConstructionStep.LiftPane).ReturnItemName);
-            Assert.AreEqual(Rule(ConstructionStep.GlazeGirder).Cost, Rule(ConstructionStep.LiftPane).ReturnCount);
-            Assert.AreEqual(ConstructionNames.SteelSheetItem, Rule(ConstructionStep.DismantleGirder).ReturnItemName);
-            Assert.AreEqual(Rule(ConstructionStep.PlaceGirder).Cost, Rule(ConstructionStep.DismantleGirder).ReturnCount);
+            Assert.IsNull(Rule(ConstructionStep.CutSeams).ReturnAssetName, "Cutting seams returns nothing");
+            Assert.AreEqual(ConstructionNames.SteelSheetItem, Rule(ConstructionStep.PullPlate).ReturnAssetName);
+            Assert.AreEqual(Rule(ConstructionStep.PlateGirder).Count, Rule(ConstructionStep.PullPlate).ReturnCount);
+            Assert.AreEqual(ConstructionNames.GlassSheetItem, Rule(ConstructionStep.LiftPane).ReturnAssetName);
+            Assert.AreEqual(Rule(ConstructionStep.GlazeGirder).Count, Rule(ConstructionStep.LiftPane).ReturnCount);
+            Assert.AreEqual(ConstructionNames.SteelSheetItem, Rule(ConstructionStep.DismantleGirder).ReturnAssetName);
+            Assert.AreEqual(Rule(ConstructionStep.PlaceGirder).Count, Rule(ConstructionStep.DismantleGirder).ReturnCount);
         }
 
         [Test]
@@ -88,7 +89,7 @@ namespace EditorTests
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
             PlacedTileObject wall = Wall(context, ConstructionNames.Wall, new Vector3(2, 0, 2));
-            ConstructionRule cut = Rule(ConstructionStep.CutSeams);
+            AssemblyStepRule cut = Rule(ConstructionStep.CutSeams);
 
             Assert.True(ConstructionObjectRules.Matches(cut, wall), "Intact wall can be cut");
             wall.ServerSetIntegrity(70f, StructuralIntegrityStage.Damaged);
@@ -144,10 +145,10 @@ namespace EditorTests
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
             PlacedTileObject frame = Wall(context, WindowFrameRules.FrameReinforced, new Vector3(2, 0, 2), reinforced: true);
-            ConstructionRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
+            AssemblyStepRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
 
             Assert.True(ConstructionObjectRules.Matches(cut, frame), "The breach a shot-out reinforced window leaves can be cleared");
-            Assert.AreEqual((ConstructionInput.Welder, ConstructionOutcome.Remove), (cut.Input, cut.Outcome));
+            Assert.AreEqual((ConstructionInput.Welder, AssemblyOutcomeKind.RemoveTile), (ConstructionInputs.InputOf(cut), cut.Outcome));
             Assert.Greater(cut.Seconds, Rule(ConstructionStep.DismantleFrame).Seconds, "Slower than the plain frame");
             Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.GlazeFrame), frame), "No step builds a reinforced window");
             Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.DismantleFrame), frame));
@@ -161,7 +162,7 @@ namespace EditorTests
         public void ReinforcedFrameStep_TakesOnlyTheReinforcedFrame()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
-            ConstructionRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
+            AssemblyStepRule cut = Rule(ConstructionStep.DismantleFrameReinforced);
 
             Assert.False(ConstructionObjectRules.Matches(cut, Wall(context, "DualGridSteelWindowReinforced", new Vector3(2, 0, 2), true)));
             Assert.False(ConstructionObjectRules.Matches(cut, Wall(context, "DualGridSteelWallReinforced", new Vector3(4, 0, 2), true)));
@@ -185,7 +186,7 @@ namespace EditorTests
         [Test]
         public void NoRule_BuildsAReinforcedStructure()
         {
-            HashSet<string> results = new(ConstructionRecipes.Rules.Where(r => r.ResultName != null).Select(r => r.ResultName));
+            HashSet<string> results = new(ConstructionRecipes.Rules.Where(r => r.ResultAssetName != null).Select(r => r.ResultAssetName));
             Assert.False(results.Contains("SteelWallReinforced"));
             Assert.False(results.Contains("SteelWindowReinforced"));
         }

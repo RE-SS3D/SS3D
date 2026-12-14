@@ -83,6 +83,7 @@ namespace SS3D.Systems.Comms
             if (_commsSubSystem != null)
             {
                 _commsSubSystem.OnLocalSpeechReceived += HandleSpeechReceived;
+                _commsSubSystem.OocMessageReceived += HandleDeadChatLine;
             }
 
             _inputSubSystem = SubSystems.Get<InputSubSystem>();
@@ -103,6 +104,7 @@ namespace SS3D.Systems.Comms
             if (_commsSubSystem != null)
             {
                 _commsSubSystem.OnLocalSpeechReceived -= HandleSpeechReceived;
+                _commsSubSystem.OocMessageReceived -= HandleDeadChatLine;
             }
 
             if (_inputSubSystem != null)
@@ -443,13 +445,9 @@ namespace SS3D.Systems.Comms
                 _nextRerankTime = 0f; // Show the line at once, where the dots were.
             }
 
-            if (!_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack))
-            {
-                stack = new List<ActiveSpeech>(_config.MaxStackedMessagesPerSpeaker);
-                _activeSpeeches[speaker] = stack;
-            }
-
-            stack.Add(new ActiveSpeech
+            AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker),
+                LocalSpeechListener.HearingCapOf(_localViewer));
+            SpeechStacks.Push(_activeSpeeches, speaker, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = speechEvent.Text,
                 Mode = speechEvent.Mode,
@@ -457,14 +455,34 @@ namespace SS3D.Systems.Comms
                 ExpiryTime = now + duration,
                 GarbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode(),
                 CurrentTier = AudibilityTier.Inaudible,
+                HeardTier = heard,
                 FromDots = landed,
             });
+        }
 
-            int maxStack = Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker);
-            while (stack.Count > maxStack)
+        /// <summary>
+        /// A dead chat line also floats over the ghost that said it (comms.md §7). Only dead chat readers get the line, and
+        /// only ghosts see ghosts, so the living never see it.
+        /// </summary>
+        private void HandleDeadChatLine(OocChatMessage message)
+        {
+            if (!DeadChatSpeaker.TryResolveGhost(message, out Entity ghost))
             {
-                stack.RemoveAt(0);
+                return;
             }
+
+            float now = Time.time;
+            SpeechStacks.Push(_activeSpeeches, ghost, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
+            {
+                Text = message.Text,
+                Mode = SpeechMode.Speak,
+                StartTime = now,
+                ExpiryTime = now + _config.GetFadeDuration(message.Text.Length),
+                CurrentTier = AudibilityTier.Clear,
+                HeardTier = AudibilityTier.Clear,
+                Dead = true,
+            });
+            _nextRerankTime = 0f;
         }
 
         /// <summary>
@@ -480,17 +498,11 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!_activeSpeeches.TryGetValue(anchor, out List<ActiveSpeech> stack))
-            {
-                stack = new List<ActiveSpeech>(_config.MaxStackedMessagesPerSpeaker);
-                _activeSpeeches[anchor] = stack;
-            }
-
             float now = Time.time;
             int tier = line.Hostile && line.AimedAtViewer ? CrowdCapRanker.HostileActionTier
                 : line.AimedAtViewer ? CrowdCapRanker.ActionOnViewerTier
                 : CrowdCapRanker.RoutineActionTier;
-            stack.Add(new ActiveSpeech
+            SpeechStacks.Push(_activeSpeeches, anchor, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = line.Text,
                 Mode = SpeechMode.Action,
@@ -500,12 +512,6 @@ namespace SS3D.Systems.Comms
                 Tier = tier,
                 Gesture = line.Gesture,
             });
-
-            while (stack.Count > Mathf.Max(1, _config.MaxStackedMessagesPerSpeaker))
-            {
-                stack.RemoveAt(0);
-            }
-
             _nextRerankTime = 0f;
         }
 
@@ -677,9 +683,17 @@ namespace SS3D.Systems.Comms
                         continue;
                     }
 
-                    entry.CurrentTier = tier;
+                    if (entry.Dead)
+                    {
+                        // Dead chat isn't positional: whoever got the line sees it.
+                        shown = true;
+                        speakerTier = CrowdCapRanker.SpeechTier;
+                        continue;
+                    }
+
+                    entry.CurrentTier = LocalSpeechListener.Settle(entry.HeardTier, tier);
                     stack[i] = entry;
-                    if (tier != AudibilityTier.Inaudible)
+                    if (entry.CurrentTier != AudibilityTier.Inaudible)
                     {
                         shown = true;
                         speakerTier = CrowdCapRanker.SpeechTier;

@@ -16,8 +16,8 @@ namespace SS3D.Systems.Npc.Editor
     /// <summary>
     /// Tier-B recipe (2026-07_editor-tooling-tiers.md): the rat and the hostile rat (npcs.md §8), each grey or brown, built
     /// by <see cref="NpcPrefabBuilder"/> from SS3D-Art's <c>RatGrey.fbx</c> and <c>RatBrown.fbx</c>, and the dead rat
-    /// items a rat's corpse turns into, baked from the end of each model's Death clip. All four creatures share one
-    /// controller. Profiles are filled only when first made; delete one to take these numbers again. Safe to rerun.
+    /// items a rat's corpse turns into, baked from the end of each model's Death clip. Each colour has its own controller:
+    /// the models' armature roots differ (<c>RatGrey Rig</c>, <c>RatBrown Rig</c>), so one model's clips don't bind on the other. Profiles are filled only when first made; delete one to take these numbers again. Safe to rerun.
     /// </summary>
     public static class RatPrefabRecipe
     {
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Npc.Editor
             Name = name,
             Folder = Folder,
             ModelPath = ModelPath(colour),
-            ControllerName = "Rat",
+            ControllerName = $"Rat{colour}",
             CatalogId = null, // Registered with its other colour, below.
             ExamineKey = examineKey,
             ExamineName = displayName,

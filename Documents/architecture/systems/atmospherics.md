@@ -82,6 +82,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 
 ## Pitfalls
 
+- **Pipe removals rebuild at most once per 5 ticks during a burst:** a blast's demolition clears pipes over seconds, and each rebuild re-floods every network it touches (~15 ms on Firststation's distro loop), so `AtmosPipeObserver.FlushPendingRebuilds` batches the cleared coords into one `GasPipeNetworkRegistry.RebuildAround` and waits `RemovalRebuildIntervalTicks` after the last one. A lone cut still rebuilds on the next tick and the Map Editor's `FlushTopology` forces it; anything else that needs fresh topology at once must force it too.
 - **A cut link is any value below 0, not -1:** `AtmosNeighbours` uses -2 for a link the cell's own edge cuts (a closed door). Test `< 0`.
 - **The scorch view acts only on `Complete` and `Clear`:** `_scorchCells` is a `SyncDictionary` and its per-key `Add`/`Set`/`Remove` callbacks are ignored; `AtmosScorchView.Apply` redraws from the whole dictionary once per batch. A handler that reacts to the per-key operations would redraw for every cell.
 - **An ignition that only just passes 373 K goes out:** heat sharing with the cell's cooler neighbours runs before the burn, so a cell lifted 1 K past ignition is back below it before it reacts. `AtmosIgnition` lifts the cell to the source's temperature (1000 K for sparks and blasts), as /tg/'s hotspot burns at it. Hit 2026-12-09.

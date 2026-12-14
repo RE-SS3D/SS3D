@@ -879,6 +879,17 @@
 }
 
 .gp .main-hud .inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
+
+/* Dual wield: the other gun's well outlined too, fainter than the active line, and a clip across the gap between them
+   (HandsGearStrip.uss: the clip is a 24 × 12 pill over the 6 px gap, centred on it). */
+.gp .main-hud .hands-gear-strip__hands--dual-wield { position: relative; }
+.gp .main-hud .hands-gear-strip__hands--dual-wield .inventory-slot__well { border-color: var(--ui-line-frame-hover); }
+.gp .main-hud .hands-gear-strip__hands--dual-wield .inventory-slot--active-hand .inventory-slot__well { border-color: var(--ui-line-active); }
+.gp .hands-gear-strip__dual-link { display: none !important; }
+.gp .hands-gear-strip__hands--dual-wield .hands-gear-strip__dual-link {
+    display: flex !important; left: 50%; top: 50%; width: 24px; height: 12px; translate: -50% -50%;
+    border: 2px solid var(--ui-line-active); border-radius: 6px; background-color: var(--ui-hud-well);
+}
 .gp .main-hud .inventory-slot--reserved .inventory-slot__well { border-color: var(--ui-cell-edge); }
 .gp .main-hud .inventory-slot__reserved-ring { border-color: var(--ui-text-dim); background-color: rgba(0, 0, 0, 0.35); border-radius: 17px; }
 .gp .main-hud .inventory-slot__reserved-slash { background-color: var(--ui-text-dim); }
@@ -994,17 +1005,7 @@
 .gp .alert-chip--critical .alert-chip__glyph .u-pic--glyph { background-color: var(--ui-danger); }
 .gp .alert-chip__label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; }
 
-/* ── Zone reticle: idle a faint line, valid white, recharging red. Label in the same colour ── */
-.gp .zone-target-reticle__arm,
-.gp .zone-target-reticle__dot { background-color: var(--ui-line-frame-hover); }
-.gp .zone-target-reticle--valid .zone-target-reticle__arm,
-.gp .zone-target-reticle--valid .zone-target-reticle__dot { background-color: var(--ui-line-active); }
-.gp .zone-target-reticle--recharging .zone-target-reticle__arm,
-.gp .zone-target-reticle--recharging .zone-target-reticle__dot { background-color: var(--ui-danger); }
-.gp .zone-target-reticle__cross-arm { background-color: #fff; border-color: var(--ui-viewport); border-radius: 2px; }
-.gp .zone-target-label { font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; color: var(--ui-text-dim); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
-.gp .zone-target-label--valid { color: var(--ui-text); }
-.gp .zone-target-label--recharging { color: var(--ui-danger); }
+/* The zone reticle has no redraw: the bible draws the game's (new.css, owner 2026-12-13). */
 
 /* ── Notice line: a warn-edged plate ── */
 .gp .main-hud-notice {
@@ -1118,7 +1119,7 @@
 .gp .character-examine-window__hint { font-family: var(--ui-font-label), monospace; color: var(--ui-info); }
 
 /* ══════════════════════════════════════════════════════════════════════════
- * Overlays: radial, armed, throw, progress ring, speech, comms, respawn, construction
+ * Overlays: radial, armed, progress ring, speech, comms, respawn, construction
  * ══════════════════════════════════════════════════════════════════════════ */
 /* The radial menu is the #radial specimen: widgets.js draws it in place of the shipped tree (widgets.css). */
 
@@ -1133,12 +1134,6 @@
 .gp .armed-interaction-chip__hint { color: var(--ui-text-faint); }
 .gp .armed-interaction-cant { background-color: var(--ui-danger); border-radius: 3px; color: var(--ui-text-on-light); font-family: var(--ui-font-label), monospace; }
 
-.gp .gp-throw__arc { fill: none; stroke: var(--ui-ok); stroke-width: 2px; stroke-dasharray: 9 6; stroke-linecap: round; }
-.gp .gp-throw__ring { fill: var(--ui-ok); fill-opacity: 0.18; stroke: var(--ui-ok); stroke-width: 2px; }
-.gp .throw-mode-arc--clamped .gp-throw__arc { stroke: var(--ui-warn); }
-.gp .throw-mode-arc--clamped .gp-throw__ring { stroke: var(--ui-warn); fill: var(--ui-warn); }
-.gp .throw-mode-arc--blocked .gp-throw__arc { stroke: var(--ui-danger); }
-.gp .throw-mode-arc--blocked .gp-throw__ring { stroke: var(--ui-danger); fill: var(--ui-danger); }
 
 /* ProgressRingElement (Painter2D): a near-black disc under the ring, so it reads on bright floors. C# */
 .gp .gp-ring__plate { fill: var(--ui-float); }

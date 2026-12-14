@@ -73,7 +73,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 ## Extension points
 
-- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)).
+- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)). An admin's godmode is per body (`SetServerBody`, the [admin inspector](admin-inspector.md)) and server-only. Tools set a pool outright with `SetPool(SystemicPool, value)` (the `blood` command, the inspector), and `HealthAdmin` gives the inspector a full heal and brute and burn as totals.
 
 - `IHealthEffectModifier` — per-tick deltas on pools and organs; `BodyRadiation` is the first (virology/chemistry/stamina later)
 - Radiation sources: call `RadiationPulseWorld.Pulse` (a /tg/ pulse with threshold and chance) or `IrradiateAround`; things that read pulses implement `IRadiationSensor` and register in `SceneRegistry<IRadiationSensor>`

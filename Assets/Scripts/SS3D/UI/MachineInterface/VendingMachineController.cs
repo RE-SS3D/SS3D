@@ -3,7 +3,10 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.IngameConsoleSystem;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using System.Collections;
@@ -179,7 +182,7 @@ namespace SS3D.UI.MachineInterface
 
                 case MachineInterfaceControlIds.Vending.TakeTrayItem:
                 {
-                    return TryTakeFromTray(value);
+                    return TryTakeFromTray(value, LastControlConnection);
                 }
 
                 case MachineInterfaceControlIds.Vending.ReadId:
@@ -444,7 +447,7 @@ namespace SS3D.UI.MachineInterface
             RefreshAllViewers();
         }
 
-        private bool TryTakeFromTray(int trayIndex)
+        private bool TryTakeFromTray(int trayIndex, NetworkConnection taker)
         {
             if (!IsPowered() || trayIndex < 0 || trayIndex >= _trayItems.Count)
             {
@@ -464,19 +467,39 @@ namespace SS3D.UI.MachineInterface
             }
 
             ItemSubSystem itemSystem = SubSystems.Get<ItemSubSystem>();
-            Quaternion quaternion = Quaternion.Euler(
-                Random.Range(0, 360),
-                Random.Range(0, 360),
-                Random.Range(0, 360));
-            itemSystem.SpawnItem(
-                productStock.Product.PrefabAsset.Id,
-                _dispensingTransform.position,
-                quaternion);
+            string assetId = productStock.Product.PrefabAsset.Id;
+            if (!TryPutInTakersHand(itemSystem, taker, assetId))
+            {
+                // Hands full or out of reach: it drops into the slot.
+                Quaternion quaternion = Quaternion.Euler(
+                    Random.Range(0, 360),
+                    Random.Range(0, 360),
+                    Random.Range(0, 360));
+                itemSystem.SpawnItem(assetId, _dispensingTransform.position, quaternion);
+            }
 
             _trayItems.RemoveAt(trayIndex);
             PushLog($"{trayEntry.Name} taken from tray");
             RefreshAllViewers();
             return true;
+        }
+
+        /// <summary>Puts the item in the taker's selected hand if it is empty and can reach the slot.</summary>
+        private bool TryPutInTakersHand(ItemSubSystem items, NetworkConnection taker, string assetId)
+        {
+            if (!MachineInterfaceOperatorResolver.TryResolveInventory(taker, out HumanInventory inventory)
+                || inventory.Hands == null
+                || !CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _))
+            {
+                return false;
+            }
+
+            Hand hand = inventory.Hands.SelectedHand;
+            return hand != null
+                && hand.IsEmpty()
+                && InteractionExtensions.RangeCheck(new InteractionEvent(hand, this, _dispensingTransform.position, Vector3.up))
+                && TwoHandedWeaponRules.TryResolveHandForItem(inventory.Hands, prefab, hand, out Hand target)
+                && items.SpawnItemInContainer(prefab.GameObject, target.Container) != null;
         }
 
         private VendingInterfaceSnapshot BuildSnapshot()

@@ -22,12 +22,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             public readonly string Path;
             public readonly SizeClass Size;
             public readonly float Weight;
+            public readonly bool FixedStackWeight;
 
-            public Entry(string path, SizeClass size, float weight)
+            public Entry(string path, SizeClass size, float weight, bool fixedStackWeight = false)
             {
                 Path = path;
                 Size = size;
                 Weight = weight;
+                FixedStackWeight = fixedStackWeight;
             }
 
             /// <summary>Asset path of the prefab, e.g. <c>Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab</c>.</summary>
@@ -122,9 +124,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Engineering/Wrench", SizeClass.Small, 0.5f),
             new("Functional/Tools/Engineering/Welder", SizeClass.Small, 0.5f),
             new("Functional/Tools/Kitchen/KitchenKnife", SizeClass.Small, 0.5f),
-            new("Functional/Materials/ElectricalCable", SizeClass.Small, 0.3f),
+            new("Functional/Materials/ElectricalCable", SizeClass.Small, 0.3f, fixedStackWeight: true),
             new("Functional/Materials/ElectricalWire", SizeClass.Small, 0.3f),
             new("Functional/Materials/SteelRod", SizeClass.Small, 0.5f),
+            new("Functional/Materials/WiredRod", SizeClass.Small, 0.6f),
+            new("Functional/Parts/CircuitBoards/CircuitBoardCellCharger", SizeClass.Small, 0.2f),
+            new("Functional/Parts/CircuitBoards/CircuitBoardMicrowave", SizeClass.Small, 0.2f),
+            new("Functional/Parts/MachineParts/Capacitor", SizeClass.Small, 0.2f),
             new("Functional/Parts/MachineParts/MicroLaser", SizeClass.Small, 0.2f),
             new("Functional/Parts/MachineParts/MatterBin", SizeClass.Small, 0.4f),
             new("Functional/Parts/PowerCells/PowerCell", SizeClass.Small, 0.7f),
@@ -175,6 +181,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Weapons/SecurityPistol", SizeClass.Small, 0.8f),
             new("Weapons/Flamethrower", SizeClass.Normal, 3.5f),
             new("Weapons/StunBaton", SizeClass.Normal, 1.0f),
+            new("Weapons/MakeshiftSpear", SizeClass.Normal, 0.8f),
             new("Functional/Tools/Generic/FireExtinguisher", SizeClass.Bulky, 6.0f),
             new("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", SizeClass.Bulky, 2.0f),
             new("Functional/Generic/Boombox", SizeClass.Bulky, 3.0f),

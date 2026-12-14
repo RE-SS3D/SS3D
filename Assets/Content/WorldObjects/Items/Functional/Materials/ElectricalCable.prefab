@@ -129,6 +129,7 @@ GameObject:
   - component: {fileID: -8207281660736709934}
   - component: {fileID: 654089404784047599}
   - component: {fileID: 8987659147852381084}
+  - component: {fileID: 7368050437289391856}
   m_Layer: 10
   m_Name: ElectricalCable
   m_TagString: Untagged
@@ -305,8 +306,8 @@ MonoBehaviour:
   _weight: 0.3
   _sizeClass: 1
   _tooHeavyToLift: 0
-  _maxStackSize: 1
-  _initialStackCount: 1
+  _maxStackSize: 30
+  _initialStackCount: 30
   _startingTraits: []
   _rigidbody: {fileID: 3882670034855778047}
   AttachmentPoint: {fileID: 8309000899177645629}
@@ -368,6 +369,18 @@ MonoBehaviour:
   _zoom: 1.2599211
   _offset: {x: 0.02, y: 0.04}
   _fieldOfView: 0
+--- !u!114 &7368050437289391856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae4a491c41d369242aa5c9cf27991d04, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.FixedStackWeight
 --- !u!1 &7223285356692542045
 GameObject:
   m_ObjectHideFlags: 0

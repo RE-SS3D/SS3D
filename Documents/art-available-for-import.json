@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-13T19:12:21.470679+00:00",
+  "generated_at": "2026-12-14T21:12:14.926033+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1982,
+  "count": 1981,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9533,15 +9533,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Generic/Instruments/Xylophone.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/Instruments/Xylophone.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/Instruments/Xylophone.blend"
-    },
-    {
-      "name": "CircuitBoards.blend",
-      "stem": "circuitboards",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Parts",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/CircuitBoards.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/CircuitBoards.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/CircuitBoards.blend"
     },
     {
       "name": "ManMachineInterface.blend",

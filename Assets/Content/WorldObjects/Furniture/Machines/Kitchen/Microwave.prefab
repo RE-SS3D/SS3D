@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 3946472046996131805}
   - component: {fileID: 6950123211109131967}
   - component: {fileID: 6023312997818128866}
+  - component: {fileID: 820214995827683569}
+  - component: {fileID: 3836681287003156548}
   m_Layer: 0
   m_Name: Microwave
   m_TagString: Untagged
@@ -83,7 +85,9 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 3946472046996131805}
+  - {fileID: 820214995827683569}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -138,7 +142,7 @@ MonoBehaviour:
   _componentIndexCache: 0
   _addedNetworkObject: {fileID: -6797522191161373784}
   _networkObjectCache: {fileID: -6797522191161373784}
-  _asset: {fileID: 0}
+  _asset: {fileID: 11400000, guid: 6dc7a600d222dc644ae89ef4a09f9b8d, type: 2}
   _tileObjectSo: {fileID: 0}
 --- !u!114 &6950123211109131967
 MonoBehaviour:
@@ -152,6 +156,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &6023312997818128866
@@ -167,6 +176,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: b27ee926ae46aaa418aaf622f938fe73, type: 2}
+--- !u!114 &820214995827683569
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 1
+  _addedNetworkObject: {fileID: -6797522191161373784}
+  _networkObjectCache: {fileID: -6797522191161373784}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &3836681287003156548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: Microwave
 --- !u!1 &2266423437352020777
 GameObject:
   m_ObjectHideFlags: 0

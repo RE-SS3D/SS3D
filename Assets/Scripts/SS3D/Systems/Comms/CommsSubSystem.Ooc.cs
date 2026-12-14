@@ -240,7 +240,8 @@ namespace SS3D.Systems.Comms
                 if (ReadsDeadChat(client, players)) recipients.Add(client);
 
             OocChatMessage message = NewOocMessage(OocChannel.Dead, ckey, role, text, false);
-            message.Character = CharacterOf(conn);
+            message.Character = DeadChatSpeaker.CharacterOf(conn);
+            message.SpeakerObjectId = DeadChatSpeaker.GhostObjectIdOf(conn);
             AppendOocLog(message);
             InstanceFinder.ServerManager.Broadcast(recipients, message);
         }
@@ -309,15 +310,6 @@ namespace SS3D.Systems.Comms
             return SubSystems.TryGet(out EntitySubSystem entities) && entities.TryGetSpawnedEntity(conn, out body) && body != null;
         }
 
-        /// <summary>The character name on the mind of whatever the connection controls (a body or a ghost); empty if none.</summary>
-        private static string CharacterOf(NetworkConnection conn)
-        {
-            foreach (FishNet.Object.NetworkObject nob in conn.Objects)
-                if (nob != null && nob.TryGetComponent(out Entity entity) && entity.Mind != null && !string.IsNullOrEmpty(entity.Mind.CharacterName.Value))
-                    return entity.Mind.CharacterName.Value;
-            return string.Empty;
-        }
-
         /// <summary>A ghost, or a player observing the round: who may read and write dead chat.</summary>
         private static bool IsDead(NetworkConnection conn, PlayerSubSystem players)
         {
@@ -353,6 +345,7 @@ namespace SS3D.Systems.Comms
             Text = text,
             UnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             IsSystem = system,
+            SpeakerObjectId = -1,
         };
 
         private static ServerRoleTypes GetRole(string ckey)

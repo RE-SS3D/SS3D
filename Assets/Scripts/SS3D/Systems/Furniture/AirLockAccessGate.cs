@@ -24,7 +24,41 @@ namespace SS3D.Systems.Furniture
 
         private AuthLogDeviceBehaviour _authLogDevice;
 
+        // Server, this round: an admin's changes (the admin inspector). Not saved with the map.
+        private bool _emergencyAccess;
+        private bool _hasOverride;
+        private AccessMask _overrideAccess;
+        private bool _overrideNeedsAll = true;
+
         public IAuthLogDevice AuthLogDevice => _authLogDevice;
+
+        /// <summary>/tg/ emergency access: anyone with a body opens it, ID or not.</summary>
+        public bool EmergencyAccess => _emergencyAccess;
+
+        /// <summary>True when an admin set this door's access, in place of its room's.</summary>
+        public bool HasAccessOverride => _hasOverride;
+
+        /// <summary>False when any one of the required levels will do; only an admin's access can say so.</summary>
+        public bool NeedsAll => !_hasOverride || _overrideNeedsAll;
+
+        /// <summary>Server: turns emergency access on or off.</summary>
+        public void ServerSetEmergencyAccess(bool on) => _emergencyAccess = on;
+
+        /// <summary>Server: this door asks for <paramref name="required"/> (none: anyone), all of it or any one level.</summary>
+        public void ServerSetRequiredAccess(AccessMask required, bool needsAll)
+        {
+            _hasOverride = true;
+            _overrideAccess = required;
+            _overrideNeedsAll = needsAll;
+        }
+
+        /// <summary>Server: back to the room's access.</summary>
+        public void ServerClearRequiredAccess()
+        {
+            _hasOverride = false;
+            _overrideAccess = AccessMask.None;
+            _overrideNeedsAll = true;
+        }
 
         private void Awake()
         {
@@ -33,6 +67,11 @@ namespace SS3D.Systems.Furniture
 
         public AccessMask ResolveRequiredAccess()
         {
+            if (_hasOverride)
+            {
+                return _overrideAccess;
+            }
+
             if (!_requireAccess)
             {
                 return AccessMask.None;
@@ -63,7 +102,7 @@ namespace SS3D.Systems.Furniture
         {
             result = AccessCheckResult.Fail(AccessCheckFailureReason.NoCredential);
 
-            if (!_requireAccess)
+            if (!_requireAccess && !_hasOverride)
             {
                 result = AccessCheckResult.Pass(new CrewRecordId(CrewRecordId.None), AccessMask.None);
                 return true;
@@ -72,6 +111,12 @@ namespace SS3D.Systems.Furniture
             if (inventory == null)
             {
                 return false;
+            }
+
+            if (_emergencyAccess)
+            {
+                result = AccessCheckResult.Pass(new CrewRecordId(CrewRecordId.None), AccessMask.None);
+                return true;
             }
 
             AccessMask required = ResolveRequiredAccess();
@@ -86,7 +131,7 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            result = idAccess.CheckAccess(inventory, required, _authLogDevice);
+            result = idAccess.CheckAccess(inventory, required, _authLogDevice, NeedsAll);
             return result.Passed;
         }
 

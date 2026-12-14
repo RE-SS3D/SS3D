@@ -180,6 +180,18 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>Server: an admin's lock or unlock, without an ID. False when the locker can't lock or nothing changes.</summary>
+        public bool ServerSetLocked(bool locked)
+        {
+            if (!IsServerInitialized || !Lockable.Value || IsLocked.Value == locked)
+            {
+                return false;
+            }
+
+            IsLocked.Value = locked;
+            return true;
+        }
+
         /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
         public void ServerPlaySound(string clipId)
         {

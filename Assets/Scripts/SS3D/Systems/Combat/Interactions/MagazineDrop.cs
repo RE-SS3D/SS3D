@@ -1,4 +1,5 @@
 using SS3D.Rendering.URP;
+using SS3D.Systems.Interactions;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat.Interactions
@@ -58,10 +59,15 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             GameObject copy = Instantiate(magazine.gameObject, magazine.position, magazine.rotation);
+
+            // The gun's hover outline shells come along with the copy but not their colour (a property block), so one
+            // left in drew the shader's default: a solid green magazine on the floor for whoever had hovered that gun.
+            InteractionOutlineView.DestroyShells(copy.transform);
             copy.transform.localScale = magazine.lossyScale;
             foreach (Renderer part in copy.GetComponentsInChildren<Renderer>(true))
             {
                 part.enabled = true;
+                part.forceRenderingOff = false;
             }
 
             GunLitter litter = copy.AddComponent<GunLitter>();

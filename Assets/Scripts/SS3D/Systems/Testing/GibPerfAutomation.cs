@@ -6,10 +6,10 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
-using SS3D.Systems.IngameConsoleSystem.Commands;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
@@ -435,7 +435,7 @@ namespace SS3D.Systems.Testing
             }
 
             string refusal;
-            bool done = explode ? ExplodeCommand.TryServerExplode(health, out refusal) : HumanGibbing.TryServerGib(health, out refusal);
+            bool done = explode ? BodyExplosion.TryServerExplode(health, out refusal) : HumanGibbing.TryServerGib(health, out refusal);
             if (!done)
             {
                 Debug.LogError($"[gib-perf] could not gib {victim.name}: {refusal}");

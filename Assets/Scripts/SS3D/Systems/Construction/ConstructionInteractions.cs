@@ -1,23 +1,26 @@
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Construction
 {
     /// <summary>
-    /// Builds the object-step interactions (weld, pry, plate, repair) a held tool or material offers on
-    /// a hovered structure, from <see cref="ConstructionRecipes"/>. Target-bound only, and only where the
-    /// rule matches the target, per the Discover contract.
+    /// Builds unified <see cref="AssemblyStepInteraction"/>s on hovered tiles (walls, windows, girders,
+    /// floors, plating, wreckage) from <see cref="AssemblyRecipes"/> via <see cref="TileAssemblyHost"/>.
+    /// Target-bound only, and only where a step matches the tile, per the Discover contract.
     /// </summary>
     public static class ConstructionInteractions
     {
         // Main thread only; discovery and outline are not re-entrant.
-        private static readonly List<ConstructionRule> RulesScratch = new(8);
+        private static readonly List<string> NodesScratch = new(4);
+        private static readonly List<AssemblyStepRule> StepsScratch = new(8);
 
-        /// <summary>Discover: one target-bound entry per relevant rule and target.</summary>
+        /// <summary>Discover: one target-bound <see cref="AssemblyStepInteraction"/> per matching tile step.</summary>
         public static void AddSourceInteractions(ConstructionInput input, IInteractionTarget[] targets,
             List<InteractionEntry> interactions, InteractionEvent context)
         {
@@ -26,13 +29,10 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            ConstructionRecipes.ForInput(input, cellActions: false, RulesScratch);
-            if (RulesScratch.Count == 0)
-            {
-                return;
-            }
-
+            TileSubSystem tiles = UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem t) ? t : null;
+            TileMap map = tiles != null ? tiles.CurrentMap : null;
             PlacedTileObject seen = null;
+
             foreach (IInteractionTarget target in targets)
             {
                 PlacedTileObject placed = ResolvePlaced(target);
@@ -42,11 +42,20 @@ namespace SS3D.Systems.Construction
                 }
 
                 seen = placed;
-                foreach (ConstructionRule rule in RulesScratch)
+                TileAssemblyHost.CollectNodes(placed, map, tiles != null ? tiles.HasWreckage : null, NodesScratch);
+                for (int n = 0; n < NodesScratch.Count; n++)
                 {
-                    if (ConstructionObjectRules.Matches(rule, placed))
+                    string node = NodesScratch[n];
+                    AssemblyRecipes.StepsFrom(node, StepsScratch);
+                    for (int s = 0; s < StepsScratch.Count; s++)
                     {
-                        interactions.Add(new InteractionEntry(target, new ConstructionStepInteraction(rule, placed)));
+                        AssemblyStepRule step = StepsScratch[s];
+                        if (!step.IsCellAction && ConstructionInputs.MatchesStep(input, step)
+                            && ConstructionObjectRules.Matches(step, placed))
+                        {
+                            TileAssemblyHost host = new(node, placed);
+                            interactions.Add(new InteractionEntry(target, new AssemblyStepInteraction(host, step)));
+                        }
                     }
                 }
             }
@@ -61,12 +70,22 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            ConstructionRecipes.ForInput(input, cellActions: false, RulesScratch);
-            foreach (ConstructionRule rule in RulesScratch)
+            TileSubSystem tiles = UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem t) ? t : null;
+            TileMap map = tiles != null ? tiles.CurrentMap : null;
+            TileAssemblyHost.CollectNodes(placed, map, tiles != null ? tiles.HasWreckage : null, NodesScratch);
+            for (int n = 0; n < NodesScratch.Count; n++)
             {
-                if (ConstructionObjectRules.Matches(rule, placed))
+                string node = NodesScratch[n];
+                AssemblyRecipes.StepsFrom(node, StepsScratch);
+                for (int s = 0; s < StepsScratch.Count; s++)
                 {
-                    into.Add(new ConstructionStepInteraction(rule, placed));
+                    AssemblyStepRule step = StepsScratch[s];
+                    if (!step.IsCellAction && ConstructionInputs.MatchesStep(input, step)
+                        && ConstructionObjectRules.Matches(step, placed))
+                    {
+                        TileAssemblyHost host = new(node, placed);
+                        into.Add(new AssemblyStepInteraction(host, step));
+                    }
                 }
             }
         }

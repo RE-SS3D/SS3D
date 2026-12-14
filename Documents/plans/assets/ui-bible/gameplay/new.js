@@ -84,6 +84,45 @@
 
     // ══ Handhelds ═══════════════════════════════════════════════════════════
     // The PDA: a held device with the ID inside it. Tabs for what other designs already promised it.
+    // The page window, as the game draws it (PaperEditorView.cs: inline styles, no stylesheet yet). The sheet sits on a
+    // dark panel with a shadow, sized to 80 % of the screen's height; the toolbar beside it holds the utensil's ink, the
+    // tools it allows and the page's actions. Nothing here is restyled: new.css copies the C#'s colours and sizes.
+    define('paper', () => {
+        const HAND = 'Reactor shift, day 2\n\nSMES at 60 %, charging.\nRadiation shielding holds.\nKeep the east door bolted!\n\n— M. Voss';
+        const btnP = (text, { on, done, faint } = {}) => box('n-paper__btn' + (on ? ' is-on' : '') + (done ? ' n-paper__btn--done' : '') + (faint ? ' n-paper__btn--faint' : ''), txt('', text));
+        const label = text => txt('n-paper__section', text);
+        const bar = ({ mode = 'write', refused } = {}) => {
+            const edit = mode !== 'read';
+            const tools = mode === 'stamp' ? [btnP('Stamp', { on: true })] : [btnP('Write', { on: true }), btnP('Draw')];
+            const hint = mode === 'stamp' ? 'Click to stamp. Scroll to turn it.' : 'Type in the dashed box. Drag on the page for a new box; drag the tab to move it, the corner to resize.';
+            return col('n-paper__bar' + (mode === 'stamp' ? ' n-paper__bar--stamp' : ''),
+                row('n-paper__head', txt('n-paper__title', edit ? 'WRITING' : 'READING'), txt('n-paper__side', 'FRONT')),
+                edit && row('n-paper__ink' + (mode === 'stamp' ? ' n-paper__ink--stamp' : ''), box('n-paper__swatch'), txt('n-paper__sample', mode === 'stamp' ? 'Ink' : 'Your handwriting')),
+                edit && label('TOOLS'), ...(edit ? tools : []), edit && txt('n-paper__hint', hint),
+                label('PAGE'), edit && btnP('Undo'), btnP('Turn over'),
+                edit ? btnP(refused ? 'Try again' : 'Done', { done: true }) : btnP('Close'),
+                refused && btnP('Discard changes', { faint: true }),
+                refused && txt('n-paper__status', 'There’s no room left on this side for that much writing.'));
+        };
+        // The text box: dashes in the ink, the move tab on its left (three white bars), the resize grip at its corner.
+        const zone = typed => box('n-paper__zone', txt('n-paper__typed', typed),
+            col('n-paper__move', box('n-paper__movebar'), box('n-paper__movebar'), box('n-paper__movebar')), box('n-paper__resize'));
+        const page = (...marks) => box('n-paper__panel', box('n-paper__stack', box('n-paper__shadow'), box('n-paper__page', ...marks)));
+        const written = (cls = '') => txt('n-paper__hand ' + cls, HAND);
+        const win = (sheet, toolbar) => box('n-paper', row('n-paper__win', sheet, toolbar));
+        const s = (id, label, content, note) => state(id, label, [934, 864], content, { world: 'world', at: [493, 108], place: 'fill', note });
+        return [
+            s('write', 'writing (pen)', win(page(zone('Reactor shift, day 2\n\nSMES at 60 %, char')), bar()),
+                'A pen in hand: the dashed box starts filling the page inside its margins and you type in your handwriting. A pen writes and draws; a borg’s tool only draws lines. Done or Escape saves every side and closes.'),
+            s('read', 'reading', win(page(written(), box('n-paper__stamp n-paper__stamp--placed')), bar({ mode: 'read' })),
+                'No pen in hand: the page opens to read. Turn over shows the back (the sheet narrows to its edge and widens again).'),
+            s('stamp', 'stamping', win(page(written(), box('n-paper__stamp n-paper__stamp--ghost')), bar({ mode: 'stamp' })),
+                'A stamp in hand: its mark follows the mouse in the stamp’s ink; a click stamps it, scrolling turns it. Stamping APPROVED or DENIED also sets that flag on the document.'),
+            s('refused', 'save refused', win(page(written('n-paper__hand--draft')), bar({ refused: true })),
+                'The server refused the save: the drafts stay, the reason shows in warn under the buttons, Done becomes Try again and Discard changes closes without them.'),
+        ];
+    });
+
     define('pda', () => {
         const TABS = [['comms', 'chat'], ['guide', 'wrench'], ['id', 'card'], ['crew', 'users'], ['messages', 'send']];
         const ANTAG = [['objectives', 'target'], ['uplink', 'crystal']];
@@ -314,6 +353,85 @@
                 col('n-grow', job(1, 'ok', 'In the tray')), col('n-side', materials(38), tray([['chip', 'Scanner']]))))),
         ];
     });
+
+    // An airlock's own window (owner, 2026-12-13: "airlock doesn't have its own UI anywhere, it needs to be interesting").
+    // After /tg/'s airlock control (what a silicon gets clicking a door) and its airlock electronics (who may pass): one
+    // tile per control, the power feeds from the APC beside them (main, then backup), and Access for the electronics.
+    // A drawn door beside the controls was tried and dropped (owner, 2026-12-14: "that didn't work well").
+    define('airlock', () => {
+        // Power in from the APC: a line per feed, its current running while it carries power.
+        const feed = (name, st, words) => row('n-al__feed n-al__feed--' + st, ic('bolt'), cap('n-al__feedname', name), box('n-al__line'), txt('n-al__feedwords', words));
+        const power = p => col('n-al__power',
+            feed('Main', p === 'main' ? 'on' : 'cut', p === 'main' ? 'On' : 'Cut'),
+            feed('Backup', p === 'backup' ? 'on' : p === 'main' ? 'idle' : 'cut', p === 'backup' ? 'On · 42 s' : p === 'main' ? 'Ready' : 'Cut'));
+        // A control: icon, name, what it is now. `tone` colours a tile that is doing something out of the ordinary.
+        const tile = (icon, name, value, { tone = '', on, act, off } = {}) => row(`n-al__tile${tone ? ' n-al__tile--' + tone : ''}${on ? ' is-on' : ''}${off ? ' is-off' : ''}`,
+            ic(icon, 'n-al__tileicon'), col('n-grow', cap('n-al__tilename', name), txt('n-al__tilevalue', value)), act);
+        const controls = (o = {}) => section('Control', 'sliders', 'access', row('n-al__tiles',
+            tile('door', 'Door', o.open ? 'Open' : 'Closed', { act: btn(o.open ? 'Close' : 'Open', o.open ? 'x' : 'arrow', o.bolted ? '' : 'blue', { off: o.bolted || o.power === 'none' }) }),
+            tile('lock', 'Bolts', o.bolted ? 'Down' : 'Up', { tone: o.bolted ? 'danger' : '', on: o.bolted, act: toggle(!!o.bolted) }),
+            tile('zap', 'Electrify', o.shock ? '24 s left' : 'Off', { tone: o.shock ? 'info' : '', on: o.shock, act: seg(['Off', '30 s', '∞'], o.shock ? 1 : 0, 'n-al__seg') }),
+            tile('hazard', 'Emergency', o.emergency ? 'Anyone passes' : 'Off', { tone: o.emergency ? 'warn' : '', on: o.emergency, act: toggle(!!o.emergency) }),
+            tile('card', 'ID scan', 'On', { act: toggle(true) }),
+            tile('warn', 'Safety', o.unsafe ? 'Off: it can crush' : 'On', { tone: o.unsafe ? 'danger' : '', act: toggle(!o.unsafe) }),
+            tile('stopwatch', 'Speed', 'Normal', { act: seg(['Normal', 'Fast'], 0, 'n-al__seg') }),
+            tile('bulb', 'Bolt lights', 'On', { act: toggle(true) })));
+        const TABS = [['Control', 'sliders'], ['Access', 'key']];
+        const dev = (st, tab, ...body) => shell('airlock', 'AL-ENG-03 · airlock', { title: 'Airlock', sub: 'Engineering Bay 3', state: row('n-al__head', seg(TABS, tab, 'n-seg--tabs'), st), width: 820 }, ...body);
+        const view = (st, o, note) => [st, dev(chip(...o.chip), 0, row('n-two', col('n-grow', controls(o)), col('n-side', section('Power', 'bolt', 'access', power(o.power || 'main'))))), note];
+        // Access: the electronics. Which levels, all or any of them, and the sides that open for anyone leaving.
+        const level = (name, icon, d, on) => dept(d, row('n-access n-al__level' + (on ? '' : ' n-access--no'), ic(icon, 'n-cat'), txt('n-access__name', name), toggle(on)));
+        const side = (dir, on) => box(`n-al__side n-al__side--${dir}${on ? ' is-on' : ''}`, ic('arrow', 'n-al__sidearrow'));
+        const access = dev(chip('success', 'Closed'), 1, row('n-two',
+            col('n-grow', section('Who may pass', 'key', 'access',
+                row('n-al__rule', cap('n-stock__name', 'Needs'), seg(['All of these', 'Any one'], 1, 'n-al__seg')),
+                row('n-idc__grid', level('Engineering', 'wrench', 'engineering', true), level('Atmospherics', 'wind', 'engineering', true),
+                    level('Maintenance', 'gears', 'engineering', false), level('Command', 'crown', 'command', false),
+                    level('Security', 'badge', 'security', false), level('External airlocks', 'door', 'cargo', false)))),
+            col('n-side', section('Free exit', 'arrow', 'access',
+                box('n-al__compass', side('n', false), side('e', true), side('s', false), side('w', false), dept('engineering', box('n-al__mini'))),
+                txt('n-al__compasswords', 'East side opens for anyone leaving'))),
+        ));
+        const S = [
+            view('closed', { chip: ['success', 'Closed'] }, 'Closed and powered. Each control is a tile: what it is, what it is now, and its switch. Power comes in from the APC on the right: main, with backup ready.'),
+            view('open', { chip: ['info', 'Open', 'Closes in 3 s'], open: true, closing: { at: '60%', words: '3 s' } }, 'Open: the header counts down to the auto-close.'),
+            view('bolted', { chip: ['danger', 'Bolted'], bolted: true }, 'Bolted: the tile goes red, and Open is off until the bolts lift.'),
+            view('backup', { chip: ['warning', 'On backup', 'Main back in 42 s'], power: 'backup' }, 'Main power cut (its wire, or the APC): the backup line takes over in warn, with the time until main power comes back. Both cut, and the door is dead: it can only be pried.'),
+            view('electrified', { chip: ['danger', 'Electrified', '24 s'], shock: true }, 'Electrified: the tile counts down. ∞ keeps it live until switched off.'),
+            view('emergency', { chip: ['warning', 'Emergency access'], emergency: true }, 'Emergency access: it opens for anyone, ID or not.'),
+        ];
+        return [
+            ...S.map(([id, content, note]) => state(id, id === 'electrified' ? 'electrified' : id === 'emergency' ? 'emergency access' : id === 'backup' ? 'on backup power' : id, [920, 560], content, { note })),
+            state('access', 'access', [920, 520], access, { note: 'The airlock electronics: the levels it asks for (all of them, or any one), and the sides that open for anyone leaving, as /tg/’s one-way doors do. Set while building the door, or later with the panel open and the access to change it.' }),
+        ];
+    });
+
+    // The ID console before it can edit (owner, 2026-12-13: "locked isn't clear enough"; the shipped locked state draws
+    // two lines of grey and empty sections). The two cards it needs are two slots across the top, each saying what it
+    // holds or lacks; the access lists stay in place under a veil that names what unlocks them. The game's two waits
+    // (IdConsoleController): your ID lacks Change ID, or there is no card to edit.
+    function idConsoleStates() {
+        const LEVELS = [['Command', 'crown', 'command'], ['Security', 'badge', 'security'], ['Engineering', 'wrench', 'engineering'], ['Medical', 'medkit', 'medical'],
+            ['Science', 'beaker', 'science'], ['Cargo', 'box', 'cargo'], ['Service', 'cake', 'service']];
+        const OTHER = [['Maintenance', 'gears', 'engineering'], ['External airlocks', 'door', 'cargo'], ['Armoury', 'pistol', 'security']];
+        const level = ([name, icon, d]) => dept(d, row('n-access n-idc__level', ic(icon, 'n-cat'), txt('n-access__name', name), ic('lock', 'n-access__mark')));
+        // A card slot: what it is, then what it holds. `tone` colours its edge and icon.
+        const slot = (title, icon, holds, tone, { empty } = {}) => col(`n-idc__slot n-idc__slot--${tone}${empty ? ' is-empty' : ''}`,
+            row('n-idc__slothead', ic(icon, 'n-idc__sloticon'), cap('n-idc__slottitle', title)), txt('n-idc__holds', holds));
+        const veil = (icon, tone, title, words) => col('n-idc__veil n-idc__veil--' + tone, ic(icon, 'n-idc__veilicon'), cap('n-idc__veiltitle', title), txt('n-idc__veilwords', words));
+        const lists = (...over) => box('n-idc__lists',
+            section('Departments', 'users', 'access', row('n-idc__grid', ...LEVELS.map(level))),
+            section('Other', 'key', 'access', row('n-idc__grid', ...OTHER.map(level))), ...over);
+        const dev = (st, ...body) => shell('idc', 'IDC-1', { title: 'ID console', sub: 'Access', state: st, width: 600 }, ...body);
+        return [
+            state('locked', 'locked', [700, 520], dev(badge('Locked', 'danger', 'lock'),
+                row('n-idc__slots', slot('Your ID', 'user', 'No Change ID access', 'danger'), ic('arrow', 'n-idc__arrow'), slot('Card to edit', 'card', 'Empty', 'idle', { empty: true })),
+                lists(veil('lock', 'danger', 'Locked', 'Wear an ID with Change ID access'))), { note: 'Nothing can be edited yet. Your ID is the one you wear or hold; it lacks Change ID (the HoP’s and the Captain’s have it), so the console stays locked whatever card goes in. The lock shakes once as the window opens.' }),
+            state('no-card', 'unlocked, no card', [700, 520], dev(badge('Unlocked', 'success', 'unlock'),
+                row('n-idc__slots', slot('Your ID', 'user', 'D. Reyes · Change ID', 'ok'), ic('arrow', 'n-idc__arrow'), slot('Card to edit', 'card', 'Insert a card', 'info', { empty: true })),
+                lists(veil('card', 'info', 'Insert a card', 'The card you edit goes in the slot'))), { note: 'Your ID unlocks it; the slot waits for the card to edit, blinking. Inserting one lifts the veil and the access lists take their switches.' }),
+        ];
+    }
 
     define('cloning-pod', () => {
         const dev = (st, ...body) => shell('clone', 'CP-1 · cloning pod', { title: 'Cloning pod', sub: 'Medbay', state: st, width: 640 }, ...body);
@@ -604,10 +722,15 @@
         const hud = (...extra) => box('n-hud',
             col('n-deadchat', row('n-deadchat__head', ic('ghost'), cap('', 'Dead chat')), line('Petrov', 'who shot me'), line('Mira', 'traitor in medbay, watch'), line('Petrov', 'following them now'),
                 row('n-compose n-compose--dead', tag('ghost', 'Dead', 'info'), txt('n-compose__text', 'Say to ghosts'))),
-            row('n-nearby', ic('ghost'), cap('', '3 near')), ...extra);
+            row('n-nearby', ic('ghost'), cap('', '3 near')),
+            // The ghost's ability bar (in the game, its own card): the jump to a player, where the hands strip would be.
+            col('n-abar-dock', ...extra.filter(e => e.picker), abilityBar(extra.find(e => e.picker) ? { on: true } : {})),
+            ...extra.filter(e => !e.picker));
         const s = (id, label, content, note) => state(id, label, [1920, 1080], content, { world: 'world', place: 'fill', note });
         return [
-            s('free', 'free camera', hud(), 'The whole fixed UI: dead chat and the nearby-ghost count (observer.md §3).'),
+            s('free', 'free camera', hud(), 'The whole fixed UI: dead chat, the nearby-ghost count (observer.md §3) and the ability bar with the jump to a player (J), bottom-centre where the living have their hands.'),
+            s('jump', 'jumping to a player', hud(with_(picker({ groups: groupsRespawnOn() }), { picker: true })),
+                'J or a click on the slot opens the jump picker above the bar; the ghost keeps flying while it is open. Its states are on the ghost jump card.'),
             s('speed', 'speed changed', hud(row('n-speed', ic('wind'), bar(0.7, 'info'), cap('', '×2'))), 'Shows for a moment when the speed changes, then goes.'),
             s('follow', 'follow-lock starts', hud(row('n-follow', ic('target'), col('', cap('n-follow__name', 'Following Ada Price'), txt('n-follow__words', 'Move to let go')))), 'A momentary line when the camera locks on.'),
         ];
@@ -616,7 +739,7 @@
     define('clone-prompt', () => {
         const prompt = (icon, title, words, ...actions) => box('n-prompt', ic(icon, 'n-prompt__icon'), col('n-grow', cap('n-prompt__title', title), words && txt('n-prompt__words', words)), row('n-actions', ...actions));
         return [
-            state('ready', 'clone ready', [620, 150], prompt('heartSolid', 'Clone ready — enter?', 'You will wake weakened', btn('Enter', 'arrow', 'blue'), btn('Not now', 'x')), { world: 'world' }),
+            state('ready', 'clone ready', [620, 150], prompt('heartSolid', 'Clone ready — enter?', null, btn('Enter', 'arrow', 'blue'), btn('Not now', 'x')), { world: 'world' }),
             state('possess', 'ghost-role body', [620, 150], prompt('ghost', 'Possess this body?', 'A ghost role, not your character', btn('Possess', 'hand', 'blue'), btn('Not now', 'x')), { world: 'world' }),
         ];
     });
@@ -725,10 +848,45 @@
         ];
     });
 
-    define('area-name', () => {
-        const toast = (icon, name, sub, tone = '') => box('n-hud', row('n-area' + (tone ? ' n-area--' + tone : ''), ic(icon), col('', cap('n-area__name', name), sub && txt('n-area__sub', sub))));
-        const s = (id, label, content) => state(id, label, [640, 150], content, { world: 'world', at: [640, 90], place: 'fill' });
-        return [s('enter', 'entering', toast('door', 'Engineering bay', null)), s('dark', 'no power', toast('bolt', 'East maintenance', 'No power', 'warn'))];
+    // The zone target reticle as the game draws it (ZoneTargetReticle.cs, MainHud.uss; owner, 2026-12-13: the bible
+    // follows the game here, not the other way round). Harm is a small crosshair, a dot and four ticks: red with nothing
+    // that aims, light with a gun. Bloom pushes the ticks out, a busy weapon pulls them in, shortens and dims them, and a
+    // landed hit punches them out white. Help with a treatment item keeps the corner brackets and the zone's name.
+    // The numbers are the C#'s constants, so each state is one moment of the game's own frame.
+    define('reticle', () => {
+        const AT = [940, 440, 260, 180], CX = 120, CY = 80; // the cursor, in the crop
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const ticks = ({ bloom = 0, ready = 1, punch = 0 }) => {
+            const gap = (5 + bloom * 8) * lerp(0.25, 1, ready) + punch * 6;
+            const len = 6 * lerp(0.5, 1, ready) * (1 + punch * 0.6);
+            const op = Math.max(lerp(0.4, 1, ready), punch);
+            // up, down, left, right: the near edge `gap` from the centre, the far edge a length further.
+            return [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => {
+                const vertical = dx === 0, off = dx + dy > 0 ? gap : -(gap + len);
+                return vars({ '--w': (vertical ? 4 : len) + 'px', '--h': (vertical ? len : 4) + 'px',
+                    '--ml': (vertical ? -2 : off) + 'px', '--mt': (vertical ? off : -2) + 'px', '--op': op }, box('zone-target-reticle__tick'));
+            }).concat(vars({ '--op': op, '--dot': lerp(1, 1.8, punch) }, box('zone-target-reticle__dot')));
+        };
+        const corners = ready => ['tl', 'tr', 'bl', 'br'].map(c => vars({ '--corner': lerp(3, 8, ready) + 'px' },
+            box('zone-target-reticle__corner zone-target-reticle__corner--' + c, box('zone-target-reticle__arm zone-target-reticle__arm--h'), box('zone-target-reticle__arm zone-target-reticle__arm--v'))));
+        const crosshair = (tone, f = {}) => vars({ '--size': '64px', '--cx': CX + 'px', '--cy': CY + 'px' },
+            box(`zone-target-reticle zone-target-reticle--dot zone-target-reticle--${tone}${f.punch ? ' zone-target-reticle--hit' : ''}`, box('zone-target-reticle__shake', ...ticks(f))));
+        const brackets = (tone, ready, zone) => [
+            vars({ '--size': '24px', '--cx': CX + 'px', '--cy': CY + 'px' },
+                box('zone-target-reticle' + (tone ? ' zone-target-reticle--' + tone : ''), box('zone-target-reticle__shake', ...corners(ready), box('zone-target-reticle__dot')))),
+            vars({ '--cx': CX + 'px', '--cy': (CY - 12 - 10) + 'px' }, txt('zone-target-label' + (tone ? ' zone-target-label--' + tone : ''), zone, { font: 'terminal' })),
+        ];
+        const s = (id, label, kids, note) => state(id, label, [AT[2], AT[3]], box('n-hud', ...[].concat(kids)), { world: 'world', at: [AT[0], AT[1]], place: 'fill', note });
+        return [
+            s('hostile', 'harm, empty hand', crosshair('hostile'), 'Harm with nothing in hand that aims: the red crosshair. No zone name in Harm.'),
+            s('aim', 'harm, gun', crosshair('aiming'), 'Harm with a gun in the selected hand: the same crosshair, light.'),
+            s('bloom', 'firing (bloom)', crosshair('aiming', { bloom: 0.7 }), 'Each shot blooms the spread: the ticks move out up to 8 px and settle back.'),
+            s('busy', 'cooling down, reloading', crosshair('aiming', { ready: 0.3 }), 'A weapon that is busy (a melee swing, a gun’s cooldown or reload) pulls the ticks in, shortens and dims them; they open back out as it gets ready.'),
+            s('hit', 'hit', crosshair('hostile', { punch: 1 }), 'A landed hit, at its peak: the ticks punch out and lengthen, the dot swells and everything flashes white, then eases back with a short shake.'),
+            s('idle', 'treating, out of range', brackets('', 1, 'Chest'), 'Help with a treatment item in hand (a brute pack here): the corner brackets and the zone under the cursor, grey while it’s out of reach.'),
+            s('valid', 'treating, in range', brackets('valid', 1, 'Chest'), 'In reach: blue.'),
+            s('recharge', 'treating, recharging', brackets('recharging', 0.4, 'Left arm'), 'Between treatments: red, the corners shrinking to 3 px and growing back as it recovers.'),
+        ];
     });
 
     define('new-alerts', () => {
@@ -1273,6 +1431,33 @@
     // ══ Into the trees ══════════════════════════════════════════════════════
     Object.entries(SCREENS).forEach(([id, build]) => { window.GP_TREES[id] = build(); });
     window.GP_TREES.speech.push(...typingStates());
+    // The ID console's locked state: the redraw replaces the capture (which keeps its old picture), and the second wait joins it.
+    {
+        const states = window.GP_TREES['id-console'];
+        const [locked, noCard] = idConsoleStates();
+        locked.img = states.find(s => s.id === 'locked').img;
+        states.splice(states.findIndex(s => s.id === 'locked'), 1, locked, noCard);
+    }
+    // Dual wield (in the game since 2026-12-08, HandsGearStrip.SetDualWield): a gun in each hand, aimed together. The
+    // captured strip with a pistol in both hands, the hands group marked dual and the clip across the gap between the
+    // wells, as the game adds them; skin.css draws them in the redraw's lines.
+    {
+        const states = window.GP_TREES['hands-strip'];
+        const dual = JSON.parse(JSON.stringify(states.find(s => s.id === 'items')));
+        const walk = (n, fn) => { fn(n); (n.k || []).forEach(k => walk(k, fn)); };
+        let hands = null;
+        walk(dual.roots[0], n => { if ((n.c || []).includes('hands-gear-strip__hands')) hands = n; });
+        walk(hands, n => {
+            if ((n.c || []).includes('inventory-slot__icon')) n.pic = { ...n.pic, src: 'renders/gameplay/stechkin-8ecd87ed.png' };
+            if ((n.c || []).includes('inventory-slot__label')) n.x = 'Stechkin';
+            n.k = (n.k || []).filter(k => !(k.c || []).includes('inventory-slot__stack-count'));
+        });
+        hands.c.push('hands-gear-strip__hands--dual-wield');
+        hands.k.push({ t: 'VisualElement', c: ['hands-gear-strip__dual-link'], s: { abs: true }, k: [] });
+        Object.assign(dual, { id: 'dual', label: 'dual wield', img: null,
+            note: 'A gun in each hand, aimed together (X twice, as gripping a gun with both hands). The other gun’s well is outlined too, dimmer than the selected one, and a clip joins the two wells, so the dual wield shows even with the guns lowered. It goes the moment either hand lets go of its gun.' });
+        states.push(dual);
+    }
     // The gear now reaches further left than the captures were cropped: those cards widen, the old image keeping its place.
     ['hands-strip', 'eva-switches'].forEach(id => window.GP_TREES[id].forEach(s => {
         const [x, y, , h] = s.crop;

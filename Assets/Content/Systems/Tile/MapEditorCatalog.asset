@@ -88,6 +88,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: AssemblyFrame
+    Mode: 0
+    Subcategory: 105
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: AtmosConnectorPort
     Mode: 1
     Subcategory: 202
@@ -542,6 +550,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Capacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CargoOrderingConsole
     Mode: 0
     Subcategory: 105
@@ -606,6 +623,24 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CircuitBoardCellCharger
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardMicrowave
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CivillianAirlock
     Mode: 0
     Subcategory: 102
@@ -1530,6 +1565,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: MakeshiftSpear
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: MatterBin
     Mode: 2
     Subcategory: 301
@@ -2976,6 +3020,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: WiredRod
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: WoodLog
     Mode: 2
     Subcategory: 301

@@ -3525,6 +3525,102 @@ MonoBehaviour:
     m_Key: entities.fauna.hostile_rat.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 310230122977726464
+    m_Key: examine.assembly.frame_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915712
+    m_Key: examine.assembly.frame_wired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915713
+    m_Key: examine.assembly.frame_board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915714
+    m_Key: examine.assembly.frame_missing_parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915715
+    m_Key: examine.assembly.frame_ready_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915716
+    m_Key: examine.assembly.frame_ready_unbolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915717
+    m_Key: examine.assembly.frame_loose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915718
+    m_Key: examine.assembly.frame_loose_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915719
+    m_Key: examine.assembly.frame_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915720
+    m_Key: examine.assembly.frame_bolted_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915721
+    m_Key: examine.assembly.board_parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915722
+    m_Key: examine.assembly.machine_teardown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915723
+    m_Key: furniture.machines.assembly_frame.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915724
+    m_Key: furniture.machines.assembly_frame.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915725
+    m_Key: items.parts.circuit_boards.cell_charger.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915726
+    m_Key: items.parts.circuit_boards.cell_charger.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915727
+    m_Key: items.parts.circuit_boards.microwave.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915728
+    m_Key: items.parts.circuit_boards.microwave.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915729
+    m_Key: items.parts.machine_parts.capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915730
+    m_Key: items.parts.machine_parts.capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915731
+    m_Key: items.materials.wired_rod.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915732
+    m_Key: items.materials.wired_rod.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915733
+    m_Key: items.weapons.makeshift_spear.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915734
+    m_Key: items.weapons.makeshift_spear.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

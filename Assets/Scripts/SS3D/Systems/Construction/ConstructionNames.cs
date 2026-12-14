@@ -1,24 +1,26 @@
+using SS3D.Systems.Assembly;
+
 namespace SS3D.Systems.Construction
 {
     /// <summary>
-    /// Catalog names (<c>GenericObjectSo.NameString</c>, i.e. prefab names) that construction rules key on.
-    /// <c>ConstructionRecipesTests</c> proves every one resolves to a real asset.
+    /// Forwarding aliases to <see cref="AssemblyNames"/> for construction rules and examine lookups.
     /// </summary>
     public static class ConstructionNames
     {
         // Tile objects
-        public const string Plenum = "Plenum";
-        public const string FloorTurf = "TileGrey";
-        public const string Girder = "SteelGirder";
-        public const string GirderPlated = "SteelGirderPlated";
-        public const string Wall = "SteelWall";
-        public const string Window = "SteelWindow";
+        public const string Plenum = AssemblyNames.Plenum;
+        public const string FloorTurf = AssemblyNames.FloorTurf;
+        public const string Girder = AssemblyNames.Girder;
+        public const string GirderPlated = AssemblyNames.GirderPlated;
+        public const string Wall = AssemblyNames.Wall;
+        public const string Window = AssemblyNames.Window;
+        public const string AssemblyFrame = AssemblyNames.AssemblyFrame;
 
         // Items
-        public const string SteelSheetItem = "SteelSheet";
-        public const string GlassSheetItem = "GlassSheet";
-        public const string FloorTileItem = "FloorTile";
-        public const string WelderItem = "Welder";
-        public const string CrowbarItem = "Crowbar";
+        public const string SteelSheetItem = AssemblyNames.SteelSheet;
+        public const string GlassSheetItem = AssemblyNames.GlassSheet;
+        public const string FloorTileItem = AssemblyNames.FloorTileItem;
+        public const string WelderItem = AssemblyNames.WelderItem;
+        public const string CrowbarItem = AssemblyNames.CrowbarItem;
     }
 }

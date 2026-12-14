@@ -3656,6 +3656,108 @@ MonoBehaviour:
     m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
     m_Metadata:
       m_Items: []
+  - m_Id: 310230122977726464
+    m_Localized: An empty machine frame. Add 5 cable to wire it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915712
+    m_Localized: A wired machine frame. Install a circuit board, or use wirecutters
+      to remove the cable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915713
+    m_Localized: 'Circuit board installed: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915714
+    m_Localized: 'Still needs: {0}. A crowbar would pry the board and parts out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915715
+    m_Localized: All parts installed. Use a screwdriver to finish the {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915716
+    m_Localized: All parts installed. Bolt it down first with a wrench, then finish
+      it with a screwdriver.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915717
+    m_Localized: It is unbolted. Pull it into place and use a wrench to bolt it down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915718
+    m_Localized: It is unbolted. Use a wrench to bolt it down, or a welder to cut
+      it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915719
+    m_Localized: It is bolted to the floor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915720
+    m_Localized: It is bolted to the floor. Unbolt it with a wrench before cutting
+      it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915721
+    m_Localized: 'Required parts: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915722
+    m_Localized: A crowbar would deconstruct it back to a frame.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915723
+    m_Localized: Machine frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915724
+    m_Localized: A bare steel machine chassis waiting for wiring, a circuit board
+      and parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915725
+    m_Localized: Cell charger circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915726
+    m_Localized: A machine circuit board for building a power cell charger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915727
+    m_Localized: Microwave circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915728
+    m_Localized: A machine circuit board for building a microwave.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915729
+    m_Localized: Capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915730
+    m_Localized: A basic stock capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915731
+    m_Localized: Wired rod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915732
+    m_Localized: A steel rod tightly wrapped with cable. A glass shard would make
+      a makeshift spear.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915733
+    m_Localized: Makeshift spear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915734
+    m_Localized: A jagged glass shard lashed to a steel rod. Crude, but sharp.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
