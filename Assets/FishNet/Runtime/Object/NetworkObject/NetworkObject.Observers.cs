@@ -178,7 +178,10 @@ namespace FishNet.Object
 
             foreach (Renderer r in cache)
             {
-                if (r.enabled)
+                /* SS3D patch: only this object's own renderers, not a child NetworkObject's. A stored item
+                 * parented under a locker has its own visibility; cached here, the locker's range change
+                 * switched it off on the host, even after it was taken out. */
+                if (r.enabled && r.GetComponentInParent<NetworkObject>(true) == this)
                     _renderers.Add(r);
             }
 
