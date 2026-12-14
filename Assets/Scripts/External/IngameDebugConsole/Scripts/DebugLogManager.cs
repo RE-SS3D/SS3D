@@ -678,7 +678,9 @@ namespace IngameDebugConsole
 			// when we hide the console, we don't want the commandInputField to capture the toggleKey.
 			// InputField captures input in LateUpdate so deactivating it in Update ensures that
 			// no further input is captured
-			if( toggleWithKey )
+			// SS3D: not while a text field has the keyboard. The toggle key (BackQuote) types ' on some layouts, so typing an
+			// apostrophe in chat opened the log window and took the rest of the line (owner, 2026-12-14).
+			if( toggleWithKey && !SS3D.Systems.Inputs.InputInterface.IsCapturingText )
 			{
 				if( Input.GetKeyDown( toggleKey ) )
 				{
