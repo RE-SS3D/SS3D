@@ -516,6 +516,8 @@ namespace SS3D.UI.Lobby
             // A drop under way takes Escape to call itself off, and throw mode to leave it.
             if (SS3D.Systems.Inventory.Containers.DropAim.ClaimsEscape) return;
             if (SS3D.Systems.Combat.CombatInteractionNetwork.ThrowModeClaimsEscape) return;
+            // An open storage panel takes Escape to close itself, the last one opened first.
+            if (SS3D.Systems.Inventory.Containers.StoragePanelEscape.ClaimsEscape) return;
             if (SubSystems.TryGet(out MapEditorSubSystem mapEditor) && mapEditor.IsActive) return;
             _menuOpen = !_menuOpen;
             _nextSessionRefresh = 0f;

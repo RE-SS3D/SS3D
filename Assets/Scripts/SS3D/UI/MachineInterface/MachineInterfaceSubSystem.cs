@@ -270,6 +270,36 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
+        /// <summary>
+        /// Closes the open panel on Escape. Escape is read from the keyboard, as the paper window and the bug report read it,
+        /// because the UiCancel action alone did not close the panel in play (owner, 2026-12-14); only while no menu, dialog,
+        /// console or text field is over it.
+        /// </summary>
+        private void Update()
+        {
+            if (!IsOpen || _isClosing)
+            {
+                return;
+            }
+
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IsEscapeTakenAbove())
+            {
+                RequestCloseFromUi(_openInterfaceId);
+            }
+        }
+
+        private bool IsEscapeTakenAbove()
+        {
+            if (InputInterface.IsCapturingText)
+            {
+                return true;
+            }
+
+            return _inputSystem != null
+                && (_inputSystem.IsContextPushed(InputContext.Menu) || _inputSystem.IsContextPushed(InputContext.Dialog)
+                    || _inputSystem.IsContextPushed(InputContext.Console) || _inputSystem.IsContextPushed(InputContext.TextEntry));
+        }
+
         protected override void OnDestroyed()
         {
             MachineInterfaceHost host = GetHost();
