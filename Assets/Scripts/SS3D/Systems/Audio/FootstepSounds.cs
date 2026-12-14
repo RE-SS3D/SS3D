@@ -38,11 +38,14 @@ namespace SS3D.Systems.Audio
         private const float Soft = 0.75f;
         private const float Bare = 0.8f;
 
+        /// <summary>The heavy clank clips are about 6 dB hotter and twice as long as a plating step, so play them at half.</summary>
+        private const float Magboot = 0.5f;
+
         public static FootstepSound For(FootstepSurface surface, FootwearKind footwear)
         {
             return footwear switch
             {
-                FootwearKind.Magboots => new FootstepSound(FootstepAudioTrackIds.Heavy, Full, 2f),
+                FootwearKind.Magboots => new FootstepSound(FootstepAudioTrackIds.Heavy, Magboot, 0f),
                 FootwearKind.Barefoot => Barefoot(surface),
                 _ => Shod(surface),
             };
