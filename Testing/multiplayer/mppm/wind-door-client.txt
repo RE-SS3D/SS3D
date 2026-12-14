@@ -8,5 +8,6 @@ embark
 assert_embarked
 run_wind_door calm
 run_wind_door breach
+run_wind_door firelock
 wait_seconds 3
 disconnect

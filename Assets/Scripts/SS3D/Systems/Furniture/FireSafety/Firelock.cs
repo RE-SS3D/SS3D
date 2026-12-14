@@ -54,6 +54,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private readonly SyncVar<bool> _shut = new();
 
+        /// <summary>The server tick it last dropped on: a remote owner's step keeps the blocker until it saw it drop (<see cref="DoorwayHold"/>).</summary>
+        private readonly SyncVar<uint> _openedTick = new();
+
         private readonly AirlockDoorway _doorway = new();
 
         private AirlockPanelMotion _motion;
@@ -254,6 +257,9 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         private void SetShut(bool shut, bool forced)
         {
+            if (!shut && _shut.Value)
+                _openedTick.Value = TimeManager.Tick;
+
             _shut.Value = shut;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
@@ -267,7 +273,13 @@ namespace SS3D.Systems.Furniture.FireSafety
             // Before the first Show (a late joiner's spawn copy) the start callback shows it instead, without the motion.
             if (_shownShut.HasValue)
                 Show();
+
+            DoorwayHold.Note(this, !next, () => _openedTick.Value, 0f, BuildHoldBox);
         }
+
+        /// <summary>A copy of the blocker's box beside it: the blocker's own object is off while the shutter is down.</summary>
+        private BoxCollider BuildHoldBox() => _blocker == null ? null
+            : DoorwayHold.BuildBox(_blocker.transform.parent, _blocker.center, _blocker.size, _blocker.gameObject.layer, _blocker.transform);
 
         private void Show()
         {

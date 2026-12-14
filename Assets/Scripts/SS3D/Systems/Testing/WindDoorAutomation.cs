@@ -6,6 +6,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Tile;
 using System;
@@ -51,6 +52,12 @@ namespace SS3D.Systems.Testing
         /// <summary>How long after the go the server opens the door: the client is already running into it (seconds).</summary>
         private const float OpenDelaySeconds = 0.6f;
 
+        /// <summary>How long after the pry the airlock opens in the firelock run (seconds).</summary>
+        private const float FirelockToAirlockSeconds = 0.4f;
+
+        /// <summary>The heat refilled air is put in at (kelvin).</summary>
+        private const float RoomKelvin = 293.15f;
+
         /// <summary>The vacuum side counts as drained under this (kPa).</summary>
         private const float VacuumKpa = 5f;
 
@@ -64,6 +71,9 @@ namespace SS3D.Systems.Testing
         private const float MaxCorrection = 0.25f;
 
         private static readonly List<(float Time, float Metres)> Corrections = new();
+
+        /// <summary>Host: the side of the door the walker runs from, the one holed to space.</summary>
+        private static Vector3? VacuumSide;
         private static Transform Measured;
         private static Vector3 BeforeReconcile;
         private static bool Subscribed;
@@ -261,9 +271,14 @@ namespace SS3D.Systems.Testing
         /// <summary>Host: places the walker beyond the door, sets up the draught, opens the door and judges the run.</summary>
         private static IEnumerator Check(string label, string mode, float timeoutSeconds)
         {
-            if (mode is not ("calm" or "breach"))
+            if (mode is not ("calm" or "breach" or "firelock"))
             {
                 throw new ArgumentException($"check_wind_door: no mode {mode}");
+            }
+
+            if (mode == "calm")
+            {
+                VacuumSide = null;
             }
 
             foreach (string stale in new[] { ResultFile(label), GoFile(label) })
@@ -290,12 +305,15 @@ namespace SS3D.Systems.Testing
             AirLockOpener door = NearestDoor(walker.transform.position);
             Vector3 normal = Flat(door.transform.forward).normalized;
             // The walker spawns in the big room: the vacuum side is the other one.
-            Vector3 away = Vector3.Dot(door.transform.position - walker.transform.position, normal) >= 0f ? normal : -normal;
+            // Kept from the first run: by the next one the walker may stand on either side.
+            VacuumSide ??= Vector3.Dot(door.transform.position - walker.transform.position, normal) >= 0f ? normal : -normal;
+            Vector3 away = VacuumSide.Value;
             Vector3 spot = door.transform.position + away * StartMetres;
             spot.y = walker.transform.position.y;
             BodyMover.ServerTeleport(walker.gameObject, spot, Quaternion.LookRotation(-away));
             yield return new WaitForSeconds(0.5f);
 
+            Firelock firelock = mode == "firelock" ? PlaceFirelock(door) : null;
             door.ServerCloseFromInteraction();
             while (door.IsOpen || door.PanelsInMotion)
             {
@@ -311,8 +329,9 @@ namespace SS3D.Systems.Testing
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
             TileCoord vacuumSide = tiles.QueryService.WorldToTile(door.transform.position + away, tiles.CurrentMap.MapId);
             TileCoord airSide = tiles.QueryService.WorldToTile(door.transform.position - away, tiles.CurrentMap.MapId);
-            if (mode == "breach")
+            if (mode != "calm")
             {
+                RefillAirSide(simulation, door.transform.position, away);
                 // A floor hole in the vacuum room's corner, off the walker's line so it isn't sucked out.
                 Vector3 side = Vector3.Cross(Vector3.up, away).normalized;
                 Vector3 hole = tiles.QueryService.TileToWorld(tiles.QueryService.WorldToTile(door.transform.position + away * 3f + side * 2f, tiles.CurrentMap.MapId));
@@ -336,16 +355,39 @@ namespace SS3D.Systems.Testing
             float airKpa = simulation.GetCellPressure(airSide);
             float vacKpa = simulation.GetCellPressure(vacuumSide);
             Debug.Log(FormattableString.Invariant($"[wind-door] {label}: {mode}, air side {airKpa:F1} kPa, walker side {vacKpa:F1} kPa"));
-            if (mode == "breach" && airKpa < PressurisedKpa)
+            if (mode != "calm" && airKpa < PressurisedKpa)
             {
                 throw new InvalidOperationException($"check_wind_door {label}: the air side holds only {airKpa:F1} kPa");
             }
 
+            while (firelock != null && firelock.IsOpen)
+            {
+                if (Time.time - start > timeoutSeconds)
+                {
+                    throw new TimeoutException($"check_wind_door {label}: the firelock never rose on the vacuum");
+                }
+
+                yield return new WaitForSeconds(0.2f);
+            }
+
             File.WriteAllText(GoFile(label), "go");
             yield return new WaitForSeconds(OpenDelaySeconds);
+            // A crowbar on the shutter while the walker runs at it, then the airlock behind it opens.
+            if (firelock != null && !firelock.ServerPry(walker.GetComponent<Entity>()))
+            {
+                throw new InvalidOperationException($"check_wind_door {label}: the firelock wouldn't pry");
+            }
+
+            if (firelock != null)
+            {
+                // The airlock only opens once the shutter is down: the walker presses on the airlock's leaves first.
+                yield return new WaitForSeconds(FirelockToAirlockSeconds);
+            }
+
             door.ServerDebugHoldOpen();
             float opened = Time.time;
             HumanoidLivingController living = walker.GetComponent<HumanoidLivingController>();
+            Ragdoll ragdoll = walker.GetComponentInChildren<Ragdoll>();
             List<string> server = new();
             while (!File.Exists(ResultFile(label)))
             {
@@ -357,7 +399,10 @@ namespace SS3D.Systems.Testing
                 if (living != null && Time.time - opened < RunSeconds + 1f)
                 {
                     Vector3 root = living.ServerRoot;
-                    server.Add(FormattableString.Invariant($"{Time.time - opened:F3},{root.x:F3},{root.z:F3}"));
+                    Vector3 wind = ragdoll != null ? ragdoll.ServerWindTarget : Vector3.zero;
+                    float kpa = simulation.GetCellPressure(tiles.QueryService.WorldToTile(root, tiles.CurrentMap.MapId));
+                    string shutter = firelock == null ? "-" : firelock.IsOpen ? "down" : "up";
+                    server.Add(FormattableString.Invariant($"{Time.time - opened:F3},{root.x:F3},{root.z:F3},{wind.x:F2},{wind.z:F2},{kpa:F1},{shutter}"));
                 }
 
                 yield return null;
@@ -398,6 +443,52 @@ namespace SS3D.Systems.Testing
             {
                 Failures.Add($"check_wind_door {label}: the owner was snapped: {summary}");
             }
+        }
+
+        /// <summary>Host: tops every cell on the door's air side back up to station air at room heat, after an earlier run drained it.</summary>
+        private static void RefillAirSide(AtmosSimulation simulation, Vector3 door, Vector3 away)
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            simulation.ForEachCell((coord, _) =>
+            {
+                if (Vector3.Dot(tiles.QueryService.TileToWorld(coord) - door, away) > -0.5f)
+                {
+                    return;
+                }
+
+                float o2 = AtmosConstants.StationOxygenMoles - simulation.GetMoles(coord, AtmosConstants.Oxygen);
+                float n2 = AtmosConstants.StationNitrogenMoles - simulation.GetMoles(coord, AtmosConstants.Nitrogen);
+                if (o2 > 0.01f)
+                {
+                    simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Oxygen, o2, RoomKelvin);
+                }
+
+                if (n2 > 0.01f)
+                {
+                    simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Nitrogen, n2, RoomKelvin);
+                }
+            });
+        }
+
+        /// <summary>Host: a firelock on the airlock's tile, as stations put them, unless one is there already.</summary>
+        private static Firelock PlaceFirelock(AirLockOpener door)
+        {
+            Firelock existing = SceneRegistry<Firelock>.All.FirstOrDefault(f => Flat(f.transform.position - door.transform.position).magnitude < 0.3f);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Direction facing = door.GetComponent<PlacedTileObject>().Direction;
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Firelock"), door.transform.position, facing, false, true);
+            Firelock firelock = SceneRegistry<Firelock>.All.FirstOrDefault(f => Flat(f.transform.position - door.transform.position).magnitude < 0.3f);
+            if (!placed.Success || firelock == null)
+            {
+                throw new InvalidOperationException($"wind-door: no firelock placed on {door.name} ({placed})");
+            }
+
+            return firelock;
         }
 
         private static AirLockOpener NearestDoor(Vector3 from)

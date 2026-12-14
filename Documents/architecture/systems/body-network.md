@@ -23,7 +23,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   Each input carries `SeenTick`, the latest server tick the owner had heard. The server pushes a remote owner with the
   wind it held at that tick (`BodyWindSeen`, at most 16 ticks back), and the owner replays each tick with the wind target
   it first read; an opening airlock's leaves stay shut for the step until they had cleared at that tick
-  (`BodyStepHolds`, `AirlockLeafHold`). The owner runs ahead of the server by its queued inputs but sees the world where
+  (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
@@ -93,7 +93,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   disagrees: an airlock opening while the owner ran at it let the server's copy through first, and the replay threw the
   owner 1.1 m forward (1.9 m at 75 ms each way); a draught reaching it threw it 0.5–1 m (`mppm:wind-door`, 2026-12-14).
   A world object a body's step meets must be judged as it was at the input's `SeenTick`, on the owner, in its replays and
-  on the server alike: `AirlockLeafHold` for doors, `BodyWindSeen` for wind. A replay that reads the world as it is now
+  on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind. A replay that reads the world as it is now
   undoes that, so the owner records what it felt per tick. The server's `wind off` switch and its 5 Hz hold aren't on the
   client, so those still arrive as corrections, and a knockdown still moves a running owner back to where the server's
   body fell (about 0.9 m in the wind-door breach, see Open checks).
@@ -118,7 +118,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 ## Tests
 
 - `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (a client running at an airlock that opens, calm and from vacuum into a draught, no reconcile over 25 cm, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:head-look` (a looking owner's predicted body turn agrees with the server's at 100 ms round trip, and a kneeling body doesn't turn), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`, `mppm:downed`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
-- EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `AirlockLeafHoldTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
+- EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `DoorwayHoldTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks
 

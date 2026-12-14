@@ -109,7 +109,7 @@ namespace SS3D.Systems.Furniture
 
         private readonly SyncVar<bool> _isOpen = new();
 
-        /// <summary>The server tick the door last opened on: a remote owner's step holds its leaves shut until it saw them clear (<see cref="AirlockLeafHold"/>).</summary>
+        /// <summary>The server tick the door last opened on: a remote owner's step holds its leaves shut until it saw them clear (<see cref="DoorwayHold"/>).</summary>
         private readonly SyncVar<uint> _openedTick = new();
 
         /// <summary>The weld beads shown across the seam while the door is welded shut.</summary>
@@ -806,7 +806,7 @@ namespace SS3D.Systems.Furniture
             BasicPowerConsumer.UseEnergyOnce(_powerConsumer, asServer && IsPowered, 50f); // /tg/: 50 J to open, 50 J to close.
             UpdateAnimator();
             NotifyTileStateChanged();
-            AirlockLeafHold.Note(this, _isOpen.Value);
+            DoorwayHold.Note(this, _isOpen.Value);
         }
 
         private void UpdateAnimator()

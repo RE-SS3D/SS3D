@@ -9,5 +9,6 @@ assert_embarked
 walking_latency 75
 run_wind_door calm
 run_wind_door breach
+run_wind_door firelock
 wait_seconds 3
 disconnect

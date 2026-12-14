@@ -1,4 +1,4 @@
-# Guards: a remote owner running at an airlock that opens on a pressurised room from vacuum is pushed back smoothly, never snapped by a reconcile (no reconcile moves it over 25 cm; playtest 2026-12-14); a calm run first proves the harness sees no snaps without wind · Not cheaper because: the owner's prediction against the server's wind needs a separate client process and networked atlas patches
+# Guards: a remote owner running at an airlock that opens on a pressurised room from vacuum is pushed back smoothly, never snapped by a reconcile (no reconcile moves it over 25 cm; playtest 2026-12-14); a calm run first proves the harness sees no snaps without wind; a firelock run pries a shutter up over the airlock first, as stations have them · Not cheaper because: the owner's prediction against the server's wind needs a separate client process and networked atlas patches
 # Main editor (host) side. Player2 runs wind-door-client.txt. testroom: the walker is put in the small east room,
 # which is holed to space; the big west room keeps its air behind the SecurityAirlock between them.
 wait_timeout 180
@@ -13,5 +13,6 @@ assert_embarked
 wait_players 2
 check_wind_door calm calm
 check_wind_door breach breach
+check_wind_door firelock firelock
 assert_wind_door
 wait_seconds 2
