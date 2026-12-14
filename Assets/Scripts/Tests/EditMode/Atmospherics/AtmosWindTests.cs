@@ -1,7 +1,11 @@
+using System;
 using System.Collections.Generic;
+using FishNet.Serializing;
 using NUnit.Framework;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Visualization;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -186,6 +190,108 @@ namespace EditorTests.Atmospherics
             AtmosChunkPatch patch = builder.Build(sim, 0, Vector2Int.zero);
             int local = 2 * AtmosConstants.ChunkSize + 3;
             Assert.That(patch.Flow[local * 2], Is.GreaterThan(0.5f), "east toward the breach");
+        }
+
+        [Test]
+        public void AtlasWind_MatchesTheServersSample_AcrossABreachedRoom()
+        {
+            var context = TileMapTestUtilities.CreateContext(_objects);
+            using var sim = OpenBreach(context, out int map);
+            AtmosRenderContext.Snapshot snapshot = ClientSnapshot(sim);
+            int compared = 0;
+            int blowing = 0;
+            for (float x = 0.5f; x <= 4.5f; x += 0.125f)
+            {
+                for (float z = 0.5f; z <= 4.5f; z += 0.125f)
+                {
+                    var world = new Vector3(x, 0f, z);
+                    Assert.IsTrue(AtmosAtlasWind.TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds, world,
+                        out Vector3 client), $"no reading at {world}");
+                    // The wire tops out at FlowFullScaleSpeed per tile; only compare where no blended tile is above it.
+                    if (StrongestTileAround(sim, map, world) >= AtmosCellVisualEncoding.FlowFullScaleSpeed) continue;
+                    Vector3 server = AtmosWind.SampleAt(sim, world);
+                    AssertClose(client, server, 0.05f + server.magnitude * 0.03f);
+                    compared++;
+                    if (BodyWind.Blows(server)) blowing++;
+                }
+            }
+
+            Assert.That(compared, Is.GreaterThan(500));
+            Assert.That(blowing, Is.GreaterThan(50), "the breach must blow for the comparison to mean anything");
+        }
+
+        [Test]
+        public void AtlasWind_StopsAtWalls_AndKnowsNothingOutsideItsData()
+        {
+            var context = TileMapTestUtilities.CreateContext(_objects);
+            using var sim = OpenBreach(context, out int _);
+            AtmosRenderContext.Snapshot snapshot = ClientSnapshot(sim);
+            Vector3 Sample(float x, float z)
+            {
+                Assert.IsTrue(AtmosAtlasWind.TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds,
+                    new Vector3(x, 0f, z), out Vector3 wind));
+                return wind;
+            }
+
+            Vector3 centre = Sample(3f, 3f);
+            Assume.That(centre.magnitude, Is.GreaterThan(AtmosWind.MinSpeed));
+            AssertClose(Sample(3f, 3.45f), centre);
+            Assert.That(Sample(3f, 4f), Is.EqualTo(Vector3.zero), "a wall");
+            Assert.IsFalse(AtmosAtlasWind.TrySampleAt(snapshot.FlowData, snapshot.MaskData, snapshot.AtlasBounds,
+                new Vector3(-40f, 0f, 2f), out _), "outside the atlas");
+
+            var unknown = (byte[])snapshot.MaskData.Clone();
+            int width = (int)snapshot.AtlasBounds.z;
+            unknown[2 * width + 3] = AtmosCellVisualEncoding.MaskEmpty;
+            Assert.IsFalse(AtmosAtlasWind.TrySampleAt(snapshot.FlowData, unknown, snapshot.AtlasBounds,
+                new Vector3(3f, 0f, 2f), out _), "a tile no patch has filled");
+        }
+
+        [Test]
+        public void AtlasWind_DecodesWhatTheEncoderPacked()
+        {
+            var packed = new float[2];
+            for (int angle = 0; angle < 360; angle += 25)
+            {
+                for (float speed = 0f; speed <= 5f; speed += 0.7f)
+                {
+                    Vector3 wind = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * speed;
+                    AtmosCellVisualEncoding.PackFlow(AtmosCellVisualEncoding.EncodeFlow(wind), packed, 0);
+                    AssertClose(AtmosAtlasWind.DecodeCell(packed, 0), wind, 0.0001f);
+                }
+            }
+        }
+
+        /// <summary>What a pure client holds: the room's chunk built, sent over the wire and put into its atlas.</summary>
+        private static AtmosRenderContext.Snapshot ClientSnapshot(AtmosSimulation sim)
+        {
+            AtmosChunkPatch built = new AtmosChunkPatchBuilder().Build(sim, 0, Vector2Int.zero);
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteAtmosChunkPatch(built);
+            ArraySegment<byte> segment = writer.GetArraySegment();
+            PooledReader reader = ReaderPool.Retrieve(segment, null);
+            AtmosChunkPatch received = reader.ReadAtmosChunkPatch();
+            reader.Store();
+            writer.Store();
+
+            using var atlas = new AtmosClientAtlas();
+            atlas.ApplyChunkPatch(received);
+            return atlas.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
+        }
+
+        private static float StrongestTileAround(AtmosSimulation sim, int map, Vector3 world)
+        {
+            float strongest = 0f;
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    var coord = new TileCoord(map, Mathf.RoundToInt(world.x) + dx, Mathf.RoundToInt(world.z) + dz);
+                    strongest = Mathf.Max(strongest, AtmosWind.Sample(sim, coord).magnitude);
+                }
+            }
+
+            return strongest;
         }
 
         private static void AssertFlowsEast(AtmosGpuUploader uploader)

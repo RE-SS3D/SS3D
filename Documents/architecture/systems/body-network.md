@@ -18,7 +18,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **Walking (server-authoritative, predicted).** The owner sends inputs (`BodyMoveReplicate`); the server and the owner
   both step them once per tick through `BodyMoveStep`; the server's `BodyMoveReconcile` corrects the owner. Floating,
   coast, wind, blast shoves, throw recoil, the Downed fall's root motion and a body dragged on its controller are all
-  in the server's step. `BodyRootSmoother` draws the owner's root eased between steps.
+  in the server's step. The owner predicts the wind too: its step reads the wind target from its own atmos atlas
+  (`AtmosAtlasWind`), so walking through a door into a draught isn't undone a round trip later (playtest 2026-12-14).
+  `BodyRootSmoother` draws the owner's root eased between steps.
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
   `Aim` (a combat stance), `Throw`, `Held`, and `Look`, a standing body easing round after the cursor it looks at
   ([inventory](inventory.md) Looking).
@@ -78,6 +80,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Pitfalls
 
+- **The owner's wind is the latest atlas, not the one at the replayed tick:** a reconcile's replay samples the wind where
+  each replayed step stands, from the atlas as it is now. The atlas moves in 5 Hz steps and arrives with the reconcile, so
+  at most the first few replayed ticks see a field up to one atmos tick newer than the server's step did. Where the atlas
+  has no data for the tile (a late joiner's calm chunk), the owner holds the reconciled wind as before. The server's
+  `wind off` switch and its 5 Hz hold aren't on the client, so those still arrive as corrections.
 - **The packed animation state has no free bit:** `BodyAnimationSnapshot` packs 32 and uses them all. The one-handed gun aim
   reuses bit 28 (`OffHandBusy`) without the pistol bit (`OneHandedAim`), a pair that never occurred before ([entities](entities.md)).
   A new flag needs another combination that can't happen, or a wider field and `Protocol-Bump: yes`.

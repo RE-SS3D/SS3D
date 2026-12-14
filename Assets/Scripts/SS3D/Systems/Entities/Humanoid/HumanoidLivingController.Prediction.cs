@@ -1,5 +1,6 @@
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
+using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
@@ -404,12 +405,17 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The pushes this step: the server decides floating from its map and puts in its wind and what arrived since its last
-        /// step (a get-up's drift among them, M15 R2); the owner steps on from the reconcile's, holding the wind.
+        /// step (a get-up's drift among them, M15 R2). The owner steps on from the reconcile's and reads its wind from its
+        /// atmos atlas, so walking into a draught isn't undone a round trip later; a replay reads the latest atlas.
         /// </summary>
         private void TakePushes(in BodyMoveReplicate input, float deltaTime)
         {
             Vector3 windTarget = _move.Wind;
-            if (IsServerInitialized)
+            if (!IsServerInitialized && AtmosAtlasWind.TrySampleAt(transform.position, out Vector3 sampled))
+            {
+                windTarget = BodyWind.TargetFrom(sampled, _evaGear != null && _evaGear.MagbootsAnchored);
+            }
+            else if (IsServerInitialized)
             {
                 if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
                 {
