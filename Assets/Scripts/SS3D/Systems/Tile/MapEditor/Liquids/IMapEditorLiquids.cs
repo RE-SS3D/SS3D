@@ -138,6 +138,15 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         /// <summary>Set by the floor liquid subsystem while it is on the network; null otherwise.</summary>
         public static IMapEditorLiquids Current { get; set; }
 
+        /// <summary>
+        /// Set by the map editor while it exists: whether this client has it open on the Liquids tab, where balls that
+        /// already spilled are drawn too. The liquids read it, so they never look up the editor itself.
+        /// </summary>
+        public static Func<bool> IsShowingSpilled { get; set; }
+
+        /// <summary>Set by the map editor while it exists, server side: whether anybody has it open, so a loaded map's balls float.</summary>
+        public static Func<bool> IsAnyoneEditing { get; set; }
+
         /// <summary>Metres: the radius a ball of <paramref name="litres"/> is drawn at.</summary>
         public static float BallRadius(float litres)
         {

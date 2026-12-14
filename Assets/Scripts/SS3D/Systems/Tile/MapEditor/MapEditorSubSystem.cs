@@ -201,6 +201,8 @@ namespace SS3D.Systems.Tile.MapEditor
             base.OnAwake();
             if (_document == null)
                 _document = GetComponent<UIDocument>();
+            MapEditorLiquids.IsShowingSpilled = () => _active && CurrentSubcategory == MapEditorSubcategory.Liquids;
+            MapEditorLiquids.IsAnyoneEditing = () => SetupTracker?.AnyEditing == true;
         }
 
         protected override void OnStart()
@@ -284,6 +286,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
         protected override void OnDestroyed()
         {
+            MapEditorLiquids.IsShowingSpilled = null;
+            MapEditorLiquids.IsAnyoneEditing = null;
             if (_templatePersistence != null)
             {
                 _templatePersistence.StationTemplateSaved -= TemplateSaved;

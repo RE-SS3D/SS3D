@@ -66,6 +66,7 @@ namespace SS3D.Systems.Cleaning
         // and goes where they go (every peer).
         private float _streamRate;
         private float _streamPoured;
+        private float _streamUntil;
         private WasteAim _streamAim;
         private Vector3 _streamOffset;
         private LiquidStream _stream;
@@ -99,7 +100,8 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Server: starts peeing where it's aimed, or says there's no need. False if it didn't start.</summary>
         internal bool ServerStartPee(InteractionEvent interactionEvent)
         {
-            if (!IsServerInitialized || !WasteAim.TryResolve(interactionEvent, out WasteAim aim) || !TryGo(_bladder))
+            // One stream at a time: a second hand doesn't start another.
+            if (!IsServerInitialized || _streamRate > 0f || !WasteAim.TryResolve(interactionEvent, out WasteAim aim) || !TryGo(_bladder))
             {
                 return false;
             }
@@ -109,6 +111,7 @@ namespace SS3D.Systems.Cleaning
             _streamAim = aim;
             _streamRate = _bladder / PeeSeconds;
             _streamPoured = 0f;
+            _streamUntil = Time.time + PeeSeconds;
             Vector3 velocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
             Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, Of(ReagentIds.Urine, 1f));
             ObserversStream(from, velocity, flight, colour, PeeSeconds);
@@ -196,6 +199,12 @@ namespace SS3D.Systems.Cleaning
                     _streamPoured = 0f;
                     Put(_streamAim, ReagentIds.Urine, litres);
                 }
+
+                // The interaction ends it after PeeSeconds; the server ends it too, should that never come.
+                if (_bladder <= 0f || Time.time >= _streamUntil || !CanStillGo())
+                {
+                    ServerStopPee();
+                }
             }
 
             if (_health == null)
@@ -210,6 +219,9 @@ namespace SS3D.Systems.Cleaning
                 ServerVomit();
             }
         }
+
+        // A body that died or passed out stops mid-stream.
+        private bool CanStillGo() => _health == null || (_health.Snapshot.IsConscious && _health.Snapshot.State != HealthState.Dead);
 
         // Enough to go, or the player is told there's no need.
         private bool TryGo(float litres)

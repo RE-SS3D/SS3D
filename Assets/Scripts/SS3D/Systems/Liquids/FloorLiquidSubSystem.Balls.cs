@@ -6,7 +6,6 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
-using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using UnityEngine;
 
@@ -28,7 +27,6 @@ namespace SS3D.Systems.Liquids
 
         private int _stepsToLand;
         private bool _hasLoadedBalls;
-        private MapEditorSubSystem _editor;
         private FloorLiquidKinds _offeredFrom;
         private MapEditorLiquid[] _offered = Array.Empty<MapEditorLiquid>();
 
@@ -142,7 +140,7 @@ namespace SS3D.Systems.Liquids
                 PutBall(ball, unknown);
             }
 
-            _hasLoadedBalls = !SubSystems.TryGet(out MapEditorSubSystem editor) || editor.SetupTracker?.AnyEditing != true;
+            _hasLoadedBalls = MapEditorLiquids.IsAnyoneEditing?.Invoke() != true;
             return unknown;
         }
 
@@ -224,8 +222,7 @@ namespace SS3D.Systems.Liquids
             SendMarks();
             if (IsClientInitialized)
             {
-                bool isEditing = (_editor != null || SubSystems.TryGet(out _editor)) && _editor.IsActive;
-                FloatingLiquidView.ShowSpilled(isEditing && _editor.CurrentSubcategory == MapEditorSubcategory.Liquids);
+                FloatingLiquidView.ShowSpilled(MapEditorLiquids.IsShowingSpilled?.Invoke() == true);
             }
         }
 

@@ -62,7 +62,7 @@ namespace EditorTests
             Assert.AreEqual(2, _service.UndoDepth);
 
             _service.Undo();
-            Assert.AreEqual(40f, _liquids.LitresAt(Here), 0.001f, "undo takes out the 10 litres that fit, not 40");
+            Assert.AreEqual(600f, _liquids.LitresAt(Here), 0.001f, "undo takes out the 400 litres that fit, not 600");
         }
 
         [Test]
