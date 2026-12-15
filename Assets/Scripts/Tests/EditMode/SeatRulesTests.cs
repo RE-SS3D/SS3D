@@ -130,5 +130,17 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(seated.CanMove, "a fixed seat holds the body still");
             Assert.That(SeatRules.RollSpeedFactor, Is.InRange(0.1f, 1f));
         }
+
+        [Test]
+        public void APushFromTheSideSpinsTheSeatItsWay_AndStraightOnStillTurnsIt()
+        {
+            float fromLeft = SeatRules.SpinFromPush(Vector3.forward, Vector3.right);
+            float fromRight = SeatRules.SpinFromPush(Vector3.forward, Vector3.left);
+            float straight = SeatRules.SpinFromPush(Vector3.forward, Vector3.back);
+
+            Assert.That(fromLeft, Is.EqualTo(-fromRight).Within(1e-5f), "opposite sides spin opposite ways");
+            Assert.That(Mathf.Abs(fromLeft), Is.EqualTo(1f).Within(1e-5f), "a push square from the side spins hardest");
+            Assert.That(Mathf.Abs(straight), Is.EqualTo(0.4f).Within(1e-5f), "a push straight on still turns it some");
+        }
     }
 }

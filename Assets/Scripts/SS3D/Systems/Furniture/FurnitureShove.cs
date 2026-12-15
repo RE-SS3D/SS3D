@@ -37,6 +37,10 @@ namespace SS3D.Systems.Furniture
             }
 
             _velocity = direction * ShoveRules.Speed;
+            if (_draggable.TryGetComponent(out SeatAnchor seat))
+            {
+                seat.ServerShoved(direction);
+            }
         }
 
         /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>

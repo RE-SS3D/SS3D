@@ -39,16 +39,36 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const float RollSpeedFactor = 0.6f;
 
         /// <summary>A fire extinguisher's spray pushes a rolling seat's sitter back this fast, m/s, each spray (/tg/ <c>newtonian_move</c> on an office chair).</summary>
-        public const float SprayPush = 1.6f;
+        public const float SprayPush = 3.5f;
 
         /// <summary>The fastest sprays add up to, m/s.</summary>
-        public const float MaxGlide = 4f;
+        public const float MaxGlide = 6f;
 
         /// <summary>
         /// How quickly a push on a rolling seat dies away, per second: the wheels let it glide on, where a standing body's
-        /// shove stops in a fifth of a second (<c>BodyPushStep.ShoveDecayRate</c>).
+        /// shove stops in a fifth of a second (<c>BodyPushStep.ShoveDecayRate</c>). With <see cref="SprayPush"/> a hard kick
+        /// that carries about three metres, most of it in the first second (owner, 2026-12-15: punchier).
         /// </summary>
-        public const float GlideDecayRate = 0.8f;
+        public const float GlideDecayRate = 1.2f;
+
+        /// <summary>
+        /// A shove sets a rolling seat spinning, degrees a second: the wheeled base at the first, the seat swivelling on top of it
+        /// at the second more; both coast down on <see cref="SpinFriction"/>. A spray on a sitter kicks their seat round at the
+        /// third, whatever way it is aimed.
+        /// </summary>
+        public const float ShoveBaseSpin = 260f;
+        public const float ShoveSwivelSpin = 380f;
+        public const float SpraySpin = 320f;
+
+        /// <summary>
+        /// Which way a push spins a seat facing <paramref name="forward"/>: from the side it turns the way it is pushed, straight
+        /// on or from behind it still turns (+1 or -1), harder the more it comes from the side (0.4 to 1).
+        /// </summary>
+        public static float SpinFromPush(Vector3 forward, Vector3 push)
+        {
+            float side = Vector3.Cross(new Vector3(forward.x, 0f, forward.z).normalized, new Vector3(push.x, 0f, push.z).normalized).y;
+            return (side >= 0f ? 1f : -1f) * Mathf.Lerp(0.4f, 1f, Mathf.Abs(side));
+        }
 
         /// <summary>The fastest a seat spins, degrees a second.</summary>
         public const float SpinMaxRate = 540f;

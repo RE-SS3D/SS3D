@@ -56,6 +56,10 @@ namespace SS3D.Systems.Furniture
         /// <summary>The swivel's turn on the base where the sitter left it, degrees (the base's own place may be its network transform's).</summary>
         private readonly SyncVar<float> _restSwivelYaw = new();
 
+        /// <summary>An empty rolling seat's spin from a shove, degrees a second: the base's on the server (its network transform sends it), the swivel's on every peer.</summary>
+        private float _baseSpin;
+        private float _swivelSpin;
+
         private GameObject _sitter;
         private float _phaseStartedAt;
         private StandUpInteraction _standUp;
@@ -323,8 +327,57 @@ namespace SS3D.Systems.Furniture
             return spotForward.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(spotForward, forward, Vector3.up) : 0f;
         }
 
+        /// <summary>
+        /// Server: an empty rolling seat was shoved along <paramref name="direction"/> (<c>FurnitureShove</c>): it spins as it
+        /// slides, the wheeled base and, faster, the seat on it (<see cref="SeatRules.ShoveBaseSpin"/>).
+        /// </summary>
+        public void ServerShoved(Vector3 direction)
+        {
+            if (!_rolls || _phase.Value != SeatPhase.Empty)
+            {
+                return;
+            }
+
+            float way = SeatRules.SpinFromPush(SitTransform.forward, direction);
+            _baseSpin = way * SeatRules.ShoveBaseSpin;
+            ObserversSpinSwivel(way * SeatRules.ShoveSwivelSpin);
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void ObserversSpinSwivel(float rate)
+        {
+            _swivelSpin = _swivel != null ? rate : 0f;
+        }
+
+        /// <summary>A shoved empty seat's spin coasting down; where the swivel stops is kept for late joiners.</summary>
+        private void CoastSpin(float deltaTime)
+        {
+            if (_phase.Value != SeatPhase.Empty)
+            {
+                _baseSpin = _swivelSpin = 0f;
+                return;
+            }
+
+            if (_baseSpin != 0f && IsServerInitialized)
+            {
+                Turns.rotation = Quaternion.AngleAxis(_baseSpin * deltaTime, Vector3.up) * Turns.rotation;
+                _baseSpin = Mathf.MoveTowards(_baseSpin, 0f, SeatRules.SpinFriction * deltaTime);
+            }
+
+            if (_swivelSpin != 0f && _swivel != null)
+            {
+                _swivel.localRotation = Quaternion.AngleAxis(_swivelSpin * deltaTime, Vector3.up) * _swivel.localRotation;
+                _swivelSpin = Mathf.MoveTowards(_swivelSpin, 0f, SeatRules.SpinFriction * deltaTime);
+                if (_swivelSpin == 0f && IsServerInitialized)
+                {
+                    ServerKeepRest();
+                }
+            }
+        }
+
         private void HandleUpdate(ref EventContext context, in UpdateEvent e)
         {
+            CoastSpin(Time.deltaTime);
             if (IsServerInitialized && _phase.Value != SeatPhase.Empty && _occupant.Value == null)
             {
                 // The sitter despawned (left the round, was gibbed): the seat is free.

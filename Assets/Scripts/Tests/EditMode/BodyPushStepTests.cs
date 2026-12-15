@@ -245,6 +245,21 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ASeatSpinKick_AddsToTheSpin_NoFasterThanTheFastest()
+        {
+            BodyMoveState state = new() { SeatSpin = 100f };
+            ServerBodyPushes pushes = new();
+
+            pushes.AddSeatSpin(SeatRules.SpraySpin);
+            pushes.ApplyTo(ref state, RunSpeed);
+            Assert.That(state.SeatSpin, Is.EqualTo(100f + SeatRules.SpraySpin).Within(1e-3f));
+
+            pushes.AddSeatSpin(10f * SeatRules.SpraySpin);
+            pushes.ApplyTo(ref state, RunSpeed);
+            Assert.That(state.SeatSpin, Is.EqualTo(SeatRules.SpinMaxRate).Within(1e-3f));
+        }
+
+        [Test]
         public void ARollingSeatsGlide_GoesFurtherThanAStandingShove()
         {
             BodyMoveState standing = new() { Shove = new Vector3(SeatRules.SprayPush, 0f, 0f) };
@@ -257,8 +272,8 @@ namespace SS3D.Tests.EditMode
                 rollingWay += BodyPushStep.TakePush(ref rolling, false, Tick, SeatRules.GlideDecayRate).x;
             }
 
-            Assert.That(standingWay, Is.LessThan(0.4f), "a standing body barely moves");
-            Assert.That(rollingWay, Is.GreaterThan(1.5f), "a spray glides the chair a tile or more");
+            Assert.That(standingWay, Is.LessThan(rollingWay / 3f), "a standing body moves far less");
+            Assert.That(rollingWay, Is.GreaterThan(2f), "a spray glides the chair two tiles or more");
             Assert.That(rolling.Shove, Is.EqualTo(Vector3.zero), "and it comes to rest");
         }
     }

@@ -1,4 +1,5 @@
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -105,6 +106,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _coastImpulse;
         private Vector3 _addedShove;
         private float _addedShoveCap;
+        private float _seatSpin;
 
         /// <summary>A blast's shove: the body's shove becomes this, as the last blast wins.</summary>
         public void Shove(Vector3 velocity)
@@ -115,6 +117,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>A change to the coast; it lands only on a floating body.</summary>
         public void CoastImpulse(Vector3 impulse) => _coastImpulse += impulse;
+
+        /// <summary>A kick to the body's seat spin, degrees a second (a spray on a rolling seat sends it round).</summary>
+        public void AddSeatSpin(float rate) => _seatSpin += rate;
 
         /// <summary>A push that adds to the shove the body has (an extinguisher's spray on a rolling seat), the sum held to <paramref name="cap"/> m/s.</summary>
         public void AddShove(Vector3 velocity, float cap)
@@ -130,6 +135,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _coastImpulse = Vector3.zero;
             _addedShove = Vector3.zero;
             _addedShoveCap = 0f;
+            _seatSpin = 0f;
         }
 
         /// <summary>Puts what arrived into <paramref name="state"/>, after its floating is decided; coasts cap at <paramref name="maxCoast"/>.</summary>
@@ -143,6 +149,11 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_addedShove != Vector3.zero)
             {
                 state.Shove = Vector3.ClampMagnitude(state.Shove + _addedShove, Mathf.Max(_addedShoveCap, state.Shove.magnitude));
+            }
+
+            if (_seatSpin != 0f)
+            {
+                state.SeatSpin = Mathf.Clamp(state.SeatSpin + _seatSpin, -SeatRules.SpinMaxRate, SeatRules.SpinMaxRate);
             }
 
             if (state.Floating && _coastImpulse != Vector3.zero)

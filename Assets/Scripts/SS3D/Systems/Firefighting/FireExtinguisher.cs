@@ -273,6 +273,7 @@ namespace SS3D.Systems.Firefighting
             else if (SeatRegistry.IsRolling(user.gameObject))
             {
                 controller.ServerAddShove(-direction * SeatRules.SprayPush, SeatRules.MaxGlide);
+                controller.ServerAddSeatSpin(SeatRules.SpraySpin * SeatRules.SpinFromPush(user.transform.forward, -direction));
             }
         }
 
