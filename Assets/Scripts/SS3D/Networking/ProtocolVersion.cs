@@ -89,6 +89,13 @@ namespace SS3D.Networking
         }
 
         /// <summary>Human-readable message for the client UI, e.g. "Server 0.2.0 (protocol 2), you have 0.1.4 (protocol 1)".</summary>
+        /// <summary>
+        /// Whether the server lets a client in: the same protocol, and the same content hash, which a client at this protocol
+        /// always sends before its hello (<paramref name="sentContent"/> false is a client from before the check).
+        /// </summary>
+        public static bool Accepts(int clientProtocol, bool sentContent, uint clientContent) =>
+            clientProtocol == Current && sentContent && clientContent == ContentHash;
+
         public static string Describe(string serverVersion, int serverProtocol, string clientVersion, int clientProtocol) =>
             $"Version mismatch: server is {serverVersion} (protocol {serverProtocol}), you have {clientVersion} (protocol {clientProtocol}).";
 

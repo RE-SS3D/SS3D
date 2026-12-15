@@ -132,9 +132,16 @@ namespace SS3D.Systems.Substances
 
         /// <summary>The station's registry index for a reagent id; <see cref="ReagentRegistry.None"/> before substances are up.</summary>
         public static ushort IndexOf(string reagentId) =>
+            CurrentRegistry != null ? CurrentRegistry.IndexOf(reagentId) : ReagentRegistry.None;
+
+        /// <summary>
+        /// The registry: the spawned subsystem's, or before it is up the hub prefab's (the same asset), so a container that
+        /// starts before the hub on a dedicated server still finds its contents.
+        /// </summary>
+        public static ReagentRegistry CurrentRegistry =>
             SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Registry != null
-                ? substances.Registry.IndexOf(reagentId)
-                : ReagentRegistry.None;
+                ? substances.Registry
+                : ReagentContentHash.HubRegistry;
 
         public void RebuildResolver()
         {

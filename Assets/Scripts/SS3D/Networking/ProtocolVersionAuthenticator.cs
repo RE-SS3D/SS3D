@@ -165,7 +165,7 @@ namespace SS3D.Networking
             // A client at this protocol always sends its content first; one that didn't is from before the check.
             bool sentContent = _claimedContent.Remove(conn, out uint content);
             bool protocolMatches = hello.Protocol == ProtocolVersion.Current;
-            bool accepted = protocolMatches && sentContent && content == ProtocolVersion.ContentHash;
+            bool accepted = ProtocolVersion.Accepts(hello.Protocol, sentContent, content);
             if (!accepted)
             {
                 string reason = protocolMatches

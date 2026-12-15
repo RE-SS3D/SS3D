@@ -35,7 +35,7 @@ namespace SS3D.Systems.Atmospherics
                 () => _pipeRegistry,
                 _portRegistry,
                 () => SimulationPaused,
-                gas => AtmosGasTable.Symbol(_reagentRegistry, gas),
+                gas => AtmosGasTable.Symbol(Reagents, gas),
                 // A device's room and its power come from electricity's room → APC links (Phase 4), not read here.
                 () => SubSystems.TryGet(out ElectricitySubSystem electricity) ? electricity.SystemsViewRooms : null,
                 SystemsViewLineFills,

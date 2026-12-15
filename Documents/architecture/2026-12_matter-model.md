@@ -147,6 +147,7 @@ Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to
 | 28 | The registry hash travels in its own broadcast before the hello, like the identity, since the hello and result can't gain fields. A client refused at its own protocol reads it as a content mismatch. |
 | 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures` (phase 2's `ICellAir`), which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
 | 30 | String ids stay on the container's API at the edges (`Add(string, …)`), for code that names a reagent by `ReagentIds`; the mix, the SyncList and the resolver go by index. |
+| 30a | After review (2026-12-15): atmos reads the registry from the substances subsystem instead of a field of its own, so the registry the handshake hashes is the only one. Before the network hub is up (a dedicated server's scene objects start first) `SubstancesSubSystem.CurrentRegistry` is the hub prefab's, the same asset, so a container still seeds its contents, and an authored id the registry lacks logs an error. The handshake's rule is `ProtocolVersion.Accepts`. `mppm:container` has a remote client read a mug's contents as the host fills and pours it, and again after it reconnects. |
 
 | # | Decision |
 |---|---|
