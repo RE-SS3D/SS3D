@@ -52,6 +52,9 @@ namespace SS3D.Systems.Liquids
         public FloorLiquidMix In;
         public float DryIn;
         public float HeatIn;
+
+        // The heat capacity of what ran in: In holds four kinds, and what runs in past them is named after its main kind.
+        public float CapacityIn;
         public bool HasArrival;
         public float FloorY;
         public Vector2 First;

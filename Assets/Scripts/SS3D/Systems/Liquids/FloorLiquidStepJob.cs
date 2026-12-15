@@ -147,6 +147,21 @@ namespace SS3D.Systems.Liquids
             Result[1] = deepest;
         }
 
+        /// <summary>Joules a kelvin <paramref name="mix"/> holds.</summary>
+        public static float CapacityOf(in FloorLiquidMix mix, NativeArray<FloorLiquidKind> kinds)
+        {
+            float capacity = 0f;
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                if (mix.Litres[slot] > 0f)
+                {
+                    capacity += mix.Litres[slot] * kinds[mix.Kinds[slot]].HeatPerLitre;
+                }
+            }
+
+            return capacity;
+        }
+
         /// <summary>Works out what a tile's mix makes of it, after the mix changed: its heat is left to the caller.</summary>
         public static void Measure(ref FloorLiquidCell tile, NativeArray<FloorLiquidKind> kinds, float filmLitres)
         {
@@ -367,7 +382,9 @@ namespace SS3D.Systems.Liquids
             FloorLiquidChange into = ChangeOf(to);
             into.In.Add(tile.Mix.Share(litres));
             into.DryIn += litres * tile.Dryness;
-            into.HeatIn += tile.Heat * litres / Mathf.Max(tile.Litres, 1e-6f);
+            float share = litres / Mathf.Max(tile.Litres, 1e-6f);
+            into.HeatIn += tile.Heat * share;
+            into.CapacityIn += tile.Capacity * share;
             if (!into.HasArrival)
             {
                 into.HasArrival = true;
@@ -410,10 +427,15 @@ namespace SS3D.Systems.Liquids
             float left = Mathf.Max(tile.Litres - change.Out, 0f);
             float into = change.In.Total;
             tile.Dryness = (left * tile.Dryness + change.DryIn) / Mathf.Max(left + into, 1e-6f);
-            tile.Heat = (tile.Litres > 0f ? tile.Heat * left / tile.Litres : 0f) + change.HeatIn;
+            float kept = tile.Litres > 0f ? left / tile.Litres : 0f;
+            float heat = tile.Heat * kept + change.HeatIn;
+            float capacity = tile.Capacity * kept + change.CapacityIn;
             tile.Mix = tile.Mix.Share(left);
             tile.Mix.Add(change.In);
             Measure(ref tile, Kinds, FilmLitres);
+
+            // A kind past the mix's four slots, or a trace, is counted as the main kind: it keeps its temperature, not its joules.
+            tile.Heat = capacity > 0f ? heat / capacity * tile.Capacity : 0f;
 
             // As much may run in as out, and change what it is.
             bool moved = Mathf.Max(into, change.Out) > StillLitres;

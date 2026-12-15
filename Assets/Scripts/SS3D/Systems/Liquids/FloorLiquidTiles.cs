@@ -235,10 +235,12 @@ namespace SS3D.Systems.Liquids
                 wet = NewTile(cell, floorY, at);
             }
 
-            float before = wet.Capacity;
+            float added = FloorLiquidStepJob.CapacityOf(mix, _kindTable);
+            float heat = wet.Heat + added * (float.IsNaN(kelvin) ? AirKelvin(cell) : kelvin);
+            float capacity = wet.Capacity + added;
             wet.Mix.Add(mix);
             Measure(ref wet);
-            wet.Heat += (wet.Capacity - before) * (float.IsNaN(kelvin) ? AirKelvin(cell) : kelvin);
+            wet.Heat = capacity > 0f ? heat / capacity * wet.Capacity : 0f;
             wet.Quiet = 0;
             Store(cell, wet);
             WakeAround(cell);

@@ -140,6 +140,48 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_tiles.KelvinAt(Tile(0, 0)), Is.EqualTo(330f).Within(1e-2f));
         }
 
+        // A mix holds four kinds: a fifth runs in under the main kind's name, and a trace folds into it. Either way the litres
+        // change what they are, not how hot they are (found with the perf run's 9 kinds, 2026-12-15: lube with a little
+        // welding fuel cooled 50 K in warm air and froze).
+        [Test]
+        public void KindsPastTheSlots_KeepTheTemperature_PouredOrRunIn()
+        {
+            FloorLiquidTraits[] kinds = { new(), new(), new(), new(), new(), new(), new() };
+            float[] heatPerLitre = { 0f, 4000f, 1800f, 1900f, 4100f, 100000f, 2500f };
+            var terrain = new FakeFloorTerrain();
+            terrain.Floor(0, 0, 3, 0);
+            terrain.WallRing(-1, -1, 4, 1);
+            var tiles = new FloorLiquidTiles(terrain, new FakeFloorLiquidGrid(terrain), kinds, Film, Flow, heatPerLitre: heatPerLitre);
+            try
+            {
+                for (byte kind = 1; kind <= 4; kind++)
+                {
+                    Assert.That(tiles.Pour(Tile(0, 0), Vector2.zero, 0f, new FloorLiquidMix(kind, kind == 1 ? 20f : 2f), 300f), Is.True);
+                }
+
+                Assert.That(tiles.Pour(Tile(0, 0), Vector2.zero, 0f, new FloorLiquidMix(5, 0.5f), 300f), Is.True);
+                Assert.That(tiles.KelvinAt(Tile(0, 0)), Is.EqualTo(300f).Within(0.01f), "a fifth kind poured on");
+
+                Assert.That(tiles.Pour(Tile(3, 0), Vector2.zero, 0f, new FloorLiquidMix(6, 20f), 300f), Is.True);
+                Assert.That(tiles.Pour(Tile(3, 0), Vector2.zero, 0f, new FloorLiquidMix(5, 3f), 300f), Is.True);
+                for (int step = 0; step < 200; step++)
+                {
+                    tiles.Step();
+                    for (int x = 0; x <= 3; x++)
+                    {
+                        if (tiles.LitresAt(Tile(x, 0)) > 0f)
+                        {
+                            Assert.That(tiles.KelvinAt(Tile(x, 0)), Is.EqualTo(300f).Within(0.01f), $"tile {x} after step {step}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                tiles.Dispose();
+            }
+        }
+
         private static TileCoord Tile(int x, int y) => new(0, x, y);
 
         private void Pour(int x, int y, float litres, byte kind, float kelvin) =>
