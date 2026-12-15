@@ -16,12 +16,17 @@ namespace SS3D.Systems.Substances
 
         public const string AtmosName = "atmos";
         public const string LiquidsName = "liquids";
+        public const string ExchangeName = "exchange";
 
         private const int AtmosOrder = -40;
         private const int LiquidsOrder = -30;
+        private const int ExchangeOrder = -20;
 
         public static SimulationChannel Atmos => SimulationClock.GetOrCreate(AtmosName, Seconds, pausedByWorldSuspension: true, AtmosOrder);
 
         public static SimulationChannel Liquids => SimulationClock.GetOrCreate(LiquidsName, Seconds, pausedByWorldSuspension: true, LiquidsOrder);
+
+        /// <summary>The exchange stage (Decision 64): the ledger grants what the reservoirs posted, after atmos and floor liquid.</summary>
+        public static SimulationChannel Exchange => SimulationClock.GetOrCreate(ExchangeName, Seconds, pausedByWorldSuspension: true, ExchangeOrder);
     }
 }

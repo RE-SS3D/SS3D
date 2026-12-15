@@ -7,9 +7,10 @@ using UnityEngine;
 namespace SS3D.Systems.Substances
 {
     /// <summary>
-    /// The registry, the reaction resolver, and every server container's heat. Containers react when they change; their heat
-    /// trades with the air on <see cref="TickContainerHeat"/>, which atmos calls after its own tick (the matter tick's
-    /// exchange stage, Decision 9). Only containers off their air's temperature are awake; the rest are checked a few a tick.
+    /// The registry, the reaction resolver, the exchange ledger and every server container's heat. Containers react when they
+    /// change; their heat trades with the air on <see cref="TickContainerHeat"/>, which atmos calls after its own tick (the
+    /// matter tick's exchange stage, Decision 9). Only containers off their air's temperature are awake; the rest are checked
+    /// a few a tick. The ledger (<see cref="Ledger"/>) grants what the reservoirs posted on <see cref="MatterTick.Exchange"/>.
     /// </summary>
     public sealed class SubstancesSubSystem : NetworkSubSystem
     {
@@ -26,6 +27,15 @@ namespace SS3D.Systems.Substances
 
         public ReagentRegistry Registry => _registry;
 
+        /// <summary>Server: the exchange ledger (2026-12_matter-model.md, Decision 63); null off the server.</summary>
+        public MatterLedger Ledger { get; private set; }
+
+        /// <summary>Server: raised on the exchange stage before the ledger grants, for the reservoirs' per-tick posts.</summary>
+        public event Action<MatterLedger> ExchangePosting;
+
+        /// <summary>Server: raised on the exchange stage after the ledger has granted (condensation and the vapour sink).</summary>
+        public event Action<MatterLedger> ExchangeGranted;
+
         /// <summary>Server: the air containers trade heat, gas and flame with; null until atmos is up, when rooms are 20 °C.</summary>
         public ICellAir CellAir { get; set; }
         public ReactionResolver Resolver => _resolver;
@@ -40,8 +50,18 @@ namespace SS3D.Systems.Substances
             RebuildResolver();
         }
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            _registry?.Initialize();
+            Ledger = new MatterLedger(_registry != null ? _registry.Count : 1);
+            MatterTick.Exchange.Subscribe(RunExchange);
+        }
+
         public override void OnStopServer()
         {
+            MatterTick.Exchange.Unsubscribe(RunExchange);
+            Ledger = null;
             _containers.Clear();
             _awake.Clear();
             base.OnStopServer();
@@ -87,6 +107,20 @@ namespace SS3D.Systems.Substances
                     WakeContainer(container);
                 }
             }
+        }
+
+        /// <summary>Server: the exchange stage: the reservoirs post, the ledger grants, then what runs after the grant.</summary>
+        private void RunExchange()
+        {
+            MatterLedger ledger = Ledger;
+            if (!IsServerInitialized || ledger == null)
+            {
+                return;
+            }
+
+            ExchangePosting?.Invoke(ledger);
+            ledger.Exchange();
+            ExchangeGranted?.Invoke(ledger);
         }
 
         public void RegisterContainer(SubstanceContainer container)
