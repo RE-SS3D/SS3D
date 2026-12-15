@@ -168,6 +168,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - `GasCanisterTests` covers the release and leak maths, a spawned canister's pressure, the valve filling its tile to the release pressure, a shot punching a hole that leaks, a blunt hit leaving none, a blast through `StructuralDamageService` wearing the casing without a hole, jet tints from a gas's visual profile, breaking dumping everything, setup save and restore, the panel snapshot round trip and the stepper's range.
 
 - `Testing/ui/validate.sh --steps compile,round-reset` runs a focused host stop/restart, depletes a cell before Stop and checks oxygen returns in a fresh simulation. The sandbox pilot also carries this regression. Remote dedicated-server replay remains required for release acceptance.
+- `MatterBaselineAtmosTests` ([matter model](../2026-12_matter-model.md) phase 0) pins the gas table, a mixed sealed room's moles, energy and settling, and the plasma burn's numbers (one cell's tick, a room fire over 10 s, 500,000 J a mole). `MatterBaselineBodyTests` pins the breath's swap through `HealthEnvironmentExposure.ExchangeBreath`. `Testing/performance/matter_perf.py` ([runbook](../../../Testing/performance/README.md#matter-budget)) records the atmos tick in a normal round, a 5,000-tile flood and a breach.
 
 ## Depends on / Used by
 

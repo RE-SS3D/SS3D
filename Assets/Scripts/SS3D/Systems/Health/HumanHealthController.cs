@@ -1000,23 +1000,7 @@ namespace SS3D.Systems.Health
             }
 
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
-            AtmosSimulation simulation = atmos.Simulation;
-            if (!simulation.TryRemoveMoles(
-                    coord,
-                    AtmosConstants.Oxygen,
-                    request,
-                    out float removed,
-                    out float sourceTemperature)
-                || removed <= 0f)
-            {
-                return;
-            }
-
-            simulation.TryAddMolesAtTemperature(
-                coord,
-                AtmosConstants.CarbonDioxide,
-                removed,
-                sourceTemperature);
+            HealthEnvironmentExposure.ExchangeBreath(atmos.Simulation, coord, request);
         }
 
         [Server]

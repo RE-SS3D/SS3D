@@ -1,8 +1,8 @@
 > Implements: [chemistry.md §2](../design/chemistry.md#2-reagents), [§4–§6](../design/chemistry.md#4-reactions), [§8–§9](../design/chemistry.md#8-bloodstream--feeding-the-existing-systemic-model); [atmospherics.md §3](../design/atmospherics.md#3-the-gas-set), [§5](../design/atmospherics.md#5-fire); [health.md §2–§3](../design/health.md#2-damage-model--two-tiers); [cleaning.md §2](../design/cleaning.md#2-mess)
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
-> Status: planned
+> Status: in-progress
 
-**Progress:** Designed in an implementation grill on 2026-12-14/15. No phase started. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
+**Progress:** Phase 0 done on `feature/matter-model` (PR A, draft); phase 1 next. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -133,18 +133,46 @@ Settled in an implementation grill on 2026-12-14/15.
 | 19 | Every container exchanges heat with its cell; only an open one exchanges matter. No pressurised or bursting containers in this effort. |
 | 20 | This effort wires gas release (gas into the cell through the ledger), ignition (the existing hotspot path), flash-freeze (heat out of the cell through the ledger) and small blast (the existing blast model, small yield). Foam stays in the chemistry gameplay plan. |
 | 21 | The design changes below go in the same branch as this doc. |
+| 22 | Three PRs, not one per phase (owner, 2026-12-15): develop moves too fast for seven reviews in a row. The docs ride with phases 0 and 1. |
 
 ## Phases
 
-Each phase is its own PR. Phase numbers follow the build order (Decision 17).
+Phase numbers follow the build order (Decision 17). The phases ship as three PRs (Decision 22):
+
+| PR | Phases | Why together |
+|---|---|---|
+| **A: Foundation** | docs, 0, 1 | Phase 1 (gases onto reagents, integer ids, protocol bump) touches atmos, substances and network messages, so it conflicts with develop most and should land first and fast. Phase 0's baselines prove it changed nothing. |
+| **B: Heat and bodies** | 2, 3 | Both build only on the registry; mostly new code, so few conflicts. Together they give the first playable slice. |
+| **C: Matter tick** | 4, 5, 6 | The liquid port, ledger and reaction engine depend on each other and share Decision 18's budget, so they are profiled and reviewed together. |
+
+A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session.
 
 ### Phase 0: baselines
 
-- [ ] EditMode conservation fixtures: total moles and energy in a sealed atmos room over N ticks; total litres on a sealed floor (after #1786); a container's heat through a pour.
-- [ ] A server benchmark in `Testing/performance/`: a 5,000-tile flood with a breach, plus a normal round, reporting the liquid step, atmos tick and allocations. Records Decision 18's numbers on today's code.
-- [ ] Pin today's behaviour that later phases must keep: plasma fire spread and burn numbers, breath exchange, toxin from plasma exposure over 60 s, #1786's drying times.
+- [x] EditMode conservation fixtures: total moles and energy in a sealed atmos room over N ticks; total litres on a sealed floor (after #1786); a container's heat through a pour. In `Tests/EditMode/Matter/` (`MatterBaseline*Tests`); each pin logs `[matter-pin] name=value`.
+- [x] A server benchmark in `Testing/performance/`: a 5,000-tile flood with a breach, plus a normal round, reporting the liquid step, atmos tick and allocations. Records Decision 18's numbers on today's code. `matter_perf.py` and `MatterPerfAutomation` ([runbook](../../Testing/performance/README.md#matter-budget)). Firststation has only 1,558 floor tiles within reach of the spawn, so the 5,000-tile point waits for a bigger map; the numbers below are at 1,558.
+- [x] Pin today's behaviour that later phases must keep: plasma fire spread and burn numbers, breath exchange, toxin from plasma exposure over 60 s, #1786's drying times. Also the gas table, every reagent's physical numbers and the floor catalog's tuned numbers, which phase 1 moves.
 
 **Checks:** EditMode; targeted perf run.
+
+**Today's budget numbers** (development player, Ryzen 7 5700X, Firststation, `matter_perf.py run --gamescope`, 2026-12-15), per server tick, p50 / p95; the last column is what a frame a tick fired in allocated over a quiet one:
+
+| Sample | Atmos tick | Floor liquid step | Allocated |
+|---|---|---|---|
+| Normal round | 5.0 / 5.6 ms | 0 | 62 KB |
+| 1,558 tiles flooded | 4.9 / 5.5 ms | 5.4 / 10.6 ms | 137 KB |
+| The same, hull breached beside it | 5.0 / 5.6 ms | 6.0 / 11.1 ms | 93 KB |
+
+Decision 18 asks at most 1 ms in a normal round, 2 ms with a 5,000-tile flood and a breach, and nothing allocated. Today's step is five times over at a third of that flood, and the atmos tick alone takes 5 ms on Firststation. Phase 4 has the most to win; the allocations are not yet split between the two channels (the run's Profiler captures can).
+
+**What the baselines found** (constraints for later phases):
+
+- The plasma burn releases exactly 500,000 J per mole burned, and one tick burns an eighth of a cell's plasma at 10 mol with 40 mol O₂ (1.25 mol, the cell to 1,350 K). Phase 6's rate recipe carries both.
+- A breath keeps the cell's temperature, not its energy: CO₂ goes back at the air's temperature, and its specific heat (3) isn't O₂'s (2). Phase 5 moves the breath onto the ledger as moles and joules; it must keep the pinned moles and decide which of the two it keeps.
+- A healthy liver clears the toxin of air up to about 37 % plasma: 10 % never builds, 50 % reaches 0.6 in a minute and pure plasma 3.0. Decision 14's tuning starts from these.
+- A sealed floor keeps its total litres to within 0.001 %, but each kind drifts by up to 0.2 % as tiles mix (water −0.11 %, welding fuel +0.21 % over 1,500 steps). Phase 4 must do no worse, and the ledger's conservation checks need per-kind totals, not only the floor's.
+- A litre of water on one tile dries in 147 s against its `DrySeconds` of 120, since it dries off its surface; what stains dries in exactly its own.
+- Every reagent liquid at room temperature is a floor kind, plasma and the test precursors included; untuned ones dry up in 120 s.
 
 ### Phase 1: one registry, integer ids
 

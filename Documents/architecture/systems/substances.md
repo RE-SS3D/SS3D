@@ -39,6 +39,7 @@ Volume-first liquid vessels with networked mixture entries, pour-triggered fixed
 ## Tests
 
 - EditMode: `SubstanceContainerTests` (capacity, proportional removal, exact recipe yield and thermal delta, heat-gated near-miss, incompatible-pair hazard). Networked transfer/pour interactions have no automated coverage.
+- EditMode `MatterBaselineContainerTests` ([matter model](../2026-12_matter-model.md) phase 0): every reagent's molar mass, mL a mole and boiling, freezing and flash points, and what the two real recipes do to a 100 mL batch (+5 K and +40 K, 100 mL out, the cold near miss releasing gas).
 
 ## Depends on / Used by
 
