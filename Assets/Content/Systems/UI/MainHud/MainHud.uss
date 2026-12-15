@@ -188,8 +188,9 @@
     z-index: 10;
 }
 
+/* Not the gear group: HandsGearStrip.uss places it absolutely, off the hands' left, and this rule's two classes would
+   outrank that and put it back in the strip's layout (2026-12-14: the hands sat off centre, the gear a strip away). */
 .main-hud .equipment-grid__row,
-.main-hud .hands-gear-strip__gear,
 .main-hud .hands-gear-strip__hands {
     position: relative;
 }
