@@ -10,7 +10,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// combat stance, the upper body keeps what the body posed. A seat without one sits procedurally: the hips go to the seat
     /// (<see cref="ProceduralBodyState.SeatHips"/>), tipped back a little, the legs bend so the feet rest on the floor in
     /// front of it, and free hands rest on the thighs; everything above the hips keeps what the body posed (the aim, a held
-    /// item, the look).
+    /// item, the look). Seated, the body flops with the seat's motion (<see cref="SeatFlop"/>).
     /// <para>
     /// Sitting down and getting up are never snapped (owner, 2026-12-15). The server moves the root at once, so whenever the
     /// body takes or leaves a seat, or its root jumps while it does, this layer starts from the pose the body showed last
@@ -38,6 +38,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _hasShown;
         /// <summary>Each authored pose's bones on this rig, by the pose's bone order (null where the rig has none).</summary>
         private readonly Dictionary<HumanoidKeyPose, Transform[]> _poseBones = new();
+        private readonly SeatFlop _flop = new();
         private HashSet<Transform> _upperBody;
         private bool _wasSeated;
         private Vector3 _lastRoot;
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _wasSeated = false;
                 _carry = 0f;
                 _transitionLeft = 0f;
+                _flop.Reset();
                 Remember(rig);
                 return;
             }
@@ -90,6 +92,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (seated)
             {
                 PoseSeated(frame);
+                _flop.Apply(frame, dt, jumped, 1f - _carry);
+            }
+            else
+            {
+                _flop.Reset();
             }
 
             if (_carry > 0f)

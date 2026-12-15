@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
@@ -222,6 +223,43 @@ namespace SS3D.Tests.EditMode
             pushes.ApplyTo(ref floating, RunSpeed);
 
             Assert.That(floating.CoastVelocity.magnitude, Is.EqualTo(RunSpeed).Within(1e-5f));
+        }
+
+        [Test]
+        public void AddedShoves_SumOnTheShoveTheBodyHas_UpToTheCap()
+        {
+            BodyMoveState state = new() { Shove = new Vector3(1f, 0f, 0f) };
+            ServerBodyPushes pushes = new();
+
+            pushes.AddShove(new Vector3(1.5f, 0f, 0f), SeatRules.MaxGlide);
+            pushes.ApplyTo(ref state, RunSpeed);
+            Assert.That(state.Shove.x, Is.EqualTo(2.5f).Within(1e-5f), "a second spray adds to the glide");
+
+            for (int i = 0; i < 5; i++)
+            {
+                pushes.AddShove(new Vector3(SeatRules.SprayPush, 0f, 0f), SeatRules.MaxGlide);
+            }
+
+            pushes.ApplyTo(ref state, RunSpeed);
+            Assert.That(state.Shove.magnitude, Is.EqualTo(SeatRules.MaxGlide).Within(1e-5f));
+        }
+
+        [Test]
+        public void ARollingSeatsGlide_GoesFurtherThanAStandingShove()
+        {
+            BodyMoveState standing = new() { Shove = new Vector3(SeatRules.SprayPush, 0f, 0f) };
+            BodyMoveState rolling = standing;
+            float standingWay = 0f;
+            float rollingWay = 0f;
+            for (int i = 0; i < 300; i++)
+            {
+                standingWay += BodyPushStep.TakePush(ref standing, false, Tick).x;
+                rollingWay += BodyPushStep.TakePush(ref rolling, false, Tick, SeatRules.GlideDecayRate).x;
+            }
+
+            Assert.That(standingWay, Is.LessThan(0.4f), "a standing body barely moves");
+            Assert.That(rollingWay, Is.GreaterThan(1.5f), "a spray glides the chair a tile or more");
+            Assert.That(rolling.Shove, Is.EqualTo(Vector3.zero), "and it comes to rest");
         }
     }
 }

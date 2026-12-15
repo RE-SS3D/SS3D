@@ -38,6 +38,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public const float RollSpeedFactor = 0.6f;
 
+        /// <summary>A fire extinguisher's spray pushes a rolling seat's sitter back this fast, m/s, each spray (/tg/ <c>newtonian_move</c> on an office chair).</summary>
+        public const float SprayPush = 1.6f;
+
+        /// <summary>The fastest sprays add up to, m/s.</summary>
+        public const float MaxGlide = 4f;
+
+        /// <summary>
+        /// How quickly a push on a rolling seat dies away, per second: the wheels let it glide on, where a standing body's
+        /// shove stops in a fifth of a second (<c>BodyPushStep.ShoveDecayRate</c>).
+        /// </summary>
+        public const float GlideDecayRate = 0.8f;
+
         /// <summary>The fastest a seat spins, degrees a second.</summary>
         public const float SpinMaxRate = 540f;
 

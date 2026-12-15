@@ -95,6 +95,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void ServerAddCoastImpulse(Vector3 impulse) => _serverPushes.CoastImpulse(impulse);
 
+        /// <summary>Server: a push that adds to the body's shove, the sum held to <paramref name="cap"/> m/s (a spray on a rolling seat).</summary>
+        public void ServerAddShove(Vector3 velocity, float cap) => _serverPushes.AddShove(velocity, cap);
+
         /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
         public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
 

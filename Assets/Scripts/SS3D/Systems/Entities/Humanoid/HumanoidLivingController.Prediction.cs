@@ -465,10 +465,14 @@ namespace SS3D.Systems.Entities.Humanoid
             return 0f;
         }
 
-        /// <summary>Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner).</summary>
+        /// <summary>
+        /// Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner); in a
+        /// rolling seat the shove glides on (<see cref="SeatRules.GlideDecayRate"/>) and the seat rolls along with it.
+        /// </summary>
         private void PushStep(float deltaTime)
         {
-            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime);
+            float decay = SeatRegistry.IsRolling(gameObject) ? SeatRules.GlideDecayRate : BodyPushStep.ShoveDecayRate;
+            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, decay);
             if (BodyRagdoll == null || BodyRagdoll.TakesUprightPushes)
             {
                 MoveController(push);
