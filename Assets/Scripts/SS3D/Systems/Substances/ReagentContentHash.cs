@@ -13,21 +13,27 @@ namespace SS3D.Systems.Substances
     {
         private static uint? Cached;
 
+        private static ReagentRegistry CachedRegistry;
+
         /// <summary>The hub prefab's registry hash; 0 without one.</summary>
-        public static uint Current => Cached ??= Read();
+        public static uint Current => Cached ??= HubRegistry != null ? HubRegistry.ContentHash : 0u;
+
+        /// <summary>The registry on the network systems hub prefab: the same asset the spawned hub's substances read.</summary>
+        public static ReagentRegistry HubRegistry => CachedRegistry != null ? CachedRegistry : CachedRegistry = Read();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
         {
             Cached = null;
+            CachedRegistry = null;
             ProtocolVersion.ContentHashSource = () => Current;
         }
 
-        private static uint Read()
+        private static ReagentRegistry Read()
         {
             GameObject hub = Resources.Load<GameObject>(NetworkSystemsHub.ResourcesPrefabPath);
             SubstancesSubSystem substances = hub != null ? hub.GetComponentInChildren<SubstancesSubSystem>(true) : null;
-            return substances != null && substances.Registry != null ? substances.Registry.ContentHash : 0u;
+            return substances != null ? substances.Registry : null;
         }
     }
 }

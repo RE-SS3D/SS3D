@@ -108,6 +108,12 @@ namespace SS3D.Systems.Substances
                             continue;
                         }
 
+                        if (IndexOf(entry.ReagentId) == ReagentRegistry.None)
+                        {
+                            Log.Error(this, $"{name} starts with '{entry.ReagentId}', which isn't in the reagent registry: it starts without it.");
+                            continue;
+                        }
+
                         Add(entry.ReagentId, entry.VolumeMl);
                     }
                 }

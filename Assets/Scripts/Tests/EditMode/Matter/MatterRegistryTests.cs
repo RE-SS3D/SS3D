@@ -130,6 +130,16 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(withGas.Registry.ContentHash, Is.Not.EqualTo(same.Registry.ContentHash));
         }
 
+        // Atmos reads the substances subsystem's registry, and a container that starts before the hub is spawned (a dedicated
+        // server's scene objects) reads the hub prefab's: the same asset the hash covers either way.
+        [Test]
+        public void BeforeTheHubIsUp_TheRegistryIsTheHubPrefabs()
+        {
+            Assert.That(SubstancesSubSystem.CurrentRegistry, Is.SameAs(ReagentContentHash.HubRegistry));
+            Assert.That(ReagentContentHash.HubRegistry, Is.SameAs(_registry));
+            Assert.That(SubstancesSubSystem.IndexOf("water"), Is.EqualTo(_registry.IndexOf("water")));
+        }
+
         [Test]
         public void TheHandshake_SendsTheHubPrefabsRegistryHash()
         {

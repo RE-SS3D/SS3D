@@ -207,11 +207,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             return copy;
         }
 
-        /// <summary>The station's gases, by gas index.</summary>
-        private static IReadOnlyList<ReagentDefinition> KnownGases() =>
-            SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Reagents != null
-                ? atmos.Reagents.Gases
-                : Array.Empty<ReagentDefinition>();
+        private static IReadOnlyList<ReagentDefinition> KnownGases() => SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Reagents != null
+            ? atmos.Reagents.Gases : Array.Empty<ReagentDefinition>();
 
         private static string FormatNumber(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 

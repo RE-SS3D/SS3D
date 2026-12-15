@@ -11,28 +11,19 @@ namespace SS3D.Systems.Atmospherics
         public bool TryGetTemperatureAt(Vector3 world, out float kelvin)
         {
             kelvin = 0f;
-            if (!SubSystems.TryGet(out TileSubSystem tile) || tile.CurrentMap == null)
-                return false;
-
-            TileCoord coord = tile.QueryService.WorldToTile(world, tile.CurrentMap.MapId);
-            if (!TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info))
+            if (!SubSystems.TryGet(out TileSubSystem tile) || tile.CurrentMap == null
+                || !TryGetCellDebugInfo(tile.QueryService.WorldToTile(world, tile.CurrentMap.MapId), out AtmosCellDebugInfo info))
                 return false;
 
             kelvin = info.Temperature;
             return true;
         }
 
-        /// <summary>Hands substances this as its air temperature, once the simulation is up.</summary>
-        private void BindCellTemperatures()
+        /// <summary>Hands substances this as its air temperature once the simulation is up, and takes it back.</summary>
+        private void BindCellTemperatures(bool bind)
         {
-            if (SubSystems.TryGet(out SubstancesSubSystem substances))
-                substances.CellTemperatures = this;
-        }
-
-        private void UnbindCellTemperatures()
-        {
-            if (SubSystems.TryGet(out SubstancesSubSystem substances) && ReferenceEquals(substances.CellTemperatures, this))
-                substances.CellTemperatures = null;
+            if (SubSystems.TryGet(out SubstancesSubSystem substances) && (bind || ReferenceEquals(substances.CellTemperatures, this)))
+                substances.CellTemperatures = bind ? this : null;
         }
     }
 }
