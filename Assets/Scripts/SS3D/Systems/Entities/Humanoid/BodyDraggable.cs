@@ -337,6 +337,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_ragdoll.IsKnockedDown)
             {
+                // A body at rest goes back under physics to be pulled (a dragged one never comes to rest).
+                _ragdoll.ServerWakeRagdoll();
                 _limbLift.Watch(_draggerObject.transform, Time.deltaTime);
             }
             else if (IsOnController() && !Owner.IsValid)

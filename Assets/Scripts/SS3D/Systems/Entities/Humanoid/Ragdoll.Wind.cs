@@ -84,8 +84,11 @@ namespace SS3D.Systems.Entities.Humanoid
         private void FixedUpdate()
         {
             TickShockSpasm();
+            TickToppleSnap();
             if (WindFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
                 return;
+
+            ServerWakeRagdoll();
 
             foreach (Transform part in _ragdollParts)
             {

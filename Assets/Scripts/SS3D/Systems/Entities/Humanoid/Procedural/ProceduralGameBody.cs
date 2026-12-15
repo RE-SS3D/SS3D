@@ -176,8 +176,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.BodyState = new ProceduralBodyState
             {
                 Presentation = presentation,
-                // The Animator's Speed, eased as the orchestrator sets it: what Ragdoll picks the Downed fall by.
-                GaitSpeed = _gameAnimator.GetFloat(Animations.Humanoid.MovementSpeed),
                 LimpSide = snapshot.LimpSide,
                 InjuredLeg = snapshot.InjuredLeg,
                 InjuredArmLeft = snapshot.InjuredArmLeft,

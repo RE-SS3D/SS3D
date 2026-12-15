@@ -64,26 +64,6 @@ namespace SS3D.Systems.Entities.Humanoid
     }
 
     /// <summary>
-    /// Server: the Downed fall's root motion for a body an owner steps (P4.5, Decision 23). The server's animator plays the
-    /// fall, each frame's travel adds up here, and the body's next step moves its controller by it, so walls stop it and the
-    /// reconcile brings the owner the result.
-    /// </summary>
-    public sealed class ServerRootMotion
-    {
-        private Vector3 _pending;
-
-        public void Add(Vector3 delta) => _pending += delta;
-
-        /// <summary>The travel since the last step, cleared.</summary>
-        public Vector3 Take()
-        {
-            Vector3 taken = _pending;
-            _pending = Vector3.zero;
-            return taken;
-        }
-    }
-
-    /// <summary>
     /// Server, for a body its owner steps: the motion sample watchers get, and the owner's ticks on the server's. The root is
     /// where the server's step left it; the aim, gait and intent are what the owner sent for the tick it made that input on
     /// (<see cref="BodyMoveReplicate.MotionTick"/>, mapped by <see cref="MotionOffset"/>), so both show at one tick. The owner

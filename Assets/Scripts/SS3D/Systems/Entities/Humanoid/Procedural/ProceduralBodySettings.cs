@@ -442,10 +442,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HurtingOverlayRate = 8f;
 
         [Header("Downed")]
-        [Tooltip("Seconds a fall takes to blend in from the pose the body showed, eased in and out (the game's controller "
-            + "cross-fades in 0.15 s, which reads as a snap).")]
-        public float FallBlendInSeconds = 0.3f;
-        [Tooltip("A floor blend (into a fall, onto the floor, a roll, into a get-up) plays on the motion the body had as it "
+        [Tooltip("A floor blend (onto the floor, a roll, into a get-up) plays on the motion the body had as it "
             + "started, slowing by half every this many seconds, instead of freezing it. 0 starts every blend from a still pose.")]
         public float FloorCarryHalfLife = 0.05f;
         [Tooltip("The game's crawl speed, m/s: its walk speed times DownedCrawlSpeedMultiplier (5 x 0.3 x 0.25), which the "

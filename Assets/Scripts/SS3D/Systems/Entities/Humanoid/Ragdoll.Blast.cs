@@ -19,6 +19,56 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private Vector3 _blastShove;
 
+        /// <summary>Server: how long a shove's topple still falls under extra gravity (<see cref="KnockdownPush.ToppleSnapSeconds"/>).</summary>
+        private float _toppleSnapLeft;
+
+        /// <summary>A shoved body falls under extra gravity for a moment after it topples, so it lands fast (physics step).</summary>
+        private void TickToppleSnap()
+        {
+            if (_toppleSnapLeft <= 0f)
+            {
+                return;
+            }
+
+            _toppleSnapLeft -= Time.fixedDeltaTime;
+            if (_currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority() || !HasFloorSupport())
+            {
+                return;
+            }
+
+            Vector3 extra = Physics.gravity * KnockdownPush.ToppleExtraGravity;
+            foreach (Transform part in _ragdollParts)
+            {
+                if (part.TryGetComponent(out Rigidbody body) && !body.isKinematic)
+                {
+                    body.AddForce(extra, ForceMode.Acceleration);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Server: a hit that leaves the body standing knocks it back, away from <paramref name="hitFrom"/>, by
+        /// <paramref name="shoveShare"/> of a shove's push (a shove is 1 m at <see cref="BodyPushStep.ShoveDecayRate"/>). A body
+        /// already down, or a hit with no origin, is left be.
+        /// </summary>
+        [Server]
+        public void ServerKnockBack(Vector3? hitFrom, float shoveShare)
+        {
+            if (!hitFrom.HasValue || shoveShare <= 0f || _presentation != BodyPresentationState.Locomotion)
+            {
+                return;
+            }
+
+            Vector3 away = transform.position - hitFrom.Value;
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f)
+            {
+                return;
+            }
+
+            ServerApplyBlast(away.normalized * (BodyPushStep.ShoveDecayRate * shoveShare), false);
+        }
+
         /// <param name="velocity">Planar velocity, from <see cref="SS3D.Systems.StructuralDamage.BlastPush"/>.</param>
         /// <param name="knockdown">Whether this blast floors the body; anything else only shoves an upright one.</param>
         [Server]
@@ -73,6 +123,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private void LaunchBones(Vector3 velocity)
         {
             if (!IsRagdollPhysicsAuthority()) return;
+            ServerWakeRagdoll();
             // Bones in space have no gravity, so any lift there would carry them off the station's plane for good.
             if (HasFloorSupport()) velocity.y = velocity.magnitude * LaunchLift;
 

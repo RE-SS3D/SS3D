@@ -101,6 +101,10 @@ namespace SS3D.Systems.Audio
             _gameBody = GetComponent<ProceduralGameBody>();
             _left = CreateVoice("FootstepLeft");
             _right = CreateVoice("FootstepRight");
+            if (!TryGetComponent(out RagdollThudAudio _))
+            {
+                gameObject.AddComponent<RagdollThudAudio>();
+            }
 #endif
         }
 

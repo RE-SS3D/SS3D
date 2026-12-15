@@ -64,7 +64,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// A Downed clip (a fall, a lying loop, a get-up) on <paramref name="layer"/>, captured as <paramref name="actionName"/> over the
+        /// A Downed clip (a lying loop, a get-up) on <paramref name="layer"/>, captured as <paramref name="actionName"/> over the
         /// whole body, leaving at <paramref name="blendOutStart"/> seconds over <paramref name="blendOut"/>.
         /// </summary>
         public static ViewerCaptureSpec Floor(string actionName, string stateName, float length, ActionBodyPart part, int layer, float blendIn,

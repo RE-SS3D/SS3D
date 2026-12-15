@@ -14,12 +14,14 @@ namespace SS3D.Editor
         private const string DownedCrawlTreeName = "Downed Crawl 1D";
         /// <summary>The face-up lying state a Downed body no longer has (the owner, 2026-12-08); a rebuild removes it.</summary>
         private const string RetiredFaceUpState = "Downed Face Up";
+        /// <summary>The captured fall states a Downed body no longer plays: it falls as a ragdoll (the owner, 2026-12-15); a rebuild removes them.</summary>
+        private static readonly string[] RetiredFallStates = { "Downed Fall Stand", "Downed Fall Walk", "Downed Fall Run" };
 
         /// <summary>
-        /// Downed on Full Body Override (<see cref="DownedAnimation"/>): a fall state per gait, the belly-down Crawl blend
-        /// (still pose to Zombie Crawl on Speed, calibrated to the Downed crawl speed); a Downed body always lies on its belly.
-        /// <see cref="Ragdoll"/> plays them by name, so Any State no longer enters Crawl on IsCrawling: that transition
-        /// would cut a fall short. Each state leaves for Empty Override when IsCrawling clears.
+        /// Downed on Full Body Override (<see cref="DownedAnimation"/>): the belly-down Crawl blend (still pose to Zombie Crawl
+        /// on Speed, calibrated to the Downed crawl speed); a Downed body always lies on its belly. <see cref="Ragdoll"/> plays
+        /// it by name at the end of its bone blend, so Any State does not enter Crawl on IsCrawling. It leaves for Empty
+        /// Override when IsCrawling clears.
         /// </summary>
         public static string WireDownedStates(AnimatorController controller, float humanScale)
         {
@@ -70,18 +72,14 @@ namespace SS3D.Editor
             ConfigureDownedState(crawlState, crawlTree, empty);
             log.Add($"{DownedAnimation.CrawlState}: crawl {clipSpeed:F2} m/s -> {crawlSpeed:F2} m/s, timeScale {children[1].timeScale:F2}");
 
-            AnimatorState retiredFaceUp = FindState(machine, RetiredFaceUpState);
-            if (retiredFaceUp != null)
+            foreach (string retiredName in RetiredFallStates.Append(RetiredFaceUpState))
             {
-                machine.RemoveState(retiredFaceUp);
-            }
-
-            for (int index = 0; index < DownedAnimation.Falls.Length; index++)
-            {
-                DownedAnimation.Clip fall = DownedAnimation.Falls[index];
-                AnimatorState state = FindOrCreateState(machine, fall.StateName, new Vector3(550, 200 + 60 * index, 0));
-                ConfigureDownedState(state, LoadPackClip($"{AnimationsRoot}/{fall.File}", fall.ClipName), empty);
-                log.Add($"{fall.StateName}: {fall.ClipName} frames {fall.FirstFrame}-{fall.LastFrame}");
+                AnimatorState retired = FindState(machine, retiredName);
+                if (retired != null)
+                {
+                    machine.RemoveState(retired);
+                    log.Add($"removed {retiredName}");
+                }
             }
 
             EditorUtility.SetDirty(controller);
@@ -117,14 +115,13 @@ namespace SS3D.Editor
         }
 
         /// <summary>
-        /// Humanoid import for the Downed clips (<see cref="DownedAnimation"/>). All bake rotation and height but keep
-        /// their travel out of the pose: <see cref="Ragdoll"/> moves the controller by a fall's root motion, so a fall
-        /// stops at walls, and the controller moves a crawling body. The still pose stays centred on the root with them.
+        /// Humanoid import for the Downed clips (<see cref="DownedAnimation"/>). Both bake rotation and height but keep
+        /// their travel out of the pose: the controller moves a crawling body, and the still pose stays centred on the root.
         /// </summary>
         private static void ConfigureDownedImports()
         {
             Avatar xBot = AssetDatabase.LoadAllAssetsAtPath(XBotAvatarPath).OfType<Avatar>().FirstOrDefault();
-            var clips = DownedAnimation.Falls.Concat(new[] { DownedAnimation.Still, DownedAnimation.Crawl });
+            var clips = new[] { DownedAnimation.Still, DownedAnimation.Crawl };
             foreach (IGrouping<string, DownedAnimation.Clip> file in clips.GroupBy(clip => clip.File))
             {
                 string path = $"{AnimationsRoot}/{file.Key}";

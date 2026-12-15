@@ -2,8 +2,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
     /// Downed clips on the Full Body Override layer (health.md §4). The editor rebuild imports and trims them from this
-    /// table and builds the states. <see cref="Ragdoll"/> blends a ragdoll (or, with its ragdoll fall off, the end of a fall
-    /// for the body's gait) into the belly-down lying state, whichever way the body landed.
+    /// table and builds the states. <see cref="Ragdoll"/> blends a ragdoll into the belly-down lying state, whichever way the
+    /// body landed.
     /// </summary>
     public static class DownedAnimation
     {
@@ -12,10 +12,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>Belly down: a 1D blend on Speed from <see cref="Still"/> (0) to <see cref="Crawl"/> (walk speed).</summary>
         public const string CrawlState = "Crawl";
-
-        /// <summary>Animator Speed below this falls from standing; above <see cref="RunGaitSpeed"/> it falls from a run.</summary>
-        public const float WalkGaitSpeed = 0.1f;
-        public const float RunGaitSpeed = 0.65f;
 
         public readonly struct Clip
         {
@@ -39,31 +35,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        // Mixamo "Dying" from standing: steps back and folds onto its belly by frame ~99, then lies still.
-        public static readonly Clip FallStanding = new(
-            "Downed Fall Stand", "Downed/X Bot@Dying.fbx", "Mix_Dying", 0, 104, false);
-
-        // Shooter Pack "walking to dying": falls forward onto its belly about 2 m on, still from frame ~65.
-        public static readonly Clip FallWalking = new(
-            "Downed Fall Walk", "Downed/X Bot@Walking To Dying.fbx", "Mix_WalkingToDying", 0, 70, false);
-
-        // Shooter Pack "rifle run to dying": tumbles about 3.4 m and ends on its back, still from frame ~37.
-        public static readonly Clip FallRunning = new(
-            "Downed Fall Run", "Downed/X Bot@Rifle Run To Dying.fbx", "Mix_RifleRunToDying", 0, 44, false);
-
-        /// <summary>The end of <see cref="FallStanding"/>, held: the belly-down pose while not crawling.</summary>
+        /// <summary>The end of Mixamo "Dying" (it folds onto its belly by frame ~99), held: the belly-down pose while not crawling.</summary>
         public static readonly Clip Still = new(
             "", "Downed/X Bot@Dying.fbx", "Mix_DownedStill", 106, 132, true);
 
         // Shooter Pack "zombie crawl": flat on the belly, pulling with the arms, legs dragging. 0.38 m/s in place.
         public static readonly Clip Crawl = new(
             "", "Downed/X Bot@Zombie Crawl.fbx", "Mix_ZombieCrawl", 0, 154, true);
-
-        public static readonly Clip[] Falls = { FallStanding, FallWalking, FallRunning };
-
-        public static Clip FallFor(float animatorSpeed) =>
-            animatorSpeed >= RunGaitSpeed ? FallRunning
-            : animatorSpeed >= WalkGaitSpeed ? FallWalking
-            : FallStanding;
     }
 }

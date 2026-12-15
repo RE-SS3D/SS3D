@@ -2567,18 +2567,18 @@ CharacterJoint:
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 0
+    limit: 40
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
     spring: 0
     damper: 0
   m_Swing1Limit:
-    limit: 0
+    limit: 70
     bounciness: 0
     contactDistance: 0
   m_Swing2Limit:
-    limit: 0
+    limit: 25
     bounciness: 0
     contactDistance: 0
   m_EnableProjection: 1
@@ -3268,7 +3268,7 @@ CharacterJoint:
     spring: 0
     damper: 0
   m_LowTwistLimit:
-    limit: -80
+    limit: -135
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
@@ -3531,11 +3531,11 @@ CharacterJoint:
     spring: 0
     damper: 0
   m_LowTwistLimit:
-    limit: -100
+    limit: -135
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 20
+    limit: 5
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
@@ -4604,7 +4604,7 @@ CharacterJoint:
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 70
+    limit: 95
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
@@ -5612,7 +5612,7 @@ CharacterJoint:
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 70
+    limit: 95
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
@@ -6945,11 +6945,11 @@ CharacterJoint:
     spring: 0
     damper: 0
   m_LowTwistLimit:
-    limit: -100
+    limit: -135
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 20
+    limit: 5
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
@@ -7278,18 +7278,18 @@ CharacterJoint:
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:
-    limit: 0
+    limit: 40
     bounciness: 0
     contactDistance: 0
   m_SwingLimitSpring:
     spring: 0
     damper: 0
   m_Swing1Limit:
-    limit: 0
+    limit: 70
     bounciness: 0
     contactDistance: 0
   m_Swing2Limit:
-    limit: 0
+    limit: 25
     bounciness: 0
     contactDistance: 0
   m_EnableProjection: 1
@@ -7767,11 +7767,18 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
   _downedFall:
-    _enabled: 1
     _minSeconds: 0.6
     _maxSeconds: 2.5
     _settleSpeed: 0.3
   _armatureRoot: {fileID: 8356004225170572391}
+  _muscles:
+    _limitSpringPerKg: 40
+    _limitDamperPerKg: 12
+    _driveSpringPerKg: 1.5
+    _driveDamperPerKg: 0.25
+    _fadeSeconds: 2.5
+    _settleSpeed: 0.2
+    _settledFadeScale: 3
 --- !u!114 &8703868999579586524
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7813,8 +7820,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 2930813178971533500}
   _staggerDuration: 0.3
-  _seatProximityDistance: 0.5
-  _seatFacingAngle: 45
 --- !u!114 &9100001003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9854,7 +9859,7 @@ CharacterJoint:
     spring: 0
     damper: 0
   m_LowTwistLimit:
-    limit: -80
+    limit: -135
     bounciness: 0
     contactDistance: 0
   m_HighTwistLimit:

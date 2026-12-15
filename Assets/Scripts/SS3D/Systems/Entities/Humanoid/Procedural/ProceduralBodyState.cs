@@ -37,11 +37,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Changes for every injured wave (the game's Emote trigger while limping): each change plays it once.</summary>
         public int WaveSequence;
         /// <summary>
-        /// How fast the body is going in gait units, as the Animator's Speed (walk 0.3, run 1): it picks the fall into Downed,
-        /// as <see cref="DownedAnimation.FallFor"/> does in the game.
-        /// </summary>
-        public float GaitSpeed;
-        /// <summary>
         /// Where the body means to go, planar world m/s (the owner's input; <c>HumanoidController.IntendedVelocity</c>), when
         /// <see cref="HasIntent"/>: the feet plan their landings toward it. Other peers get it replicated; with none (a body
         /// no one drives) the feet follow the curve the body is on.

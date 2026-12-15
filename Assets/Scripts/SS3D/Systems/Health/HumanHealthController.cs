@@ -334,6 +334,8 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            _hitZone = zone;
+            _hitZoneFrame = Time.frameCount;
             float incomingBrute = brute;
             float incomingBurn = burn;
             (brute, burn) = ApplyArmorAbsorption(zone, brute, burn, bruteType);
@@ -387,6 +389,23 @@ namespace SS3D.Systems.Health
 
         /// <summary>Where the hit landing this frame came from, if its attacker said (<see cref="ServerNoteHitFrom"/>).</summary>
         public Vector3? NotedHitFrom => _hitFromFrame == Time.frameCount ? _hitFrom : null;
+
+        /// <summary>The ragdoll bone of the zone a hit landed on this frame (<see cref="ApplyDamage(BodyZone, float, float, HitSide, BruteType)"/>), if one did.</summary>
+        public HumanBodyBones? NotedHitBone => _hitZoneFrame == Time.frameCount ? BoneOf(_hitZone) : null;
+
+        private BodyZone _hitZone;
+        private int _hitZoneFrame = -1;
+
+        private static HumanBodyBones BoneOf(BodyZone zone) => zone switch
+        {
+            BodyZone.Head => HumanBodyBones.Head,
+            BodyZone.LeftArm => HumanBodyBones.LeftLowerArm,
+            BodyZone.RightArm => HumanBodyBones.RightLowerArm,
+            BodyZone.LeftLeg => HumanBodyBones.LeftLowerLeg,
+            BodyZone.RightLeg => HumanBodyBones.RightLowerLeg,
+            BodyZone.Groin => HumanBodyBones.Hips,
+            _ => HumanBodyBones.Chest,
+        };
 
         [Server]
         private void ApplyHitReaction(BodyZone zone, WoundSeverity before, float preArmor)
@@ -1012,6 +1031,13 @@ namespace SS3D.Systems.Health
             }
 
             _deathTriggered = true;
+
+            // A killing hit throws the body away from where it came from (Kill's own ragdoll write keeps that push).
+            Vector3? hitFrom = NotedHitFrom;
+            if (_ragdoll != null && hitFrom.HasValue)
+            {
+                _ragdoll.ServerDeathRagdoll(hitFrom, NotedHitBone);
+            }
 
             if (TryGetComponent(out Human human))
             {

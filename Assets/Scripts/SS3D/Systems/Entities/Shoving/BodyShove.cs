@@ -58,7 +58,7 @@ namespace SS3D.Systems.Entities.Shoving
                     ragdoll.ServerApplyBlast(direction * (ragdoll.IsKnockedDown ? ShoveRules.RagdollSpeed : ShoveRules.Speed), false);
                     break;
                 default:
-                    ragdoll.ServerApplyBlast(direction * ShoveRules.Speed, false);
+                    ragdoll.ServerApplyBlast(direction * (ShoveRules.Speed * ShoveRules.BodyPushShare), false);
                     if (_body.TryGetComponent(out HumanoidBodyStateMachine state))
                     {
                         state.ApplyFlinch(PushFlinch, shover.position);

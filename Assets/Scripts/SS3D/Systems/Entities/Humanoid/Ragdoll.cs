@@ -24,6 +24,10 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidLivingController _humanoidLivingController; 
         private CharacterController _characterController; 
         private Transform[] _ragdollParts;
+        /// <summary>The joints' soft limits and the fading pull toward the neutral body posture (<see cref="RagdollMuscles"/>).</summary>
+        [SerializeField]
+        private RagdollMuscles _muscles = new();
+        private Rigidbody _hipsBody;
         /// <summary>Blends the ragdoll (or a frozen clip) into the get-up or Downed clip's first frame.</summary>
         private RagdollPoseBlend _poseBlend;
         /// <summary>If knockdown is supposed to expire</summary>
@@ -34,6 +38,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Determines how much higher than the lowest point character will be during AlignToHips(). This var prevent character from getting stuck in the floor 
         /// </summary>
         private const float AlignmentYDelta = 0.0051f;
+        /// <summary>The root follows the hips once they are this far from it (metres); closer, it stays put so the ragdoll can sleep.</summary>
+        private const float RootFollowEpsilon = 0.001f;
         private enum RagdollState
         {
             Walking,
@@ -46,6 +52,17 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A knockdown's push away from the hit (<see cref="KnockdownPush"/>), in the presentation event it rides with.</summary>
         private byte _knockdownPush;
         private bool _pushed;
+
+        /// <summary>
+        /// Server only, for the push when the ragdoll starts: where the hit came from (with its height, so a hit from above
+        /// presses down), the bone it landed on, and whether the body braces (a shove on a conscious, standing body).
+        /// </summary>
+        private Vector3? _pushFrom;
+
+        /// <summary>The share of shoves that fall straight (<see cref="RagdollMuscles"/> plank) instead of folding.</summary>
+        private const float PlankShare = 0.5f;
+        private HumanBodyBones? _pushBone;
+        private bool _pushBrace;
 
         /// <summary>
         /// Set by the server, which sends each change as an event on the body's timeline (<see cref="BodyTimeline"/>): a
@@ -103,6 +120,8 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             _timeline = GetComponent<BodyTimeline>();
             CacheRagdollParts();
+            // While the bones still hold the prefab's pose, which the joints' limits are measured from.
+            _muscles.Build(_ragdollParts, GetComponent<Animator>());
             // Animator drives bones during locomotion.
             ToggleKinematic(true);
         }
@@ -129,7 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             NotifyKnockdownIfChanged(next);
-            ApplyPresentation(next, applyImpulse: !snap && next == BodyPresentationState.Collapsed && prev == BodyPresentationState.Locomotion,
+            ApplyPresentation(next, applyImpulse: !snap && next.IsRagdolled() && prev == BodyPresentationState.Locomotion,
                 snap);
 		}
 
@@ -203,9 +222,6 @@ namespace SS3D.Systems.Entities.Humanoid
             TickBlastShove(Time.deltaTime);
             switch (_currentState)
             {
-                case RagdollState.Walking:
-                    WalkingBehavior();
-                    break;
                 case RagdollState.Ragdoll:
                     RagdollBehavior();
                     break;
@@ -219,8 +235,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (IsServerInitialized) BodyNetworkCounters.AddUpdateTime(this, Stopwatch.GetTimestamp() - started);
         }
-
-        private void WalkingBehavior() => TickDownedPose();
 
         /// <summary>
         /// Server write of presentation authority. Dead is sticky. Do not gate on <c>enabled</c> —
@@ -236,7 +250,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // A standing body goes Downed through a ragdoll fall (Ragdoll.Downed, DownedRagdollFall).
             if (!_downedFall.Redirect(ref state, _presentation == BodyPresentationState.Locomotion && _currentState == RagdollState.Walking
-                && !_inDownedPose && !_downedFalling))
+                && !_inDownedPose))
             {
                 return;
             }
@@ -277,8 +291,7 @@ namespace SS3D.Systems.Entities.Humanoid
             enabled = true;
 
             BodyPresentationState previous = _presentation;
-            bool applyImpulse = state == BodyPresentationState.Collapsed
-                && previous == BodyPresentationState.Locomotion;
+            bool applyImpulse = state.IsRagdolled() && previous == BodyPresentationState.Locomotion;
 
             // Assign even when unchanged so death can reinforce an already-collapsed body.
             // FishNet may skip OnChange when the value is unchanged or on server assign.
@@ -323,10 +336,18 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
         
-        /// <summary>Permanent knockdown for death. Thin wrapper over <see cref="ServerSetPresentation"/>.</summary>
+        /// <summary>
+        /// Permanent knockdown for death. Thin wrapper over <see cref="ServerSetPresentation"/>. A standing body killed by a hit
+        /// from <paramref name="hitFrom"/> is thrown away from it, as a knockdown is.
+        /// </summary>
         [Server]
-        public void ServerDeathRagdoll()
+        public void ServerDeathRagdoll(Vector3? hitFrom = null, HumanBodyBones? hitBone = null)
         {
+            if (_presentation == BodyPresentationState.Locomotion)
+            {
+                NotePush(hitFrom, hitBone, brace: false);
+            }
+
             ServerSetPresentation(BodyPresentationState.Dead);
         }
 
@@ -352,18 +373,51 @@ namespace SS3D.Systems.Entities.Humanoid
         /// so repeated hits keep a body down without chaining it there. An untimed collapse stays untimed, except the ragdoll fall
         /// into Downed: a stun ends it with its own timed knockdown, as on a body already lying Downed.
         /// </summary>
+        /// <param name="hitBone">The bone the hit landed on, if known: that part is knocked along the hit.</param>
+        /// <param name="brace">
+        /// A shove: a conscious body standing on its feet throws its arms out toward the fall. Never for a body already down.
+        /// </param>
         [Server]
-        public void ServerKnockdownAtLeast(float seconds, Vector3? hitFrom = null)
+        public void ServerKnockdownAtLeast(float seconds, Vector3? hitFrom = null, HumanBodyBones? hitBone = null, bool brace = false)
         {
             if (!IsKnockedDown || IsRagdollingIntoDowned)
             {
-                _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
+                NotePush(hitFrom, hitBone, brace && _presentation == BodyPresentationState.Locomotion && _currentState == RagdollState.Walking);
                 ServerKnockdown(seconds);
             }
             else if (_isKnockdownTimed)
             {
                 _knockdownTimer = Mathf.Max(_knockdownTimer, seconds);
             }
+        }
+
+        /// <summary>Server: what the next ragdoll start pushes with (<see cref="ApplyPresentation"/>).</summary>
+        private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
+        {
+            _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
+            _pushFrom = hitFrom;
+            _pushBone = hitFrom.HasValue ? hitBone : null;
+            _pushBrace = brace;
+        }
+
+        /// <summary>
+        /// Which way the noted hit pushes, in 3D: from where it came from to the chest, so its height counts. Falls back to the
+        /// flat direction the presentation event carries.
+        /// </summary>
+        private Vector3? PushImpact()
+        {
+            if (_pushFrom.HasValue)
+            {
+                Transform chest = _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Chest) : null;
+                Vector3 target = chest != null ? chest.position : _hips.position;
+                Vector3 away = target - _pushFrom.Value;
+                if (away.sqrMagnitude > 1e-6f)
+                {
+                    return away.normalized;
+                }
+            }
+
+            return HitDirectionCode.TryGetPush(_knockdownPush, transform.rotation, out Vector3 flat) ? flat : null;
         }
 
         private void EnsureAnimatorCached()
@@ -387,6 +441,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <param name="snap">Late join: already lying, so skip the fall and the blend.</param>
         private void ApplyPresentation(BodyPresentationState state, bool applyImpulse, bool snap = false)
         {
+            ServerWakeRagdoll();
             EnsureAnimatorCached();
             CacheRagdollParts();
             // Prefab may ship disabled; Update/AlignToHips must run on all peers while down.
@@ -406,7 +461,7 @@ namespace SS3D.Systems.Entities.Humanoid
                     return;
                 }
 
-                if ((_inDownedPose || _downedFalling) && _currentState == RagdollState.Walking)
+                if (_inDownedPose && _currentState == RagdollState.Walking)
                 {
                     StandUpFromDownedPose();
                     return;
@@ -443,8 +498,31 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _pushed = true;
                 Vector3 movement = _humanoidLivingController != null ? _humanoidLivingController.TargetMovement : Vector3.zero;
-                KnockdownPush.Apply(_ragdollParts, _hips, transform.rotation, movement, _knockdownPush);
+                Vector3? impact = PushImpact();
+                KnockdownPush.Apply(_ragdollParts, _hips, movement, impact, topple: _pushBrace);
+                _toppleSnapLeft = _pushBrace ? KnockdownPush.ToppleSnapSeconds : 0f;
+                if (impact.HasValue)
+                {
+                    RagdollLimbImpact.Apply(_animator, impact.Value);
+                    if (_pushBone.HasValue)
+                    {
+                        RagdollLimbImpact.ApplyAtBone(_animator, _pushBone.Value, impact.Value);
+                    }
+                }
+
+                if (_pushBrace)
+                {
+                    Vector3 fall = impact ?? movement;
+                    fall.y = 0f;
+                    // Half the shoves fold at the knees, half go over straight (the owner, 2026-12-15: "both, randomize it").
+                    _muscles.Activate(brace: true, RagdollMuscles.SideOf(fall.sqrMagnitude > 1e-6f ? fall : transform.forward, transform.rotation),
+                        plank: UnityEngine.Random.value < PlankShare);
+                }
             }
+
+            _pushFrom = null;
+            _pushBone = null;
+            _pushBrace = false;
         }
 
         private void DisableAnimationDrivers()
@@ -485,15 +563,19 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             EnsureAnimatorCached();
             CacheRagdollParts();
+            bool starting = _currentState != RagdollState.Ragdoll;
             _currentState = RagdollState.Ragdoll;
             _inDownedPose = false;
-            _downedFalling = false;
             ToggleController(false);
             ToggleAnimator(false);
             DisableAnimationDrivers();
             // Clients stay kinematic while BodyTimeline writes the received pose: a dual write twitches.
             ToggleKinematic(!IsRagdollPhysicsAuthority());
             UpdateRagdollGravity();
+            if (starting && IsRagdollPhysicsAuthority())
+            {
+                _muscles.Activate();
+            }
         }
 
         /// <summary>
@@ -502,6 +584,19 @@ namespace SS3D.Systems.Entities.Humanoid
         /// owner too, shows the pose it receives on kinematic bones. The body drag pushes on the same peer.
         /// </summary>
         public bool IsRagdollPhysicsAuthority() => IsServerInitialized;
+
+        /// <summary>
+        /// Server: a ragdoll that has come to rest (<see cref="RagdollMuscles.IsResting"/>, its bones kinematic) goes back under
+        /// physics. Anything that pushes a lying body calls this first; a physics object hitting one of its parts does too
+        /// (<see cref="RagdollPart"/>).
+        /// </summary>
+        public void ServerWakeRagdoll()
+        {
+            if (IsRagdollPhysicsAuthority())
+            {
+                _muscles.Wake();
+            }
+        }
 
         /// <summary>True while the bones are a ragdoll on this peer: from the collapse until the get-up's blend starts.</summary>
         public bool IsRagdollPhase => _currentState == RagdollState.Ragdoll;
@@ -514,6 +609,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             UpdateRagdollGravity();
+            if (_hipsBody == null)
+            {
+                _hips.TryGetComponent(out _hipsBody);
+            }
+
+            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f);
             AlignToHips();
             if (_downedFall.Settle(_hips, Time.deltaTime))
             {
@@ -562,7 +663,12 @@ namespace SS3D.Systems.Entities.Humanoid
                     body.linearVelocity = velocity;
                 }
 
-                body.useGravity = useGravity;
+                // Only on a change; a resting body wakes for it (the deck went from under it, or came back).
+                if (body.useGravity != useGravity)
+                {
+                    _muscles.Wake();
+                    body.useGravity = useGravity;
+                }
             }
         }
 
@@ -591,6 +697,12 @@ namespace SS3D.Systems.Entities.Humanoid
                     newPosition.y = previousRootPosition.y;
                 }
             }
+            // A settled body is already there: moving the root moves every bone and wakes the ragdoll, which then never sleeps.
+            if ((newPosition - previousRootPosition).sqrMagnitude < RootFollowEpsilon * RootFollowEpsilon)
+            {
+                return;
+            }
+
             _character.position = newPosition;
             _hips.position = originalHipsPosition;
         }

@@ -5,11 +5,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// Downed (Phase 4, decisions 24, 25, 29, 31–33, 37), as <c>Ragdoll.Downed</c> presents it, from poses captured from the
-    /// twin. A standing body that goes Downed falls by its gait (<see cref="ProceduralBodyState.GaitSpeed"/>,
-    /// <see cref="DownedAnimation.FallFor"/>), cross-fading in over <see cref="ProceduralBodySettings.FallBlendInSeconds"/>; the
-    /// fall's captured travel is handed out frame by frame (<see cref="TakeRootTravel"/>) for whatever moves the root to apply. At
-    /// its end the bones blend over 0.5 s into the lying pose, on the belly whichever way the body landed, the root moved and
-    /// turned so the pose lands where the body is, as <c>RagdollPoseBlend</c> does (<see cref="TakeRootShift"/>); the poser eases
+    /// twin. A standing body that goes Downed (in the game it falls as a ragdoll first) blends over 0.5 s from the pose it shows
+    /// into the lying pose, on the belly whichever way the body landed, the root moved and turned so the pose lands where the
+    /// body is, as <c>RagdollPoseBlend</c> does (<see cref="TakeRootShift"/>); the poser eases
     /// every such blend and carries the body's motion into it. Lying, it crawls: the captured crawl loop, its clock by the
     /// distance covered (and by turning, no faster than <see cref="ProceduralBodySettings.CrawlMaxPlayRate"/>), mixed with the
     /// still pose by speed. Standing up blends into the get-up for its facing, plays it (at the game's 2.5×,
@@ -25,7 +23,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         private Vector3 _floorLastRoot;
         private float _floorLastYaw;
-        private Vector3 _pendingRootTravel;
         private Vector3 _pendingRootShift;
         private float _pendingRootTurn;
         private bool _hasPendingRootShift;
@@ -36,14 +33,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public FloorPoser Poser { get; } = new();
 
         public ProneAimLayer ProneAim { get; } = new();
-
-        /// <summary>The root travel the body asks for since the last call (a fall's), world space.</summary>
-        public Vector3 TakeRootTravel()
-        {
-            Vector3 travel = _pendingRootTravel;
-            _pendingRootTravel = Vector3.zero;
-            return travel;
-        }
 
         /// <summary>How the body moved its root itself since the last call (world shift, turn about up); false when it did not.</summary>
         public bool TakeRootShift(out Vector3 shift, out float turn)
@@ -63,15 +52,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Timeline.Reset();
             ProneAim.Drop();
             Poser.Turn.Reset();
-            _pendingRootTravel = Vector3.zero;
             _pendingRootShift = Vector3.zero;
             _pendingRootTurn = 0f;
             _hasPendingRootShift = false;
         }
 
         /// <summary>
-        /// Follows the presentation, runs the floor clocks and hands out the fall's travel (before the pose is built). True on
-        /// the frame a get-up gives the feet back to the gait.
+        /// Follows the presentation and runs the floor clocks (before the pose is built). True on the frame a get-up gives the
+        /// feet back to the gait.
         /// </summary>
         public bool Update(ProceduralFrame frame, float dt)
         {
@@ -105,17 +93,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _floorLastRoot = root.position;
             _floorLastYaw = root.eulerAngles.y;
 
-            bool started = Timeline.TakeStartedThisFrame();
             bool handBack = false;
             switch (Timeline.Phase)
             {
-                case ProceduralFloorPhase.Falling:
-                    if (!started)
-                    {
-                        TickFall(frame, dt);
-                    }
-
-                    break;
                 case ProceduralFloorPhase.BlendingDown:
                 case ProceduralFloorPhase.BlendingUp:
                     Timeline.TickBlend(dt);
@@ -188,11 +168,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 case ProceduralFloorPhase.None:
                     if (down)
                     {
-                        StartFall(frame);
+                        LieDownFromStanding(frame);
                     }
 
                     break;
-                case ProceduralFloorPhase.Falling:
                 case ProceduralFloorPhase.BlendingDown:
                 case ProceduralFloorPhase.Lying:
                     if (!down)
@@ -215,7 +194,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// A ragdoll takes the body (decision 29): the floor pose stops (a fall, a blend, lying, a get-up) and the body shows the
+        /// A ragdoll takes the body (decision 29): the floor pose stops (a blend, lying, a get-up) and the body shows the
         /// bones as the ragdoll leaves them each frame. The gait and the layers under it keep running unseen; the get-up plants the
         /// feet afresh where it leaves them.
         /// </summary>
@@ -224,45 +203,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Timeline.GoRagdolled();
             Poser.ResetTilt();
             Poser.Turn.Reset();
-            _pendingRootTravel = Vector3.zero;
         }
 
-        /// <summary>The fall for the gait, cross-fading in from the pose the body last showed, as the controller's fall states do.</summary>
-        private void StartFall(ProceduralFrame frame)
+        /// <summary>
+        /// A standing body goes Downed: the bones blend from the pose it shows into lying, as <c>Ragdoll.EnterDowned</c> does for
+        /// a standing body the server's ragdoll fall skipped. With no pose shown yet it snaps to lying.
+        /// </summary>
+        private void LieDownFromStanding(ProceduralFrame frame)
         {
-            DownedAnimation.Clip clip = DownedAnimation.FallFor(frame.State.GaitSpeed);
-            if (!frame.Prepared.TryPrepare(frame, clip.StateName, out PreparedAction fall))
+            if (!frame.Bones.HasFinalPose)
             {
-                // Nothing captured: straight to lying.
                 Timeline.LieDown();
                 return;
             }
 
-            Poser.HoldPose(frame);
-            Poser.BlendFrom(frame.Bones.FinalHipsPosition, frame.Bones.FinalHipsRotation);
-            Timeline.StartFall(fall, frame.Bones.HasFinalPose);
-        }
-
-        private void TickFall(ProceduralFrame frame, float dt)
-        {
-            if (Timeline.FallEnded)
-            {
-                // The game sees the fall's end a frame after the Animator reached it, then blends the held last pose into lying.
-                BeginBlend(frame, ProceduralFloorPhase.BlendingDown, true);
-                return;
-            }
-
-            HumanoidAction source = Timeline.OneShot.Source;
-            float before = Timeline.AdvanceFall(dt, frame.Body.FallBlendInSeconds);
-            if (source.HasRootPath && !frame.OverAnimator)
-            {
-                // The whole of the fall's root motion from its first frame: the controller's cross-fade out of Empty Override (which
-                // has none) does not scale it down (measured on the twin).
-                Vector3 local = source.RootTravelAt(Timeline.Clock) - source.RootTravelAt(before);
-                Vector3 world = frame.Root.rotation * local;
-                world.y = 0f;
-                _pendingRootTravel += world;
-            }
+            BeginBlend(frame, ProceduralFloorPhase.BlendingDown, true);
         }
 
         /// <summary>
@@ -284,7 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion targetHipsRotation;
             if (intoDowned)
             {
-                // Into lying from a fall, a ragdoll or a get-up the body is not crawling (the controller is off): the still pose.
+                // Into lying from standing, a ragdoll or a get-up the body is not crawling (the controller is off): the still pose.
                 if (!Poser.TrySampleLyingTarget(frame, out targetHips, out targetHipsRotation))
                 {
                     Timeline.LieDown();

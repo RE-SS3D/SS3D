@@ -15,15 +15,14 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <para>
     /// Floating, wind, a blast's shove and a throw's recoil are the step's (P4.4): the server decides floating from its map
     /// and takes each push at a tick, and the reconcile carries them (<see cref="BodyPushStep"/>). The movers the owner
-    /// doesn't control are the server's alone (P4.5): its step pulls a dragged body on its controller and plays the Downed
-    /// fall's root motion, and the owner sees them when the reconcile brings them. The owner never reports a root: one it
+    /// doesn't control are the server's alone (P4.5): its step pulls a dragged body on its controller, and the owner sees it
+    /// when the reconcile brings it. The owner never reports a root: one it
     /// moved itself (a cheat, its own get-up) is corrected when the reconcile comes. The server simulates every ragdoll
     /// (Phase 5), so its root follows its own pose while the body lies, and its step goes on from there.
     /// </para>
     /// </summary>
     public partial class HumanoidLivingController
     {
-        private readonly ServerRootMotion _serverFall = new();
         private readonly BodyWindSeen _windSeen = new();
         private BodyDraggable _draggable;
         private Ragdoll _ragdoll;
@@ -64,8 +63,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The root is a ragdoll's, or the server's while it has the body down: no step moves it.</summary>
         private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer;
 
-        /// <summary>The step moves the root this tick: the walk's, or the server's Downed fall with the walk off (P4.5).</summary>
-        private bool StepMovesRoot => !RootIsRagdolls && (enabled || (BodyRagdoll != null && BodyRagdoll.IsPlayingDownedFall));
+        /// <summary>The step moves the root this tick: the walk is on and no ragdoll holds the root.</summary>
+        private bool StepMovesRoot => !RootIsRagdolls && enabled;
 
         public override void OnStartNetwork()
         {
@@ -116,7 +115,6 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             // FishNet still calls ownership changes on this component after a death destroyed it.
             if (this == null) return;
-            _serverFall.Take();
             _serverInputs.Reset();
             _serverPushes.Reset();
             _serverStepped = false;
@@ -326,18 +324,11 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Server: the Downed fall's travel its animator played since the last step (<see cref="Ragdoll"/>), for a body an
-        /// owner steps; the step moves the controller by it (P4.5, Decision 23).
-        /// </summary>
-        internal void ServerAddFallMotion(Vector3 delta) => _serverFall.Add(delta);
-
-        /// <summary>
-        /// Server: the movers the owner doesn't control, after the walk. The Downed fall's root motion, and a drag's pull on a
-        /// body on its controller, toward where the dragger's step left it (<see cref="BodyDraggable.TryServerPull"/>).
+        /// Server: the movers the owner doesn't control, after the walk: a drag's pull on a body on its controller, toward
+        /// where the dragger's step left it (<see cref="BodyDraggable.TryServerPull"/>).
         /// </summary>
         private void ServerOnlyMovers(float deltaTime)
         {
-            MoveController(_serverFall.Take());
             if ((_draggable != null || TryGetComponent(out _draggable)) && _draggable.TryServerPull(deltaTime, out Vector3 pull))
             {
                 MoveController(pull);

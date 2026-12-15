@@ -17,7 +17,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 - **Walking (server-authoritative, predicted).** The owner sends inputs (`BodyMoveReplicate`); the server and the owner
   both step them once per tick through `BodyMoveStep`; the server's `BodyMoveReconcile` corrects the owner. Floating,
-  coast, wind, blast shoves, throw recoil, the Downed fall's root motion and a body dragged on its controller are all
+  coast, wind, blast shoves, throw recoil and a body dragged on its controller are all
   in the server's step. The owner predicts the wind too: its step reads the wind target from its own atmos atlas
   (`AtmosAtlasWind`), so walking through a door into a draught isn't undone a round trip later (playtest 2026-12-14).
   Each input carries `SeenTick`, the latest server tick the owner had heard. The server pushes a remote owner with the
