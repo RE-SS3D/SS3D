@@ -160,8 +160,14 @@ namespace SS3D.Systems.Settings
         /// <summary>Where the OOC column's tab sits: its centre as a fraction of the screen. Dragging the tab moves it.</summary>
         public UnityEngine.Vector2 OocColumnTabPosition = DefaultOocColumnTabPosition;
 
-        /// <summary>The tab's home: the right edge, a little below the middle (main-hud.md §4).</summary>
-        public static readonly UnityEngine.Vector2 DefaultOocColumnTabPosition = new(1f, 0.6f);
+        /// <summary>
+        /// The tab's home: the middle of the right edge, over the vitals column (main-hud.md §4). Was (1, 0.6) until the
+        /// vitals column came in under it (owner, 2026-12-14).
+        /// </summary>
+        public static readonly UnityEngine.Vector2 DefaultOocColumnTabPosition = new(1f, 0.5f);
+
+        /// <summary>The tab's home before 2026-12-14; a tab saved there moves to the new one (<see cref="Sanitize"/>).</summary>
+        private static readonly UnityEngine.Vector2 FormerOocColumnTabPosition = new(1f, 0.6f);
         /// <summary>
         /// Walls at classic SS3D height (2.07 m) instead of RE:SS3D's 2.59 m, with the lights on them lowered to
         /// match. Only what this player sees; off by default.
@@ -196,6 +202,10 @@ namespace SS3D.Systems.Settings
             FrameCap = Nearest(FrameCaps, FrameCap);
             RenderScale = float.IsNaN(RenderScale) ? 1f : Nearest(RenderScales, RenderScale);
             UiScale = SnapUiScale(UiScale);
+
+            // Settings store every field, so a tab never dragged was saved at the old home: it follows the dock. A tab
+            // dragged anywhere else keeps its place.
+            if (OocColumnTabPosition == FormerOocColumnTabPosition) OocColumnTabPosition = DefaultOocColumnTabPosition;
         }
 
         private static T Defined<T>(T value, T fallback) where T : struct, Enum =>

@@ -260,5 +260,30 @@ namespace EditorTests
             Assert.That(loaded.BindingOverrides, Is.EqualTo(settings.Controls.BindingOverrides));
             Assert.That(loaded.SystemBindingOverrides, Is.EqualTo("{\"bindings\":[]}"));
         }
+
+        [Test]
+        public void AnOocTabSavedAtTheOldHomeFollowsTheDock()
+        {
+            PlayerSettings settings = new();
+            settings.Display.OocColumnTabPosition = new Vector2(1f, 0.6f);
+            new PlayerSettingsStore(SettingsPath).Save(settings);
+
+            Vector2 loaded = new PlayerSettingsStore(SettingsPath).Load().Display.OocColumnTabPosition;
+
+            Assert.That(loaded, Is.EqualTo(PlayerDisplaySettings.DefaultOocColumnTabPosition));
+            Assert.That(loaded, Is.EqualTo(new Vector2(1f, 0.5f)), "the dock sits mid right edge, over the vitals column");
+        }
+
+        [Test]
+        public void ADraggedOocTabKeepsItsPlace()
+        {
+            PlayerSettings settings = new();
+            settings.Display.OocColumnTabPosition = new Vector2(0.4f, 0.62f);
+            new PlayerSettingsStore(SettingsPath).Save(settings);
+
+            Vector2 loaded = new PlayerSettingsStore(SettingsPath).Load().Display.OocColumnTabPosition;
+
+            Assert.That(loaded, Is.EqualTo(new Vector2(0.4f, 0.62f)));
+        }
     }
 }
