@@ -17,6 +17,7 @@ MonoBehaviour:
   KeyPoses: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
   Actions: {fileID: 11400000, guid: fbcb4bfc3389db240a021ba270aa4575, type: 2}
   HeldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}
+  SeatPoses: {fileID: 11400000, guid: 4066adc9179f00142a2dcbee174d834d, type: 2}
   OnByDefault: 1
   Gait:
     MoveThreshold: 0.15

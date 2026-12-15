@@ -479,6 +479,48 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float ProneHeadLookWeight = 0.8f;
         public float ProneHeadMaxTurn = 70f;
 
+        [Header("Seated")]
+        [Tooltip("How far the hips tip back on a seat, degrees.")]
+        public float SeatHipsTilt = 6f;
+        [Tooltip("Seated, how far in front of the hips the ankles rest, metres, and how far each is from the middle.")]
+        public float SeatFootForward = 0.42f;
+        public float SeatFootSpread = 0.12f;
+        [Tooltip("Seated with free hands, where each rests: this share of the way from hip to knee, this far above the thigh "
+            + "and this far out to its side, metres.")]
+        [Range(0f, 1f)]
+        public float SeatHandAlongThigh = 0.65f;
+        public float SeatHandAboveThigh = 0.07f;
+        public float SeatHandOut = 0.04f;
+        [Tooltip("Sitting down and getting up, the torso leans forward over the knees by up to this many degrees, most at "
+            + "the middle.")]
+        public float SeatTransitionLean = 28f;
+
+        [Header("Seated flop")]
+        [Tooltip("The torso leans against the seat's acceleration: degrees per m/s², up to Max Lean.")]
+        public float SeatFlopLeanPerAccel = 6f;
+        public float SeatFlopMaxLean = 25f;
+        [Tooltip("The torso twists behind the seat's spin: degrees per degree a second.")]
+        public float SeatFlopTwistPerSpin = 0.04f;
+        [Tooltip("The torso's spring: wobbles a second, and damping (below 1 overshoots; lower wobbles longer).")]
+        public float SeatFlopFrequency = 2.2f;
+        [Range(0.05f, 1f)]
+        public float SeatFlopDamping = 0.35f;
+        [Tooltip("The head follows the torso's lean this much more, on a slower spring, so it lags and whips.")]
+        public float SeatFlopHeadFollow = 1.4f;
+        public float SeatFlopHeadFrequency = 1.6f;
+        [Tooltip("Free arms (peaceful) swing against the seat's acceleration, degrees per m/s², and fling out on a spin, degrees "
+            + "per degree a second, up to Arm Max; on their own, slower spring.")]
+        public float SeatFlopArmSwingPerAccel = 9f;
+        public float SeatFlopArmSpinFling = 0.08f;
+        public float SeatFlopArmMax = 60f;
+        public float SeatFlopArmFrequency = 1.3f;
+        [Tooltip("Rolling faster than this, m/s, the feet lift off the floor over Lift Seconds: the knees come up this many "
+            + "degrees and the shins kick out this many.")]
+        public float SeatFootLiftSpeed = 0.4f;
+        public float SeatFootLiftSeconds = 0.25f;
+        public float SeatFootLiftDegrees = 22f;
+        public float SeatFootKickDegrees = 35f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

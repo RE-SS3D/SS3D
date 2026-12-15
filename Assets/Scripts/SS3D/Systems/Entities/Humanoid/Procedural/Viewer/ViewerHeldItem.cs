@@ -133,7 +133,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return itemRoot.Find(PathFrom(prefab.transform, source));
         }
 
-        private static Transform CopyVisual(Transform source, Transform parent)
+        internal static Transform CopyVisual(Transform source, Transform parent)
         {
             GameObject copy = new(source.name);
             copy.SetActive(source.gameObject.activeSelf);
