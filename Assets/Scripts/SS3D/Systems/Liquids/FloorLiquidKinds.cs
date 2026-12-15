@@ -8,7 +8,9 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// The liquids that can lie on a floor: every reagent, each by the byte that stands for it in a tile's mix, which is its
-    /// place in the <see cref="ReagentRegistry"/> counted from 1. Server and clients carry the same registry.
+    /// <see cref="ReagentRegistry"/> index plus 1 (0 is no kind). A tile keeps four kinds packed in one uint, so this stays a
+    /// byte while the registry holds fewer than 255 reagents (2026-12_matter-model.md Decision 23). Server and clients carry
+    /// the same registry, checked by its hash when they connect.
     /// </summary>
     public sealed class FloorLiquidKinds
     {
@@ -20,11 +22,17 @@ namespace SS3D.Systems.Liquids
         private readonly List<ReagentDefinition> _reagents = new() { null };
         private readonly List<FloorLiquidTraits> _traits = new() { Untuned };
         private readonly List<FloorLiquidPoints> _points = new() { FloorLiquidPoints.Water };
+        private readonly List<bool> _liquid = new() { false };
         private readonly Dictionary<string, byte> _byId = new(StringComparer.Ordinal);
 
         public FloorLiquidKinds(IReadOnlyList<ReagentDefinition> reagents)
         {
-            for (int i = 0; i < reagents.Count && i < byte.MaxValue; i++)
+            if (reagents.Count >= byte.MaxValue)
+            {
+                Debug.LogError($"The registry holds {reagents.Count} reagents; a floor kind byte reaches the first {byte.MaxValue - 1}.");
+            }
+
+            for (int i = 0; i < reagents.Count && i < byte.MaxValue - 1; i++)
             {
                 ReagentDefinition reagent = reagents[i];
                 _reagents.Add(reagent);
@@ -32,7 +40,9 @@ namespace SS3D.Systems.Liquids
                 _points.Add(reagent != null
                     ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin)
                     : FloorLiquidPoints.Water);
-                if (reagent != null && reagent.IsLiquidAtRoomTemperature)
+                bool liquid = reagent != null && reagent.IsLiquidAtRoomTemperature;
+                _liquid.Add(liquid);
+                if (liquid)
                 {
                     _byId[reagent.Id] = (byte)(i + 1);
                 }
@@ -78,13 +88,24 @@ namespace SS3D.Systems.Liquids
             return !string.IsNullOrEmpty(reagentId) && _byId.TryGetValue(reagentId, out kind);
         }
 
+        /// <summary>The kind a reagent index is. False for one past the registry, or that is a gas in a room's air.</summary>
+        public bool TryGetKind(ushort reagent, out byte kind)
+        {
+            int at = reagent + 1;
+            kind = at < _liquid.Count && _liquid[at] ? (byte)at : (byte)0;
+            return kind != 0;
+        }
+
+        /// <summary>The registry index of a kind, or <see cref="ReagentRegistry.None"/> for no kind.</summary>
+        public static ushort ReagentOf(byte kind) => kind == 0 ? ReagentRegistry.None : (ushort)(kind - 1);
+
         /// <summary>What a container's contents make on a floor: their litres, without the gases.</summary>
         public FloorLiquidMix MixOf(IReadOnlyList<MixtureEntry> contents)
         {
             FloorLiquidMix mix = default;
             foreach (MixtureEntry entry in contents)
             {
-                if (TryGetKind(entry.ReagentId, out byte kind))
+                if (TryGetKind(entry.Reagent, out byte kind))
                 {
                     mix.Add(kind, entry.VolumeMl * 0.001f);
                 }

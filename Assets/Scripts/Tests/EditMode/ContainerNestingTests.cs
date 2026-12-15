@@ -85,12 +85,14 @@ namespace EditorTests
             MeshRenderer toolboxRenderer = toolbox.gameObject.AddComponent<MeshRenderer>();
             Item medkit = StoreWithRenderer(toolbox, out MeshRenderer medkitRenderer);
             Assert.IsTrue(toolbox.HideItems, "Storage hides what it holds");
+            AttachedContainer locker = CreateLocker();
 
-            toolbox.GetComponent<Item>().SetVisibility(false);
-            toolbox.GetComponent<Item>().SetVisibility(true);
+            Assert.IsTrue(locker.AddItem(toolbox.GetComponent<Item>()));
+            locker.RemoveItem(toolbox.GetComponent<Item>());
 
-            Assert.IsTrue(toolboxRenderer.enabled, "The toolbox itself shows again");
-            Assert.IsFalse(medkitRenderer.enabled, $"{medkit.name} stays hidden inside the toolbox");
+            Assert.IsFalse(toolboxRenderer.forceRenderingOff, "The toolbox itself shows again");
+            Assert.IsTrue(medkitRenderer.forceRenderingOff, $"{medkit.name} stays hidden inside the toolbox");
+            Assert.IsFalse(medkit.IsShown);
         }
 
         [Test]
@@ -99,23 +101,29 @@ namespace EditorTests
             AttachedContainer rack = CreateStorageItem(SizeClass.Bulky, SizeClass.Bulky);
             SetField(rack, "_hideItems", false);
             StoreWithRenderer(rack, out MeshRenderer storedRenderer);
+            AttachedContainer locker = CreateLocker();
 
-            rack.GetComponent<Item>().SetVisibility(false);
-            Assert.IsFalse(storedRenderer.enabled, "Hiding the rack hides what it holds");
+            Assert.IsTrue(locker.AddItem(rack.GetComponent<Item>()));
+            Assert.IsTrue(storedRenderer.forceRenderingOff, "Hiding the rack hides what it holds");
 
-            rack.GetComponent<Item>().SetVisibility(true);
-            Assert.IsTrue(storedRenderer.enabled, "A container that shows its items shows them again");
+            locker.RemoveItem(rack.GetComponent<Item>());
+            Assert.IsFalse(storedRenderer.forceRenderingOff, "A container that shows its items shows them again");
         }
 
-        /// <summary>A Normal item with a hidden renderer, stored in and parented under <paramref name="container"/>.</summary>
+        /// <summary>A Normal item with a renderer, stored in <paramref name="container"/>, which parents and hides it.</summary>
         private Item StoreWithRenderer(AttachedContainer container, out MeshRenderer storedRenderer)
         {
             Item stored = CreateItem(SizeClass.Normal);
             storedRenderer = stored.gameObject.AddComponent<MeshRenderer>();
             Assert.IsTrue(container.AddItem(stored), "The item fits");
-            stored.transform.SetParent(container.transform, false);
-            storedRenderer.enabled = !container.HideItems;
             return stored;
+        }
+
+        private AttachedContainer CreateLocker()
+        {
+            AttachedContainer locker = Track(new GameObject("Locker")).AddComponent<AttachedContainer>();
+            locker.Init(new Vector2Int(4, 4), null);
+            return locker;
         }
 
         private AttachedContainer CreateStorageItem(SizeClass itemSize, SizeClass accepts)

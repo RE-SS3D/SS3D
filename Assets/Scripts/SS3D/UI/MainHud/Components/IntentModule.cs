@@ -5,46 +5,40 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
-    /// Bottom-right Help/Harm segmented toggle, as the UI bible draws it (#gameplay/intent): an open palm and a fist, no
-    /// words, the chosen side on its state's plate, which pops in when it changes. Tap <c>2</c> (or this module) to flip
-    /// Help/Harm, with no Shift momentary override. It shows no key hints (owner, 2026-12-12).
+    /// Bottom-right intent, as the UI bible draws it (#gameplay/intent): one 44 px square for the intent there is, an
+    /// open palm on green for Help or a fist on red for Harm, no words (owner, 2026-12-15: "one square only"). Both icons
+    /// stay in the square, so a change morphs one into the other (IntentModule.uss). Tap <c>2</c> (or the square) to
+    /// flip Help/Harm, with no Shift momentary override. It shows no key hints (owner, 2026-12-12).
     /// </summary>
     [UxmlElement]
     public partial class IntentModule : VisualElement
     {
-        private const string ActiveClass = "intent-toggle__segment--active";
-        private const string PopClass = "intent-toggle__segment--pop";
-
-        /// <summary>A frame: the pop look must be drawn once before it is dropped, or the transition has nothing to ease from.</summary>
-        private const long PopFrameMs = 16;
+        private const string HelpClass = "intent-toggle--help";
+        private const string HarmClass = "intent-toggle--harm";
 
         public event Action ToggleRequested;
 
-        private readonly VisualElement _helpSegment;
-        private readonly VisualElement _harmSegment;
+        private readonly VisualElement _toggle;
         private IntentType _intent;
 
         public IntentModule()
         {
             AddToClassList("intent-module");
 
-            VisualElement toggle = new();
-            toggle.AddToClassList("intent-toggle");
+            _toggle = new VisualElement();
+            _toggle.AddToClassList("intent-toggle");
+            _toggle.Add(BuildIcon("help"));
+            _toggle.Add(BuildIcon("harm"));
+            _toggle.RegisterCallback<ClickEvent>(_ => ToggleRequested?.Invoke());
 
-            _helpSegment = BuildSegment("help");
-            _harmSegment = BuildSegment("harm");
+            Add(_toggle);
 
-            toggle.Add(_helpSegment);
-            toggle.Add(_harmSegment);
-            toggle.RegisterCallback<ClickEvent>(_ => ToggleRequested?.Invoke());
-
-            Add(toggle);
-
+            // Set before the square is on a panel, so the first look is drawn as it is, with no morph.
             _intent = IntentType.Help;
             ShowIntent(_intent);
         }
 
-        /// <summary>Shows <paramref name="intent"/>; the HUD calls it every frame, and only a change pops the chosen side.</summary>
+        /// <summary>Shows <paramref name="intent"/>; the HUD calls it every frame, and only a change morphs the square.</summary>
         public void SetIntent(IntentType intent)
         {
             IntentType shown = intent == IntentType.Harm ? IntentType.Harm : IntentType.Help;
@@ -55,39 +49,21 @@ namespace SS3D.UI.MainHud.Components
 
             _intent = shown;
             ShowIntent(shown);
-            Pop(shown == IntentType.Help ? _helpSegment : _harmSegment);
         }
 
-        private static VisualElement BuildSegment(string side)
+        private static VisualElement BuildIcon(string side)
         {
-            VisualElement segment = new();
-            segment.AddToClassList("intent-toggle__segment");
-            segment.AddToClassList("intent-toggle__segment--" + side);
-
             VisualElement icon = new() { pickingMode = PickingMode.Ignore };
             icon.AddToClassList("intent-toggle__icon");
             icon.AddToClassList("intent-toggle__icon--" + side);
-            segment.Add(icon);
-            return segment;
+            return icon;
         }
 
         private void ShowIntent(IntentType intent)
         {
-            bool isHelp = intent != IntentType.Harm;
-            _helpSegment.EnableInClassList(ActiveClass, isHelp);
-            _harmSegment.EnableInClassList(ActiveClass, !isHelp);
-        }
-
-        /// <summary>The bible's pop: snap to the small, faded look, then let the segment's transition ease it back.</summary>
-        private static void Pop(VisualElement segment)
-        {
-            if (segment.panel == null)
-            {
-                return;
-            }
-
-            segment.AddToClassList(PopClass);
-            segment.schedule.Execute(() => segment.RemoveFromClassList(PopClass)).ExecuteLater(PopFrameMs);
+            bool isHarm = intent == IntentType.Harm;
+            _toggle.EnableInClassList(HelpClass, !isHarm);
+            _toggle.EnableInClassList(HarmClass, isHarm);
         }
     }
 }

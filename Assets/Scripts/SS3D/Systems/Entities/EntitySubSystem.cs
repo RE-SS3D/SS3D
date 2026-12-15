@@ -559,12 +559,7 @@ namespace SS3D.Systems.Entities
                     ServerManager.Despawn(mind.NetworkObject);
                 }
 
-                // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
-                // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
-                if (player.IsSpawned)
-                    ServerManager.Despawn(player.NetworkObject);
-                else
-                    player.GameObject.Dispose(true);
+                DespawnBody(player);
             }
 
             _roundStartSpawns.Cancel();

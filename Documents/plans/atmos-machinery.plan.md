@@ -143,7 +143,7 @@ PR 4 differs from the plan in eight ways:
 - The meter has a read-only panel from Claude Design rather than examine and a shape key, at the owner's call. It needs no power and no ID. `atmospherics.md` §6 still says a meter reads on the device itself.
 - Meters and injectors sit on `FurnitureBase` over a line, not in a gap in it. Both take the first of Surface, Supply, Mixed, Waste on their tile, so on a shared tile they can't pick another line.
 - The injector has no panel: it starts closed and is opened by hand, needs no power, and pours at up to 50 mol/s, tapering as pressures level. No design came with it.
-- The bundle's `atmos-gases.json` lists eight gases; the panels list `GasRegistry`, which has four. `GasDefinition` gained a symbol, panel colour and toxic flag, colours from that file.
+- The bundle's `atmos-gases.json` lists eight gases; the panels list the registry's gases, which are four. Each gas gained a symbol, panel colour and toxic flag, colours from that file (since the matter model, on the reagent's gas form).
 - A filter's outlet mix on its panel is worked out from the inlet and selection, as the design does, not read from the outlet pipe. Flow is 0–200 L/s in 5 L/s steps; a mixer's ratio moves in 5% steps and its target in 100 kPa steps.
 - Filters and mixers start with 101 kPa targets and nothing selected, not the design's demo values: a filter sends everything straight on until set.
 - Mixers run as pumps: inlets below the outlet still feed it, with no backpressure stall. The plan named only the ratio, target and dry stop.

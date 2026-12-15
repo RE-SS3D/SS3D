@@ -42,7 +42,7 @@ namespace SS3D.Systems.Furniture
                 Entry entry = _entries[i];
                 // A hand or a container has it: those place it at its own size. Its parent doesn't say so, for the server
                 // hangs a loose item from the map.
-                if (entry.Item == null || entry.Item.LocalHolder != null)
+                if (entry.Item == null || entry.Item.AppliedHolder != null)
                 {
                     _entries.RemoveAt(i);
                     continue;
@@ -68,7 +68,7 @@ namespace SS3D.Systems.Furniture
         {
             foreach (Entry entry in _entries)
             {
-                if (entry.Item != null && entry.Item.LocalHolder == null)
+                if (entry.Item != null && entry.Item.AppliedHolder == null)
                 {
                     entry.Item.ApplyRestScale();
                 }

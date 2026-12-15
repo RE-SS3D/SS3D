@@ -1,3 +1,7 @@
+/* The UI bible's hands strip (#gameplay/main-hud; layout.css and skin.css): the two hands make up the strip's layout,
+   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the pocket and then
+   the EVA switches off their right (owner, 2026-12-11, 2026-12-14 and 2026-12-15). One 6 px gap all along, no
+   divider. */
 .hands-gear-strip {
     flex-direction: row;
     align-items: flex-end;
@@ -5,21 +9,27 @@
 }
 
 .hands-gear-strip__gear {
+    position: absolute;
+    right: 100%;
+    bottom: 0;
     flex-direction: row;
-    padding-bottom: 4px;
     overflow: visible;
 }
 
-.hands-gear-strip__gear > .inventory-slot {
-    margin-left: var(--ss3d-space-1);
+.hands-gear-strip__side {
+    position: absolute;
+    left: 100%;
+    bottom: 0;
+    flex-direction: row;
+    align-items: flex-end;
+    overflow: visible;
 }
 
-.hands-gear-strip__divider {
-    width: 1px;
-    height: 80px;
-    background-color: var(--ss3d-border-default);
-    margin-left: var(--ss3d-space-2);
-    margin-right: var(--ss3d-space-2);
+.hands-gear-strip__gear > .inventory-slot,
+.hands-gear-strip__side > .inventory-slot,
+.hands-gear-strip__hands > .inventory-slot {
+    margin-left: 3px;
+    margin-right: 3px;
 }
 
 .hands-gear-strip__hands {
@@ -27,28 +37,88 @@
     overflow: visible;
 }
 
-.hands-gear-strip__hands > .inventory-slot {
-    margin-left: var(--ss3d-space-2);
+/* An item nearly fills its slot (main-hud.md §8): 84 % of the well inside its line, so 50 px in a gear slot and 64 px
+   high in a hand; the glyph of what an empty slot takes, 80 %. */
+.hands-gear-strip .inventory-slot__icon {
+    width: 84%;
+    height: 84%;
 }
 
-.hands-gear-strip__hands .inventory-slot__icon {
-    width: 78%;
-    height: 78%;
+.hands-gear-strip .inventory-slot__icon--placeholder {
+    width: 80%;
+    height: 80%;
 }
 
-/* Dual wield: a clip across the gap between the hand wells, on both of them. The gap (one well margin, 8 px) is
-   centred 4 px right of the group's middle, so the clip sits at 50% less half its width plus 4 px. */
+/* The ID slot's card glyph lies turned 45 degrees left (owner, 2026-12-15). */
+.hands-gear-strip__slot--id .inventory-slot__icon--placeholder {
+    rotate: -45deg;
+}
+
+/* The pocket is only its glyph, a fifth smaller than the others' (owner, 2026-12-15): no line, no well, no shadow and
+   no corner button, and never an item (HandsGearStrip.SetGearContents); what is in it shows in its panel, which a click
+   with an empty hand opens (MainHudSubSystem). A drop still lights the well. */
+.hands-gear-strip__slot--pocket .inventory-slot__icon--placeholder {
+    width: 64%;
+    height: 64%;
+}
+
+.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well {
+    border-width: 0;
+}
+
+.hands-gear-strip__slot--pocket .inventory-slot__line-shadow {
+    display: none;
+}
+
+/* L and R in the hands' inner top corners: L on the left hand's right, R on the right hand's left, 20 px in from the
+   inner line and 8 px down. Dim, and white on the active hand. */
+.hands-gear-strip .inventory-slot__hand-mark {
+    position: absolute;
+    top: 8px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    color: var(--ui-mark);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    -unity-text-generator: standard;
+}
+
+.hands-gear-strip .inventory-slot__hand-mark--left {
+    right: 20px;
+}
+
+.hands-gear-strip .inventory-slot__hand-mark--right {
+    left: 20px;
+}
+
+.hands-gear-strip .inventory-slot--active-hand .inventory-slot__hand-mark {
+    color: var(--ui-text);
+}
+
+/* The reserved mark goes round the bigger hand glyph. */
+.hands-gear-strip__hands .inventory-slot__reserved-ring {
+    width: 54px;
+    height: 54px;
+    border-radius: 27px;
+}
+
+.hands-gear-strip__hands .inventory-slot__reserved-slash {
+    height: 50px;
+}
+
+/* Dual wield: a clip across the 6 px gap between the hand wells, centred on it, in the active hand's line on a dark
+   well; it snaps open as the guns pair. */
 .hands-gear-strip__dual-link {
     position: absolute;
     left: 50%;
     top: 50%;
     width: 24px;
     height: 12px;
-    translate: -8px -50%;
+    translate: -50% -50%;
     border-radius: 6px;
     border-width: 2px;
-    border-color: var(--ss3d-accent-rust);
-    background-color: var(--ss3d-surface-hud);
+    border-color: var(--ui-line-active);
+    background-color: var(--ui-hud-well);
     opacity: 0;
     scale: 0.3 1;
     transition-property: opacity, scale;
@@ -60,12 +130,10 @@
     scale: 1 1;
 }
 
-/* EVA switches: wells to the right of the hands, out of the zone's layout so the strip stays centered. */
+/* EVA switches: wells after the pocket, in the strip's side group (out of its layout, so the strip stays centered). */
 .gear-toggles {
-    position: absolute;
-    left: 100%;
-    bottom: 4px;
     flex-direction: row;
+    align-items: flex-end;
     overflow: visible;
 }
 
@@ -140,15 +208,16 @@
     transition-duration: var(--ss3d-duration-fast);
 }
 
-.gear-chip:hover .gear-chip__label {
+/* Only while examine (Shift) is held, like the slots' names (owner, 2026-12-15; MainHudView.ShowSlotNames). */
+.main-hud--examine .gear-chip:hover .gear-chip__label {
     opacity: 1;
 }
 
 /* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout like the EVA switches.
-   Host spans the hands group (left edge past the first well's margin) and flex-centres the chip. */
+   Host spans the hands group (its wells' margins are even, so its middle is theirs) and flex-centres the chip. */
 .pinpointer-chip-host {
     position: absolute;
-    left: var(--ss3d-space-2);
+    left: 0;
     right: 0;
     bottom: 100%;
     margin-bottom: var(--ss3d-space-3);

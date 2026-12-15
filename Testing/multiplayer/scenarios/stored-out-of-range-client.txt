@@ -1,0 +1,30 @@
+# Client side of stored-out-of-range (mppm/stored-out-of-range-host.txt, scenarios/stored-out-of-range.txt): sees the far
+# storage's items hidden while their containers are out of range, in place once its body reaches them, hidden again after it
+# leaves, and the same after rejoining near and far. Under MPPM start_round is refused (Player2 isn't an admin); the host
+# starts the round there.
+wait_timeout 150
+wait_connected
+ready
+wait_seconds 3
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+assert_stored_far
+assert_stored_near
+assert_stored_far
+assert_stored_near
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_stored_near
+assert_stored_far
+disconnect
+wait_seconds 3
+reconnect
+wait_connected
+assert_stored_far
+assert_stored_near
+wait_seconds 1
+disconnect

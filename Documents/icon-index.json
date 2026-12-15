@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T15:46:19.127105+00:00",
+  "generated_at": "2026-12-15T01:02:33.771518+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "source": "rendered-icons",
-      "count": 13,
+      "count": 16,
       "root": "Assets/Art/Icons/Rendered"
     },
     {
@@ -49,7 +49,7 @@
     }
   ],
   "summary": {
-    "total_icons": 4874,
+    "total_icons": 4877,
     "source_count": 9,
     "pack_count": 37,
     "svg_count": 4229
@@ -55820,6 +55820,39 @@
       "path": "Assets/Art/Icons/Rendered/Denied.png",
       "tags": [
         "denied"
+      ]
+    },
+    {
+      "name": "InternalsAlert.png",
+      "stem": "InternalsAlert",
+      "extension": "png",
+      "source": "rendered-icons",
+      "pack": "Rendered",
+      "path": "Assets/Art/Icons/Rendered/InternalsAlert.png",
+      "tags": [
+        "internalsalert"
+      ]
+    },
+    {
+      "name": "InternalsOff.png",
+      "stem": "InternalsOff",
+      "extension": "png",
+      "source": "rendered-icons",
+      "pack": "Rendered",
+      "path": "Assets/Art/Icons/Rendered/InternalsOff.png",
+      "tags": [
+        "internalsoff"
+      ]
+    },
+    {
+      "name": "InternalsOn.png",
+      "stem": "InternalsOn",
+      "extension": "png",
+      "source": "rendered-icons",
+      "pack": "Rendered",
+      "path": "Assets/Art/Icons/Rendered/InternalsOn.png",
+      "tags": [
+        "internalson"
       ]
     },
     {

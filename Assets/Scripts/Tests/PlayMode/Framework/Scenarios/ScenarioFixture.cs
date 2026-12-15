@@ -326,13 +326,9 @@ namespace SS3D.Tests
                 if (networkObject == null || !networkObject.IsSpawned)
                     continue;
                 // A respawned body's loadout counts as spawned by the scenario too; some of it sits outside any container.
+                // Through ItemLifecycle like the game, so its dev-build check for raw despawns stays quiet.
                 if (networkObject.TryGetComponent(out Item item))
-                {
-                    if (item.Container != null)
-                        item.Delete();
-                    else
-                        InstanceFinder.ServerManager.Despawn(networkObject);
-                }
+                    item.Delete();
                 else if (networkObject.TryGetComponent(out Entity entity) && entity != Body && entity != current)
                     InstanceFinder.ServerManager.Despawn(networkObject);
                 // A creature left alive would hunt the next scenario's body (npcs.md).

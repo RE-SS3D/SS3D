@@ -263,7 +263,6 @@ namespace SS3D.Systems.Assembly
                 }
 
                 int taken = item.IsStackable ? Math.Max(1, item.StackCount) : 1;
-                _partsContainer.RemoveItem(item);
                 AssemblyItemSpawner.PlaceLooseAt(item, transform.position);
                 remaining -= taken;
             }
@@ -328,7 +327,7 @@ namespace SS3D.Systems.Assembly
             }
 
             // Consumed materials belong to the finished machine now; clear them immediately so none linger.
-            ContainerContentsSetup.DeleteAllContents(gameObject);
+            ItemLifecycle.ServerDeleteContents(gameObject);
             return true;
         }
 

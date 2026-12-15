@@ -1,3 +1,4 @@
+using SS3D.Rendering.URP;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,7 +8,8 @@ namespace SS3D.Systems.Liquids
     /// Client: a stream of liquid drawn as one unbroken arc in its colour, from where it leaves to where it lands: a pee
     /// (cleaning.md §2). Its front runs out along the arc as it starts and its tail falls away after it as it stops, so it is
     /// seen to leave and land. The pressure wavers, so ripples run down it. Its line hangs under the body that makes it, and
-    /// goes with it.
+    /// goes with it; under that NetworkObject it hides through <see cref="RendererHiding"/>, never
+    /// <see cref="Renderer.enabled"/>, which FishNet owns on a host.
     /// </summary>
     public sealed class LiquidStream
     {
@@ -68,8 +70,9 @@ namespace SS3D.Systems.Liquids
             float now = Time.time;
             float head = Mathf.Min(now - _started, _flight);
             float tail = Mathf.Max(now - _stopped, 0f);
-            _line.enabled = head > tail;
-            if (!_line.enabled)
+            bool flowing = head > tail;
+            RendererHiding.Set(_line, RendererHiding.Reason.EffectIdle, !flowing);
+            if (!flowing)
             {
                 return;
             }
@@ -109,7 +112,7 @@ namespace SS3D.Systems.Liquids
             _line.shadowCastingMode = ShadowCastingMode.Off;
             _line.receiveShadows = false;
             _line.sharedMaterial = material;
-            _line.enabled = false;
+            RendererHiding.Set(_line, RendererHiding.Reason.EffectIdle, true);
             return true;
         }
 
