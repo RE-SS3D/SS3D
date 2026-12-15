@@ -54,7 +54,7 @@ namespace SS3D.Systems.Construction
                             && ConstructionObjectRules.Matches(step, placed))
                         {
                             TileAssemblyHost host = new(node, placed);
-                            interactions.Add(new InteractionEntry(target, new AssemblyStepInteraction(host, step)));
+                            interactions.Add(new InteractionEntry(target, AssemblyStepInteraction.Create(host, step)));
                         }
                     }
                 }
@@ -84,7 +84,7 @@ namespace SS3D.Systems.Construction
                         && ConstructionObjectRules.Matches(step, placed))
                     {
                         TileAssemblyHost host = new(node, placed);
-                        into.Add(new AssemblyStepInteraction(host, step));
+                        into.Add(AssemblyStepInteraction.Create(host, step));
                     }
                 }
             }

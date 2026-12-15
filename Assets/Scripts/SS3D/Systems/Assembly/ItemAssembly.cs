@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -10,15 +11,16 @@ using UnityEngine;
 namespace SS3D.Systems.Assembly
 {
     /// <summary>
-    /// Item-on-item assembly host (crafting.md §2a): the item's own catalog name is its graph node
-    /// (<c>SteelRod</c>, <c>WiredRod</c>). Completing a step consumes the held input, deletes this item,
-    /// and spawns the result in the same hand/container or at the same spot on the floor.
+    /// Item-on-item and stack-conversion assembly host (crafting.md §2a): the item's own catalog name is its
+    /// graph node (<c>SteelSheet</c>, <c>SteelRod</c>, <c>WiredRod</c>, <c>GlassSheet</c>, <c>WoodLog</c>,
+    /// <c>WoodPlank</c>). Supports both full replacement (<see cref="TryReplace"/>) and stack-aware partial
+    /// consumption with multi-output merging and overflow delivery (<see cref="TryCraftStack"/>).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Item))]
     public sealed class ItemAssembly : MonoBehaviour, IInteractionTarget, IAssemblyHost
     {
-        private static readonly List<AssemblyStepRule> StepsScratch = new(4);
+        private static readonly List<AssemblyStepRule> StepsScratch = new(6);
 
         [Tooltip("Optional graph node override; when empty, uses this item's catalog name.")]
         [SerializeField] private string _nodeOverride = string.Empty;
@@ -48,6 +50,8 @@ namespace SS3D.Systems.Assembly
         public bool Anchored => false;
 
         public bool PanelOpen => false;
+
+        public int HostStackCount => HostItem != null ? Math.Max(1, HostItem.StackCount) : 0;
 
         public Vector3 Position => transform.position;
 
@@ -132,6 +136,50 @@ namespace SS3D.Systems.Assembly
             }
 
             return AssemblyItemSpawner.SpawnDropped(resultAssetName, 1, worldPosition, yaw) != null;
+        }
+
+        public bool TryDryRunCraftStack(string resultAssetName, int resultCount, int hostConsumeCount) =>
+            resultCount > 0
+            && hostConsumeCount > 0
+            && HostItem != null
+            && HostStackCount >= hostConsumeCount
+            && TryDryRunReplace(resultAssetName);
+
+        public bool TryCraftStack(string resultAssetName, int resultCount, int hostConsumeCount, Hand actorHand)
+        {
+            Item current = HostItem;
+            if (current == null || current.NetworkObject == null || !current.NetworkObject.IsSpawned
+                || !current.IsServerInitialized || !TryDryRunCraftStack(resultAssetName, resultCount, hostConsumeCount))
+            {
+                return false;
+            }
+
+            AttachedContainer previousContainer = current.Container;
+            Vector2Int? previousSlot = previousContainer != null ? previousContainer.PositionOf(current) : (Vector2Int?)null;
+            Vector3 worldPosition = current.transform.position;
+            float yaw = current.transform.eulerAngles.y;
+
+            // In-hand / container crafting delivers into the actor's hands/containers; floor crafting stays on the floor.
+            Hand deliveryHand = previousContainer != null ? actorHand : null;
+
+            if (current.IsStackable && current.StackCount > hostConsumeCount)
+            {
+                if (!current.TryConsume(hostConsumeCount))
+                {
+                    return false;
+                }
+
+                // Host stack still occupies its slot; deliver output to a compatible stack, free hand, or floor.
+                return AssemblyItemSpawner.DeliverStack(
+                    resultAssetName, resultCount, deliveryHand, worldPosition,
+                    preferredContainer: null, preferredSlot: null, yawDegrees: yaw);
+            }
+
+            // Consuming the entire host item/stack: output can reclaim the exact container/hand slot.
+            current.Delete();
+            return AssemblyItemSpawner.DeliverStack(
+                resultAssetName, resultCount, deliveryHand, worldPosition,
+                preferredContainer: previousContainer, preferredSlot: previousSlot, yawDegrees: yaw);
         }
 
         public bool TryTeardown(AssemblyBoardRecipe board) => false;

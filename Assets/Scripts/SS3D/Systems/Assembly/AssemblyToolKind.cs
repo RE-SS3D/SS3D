@@ -10,5 +10,7 @@ namespace SS3D.Systems.Assembly
         Crowbar = 2,
         Screwdriver = 3,
         Wirecutters = 4,
+        Wrench = 5,
+        Hatchet = 6,
     }
 }

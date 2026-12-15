@@ -304,7 +304,7 @@ MonoBehaviour:
   _weight: 0.5
   _sizeClass: 1
   _tooHeavyToLift: 0
-  _maxStackSize: 1
+  _maxStackSize: 50
   _initialStackCount: 1
   _startingTraits: []
   _rigidbody: {fileID: 3882670034855778047}

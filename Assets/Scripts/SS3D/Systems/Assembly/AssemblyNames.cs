@@ -22,18 +22,43 @@ namespace SS3D.Systems.Assembly
         public const string AssemblyFrame = "AssemblyFrame";
         public const string PowerCellCharger = "PowerCellCharger";
         public const string Microwave = "Microwave";
+        public const string JukeboxBlueGreen = "JukeboxBlueGreen";
+        public const string PacManGenerator = "PacManGenerator";
+        public const string CargoPad = "CargoPad";
 
         // Circuit boards
         public const string CellChargerBoard = "CircuitBoardCellCharger";
         public const string MicrowaveBoard = "CircuitBoardMicrowave";
+        public const string JukeboxBoard = "CircuitBoardJukebox";
+        public const string PacManGeneratorBoard = "CircuitBoardPacManGenerator";
+        public const string CargoPadBoard = "CircuitBoardCargoPad";
+
+        // Furniture
+        public const string TableFrameSteel = "TableFrameSteel";
+        public const string TableSteel = "TableSteel";
+        public const string TableGlass = "TableGlass";
+        public const string TableFrameWood = "TableFrameWood";
+        public const string TableWood = "TableWood";
+        public const string OfficeChair = "OfficeChair";
+        public const string OfficeChairBlue = "OfficeChairBlue";
+        public const string OfficeChairGrey = "OfficeChairGrey";
+        public const string Locker = "Locker";
+        public const string DinnerBooth = "DinnerBooth";
 
         // Tools, parts and materials
         public const string WelderItem = "Welder";
         public const string CrowbarItem = "Crowbar";
+        public const string WrenchItem = "Wrench";
+        public const string HatchetItem = "Hatchet";
         public const string FloorTileItem = "FloorTile";
+        public const string FloorTileWood = "FloorTileWood";
         public const string ElectricalCable = "ElectricalCable";
         public const string GlassSheet = "GlassSheet";
+        public const string GlassReinforcedSheet = "GlassReinforcedSheet";
         public const string SteelSheet = "SteelSheet";
+        public const string SteelReinforcedSheet = "SteelReinforcedSheet";
+        public const string WoodLog = "WoodLog";
+        public const string WoodPlank = "WoodPlank";
         public const string Capacitor = "Capacitor";
         public const string MicroLaser = "MicroLaser";
         public const string MatterBin = "MatterBin";
@@ -44,22 +69,44 @@ namespace SS3D.Systems.Assembly
         public const string GlassShard = "GlassShard";
         public const string MakeshiftSpear = "MakeshiftSpear";
 
-        /// <summary>Human-readable singular name for examine and radial text.</summary>
+        /// <summary>Human-readable singular/plural name for examine and radial text.</summary>
         public static string DisplayName(string assetName, int count = 1)
         {
             return assetName switch
             {
                 ElectricalCable => "cable",
                 GlassSheet => count == 1 ? "glass sheet" : "glass sheets",
+                GlassReinforcedSheet => count == 1 ? "reinforced glass sheet" : "reinforced glass sheets",
                 SteelSheet => count == 1 ? "steel sheet" : "steel sheets",
+                SteelReinforcedSheet => count == 1 ? "reinforced steel sheet" : "reinforced steel sheets",
+                WoodLog => count == 1 ? "wood log" : "wood logs",
+                WoodPlank => count == 1 ? "wood plank" : "wood planks",
+                FloorTileItem => count == 1 ? "floor tile" : "floor tiles",
+                FloorTileWood => count == 1 ? "wood floor tile" : "wood floor tiles",
                 Capacitor => count == 1 ? "capacitor" : "capacitors",
                 MicroLaser => count == 1 ? "micro laser" : "micro lasers",
                 MatterBin => count == 1 ? "matter bin" : "matter bins",
                 CellChargerBoard => "cell charger circuit board",
                 MicrowaveBoard => "microwave circuit board",
+                JukeboxBoard => "jukebox circuit board",
+                PacManGeneratorBoard => "PACMAN generator circuit board",
+                CargoPadBoard => "cargo pad circuit board",
                 PowerCellCharger => "cell charger",
                 Microwave => "microwave",
-                SteelRod => "steel rod",
+                JukeboxBlueGreen => "jukebox",
+                PacManGenerator => "PACMAN generator",
+                CargoPad => "cargo pad",
+                TableFrameSteel => "steel table frame",
+                TableSteel => "steel table",
+                TableGlass => "glass table",
+                TableFrameWood => "wood table frame",
+                TableWood => "wooden table",
+                OfficeChair => "office chair",
+                OfficeChairBlue => "blue office chair",
+                OfficeChairGrey => "grey office chair",
+                Locker => "locker",
+                DinnerBooth => "dinner booth",
+                SteelRod => count == 1 ? "steel rod" : "steel rods",
                 WiredRod => "wired rod",
                 GlassShard => "glass shard",
                 MakeshiftSpear => "makeshift spear",

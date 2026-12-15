@@ -11,6 +11,7 @@ namespace SS3D.Systems.Construction
         SteelSheet = 2,
         GlassSheet = 3,
         FloorTile = 4,
+        WoodPlank = 5,
     }
 
     public static class ConstructionInputs
@@ -33,6 +34,7 @@ namespace SS3D.Systems.Construction
                 ConstructionInput.SteelSheet => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.SteelSheet,
                 ConstructionInput.GlassSheet => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.GlassSheet,
                 ConstructionInput.FloorTile => step.Requirement == AssemblyRequirementKind.FloorTile,
+                ConstructionInput.WoodPlank => step.Requirement == AssemblyRequirementKind.Item && step.ItemAssetName == AssemblyNames.WoodPlank,
                 _ => false,
             };
         }
@@ -49,6 +51,7 @@ namespace SS3D.Systems.Construction
             {
                 AssemblyRequirementKind.Tool when step.Tool == AssemblyToolKind.Crowbar => ConstructionInput.Crowbar,
                 AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.GlassSheet => ConstructionInput.GlassSheet,
+                AssemblyRequirementKind.Item when step.ItemAssetName == AssemblyNames.WoodPlank => ConstructionInput.WoodPlank,
                 AssemblyRequirementKind.Item => ConstructionInput.SteelSheet,
                 AssemblyRequirementKind.FloorTile => ConstructionInput.FloorTile,
                 _ => ConstructionInput.Welder,
@@ -87,6 +90,7 @@ namespace SS3D.Systems.Construction
                 ConstructionInput.SteelSheet => "steel sheets",
                 ConstructionInput.GlassSheet => "glass sheets",
                 ConstructionInput.FloorTile => "floor tiles",
+                ConstructionInput.WoodPlank => "wood planks",
                 _ => input.ToString(),
             };
     }

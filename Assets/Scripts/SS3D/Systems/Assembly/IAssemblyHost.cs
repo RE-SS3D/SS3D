@@ -44,6 +44,21 @@ namespace SS3D.Systems.Assembly
         /// <summary>True when this host has no stored materials inside it (defaults true).</summary>
         bool IsStorageEmpty => true;
 
+        /// <summary>True when an openable host (e.g. locker) is open (defaults true for non-openable hosts).</summary>
+        bool IsOpen => true;
+
+        /// <summary>True when a lockable host (e.g. locker) is locked (defaults false).</summary>
+        bool IsLocked => false;
+
+        /// <summary>True when no loose items rest on this furniture's surface (defaults true).</summary>
+        bool IsSurfaceClear => true;
+
+        /// <summary>True when a machine is actively running and must be switched off before teardown (defaults false).</summary>
+        bool IsRunning => false;
+
+        /// <summary>Stack count of an item host (defaults 1 for non-stackable or non-item hosts).</summary>
+        int HostStackCount => 1;
+
         Vector3 Position { get; }
 
         /// <summary>Underlying scene <see cref="Item"/> if this host is an item, else null (prevents self-use).</summary>
@@ -78,6 +93,12 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Server: tears down a finished machine into a bolted wired frame, dropping contents, board and parts.</summary>
         bool TryTeardown(AssemblyBoardRecipe board);
+
+        /// <summary>Dry-run check for stack-aware crafting (<see cref="AssemblyOutcomeKind.CraftStack"/>).</summary>
+        bool TryDryRunCraftStack(string resultAssetName, int resultCount, int hostConsumeCount) => false;
+
+        /// <summary>Server: consumes <paramref name="hostConsumeCount"/> from this item stack and produces <paramref name="resultCount"/> of <paramref name="resultAssetName"/>.</summary>
+        bool TryCraftStack(string resultAssetName, int resultCount, int hostConsumeCount, Hand actorHand) => false;
     }
 
     /// <summary>
