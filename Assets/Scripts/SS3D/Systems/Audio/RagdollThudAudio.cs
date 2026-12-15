@@ -1,5 +1,3 @@
-using SS3D.Data;
-using SS3D.Data.Generated;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
 using UnityEngine;
@@ -45,7 +43,8 @@ namespace SS3D.Systems.Audio
         private const int MaxThudsPerFall = 4;
         private const float QuietRefillSeconds = 1.5f;
 
-        private readonly RaycastHit[] _floorHits = new RaycastHit[4];
+        /// <summary>Room for the body's own bones under the probe as well as the floor beneath them.</summary>
+        private readonly RaycastHit[] _floorHits = new RaycastHit[16];
 
         private Ragdoll _ragdoll;
         private Transform[] _parts;
@@ -53,9 +52,8 @@ namespace SS3D.Systems.Audio
         private float[] _peakDrop;
         private bool _tracking;
 
-        private AudioSource _source;
-        private AudioSourceOcclusion _occlusion;
-        private string _lastClip;
+        private readonly NoRepeatClipPick _pick = new();
+        private LocalVoice _voice;
         private float _nextThudTime;
         private float _lastThudTime = float.NegativeInfinity;
         private int _thudsLeft;
@@ -198,52 +196,15 @@ namespace SS3D.Systems.Audio
                 return;
             }
 
-            if (!TryPickClip(out AudioClip clip))
+            if (!_pick.TryPick(HealthAudioTrackIds.BodyFall, out AudioClip clip, out _))
             {
                 return;
             }
 
-            if (_source == null)
-            {
-                CreateVoice();
-            }
-
+            _voice ??= LocalVoice.Create("RagdollThud", transform, MinDistance, MaxDistance);
             float hardness = Mathf.InverseLerp(MinImpactSpeed, HardImpactSpeed, speed);
-            _source.transform.position = point;
-            _source.clip = clip;
-            _source.pitch = Mathf.Lerp(SoftPitch, HardPitch, hardness) * Random.Range(0.96f, 1.04f);
-            _occlusion.PrepareSettled(Mathf.Lerp(MinVolume, MaxVolume, hardness));
-            _source.Play();
-        }
-
-        /// <summary>A random body-fall clip, never the one just played.</summary>
-        private bool TryPickClip(out AudioClip clip)
-        {
-            string[] clips = HealthAudioTrackIds.BodyFall;
-            int pick = Random.Range(0, clips.Length);
-            if (clips.Length > 1 && clips[pick] == _lastClip)
-            {
-                pick = (pick + 1 + Random.Range(0, clips.Length - 1)) % clips.Length;
-            }
-
-            _lastClip = clips[pick];
-            return Assets.TryGet(AssetDatabases.Sounds, _lastClip, out clip) && clip != null;
-        }
-
-        private void CreateVoice()
-        {
-            GameObject host = new("RagdollThud");
-            host.transform.SetParent(transform, false);
-            _source = host.AddComponent<AudioSource>();
-            _source.playOnAwake = false;
-            _source.loop = false;
-            _source.spatialBlend = 1f;
-            _source.minDistance = MinDistance;
-            _source.maxDistance = MaxDistance;
-            _source.rolloffMode = AudioRolloffMode.Logarithmic;
-            _source.dopplerLevel = 0f;
-            _source.outputAudioMixerGroup = MainAudioMixer.FindGroup(MainAudioMixer.SfxGroup);
-            _occlusion = host.AddComponent<AudioSourceOcclusion>();
+            _voice.Source.pitch = Mathf.Lerp(SoftPitch, HardPitch, hardness) * Random.Range(0.96f, 1.04f);
+            _voice.Play(clip, point, Mathf.Lerp(MinVolume, MaxVolume, hardness));
         }
     }
 }
