@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
@@ -11,6 +12,8 @@ namespace SS3D.Systems.Assembly
         BoardPart = 3,
         /// <summary>Any stackable floor tile item (<see cref="AssemblyToolCheck.IsFloorTileAsset"/>).</summary>
         FloorTile = 4,
+        /// <summary>Self-conversion on a held stack (e.g. steel sheet -> rods or floor tiles); consumes <see cref="AssemblyStepRule.HostConsumeCount"/> from the host stack.</summary>
+        SelfStack = 5,
     }
 
     public enum AssemblyOutcomeKind : byte
@@ -47,6 +50,9 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Clears turf wreckage on a tile cell and gives optional returns.</summary>
         ClearWreckage = 10,
+
+        /// <summary>Consumes <see cref="AssemblyStepRule.HostConsumeCount"/> from an item stack (plus optional held input) and produces <see cref="AssemblyStepRule.ResultCount"/> of <see cref="AssemblyStepRule.ResultAssetName"/>.</summary>
+        CraftStack = 11,
     }
 
     /// <summary>One required component on a circuit board's parts list.</summary>
@@ -77,7 +83,7 @@ namespace SS3D.Systems.Assembly
         /// <summary>Stable RPC identifier. Never a display string.</summary>
         public string GenericName { get; init; }
 
-        /// <summary>Default radial verb.</summary>
+        /// <summary>Default radial verb / item display name.</summary>
         public string Verb { get; init; }
 
         /// <summary>Graph node this step leaves.</summary>
@@ -92,6 +98,18 @@ namespace SS3D.Systems.Assembly
         /// <summary>Required count for <see cref="AssemblyRequirementKind.Item"/> steps.</summary>
         public int Count { get; init; }
 
+        /// <summary>Units consumed from the target item stack on <see cref="AssemblyOutcomeKind.CraftStack"/> or <see cref="AssemblyOutcomeKind.ConsumeAndBecome"/>.</summary>
+        public int HostConsumeCount { get; init; } = 1;
+
+        /// <summary>Units produced on <see cref="AssemblyOutcomeKind.CraftStack"/>.</summary>
+        public int ResultCount { get; init; } = 1;
+
+        /// <summary>True for in-hand self-conversion steps where the held item is also the target host.</summary>
+        public bool AllowSelfTarget { get; init; }
+
+        /// <summary>True when this step must only run from the radial menu (never on plain click or Use key).</summary>
+        public bool MenuOnly { get; init; }
+
         /// <summary>
         /// True when one action inserts <c>min(held, missing)</c> (board parts).
         /// False when the full <see cref="Count"/> must be held at once (5 cable, 15 cable, board, shard).
@@ -101,7 +119,7 @@ namespace SS3D.Systems.Assembly
         /// <summary>Duration in seconds; 0 executes immediately without a timer.</summary>
         public float Seconds { get; init; }
 
-        /// <summary>Interaction priority. Assembly defaults to 36; construction steps sit at 35, secondary cell options at 34.</summary>
+        /// <summary>Interaction priority. Assembly defaults to 36; construction steps sit at 35, secondary cell options sit below 35.</summary>
         public int Priority { get; init; } = AssemblyStepInteraction.StepPriority;
 
         /// <summary>Tile layer a tile/cell step acts on.</summary>
@@ -127,6 +145,15 @@ namespace SS3D.Systems.Assembly
 
         public bool RequiresPanelOpen { get; init; }
 
+        /// <summary>True when a door/lid (e.g. a locker) must be open before this step runs.</summary>
+        public bool RequiresOpen { get; init; }
+
+        /// <summary>True when a lockable object (e.g. a locker) must be unlocked before this step runs.</summary>
+        public bool RequiresUnlocked { get; init; }
+
+        /// <summary>True when no loose items may be resting on the furniture's surface (e.g. tables).</summary>
+        public bool RequiresClearSurface { get; init; }
+
         /// <summary>Deconstruction runs from Intact and unpanelled only (construction.md §9).</summary>
         public bool RequiresIntact { get; init; }
 
@@ -148,16 +175,28 @@ namespace SS3D.Systems.Assembly
 
         public bool ReleaseBoardAndParts { get; init; }
 
-        /// <summary>Item handed back on completion of a tile Replace/Remove/ClearWreckage step (sheets, panes, tiles).</summary>
+        /// <summary>Primary item handed back on completion of a tile Replace/Remove/ClearWreckage step.</summary>
         public string ReturnAssetName { get; init; }
 
         public int ReturnCount { get; init; }
 
+        /// <summary>Optional second item stack returned on dismantling composite furniture (e.g. glass table -> glass + steel).</summary>
+        public string SecondaryReturnAssetName { get; init; }
+
+        public int SecondaryReturnCount { get; init; }
+
         /// <summary>When true, plays repeating welder sparks/hiss or crowbar scrape cues via <see cref="AssemblyToolAudio"/>.</summary>
         public bool UsesWorkCue { get; init; }
 
+        /// <summary>Optional nested radial category path for client presentation; null leaves the verb at the root.</summary>
+        public IReadOnlyList<RadialCategorySegment> CategoryPath { get; init; }
+
+        /// <summary>Optional asset name whose rendered 3D preview icon represents this step on the radial wheel (defaults to <see cref="ResultAssetName"/>).</summary>
+        public string PreviewIconAssetName { get; init; }
+
         /// <summary>True when this step consumes a material stack rather than keeping a tool.</summary>
         public bool ConsumesMaterial => Requirement is AssemblyRequirementKind.Item
-            or AssemblyRequirementKind.CircuitBoard or AssemblyRequirementKind.BoardPart or AssemblyRequirementKind.FloorTile;
+            or AssemblyRequirementKind.CircuitBoard or AssemblyRequirementKind.BoardPart
+            or AssemblyRequirementKind.FloorTile or AssemblyRequirementKind.SelfStack;
     }
 }

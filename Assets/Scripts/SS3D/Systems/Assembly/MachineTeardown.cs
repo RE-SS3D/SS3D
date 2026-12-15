@@ -46,6 +46,9 @@ namespace SS3D.Systems.Assembly
 
         public bool PanelOpen => _panel != null && _panel.IsOpen;
 
+        /// <summary>Running machines (e.g. PACMAN generator) must be switched off before teardown.</summary>
+        public bool IsRunning => TryGetComponent(out GenericToggleInteractionTarget toggle) && toggle.GetState();
+
         public Vector3 Position => transform.position;
 
         public Item HostItem => null;
@@ -107,7 +110,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryTeardown(AssemblyBoardRecipe board)
         {
-            if (board == null || _placed == null || !InstanceFinder.IsServerStarted || !PanelOpen)
+            if (board == null || _placed == null || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
             {
                 return false;
             }
@@ -171,8 +174,16 @@ namespace SS3D.Systems.Assembly
         {
             if (sections != null && PanelOpen && !string.IsNullOrEmpty(BoardAssetName))
             {
-                sections.Add(new ExamineSection(ExamineText.Get(
-                    AssemblyExamineKeys.MachineTeardownHint, AssemblyExamineKeys.MachineTeardownHintFallback)));
+                if (IsRunning)
+                {
+                    sections.Add(new ExamineSection(ExamineText.Get(
+                        AssemblyExamineKeys.MachineRunningHint, AssemblyExamineKeys.MachineRunningHintFallback)));
+                }
+                else
+                {
+                    sections.Add(new ExamineSection(ExamineText.Get(
+                        AssemblyExamineKeys.MachineTeardownHint, AssemblyExamineKeys.MachineTeardownHintFallback)));
+                }
             }
         }
 

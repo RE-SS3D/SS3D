@@ -205,6 +205,7 @@ GameObject:
   - component: {fileID: 584447810523507679}
   - component: {fileID: 4047680177332015596}
   - component: {fileID: 4626528452477202531}
+  - component: {fileID: 1934896152100248830}
   m_Layer: 0
   m_Name: LockerSecure
   m_TagString: Untagged
@@ -280,6 +281,7 @@ MonoBehaviour:
     NetworkManager: {fileID: 0}
     NetworkBehaviour: {fileID: 0}
     _value: {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}
+  _requiredAccessBits: 0
   LockLight: {fileID: 4199049305641312543}
 --- !u!114 &3298710121668139635
 MonoBehaviour:
@@ -528,6 +530,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b19a2f01338496442b96efc6ea5331ae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.LockerDoor
+  _doorLength: 0.5
   _leaf: {fileID: 1608737639432567022}
 --- !u!114 &4047680177332015596
 MonoBehaviour:
@@ -557,6 +560,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3258417366846669140}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &1934896152100248830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &8800000000000000000
 GameObject:
   m_ObjectHideFlags: 0

@@ -49,6 +49,8 @@ namespace SS3D.Systems.Interactions
         private int _opens;
         private List<IInteraction> _interactions;
         private InteractionEvent _event;
+        private Hand _initialHand;
+        private Item _initialHeldItem;
         private Controls.InteractionsActions _controls;
         private InputSubSystem _inputSystem;
         private IInputHandle _leftButtonSuppress;
@@ -60,6 +62,21 @@ namespace SS3D.Systems.Interactions
 
         /// <summary>The wheel (or the held item's row) is up, waiting for a pick or a dismissal.</summary>
         public bool IsOpen => _shownView != null && _shownView.IsShown;
+
+        /// <summary>Current submenu depth (0 at root).</summary>
+        public int NavigationDepth => _menuView != null ? _menuView.NavigationDepth : 0;
+
+        /// <summary>Active submenu category label, or empty at root.</summary>
+        public string CurrentCategoryLabel => _menuView != null ? _menuView.CurrentCategoryLabel : string.Empty;
+
+        /// <summary>Nodes currently shown on the active radial wheel.</summary>
+        public IReadOnlyList<RadialMenuNode> CurrentNodes => _menuView != null ? _menuView.CurrentNodes : Array.Empty<RadialMenuNode>();
+
+        /// <summary>Activates petal <paramref name="index"/> on the open wheel (PlayMode/visual tests).</summary>
+        public bool TrySelectPetalForTesting(int index) => _menuView != null && _menuView.TrySelectIndexForTesting(index);
+
+        /// <summary>Clicks the central hub on the open wheel (PlayMode/visual tests).</summary>
+        public bool TryClickHubForTesting() => _menuView != null && _menuView.TryClickHubForTesting();
 
         protected override void OnAwake()
         {
@@ -91,6 +108,35 @@ namespace SS3D.Systems.Interactions
             return interactionEvent != null && !interactionEvent.HasDestroyedParticipant;
         }
 
+        /// <summary>
+        /// Whether the acting hand's held item still matches the snapshot taken when the menu opened.
+        /// </summary>
+        public static bool IsHeldContextStillValid(Hand hand, Item expectedHeldItem)
+        {
+            if (hand == null)
+            {
+                return ReferenceEquals(expectedHeldItem, null) || expectedHeldItem != null;
+            }
+
+            Item currentHeldItem = hand.Container != null ? hand.ItemInHand : null;
+            return IsHeldItemSnapshotValid(currentHeldItem, expectedHeldItem);
+        }
+
+        /// <summary>
+        /// Pure comparison between the current held item and the snapshot taken when the radial opened.
+        /// Explicitly rejects destroyed snapshots so Unity's overloaded <c>==</c> cannot equate a destroyed
+        /// item with an empty hand's <c>null</c>.
+        /// </summary>
+        public static bool IsHeldItemSnapshotValid(Item currentHeldItem, Item expectedHeldItem)
+        {
+            if (!ReferenceEquals(expectedHeldItem, null) && expectedHeldItem == null)
+            {
+                return false;
+            }
+
+            return currentHeldItem == expectedHeldItem;
+        }
+
         protected override void OnDestroyed()
         {
             ReleaseLeftButtonSuppression();
@@ -109,7 +155,7 @@ namespace SS3D.Systems.Interactions
             // gibbed, the round resets. Its entries then name and run against a destroyed object, so close instead.
             // The menu also has the pointer while it is up, so when the input contexts hand the mouse to something else
             // (typing, the escape menu) it has to go, or it would sit over that and swallow its clicks.
-            if (!CanRunSelection(_event) || !_controls.ViewInteractions.enabled)
+            if (!CanRunSelection(_event) || !IsHeldContextStillValid(_initialHand, _initialHeldItem) || !_controls.ViewInteractions.enabled)
             {
                 Close();
             }
@@ -151,6 +197,7 @@ namespace SS3D.Systems.Interactions
             _openedByButton = _controls.ViewInteractions.IsPressed();
             _openedAt = Time.unscaledTime;
             _openedFrame = Time.frameCount;
+            CaptureHeldContext(_event);
 
             if (slot.HasValue)
             {
@@ -193,8 +240,8 @@ namespace SS3D.Systems.Interactions
         {
             _shownView.InteractionSelected -= HandleInteractionSelected;
             ReleaseLeftButtonSuppression();
-            // A click can land in the frame the target despawned, before Update closes the menu.
-            bool canRun = CanRunSelection(_event);
+            // A click can land in the frame the target despawned or held item changed, before Update closes the menu.
+            bool canRun = CanRunSelection(_event) && IsHeldContextStillValid(_initialHand, _initialHeldItem);
             Disappear();
             if (canRun)
             {
@@ -257,8 +304,30 @@ namespace SS3D.Systems.Interactions
 
         private void ResetInteractionsMenu()
         {
-            _interactions?.Clear();
+            _interactions = null;
             _event = null;
+            _initialHand = null;
+            _initialHeldItem = null;
+        }
+
+        private void CaptureHeldContext(InteractionEvent interactionEvent)
+        {
+            IInteractionSource source = interactionEvent?.Source;
+            Hand hand = source as Hand;
+            if (hand == null && source != null)
+            {
+                IInteractionSource parent = source.Source;
+                while (parent != null && hand == null)
+                {
+                    hand = parent as Hand;
+                    parent = parent.Source;
+                }
+            }
+
+            _initialHand = hand;
+            _initialHeldItem = hand != null
+                ? (hand.Container != null ? hand.ItemInHand : null)
+                : source as Item;
         }
 
         /// <summary>

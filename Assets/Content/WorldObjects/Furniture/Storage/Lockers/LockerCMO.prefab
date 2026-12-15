@@ -115,6 +115,7 @@ GameObject:
   - component: {fileID: 5882734072094197915}
   - component: {fileID: 4833512995600752269}
   - component: {fileID: 3184275414283191123}
+  - component: {fileID: 243322095933008376}
   m_Layer: 0
   m_Name: LockerCMO
   m_TagString: Untagged
@@ -470,6 +471,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 377169308063993348}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &243322095933008376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1205369312932012273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &1654538297369797609
 GameObject:
   m_ObjectHideFlags: 0

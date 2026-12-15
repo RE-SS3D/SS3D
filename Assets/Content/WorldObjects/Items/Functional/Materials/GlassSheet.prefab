@@ -244,6 +244,7 @@ GameObject:
   - component: {fileID: 1303543065789181335}
   - component: {fileID: 7337931440867688036}
   - component: {fileID: 5253319962559682955}
+  - component: {fileID: 3177180481380031611}
   m_Layer: 10
   m_Name: GlassSheet
   m_TagString: Untagged
@@ -497,6 +498,19 @@ MonoBehaviour:
   _zoom: 1.3348398
   _offset: {x: -0.011759169, y: 0.0031818934}
   _fieldOfView: 0
+--- !u!114 &3177180481380031611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a11b7e3c910ed44b36a786369d6df4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.ItemAssembly
+  _nodeOverride: 
 --- !u!1 &7393894785072713980
 GameObject:
   m_ObjectHideFlags: 0

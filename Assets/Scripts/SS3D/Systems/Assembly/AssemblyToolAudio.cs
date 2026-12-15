@@ -1,4 +1,5 @@
 using System;
+using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Audio;
@@ -50,11 +51,13 @@ namespace SS3D.Systems.Assembly
 
         public static int ServerBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool,
             AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds) =>
-            BeginWorkCue != null ? BeginWorkCue(point, worker, tool, vfx, hiddenItem, seconds) : 0;
+            InstanceFinder.IsServerStarted && BeginWorkCue != null
+                ? BeginWorkCue(point, worker, tool, vfx, hiddenItem, seconds)
+                : 0;
 
         public static void ServerEndWorkCue(int cueId)
         {
-            if (cueId > 0)
+            if (InstanceFinder.IsServerStarted && cueId > 0)
             {
                 EndWorkCue?.Invoke(cueId);
             }
@@ -62,7 +65,7 @@ namespace SS3D.Systems.Assembly
 
         public static void ServerPlayCompleteBurst(Vector3 point, Vector3 worker, AssemblyWorkVfxKind vfx)
         {
-            if (vfx != AssemblyWorkVfxKind.None)
+            if (InstanceFinder.IsServerStarted && vfx != AssemblyWorkVfxKind.None)
             {
                 CompleteWorkBurst?.Invoke(point, worker, vfx);
             }
@@ -90,7 +93,7 @@ namespace SS3D.Systems.Assembly
         /// <summary>Server: soft handling rustle (/tg/ <c>rustle1-5.ogg</c>) while fitting parts or wrapping cable.</summary>
         public static void ServerPlayRustle(Vector3 position)
         {
-            if (SubSystems.TryGet(out AudioSubSystem audio))
+            if (InstanceFinder.IsServerStarted && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = StorageAudio.Rustle[Random.Range(0, StorageAudio.Rustle.Length)];
                 audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, Volume, Random.Range(0.9f, 1.1f), 1f, 10f);
@@ -99,7 +102,7 @@ namespace SS3D.Systems.Assembly
 
         private static void ServerPlay(string clipId, Vector3 position)
         {
-            if (SubSystems.TryGet(out AudioSubSystem audio))
+            if (InstanceFinder.IsServerStarted && SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, clipId, position, null, false, Volume, Random.Range(0.95f, 1.05f),
                     1f, MaxRange);

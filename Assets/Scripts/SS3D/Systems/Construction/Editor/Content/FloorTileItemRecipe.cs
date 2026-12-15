@@ -66,7 +66,8 @@ namespace SS3D.Systems.Construction.Editor
                 }
 
                 ObjectAssetReference reference = Register(path, itemName, sourceItem, database);
-                if (ApplyPrefab(path, itemName, displayName, reference, material, wooden, created))
+                Mesh carpetMesh = turf == "FancyCarpetRed" ? FloorMesh(turf) : null;
+                if (ApplyPrefab(path, itemName, displayName, reference, material, carpetMesh, wooden, created))
                 {
                     changed++;
                 }
@@ -104,6 +105,22 @@ namespace SS3D.Systems.Construction.Editor
             return renderer != null ? renderer.sharedMaterial : null;
         }
 
+        private static Mesh FloorMesh(string turf)
+        {
+            foreach (string guid in DB.FindAssets(turf + " t:Prefab", new string[] { FloorFolder }))
+            {
+                string candidate = DB.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(candidate) == turf)
+                {
+                    GameObject floor = DB.LoadAssetAtPath<GameObject>(candidate);
+                    MeshFilter filter = floor != null ? floor.GetComponentInChildren<MeshFilter>(true) : null;
+                    return filter != null ? filter.sharedMesh : null;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Reference, item asset, Addressables entry and Items database row for one tile item.</summary>
         private static ObjectAssetReference Register(string path, string itemName, ItemObjectSo sourceItem,
             SS3D.Data.AssetDatabases.AssetDatabase database)
@@ -127,7 +144,7 @@ namespace SS3D.Systems.Construction.Editor
         }
 
         private static bool ApplyPrefab(string path, string itemName, string displayName, ObjectAssetReference reference,
-            Material material, bool wooden, bool created)
+            Material material, Mesh customMesh, bool wooden, bool created)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -150,15 +167,65 @@ namespace SS3D.Systems.Construction.Editor
                     changed = true;
                 }
 
-                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                if (customMesh != null)
                 {
-                    if (renderer.gameObject.name == InteractionOutlineName || renderer.sharedMaterial == material)
+                    MeshRenderer rootRenderer = root.GetComponent<MeshRenderer>();
+                    if (rootRenderer != null && rootRenderer.enabled)
                     {
-                        continue;
+                        rootRenderer.enabled = false;
+                        changed = true;
                     }
 
-                    renderer.sharedMaterials = Fill(material, renderer.sharedMaterials.Length);
-                    changed = true;
+                    Transform visual = root.transform.Find("CustomTileVisual");
+                    if (visual == null)
+                    {
+                        GameObject child = new("CustomTileVisual");
+                        visual = child.transform;
+                        visual.SetParent(root.transform, false);
+                        changed = true;
+                    }
+
+                    Vector3 targetScale = new(0.72f, 2f, 0.72f);
+                    if (visual.localScale != targetScale)
+                    {
+                        visual.localScale = targetScale;
+                        changed = true;
+                    }
+
+                    if (!visual.TryGetComponent(out MeshFilter mf))
+                    {
+                        mf = visual.gameObject.AddComponent<MeshFilter>();
+                    }
+
+                    if (mf.sharedMesh != customMesh)
+                    {
+                        mf.sharedMesh = customMesh;
+                        changed = true;
+                    }
+
+                    if (!visual.TryGetComponent(out MeshRenderer mr))
+                    {
+                        mr = visual.gameObject.AddComponent<MeshRenderer>();
+                    }
+
+                    if (mr.sharedMaterial != material)
+                    {
+                        mr.sharedMaterials = new Material[] { material };
+                        changed = true;
+                    }
+                }
+                else
+                {
+                    foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (renderer.gameObject.name == InteractionOutlineName || renderer.sharedMaterial == material)
+                        {
+                            continue;
+                        }
+
+                        renderer.sharedMaterials = Fill(material, renderer.sharedMaterials.Length);
+                        changed = true;
+                    }
                 }
 
                 if (root.TryGetComponent(out Audio.NoisyCollision noisy))

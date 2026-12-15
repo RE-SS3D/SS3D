@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 100118500901700129}
   - component: {fileID: 2742058797312422581}
   - component: {fileID: 3169416081124784566}
+  - component: {fileID: 2360459459757731930}
   m_Layer: 0
   m_Name: LockerClown
   m_TagString: Untagged
@@ -379,6 +380,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5319428014589496633}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &2360459459757731930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1726233939164505554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &4487956113305263835
 GameObject:
   m_ObjectHideFlags: 0

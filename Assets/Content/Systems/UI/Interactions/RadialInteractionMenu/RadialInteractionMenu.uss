@@ -47,15 +47,31 @@
     opacity: 1;
 }
 
-/* The hub is the disc's hole: no backing behind the held item, the world shows through. A click on it closes the wheel. */
+/* The hub is the disc's hole: no backing behind the held item at root; in a submenu it carries a subtle backing,
+   the active category name, and a "< BACK" cue without obscuring the held-item preview. */
 .radial-interaction-menu__hub {
     position: absolute;
     left: var(--ui-radial-ring);
     top: var(--ui-radial-ring);
     width: var(--ui-radial-hub-size);
     height: var(--ui-radial-hub-size);
+    border-radius: 55px;
     align-items: center;
     justify-content: center;
+}
+
+.radial-interaction-menu__hub--submenu {
+    background-color: rgba(0, 0, 0, 0.58);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    justify-content: space-between;
+    padding-top: 13px;
+    padding-bottom: 12px;
+}
+
+.radial-interaction-menu__hub--back-hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.45);
 }
 
 .radial-interaction-menu__hub-item {
@@ -64,14 +80,50 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
+.radial-interaction-menu__hub-item--submenu {
+    width: 44px;
+    height: 44px;
+    opacity: 0.92;
+}
+
+.radial-interaction-menu__hub-category {
+    max-width: 82px;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.94);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
+    -unity-text-align: middle-center;
+}
+
+.radial-interaction-menu__hub-back {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    color: rgba(255, 255, 255, 0.68);
+    white-space: nowrap;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
+    -unity-text-align: middle-center;
+}
+
+.radial-interaction-menu__hub--back-hover .radial-interaction-menu__hub-back {
+    color: rgba(255, 255, 255, 0.98);
+}
+
 /* One verb: icon over name. Every verb has the same 32 px icon slot and name spot, so they line up round the wheel. */
 .radial-interaction-petal {
     position: absolute;
-    width: 86px;
-    height: 48px;
-    margin-left: -43px;
-    margin-top: -24px;
+    width: 88px;
+    height: 56px;
+    margin-left: -44px;
+    margin-top: -28px;
     align-items: center;
+    justify-content: center;
 }
 
 .radial-interaction-petal__icon {
@@ -80,6 +132,27 @@
     margin: 2px;
     -unity-background-scale-mode: scale-to-fit;
     -unity-background-image-tint-color: rgba(255, 255, 255, 0.94);
+}
+
+.radial-interaction-petal__icon--preview {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 1);
+}
+
+/* Crisp CSS chevron indicating a category petal opens a nested wheel; avoids font-dependent Unicode glyphs. */
+.radial-interaction-petal__submenu {
+    position: absolute;
+    top: 3px;
+    right: 19px;
+    width: 6px;
+    height: 6px;
+    border-right-width: 1.5px;
+    border-top-width: 1.5px;
+    border-right-color: rgba(255, 255, 255, 0.82);
+    border-top-color: rgba(255, 255, 255, 0.82);
+    rotate: 45deg;
 }
 
 .radial-interaction-petal__label {

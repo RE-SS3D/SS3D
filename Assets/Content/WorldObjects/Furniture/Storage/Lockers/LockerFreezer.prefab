@@ -204,6 +204,7 @@ GameObject:
   - component: {fileID: 3111455145970574053}
   - component: {fileID: 3378974792029725660}
   - component: {fileID: 7837493714325826677}
+  - component: {fileID: 766567331863196794}
   m_Layer: 0
   m_Name: LockerFreezer
   m_TagString: Untagged
@@ -559,6 +560,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2506264436503938680}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &766567331863196794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4038209354224455700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &4656168463515367475
 GameObject:
   m_ObjectHideFlags: 0

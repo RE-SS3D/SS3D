@@ -240,6 +240,7 @@ GameObject:
   - component: {fileID: 1034747657592807112}
   - component: {fileID: 7226776095360102991}
   - component: {fileID: 7647397303848742245}
+  - component: {fileID: 5704739262682442490}
   m_Layer: 10
   m_Name: SteelSheet
   m_TagString: Untagged
@@ -465,6 +466,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.ConstructionMaterial
   _kind: 0
+--- !u!114 &5704739262682442490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a11b7e3c910ed44b36a786369d6df4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.ItemAssembly
+  _nodeOverride: 
 --- !u!1 &7393894785072713980
 GameObject:
   m_ObjectHideFlags: 0
