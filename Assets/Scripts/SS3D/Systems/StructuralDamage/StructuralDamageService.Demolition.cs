@@ -103,6 +103,7 @@ namespace SS3D.Systems.StructuralDamage
             _sortedUpTo = 0;
             _enqueued = 0;
             _remaining = 0;
+            _blastSalvageSpawned = 0;
             _drainFrames = 0;
             _drainMs = 0d;
         }
@@ -219,11 +220,11 @@ namespace SS3D.Systems.StructuralDamage
             switch (pending.Kind)
             {
                 case DemolitionKind.Glass:
-                    if (!BreakGlassNow(placed, pending.Coord, pending.Source))
+                    if (!BreakGlassNow(placed, pending.Coord, pending.Source, pending.Force))
                         RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);
                     break;
                 case DemolitionKind.Floor:
-                    RemoveDestroyedFloor(placed, pending.Coord);
+                    RemoveDestroyedFloor(placed, pending.Coord, pending.Force);
                     break;
                 default:
                     RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);

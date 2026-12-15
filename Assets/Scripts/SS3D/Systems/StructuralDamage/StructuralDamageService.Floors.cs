@@ -32,10 +32,10 @@ namespace SS3D.Systems.StructuralDamage
             StructuralIntegrityStage stage = StructuralIntegrityRules.StageFromRemaining(remaining, max);
             placed.ServerSetIntegrity(remaining, stage);
             if (stage != StructuralIntegrityStage.Destroyed || TryDeferDemolition(placed, coord, force, DemolitionKind.Floor)) return;
-            RemoveDestroyedFloor(placed, coord);
+            RemoveDestroyedFloor(placed, coord, force);
         }
 
-        private void RemoveDestroyedFloor(PlacedTileObject placed, TileCoord coord)
+        private void RemoveDestroyedFloor(PlacedTileObject placed, TileCoord coord, float force)
         {
             TileLayer layer = placed.Layer;
             TileObjectSo so = placed.tileObjectSO;
@@ -48,7 +48,7 @@ namespace SS3D.Systems.StructuralDamage
             StructuralMaterial material = StructuralMaterials.Resolve(so);
             ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
             if (result.Success && layer == TileLayer.Turf)
-                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, StructuralDamageSource.Blast);
+                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, StructuralDamageSource.Blast, force);
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
                     material, StructuralImpactCue.Break);

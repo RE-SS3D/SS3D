@@ -53,6 +53,47 @@ namespace SS3D.Systems.StructuralDamage
         private static readonly Dictionary<string, SalvageEntry> EntriesByAsset = BuildTable();
 
         /// <summary>
+        /// Appends the salvage drops for a destroyed <paramref name="tileObjectSo"/> into <paramref name="results"/>,
+        /// applying explosion parity and entity-budget rules for <paramref name="source"/> and <paramref name="force"/>:
+        /// non-blast destruction yields full degraded salvage; devastating blasts (<paramref name="force"/> &gt;=
+        /// <see cref="DevastatingBlastMultiplier"/> * max integrity) vaporize salvage at the epicenter; blasts strip
+        /// floor tiles to plating without carpeting rooms in loose tiles; moderate blasts on other structures stay
+        /// bounded to a single primary salvage item.
+        /// </summary>
+        public static bool TryGetDrops(TileObjectSo tileObjectSo, StructuralDamageSource source, float force,
+            List<StructuralSalvageDrop> results)
+        {
+            if (tileObjectSo == null || results == null)
+            {
+                return false;
+            }
+
+            if (source != StructuralDamageSource.Blast)
+            {
+                return TryGetDrops(tileObjectSo, results);
+            }
+
+            if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Floor)
+            {
+                return false;
+            }
+
+            if (IsDevastatingBlast(tileObjectSo, source, force))
+            {
+                return false;
+            }
+
+            int start = results.Count;
+            if (!TryGetDrops(tileObjectSo, results))
+            {
+                return false;
+            }
+
+            BoundBlastDrops(results, start);
+            return results.Count > start;
+        }
+
+        /// <summary>
         /// Appends the salvage drops for a destroyed <paramref name="tileObjectSo"/> into <paramref name="results"/>.
         /// Returns true if at least one drop was added.
         /// </summary>
@@ -118,6 +159,38 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>
+        /// Appends glass-break salvage drops for <paramref name="tileObjectSo"/> using <paramref name="source"/> and
+        /// <paramref name="force"/>. Devastating blasts vaporize glass salvage; moderate blasts stay bounded to 1 shard.
+        /// </summary>
+        public static bool TryGetGlassBreakDrops(TileObjectSo tileObjectSo, StructuralDamageSource source, float force,
+            List<StructuralSalvageDrop> results)
+        {
+            if (tileObjectSo == null || results == null)
+            {
+                return false;
+            }
+
+            if (source != StructuralDamageSource.Blast)
+            {
+                return TryGetGlassBreakDrops(tileObjectSo, results);
+            }
+
+            if (IsDevastatingBlast(tileObjectSo, source, force))
+            {
+                return false;
+            }
+
+            int start = results.Count;
+            if (!TryGetGlassBreakDrops(tileObjectSo, results))
+            {
+                return false;
+            }
+
+            BoundBlastDrops(results, start);
+            return results.Count > start;
+        }
+
+        /// <summary>
         /// Appends the salvage drops when a glazed window's glass breaks while its frame survives (<c>BreakGlassNow</c>).
         /// Standard glass shatters into 1 <see cref="AssemblyNames.GlassShard"/>; reinforced glass also drops 1
         /// <see cref="AssemblyNames.SteelRod"/>.
@@ -156,6 +229,22 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Appends the loose floor tile item dropped when a pryable floor tile is knocked loose over surviving
+        /// hull plating (<see cref="TileLayer.Plenum"/>). Blasts strip floors to bare plating without dropping loose
+        /// floor tiles (matching /tg/station and avoiding entity spam); non-blast floor destruction drops the tile.
+        /// </summary>
+        public static bool TryGetFloorDrops(TileObjectSo tileObjectSo, StructuralDamageSource source, float force,
+            List<StructuralSalvageDrop> results)
+        {
+            if (source == StructuralDamageSource.Blast)
+            {
+                return false;
+            }
+
+            return TryGetFloorDrops(tileObjectSo, results);
         }
 
         /// <summary>
@@ -219,6 +308,22 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>
+        /// True when <paramref name="source"/> is a blast whose <paramref name="force"/> is at or above
+        /// <see cref="DevastatingBlastMultiplier"/> times <paramref name="tileObjectSo"/>'s max integrity
+        /// (matching /tg/station <c>EXPLODE_DEVASTATE</c>). Devastating blasts obliterate wall girders and vaporize salvage.
+        /// </summary>
+        public static bool IsDevastatingBlast(TileObjectSo tileObjectSo, StructuralDamageSource source, float force)
+        {
+            if (tileObjectSo == null || source != StructuralDamageSource.Blast)
+            {
+                return false;
+            }
+
+            float max = ResolveMaxIntegritySafe(tileObjectSo);
+            return max > 0f && force >= max * DevastatingBlastMultiplier;
+        }
+
+        /// <summary>
         /// Whether destroying <paramref name="tileObjectSo"/> should strip it down to a <see cref="AssemblyNames.Girder"/>
         /// (/tg/station wall destruction) instead of clearing the tile outright. Devastating blasts
         /// (<paramref name="force"/> &gt;= <see cref="DevastatingBlastMultiplier"/> * max integrity) obliterate the girder too.
@@ -230,19 +335,22 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            if (source == StructuralDamageSource.Blast)
+            return !IsDevastatingBlast(tileObjectSo, source, force);
+        }
+
+        /// <summary>
+        /// Appends the plating salvage dropped when a steel wall or plated girder strips down to a standing
+        /// <see cref="AssemblyNames.Girder"/>, suppressing salvage on devastating blasts.
+        /// </summary>
+        public static bool TryGetWallDowngradeDrops(TileObjectSo tileObjectSo, StructuralDamageSource source, float force,
+            List<StructuralSalvageDrop> results)
+        {
+            if (IsDevastatingBlast(tileObjectSo, source, force))
             {
-                float max = tileObjectSo.structuralMaxIntegrity > 0f
-                    ? tileObjectSo.structuralMaxIntegrity
-                    : tileObjectSo.PrefabAsset != null
-                        ? StructuralIntegrityRules.ResolveMaxIntegrity(tileObjectSo)
-                        : (tileObjectSo.reinforced
-                            ? StructuralIntegrityRules.DefaultReinforcedWindowFrameMaxIntegrity
-                            : StructuralIntegrityRules.DefaultWallMaxIntegrity);
-                return force < max * DevastatingBlastMultiplier;
+                return false;
             }
 
-            return true;
+            return TryGetWallDowngradeDrops(tileObjectSo, results);
         }
 
         /// <summary>
@@ -310,6 +418,89 @@ namespace SS3D.Systems.StructuralDamage
         private static string ResolveAssetName(TileObjectSo tileObjectSo)
         {
             return tileObjectSo.PrefabAsset != null ? tileObjectSo.NameString : tileObjectSo.name;
+        }
+
+        private static void BoundBlastDrops(List<StructuralSalvageDrop> results, int start)
+        {
+            if (results.Count <= start)
+            {
+                return;
+            }
+
+            StructuralSalvageDrop primary = results[start];
+            results[start] = new StructuralSalvageDrop(primary.AssetName, 1);
+            if (results.Count > start + 1)
+            {
+                results.RemoveRange(start + 1, results.Count - (start + 1));
+            }
+        }
+
+        private static float ResolveMaxIntegritySafe(TileObjectSo tileObjectSo)
+        {
+            if (tileObjectSo == null)
+            {
+                return StructuralIntegrityRules.DefaultWallMaxIntegrity;
+            }
+
+            if (tileObjectSo.PrefabAsset != null)
+            {
+                return StructuralIntegrityRules.ResolveMaxIntegrity(tileObjectSo);
+            }
+
+            if (tileObjectSo.structuralMaxIntegrity > 0f)
+            {
+                return tileObjectSo.structuralMaxIntegrity;
+            }
+
+            if (tileObjectSo.layer == TileLayer.Plenum)
+            {
+                return StructuralIntegrityRules.DefaultPlenumMaxIntegrity;
+            }
+
+            if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Floor)
+            {
+                return StructuralIntegrityRules.DefaultFloorMaxIntegrity;
+            }
+
+            if (StructuralIntegrityRules.IsGlassTable(tileObjectSo))
+            {
+                return StructuralIntegrityRules.DefaultGlassTableMaxIntegrity;
+            }
+
+            if (StructuralIntegrityRules.IsSupportedTable(tileObjectSo))
+            {
+                return StructuralIntegrityRules.DefaultTableMaxIntegrity;
+            }
+
+            if (tileObjectSo.layer == TileLayer.FurnitureBase)
+            {
+                return StructuralIntegrityRules.DefaultFurnitureMaxIntegrity;
+            }
+
+            if (tileObjectSo.genericType == TileObjectGenericType.Door)
+            {
+                return StructuralIntegrityRules.DefaultDoorMaxIntegrity;
+            }
+
+            string assetName = ResolveAssetName(tileObjectSo);
+            if (!string.IsNullOrEmpty(assetName))
+            {
+                if (WindowFrameRules.IsEmptyFrame(assetName))
+                {
+                    return StructuralIntegrityRules.ResolveFrameMaxIntegrity(tileObjectSo.reinforced);
+                }
+
+                if (TileOccupancyEvaluator.IsWindowName(assetName))
+                {
+                    return tileObjectSo.reinforced
+                        ? StructuralIntegrityRules.DefaultReinforcedWindowMaxIntegrity
+                        : StructuralIntegrityRules.DefaultWindowMaxIntegrity;
+                }
+            }
+
+            return tileObjectSo.reinforced
+                ? StructuralIntegrityRules.DefaultReinforcedWindowFrameMaxIntegrity
+                : StructuralIntegrityRules.DefaultWallMaxIntegrity;
         }
 
         private static bool AppendDoorDrops(string assetName, List<StructuralSalvageDrop> results)

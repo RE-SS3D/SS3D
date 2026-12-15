@@ -387,6 +387,152 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void DevastatingBlasts_VaporizeSalvageWhileNonBlastPreservesFullDegradedYield()
+        {
+            List<StructuralSalvageDrop> drops = new();
+            TileObjectSo wall = CreateTileSo("DualGridSteelWall", TileLayer.Turf, TileObjectGenericType.Wall);
+            TileObjectSo reinforcedWall = CreateTileSo("DualGridSteelWallReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            reinforcedWall.structuralMaxIntegrity = 160f;
+            TileObjectSo window = CreateTileSo("DualGridSteelWindowReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            TileObjectSo door = CreateTileSo("AirlockSecurityDoubleGlass", TileLayer.Turf, TileObjectGenericType.Door);
+            TileObjectSo table = CreateTileSo(AssemblyNames.TableSteel, TileLayer.FurnitureBase, TileObjectGenericType.Table);
+            table.specificType = TileObjectSpecificType.Steel;
+            TileObjectSo machine = CreateTileSo(AssemblyNames.Microwave, TileLayer.FurnitureBase, TileObjectGenericType.None);
+            machine.structuralDamageEnabled = true;
+            try
+            {
+                // Devastating blasts (>= 1.5x max integrity) vaporize salvage at the epicenter.
+                Assert.IsTrue(StructuralSalvageRules.IsDevastatingBlast(wall, StructuralDamageSource.Blast, 150f));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(wall, StructuralDamageSource.Blast, 150f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetWallDowngradeDrops(wall, StructuralDamageSource.Blast, 150f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(reinforcedWall, StructuralDamageSource.Blast, 240f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetWallDowngradeDrops(reinforcedWall, StructuralDamageSource.Blast, 240f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(window, StructuralDamageSource.Blast, 72f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetGlassBreakDrops(window, StructuralDamageSource.Blast, 72f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(door, StructuralDamageSource.Blast, 120f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(table, StructuralDamageSource.Blast, 24f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(machine, StructuralDamageSource.Blast, 24f, drops));
+                Assert.IsEmpty(drops);
+
+                // Non-blast destruction (Melee, Ranged, Console) keeps full degraded salvage even at high force.
+                foreach (StructuralDamageSource source in new[]
+                {
+                    StructuralDamageSource.Melee,
+                    StructuralDamageSource.Ranged,
+                    StructuralDamageSource.Console,
+                })
+                {
+                    Assert.IsFalse(StructuralSalvageRules.IsDevastatingBlast(wall, source, 999f));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetDrops(table, source, 999f, drops));
+                    AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1), (AssemblyNames.SteelRod, 1));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetDrops(door, source, 999f, drops));
+                    AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 2), (AssemblyNames.GlassShard, 1));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetDrops(machine, source, 999f, drops));
+                    AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 2), (AssemblyNames.ElectricalCable, 3), (AssemblyNames.GlassShard, 1));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetGlassBreakDrops(window, source, 999f, drops));
+                    AssertExpectedDrops(drops, (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelRod, 1));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+                Object.DestroyImmediate(reinforcedWall);
+                Object.DestroyImmediate(window);
+                Object.DestroyImmediate(door);
+                Object.DestroyImmediate(table);
+                Object.DestroyImmediate(machine);
+            }
+        }
+
+        [Test]
+        public void ModerateBlasts_KeepWallDowngradePlating_BoundEntitySpam_AndStripFloorsWithoutLooseTiles()
+        {
+            List<StructuralSalvageDrop> drops = new();
+            TileObjectSo wall = CreateTileSo("DualGridSteelWall", TileLayer.Turf, TileObjectGenericType.Wall);
+            TileObjectSo reinforcedWall = CreateTileSo("DualGridSteelWallReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            reinforcedWall.structuralMaxIntegrity = 160f;
+            TileObjectSo window = CreateTileSo("DualGridSteelWindowReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            TileObjectSo door = CreateTileSo("AirlockSecurityDoubleGlass", TileLayer.Turf, TileObjectGenericType.Door);
+            TileObjectSo table = CreateTileSo(AssemblyNames.TableSteel, TileLayer.FurnitureBase, TileObjectGenericType.Table);
+            table.specificType = TileObjectSpecificType.Steel;
+            TileObjectSo machine = CreateTileSo(AssemblyNames.Microwave, TileLayer.FurnitureBase, TileObjectGenericType.None);
+            machine.structuralDamageEnabled = true;
+            (string floorTurf, string floorTileItem, _, _) = ConstructionFloorTiles.Kinds[0];
+            TileObjectSo floor = CreateTileSo(floorTurf, TileLayer.Turf, TileObjectGenericType.Floor);
+            try
+            {
+                // Moderate blasts strip steel walls to a girder and drop their single plating sheet.
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(wall, StructuralDamageSource.Blast, 120f));
+                Assert.IsTrue(StructuralSalvageRules.TryGetWallDowngradeDrops(wall, StructuralDamageSource.Blast, 120f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(reinforcedWall, StructuralDamageSource.Blast, 200f));
+                Assert.IsTrue(StructuralSalvageRules.TryGetWallDowngradeDrops(reinforcedWall, StructuralDamageSource.Blast, 200f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelReinforcedSheet, 1));
+
+                // Moderate blasts on doors, furniture, machines, and glass break stay bounded to 1 primary item.
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(door, StructuralDamageSource.Blast, 90f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(table, StructuralDamageSource.Blast, 20f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(machine, StructuralDamageSource.Blast, 20f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetGlassBreakDrops(window, StructuralDamageSource.Blast, 60f, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.GlassShard, 1));
+
+                // Blasts strip floors to plating without carpeting rooms in loose floor tiles.
+                drops.Clear();
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(floor, StructuralDamageSource.Blast, 60f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetFloorDrops(floor, StructuralDamageSource.Blast, 60f, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(floor, StructuralDamageSource.Blast, 120f, drops));
+                Assert.IsEmpty(drops);
+
+                // Non-blast floor destruction still drops the loose floor tile item.
+                foreach (StructuralDamageSource source in new[]
+                {
+                    StructuralDamageSource.Melee,
+                    StructuralDamageSource.Ranged,
+                    StructuralDamageSource.Console,
+                })
+                {
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetFloorDrops(floor, source, 60f, drops));
+                    AssertExpectedDrops(drops, (floorTileItem, 1));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetDrops(floor, source, 60f, drops));
+                    AssertExpectedDrops(drops, (floorTileItem, 1));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+                Object.DestroyImmediate(reinforcedWall);
+                Object.DestroyImmediate(window);
+                Object.DestroyImmediate(door);
+                Object.DestroyImmediate(table);
+                Object.DestroyImmediate(machine);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
         private static TileObjectSo CreateTileSo(string name, TileLayer layer, TileObjectGenericType genericType, bool reinforced = false)
         {
             TileObjectSo so = ScriptableObject.CreateInstance<TileObjectSo>();
