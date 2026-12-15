@@ -71,8 +71,11 @@ namespace SS3D.Data.Generated
         public const string ChemistryAirlockDouble = "70c6614741c545b139266e90818692d3";
         public const string ChemistryAirlockDoubleGlass = "10cab8763a1ac4745a6c1ad180554cc1";
         public const string ChemistryAirlockGlass = "4e6ce5548d9592e03bce67dcb697d10d";
+        public const string CircuitBoardCargoPad = "acd8b2c8c38979f49a95c3ac917e9ec8";
         public const string CircuitBoardCellCharger = "e7fcca7b6add12744978bd516a979e51";
+        public const string CircuitBoardJukebox = "803cb8d23ca1af949b23b2b6377f574d";
         public const string CircuitBoardMicrowave = "7a1ab4608d3cfec40ab147f3ea64c97e";
+        public const string CircuitBoardPacManGenerator = "4aebb4e6068b33645befea729a781a82";
         public const string CivillianAirlock = "84a5596b28f449e49bb34741abf89d30";
         public const string CivillianAirlockDouble = "96f34e849ae8c5640a9343b5ef370179";
         public const string CivillianAirlockDoubleGlass = "0425dbb3a4ad29d53a6b2636635c7472";

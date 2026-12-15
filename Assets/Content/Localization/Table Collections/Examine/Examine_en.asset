@@ -4529,6 +4529,69 @@ MonoBehaviour:
     m_Localized: A grate in the floor. Liquid runs to it and away.
     m_Metadata:
       m_Items: []
+  - m_Id: 310358040785620992
+    m_Localized: Turn it off before deconstructing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336192
+    m_Localized: A steel table frame. Apply a steel or glass sheet to fit a tabletop,
+      or use a wrench to dismantle it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336193
+    m_Localized: A wooden table frame. Apply a wood plank to fit a tabletop, or use
+      a wrench to dismantle it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336194
+    m_Localized: The top is screwed on, and the frame bolts are visible. Use a screwdriver
+      to remove the top, or a wrench to dismantle it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336195
+    m_Localized: Clear the items resting on top before taking it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336196
+    m_Localized: Use a wrench to dismantle it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336197
+    m_Localized: A welder would cut this empty locker apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336198
+    m_Localized: Empty the locker before cutting it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336199
+    m_Localized: Unbolt it with a wrench before cutting it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336200
+    m_Localized: Jukebox circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530496
+    m_Localized: A machine circuit board for building a station jukebox.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530497
+    m_Localized: PACMAN generator circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530498
+    m_Localized: A machine circuit board for building a PACMAN portable power generator.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530499
+    m_Localized: Cargo pad circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530500
+    m_Localized: A machine circuit board for building a cargo delivery pad.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

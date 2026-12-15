@@ -2,6 +2,7 @@
 using FishNet.Object;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Engineering;
+using SS3D.Systems.Selection;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ namespace SS3D.Systems.Assembly.Editor
         {
             ("Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab", AssemblyNames.PowerCellCharger),
             ("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/Microwave.prefab", AssemblyNames.Microwave),
+            ("Assets/Content/WorldObjects/Furniture/Generic/JukeboxBlueGreen.prefab", AssemblyNames.JukeboxBlueGreen),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Engineering/PacManGenerator.prefab", AssemblyNames.PacManGenerator),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Supply/CargoPad.prefab", AssemblyNames.CargoPad),
         };
 
         public static int SetupAll()
@@ -34,6 +38,7 @@ namespace SS3D.Systems.Assembly.Editor
 
                 try
                 {
+                    AssemblyPrefabHelper.GetOrAdd<Selectable>(root);
                     AssemblyPrefabHelper.GetOrAdd<MaintenancePanel>(root);
                     MachineTeardown teardown = AssemblyPrefabHelper.GetOrAdd<MachineTeardown>(root);
                     SerializedObject so = new(teardown);

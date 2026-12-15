@@ -28,13 +28,22 @@ namespace SS3D.Systems.Assembly.Editor
     public static class AssemblyItemRecipe
     {
         public const string ElectricalCablePrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/ElectricalCable.prefab";
+        public const string SteelSheetPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/SteelSheet.prefab";
+        public const string SteelReinforcedSheetPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/SteelReinforcedSheet.prefab";
         public const string SteelRodPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/SteelRod.prefab";
+        public const string GlassSheetPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/GlassSheet.prefab";
+        public const string GlassReinforcedSheetPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/GlassReinforcedSheet.prefab";
+        public const string WoodLogPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/WoodLog.prefab";
+        public const string WoodPlankPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/WoodPlank.prefab";
         public const string WiredRodPrefab = "Assets/Content/WorldObjects/Items/Functional/Materials/WiredRod.prefab";
         public const string MakeshiftSpearPrefab = "Assets/Content/WorldObjects/Items/Weapons/MakeshiftSpear.prefab";
         public const string MicroLaserPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MicroLaser.prefab";
         public const string CapacitorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Capacitor.prefab";
         public const string CellChargerBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCellCharger.prefab";
         public const string MicrowaveBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardMicrowave.prefab";
+        public const string JukeboxBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardJukebox.prefab";
+        public const string PacManGeneratorBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardPacManGenerator.prefab";
+        public const string CargoPadBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCargoPad.prefab";
 
         private const string MachinePartsFbx = "Assets/Art/Models/Items/Functional/Parts/MachineParts.fbx";
         private const string SpearFbx = "Assets/Art/Models/Items/Functional/Materials/SteelRod&MakeshiftSpears.fbx";
@@ -60,7 +69,13 @@ namespace SS3D.Systems.Assembly.Editor
         {
             int updated = 0;
             updated += SetupElectricalCable();
-            updated += SetupSteelRod();
+            updated += SetupCraftableMaterial(SteelSheetPrefab, maxStack: 50, initialStack: 10, attachItemAssembly: true);
+            updated += SetupCraftableMaterial(SteelRodPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: true);
+            updated += SetupCraftableMaterial(GlassSheetPrefab, maxStack: 50, initialStack: 20, attachItemAssembly: true);
+            updated += SetupCraftableMaterial(GlassReinforcedSheetPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: false);
+            updated += SetupCraftableMaterial(SteelReinforcedSheetPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: false);
+            updated += SetupCraftableMaterial(WoodLogPrefab, maxStack: 1, initialStack: 1, attachItemAssembly: true);
+            updated += SetupCraftableMaterial(WoodPlankPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: true);
             updated += SetupCapacitor();
             updated += SetupWiredRod();
             updated += SetupMakeshiftSpear();
@@ -78,6 +93,27 @@ namespace SS3D.Systems.Assembly.Editor
                 AssemblyExamineKeys.MicrowaveBoardNameKey,
                 AssemblyExamineKeys.MicrowaveBoardDescKey,
                 new string[] { "Stdmod", "Motherboard", "BlankMod" });
+            updated += SetupBoard(
+                JukeboxBoardPrefab,
+                AssemblyNames.JukeboxBoard,
+                AssemblyExamineKeys.JukeboxBoardName,
+                AssemblyExamineKeys.JukeboxBoardNameKey,
+                AssemblyExamineKeys.JukeboxBoardDescKey,
+                new string[] { "ClockMod", "Stdmod", "BlankMod", "Motherboard" });
+            updated += SetupBoard(
+                PacManGeneratorBoardPrefab,
+                AssemblyNames.PacManGeneratorBoard,
+                AssemblyExamineKeys.PacManGeneratorBoardName,
+                AssemblyExamineKeys.PacManGeneratorBoardNameKey,
+                AssemblyExamineKeys.PacManGeneratorBoardDescKey,
+                new string[] { "CpuAdvanced", "PowerMod", "Motherboard" });
+            updated += SetupBoard(
+                CargoPadBoardPrefab,
+                AssemblyNames.CargoPadBoard,
+                AssemblyExamineKeys.CargoPadBoardName,
+                AssemblyExamineKeys.CargoPadBoardNameKey,
+                AssemblyExamineKeys.CargoPadBoardDescKey,
+                new string[] { "McController", "CardMod", "BlankMod", "Motherboard" });
 
             DB.SaveAssets();
             return updated;
@@ -115,19 +151,31 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static int SetupSteelRod()
+        private static int SetupCraftableMaterial(string prefabPath, int maxStack, int initialStack, bool attachItemAssembly)
         {
-            GameObject root = PrefabUtility.LoadPrefabContents(SteelRodPrefab);
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
             if (root == null)
             {
-                Debug.LogError($"[AssemblyItemRecipe] Missing {SteelRodPrefab}");
+                Debug.LogError($"[AssemblyItemRecipe] Missing {prefabPath}");
                 return 0;
             }
 
             try
             {
-                AssemblyPrefabHelper.GetOrAdd<ItemAssembly>(root);
-                PrefabUtility.SaveAsPrefabAsset(root, SteelRodPrefab);
+                if (root.TryGetComponent(out Item item))
+                {
+                    SerializedObject so = new(item);
+                    so.FindProperty("_maxStackSize").intValue = maxStack;
+                    so.FindProperty("_initialStackCount").intValue = initialStack;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                if (attachItemAssembly)
+                {
+                    AssemblyPrefabHelper.GetOrAdd<ItemAssembly>(root);
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return 1;
             }
             finally

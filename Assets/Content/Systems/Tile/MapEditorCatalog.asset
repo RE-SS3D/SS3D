@@ -520,6 +520,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CircuitBoardCargoPad
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardCellCharger
     Mode: 2
     Subcategory: 301
@@ -529,7 +538,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardJukebox
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardMicrowave
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardPacManGenerator
     Mode: 2
     Subcategory: 301
     Heading: 
