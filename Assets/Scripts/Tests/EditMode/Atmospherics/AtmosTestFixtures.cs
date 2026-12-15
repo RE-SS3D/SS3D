@@ -16,6 +16,7 @@ namespace EditorTests.Atmospherics
         internal readonly float BurnIntensity;
         internal readonly float TotalMolesBefore;
         internal readonly float TotalMolesAfter;
+        internal readonly float TemperatureAfter;
 
         internal ReactAtmosJobResult(
             float plasmaBurned,
@@ -23,7 +24,8 @@ namespace EditorTests.Atmospherics
             float carbonDioxideProduced,
             float burnIntensity,
             float totalMolesBefore,
-            float totalMolesAfter)
+            float totalMolesAfter,
+            float temperatureAfter)
         {
             PlasmaBurned = plasmaBurned;
             OxygenConsumed = oxygenConsumed;
@@ -31,6 +33,7 @@ namespace EditorTests.Atmospherics
             BurnIntensity = burnIntensity;
             TotalMolesBefore = totalMolesBefore;
             TotalMolesAfter = totalMolesAfter;
+            TemperatureAfter = temperatureAfter;
         }
     }
 
@@ -177,7 +180,8 @@ namespace EditorTests.Atmospherics
                     carbonDioxideAfter - carbonDioxideMoles,
                     burn[0],
                     totalBefore,
-                    totalAfter);
+                    totalAfter,
+                    meta[0].Temperature);
             }
             finally
             {

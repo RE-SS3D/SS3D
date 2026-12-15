@@ -27,6 +27,20 @@ float4 _SS3DStationFalloff;
 // Map editor / authoring views (Shader.SetGlobalFloat from MapEditorLighting).
 float _SS3DAuthoringFullbright;
 
+// Space light (rendering-lighting.md §9), published by SpaceLightGlobals for the round's sky: the star, the big
+// body's reflected light and a nebula-tinted starlight, on whatever is open to space.
+// One texel per tile, 0-1: open space 1, spilling a couple of tiles through windows and breaches; walls 0.
+TEXTURE2D(_SS3DSpaceExposure);
+// xy = world tile of texel (0, 0), zw = 1 / texture size.
+float4 _SS3DSpaceExposureRect;
+// xyz = toward the star (from above), w = 1 while published.
+float4 _SS3DSpaceKey;
+float4 _SS3DSpaceKeyColor;
+// xyz = toward the sky's big body (from below the deck).
+float4 _SS3DSpaceFill;
+float4 _SS3DSpaceFillColor;
+float4 _SS3DSpaceAmbient;
+
 struct StationSurface
 {
     half3 albedo;
@@ -148,6 +162,34 @@ half Station_Specular(float3 normalWS, half3 lightDirection, float3 viewDirWS, h
     return facing * (pow(alignment, power) + 0.2 * pow(alignment, power * 0.25));
 }
 
+// How open to space this surface is. A face samples the tile it faces (half a tile along its normal), so a hull
+// wall's outer face reads the space beside it and its inner face the room. The blend between tile centres is
+// sharpened so light stays on its own tile and doesn't creep round wall corners.
+half Station_SpaceExposure(float3 positionWS, float3 normalWS)
+{
+    float2 tile = positionWS.xz + normalWS.xz * 0.5 - _SS3DSpaceExposureRect.xy;
+    float2 cell = floor(tile);
+    float2 blend = smoothstep(0.2, 0.8, tile - cell);
+    float2 uv = (cell + blend + 0.5) * _SS3DSpaceExposureRect.zw;
+    return SAMPLE_TEXTURE2D_LOD(_SS3DSpaceExposure, sampler_LinearClamp, uv, 0).r;
+}
+
+// Starlight on what is open to space: the star from above, the body's reflected light from its side, and a
+// direction-free ambient, all scaled by the exposure. Zero while nothing is published (no station loaded).
+half3 Station_SpaceLight(float3 positionWS, float3 normalWS, half wrap)
+{
+    half3 light = 0.0;
+    UNITY_BRANCH
+    if (_SS3DSpaceKey.w > 0.5)
+    {
+        half exposure = Station_SpaceExposure(positionWS, normalWS);
+        half key = Station_WrappedDiffuse(normalWS, half3(_SS3DSpaceKey.xyz), wrap);
+        half fill = Station_WrappedDiffuse(normalWS, half3(_SS3DSpaceFill.xyz), wrap);
+        light = exposure * (_SS3DSpaceKeyColor.rgb * key + _SS3DSpaceFillColor.rgb * fill + _SS3DSpaceAmbient.rgb);
+    }
+    return light;
+}
+
 // One additional light, by the loop's index (cluster or per-object). Forward+ walks every
 // light whose range reaches the pixel's cluster, most of which miss it: outside a spot's
 // cone, past the range window, or arriving from behind. Those return before URP's
@@ -246,6 +288,13 @@ half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half
     // Contrast: light^γ keeps a lit pool (~1) where it is but sinks dim light
     // (fill spill into shadows, falloff between fixtures) toward black.
     lights = pow(max(lights, 0.0), p.lightContrast);
+    // Space light joins after the contrast curve (it is a broad, even light, not a pool to deepen) and before the
+    // rolloff, so a fixture beside a window still levels off at the albedo. An unlit camera (strength 0, the character
+    // booth) gets none either.
+    if (p.lightStrength > 0.0)
+    {
+        lights += Station_SpaceLight(surface.positionWS, normalWS, p.lightWrap) * lerp(1.0, occlusion, p.lightOcclusion);
+    }
     // Rolloff: x / (1 + k·x) keeps dim light linear and levels off at 1/k; at k = 1
     // fully lit surfaces flatten to their albedo (the "unlit + lighting" look).
     lights = lights / (1.0 + p.lightRolloff * lights);

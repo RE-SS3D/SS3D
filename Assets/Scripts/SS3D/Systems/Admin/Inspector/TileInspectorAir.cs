@@ -3,6 +3,7 @@ using System.Globalization;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -140,9 +141,11 @@ namespace SS3D.Systems.Admin.Inspector
             }
 
             List<string> parts = new();
-            foreach (GasDefinition gas in SubSystems.Get<AtmosSubSystem>().GasRegistry.Definitions)
+            IReadOnlyList<ReagentDefinition> gases = SubSystems.Get<AtmosSubSystem>().Reagents.Gases;
+            for (int slot = 0; slot < gases.Count; slot++)
             {
-                float share = gas.Id < moles.Length ? moles[gas.Id] / total : 0f;
+                ReagentDefinition gas = gases[slot];
+                float share = slot < moles.Length ? moles[slot] / total : 0f;
                 if (share >= ShownShare)
                 {
                     parts.Add(string.Concat(gas.Symbol, " ", Mathf.RoundToInt(share * 100f).ToString(CultureInfo.InvariantCulture)));
@@ -172,6 +175,6 @@ namespace SS3D.Systems.Admin.Inspector
             return moles;
         }
 
-        private static int GasCount() => Mathf.Max(AtmosConstants.DefaultGasCount, SubSystems.Get<AtmosSubSystem>().GasRegistry.GetSlotCount());
+        private static int GasCount() => Mathf.Max(AtmosConstants.DefaultGasCount, AtmosGasTable.SlotCount(SubSystems.Get<AtmosSubSystem>().Reagents));
     }
 }

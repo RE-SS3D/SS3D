@@ -74,18 +74,13 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         {
             failure = null;
             AttachedContainer container = disk.Container;
-            if (container != null)
+            if (!ItemLifecycle.ServerReleaseToWorld(disk, position, disk.transform.rotation, onSurface: true))
             {
-                container.RemoveItem(disk);
-                if (disk.Container != null)
-                {
-                    failure = $"disk is locked in {container.gameObject.name} and can't be taken out.";
-                    return false;
-                }
+                failure = $"disk is locked in {(container != null ? container.gameObject.name : "its holder")} and can't be taken out.";
+                return false;
             }
 
             disk.GiveOwnership(null);
-            ItemUtility.Place(disk, position, disk.transform.rotation);
             return true;
         }
 

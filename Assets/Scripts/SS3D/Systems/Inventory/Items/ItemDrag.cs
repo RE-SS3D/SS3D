@@ -49,7 +49,7 @@ namespace SS3D.Systems.Inventory.Items
         public bool InProgress => !ReferenceEquals(_dragger, null);
 
         /// <summary>In no hand, slot or container, as far as this peer knows.</summary>
-        private static bool IsLoose(Item item) => item.Container == null && item.LocalHolder == null;
+        private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;
 
         private bool HasOtherDragTarget(Item item)
         {
@@ -92,8 +92,8 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Whether <paramref name="dragger"/> may start dragging <paramref name="item"/> now. Shared by the menu (a client's
-        /// guess: it can't see that an item is fixed in place) and the server, which checks again.
+        /// Whether <paramref name="dragger"/> may start dragging <paramref name="item"/> now. Shared by the menu and the server,
+        /// which checks again. A hold (a planted charge, a bolted bomb, the seated disk) replicates, so a client sees it too.
         /// </summary>
         public bool CanBeDraggedBy(Item item, Transform dragger, Rigidbody rigidbody)
         {
@@ -104,8 +104,9 @@ namespace SS3D.Systems.Inventory.Items
 
             Transform current = item.Dragged ? item.DraggerObject.transform : null;
             bool draggedByAnother = current != null && current != dragger;
-            // Only the server simulates an item, so only it knows one is kinematic for some other reason (a planted charge).
-            bool fixedInPlace = item.IsServerInitialized && !item.Dragged && rigidbody != null && rigidbody.isKinematic;
+            // Only the server simulates an item, so only it knows one is kinematic for a reason that isn't a hold.
+            bool fixedInPlace = item.Anchored
+                || (item.IsServerInitialized && !item.Dragged && rigidbody != null && rigidbody.isKinematic);
             return DragRules.MayDragItem(IsLoose(item), fixedInPlace, draggedByAnother)
                 && DraggerMayStart(item, dragger)
                 && DragRules.IsWithinStartDistance(dragger.position, item.transform.position);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PosterHorizontal
   m_EditorClassIdentifier: 
   PrefabAsset: {fileID: 11400000, guid: 744c2b8be430f5a448ab30c7de840764, type: 2}
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 045ba70d2680f4b449108678ca32110a, type: 3}
   layer: 6
   genericType: 0
   specificType: 0

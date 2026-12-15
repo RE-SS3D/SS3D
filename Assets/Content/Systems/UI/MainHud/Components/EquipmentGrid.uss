@@ -105,6 +105,7 @@
     transition-duration: var(--ss3d-duration-fast);
 }
 
-.equipment-grid__toggle:hover .equipment-grid__toggle-label {
+/* Only while examine (Shift) is held, like the slots' names (owner, 2026-12-15; MainHudView.ShowSlotNames). */
+.main-hud--examine .equipment-grid__toggle:hover .equipment-grid__toggle-label {
     opacity: 1;
 }

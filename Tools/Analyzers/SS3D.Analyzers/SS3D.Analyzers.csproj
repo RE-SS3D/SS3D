@@ -25,6 +25,7 @@
     <Compile Include="LegacyUiAnalyzer.cs" />
     <Compile Include="NamingAnalyzer.cs" />
     <Compile Include="Scope.cs" />
+    <Compile Include="SingleWriterAnalyzer.cs" />
     <Compile Include="SubSystemNullPropagationAnalyzer.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
   </ItemGroup>

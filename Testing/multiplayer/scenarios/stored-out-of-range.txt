@@ -1,0 +1,30 @@
+# Guards: on the built UNITY_SERVER path, stored items reach a client before their out-of-range container, stay hidden until it arrives, sit in it once it does, hide again when it leaves, and the same after a rejoin near and far (contributor-scale debt Phase D, step 1) · Not cheaper because: needs a dedicated server build and a client process whose observer range leaves the container out
+# Dedicated-server side of stored-out-of-range: the same steps as mppm/stored-out-of-range-host.txt. The client readies and
+# starts the round.
+wait_timeout 180
+wait_connected
+use_station testroom Extended
+wait_round Ongoing
+wait_players 1
+wait_seconds 4
+place_far_storage
+wait_seconds 12
+move_client_to_storage
+wait_seconds 12
+move_client_home
+wait_seconds 12
+move_client_to_storage
+wait_remote_clients 0
+wait_remote_clients 1
+wait_client_settled
+wait_seconds 8
+move_client_home
+wait_remote_clients 0
+wait_remote_clients 1
+wait_client_settled
+wait_seconds 8
+move_client_to_storage
+wait_seconds 12
+clear_far_storage
+wait_seconds 2
+disconnect

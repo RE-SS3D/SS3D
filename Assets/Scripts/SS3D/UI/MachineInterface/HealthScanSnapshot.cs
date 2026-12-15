@@ -69,5 +69,10 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Function percent per organ, 0–100.</summary>
         public float[] OrganFunction;
+
+        /// <summary>The reagents in the blood by name, most first (chemistry.md §11); <see cref="BloodReagentMl"/> holds their mL.</summary>
+        public string[] BloodReagentNames;
+
+        public float[] BloodReagentMl;
     }
 }

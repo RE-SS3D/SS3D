@@ -1,6 +1,8 @@
 @import url("../Tokens/ss3d-tokens.uss");
 @import url("../Tokens/ss3d-typography.uss");
+@import url("../Tokens/ui-tokens.uss");
 @import url("../MachineInterface/Tokens/diegetic-tokens.uss");
+@import url("Components/Vitals.uss");
 
 .main-hud {
     position: absolute;
@@ -60,11 +62,20 @@
     overflow: visible;
 }
 
+/* Docked on the screen's right edge like the OOC tab, so the intent square comes in from outside the screen (owner,
+ * 2026-12-15). */
 .main-hud__zone--intent {
     bottom: var(--ss3d-space-5);
-    right: var(--ss3d-space-5);
+    right: 0;
     flex-direction: column;
     align-items: flex-end;
+}
+
+/* The vitals column (Vitals.uss, main-hud.md §5): 20 px from the right edge, its foot 105 px over the docked intent
+ * square (20 + 55 + 105), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
+.main-hud__zone--vitals {
+    bottom: 180px;
+    right: var(--ss3d-space-5);
 }
 
 /* Icon wells only — design #161616. Scoped so Machine Interface slots keep diegetic tokens.
@@ -76,6 +87,93 @@
 
 .main-hud .inventory-slot--unknown .inventory-slot__well {
     background-color: var(--ss3d-surface-hud);
+}
+
+/* The hand and gear wells as the UI bible draws them (gameplay/skin.css, "HUD"): empty, the outline alone; holding an
+   item, a storage cell's fill on, inside the outline (InventorySlot's inner fill); pointed at, half of it. Before the
+   active-hand, dual-wield, pending and reserved rules below, which keep their outlines. */
+.main-hud .hands-gear-strip .inventory-slot__well {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+}
+
+/* Gear wells take the 64 px slot's 15 % corner, the wide hands the frame's 6 px; the fill keeps each less the line. */
+.main-hud .hands-gear-strip .inventory-slot__well {
+    border-radius: var(--ui-slot-radius);
+}
+
+.main-hud .hands-gear-strip__hands .inventory-slot__well {
+    border-radius: var(--ui-frame-radius);
+}
+
+.main-hud .hands-gear-strip .inventory-slot__fill {
+    border-radius: 7.6px;
+    transition-property: background-color;
+    transition-duration: 0.09s;
+}
+
+.main-hud .hands-gear-strip__hands .inventory-slot__fill {
+    border-radius: 4px;
+}
+
+/* Pointed at, the line brightens. */
+.main-hud .hands-gear-strip .inventory-slot:hover .inventory-slot__well {
+    border-color: var(--ui-line-frame-hover);
+}
+
+/* The glyph of what an empty slot takes, at the placeholder alpha (the bible's --ui-glyph-placeholder, 0.48; the token
+   here is a colour, and the icon is an Image's sprite, which a background tint doesn't reach). */
+.main-hud .hands-gear-strip .inventory-slot__icon--placeholder {
+    opacity: 0.48;
+}
+
+/* The corner mark of an item that holds things, which is also its open button: the icon alone, no box (owner,
+   2026-12-11), 11.5 px (a tenth over the bible's 10.5, owner 2026-12-15) at 0.7; full white under the pointer and while
+   its panel is open. */
+.main-hud .inventory-slot__open-button {
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.main-hud .inventory-slot__open-button:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.main-hud .inventory-slot__open-button-icon {
+    width: 11.5px;
+    height: 11.5px;
+    -unity-background-image-tint-color: var(--ui-text);
+    opacity: 0.7;
+    transition-property: opacity;
+    transition-duration: 0.09s;
+}
+
+.main-hud .inventory-slot__open-button:hover .inventory-slot__open-button-icon,
+.main-hud .inventory-slot__open-button--active .inventory-slot__open-button-icon {
+    -unity-background-image-tint-color: var(--ui-text);
+    opacity: 1;
+}
+
+/* A stack's count: bare Kode with a soft shadow, no chip (owner, 2026-12-11). */
+.main-hud .inventory-slot__stack-count {
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
+}
+
+.main-hud .hands-gear-strip .inventory-slot--filled .inventory-slot__fill {
+    background-color: var(--ui-cell-filled);
+}
+
+.main-hud .hands-gear-strip .inventory-slot--filled:hover .inventory-slot__fill {
+    background-color: var(--ui-cell-filled-hover);
 }
 
 /*
@@ -93,8 +191,9 @@
     z-index: 10;
 }
 
+/* Not the gear group: HandsGearStrip.uss places it absolutely, off the hands' left, and this rule's two classes would
+   outrank that and put it back in the strip's layout (2026-12-14: the hands sat off centre, the gear a strip away). */
 .main-hud .equipment-grid__row,
-.main-hud .hands-gear-strip__gear,
 .main-hud .hands-gear-strip__hands {
     position: relative;
 }
@@ -117,51 +216,82 @@
     z-index: 1;
 }
 
+/* The slot's or its item's name under the pointer, only while examine (Shift) is held (owner, 2026-12-15; the EVA
+   switches' and the Expand toggle's names too): a floating plate, white Kode (the UI bible's hover name).
+   MainHudView.ShowSlotNames puts main-hud--examine on the root. */
 .main-hud .inventory-slot__label {
     max-width: none;
     flex-shrink: 0;
     white-space: nowrap;
     opacity: 0;
-    background-color: var(--ss3d-surface-hud);
-    color: var(--ss3d-text-secondary);
-    border-radius: var(--ss3d-radius-sm);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
+    background-color: var(--ui-float);
+    color: var(--ui-text);
+    border-radius: var(--ui-cell-radius);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-text-generator: standard;
     padding: 2px 8px;
     transition-property: opacity;
     transition-duration: var(--ss3d-duration-fast);
 }
 
-.main-hud .inventory-slot:hover .inventory-slot__label {
+.main-hud--examine .inventory-slot:hover .inventory-slot__label {
     opacity: 1;
 }
 
-/* Dual wield: the other gun's well is outlined too, dimmer; the active hand's rule below keeps the selected one bright. */
+/* Dual wield: the other gun's well is outlined too, at the hover line; the active hand's rule below keeps the selected
+   one white. */
 .main-hud .hands-gear-strip__hands--dual-wield .inventory-slot__well {
     border-width: 2px;
-    border-color: var(--ss3d-accent-rust-dim);
+    border-color: var(--ui-line-frame-hover);
 }
 
-/* Active hand: outline the icon well only, not the label chip. */
-.main-hud .inventory-slot--active-hand .inventory-slot__well {
+/* Active hand: the well's line in white, the same as its L / R mark, and it stays white under the pointer. */
+.main-hud .inventory-slot--active-hand .inventory-slot__well,
+.main-hud .hands-gear-strip .inventory-slot--active-hand:hover .inventory-slot__well,
+.main-hud .hands-gear-strip__hands--dual-wield .inventory-slot--active-hand .inventory-slot__well {
     border-width: 2px;
-    border-color: var(--ss3d-accent-rust);
+    border-color: var(--ui-line-active);
 }
 
-/* Off-hand reserved by a two-hand firearm — dim + ban badge. */
-.main-hud .inventory-slot--pending .inventory-slot__well {
+/* The selected hand also wears the bible's halo, held at its peak instead of pulsing (owner, 2026-12-15: "keep it
+   always on"): 4 px of faint white just outside its 2 px line, the inner corner on the well's 6 px. */
+.main-hud .hands-gear-strip__hands .inventory-slot--active-hand .inventory-slot__halo {
+    display: flex;
+    left: -6px;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    border-width: 4px;
+    border-color: rgba(242, 242, 240, 0.22);
+    border-radius: 10px;
+}
+
+/* An item on its way elsewhere: half opacity and a dim-white line; the line's shadow fades with it. */
+.main-hud .inventory-slot--pending .inventory-slot__well,
+.main-hud .inventory-slot--pending .inventory-slot__line-shadow {
     opacity: 0.5;
-    border-color: var(--ss3d-text-secondary);
+}
+
+.main-hud .inventory-slot--pending .inventory-slot__well {
+    border-color: var(--ui-text-dim);
+}
+
+/* Off-hand reserved by a two-hand firearm: faded, with a neutral ban badge, not a warning colour (it is unavailable,
+   not wrong). */
+.main-hud .inventory-slot--reserved .inventory-slot__well,
+.main-hud .inventory-slot--reserved .inventory-slot__line-shadow {
+    opacity: 0.55;
 }
 
 .main-hud .inventory-slot--reserved .inventory-slot__well {
-    opacity: 0.55;
-    border-color: var(--ss3d-text-tertiary);
+    border-color: var(--ui-cell-edge);
 }
 
+/* Its name reads Reserved, like any other name only while Shift is held: the ban badge says it the rest of the time. */
 .main-hud .inventory-slot--reserved .inventory-slot__label {
-    opacity: 1;
-    color: var(--ss3d-text-tertiary);
+    color: var(--ui-text-faint);
 }
 
 .main-hud .inventory-slot__reserved-badge {
@@ -180,7 +310,7 @@
     height: 34px;
     border-radius: 17px;
     border-width: 2px;
-    border-color: var(--ss3d-accent-rust);
+    border-color: var(--ui-text-dim);
     background-color: rgba(0, 0, 0, 0.35);
 }
 
@@ -188,7 +318,7 @@
     position: absolute;
     width: 2px;
     height: 30px;
-    background-color: var(--ss3d-accent-rust);
+    background-color: var(--ui-text-dim);
     rotate: 45deg;
 }
 
