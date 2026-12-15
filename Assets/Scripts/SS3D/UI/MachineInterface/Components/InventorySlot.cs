@@ -80,22 +80,11 @@ namespace SS3D.UI.MachineInterface.Components
             _reservedBadge.Add(reservedSlash);
             _well.Add(_reservedBadge);
 
-            // Inline style so every host (HUD, machine UIs) shows the count without its own USS rule.
+            // Styled in InventorySlot.uss, which every host loads, so a host can restyle it (the main HUD draws it bare);
+            // only whether it shows stays inline.
             _stackCount = new Label();
             _stackCount.AddToClassList("inventory-slot__stack-count");
             _stackCount.pickingMode = PickingMode.Ignore;
-            _stackCount.style.position = Position.Absolute;
-            _stackCount.style.right = 3f;
-            _stackCount.style.bottom = 2f;
-            _stackCount.style.fontSize = 11f;
-            _stackCount.style.color = Color.white;
-            _stackCount.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
-            _stackCount.style.paddingLeft = 3f;
-            _stackCount.style.paddingRight = 3f;
-            _stackCount.style.borderTopLeftRadius = 3f;
-            _stackCount.style.borderTopRightRadius = 3f;
-            _stackCount.style.borderBottomLeftRadius = 3f;
-            _stackCount.style.borderBottomRightRadius = 3f;
             _stackCount.style.display = DisplayStyle.None;
             _well.Add(_stackCount);
 
@@ -326,6 +315,19 @@ namespace SS3D.UI.MachineInterface.Components
             _well.style.height = height;
             _well.style.minWidth = width;
             _well.style.minHeight = height;
+        }
+
+        /// <summary>
+        /// Marks a hand's well L or R in its inner top corner, as the UI bible's hands strip draws them: L on the left
+        /// hand's right side, R on the right hand's left. Hosts' USS place and colour it; call it once.
+        /// </summary>
+        public void ShowHandMark(bool left)
+        {
+            Label mark = new(left ? "L" : "R");
+            mark.AddToClassList("inventory-slot__hand-mark");
+            mark.AddToClassList(left ? "inventory-slot__hand-mark--left" : "inventory-slot__hand-mark--right");
+            mark.pickingMode = PickingMode.Ignore;
+            _well.Add(mark);
         }
 
         private void ApplyUnknown(bool unknown)

@@ -51,6 +51,20 @@
     opacity: 0.65;
 }
 
+/* A stack's count in the well's corner, on a dark chip (hosts may restyle it: the main HUD draws it bare). C# only
+   shows and hides it. */
+.inventory-slot__stack-count {
+    position: absolute;
+    right: 3px;
+    bottom: 2px;
+    font-size: 11px;
+    color: rgb(255, 255, 255);
+    background-color: rgba(0, 0, 0, 0.6);
+    padding-left: 3px;
+    padding-right: 3px;
+    border-radius: 3px;
+}
+
 .inventory-slot__label-host {
     flex-direction: row;
     justify-content: center;
