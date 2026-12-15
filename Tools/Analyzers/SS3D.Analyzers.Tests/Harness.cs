@@ -40,7 +40,7 @@ namespace UnityEngine
     {
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => null;
     }
-    public class Component : Object { public T GetComponent<T>() => default; }
+    public class Component : Object { public T GetComponent<T>() => default; public GameObject gameObject => null; }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
     [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
@@ -58,6 +58,9 @@ namespace FishNet.Object
     public class NetworkObject : UnityEngine.MonoBehaviour { }
     public class NetworkBehaviour : UnityEngine.MonoBehaviour
     {
+        public NetworkObject NetworkObject => null;
+        public FishNet.Managing.Server.ServerManager ServerManager => null;
+        public void Despawn() { }
         [System.Obsolete(""Use IsServerInitialized. Note the difference between IsServerInitialized and IsServerStarted."")]
         public bool IsServer => IsServerInitialized;
         public bool IsServerInitialized => false;
@@ -66,6 +69,19 @@ namespace FishNet.Object
     public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
     [System.AttributeUsage(System.AttributeTargets.Method)]
     public class ReplicateAttribute : System.Attribute { }
+}
+namespace FishNet.Managing.Server
+{
+    public class ServerManager
+    {
+        public void Despawn(UnityEngine.GameObject go) { }
+        public void Despawn(FishNet.Object.NetworkObject nob) { }
+    }
+}
+namespace SS3D.Systems.Inventory.Items
+{
+    public class Item : FishNet.Object.NetworkBehaviour { public UnityEngine.GameObject GameObject => null; }
+    public class PowerCell : Item { }
 }
 namespace FishNet.Serializing
 {

@@ -16,11 +16,13 @@ wait_seconds 12
 move_client_to_storage
 wait_remote_clients 0
 wait_remote_clients 1
-wait_seconds 12
+wait_client_settled
+wait_seconds 8
 move_client_home
 wait_remote_clients 0
 wait_remote_clients 1
-wait_seconds 10
+wait_client_settled
+wait_seconds 8
 move_client_to_storage
 wait_seconds 12
 clear_far_storage

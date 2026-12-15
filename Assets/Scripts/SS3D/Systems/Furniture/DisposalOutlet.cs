@@ -134,12 +134,6 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            if (item.Holder.Kind == HolderKind.Transit)
-            {
-                item.SetHolder(ItemHolder.None);
-            }
-
-            item.Unfreeze();
             SpitItemOut(item);
 
             // Main outlet: schedule space-eject / Cargo sweep after the grace window.
@@ -190,13 +184,19 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// Places the item just in front of the outlet along its facing direction (tile rotation).
+        /// Lets the item out of the pipe just in front of the outlet along its facing direction (tile rotation), on the map.
         /// </summary>
         private void SpitItemOut(Item item)
         {
             Vector3 spitPosition = transform.position + GetFacingDirection() * _spitDistance;
             Quaternion spitRotation = ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(GetFacingDirection()));
-            item.transform.SetPositionAndRotation(spitPosition, spitRotation);
+            if (item.Holder.Kind == HolderKind.None)
+            {
+                // _debugShowTransitItems: it rode the pipe loose and frozen.
+                item.Unfreeze();
+            }
+
+            ItemLifecycle.ServerReleaseToWorld(item, spitPosition, spitRotation);
         }
 
         private Vector3 GetFacingDirection()
@@ -262,15 +262,8 @@ namespace SS3D.Systems.Furniture
 
             item.transform.SetPositionAndRotation(_spaceEjectionPoint.position, item.transform.rotation);
 
-            // Off-station: gone from play. Item.Delete assumes a container; despawn/dispose directly.
-            if (InstanceFinder.ServerManager != null)
-            {
-                InstanceFinder.ServerManager.Despawn(item.GameObject);
-            }
-            else
-            {
-                item.GameObject.Dispose(true);
-            }
+            // Off-station: gone from play.
+            ItemLifecycle.ServerDelete(item);
         }
 
         private struct PendingArrival

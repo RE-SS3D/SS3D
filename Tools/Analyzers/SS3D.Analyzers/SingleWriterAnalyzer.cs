@@ -11,6 +11,12 @@ namespace SS3D.Analyzers
     /// may be written only from its declaring type and the named writers: assignment, <c>ref</c>/<c>out</c>, increment, compound
     /// assignment, a mutating call on a SyncType or collection it holds, or a call of a marked method. <see cref="Table"/>
     /// holds the Unity and FishNet members that carry the same convention and can't carry the attribute.
+    /// <para>
+    /// An item leaves the network only through <c>ItemLifecycle.ServerDelete</c>, which deletes what it holds first and
+    /// never lets it go: a FishNet <c>Despawn</c> of an Item, its <c>gameObject</c> or its <c>NetworkObject</c> anywhere
+    /// else is flagged (contributor-scale debt D-15, D-22). A despawn through an untyped GameObject is caught at run time
+    /// in development builds.
+    /// </para>
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class SingleWriterAnalyzer : DiagnosticAnalyzer
@@ -28,6 +34,10 @@ namespace SS3D.Analyzers
         /// </summary>
         private static readonly ImmutableArray<(string Type, string Member, ImmutableArray<string> Writers)> Table =
             ImmutableArray<(string, string, ImmutableArray<string>)>.Empty;
+
+        private const string ItemType = "SS3D.Systems.Inventory.Items.Item";
+
+        private static readonly ImmutableArray<string> ItemDespawners = ImmutableArray.Create("SS3D.Systems.Inventory.Items.ItemLifecycle");
 
         private static readonly SymbolDisplayFormat FullName = new(
             typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
@@ -68,6 +78,13 @@ namespace SS3D.Analyzers
                 return;
             }
 
+            if (invocation.TargetMethod.Name == "Despawn" && IsFishNet(invocation.TargetMethod.ContainingType)
+                && (RefersToItem(invocation.Instance) || invocation.Arguments.Any(argument => RefersToItem(argument.Value))))
+            {
+                CheckDespawn(context);
+                return;
+            }
+
             if (Mutators.Contains(invocation.TargetMethod.Name) && MemberOf(invocation.Instance) is { } held
                 && TryGetOwner(held, attribute, out owned, out writers))
             {
@@ -100,6 +117,65 @@ namespace SS3D.Analyzers
             {
                 Check(context, owned, writers);
             }
+        }
+
+        private static bool IsFishNet(INamedTypeSymbol type) =>
+            type != null && type.ToDisplayString(FullName).StartsWith("FishNet.", System.StringComparison.Ordinal);
+
+        /// <summary>An Item, or its <c>gameObject</c>, <c>GameObject</c> or <c>NetworkObject</c>.</summary>
+        private static bool RefersToItem(IOperation operation)
+        {
+            while (operation is IConversionOperation conversion)
+            {
+                operation = conversion.Operand;
+            }
+
+            if (operation == null)
+            {
+                return false;
+            }
+
+            if (IsItem(operation.Type))
+            {
+                return true;
+            }
+
+            return operation is IPropertyReferenceOperation property
+                && property.Property.Name is "gameObject" or "GameObject" or "NetworkObject"
+                && property.Instance != null && IsItem(property.Instance.Type);
+        }
+
+        private static bool IsItem(ITypeSymbol type)
+        {
+            for (ITypeSymbol current = type; current != null; current = current.BaseType)
+            {
+                if (current.ToDisplayString(FullName) == ItemType)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void CheckDespawn(OperationAnalysisContext context)
+        {
+            if (!Scope.IsProduct(context.Operation.Syntax.SyntaxTree))
+            {
+                return;
+            }
+
+            INamedTypeSymbol writer = context.ContainingSymbol as INamedTypeSymbol ?? context.ContainingSymbol?.ContainingType;
+            for (INamedTypeSymbol type = writer; type != null; type = type.ContainingType)
+            {
+                if (ItemDespawners.Contains(type.ToDisplayString(FullName)))
+                {
+                    return;
+                }
+            }
+
+            context.ReportDiagnostic(Diagnostic.Create(Descriptors.SingleWriter, context.Operation.Syntax.GetLocation(),
+                "Item despawn", writer?.Name ?? "this code", "ItemLifecycle.ServerDelete"));
         }
 
         private static ISymbol MemberOf(IOperation operation) => operation switch

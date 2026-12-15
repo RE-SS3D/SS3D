@@ -191,7 +191,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             RevealItem(capsule.Item);
-            capsule.Item.Unfreeze();
         }
 
         /// <summary>
@@ -278,13 +277,24 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>
-        /// Makes a transit item visible again (outlet spit, pipe-cut spill, or failed destination).
+        /// Lets a transit item out of the pipe where it is, on the map (pipe-cut spill, or a destination that isn't an outlet).
         /// </summary>
         public void RevealItem(Item item)
         {
-            if (item != null && item.Holder.Kind == HolderKind.Transit)
+            if (item == null)
             {
-                item.SetHolder(ItemHolder.None);
+                return;
+            }
+
+            if (item.Holder.Kind == HolderKind.Transit)
+            {
+                ItemLifecycle.ServerReleaseInPlace(item);
+            }
+            else if (item.Holder.Kind == HolderKind.None)
+            {
+                // _debugShowTransitItems: it rode the pipe loose and frozen.
+                item.Unfreeze();
+                ItemLifecycle.ServerTrack(item);
             }
         }
 
@@ -348,9 +358,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (capsule.Item == null)
                     continue;
 
-                RevealItem(capsule.Item);
-                capsule.Item.Unfreeze();
                 capsule.Item.transform.position = spillPosition;
+                RevealItem(capsule.Item);
             }
         }
     }

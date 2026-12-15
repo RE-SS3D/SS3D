@@ -192,6 +192,10 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>What this peer last applied for the item; <see cref="ItemPlacementApplier"/> owns it.</summary>
         internal AppliedPlacement Placement { get; } = new();
 
+        /// <summary>Server: <see cref="ItemLifecycle.ServerDelete"/> is taking this item off the network.</summary>
+        [SingleWriter("SS3D.Systems.Inventory.Items.ItemLifecycle")]
+        internal bool Deleting { get; set; }
+
         private bool _initialised = false;
         
         /// <summary>
@@ -371,6 +375,14 @@ namespace SS3D.Systems.Inventory.Items
         public override void OnStopServer()
         {
             if (_rigidbody != null) AtmosLooseBodies.Unregister(_rigidbody);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // An item leaves the network through ItemLifecycle.ServerDelete; a despawn of an untyped GameObject escapes the
+            // analyzer (SS3D0009), so it is caught here. A server shutting down despawns everything and is left out.
+            if (!Deleting && ServerManager != null && ServerManager.Started)
+            {
+                Log.Warning(this, "[ItemLifecycle] {item} was despawned without ItemLifecycle.ServerDelete", Logs.ServerOnly, name);
+            }
+#endif
             base.OnStopServer();
         }
 
@@ -473,19 +485,7 @@ namespace SS3D.Systems.Inventory.Items
         /// Destroys this item
         /// </summary>
         [Server]
-        public void Delete()
-        {
-            // A loose item (dropped, thrown, map-placed) has no container to leave.
-            if (Container != null)
-            {
-                Container.RemoveItem(this);
-            }
-
-            if (GameObject != null)
-            {
-                ServerManager.Despawn(GameObject);
-            }
-        }
+        public void Delete() => ItemLifecycle.ServerDelete(this);
 
         /// <summary>
         /// Freezes the item, making it not move or collide
@@ -641,8 +641,8 @@ namespace SS3D.Systems.Inventory.Items
         /// Server (or offline): what holds the item now. The server puts it there at once (reach, hit zones and line of
         /// sight see the parent), and every client from the replicated holder.
         /// </summary>
-        [SingleWriter("SS3D.Systems.Inventory.Containers.AttachedContainer", "SS3D.Systems.Furniture.Disposal.DisposalSubSystem",
-            "SS3D.Systems.Furniture.DisposalOutlet")]
+        [SingleWriter("SS3D.Systems.Inventory.Containers.AttachedContainer", "SS3D.Systems.Inventory.Items.ItemLifecycle",
+            "SS3D.Systems.Furniture.Disposal.DisposalSubSystem")]
         public void SetHolder(ItemHolder holder)
         {
             if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)

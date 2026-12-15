@@ -36,6 +36,12 @@ namespace SS3D.Systems.Testing
         /// <summary>Within this of the client's body, a container counts as the storage it was moved to, metres.</summary>
         private const float NearMetres = 20f;
 
+        /// <summary>How far from the storage the body counts as home, metres; the HashGrid reaches about 48.</summary>
+        private const float FarMetres = 100f;
+
+        /// <summary>How long a near or far view has to hold before it counts, seconds.</summary>
+        private const float SteadySeconds = 2f;
+
         private static readonly string[] Contents =
             { Items.Medkit, Items.BikeHorn, Items.Crowbar, Items.BikeHorn, Items.Crowbar, Items.Crowbar };
 
@@ -57,14 +63,15 @@ namespace SS3D.Systems.Testing
         private static readonly HashSet<int> Stored = new();
 
         public bool Handles(string opcode) => opcode is "place_far_storage" or "move_client_to_storage" or "move_client_home"
-            or "clear_far_storage" or "assert_stored_far" or "assert_stored_near";
+            or "clear_far_storage" or "wait_client_settled" or "assert_stored_far" or "assert_stored_near";
 
         public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
             "place_far_storage" => Place(),
-            "move_client_to_storage" => Move(StorageSpot + ClientOffset, "move_client_to_storage"),
-            "move_client_home" => Move(Home, "move_client_home"),
+            "move_client_to_storage" => Move(StorageSpot + ClientOffset, "move_client_to_storage", timeoutSeconds),
+            "move_client_home" => Move(Home, "move_client_home", timeoutSeconds),
             "clear_far_storage" => Clear(),
+            "wait_client_settled" => Wait(ClientSettled, timeoutSeconds, () => "wait_client_settled: the rejoined client observing its body"),
             "assert_stored_far" => AssertFar(timeoutSeconds),
             "assert_stored_near" => AssertNear(timeoutSeconds),
             _ => throw new InvalidOperationException($"StoredOutOfRangeAutomation has no step {opcode}"),
@@ -103,9 +110,13 @@ namespace SS3D.Systems.Testing
             return placed.Instance;
         }
 
-        /// <summary>Server: puts the client's body at <paramref name="at"/>, invincible so open space doesn't harm it.</summary>
-        private static IEnumerator Move(Vector3 at, string step)
+        /// <summary>
+        /// Server: puts the client's body at <paramref name="at"/>, invincible so open space doesn't harm it. After a rejoin
+        /// it waits for the login to hand the body back first.
+        /// </summary>
+        private static IEnumerator Move(Vector3 at, string step, float timeoutSeconds)
         {
+            yield return Wait(() => TryGetRemoteBody(out _), timeoutSeconds, () => $"{step}: the client's body");
             Entity client = RemoteBody(step);
             Shield(client);
             BodyMover.ServerTeleport(client.gameObject, at, Quaternion.identity);
@@ -127,6 +138,13 @@ namespace SS3D.Systems.Testing
             yield return null;
         }
 
+        /// <summary>
+        /// Server: the client is back in the game: it has loaded the scenes and observes its own body again, so its next
+        /// check sees the world the host moves it through. A rejoin under load takes longer than any fixed wait.
+        /// </summary>
+        private static bool ClientSettled() => TryGetRemoteBody(out Entity body) && body.Owner.IsActive
+            && body.Owner.LoadedStartScenes() && body.NetworkObject.Observers.Contains(body.Owner);
+
         /// <summary>A reconnect is a new connection, so each move shields whoever owns the body now.</summary>
         private static void Shield(Entity client)
         {
@@ -143,7 +161,7 @@ namespace SS3D.Systems.Testing
             Item[] pending = Array.Empty<Item>();
             string missing = null;
             yield return Wait(() => Away(out pending, out missing), timeoutSeconds,
-                () => $"assert_stored_far: the storage's items waiting for their containers ({pending.Length} waiting{missing})");
+                () => $"assert_stored_far: the storage's items waiting for their containers ({pending.Length} waiting{missing})", SteadySeconds);
 
             Item shown = pending.FirstOrDefault(item => !IsHidden(item));
             if (shown != null)
@@ -160,7 +178,7 @@ namespace SS3D.Systems.Testing
         {
             string seen = "nothing yet";
             AttachedContainer[] near = Array.Empty<AttachedContainer>();
-            yield return Wait(() => Settled(out near, out seen), timeoutSeconds, () => $"assert_stored_near: the storage in place ({seen})");
+            yield return Wait(() => Settled(out near, out seen), timeoutSeconds, () => $"assert_stored_near: the storage in place ({seen})", SteadySeconds);
 
             Stored.Clear();
             foreach (Item item in near.Where(IsStorage).SelectMany(container => container.Items).Where(item => item != null))
@@ -177,6 +195,15 @@ namespace SS3D.Systems.Testing
         {
             pending = SpawnedItems().Where(IsPending).ToArray();
             missing = "";
+
+            // The body has to have arrived home here first: on the way out, the hide can reach this client before the move
+            // does, and a check that passed then would run ahead of the host.
+            if (!TryGetOwnBody(out Entity own) || Vector3.Distance(own.transform.position, StorageSpot) < FarMetres)
+            {
+                missing = ", the body not home yet";
+                return false;
+            }
+
             if (Stored.Count == 0)
                 return pending.Length >= MinStored;
 
@@ -297,11 +324,24 @@ namespace SS3D.Systems.Testing
             return false;
         }
 
-        private static IEnumerator Wait(Func<bool> condition, float timeoutSeconds, Func<string> label)
+        /// <summary>
+        /// Waits for <paramref name="condition"/> to hold for <paramref name="steadySeconds"/> in a row. A server teleport can
+        /// be undone on the owning client for a moment, and a check that passed then would run ahead of the host.
+        /// </summary>
+        private static IEnumerator Wait(Func<bool> condition, float timeoutSeconds, Func<string> label, float steadySeconds = 0f)
         {
             float start = Time.time;
-            while (!condition())
+            float heldSince = -1f;
+            while (true)
             {
+                if (!condition())
+                    heldSince = -1f;
+                else if (heldSince < 0f)
+                    heldSince = Time.time;
+
+                if (heldSince >= 0f && Time.time - heldSince >= steadySeconds)
+                    yield break;
+
                 if (Time.time - start > timeoutSeconds)
                     throw new TimeoutException($"Timed out after {timeoutSeconds}s waiting for {label()}");
 

@@ -545,13 +545,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// container's storage, and may already have been removed from its source (see TransferItemToOther).
         /// </summary>
         [Server]
-        private void DespawnMergedItem(Item item)
-        {
-            if (item.GameObject != null)
-            {
-                ServerManager.Despawn(item.GameObject);
-            }
-        }
+        private void DespawnMergedItem(Item item) => ItemLifecycle.ServerDelete(item);
 
 		/// <summary>
 		/// Correctly set a storeItem in the container at the given index. All replacing should use this method, never do it directly.
@@ -586,6 +580,32 @@ namespace SS3D.Systems.Inventory.Containers
         public bool CanRemoveItem(Item item)
         {
             return !(bool)GetComponents<IStorageCondition>()?.Any(x => !x.CanRemove(this, item));
+        }
+
+        /// <summary>
+        /// Server: takes the item out and lets it go where it is; <see cref="ItemLifecycle"/> poses and tracks it. False when
+        /// a removal lock keeps it (or it isn't here).
+        /// </summary>
+        [Server]
+        internal bool ServerRelease(Item item, bool ignoreConditions)
+        {
+            return FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions);
+        }
+
+        /// <summary>
+        /// Server: forgets an item that <see cref="ItemLifecycle.ServerDelete"/> is despawning, without letting it go: its
+        /// holder stays until the despawn, so no peer shows or frees it on the way out.
+        /// </summary>
+        [Server]
+        internal void ServerForgetDeleted(Item item)
+        {
+            if (FindItem(item, out int index))
+            {
+                lock (_modificationLock)
+                {
+                    _storedItems.RemoveAt(index);
+                }
+            }
         }
 
 		/// <summary>
@@ -642,11 +662,9 @@ namespace SS3D.Systems.Inventory.Containers
 		public void Dump()
 		{
             Log.Verbose(this, "Dumping the content of container on {container}", Logs.Generic, gameObject);
-			Item[] oldItems = _storedItems.Select(x => x.Item).ToArray();
-
-            for(int i= _storedItems.Count-1; i>=0; i--)
+            for (int i = _storedItems.Count - 1; i >= 0; i--)
             {
-                RemoveStoredItem(i);
+                ItemLifecycle.ServerReleaseInPlace(_storedItems[i].Item);
             }
 		}
 
@@ -656,7 +674,7 @@ namespace SS3D.Systems.Inventory.Containers
         {
             InvokeContainerDisabled();
             for (int i = _storedItems.Count - 1; i >= 0; i--)
-                RemoveStoredItem(i, ignoreConditions: true);
+                ItemLifecycle.ServerReleaseInPlace(_storedItems[i].Item, ignoreConditions: true);
         }
 
 		/// <summary>
@@ -664,11 +682,11 @@ namespace SS3D.Systems.Inventory.Containers
 		/// </summary>
 		public void Purge()
 		{
-			// Backwards: Delete removes the item from _storedItems, so a forward loop skips every other one.
+			// Backwards: a delete removes the item from _storedItems, so a forward loop skips every other one.
 			for (int i = _storedItems.Count - 1; i >= 0; i--)
 			{
                 if (_storedItems[i].Item == null) continue;
-				_storedItems[i].Item.Delete();
+				ItemLifecycle.ServerDelete(_storedItems[i].Item);
 			}
 			_storedItems.Clear();
 		}

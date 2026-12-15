@@ -16,6 +16,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Roles;
@@ -561,6 +562,8 @@ namespace SS3D.Systems.Entities
 
                 // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
                 // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+                // What the body holds goes first, and is never let go (ItemLifecycle).
+                ItemLifecycle.ServerDeleteContents(player.gameObject);
                 if (player.IsSpawned)
                     ServerManager.Despawn(player.NetworkObject);
                 else

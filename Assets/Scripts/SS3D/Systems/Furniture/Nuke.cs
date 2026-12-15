@@ -199,18 +199,14 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            if (disk.Container != null)
+            Bounds bounds = DeviceBounds();
+            if (!ItemLifecycle.ServerReleaseToWorld(disk, new Vector3(bounds.center.x, bounds.max.y, bounds.center.z),
+                    transform.rotation, onSurface: true))
             {
-                disk.Container.RemoveItem(disk);
-                if (disk.Container != null)
-                {
-                    return false;
-                }
+                return false;
             }
 
             disk.GiveOwnership(null);
-            Bounds bounds = DeviceBounds();
-            ItemUtility.Place(disk, new Vector3(bounds.center.x, bounds.max.y, bounds.center.z), transform.rotation);
             _slotPosition = disk.transform.position;
             _slotRotation = disk.transform.rotation;
             _disk = disk;

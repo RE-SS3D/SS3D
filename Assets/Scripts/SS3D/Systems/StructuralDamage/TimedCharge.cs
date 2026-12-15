@@ -172,9 +172,7 @@ namespace SS3D.Systems.StructuralDamage
                     damage.ResolveBlast(tile, _kind == ExplosiveKind.Minibomb ? 90f : _kind == ExplosiveKind.X4 ? 240f : 180f,
                         _kind == ExplosiveKind.X4 ? 60f : 45f, _kind == ExplosiveKind.Minibomb);
             }
-            Item item = GetComponent<Item>();
-            if (item.Container != null) item.Container.RemoveItem(item);
-            ServerManager.Despawn(gameObject);
+            ItemLifecycle.ServerDelete(GetComponent<Item>());
         }
 
         private bool AttachedSurfaceStands()

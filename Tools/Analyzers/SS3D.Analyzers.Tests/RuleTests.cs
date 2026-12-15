@@ -456,6 +456,36 @@ namespace Game
         int M(Holder h) { foreach (int i in h.Items) { } return h.Applied + h.Synced.Value + h.Items.Count; }
     }"));
 
+        private const string Despawns = @"
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemLifecycle
+    {
+        static void ServerDelete(Item item) { item.ServerManager.Despawn(item.gameObject); }
+    }
+}
+namespace Game
+{
+    class Raw
+    {
+        void M(Item item, PowerCell cell, GameObject other)
+        {
+            item.ServerManager.Despawn(item.gameObject);
+            item.ServerManager.Despawn(cell.NetworkObject);
+            item.ServerManager.Despawn(item.GameObject);
+            cell.Despawn();
+            item.ServerManager.Despawn(other);
+        }
+    }
+}";
+
+        [Fact]
+        public void FlagsAnItemDespawnOutsideItemLifecycle() =>
+            Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20" },
+                Harness.Run(new SingleWriterAnalyzer(), Despawns));
+
         [Fact]
         public void IgnoresTests() =>
             Assert.Empty(Run(@"

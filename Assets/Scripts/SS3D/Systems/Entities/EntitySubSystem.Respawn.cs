@@ -7,6 +7,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
 using UnityEngine;
@@ -133,6 +134,7 @@ namespace SS3D.Systems.Entities
                 _corpses.Remove(corpse);
                 // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
                 // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+                ItemLifecycle.ServerDeleteContents(corpse.gameObject);
                 if (corpse.IsSpawned)
                     ServerManager.Despawn(corpse.NetworkObject);
                 else
@@ -152,6 +154,7 @@ namespace SS3D.Systems.Entities
             current.SetMind(null);
             // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
             // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+            ItemLifecycle.ServerDeleteContents(current.gameObject);
             ServerManager.Despawn(current.NetworkObject);
             return SpawnPlayer(player, mind);
         }
@@ -178,6 +181,7 @@ namespace SS3D.Systems.Entities
             _spawnedPlayers.Remove(current);
             // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
             // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+            ItemLifecycle.ServerDeleteContents(current.gameObject);
             ServerManager.Despawn(current.NetworkObject);
             return mind;
         }
@@ -198,6 +202,7 @@ namespace SS3D.Systems.Entities
 
                 // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
                 // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
+                ItemLifecycle.ServerDeleteContents(corpse.gameObject);
                 ServerManager.Despawn(corpse.NetworkObject);
             }
 

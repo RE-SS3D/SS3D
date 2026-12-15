@@ -390,7 +390,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // Taking an item out of a placed locker or crate changes its saved contents (object-setup-persistence Q14).
-            MapEditorSetupTracker.Track(Owner, () => attachedTo.RemoveItem(item), attachedTo.gameObject);
+            MapEditorSetupTracker.Track(Owner, () => ItemLifecycle.ServerReleaseInPlace(item), attachedTo.gameObject);
         }
 
         [AuthorityCheck(AuthorityKind.Revalidated)]

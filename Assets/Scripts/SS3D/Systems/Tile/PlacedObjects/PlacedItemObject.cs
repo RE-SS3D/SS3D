@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections;
@@ -147,6 +148,12 @@ namespace SS3D.Systems.Tile
             if (InstanceFinder.ServerManager == null || !InstanceFinder.IsServerStarted)
             {
                 gameObject.Dispose(true);
+                return;
+            }
+
+            if (TryGetComponent(out Item item))
+            {
+                ItemLifecycle.ServerDelete(item);
                 return;
             }
 

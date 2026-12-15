@@ -260,7 +260,7 @@ namespace SS3D.Systems.Paper
 
             if (IsSpawned)
             {
-                ServerManager.Despawn(gameObject);
+                ItemLifecycle.ServerDelete(GetComponent<Item>());
             }
         }
 
