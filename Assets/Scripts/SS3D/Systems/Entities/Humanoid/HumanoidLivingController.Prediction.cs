@@ -374,7 +374,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
                 bool spins = SeatRegistry.IsSpinning(gameObject);
-                if (!spins)
+                if (!spins && !SeatRegistry.IsRolling(gameObject))
                 {
                     _move.SeatSpin = 0f;
                 }
@@ -513,12 +513,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
             bool facesAim = input.Has(BodyMoveFlags.FacesAim);
             bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+            bool rolls = SeatRegistry.IsRolling(gameObject);
             Vector3 intent = Vector3.ClampMagnitude(new Vector3(input.Intent.x, 0f, input.Intent.z),
                 running ? RunAnimatorValue : WalkAnimatorValue);
             BodyMoveInput step = new()
             {
                 Intent = intent,
-                TurnsWithHeading = !facesAim && !IsDragging,
+                // A rolling seat goes where the keys point and spins round on its own (SeatSpinYaw), so the way doesn't follow the facing.
+                TurnsWithHeading = !facesAim && !IsDragging && !rolls,
                 Facing = input.Facing,
                 FacingYaw = input.FacingYaw,
                 Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,
@@ -528,6 +530,11 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Position = transform.position;
             _move.Rotation = transform.rotation;
             Vector3 walk = BodyMoveStep.Plan(ref _move, step, _movementFeel, _combatRotationLerpMultiplier, worldSpeedPerGait, deltaTime);
+            if (rolls)
+            {
+                _move.Rotation = Quaternion.Euler(0f, SeatSpinYaw(input, deltaTime), 0f);
+            }
+
             transform.rotation = _move.Rotation;
             Vector3 before = transform.position;
             _characterController.Move(walk + BodySoftContact.PushOn(this, transform.position, 2f * _characterController.radius) * deltaTime);
@@ -557,12 +564,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
-            Vector3 keys = new(input.Intent.x, 0f, input.Intent.z);
-            bool held = keys.sqrMagnitude > 0.01f
-                || input.Facing is BodyFacing.Look or BodyFacing.Aim or BodyFacing.Held or BodyFacing.Throw;
-            float heldYaw = keys.sqrMagnitude > 0.01f ? Quaternion.LookRotation(keys, Vector3.up).eulerAngles.y : input.FacingYaw;
-            float yaw = SeatRules.Spin(transform.eulerAngles.y, ref _move.SeatSpin, held, heldYaw, deltaTime);
-            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            transform.rotation = Quaternion.Euler(0f, SeatSpinYaw(input, deltaTime), 0f);
             _move.Rotation = transform.rotation;
             _move.Position = transform.position;
             _move.Movement = Vector3.zero;
@@ -573,6 +575,19 @@ namespace SS3D.Systems.Entities.Humanoid
                 PlaceMovementTarget();
                 PublishLocomotionVelocity(Vector3.zero, 0f);
             }
+        }
+
+        /// <summary>
+        /// A seat's spin this step (<see cref="SeatRules.Spin"/>): toward a held move key, else toward what the body looks or aims
+        /// at, else coasting on. Returns the body's new yaw.
+        /// </summary>
+        private float SeatSpinYaw(in BodyMoveReplicate input, float deltaTime)
+        {
+            Vector3 keys = new(input.Intent.x, 0f, input.Intent.z);
+            bool hasKeys = keys.sqrMagnitude > 0.01f;
+            bool held = hasKeys || input.Facing is BodyFacing.Look or BodyFacing.Aim or BodyFacing.Held or BodyFacing.Throw;
+            float heldYaw = hasKeys ? Quaternion.LookRotation(keys, Vector3.up).eulerAngles.y : input.FacingYaw;
+            return SeatRules.Spin(transform.eulerAngles.y, ref _move.SeatSpin, held, heldYaw, deltaTime);
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>

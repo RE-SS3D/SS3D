@@ -36,6 +36,13 @@ namespace SS3D.Systems.Furniture
         [Tooltip("The seat rolls (an office chair): the sitter's move keys move it, the chair following the body, instead of spinning in place.")]
         [SerializeField] private bool _rolls;
 
+        [Tooltip("The part that swivels on the base (an office chair's seat), with the sit point on it: it turns with the sitter at once, "
+            + "the base after it at Base Turn Rate. The whole seat turns as one when unset.")]
+        [SerializeField] private Transform _swivel;
+
+        [Tooltip("With a swivel, how fast the base turns after the sitter, degrees a second: the seat turns further than the wheels.")]
+        [SerializeField] private float _baseTurnRate = 90f;
+
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
 
@@ -46,6 +53,8 @@ namespace SS3D.Systems.Furniture
         private readonly SyncVar<Vector3> _restPosition = new();
         private readonly SyncVar<float> _restYaw = new();
         private readonly SyncVar<bool> _hasRest = new();
+        /// <summary>The swivel's turn on the base where the sitter left it, degrees (the base's own place may be its network transform's).</summary>
+        private readonly SyncVar<float> _restSwivelYaw = new();
 
         private GameObject _sitter;
         private float _phaseStartedAt;
@@ -98,6 +107,7 @@ namespace SS3D.Systems.Furniture
             _restPosition.OnChange += HandleRestChanged;
             _restYaw.OnChange += HandleRestChanged;
             _hasRest.OnChange += HandleRestChanged;
+            _restSwivelYaw.OnChange += HandleRestChanged;
         }
 
         public override void OnStartClient()
@@ -163,18 +173,14 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Server: the seat stops following its sitter here (<see cref="LateUpdate"/>), so this is where it stays. A seat whose
-        /// network transform sends its place needs nothing more.
+        /// network transform sends its place takes only the swivel's turn from here.
         /// </summary>
         private void ServerKeepRest()
         {
             Transform turns = Turns;
-            if (turns.TryGetComponent(out NetworkTransform _))
-            {
-                return;
-            }
-
             _restPosition.Value = turns.position;
             _restYaw.Value = turns.eulerAngles.y;
+            _restSwivelYaw.Value = _swivel != null ? _swivel.localEulerAngles.y : 0f;
             _hasRest.Value = true;
         }
 
@@ -195,8 +201,17 @@ namespace SS3D.Systems.Furniture
             }
 
             Transform turns = Turns;
-            Vector3 euler = turns.eulerAngles;
-            turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
+            if (!turns.TryGetComponent(out NetworkTransform _))
+            {
+                Vector3 euler = turns.eulerAngles;
+                turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
+            }
+
+            if (_swivel != null)
+            {
+                Vector3 local = _swivel.localEulerAngles;
+                _swivel.localRotation = Quaternion.Euler(local.x, _restSwivelYaw.Value, local.z);
+            }
         }
 
 
@@ -281,12 +296,31 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            // Turn the seat so its spot faces the body's way, then move it so the spot is over the root.
-            Vector3 spotForward = Vector3.ProjectOnPlane(SitTransform.forward, Vector3.up);
-            float turn = spotForward.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(spotForward, forward, Vector3.up) : 0f;
-            turns.rotation = Quaternion.AngleAxis(turn, Vector3.up) * turns.rotation;
+            // Turn the seat so its spot faces the body's way: the base no faster than its rate when the seat swivels on it, the
+            // swivel the rest of the way. Then move it so the spot is over the root.
+            float turn = SpotTurnTo(forward);
+            if (_swivel != null)
+            {
+                // The base chases the seat until the seat sits square on it again (its own turn on the base back to none).
+                float behind = turn + Mathf.DeltaAngle(0f, _swivel.localEulerAngles.y);
+                float baseTurn = Mathf.Clamp(behind, -_baseTurnRate * Time.deltaTime, _baseTurnRate * Time.deltaTime);
+                turns.rotation = Quaternion.AngleAxis(baseTurn, Vector3.up) * turns.rotation;
+                _swivel.rotation = Quaternion.AngleAxis(SpotTurnTo(forward), Vector3.up) * _swivel.rotation;
+            }
+            else
+            {
+                turns.rotation = Quaternion.AngleAxis(turn, Vector3.up) * turns.rotation;
+            }
+
             Vector3 offset = body.position - SitTransform.position;
             turns.position += new Vector3(offset.x, 0f, offset.z);
+        }
+
+        /// <summary>The turn about up, degrees, that faces the spot along <paramref name="forward"/>.</summary>
+        private float SpotTurnTo(Vector3 forward)
+        {
+            Vector3 spotForward = Vector3.ProjectOnPlane(SitTransform.forward, Vector3.up);
+            return spotForward.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(spotForward, forward, Vector3.up) : 0f;
         }
 
         private void HandleUpdate(ref EventContext context, in UpdateEvent e)

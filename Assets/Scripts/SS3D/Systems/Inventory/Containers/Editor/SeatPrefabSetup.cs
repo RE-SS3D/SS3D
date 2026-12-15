@@ -19,10 +19,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string SeatPosesPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanSeatPoses.asset";
 
         /// <summary>Each base chair and its seat's surface: height, and how far toward the front, metres (from <c>Chairs.fbx</c>).</summary>
-        private static readonly (string Path, Vector3 Spot, string PoseId, bool Rolls)[] Seats =
+        /// <summary>Swivel: the child that turns on the base (the office chair's seat; its mesh is the chair's top), or none.</summary>
+        private static readonly (string Path, Vector3 Spot, string PoseId, bool Rolls, string Swivel)[] Seats =
         {
-            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f), "OfficeChair", true),
-            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f), "Chair", false),
+            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f), "OfficeChair", true, "OfficeChair"),
+            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f), "Chair", false, null),
         };
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.SeatPrefabSetup.RunBatch</c>.</summary>
@@ -69,12 +70,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public static int SetupAll()
         {
             int changed = 0;
-            foreach ((string path, Vector3 spot, string poseId, bool rolls) in Seats)
+            foreach ((string path, Vector3 spot, string poseId, bool rolls, string swivelName) in Seats)
             {
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    if (!Apply(root, spot, poseId, rolls))
+                    if (!Apply(root, spot, poseId, rolls, swivelName))
                     {
                         continue;
                     }
@@ -93,18 +94,31 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// Makes <paramref name="root"/> a seat with its spot at <paramref name="spot"/>, sitting in pose <paramref name="poseId"/>,
-        /// rolling on the sitter's move keys when <paramref name="rolls"/>; false when it already was.
+        /// rolling on the sitter's move keys when <paramref name="rolls"/>, its child <paramref name="swivelName"/> (when named)
+        /// swivelling on the base with the sit point on it; false when it already was.
         /// </summary>
-        public static bool Apply(GameObject root, Vector3 spot, string poseId, bool rolls)
+        public static bool Apply(GameObject root, Vector3 spot, string poseId, bool rolls, string swivelName)
         {
             bool changed = false;
+            Transform swivel = string.IsNullOrEmpty(swivelName) ? null : root.transform.Find(swivelName);
             Transform sitPoint = root.transform.Find(SitPointName);
+            if (sitPoint == null && swivel != null)
+            {
+                sitPoint = swivel.Find(SitPointName);
+            }
+
             if (sitPoint == null)
             {
                 sitPoint = new GameObject(SitPointName).transform;
                 sitPoint.SetParent(root.transform, false);
                 sitPoint.localPosition = spot;
                 sitPoint.localRotation = Quaternion.identity;
+                changed = true;
+            }
+
+            if (swivel != null && sitPoint.parent != swivel)
+            {
+                sitPoint.SetParent(swivel, true);
                 changed = true;
             }
 
@@ -117,6 +131,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SerializedObject serialized = new(anchor);
             changed |= SetReference(serialized, "_sitTransform", sitPoint);
             changed |= SetReference(serialized, "_turns", root.transform);
+            changed |= SetReference(serialized, "_swivel", swivel);
             SerializedProperty pose = serialized.FindProperty("_poseId");
             if (pose.stringValue != poseId)
             {
