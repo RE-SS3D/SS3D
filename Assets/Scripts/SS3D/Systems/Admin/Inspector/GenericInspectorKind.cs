@@ -38,7 +38,7 @@ namespace SS3D.Systems.Admin.Inspector
         /// <summary>
         /// Server: removes <paramref name="root"/> through the owner of its despawn. A tile object comes off the tile map
         /// (<see cref="IConstructionService.TryClearTile"/>: the cell frees, atmos and the neighbours hear, its contents and
-        /// mounts go with it); anything else loses its contents first (<see cref="ContainerContentsSetup.DeleteAllContents"/>),
+        /// mounts go with it); anything else loses its contents first (<see cref="ItemLifecycle.ServerDeleteContents"/>),
         /// so nothing stored is destroyed as a child of a despawned object.
         /// </summary>
         public static string Delete(GameObject root)
@@ -61,7 +61,7 @@ namespace SS3D.Systems.Admin.Inspector
                 return "Deleted " + name;
             }
 
-            ContainerContentsSetup.DeleteAllContents(root);
+            ItemLifecycle.ServerDeleteContents(root);
             InstanceFinder.ServerManager.Despawn(root);
             return "Deleted " + name;
         }

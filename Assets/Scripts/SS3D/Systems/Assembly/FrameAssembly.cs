@@ -327,7 +327,7 @@ namespace SS3D.Systems.Assembly
             }
 
             // Consumed materials belong to the finished machine now; clear them immediately so none linger.
-            ContainerContentsSetup.DeleteAllContents(gameObject);
+            ItemLifecycle.ServerDeleteContents(gameObject);
             return true;
         }
 
