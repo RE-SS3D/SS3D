@@ -1,4 +1,5 @@
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -55,12 +56,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// The move this tick from the shove (and, on an upright body, the wind's <see cref="AtmosWind.UprightPush"/>, held to a
-        /// share of the walk it braces against, <see cref="AtmosWind.BracedPush"/>); then the shove dies away a tick.
+        /// share of the walk it braces against, <see cref="AtmosWind.BracedPush"/>); then the shove dies away a tick, at
+        /// <paramref name="decayRate"/> per second (<see cref="ShoveDecayRate"/> when not given; slower on a rolling seat).
         /// </summary>
-        public static Vector3 TakePush(ref BodyMoveState state, bool withWind, float deltaTime)
+        public static Vector3 TakePush(ref BodyMoveState state, bool withWind, float deltaTime, float decayRate = ShoveDecayRate)
         {
             Vector3 push = ((withWind ? AtmosWind.BracedPush(AtmosWind.UprightPush(state.Wind), state.Brace) : Vector3.zero) + state.Shove) * deltaTime;
-            state.Shove *= Mathf.Exp(-ShoveDecayRate * deltaTime);
+            state.Shove *= Mathf.Exp(-decayRate * deltaTime);
             if (state.Shove.sqrMagnitude < ShoveRestSpeed * ShoveRestSpeed)
             {
                 state.Shove = Vector3.zero;
@@ -102,6 +104,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private Vector3 _shove;
         private bool _hasShove;
         private Vector3 _coastImpulse;
+        private Vector3 _addedShove;
+        private float _addedShoveCap;
+        private float _seatSpin;
 
         /// <summary>A blast's shove: the body's shove becomes this, as the last blast wins.</summary>
         public void Shove(Vector3 velocity)
@@ -113,11 +118,25 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A change to the coast; it lands only on a floating body.</summary>
         public void CoastImpulse(Vector3 impulse) => _coastImpulse += impulse;
 
+        /// <summary>
+        /// A rolling seat's push (an extinguisher's spray, a chair's bump): adds to the shove the body has, the sum held to
+        /// <paramref name="cap"/> m/s, and kicks the seat's spin by <paramref name="spin"/> degrees a second.
+        /// </summary>
+        public void AddSeatPush(Vector3 velocity, float cap, float spin)
+        {
+            _addedShove += velocity;
+            _addedShoveCap = Mathf.Max(_addedShoveCap, cap);
+            _seatSpin += spin;
+        }
+
         public void Reset()
         {
             _shove = Vector3.zero;
             _hasShove = false;
             _coastImpulse = Vector3.zero;
+            _addedShove = Vector3.zero;
+            _addedShoveCap = 0f;
+            _seatSpin = 0f;
         }
 
         /// <summary>Puts what arrived into <paramref name="state"/>, after its floating is decided; coasts cap at <paramref name="maxCoast"/>.</summary>
@@ -126,6 +145,16 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_hasShove)
             {
                 state.Shove = _shove;
+            }
+
+            if (_addedShove != Vector3.zero)
+            {
+                state.Shove = Vector3.ClampMagnitude(state.Shove + _addedShove, Mathf.Max(_addedShoveCap, state.Shove.magnitude));
+            }
+
+            if (_seatSpin != 0f)
+            {
+                state.SeatSpin = Mathf.Clamp(state.SeatSpin + _seatSpin, -SeatRules.SpinMaxRate, SeatRules.SpinMaxRate);
             }
 
             if (state.Floating && _coastImpulse != Vector3.zero)

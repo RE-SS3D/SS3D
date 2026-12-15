@@ -28,13 +28,13 @@ MonoBehaviour:
     RingChance: 0.45
     StormChance: 0.5
     MoonChance: 0.4
-    SkyExposure: 1
+    SkyExposure: 0.1
     StarDiscIntensity: 1.8
-    BodyLightIntensity: 0.9
-    NebulaStrength: {x: 0.12, y: 0.26}
+    BodyLightIntensity: 1
+    NebulaStrength: {x: 0.5, y: 0.5}
     StarBrightness: 1
-    StarlightStrength: 0.025
-    PlanetshineStrength: 0.025
+    StarlightStrength: 0.05
+    PlanetshineStrength: 0.05
     AmbientStrength: 0
     SpillRange: 1
     SpillFalloff: 0.45

@@ -1,0 +1,16 @@
+# Client side of mppm:seat: watches the host sit, roll, get shoved out and get up, then leaves and rejoins to find it seated again.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_seat_watched
+disconnect
+wait_seconds 6
+reconnect
+wait_connected
+assert_seat_late_join
+wait_seconds 1
+disconnect

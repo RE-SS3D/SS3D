@@ -20,7 +20,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>Something the open tab edits is unsaved (the panel's SAVE lights up).</summary>
-        internal bool CurrentDirty => _setup.Target.Tab == ViewerHoldTab.Grip ? GripTabDirty : _setup.Poses.Dirty;
+        internal bool CurrentDirty => _setup.Target.Tab switch
+        {
+            ViewerHoldTab.Grip => GripTabDirty,
+            ViewerHoldTab.Objects => _setup.Seats.CurrentDirty,
+            _ => _setup.Poses.Dirty,
+        };
 
         /// <summary>Something on the Grip tab is unsaved: the item's grips, or (moving it with its hand) its own carry arm, which the item's edit holds too.</summary>
         internal bool GripTabDirty => _setup.Edit != null && _setup.Edit.Dirty;
@@ -32,7 +37,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void SaveCurrent()
         {
             ViewerHoldTarget target = _setup.Target;
-            if (target.Tab != ViewerHoldTab.Pose)
+            if (target.Tab == ViewerHoldTab.Objects)
+            {
+                _setup.Seats.SaveCurrent();
+            }
+            else if (target.Tab != ViewerHoldTab.Pose)
             {
                 SaveGripTab();
             }
@@ -256,6 +265,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Saves every item with unsaved edits, and the hand pose when it has some.</summary>
         internal void SaveAll()
         {
+            if (!_setup.Seats.SaveAll())
+            {
+                return;
+            }
+
             int saved = 0;
             foreach (ViewerHoldEdit edit in _setup.Edits)
             {
@@ -286,7 +300,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>How many items have edits that are not saved yet, and the hand pose when it has some.</summary>
         internal int DirtyCount()
         {
-            int count = _setup.HandPose.AnyDirty ? 1 : 0;
+            int count = (_setup.HandPose.AnyDirty ? 1 : 0) + _setup.Seats.DirtyCount();
             foreach (ViewerHoldEdit edit in _setup.Edits)
             {
                 if (edit.Dirty)
