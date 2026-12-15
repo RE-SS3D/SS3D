@@ -194,16 +194,18 @@ Planned for phase 4 (2026-12-15), in a self-grill with a blind questioner while 
 | 56 | Heat rides the litres: a flow carries its share of the giver's joules, and temperature is heat ÷ the kinds' liquid heat capacity. A pour or knock-over brings its container's temperature, bleeding and vomit 310 K, `spill` and map-editor balls the cell's air temperature, a shutting door's squeeze its own tile's. |
 | 57 | No wire change and no protocol bump. `FloorLiquidTiles` stays the `TileCoord` facade over the store; what changes between steps writes the arrays on the main thread. The sent and touched sets become per-cell arrays; a joiner's snapshot still allocates once a join. The store is `IDisposable`: disposed when the server stops and in test teardown, cleared at round end. |
 | 58 | Phase 4's share of Decision 18: the liquid step at most 1.0 ms p95 at a 5,000-tile flood with a breach, leaving 1.0 ms for phases 5 and 6, and at most 0.5 ms on Firststation's 1,558-tile flood. The 5,000 tiles are a walled room `matter_perf.py` lays in space beside the station. |
+| 59 | Owner, 2026-12-15: Decisions 18 and 58's budgets move from phases 4–6 to a performance phase at the end (phase 7, PR D). `perf-big-room` showed the step over them on develop's code already (the station flood took 5.4 / 10.6 ms before this effort, 4.95 / 10.3 ms after the Burst port), led by what this effort doesn't rebuild: floating, the heat feel's walks and the surge over a flood that never settles. Phases 4–6 keep the architecture and gate on `matter_perf.py` being no worse than the last recorded run on both the station and the room; phase 7 makes the budgets checks, with the room run as its benchmark. TECH_DEBT §2 tracks the debt until then. |
 
 ## Phases
 
-Phase numbers follow the build order (Decision 17). The phases ship as three PRs (Decision 22):
+Phase numbers follow the build order (Decision 17). The phases ship as three PRs (Decision 22), and a fourth for performance (Decision 59):
 
 | PR | Phases | Why together |
 |---|---|---|
 | **A: Foundation** | docs, 0, 1 | Phase 1 (gases onto reagents, integer ids, protocol bump) touches atmos, substances and network messages, so it conflicts with develop most and should land first and fast. Phase 0's baselines prove it changed nothing. |
 | **B: Heat and bodies** | 2, 3 | Both build only on the registry; mostly new code, so few conflicts. Together they give the first playable slice. |
-| **C: Matter tick** | 4, 5, 6 | The liquid port, ledger and reaction engine depend on each other and share Decision 18's budget, so they are profiled and reviewed together. |
+| **C: Matter tick** | 4, 5, 6 | The liquid port, ledger and reaction engine depend on each other and run in one tick, so they are profiled and reviewed together. |
+| **D: Performance** | 7 | Decision 59: the budget pass over all of C, measured on `matter_perf.py`'s room. |
 
 A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session.
 
@@ -306,7 +308,7 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 
 **Rig lane** (one visit, editor and player builds):
 
-- [ ] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` within Decision 58 and allocating nothing a tick in the liquid step; `scenarios:Environment`; `mppm:gib` (a remote client sees floods, wind and frost unchanged); one dedicated-server `run_smoketest.sh` line with a `spill`, its log free of native-leak errors.
+- [ ] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` no worse than `perf-big-room`'s numbers on the room and the station (Decision 59: Decision 58's budget waits for phase 7); `scenarios:Environment`; `mppm:gib` (a remote client sees floods, wind and frost unchanged); one dedicated-server `run_smoketest.sh` line with a `spill`, its log free of native-leak errors.
 - [ ] `eye-check`: owner looks at a flood let out through a door, a breach drawing a pool out, and a spill settling, against today's build.
 
 **Done when:**
@@ -317,7 +319,7 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 | Liquid and atmos agree on which floor sides are open | blind | EditMode | `grid` |
 | A tile's heat follows the air, rides its litres and stays put over vacuum | blind | EditMode | `tile-heat` |
 | The old path is gone and no file passes the cap | blind | CI class size | `delete-old` |
-| The liquid step within Decision 58, no allocation a tick | rig | `matter_perf.py` | `perf-big-room`, `gate` |
+| The liquid step no slower than `perf-big-room`'s run (Decision 59) | rig | `matter_perf.py` | `perf-big-room`, `gate` |
 | Floods, wading, spills and clearing no slower | rig | `liquid_perf.py` | `gate` |
 | A remote client sees the same pools | rig | `mppm:gib` | `gate` |
 | A dedicated server starts, floods, ends a round and stops without leaking | rig | smoke | `gate` |
@@ -349,7 +351,21 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 - [ ] Fuel pools burning as a floor recipe, replacing `FloorLiquidFire`'s hook.
 - [ ] Container recipes run through the same table (instant mode).
 
-**Checks:** phase 0's fire pins; #1786's fire tests; EditMode recipe matching across reservoirs; Decision 18's budget.
+**Checks:** phase 0's fire pins; #1786's fire tests; EditMode recipe matching across reservoirs; `matter_perf.py` no worse than phase 4's last run (Decision 59).
+
+### Phase 7: performance
+
+Decision 59. The architecture is done; this phase brings the matter tick within Decision 18 (and 58's liquid share) without changing behaviour. Benchmark: `matter_perf.py run --gamescope` (the 5,041-tile room) and `--room 0` (Firststation), with the Profiler capture's `SS3D.Liquid.*` markers naming each stage. Start from phase 4's split (`perf-big-room`): hazards 13.5 ms a step, the surge 6.3, `TakeChanges` 1.6, one Burst pass 1.25.
+
+- [ ] Floating finds items without a physics query per deep tile (one per chunk of deep tiles, or from the loose items), and walks the wet list only when something can float.
+- [ ] The heat feel and the floating search read the store in Burst, not through `TileCoord` lookups.
+- [ ] A level flood settles: tiles whose neighbours stand within a tolerance sleep, and the surge passes only run over awake tiles near a head.
+- [ ] Touched and sent become per-cell arrays (Decision 57's deferred step); `TakeChanges` walks them.
+- [ ] The step job splits into parallel passes if one pass is still over its share.
+- [ ] Whatever phases 5 and 6 add to the tick, measured the same way.
+- [ ] The 65–72 KB a tick frame allocates in every sample, the normal round included, traced and removed.
+
+**Checks:** `matter_perf.py` within Decision 18 and 58 on both runs, nothing allocated a tick; every pin and #1786's suite unchanged; `liquid_perf.py` no worse; the owner's eye check on a flood, as phase 4's.
 
 ## Risks
 
