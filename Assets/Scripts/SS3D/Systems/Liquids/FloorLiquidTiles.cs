@@ -532,14 +532,15 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Lets <paramref name="seconds"/> of drying pass over every wet tile, asleep or not: what dries up goes, and what
-        /// stains dries where it lies, though not while something that stays wet lies with it.
+        /// stains dries where it lies, though not while something that stays wet lies with it. Of every
+        /// <paramref name="slices"/> tiles, only the <paramref name="slice"/>th: a flood's all at once is a spike.
         /// </summary>
-        public void Age(float seconds)
+        public void Age(float seconds, int slice = 0, int slices = 1)
         {
             new FloorLiquidAgeJob
             {
                 Cells = _store.Cells, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots, Wet = _store.Wet,
-                Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
+                Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds, Slice = slice, Slices = slices,
                 FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _lost,
             }.Run();
             BookLost();
@@ -550,8 +551,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// Looks at every wet tile's floor and edges again (a door shut or opened, a wall built or knocked down, a floor
         /// torn up): liquid on a tile that lost its floor is gone, and a tile whose edges changed wakes. True if any changed.
+        /// With slices it goes by <see cref="Age"/>'s, and by all of <paramref name="reported"/>: a shut door is one change.
         /// </summary>
-        public bool Recheck()
+        public bool Recheck(int slice = 0, int slices = 1, List<TileCoord> reported = null)
         {
             if (!SyncGrid())
             {
@@ -559,7 +561,8 @@ namespace SS3D.Systems.Liquids
             }
 
             bool changed = false;
-            _store.CopyWet(_order);
+            _store.CopyWet(_order, slice, slices);
+            reported?.ForEach(AddWetToOrder);
             foreach (int cell in _order)
             {
                 if (!_store.IsWet(cell))
@@ -723,6 +726,8 @@ namespace SS3D.Systems.Liquids
             cell = -1;
             return SyncGrid() && Grid.TryGetIndex(coord, out cell);
         }
+
+        private void AddWetToOrder(TileCoord coord) { if (TryWet(coord, out int cell)) _order.Add(cell); }
 
         private bool TryWet(TileCoord coord, out int cell) => TryCell(coord, out cell) && _store.IsWet(cell);
 

@@ -213,6 +213,52 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Recheck_ByShares_TakesEveryTileOnce_AndTheReportedOnesAtOnce()
+        {
+            _terrain.Floor(0, 0, 4, 0);
+            for (int x = 0; x <= 4; x++)
+            {
+                Pour(Tile(x, 0), 1f);
+            }
+
+            _terrain.Kinds.Clear();
+            _tiles.Recheck(0, 5, new List<TileCoord> { Tile(1, 0), Tile(2, 0), Tile(3, 0), Tile(90, 0) });
+            Assert.That(_tiles.LitresAt(Tile(1, 0)) + _tiles.LitresAt(Tile(2, 0)) + _tiles.LitresAt(Tile(3, 0)), Is.EqualTo(0f));
+            for (int share = 1; share < 5; share++)
+            {
+                _tiles.Recheck(share, 5);
+            }
+
+            Assert.That(_tiles.Count, Is.EqualTo(0), "each of the others within the five");
+        }
+
+        [Test]
+        public void Age_ByShares_DriesAsMuchAsAllAtOnce()
+        {
+            _terrain.Floor(0, 0, 4, 0);
+            for (int x = 0; x <= 4; x++)
+            {
+                Pour(Tile(x, 0), 1f, Water);
+            }
+
+            for (int share = 0; share < 5; share++)
+            {
+                _tiles.Age(1f, share, 5);
+            }
+
+            float byShares = _tiles.TotalLitres;
+            _tiles.Clear();
+            for (int x = 0; x <= 4; x++)
+            {
+                Pour(Tile(x, 0), 1f, Water);
+            }
+
+            _tiles.Age(1f);
+            Assert.That(byShares, Is.EqualTo(_tiles.TotalLitres).Within(1e-4f));
+            Assert.That(byShares, Is.LessThan(5f), "and some did dry");
+        }
+
+        [Test]
         public void Pour_OnAShutDoor_LandsOnTheFloorOnTheSideItFellToward()
         {
             ADoor();

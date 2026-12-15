@@ -21,7 +21,8 @@ namespace SS3D.Systems.Liquids
         /// <summary>The marker on a server step, read by the performance run (Testing/performance/).</summary>
         internal const string StepMarkerName = "SS3D.Liquid.Step";
 
-        // Steps between looks at the wet tiles' floors and edges (doors, walls, torn-up floors), and between their drying.
+        // Steps between looks at a wet tile's floor and edges (doors, walls, torn-up floors), and between its drying. Each step
+        // takes its share of the tiles, so a flood's aren't all done on one.
         private const int RecheckEvery = 5;
 
         private static readonly ProfilerMarker StepMarker = new(ProfilerCategory.Scripts, StepMarkerName);
@@ -198,24 +199,26 @@ namespace SS3D.Systems.Liquids
 
             // Binds the floor to the ledger, so what dries, boils, burns and drains is booked (Decisions 68, 69).
             _ = Moves.Reservoirs;
-            // The step proper is audited (Decision 81 (4)); a recheck drops what a lost floor held, before it.
-            bool audited = false;
-            if (++_steps % RecheckEvery == 0)
+            // One step in RecheckEvery is audited (Decision 81 (4)), from before the recheck drops what a lost floor held.
+            int share = ++_steps % RecheckEvery;
+            bool audited = share == 0
+                && MatterAudit.Begin("SS3D.Liquids.Step", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
+            using (FloorLiquidMarkers.Recheck.Auto())
             {
-                audited = MatterAudit.Begin("SS3D.Liquids.Step", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
-                using (FloorLiquidMarkers.Recheck.Auto())
+                // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
+                _terrain.Remember();
+                _tiles.Recheck(share, RecheckEvery, _terrain.Reported);
+                if (share == 0)
                 {
-                    // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
-                    _terrain.Remember();
-                    _tiles.Recheck();
                     RecheckMarks();
-                    _terrain.Forget();
                 }
 
-                using (FloorLiquidMarkers.Age.Auto())
-                {
-                    _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
-                }
+                _terrain.Forget();
+            }
+
+            using (FloorLiquidMarkers.Age.Auto())
+            {
+                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds, share, RecheckEvery);
             }
 
             _tiles.Step();

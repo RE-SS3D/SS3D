@@ -249,12 +249,15 @@ namespace SS3D.Systems.Liquids
         public void Sleep(int cell) => FloorLiquidList.Remove(_awake, _awakeSlot, cell);
 
         /// <summary>Every wet cell, into <paramref name="cells"/>.</summary>
-        public void CopyWet(System.Collections.Generic.List<int> cells)
+        public void CopyWet(System.Collections.Generic.List<int> cells, int slice, int slices)
         {
             cells.Clear();
             for (int i = 0; i < _wet.Length; i++)
             {
-                cells.Add(_wet[i]);
+                if (_wet[i] % slices == slice)
+                {
+                    cells.Add(_wet[i]);
+                }
             }
         }
 
