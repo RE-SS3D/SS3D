@@ -113,6 +113,8 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 
 **Burnt skin soots.** A zone's skin blackens with its burn damage and clears as the burn heals (`atmospherics.md` §9). It is cosmetic; the burn itself is what hurts.
 
+**Brute shows on the body and on what it wears.** A zone's skin bruises from the Bruised tier, spreading and darkening as damage builds, and opens into red cuts from the Wound tier. Slashes are long cuts across the limb, punctures are round holes, and a blunt hit bruises more than it cuts. Cloth worn over the zone shows the same damage: it scuffs, then tears, with blood soaked round each tear. Like soot, the marks follow the zone's damage and heal with it, and a garment shows its wearer's wounds only while worn. This departs from /tg/, which draws its damage overlays under the uniform and only the bleeding over it: in 3D a jumpsuit covers most of the body, so a shot leg would look unhurt (the owner's call, 2026-12-15).
+
 **Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. Severing the head is decapitation (§4). A severed limb takes its share of the body's blood with it — about 5 % for an arm, 16 % for a leg — so the body is smaller from then on: the blood ratio doesn't jump, but every later wound drains a bigger share of what's left (§2).
 
 **Brute has a subtype** (`combat.md` §2). Slashing wounds bleed half again as fast as piercing ones, blunt ones half as fast; blunt trauma breaks a limb sooner. The tiers above are the same for all three.
