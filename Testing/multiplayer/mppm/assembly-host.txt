@@ -1,0 +1,25 @@
+# Guards: a remote client crafts a makeshift spear and builds a machine frame through its stages, a late joiner sees the boarded frame's state, examine and hidden parts, and the client finishes the cell charger (construction.md §9a, crafting.md §2a) · Not cheaper because: item-host RPC resolution, frame SyncVars/SyncDictionary, hidden container visibility and late-join replication only meet between two processes
+# Main editor (host) side. Player2 runs mppm/assembly-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+stage_assembly_client
+supply_assembly_client GlassShard WiredRod
+supply_assembly_client SteelSheet MakeshiftSpear
+supply_assembly_client ElectricalCable FrameEmpty
+supply_assembly_client CircuitBoardCellCharger FrameWired
+wait_remote_clients 0
+wait_remote_clients 1
+wait_seconds 3
+supply_assembly_client Capacitor
+supply_assembly_client Wrench FrameAllParts
+supply_assembly_client ScrewdriverBlue FrameBolted
+wait_seconds 20

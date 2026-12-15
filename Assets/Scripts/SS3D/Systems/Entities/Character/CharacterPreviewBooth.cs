@@ -97,6 +97,13 @@ namespace SS3D.Systems.Entities.Character
             if (_dummy != null)
             {
                 _dummy.SetActive(active);
+
+                // Showing the dummy again resets its Animator to the controller's defaults, the still idle: the lobby hides the
+                // booth until the player connects, so the stage always showed a frozen character (owner, 2026-12-14).
+                if (active)
+                {
+                    ConfigurePreviewLocomotion(_dummy, PreviewWalkSpeed, PreviewWalkSpeed);
+                }
             }
         }
 
@@ -165,6 +172,8 @@ namespace SS3D.Systems.Entities.Character
         {
             if (_dummy == null) return;
             HumanoidStyleApplier.ApplyFace(_dummy, skin, eyes, eyebrows, browColor);
+            // Eyebrows were just respawned; an enclosed helmet already worn has to hide them.
+            ApplyOcclusion(_worn);
             SetLayerRecursively(_dummy.transform, PreviewLayer);
         }
 

@@ -5,7 +5,6 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Furniture;
-using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile.MapEditor;
 using System;
@@ -17,13 +16,11 @@ namespace SS3D.Systems.Inventory.Interactions
     {
         public string Name;
         public Sprite Icon;
-        private readonly IDPermission _permissionToUnlock;
         private readonly Locker _locker;
 
-        public LockLockerInteraction(Locker locker, IDPermission permission)
+        public LockLockerInteraction(Locker locker)
         {
             _locker = locker;
-            _permissionToUnlock = permission;
         }
 
         public int Priority => 25;
@@ -65,7 +62,7 @@ namespace SS3D.Systems.Inventory.Interactions
         /// but an editor user sets lockers up without carrying every ID (object-setup-persistence Q7).
         /// </summary>
         private bool MayUseLock(InteractionEvent interactionEvent) =>
-            InteractionPermission.HasPermission(interactionEvent, _permissionToUnlock)
+            _locker.HasLockPermission(interactionEvent)
             || (interactionEvent.Source is IGameObjectProvider provider && MapEditorSubSystem.IsEditorUser(provider.GameObject));
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

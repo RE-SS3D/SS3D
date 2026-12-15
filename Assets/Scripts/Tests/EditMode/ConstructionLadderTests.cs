@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Construction.Editor;
 using SS3D.Systems.Tile;
@@ -26,7 +27,7 @@ namespace EditorTests
             _objects.Clear();
         }
 
-        private static ConstructionRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
+        private static AssemblyStepRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
 
         private static TileObjectSo WallSo(string name, bool airtight = true)
         {
@@ -46,17 +47,17 @@ namespace EditorTests
         [Test]
         public void Ladder_RunsGirderPlatedSealed_AndGirderWindow()
         {
-            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.PlaceGirder).ResultName);
-            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.PlateGirder).TargetName);
-            Assert.AreEqual(ConstructionNames.GirderPlated, Rule(ConstructionStep.PlateGirder).ResultName);
-            Assert.AreEqual(ConstructionNames.GirderPlated, Rule(ConstructionStep.WeldPlated).TargetName);
-            Assert.AreEqual(ConstructionNames.Wall, Rule(ConstructionStep.WeldPlated).ResultName);
-            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.GlazeGirder).TargetName);
-            Assert.AreEqual(ConstructionNames.Window, Rule(ConstructionStep.GlazeGirder).ResultName);
+            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.PlaceGirder).ResultAssetName);
+            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.PlateGirder).FromNode);
+            Assert.AreEqual(ConstructionNames.GirderPlated, Rule(ConstructionStep.PlateGirder).ResultAssetName);
+            Assert.AreEqual(ConstructionNames.GirderPlated, Rule(ConstructionStep.WeldPlated).FromNode);
+            Assert.AreEqual(ConstructionNames.Wall, Rule(ConstructionStep.WeldPlated).ResultAssetName);
+            Assert.AreEqual(ConstructionNames.Girder, Rule(ConstructionStep.GlazeGirder).FromNode);
+            Assert.AreEqual(ConstructionNames.Window, Rule(ConstructionStep.GlazeGirder).ResultAssetName);
 
-            Assert.AreEqual(ConstructionInput.SteelSheet, Rule(ConstructionStep.PlateGirder).Input);
-            Assert.AreEqual(ConstructionInput.Welder, Rule(ConstructionStep.WeldPlated).Input, "Only the weld seals");
-            Assert.AreEqual(ConstructionInput.GlassSheet, Rule(ConstructionStep.GlazeGirder).Input);
+            Assert.AreEqual(ConstructionInput.SteelSheet, ConstructionInputs.InputOf(Rule(ConstructionStep.PlateGirder)));
+            Assert.AreEqual(ConstructionInput.Welder, ConstructionInputs.InputOf(Rule(ConstructionStep.WeldPlated)), "Only the weld seals");
+            Assert.AreEqual(ConstructionInput.GlassSheet, ConstructionInputs.InputOf(Rule(ConstructionStep.GlazeGirder)));
             Assert.Greater(Rule(ConstructionStep.GlazeGirder).Seconds, Rule(ConstructionStep.PlateGirder).Seconds,
                 "A window takes slightly longer than plating (§7)");
 
@@ -130,7 +131,7 @@ namespace EditorTests
             foreach (Vector3 cell in new[] { bare, floored, walled }) TileMapTestUtilities.PlacePlenum(context, cell);
             Place(context, TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestFloor"), floored);
             Place(context, WallSo(ConstructionNames.Wall), walled);
-            ConstructionRule girder = Rule(ConstructionStep.PlaceGirder);
+            AssemblyStepRule girder = Rule(ConstructionStep.PlaceGirder);
 
             Assert.True(ConstructionCellRules.Matches(context.Map, girder, bare));
             Assert.False(ConstructionCellRules.ReplacesExisting(context.Map, girder, bare));
@@ -166,11 +167,11 @@ namespace EditorTests
         [Test]
         public void ClearingWreckage_ReturnsSomeSteel()
         {
-            ConstructionRule clear = Rule(ConstructionStep.ClearWreckage);
-            Assert.AreEqual(ConstructionInput.Crowbar, clear.Input);
-            Assert.AreEqual(ConstructionNames.SteelSheetItem, clear.ReturnItemName);
+            AssemblyStepRule clear = Rule(ConstructionStep.ClearWreckage);
+            Assert.AreEqual(ConstructionInput.Crowbar, ConstructionInputs.InputOf(clear));
+            Assert.AreEqual(ConstructionNames.SteelSheetItem, clear.ReturnAssetName);
             Assert.Greater(clear.ReturnCount, 0);
-            Assert.LessOrEqual(clear.ReturnCount, Rule(ConstructionStep.PlaceGirder).Cost + Rule(ConstructionStep.PlateGirder).Cost,
+            Assert.LessOrEqual(clear.ReturnCount, Rule(ConstructionStep.PlaceGirder).Count + Rule(ConstructionStep.PlateGirder).Count,
                 "Salvage gives back some of what went in, not more (§8)");
         }
 
@@ -199,16 +200,16 @@ namespace EditorTests
         [Test]
         public void EveryResult_IsBuildableOnBothWallSets()
         {
-            foreach (ConstructionRule rule in ConstructionRecipes.Rules)
+            foreach (AssemblyStepRule rule in ConstructionRecipes.Rules)
             {
-                if (string.IsNullOrEmpty(rule.ResultName))
+                if (string.IsNullOrEmpty(rule.ResultAssetName))
                 {
                     continue;
                 }
 
-                Assert.AreEqual(rule.ResultName, ConstructionApply.ResultNameOnMap(rule, experimentalWallsMap: false), rule.Step.ToString());
-                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, false), false), rule.Step.ToString());
-                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, true), true), rule.Step.ToString());
+                Assert.AreEqual(rule.ResultAssetName, ConstructionApply.ResultNameOnMap(rule, experimentalWallsMap: false), rule.GenericName);
+                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, false), false), rule.GenericName);
+                Assert.IsTrue(ExperimentalWallRules.AllowedOn(ConstructionApply.ResultNameOnMap(rule, true), true), rule.GenericName);
             }
         }
 

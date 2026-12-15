@@ -65,6 +65,8 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Combat.EnergyWeaponVfx",
             "SS3D.Systems.Firefighting.ExtinguisherSprayVfx",
             "SS3D.Systems.Npc.NpcPetHeart",
+            "SS3D.Systems.Liquids.LiquidStream",
+            "SS3D.Systems.Testing.LiquidLookAutomation",
             "SS3D.Systems.Entities.Character.CharacterPreviewBooth",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHeldItem",
             "SS3D.Systems.Combat.Interactions.MagazineDrop",
@@ -72,7 +74,8 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Inventory.Items.Item",
             "SS3D.Systems.Entities.Editor.HumanBodyPartsPrefabSetup",
             "SS3D.Systems.Construction.Editor.GirderStageRecipe",
-            "SS3D.Systems.Health.Editor.BodyPartBakeRecipe");
+            "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
+            "SS3D.Systems.Inventory.Containers.Editor.JanitorPrefabSetup");
 
         /// <summary>
         /// Members outside SS3D with one writer by convention: the declaring type's full name, the member, its writers.

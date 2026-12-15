@@ -1,11 +1,13 @@
+using SS3D.Systems.Audio;
 using Unity.Profiling;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Eases and draws the floor liquid (<see cref="FloorLiquidView"/>) once a frame. Made by the first liquid the server
-    /// sends, kept across scenes, and frees the view's native memory when play ends. Nothing in a scene holds it.
+    /// Eases and draws the floor liquid (<see cref="FloorLiquidView"/>) once a frame, stirs it round wading bodies
+    /// (<see cref="FloorLiquidStir"/>) and plays its splashes (<see cref="FloorLiquidAudio"/>). Made by the first liquid the
+    /// server sends, kept across scenes, and frees the view's native memory when play ends. Nothing in a scene holds it.
     /// </summary>
     [AddComponentMenu("")]
     public sealed class FloorLiquidRunner : MonoBehaviour
@@ -14,6 +16,9 @@ namespace SS3D.Systems.Liquids
         internal const string FrameMarkerName = "SS3D.Liquid.Frame";
 
         private static readonly ProfilerMarker FrameMarker = new(ProfilerCategory.Scripts, FrameMarkerName);
+        private static readonly ProfilerMarker StirMarker = new("FloorLiquidStir.Tick");
+        private static readonly ProfilerMarker AudioMarker = new("FloorLiquidAudio.Tick");
+        private static readonly ProfilerMarker MarksMarker = new("FloorMarkView.Draw");
 
         private static FloorLiquidRunner Running;
 
@@ -27,13 +32,28 @@ namespace SS3D.Systems.Liquids
             GameObject runner = new(nameof(FloorLiquidRunner)) { hideFlags = HideFlags.HideInHierarchy };
             DontDestroyOnLoad(runner);
             Running = runner.AddComponent<FloorLiquidRunner>();
+            FootstepAudio.Underfoot = FloorLiquidAudio.StepIn;
         }
 
         private void Update()
         {
             using ProfilerMarker.AutoScope scope = FrameMarker.Auto();
             FloorLiquidView.Tick(Time.deltaTime);
+            using (StirMarker.Auto())
+            {
+                FloorLiquidStir.Tick(Time.deltaTime);
+            }
+
+            using (AudioMarker.Auto())
+            {
+                FloorLiquidAudio.Tick();
+            }
+
             FloorLiquidView.Draw();
+            using (MarksMarker.Auto())
+            {
+                FloorMarkView.Draw();
+            }
         }
 
         private void OnDestroy()
@@ -44,6 +64,10 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidView.Dispose();
+            FloorMarkView.Dispose();
+            FloorLiquidAudio.Clear();
+            FloorLiquidWaves.Dispose();
+            FootstepAudio.Underfoot = null;
         }
     }
 }

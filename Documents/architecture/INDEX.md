@@ -24,11 +24,11 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped | [substances](systems/substances.md) — partial |
-| cleaning | [cleaning](../design/cleaning.md) | none yet | [cleaning](systems/cleaning.md) — stub |
+| cleaning | [cleaning](../design/cleaning.md) | none yet | [cleaning](systems/cleaning.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — in-progress; [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
 | comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../plans/ooc-column.plan.md) — planned | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
-| construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress | [construction](systems/construction.md) — partial |
-| crafting | [crafting](../design/crafting.md) | none yet | [crafting](systems/crafting.md) — stub |
+| construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — in-progress | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
+| crafting | [crafting](../design/crafting.md) | [assembly-crafting plan](../plans/assembly-crafting.plan.md) — in-progress | [crafting](systems/crafting.md) — stub; [assembly](systems/assembly.md) — partial |
 | creative-mode | [creative-mode](../design/creative-mode.md) | [map-editor-replacement](../archive/architecture/2026-07_map-editor-replacement.md), [spawn-point-authoring](../archive/architecture/2026-07_spawn-point-authoring.md), [ss13-map-import](../archive/architecture/2026-07_ss13-map-import.md), [ss13-map-import-infrastructure](../archive/architecture/2026-07_ss13-map-import-infrastructure.md) — shipped ; [map-editor-palette-layout](../archive/architecture/2026-11_map-editor-palette-layout.md) — shipped; [map-editor-systems-views](../archive/architecture/2026-11_map-editor-systems-views.md) — shipped | [tile](systems/tile.md) — partial; [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) — partial; [map-editor-systems-views](systems/map-editor-systems-views.md) — shipped |
 | cryogenics | [cryogenics](../design/cryogenics.md) | none yet | none yet |
 | death-cloning-respawn | [death-cloning-respawn](../design/death-cloning-respawn.md) | none yet | none yet |
@@ -73,10 +73,11 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [analyzer-gate](systems/analyzer-gate.md) | shipped | SS3D Roslyn rules as compile errors, suppression ratchet, G1 `[AuthorityCheck]` |
 | [application](systems/application.md) | partial | `ApplicationInitializerSubSystem`; Boot as launch pad |
 | [area](systems/area.md) | partial | APC default areas, authored painting ([area-authoring](systems/area-authoring.md)), lighting snapshot |
+| [assembly](systems/assembly.md) | partial | Tile-independent assembly graph and hosts: machine frames (cell charger, microwave), machine teardown, item-on-item hand recipes (makeshift spear) |
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
-| [cleaning](systems/cleaning.md) | stub | Slippery items (banana peel): stepping on, feet-first slip launch, squish |
+| [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
@@ -89,7 +90,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the bar and picker on the Hud layer |
-| [admin-inspector](systems/admin-inspector.md) | partial | Server core (Phase 1) for seeing and editing any spawned thing: server-described snapshots, Item and Generic kinds, All fields by reflection, the round's admin log with undo; reached by the `inspect` command until the Ctrl+Shift+click panel (Phase 2) |
+| [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
 | [furniture](systems/furniture.md) | partial | Airlocks, lockers, vendors, jukebox; material-specific table, locker, machine and airlock damage |
@@ -101,7 +102,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [interactions-framework](systems/interactions-framework.md) | shipped | `IInteraction` contracts, Discover, pipeline |
 | [interactions-runtime](systems/interactions-runtime.md) | shipped | `InteractionController`, radial/armed menus, outlines |
 | [inventory](systems/inventory.md) | partial | Items, containers, hands, Main HUD, StoragePanel, garment body coverage, Syndicate hardsuit content |
-| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile litres spreading through atmos edges and driven by wind, synced to every client; Burst-drawn merged pools (gib blood) |
+| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
 | [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |
@@ -114,7 +115,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
 | [fov](systems/fov.md) | partial | Client fog of war: occluder layer and raycast batch, walls drawn whole, inward soft edge, whole-or-nothing people, items and wall mounts, `HasSight` |
-| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier) |
+| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |
 | [screen-effects](systems/screen-effects.md) | partial | URP Volume overlays driven by health/atmos |
@@ -164,6 +165,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; takes a stand and blocks bundled deliveries since 2026-12-04; design docs follow the gameplay (decision 36); Phase 3 CI next) |
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
+| [assembly-crafting.plan](../plans/assembly-crafting.plan.md) | in-progress |
 | [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |
 | [ooc-column.plan](../plans/ooc-column.plan.md) | planned |
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |

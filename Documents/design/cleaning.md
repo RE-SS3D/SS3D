@@ -2,7 +2,7 @@
 
 > Status: draft
 
-Gives the station a mess that stays where it was made, and a Janitor whose work changes the station for everyone. Several docs already make mess without saying what happens to it: wounds bleed (`health.md` §5), a blast or a gunfight breaks windows and bulbs (`explosives-destruction.md` §3), and a spilled container has to land somewhere (`chemistry.md` §3). This doc says what that mess is, who sees it, how it's cleaned up, and the one hazard cleaning brings with it: a wet floor you can slip on.
+Gives the station a mess that stays where it was made, and a Janitor whose work changes the station for everyone. Several docs already make mess without saying what happens to it: wounds bleed (`health.md` §5), a blast or a gunfight breaks windows and bulbs (`explosives-destruction.md` §3), and a spilled container has to land somewhere (`chemistry.md` §3). This doc says what that mess is, who sees it, how it's cleaned up, and the hazards it brings with it: a wet floor you can slip on, ice, and fuel that burns.
 
 ## 1. Design philosophy
 
@@ -18,24 +18,64 @@ Two kinds of mess, cleaned two ways:
 
 - **Stains** lie on a tile's floor: **blood** and **puddles**. They're mopped (§3).
   - **Blood** lands where a bleeding body is hit, lies or walks (`health.md` §5): splatter on a hit, drips along a trail, a pool where someone lay. Blood from a wound under an intact sealed suit never reaches the floor (`armor.md` §3). More blood on a bloody tile makes it bloodier rather than adding another stain, so a long fight leaves a red room, not a pile of overlapping decals.
-  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7).
+  - **Liquids behave as what they are.** They run, mix and dry in plain, cartoon ways rather than accurately:
+
+    | Liquid | On the floor |
+    |---|---|
+    | Water | Thin and see-through. Spreads wide, then dries up and is gone in a couple of minutes. |
+    | Blood | Opaque, with droplets flung past its edge. Dries where it lies in about five minutes: the rim darkens first, then all of it goes near black and dull, and it no longer runs. |
+    | Oil | Near black and shiny, with rainbow swirls that drift the way it runs. Spreads slowly and stays wet. |
+    | Welding fuel | Pale amber and clear, faintly rainbow at its thin edge. Spreads wide and stays wet. |
+    | Space Cola | Dark brown, fizzing with small bubbles while it's wet, flat once dried. Dries to a sticky stain with a darker ring. |
+    | Space lube | Pale cyan and shiny, one unbroken sheet with long lighter streaks. Stays wet. |
+    | Vomit | Pale yellow and thick, flecked with peach, lime and green bits. Lies in a splat, barely spreads, and dries to a stain. |
+    | Urine | Lemon yellow and see-through, frothing at the edge. Runs like water but doesn't slip, and dries to a stain with a yellow ring. |
+    | Feces | A lighter, matte brown, with darker bits in it, lying in a thick pile. Doesn't spread, and dries to a stain. |
+
+    **Vomit and feces have bits in them**: chunks that stand up out of the pool and catch the light, so they read as what they are from across a room. Feces' bits are its own brown. Vomit's are every colour near its yellow, peach through lime to green, with fine flecks between, as /tg/'s vomit sprite is (`icons/effects/blood.dmi` `vomit_1` to `vomit_4`; owner, 2026-12-12). Neither breaks up into patches as a thin film of water does: a splash of either lies in one splat.
+
+    Where two meet they mix: water running through blood turns red and carries it along, and when the water has dried up the blood is still there. Any other reagent pools in its own colour and behaves like water until someone gives it a character of its own.
+
+    **A lot of liquid stands tall.** A floor tile holds a thin film. What it holds over that raises the pool, about four centimetres a litre, up to a little over a standing person's head (owner, 2026-12-12: 5% taller than the player; it was belly deep). A spilled bucket stands as a mound a hand high for a second and sinks as it runs out across the floor. A closed room doesn't let it run out, so it fills up and stays flooded until it dries or is mopped. A room filled with as much as the map editor floats over each tile stands over everyone's heads. Deep liquid looks deep: the deeper it is, the darker it gets and the less shows through it, froth rings whatever stands in it (legs, walls, furniture), solid against it and breaking up into clumps, and froths in clumps on the waves a wading body pushes up, and slow ripples glint in the light (owner, 2026-12-11). **Wading is slow:** knee deep you keep about three quarters of your speed, belly deep less than half, and a film doesn't slow you at all (owner, 2026-12-11). Wading stirs it: a bow wave rises ahead of you and sinks behind you, and rings spread where you've been (owner, 2026-12-11: "deform slightly with the player movement"). **It finds the gap between two walls that meet corner to corner** (owner, 2026-12-12). The walls leave a gap at that corner, so liquid runs through it into the room beyond as if the corner were open. A window or a shut door still stops it, and air doesn't pass there (`atmospherics.md` §2): this is liquid only, because the gap can be seen. **Space takes it, and you see it go:** liquid running onto a breach is pulled off the floor. The pool runs on past the edge out over space as a sheet of itself: the same look as the pool, streaking outward, thinning and fraying into tongues that are gone within a metre. There are no drops or particles (owner, 2026-12-11: "more like the tile one").
+
+    **Cold freezes it.** A liquid lying in still air colder than its own freezing point freezes over some seconds, faster the colder the air: a puddle in a chilly room takes ten seconds or so, and one in deep cold a few. **Wind keeps it running:** in a draught it freezes more slowly, and in a gale not at all, and thin air carries little of the cold to it, a vacuum none. So a breach pulls liquid out into space rather than freezing it where it lies, and a vented room doesn't freeze what's left (owner, 2026-12-12: "I don't want an airlock breach to freeze everything, it should pull the liquid out"). That departs from /tg/, where a wet floor freezes whenever its turf's air is under 0 °C; there liquid doesn't run, so nothing could carry it off first. Frozen, it stops running, can't be scooped up, and slips whoever runs onto it, galoshes or not (§3). That's /tg/'s ice: water on a floor below 0 °C turns to ice, which slides you whatever your shoes (`code/datums/components/wet_floor.dm`, `TURF_WET_ICE`). Ice looks it: pale and nearly solid, frosted where it is thin, crazed with cracks, and still tinted by what froze, so frozen blood is a pink frost that still reads as blood. Warm the air and it thaws and runs on. In /tg/ only water freezes; here every liquid freezes at its own point, so one rule covers blood in a vented room and fuel in deep cold.
+
+    **Heat boils it.** In air at its boiling point a liquid boils away. Short of that, warm air only dries water faster, as /tg/'s wet floors dry faster the hotter it is (`wet_floor.dm`).
+
+    **Fuel burns.** Welding fuel and oil lying on the floor catch fire from a spark, a blast or a flame hot enough to light them, or from air that is already burning: the same sources that light plasma (`atmospherics.md` §5). This is /tg/'s fuel pool, which it makes from welding fuel and oil alike (`code/game/objects/effects/decals/cleanable/fuel.dm`). A burning pool lights the fuel on the open tiles beside it after half a second, as /tg/'s `ignite_others` does, so a trail of fuel carries a fire down a corridor. It needs air: it eats the room's oxygen, gives off carbon dioxide and heat, and lights any plasma in the air over it. It burns until its fuel is gone (a thin film for a few seconds, a deep pool for half a minute or more) and leaves a black scorch where it burned. Someone standing in the flames catches fire, as /tg/'s mobs do in a hotspot (`code/modules/mob/living/living_defense.dm` `fire_act`). Fuel mixed into mostly water doesn't light, and water poured into a burning pool puts it out once there is more water than fuel. That is a departure: in /tg/, water on a fuel pool only knocks its flame down, and the flame comes back until the fuel is gone. Here a spill behaves as what it mostly is, the same plain rule as the rest of the liquids, so a bucket of water on a fire does what a player expects. An extinguisher puts burning liquid out on the tiles it sprays, but the fuel stays and can catch again (`atmospherics.md` §5).
+  - **Feet carry it.** Step in anything wet and your shoes get dirty with it. Each foot then prints it on the floor for a dozen or so steps, fainter each time: shoe prints, or bare feet with toes. The prints lie where you walked, the same for everyone, so a trail leads away from a pool as well as to it. A dried stain no longer comes off on a foot. Water prints dry up and are gone within a minute; the rest stay until they're cleaned.
+  - **Dirty shoes stay dirty.** What you walked through shows on the soles and the sides of the shoes, in its colour, and stays on them when they come off: the boots by the body can still say who stood in it. Walking through water rinses them, and a floor that has just been mopped takes prints like any other. Bare feet get dirty the same way, and a sealed suit's boots are the suit's.
+  - **Bodies make a mess of their own.** Feces and urine aren't in /tg/; they're here because the station is a sim, and a sim's mess can be disgusting (owner, 2026-12-11). Everyone sees the liquid leave the body and hears it land.
+    - **Throwing up.** A body with enough poison in its blood to feel nauseous (toxin, `health.md` §2) throws up every so often: "*Name* throws up!", a wet splat, and a splash of vomit on the floor in front of it, as in /tg/ (`code/modules/mob/living/carbon/carbon.dm` `vomit()`). Unlike /tg/'s, it doesn't stun or purge any toxin: here it's a sign that someone is poisoned, which everyone nearby can read, and what the poison does stays with health.
+    - **Pee and Poop** are aimed: press **M** (Metabolism, rebindable) over the floor within reach, or over an open container such as a bucket, and a menu with the two opens there. Nothing else offers them: no click and no right-click menu, and never on a body (owner, 2026-12-11: "pissing in a bucket sounds fun", and M with a click was confusing). What's in your hand doesn't matter. A pee is a short unbroken stream that arcs to where you pointed and leaves a yellow puddle there, and moving stops it. A poop lands there in one go. Into a container, each fills it with urine or feces, and what doesn't fit runs over onto the floor. Each tells everyone nearby ("*Name* pees in the bucket."). A body fills up slowly and unseen. With nothing to go it says "You don't need to go.", and nothing happens to a body that never goes: there's no meter to watch.
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). It reads footprints and drips too. Blood, vomit, urine, feces, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out. **Scoop up** is the other way: click a puddle with an open container in hand (a bucket, a beaker, a mug) and it takes up as much as it can hold of what's still wet on that tile, mixed as it lies, as a cup scoops up a puddle in /tg/ (`code/game/objects/effects/decals/cleanable.dm` `item_interaction`). A dried stain stays, as in /tg/, where it "isn't thick enough to scoop up". On a puddle that click scoops rather than putting the container down in it; Drop and Pour out are still in its menu.
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
-**Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries (§3).
+**Mess is shared and stays.** Every stain and every piece of debris is the same for every player, including one who joins after it was made, and it lasts until someone cleans it or the round ends. It never fades out on its own, except that water dries up (§3), and heat boils a liquid away or burns fuel up (§2).
 
 **Mess isn't hidden information.** A bloody floor tells everyone that something happened here. It doesn't say who bled; working that out from a trail is the players' job.
 
 ## 3. Mopping and wet floors
 
-**The mop.** Dip a mop in a **bucket** of water to wet it, then use it on a dirty tile. After a moment's work, the tile's stains are gone. A wet mop cleans a handful of tiles before it needs dipping again, and the bucket's water runs out with use; refill it at a sink. Mopping takes stains only; debris stays for the bag.
+**The mop.** Dip a mop in a **bucket** of water to wet it, then use it on a tile. After a moment's work (1.5 s, as in /tg/, `code/game/objects/items/mop.dm` `/obj/item/mop`), the tile's stains are gone: the pool, the drips and footprints, and what a gib threw on the floor and on the walls beside it. A wet mop cleans a handful of tiles before it needs dipping again, and the bucket's water runs out with use; refill it at a sink. Mopping takes stains only; debris stays for the bag.
 
-**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle is the same: water, froth and other thin liquids are slippery for as long as they lie there, and mopping one leaves the tile only briefly wet. Blood, however much there is, doesn't slip.
+- **A mop leaves what it was dipped in.** It puts a thin film of it over the whole tile. Clean water leaves the tile wet, and it dries. A mop dipped in blood paints the floor with blood, and one dipped in lube is a trap: in /tg/ too, whatever the mop holds lands on the turf. So what is in the bucket matters, and a bucket shows how full it is and the colour of what's in it. Mopping blood doesn't dirty the mop or the water: the Janitor's loop is refilling, not rinsing after every tile.
+- **A bucket spills.** Knock one over and what's in it runs out where it lies. Throw one and it empties as it tumbles and where it lands, as an open container splashes its contents on whatever it hits in /tg/ (`code/modules/reagents/reagent_containers.dm` `/obj/item/reagent_containers/throw_impact`). Walk into one and it is shoved and slops some out; run into one and it goes over. Fall down with one in your hands, slipped, knocked down or collapsing, and all of it goes, flying on the way you were going (owner, 2026-12-11). Everyone sees the liquid fly out of it. Stored in a bag, it spills nothing.
+- **A bucket's contents can be thrown.** Holding one, pick **Throw out** on a spot up to about three reaches away, and everything in it flies there in an arc and splashes down along the way it went, some short of the spot and some past it, never past a wall. Aimed at a sink, it is **Throw in**, and it all goes down the drain. You keep the bucket (owner, 2026-12-11).
+- **A sink** rinses a mop and wets it with clean water in one go, whatever it was dipped in. It fills any open container with water, and empties one down the drain. Its water never runs out.
+- **A floor drain** is a grate set in a floor tile. Liquid on its tile runs down it, a couple of litres a second, and liquid on the floor up to a couple of tiles away runs to it, film and all, as long as nothing shut stands between. So a room with a drain clears a spill or a flood by itself; a mapper puts them where water is expected, such as showers and kitchens. /tg/ has no floor drains, because its liquids don't spread. Ours do, and a flood needs a way out besides space and a mop (owner, 2026-12-12).
+- **A dry mop does nothing**, and says so. It isn't dropped either: a click on the floor with a mop in hand always means mopping.
+- **Mopping is seen.** Everyone sees the body lean over and push the mop across the tile, with both hands if the other is free. /tg/ shows a progress bar over a sprite; in 3D the work itself can be shown.
+
+**A wet tile slips.** A tile becomes wet when it's mopped, when water is spilled on it, or when it's sprayed with an extinguisher (`atmospherics.md` §5). It looks wet, with a visible sheen, and examine says so. The sheen is lit like any other surface, so in a dark room it's as hard to see as the floor under it; a player who can't see the floor walks. It dries on its own after a short while, tens of seconds, longer the more water landed on it. A puddle of water is the same: slippery for as long as it lies there, and mopping one leaves the tile only briefly wet. Only water slips, as in /tg/, where only water wets a floor (`code/datums/components/wet_floor.dm`) and its oil and fuel pools don't slip (owner, 2026-12-14). Oil, welding fuel, urine, soda, blood, vomit and feces, however much there is, don't slip, and a mix slips only while it is mostly water, and neither does a dried stain or a trail of footprints. A mopped tile dries in patches, so it can be seen to be nearly safe.
 
 **The slip rule.** Moving onto a wet tile **faster than a walk** slips you:
 
 - **You fall.** A slip is a short knockdown (`combat.md` §5): you drop to the floor the same way a Downed body does (`health.md` §4), lie there a couple of seconds, and get up. It isn't Downed: no shock, no crawling, nothing a medic needs to fix.
-- **Walking is always safe.** Cross a wet floor at a walk and nothing happens.
-- **Galoshes are always safe.** Worn in the shoes slot (`inventory-storage.md` §3), they stop wet-floor slips at any speed. They're the Janitor's shoes.
+- **Walking is always safe.** Cross a wet floor at a walk and nothing happens. **Space lube and ice are the exceptions**, as in /tg/: they slip a walker too, and lube always sends them flying. Only shuffling onto them is safe.
+- **You don't slip twice on one tile** until you've left it, so a body that gets up in a spill can walk out of it.
+- **Everyone sees and hears it**: the slip sound, and "*Name* slips on the wet floor!" (`action-messages.md`).
+- **Galoshes are safe on water.** Worn in the shoes slot (`inventory-storage.md` §3), they stop slips on water at any speed. Not on lube or ice, as in /tg/ (`TRAIT_NO_SLIP_WATER`). They're the Janitor's shoes.
 - **Everyone else falls the same way.** Armor, magboots and job don't help; only walking and galoshes do.
 
 **Banana peels.** A banana peel lying on the floor slips whoever steps onto it: the Clown's classic, as in /tg/ (`code/modules/hydroponics/grown/banana.dm` `/obj/item/grown/bananapeel`, `code/datums/components/slippery.dm`). It differs from a wet tile in two ways, both from /tg/. **Walking doesn't save you**: only water slips spare a walker (`NO_SLIP_WHEN_WALKING`), so the safe way past a peel is around it, and only shuffling onto it at a crawl or being nudged onto it is safe. **Galoshes don't help**: they only stop water slips. It's still never bad luck: the peel is in plain view, and a player who slips walked onto it.
@@ -81,12 +121,24 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | 2 | Doctors walk around it; a medic runs in dragging a patient | The medic slips and goes down for a moment |
 | 3 | The Janitor mops it | The puddle is gone; the tile is wet for a little while, then dry |
 
+**C — Fuel in a corridor:**
+
+| Step | What happens | Mess state |
+|---|---|---|
+| 1 | An engineer's welding fuel tank is knocked over in a corridor | An amber pool spreads across a few tiles; it doesn't slip anyone, but a spark lights it (§2) |
+| 2 | A shot-out light above it sparks | The pool catches; within a second or two the fire has run across every tile of fuel |
+| 3 | Someone runs through it | They catch fire; the room's oxygen drops and its air heats up |
+| 4 | The Janitor throws a bucket of water onto it | The tiles the water lands on go out; the rest burns down in half a minute |
+| 5 | The fire is out | Black scorches where it burned; the water dries up, and a mop takes the rest |
+
 ## 7. Integration notes
 
 | Cleaning element | Touches existing / needed system |
 |---|---|
 | Blood source | Bleeding (`health.md` §5) |
+| Vomit source | Toxin in the blood (`health.md` §2) |
 | Puddle source | Container transfer (`chemistry.md` §3), unknown liquids read by colour (`chemistry.md` §7) |
+| Mop and bucket as containers, filled at a sink | Container transfer (`chemistry.md` §3) |
 | Shards from broken windows and bulbs | Structural damage (`explosives-destruction.md` §3) |
 | Slip as a fall | Knockdown (`combat.md` §5); the fall looks like Downed (`health.md` §4) |
 | Banana peel slip | Knockdown (`combat.md` §5), thrown feet first; slip line (`action-messages.md`) |
@@ -97,16 +149,21 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | Emptying a bag into a chute | `disposal.md` §2 |
 | Reading a stain or a wet tile | `examine.md` §5 |
 | Froth from a scrubber overflow | `round-config.md` §8 |
+| Freezing, boiling and drying faster in the heat | The air's temperature on each tile (`atmospherics.md` §2) |
+| Fuel catching and burning | Ignition sources, oxygen and heat (`atmospherics.md` §5); a burning person (`health.md` §2) |
+| Putting burning liquid out | Fire extinguishers (`atmospherics.md` §5) |
 
 ## 8. Out of scope for this pass
 
-- **Soap and lube** — the rest of the Clown's slipping kit. Banana peels are in §3.
+- **Soap** — the rest of the Clown's slipping kit. Banana peels and lube are in §3.
+- **Drag smears** — a body dragged through blood leaves no streak behind it yet.
 - **Eating a banana** to leave its peel — eating isn't built.
 - **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
 - **Holographic wet floor signs** — a projector that puts up signs from range.
 - **Shards that cut** someone who steps on them barefoot.
-- **Vomit, gibs, food waste and litter** — nothing produces them yet; they'd be stains or debris under §2 when something does.
+- **Food waste and litter** — nothing produces them yet.
+- **Other causes of throwing up** (drink, disgust, a punch to the gut), and anything that comes of never going to the toilet. Toilets are not built.
 - **Bullet holes and scorch marks on walls** — wall damage (`explosives-destruction.md` §3), not mess, so a mop doesn't take them.
-- **Floor drains**, and emptying a bucket anywhere but a sink.
+- **A mop or bucket that gets dirty from the work**, and cleaning shoes at a sink.
 - **Mess that outlives the round** — every round starts from a clean station.
 - **Exact numbers** — drying times, slip duration, mop and bucket charges, bag capacity (a balancing pass).

@@ -421,7 +421,7 @@ namespace SS3D.Systems.Atmospherics
                     continue;
 
                 AtmosChunkPatch patch = _patchBuilder.Build(_simulation, chunkIndex, chunkKey);
-                RpcApplyChunkPatch(patch);
+                RpcApplyChunkPatch(AtmosSentWind.Sent(patch, TimeManager.Tick));
                 LastPatchChunks++;
             }
         }

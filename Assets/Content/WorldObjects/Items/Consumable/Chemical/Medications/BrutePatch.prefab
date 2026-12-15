@@ -51,6 +51,7 @@ GameObject:
   - component: {fileID: -1287924033786746541}
   - component: {fileID: 9182736450123456791}
   - component: {fileID: 3728440989526043561}
+  - component: {fileID: 6194470285519830217}
   m_Layer: 10
   m_Name: BrutePatch
   m_TagString: Untagged
@@ -365,3 +366,16 @@ MonoBehaviour:
   _zoom: 1.122462
   _offset: {x: -0, y: -0.03}
   _fieldOfView: 20
+--- !u!114 &6194470285519830217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4068007204767187790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e731f81e519abcd54b5c559ed82bd3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _heals: 1

@@ -151,6 +151,23 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void AnAdminsBolts_RiseWithoutPower_AndThePulseWorksFromThere()
+        {
+            _board.Act(WireVerb.Cut, Bolts, "yellow");
+            _host.Apc = false;
+            int changes = _host.WiringChanges;
+
+            _board.SetBolted(false);
+            Assert.That(_board.Bolted, Is.False, "An admin raises them over a cut wire, with no power");
+            Assert.That(_host.WiringChanges, Is.EqualTo(changes + 1), "and the machine hears of it");
+
+            _host.Apc = true;
+            _board.Act(WireVerb.Mend, Bolts, "yellow");
+            _board.Act(WireVerb.Pulse, Bolts, "yellow");
+            Assert.That(_board.Bolted, Is.True, "A pulse drops them again");
+        }
+
+        [Test]
         public void CuttingShock_ElectrifiesSoEveryTouchShocks_ButMendingDoesnt()
         {
             Assert.That(_board.Act(WireVerb.Cut, Shock, "blue").Shocks, Is.True);

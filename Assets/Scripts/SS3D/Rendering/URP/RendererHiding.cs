@@ -9,16 +9,17 @@ namespace SS3D.Rendering.URP
     /// so one showing a renderer never undoes another's hide: worn clothes covering a body part, the field of
     /// view culling a whole person or item (systems/fov.md People, items, wall mounts), an item stored in a container, floor
     /// cover over underfloor objects, a gun's part that is out of the gun for a moment (a pistol's magazine mid-reload), a
-    /// severed limb, a gibbed body and a baked hair mesh a style replaces. A renderer renders when no reason holds.
+    /// severed limb, a gibbed body, a baked hair mesh a style replaces and an item hidden in hand while it is worked into
+    /// something. A renderer renders when no reason holds.
     /// <para>
     /// SS3D hides a NetworkObject's renderers only through here, never with <see cref="Renderer.enabled"/>: FishNet owns that
-    /// on a host and writes it back when it shows an object again (contributor-scale debt D-16 and D-18). The byte is full.
+    /// on a host and writes it back when it shows an object again (contributor-scale debt D-16 and D-18).
     /// </para>
     /// </summary>
     public static class RendererHiding
     {
         [Flags]
-        public enum Reason : byte
+        public enum Reason : ushort
         {
             CoveredByClothes = 1 << 0,
             OutOfSight = 1 << 1,
@@ -28,6 +29,7 @@ namespace SS3D.Rendering.URP
             Severed = 1 << 5,
             Gibbed = 1 << 6,
             StyleOff = 1 << 7,
+            InUse = 1 << 8,
         }
 
         /// <summary>The reasons that mean a body's mesh is gone, not just covered: blood and soot leave it out.</summary>

@@ -1114,7 +1114,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240014
-    m_Localized: Horizontal Poster
+    m_Localized: Rebels Poster
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240015
@@ -1122,11 +1122,499 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240016
-    m_Localized: Vertical Poster
+    m_Localized: Lusty Xenomorph Poster
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240017
     m_Localized: A poster that is taller than wide.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240034
+    m_Localized: Cult Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240035
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240036
+    m_Localized: Dunk Chips Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240037
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240038
+    m_Localized: 12Gauge Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240039
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240040
+    m_Localized: AI Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240041
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240042
+    m_Localized: Arf Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240043
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240044
+    m_Localized: Bless Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240045
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240046
+    m_Localized: Build Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240047
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240048
+    m_Localized: CC64K Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240049
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240050
+    m_Localized: Chemicals Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240051
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240052
+    m_Localized: Clean Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240053
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240054
+    m_Localized: Cohiba Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240055
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240056
+    m_Localized: Cola Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240057
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240058
+    m_Localized: Cola Nitro Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240059
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240060
+    m_Localized: Coloroid1 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240061
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240062
+    m_Localized: Coloroid2 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240063
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240064
+    m_Localized: Coloroid3 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240065
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240066
+    m_Localized: Comrade Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240067
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240068
+    m_Localized: Diagram1 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240069
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240070
+    m_Localized: Donk Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240071
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240072
+    m_Localized: ED Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240073
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240074
+    m_Localized: ERP No Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240075
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240076
+    m_Localized: ERP Yes Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240077
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240078
+    m_Localized: Eat Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240079
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240080
+    m_Localized: Fun Police Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240081
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240082
+    m_Localized: Gauss Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240083
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240084
+    m_Localized: Gloves Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240085
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240086
+    m_Localized: Gloves Vandalized Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240087
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240088
+    m_Localized: Grey Tide Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240089
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240090
+    m_Localized: Honk Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240091
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240092
+    m_Localized: Honk Mother Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240093
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240094
+    m_Localized: KC13DOESNOTEXIST Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240095
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240096
+    m_Localized: Love Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240097
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240098
+    m_Localized: Mind Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240099
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240100
+    m_Localized: Mind2 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240101
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240102
+    m_Localized: Missing Gloves Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240103
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240104
+    m_Localized: NTPDA1000 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240105
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240106
+    m_Localized: Nanotrasen Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240107
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240108
+    m_Localized: Nanotrasen2 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240109
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240110
+    m_Localized: Nanotrasen3 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240111
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240112
+    m_Localized: Nanotrasen4 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240113
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240114
+    m_Localized: Obey Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240115
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240116
+    m_Localized: Pod Left Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240117
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240118
+    m_Localized: Pod Right Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240119
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240120
+    m_Localized: Puff Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240121
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240122
+    m_Localized: Punch Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240123
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240124
+    m_Localized: Question Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240125
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240126
+    m_Localized: Red Rum Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240127
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240128
+    m_Localized: Revolution Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240129
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240130
+    m_Localized: Robots Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240131
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240132
+    m_Localized: SS13 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240133
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240134
+    m_Localized: SS14 Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240135
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240136
+    m_Localized: Safe Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240137
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240138
+    m_Localized: Science Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240139
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240140
+    m_Localized: Smoke Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240141
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240142
+    m_Localized: Space Left Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240143
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240144
+    m_Localized: Space Right Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240145
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240146
+    m_Localized: Spessman Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240147
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240148
+    m_Localized: Syndicate Recruitment Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240149
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240150
+    m_Localized: Take Me Home Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240151
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240152
+    m_Localized: The Captain Needs You Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240153
+    m_Localized: A printed wall poster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240154
+    m_Localized: Rock Poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252934895022240155
+    m_Localized: A printed wall poster.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240018
@@ -3390,6 +3878,24 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
+  - m_Id: 309135633359642624
+    m_Localized: There's a splash of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585664
+    m_Localized: There's a puddle of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585665
+    m_Localized: There's a pool of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585666
+    m_Localized: There's dried {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309135633401585667
+    m_Localized: '{0} liquid'
     m_Metadata:
       m_Items: []
   - m_Id: 309461836749840384
@@ -3455,6 +3961,572 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+  - m_Id: 309152950315458560
+    m_Localized: There are footprints in {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059840
+    m_Localized: There are drips of {0} on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309152950609059841
+    m_Localized: '{0} slips on the wet floor!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230122977726464
+    m_Localized: An empty machine frame. Add 5 cable to wire it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915712
+    m_Localized: A wired machine frame. Install a circuit board, or use wirecutters
+      to remove the cable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915713
+    m_Localized: 'Circuit board installed: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915714
+    m_Localized: 'Still needs: {0}. A crowbar would pry the board and parts out.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915715
+    m_Localized: All parts installed. Use a screwdriver to finish the {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915716
+    m_Localized: All parts installed. Bolt it down first with a wrench, then finish
+      it with a screwdriver.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915717
+    m_Localized: It is unbolted. Pull it into place and use a wrench to bolt it down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915718
+    m_Localized: It is unbolted. Use a wrench to bolt it down, or a welder to cut
+      it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915719
+    m_Localized: It is bolted to the floor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915720
+    m_Localized: It is bolted to the floor. Unbolt it with a wrench before cutting
+      it apart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915721
+    m_Localized: 'Required parts: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915722
+    m_Localized: A crowbar would deconstruct it back to a frame.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915723
+    m_Localized: Machine frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915724
+    m_Localized: A bare steel machine chassis waiting for wiring, a circuit board
+      and parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915725
+    m_Localized: Cell charger circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915726
+    m_Localized: A machine circuit board for building a power cell charger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915727
+    m_Localized: Microwave circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915728
+    m_Localized: A machine circuit board for building a microwave.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915729
+    m_Localized: Capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915730
+    m_Localized: A basic stock capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915731
+    m_Localized: Wired rod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915732
+    m_Localized: A steel rod tightly wrapped with cable. A glass shard would make
+      a makeshift spear.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915733
+    m_Localized: Makeshift spear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310230123132915734
+    m_Localized: A jagged glass shard lashed to a steel rod. Crude, but sharp.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322110230929408
+    m_Localized: Armory Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322110251900928
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809920
+    m_Localized: Atmospherics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322112969809921
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342272
+    m_Localized: Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322114492342273
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794240
+    m_Localized: Custodial Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322115926794241
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117357051904
+    m_Localized: Science Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322117361246208
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118808281088
+    m_Localized: Security Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322118812475392
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590656
+    m_Localized: Virology Biohazard Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322120347590657
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265408
+    m_Localized: Bomb Disposal Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322121765265409
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123224883200
+    m_Localized: Cargo Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322123229077504
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169344
+    m_Localized: Chief Engineer's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322124634169345
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341568
+    m_Localized: Chemistry Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322126127341569
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068224
+    m_Localized: Clown's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322127654068225
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129155629056
+    m_Localized: Chief Medical Officer's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322129159823360
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526592
+    m_Localized: Engineering Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322130556526593
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898176
+    m_Localized: Electrical Supplies Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322131902898177
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103936
+    m_Localized: Welding Supplies Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322133224103937
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134612418560
+    m_Localized: Evidence Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322134616612864
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136025899008
+    m_Localized: Fire Safety Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322136030093312
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488320
+    m_Localized: Genetics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322137506488321
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082688
+    m_Localized: Head of Security's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322138836082689
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231488
+    m_Localized: Medical Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322140199231489
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141675626496
+    m_Localized: Mime's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322141679820800
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386688
+    m_Localized: Mining Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322143030386689
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895616
+    m_Localized: Oxygen Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322144422895617
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736192
+    m_Localized: Quartermaster's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322145865736193
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879936
+    m_Localized: Radiation Safety Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322147379879937
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023680
+    m_Localized: Research Director's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322148894023681
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669952
+    m_Localized: Robotics Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322150332669953
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391552
+    m_Localized: Science Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322152010391553
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501760
+    m_Localized: Surgery Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322153696501761
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308800
+    m_Localized: Syndicate Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322155311308801
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784192
+    m_Localized: Tool Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322156875784193
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567808
+    m_Localized: Virology Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322158360567809
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159815991296
+    m_Localized: Warden's Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322159820185600
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083136
+    m_Localized: Black Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322161221083137
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174976
+    m_Localized: Blue Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322162626174977
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626944
+    m_Localized: Green Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322164060626945
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107392
+    m_Localized: Grey Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322165474107393
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450496
+    m_Localized: Orange Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322166841450497
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679680
+    m_Localized: Purple Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322168292679681
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439872
+    m_Localized: Rainbow Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322169647439873
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977280
+    m_Localized: Red Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322171018977281
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154560
+    m_Localized: White Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322172361154561
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160960
+    m_Localized: Yellow Wardrobe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322173829160961
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807232
+    m_Localized: Freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322175267807233
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344640
+    m_Localized: Reinforced Locker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322176639344641
+    m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687744
+    m_Localized: Reinforced Freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310322178006687745
+    m_Localized: A cabinet for storing equipment.
+  - m_Id: 309177131715338240
+    m_Localized: Mop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177131723726848
+    m_Localized: A mop. Wet it first; it leaves behind whatever it was wetted with.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198016
+    m_Localized: Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177137562198017
+    m_Localized: It's a bucket.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857088
+    m_Localized: Galoshes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177141936857089
+    m_Localized: A pair of yellow rubber boots. They don't slip on wet floors.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287382736896
+    m_Localized: It's wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097024
+    m_Localized: It's dry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097025
+    m_Localized: It's soaked in {0} liquid.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287412097026
+    m_Localized: It's smeared with {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291328
+    m_Localized: Your mop is dry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309177287416291329
+    m_Localized: The {2} is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388722405376
+    m_Localized: '{0} throws up!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154112
+    m_Localized: '{0} pees on the floor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154113
+    m_Localized: '{0} poops on the floor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309199388760154114
+    m_Localized: You don't need to go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928385171456
+    m_Localized: '{0} pees in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309210928418725888
+    m_Localized: '{0} poops in the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309469928360058880
+    m_Localized: Floor drain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309469928406196224
+    m_Localized: A grate in the floor. Liquid runs to it and away.
     m_Metadata:
       m_Items: []
   references:

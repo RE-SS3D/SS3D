@@ -34,6 +34,17 @@ Forcing both into one interaction model would either make simple assembly needle
 
 **Tool gating:** some steps require a specific tool in hand (screwdriver to secure, welder to seal). This reuses the existing tool-interaction convention rather than introducing a crafting-specific tool-check system.
 
+## 2a. Hand assembly: the first recipes
+
+The first pass of §2, under the note at the top. **Use the item in your hand on another item.** No menu and no drag grammar. The item being worked on can lie on the floor or sit in your other hand. Each step is timed and interruptible, and nothing is used up until it finishes (`construction.md` §3). A recipe is a chain of steps, so what you use, and in what order, decides what comes out: a part-built item is a real item you can carry.
+
+| On | Use | Time | Gives | /tg/ precedent |
+|---|---|---|---|---|
+| Steel rod | 15 cable | 2 s | Wired rod | `/datum/crafting_recipe/wireprod` (`code/datums/components/crafting/melee_weapon.dm`) |
+| Wired rod | Glass shard | at once | Makeshift spear | `/obj/item/wireprod` (`code/game/objects/items/weaponry/melee/spear.dm`) |
+
+/tg/ ties the rod with cable restraints, which cost 15 cable. SS3D has no restraints item, so the cable goes straight on. The spear is swung one-handed. Machine frames follow the same idea on a placed object (`construction.md` §9a).
+
 ## 3. Fabricators / machines
 
 **The device:** a station-placed machine (protolathe-equivalent). Its screen becomes the interface exactly the way the field diagnostic unit's does — a diegetic HUD element rendered in-world on the machine itself, not a full-screen takeover (`hacking-interface.md` §2).

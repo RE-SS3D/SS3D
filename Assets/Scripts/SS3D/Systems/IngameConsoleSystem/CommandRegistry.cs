@@ -61,7 +61,7 @@ namespace SS3D.Systems.IngameConsoleSystem
         {
             List<Command> commands = new();
             Type commandBase = typeof(Command);
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type[] types;
                 try

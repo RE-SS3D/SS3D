@@ -9,6 +9,8 @@ using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Selection;
 using System.Collections.Generic;
@@ -43,6 +45,13 @@ namespace SS3D.Systems.Furniture
         [Header("Optional")]
         private SyncVar<IDPermission> permissionToUnlock = new();
 
+        [SerializeField] private ulong _requiredAccessBits;
+
+        internal bool HasLockPermission(InteractionEvent interactionEvent) =>
+            _requiredAccessBits == 0
+                ? InteractionPermission.HasPermission(interactionEvent, permissionToUnlock.Value)
+                : InteractionPermission.HasPermission(interactionEvent, new AccessMask(_requiredAccessBits));
+
         [CanBeNull]
         [Header("Optional")]
         public GameObject LockLight;
@@ -65,6 +74,11 @@ namespace SS3D.Systems.Furniture
         protected override void OnAwake()
         {
             base.OnAwake();
+            if (_requiredAccessBits != 0 && Lockable.Value)
+            {
+                IsLocked.SetInitialValues(true);
+            }
+
             IsLocked.OnChange += OnLocked;
             IsOpen.OnChange += SyncIsOpen;
             _swing = GetComponent<LockerDoor>();
@@ -127,6 +141,7 @@ namespace SS3D.Systems.Furniture
             if (LockLight != null)
             {
                 _lightMaterial = LockLight.GetComponent<Renderer>().material;
+                _lightMaterial.SetColor(ColorPropertyIndex, IsLocked.Value ? Color.red : Color.green);
             }
         }
 
@@ -180,6 +195,18 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>Server: an admin's lock or unlock, without an ID. False when the locker can't lock or nothing changes.</summary>
+        public bool ServerSetLocked(bool locked)
+        {
+            if (!IsServerInitialized || !Lockable.Value || IsLocked.Value == locked)
+            {
+                return false;
+            }
+
+            IsLocked.Value = locked;
+            return true;
+        }
+
         /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
         public void ServerPlaySound(string clipId)
         {
@@ -210,7 +237,7 @@ namespace SS3D.Systems.Furniture
 
         private void OnLocked(bool prev, bool next, bool asServer)
         {
-            if (LockLight == null)
+            if (_lightMaterial == null)
             {
                 return;
             }
@@ -224,8 +251,8 @@ namespace SS3D.Systems.Furniture
         {
             List<IInteraction> interactions = ListPool.Pop<IInteraction>();
 
-            LockLockerInteraction lockLockerInteraction = new(this, permissionToUnlock.Value);
-            UnlockLockerInteraction unlockLockerInteraction = new(this, permissionToUnlock.Value);
+            LockLockerInteraction lockLockerInteraction = new(this);
+            UnlockLockerInteraction unlockLockerInteraction = new(this);
 
             LockerDoorInteraction lockerDoorInteraction = new(this)
             {

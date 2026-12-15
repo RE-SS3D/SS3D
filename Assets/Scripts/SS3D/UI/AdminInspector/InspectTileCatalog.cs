@@ -11,7 +11,7 @@ namespace SS3D.UI.AdminInspector
     /// <summary>
     /// The tile objects a layer row's search lists, from this client's tile assets (what the map editor places), named as
     /// its palette names them. Only the picked asset name goes to the server, which looks it up in its own
-    /// (<c>InspectTiles.Resolve</c>).
+    /// (<see cref="InspectTiles.Resolve"/>).
     /// </summary>
     internal static class InspectTileCatalog
     {

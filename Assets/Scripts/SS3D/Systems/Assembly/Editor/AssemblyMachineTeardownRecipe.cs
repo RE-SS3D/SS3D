@@ -1,0 +1,62 @@
+#if UNITY_EDITOR
+using FishNet.Object;
+using SS3D.Editor.PrefabKit;
+using SS3D.Systems.Engineering;
+using UnityEditor;
+using UnityEngine;
+
+namespace SS3D.Systems.Assembly.Editor
+{
+    /// <summary>
+    /// Tier-B recipe: adds <see cref="MaintenancePanel"/> and <see cref="MachineTeardown"/> to
+    /// <c>PowerCellCharger</c> and <c>Microwave</c> so both built and mapped machines can be torn down
+    /// back into a bolted wired machine frame (construction.md §9a, decision 15).
+    /// </summary>
+    public static class AssemblyMachineTeardownRecipe
+    {
+        public static readonly (string Path, string MachineAssetName)[] Targets =
+        {
+            ("Assets/Content/WorldObjects/Furniture/Machines/Engineering/PowerCellCharger.prefab", AssemblyNames.PowerCellCharger),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/Microwave.prefab", AssemblyNames.Microwave),
+        };
+
+        public static int SetupAll()
+        {
+            int updated = 0;
+            foreach ((string path, string machineName) in Targets)
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                if (root == null)
+                {
+                    Debug.LogError($"[AssemblyMachineTeardownRecipe] Missing prefab: {path}");
+                    continue;
+                }
+
+                try
+                {
+                    AssemblyPrefabHelper.GetOrAdd<MaintenancePanel>(root);
+                    MachineTeardown teardown = AssemblyPrefabHelper.GetOrAdd<MachineTeardown>(root);
+                    SerializedObject so = new(teardown);
+                    so.FindProperty("_machineAssetName").stringValue = machineName;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+
+                    if (root.TryGetComponent(out NetworkObject networkObject))
+                    {
+                        NetworkPrefabBehaviours.Rebuild(networkObject);
+                    }
+
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    updated++;
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            return updated;
+        }
+    }
+}
+#endif

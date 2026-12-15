@@ -1,17 +1,18 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Construction/ (editor recipes in Editor/ and Editor/Content/)
-> Entry points: ConstructionRecipes, ConstructionStepInteraction, ConstructionPlacementSubSystem, ConstructionApply, ConstructionFloorTiles
+> Entry points: TileAssemblyHost, ConstructionRecipes, ConstructionPlacementSubSystem, ConstructionApply, ConstructionFloorTiles
 > Status: partial
-> Verified: 6c49dab49 — 2026-11-11
+> Verified: 29d6743e7 — 2026-12-14
 
 # Construction
 
 ## Overview
 
-Crew repair and rebuild with a welder, a crowbar and stacks of steel sheets, glass sheets and floor tiles ([construction.md](../../design/construction.md) §2–§11). Every step is one row of the static rule table `ConstructionRecipes`: input, target, cost, seconds, outcome, result and returns. Almost every step is an ordinary target-bound interaction (`ConstructionStepInteraction`, a `DelayedInteraction`) offered by the held item's `ConstructionTool` or `ConstructionMaterial` marker:
+Crew repair and rebuild with a welder, a crowbar and stacks of steel sheets, glass sheets and floor tiles ([construction.md](../../design/construction.md) §2–§11). Every construction step lives in the single unified [assembly](assembly.md) recipe graph (`AssemblyRecipes.Steps`), runs through `AssemblyEngine`, and is presented by `AssemblyStepInteraction` via `TileAssemblyHost`. `ConstructionRecipes` is a thin typed lookup over `AssemblyRecipes.Steps` (no duplicated rule table). Almost every step is a target-bound `AssemblyStepInteraction` offered by the held item's `ConstructionTool` or `ConstructionMaterial` marker:
 
-- **On an object:** weld or repair, plate or glaze a girder, weld seams, cut seams, pull a plate, lift a pane, dismantle a girder, pry a floor tile.
-- **On the cell under the hovered floor or plating** (`ConstructionRule.ActsOnCell`): "Construct girder", "Lay floor tile", "Clear wreckage".
-- **Hull holes only** (`IsCellAction`): an empty cell has nothing to hover, so `ConstructionPlacementSubSystem` shows a plating ghost and runs the step through its own ServerRpc and timer.
+- **On an object:** weld or repair, plate or glaze a girder, weld seams, cut seams, pull a plate, lift a pane, dismantle a girder/window frame, pry a floor tile.
+- **On the cell under the hovered floor or plating** (`AssemblyStepRule.ActsOnCell`): "Construct girder" (plain click, priority 35), "Build machine frame" (radial second choice, priority 34, faces builder, places loose `AssemblyFrame` on `FurnitureBase`), "Lay floor tile", "Clear wreckage".
+- **Machine frame weld-apart:** `ConstructionWeldMachineFrame` lives directly on `AssemblyNodes.FrameEmpty` (`RequiresUnanchored`, `RequiresEmptyStorage`), handled by `FrameAssembly` itself in [assembly](assembly.md).
+- **Hull holes only** (`IsCellAction`): an empty cell has nothing to hover, so `ConstructionPlacementSubSystem` shows a plating ghost and runs the step through its own ServerRpc, timer, and `AssemblyEngine.TryExecute(TileAssemblyHost.ForCell(...))`.
 
 Wall stages are tile identity, not per-object state: `SteelGirder` → `SteelGirderPlated` → `SteelWall`, or girder → `SteelWindow`. A step replaces the tile, so stages sync, save and reach late joiners. On a map tagged `experimental_walls` ([tile](tile.md) dual-grid walls) the ladder ends in `DualGridSteelWall` / `DualGridSteelWindow` instead (`ConstructionApply.ResultNameFor` → `ExperimentalWallRules.ForMap`), and the deconstruction steps take those under their classic names (`ExperimentalWallRules.ClassicFor`). The reinforced dual-grid walls are refused like the classic ones, and the experimental glass panel is listed in `NotDeconstructible`. A dual-grid window whose glass broke stands as its empty frame (`WindowFrameRules`): glass sheets glaze it back into the window (`GlazeFrame`, the girder's cost and time) and a welder dismantles it for two steel sheets (`DismantleFrame`). The reinforced frame takes no glass, since no step builds a reinforced window; a welder cuts it away in 20 s instead (`DismantleFrameReinforced`, the one step on a reinforced tile, owner 2026-12-06), so the breach it leaves can be sealed. A stage step carries the wall's setup (`ObjectSetup.Capture`) into the next stage, so a panelled frame keeps its panels when glazed; the steps that would drop panelling refuse panelled walls instead. Materials are checked at start and spent only at completion; a cancelled step costs time, never sheets. Each laid floor has its own tile item (`ConstructionFloorTiles`): prying returns the floor's kind, and that kind lays the same floor back. Floors with no tile item refuse the crowbar.
 
@@ -21,13 +22,13 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Start here
 
-- `ConstructionRecipes.cs`: the rule table; `NotDeconstructible` lists plain walls with no ladder
-- `ConstructionRule.cs`: steps, target kinds, outcomes, `ActsOnCell`, `NoReturnWhenCracked`
-- `ConstructionObjectRules.cs`: which placed object a step acts on, and `CellFailure` for blocked cell steps
+- `TileAssemblyHost.cs`: `ITileAssemblyHost` adapter feeding placed tiles and hull-hole cells into `AssemblyEngine` and `AssemblyStepInteraction`
+- `ConstructionRecipes.cs`: `ConstructionStep` enum, typed lookup into `AssemblyRecipes.Steps`, and `NotDeconstructible` wall coverage notes
+- `ConstructionObjectRules.cs`: which placed object a tile step acts on, and `CellFailure` for blocked cell steps
 - `ConstructionCellRules.cs`: cell shape and validity (hull hole, bare plating, clear floor, wreckage), shared client/server
-- `ConstructionStepInteraction.cs` / `ConstructionInteractions.cs`: the interaction and its discovery and outline probes
-- `ConstructionApply.cs`: server outcome, spending and returns (`ResultNameFor`, `ReturnNameFor`)
-- `ConstructionPlacementSubSystem.cs`: hull-hole ghost, cell ServerRpc and timer, work cues (`.Cues.cs`)
+- `ConstructionInteractions.cs`: discovers `AssemblyStepInteraction`s via `TileAssemblyHost` for tools, materials, and hover outlines
+- `ConstructionApply.cs`: server tile mutation helpers (`TryApplyCell`, `TryApplyObject`, `Repair`, `GiveReturns`, `ResultNameFor`, `ReturnNameFor`)
+- `ConstructionPlacementSubSystem.cs`: hull-hole ghost (`ConstructionGhostPresenter`), cell ServerRpc and timer, work-cue RPCs (`.Cues.cs`, registered onto `AssemblyToolAudio`); client presentation in `ConstructionWorkCuePlayer` and `ConstructionWorkVfx` (rising `CollapseDust` smoke, `DebrisSpriteVfx` material particles, and `RendererHiding.Reason.InUse` consumable hiding while keeping tools visible)
 - `ConstructionFloorTiles.cs`: floor ↔ tile item kinds and `NotPryable`
 - `ConstructionTool.cs`, `ConstructionMaterial.cs`, `ConstructionInput.cs`: held-item markers
 - `WallPanels.cs`, `WallPanelPieces.cs`: wall panelling (fit, pry, pieces per wall shape); editor `WallPanelRecipe`
@@ -35,7 +36,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Extension points
 
-- **New step:** add a `ConstructionRule` row and, if it needs a new target shape, a `ConstructionTargetKind` handled in `ConstructionObjectRules` / `ConstructionCellRules`. Map its generic name to a clip in `InteractionAnimation.ChooseClip` (floor work `Kneel`, wall work `WallWork`); `ConstructionRecipesTests.EveryRule_HasABodyAnimation` enforces it.
+- **New step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry in `ConstructionRecipes` if needed by cell RPCs). Map its generic name to a clip in `InteractionAnimation.ChooseClip` (floor work `Kneel`, wall work `WallWork`); `ConstructionRecipesTests.EveryRule_HasABodyAnimation` enforces it.
 - **New floor tile:** add a `Kinds` row (and run the recipes menu to build the item) or a `NotPryable` row with a reason. **New wall tile:** a deconstruction rule, `TileObjectSo.reinforced`, or a `NotDeconstructible` row. `ConstructionCoverageTests` fails until one is done.
 - **New tool or material:** a `ConstructionInput` value plus the marker's kind; markers are added by `ConstructionItemRecipe`, never by hand on the prefab.
 - **Stage prefabs:** built by `GirderStageRecipe` from the girder, never edited as YAML.
@@ -48,6 +49,8 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - **The ladder names the classic walls.** A map tagged `experimental_walls` refuses `SteelWall` and `SteelWindow` (`WallSetNotForThisMap`), so a step that read `rule.ResultName` directly welded for its full time there and built nothing. Resolve a result through `ConstructionApply.ResultNameFor`, and match a named target through `ExperimentalWallRules.ClassicFor`. `ConstructionLadderTests.EveryResult_IsBuildableOnBothWallSets` guards the results.
 - **Wreckage is not a target.** It has no collider or `Selectable`; "Clear wreckage" is offered on the plating or floor under it, and placement goes through `TileSubSystem.KeepWreckage()` so construction does not delete it (the Map Editor still does).
 - **Area ids do not replicate.** The hull-hole ghost reads green over open space on a client; the server refuses "Outside the station" and the label shows it briefly.
+- **Turf-only replacement on `ClearFloor`:** `ConstructionCellRules.ReplacesExisting` must check `rule.Layer == TileLayer.Turf`, or a `FurnitureBase` rule (`BuildMachineFrame`) on a floored cell would set `replaceExisting: true` and overwrite existing furniture.
+- **Pulled furniture returns:** a loose placed object stays registered on its old tile cell until bolted; `ConstructionApply.TryApplyObject` clears at `GridWorld(target)` but drops returns at `target.transform.position`.
 
 ## Tests
 
@@ -57,7 +60,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Depends on / Used by
 
-Depends on [tile](tile.md) (placement, `BuildChecker`, `TileObjectSo.airtight` / `blocksVision` / `reinforced`, wreckage), [structural-destruction](structural-destruction.md) (integrity stages, repair to Intact), [interactions-framework](interactions-framework.md) and [interactions-runtime](interactions-runtime.md) (delayed interactions, cancel reasons, outline), [inventory](inventory.md) (stacks, `Item.TryConsume`), [atmospherics](atmospherics.md) (re-seal through the tile observer), [entities](entities.md) (held work poses). Used by the M8 hull patch and M10 in [mvp1-nuke-ops](../../milestones/mvp1-nuke-ops.md).
+Depends on [assembly](assembly.md) (unified recipe graph, `AssemblyEngine`, `AssemblyStepInteraction`, `AssemblyToolAudio`), [tile](tile.md) (placement, `BuildChecker`, `TileObjectSo.airtight` / `blocksVision` / `reinforced`, wreckage), [structural-destruction](structural-destruction.md) (integrity stages, repair to Intact), [interactions-framework](interactions-framework.md) and [interactions-runtime](interactions-runtime.md) (delayed interactions, cancel reasons, outline), [inventory](inventory.md) (stacks, `Item.TryConsume`), [atmospherics](atmospherics.md) (re-seal through the tile observer), [entities](entities.md) (held work poses). Used by the M8 hull patch and M10 in [mvp1-nuke-ops](../../milestones/mvp1-nuke-ops.md).
 
 ## Related docs
 

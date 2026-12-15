@@ -12,7 +12,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 {
     public sealed partial class MapEditorView
     {
-        private const string GasMarkerPopover = "gasMarker";
+        internal const string GasMarkerPopover = "gasMarker";
         private const string CustomMix = "Custom";
         private const string VacuumMix = "Vacuum";
 

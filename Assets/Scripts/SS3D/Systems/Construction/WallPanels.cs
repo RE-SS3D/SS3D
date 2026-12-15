@@ -6,6 +6,7 @@ using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -702,29 +703,8 @@ namespace SS3D.Systems.Construction
         private static Vector3 From(InteractionEvent interactionEvent, Hand hand) =>
             interactionEvent.HasPoint ? interactionEvent.Point : hand.InteractionOrigin;
 
-        private static int BeginCue(InteractionEvent interactionEvent, WallPanels panels, ConstructionInput input, float seconds)
-        {
-            if (!panels.IsServerInitialized || !SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
-            {
-                return 0;
-            }
-
-            Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : panels.transform.position + Vector3.up;
-            Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
-                ? root.GameObject.transform.position
-                : point;
-            return cues.ServerBeginWorkCue(point, worker, input, seconds);
-        }
-
-        private static void EndCue(ref int cueId)
-        {
-            if (cueId > 0 && SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
-            {
-                cues.ServerEndWorkCue(cueId);
-            }
-
-            cueId = 0;
-        }
+        private static AssemblyWorkVfxKind VfxFor(WallPanelKind kind) =>
+            kind == WallPanelKind.Wood ? AssemblyWorkVfxKind.Wood : AssemblyWorkVfxKind.Metal;
 
         /// <summary>Split panelling: below plain panelling, so a click fits the plain kind and the radial menu offers this.</summary>
         private sealed class FitSplitInteraction : FitInteraction
@@ -792,9 +772,10 @@ namespace SS3D.Systems.Construction
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
                 bool started = base.Start(interactionEvent, reference);
-                if (started)
+                if (started && Resolve(interactionEvent, out Item tile, out WallPanelKind kind, out _))
                 {
-                    _cueId = BeginCue(interactionEvent, _panels, ConstructionInput.FloorTile, FitSeconds);
+                    _cueId = ConstructionWorkCuePlayer.BeginInteractionCue(interactionEvent, _panels.transform,
+                        _panels.IsServerInitialized, ConstructionInput.FloorTile, VfxFor(kind), tile.NetworkObject, FitSeconds);
                 }
 
                 return started;
@@ -802,15 +783,17 @@ namespace SS3D.Systems.Construction
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                EndCue(ref _cueId);
+                ConstructionWorkCuePlayer.EndInteractionCue(ref _cueId);
                 if (_panels.IsServerInitialized && Resolve(interactionEvent, out Item tile, out WallPanelKind kind, out int side)
                     && tile.TryConsume(1))
                 {
                     _panels.ServerSet(_panels.GroupOf(side), kind);
+                    ConstructionWorkCuePlayer.PlayInteractionBurst(interactionEvent, _panels.transform, true, VfxFor(kind));
                 }
             }
 
-            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue(ref _cueId);
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) =>
+                ConstructionWorkCuePlayer.EndInteractionCue(ref _cueId);
         }
 
         /// <summary>A crowbar on a panelled side pries the panel off and hands its tile back.</summary>
@@ -856,7 +839,9 @@ namespace SS3D.Systems.Construction
                 bool started = base.Start(interactionEvent, reference);
                 if (started)
                 {
-                    _cueId = BeginCue(interactionEvent, _panels, ConstructionInput.Crowbar, PrySeconds);
+                    AssemblyWorkVfxKind vfx = Resolve(interactionEvent, out int side, out _) ? VfxFor(_panels.Get(side)) : AssemblyWorkVfxKind.Metal;
+                    _cueId = ConstructionWorkCuePlayer.BeginInteractionCue(interactionEvent, _panels.transform,
+                        _panels.IsServerInitialized, ConstructionInput.Crowbar, vfx, null, PrySeconds);
                 }
 
                 return started;
@@ -864,7 +849,7 @@ namespace SS3D.Systems.Construction
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                EndCue(ref _cueId);
+                ConstructionWorkCuePlayer.EndInteractionCue(ref _cueId);
                 if (!_panels.IsServerInitialized || !Resolve(interactionEvent, out int side, out Hand hand))
                 {
                     return;
@@ -878,11 +863,13 @@ namespace SS3D.Systems.Construction
                 }
 
                 _panels.ServerSet(group, WallPanelKind.None);
-                ConstructionApply.GiveReturns(new ConstructionRule { ReturnItemName = TileItemFor(kind), ReturnCount = 1 }, hand,
+                ConstructionWorkCuePlayer.PlayInteractionBurst(interactionEvent, _panels.transform, true, VfxFor(kind));
+                ConstructionApply.GiveReturns(TileItemFor(kind), 1, hand,
                     _panels.transform.position + (Vector3.up * 0.8f));
             }
 
-            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue(ref _cueId);
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) =>
+                ConstructionWorkCuePlayer.EndInteractionCue(ref _cueId);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Construction.Editor;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -46,12 +47,12 @@ namespace EditorTests
         public void PlacedResults_AreTileObjectsOnTheRuleLayer()
         {
             Dictionary<string, GenericObjectSo> catalog = LoadCatalog();
-            foreach (ConstructionRule rule in ConstructionRecipes.Rules.Where(r =>
-                         r.Outcome == ConstructionOutcome.Place || r.Outcome == ConstructionOutcome.Replace))
+            foreach (AssemblyStepRule rule in ConstructionRecipes.Rules.Where(r =>
+                         r.Outcome is AssemblyOutcomeKind.PlaceTile or AssemblyOutcomeKind.ReplaceTile))
             {
-                Assert.IsTrue(catalog.TryGetValue(rule.ResultName, out GenericObjectSo asset), rule.GenericName);
+                Assert.IsTrue(catalog.TryGetValue(rule.ResultAssetName, out GenericObjectSo asset), rule.GenericName);
                 TileObjectSo tile = asset as TileObjectSo;
-                Assert.IsNotNull(tile, $"{rule.GenericName}: {rule.ResultName} is not a tile object");
+                Assert.IsNotNull(tile, $"{rule.GenericName}: {rule.ResultAssetName} is not a tile object");
                 Assert.AreEqual(rule.Layer, tile.layer, $"{rule.GenericName}: result layer");
             }
         }
@@ -60,9 +61,9 @@ namespace EditorTests
         public void Returns_AreItems()
         {
             Dictionary<string, GenericObjectSo> catalog = LoadCatalog();
-            foreach (ConstructionRule rule in ConstructionRecipes.Rules.Where(r => r.ReturnItemName != null))
+            foreach (AssemblyStepRule rule in ConstructionRecipes.Rules.Where(r => r.ReturnAssetName != null))
             {
-                Assert.IsInstanceOf<ItemObjectSo>(catalog[rule.ReturnItemName], rule.GenericName);
+                Assert.IsInstanceOf<ItemObjectSo>(catalog[rule.ReturnAssetName], rule.GenericName);
                 Assert.Greater(rule.ReturnCount, 0, rule.GenericName);
             }
         }
@@ -72,19 +73,17 @@ namespace EditorTests
         {
             Assert.AreEqual(ConstructionRecipes.Rules.Count,
                 ConstructionRecipes.Rules.Select(r => r.GenericName).Distinct().Count(), "duplicate GenericName");
-            Assert.AreEqual(ConstructionRecipes.Rules.Count,
-                ConstructionRecipes.Rules.Select(r => r.Step).Distinct().Count(), "duplicate Step");
 
-            foreach (ConstructionRule rule in ConstructionRecipes.Rules)
+            foreach (AssemblyStepRule rule in ConstructionRecipes.Rules)
             {
                 Assert.Greater(rule.Seconds, 0f, rule.GenericName);
-                if (ConstructionInputs.IsMaterial(rule.Input))
+                if (rule.ConsumesMaterial)
                 {
-                    Assert.Greater(rule.Cost, 0, $"{rule.GenericName}: a material step must cost something");
+                    Assert.Greater(rule.Count, 0, $"{rule.GenericName}: a material step must cost something");
                 }
                 else
                 {
-                    Assert.AreEqual(0, rule.Cost, $"{rule.GenericName}: tools are not spent");
+                    Assert.AreEqual(0, rule.Count, $"{rule.GenericName}: tools are not spent");
                 }
             }
         }
@@ -92,11 +91,11 @@ namespace EditorTests
         [Test]
         public void EveryRule_HasABodyAnimation()
         {
-            foreach (ConstructionRule rule in ConstructionRecipes.Rules)
+            foreach (AssemblyStepRule rule in ConstructionRecipes.Rules)
             {
                 int clip = InteractionAnimation.ChooseClip(rule.GenericName);
-                int expected = rule.Layer == TileLayer.Plenum || rule.Target is ConstructionTargetKind.FloorTurf
-                    or ConstructionTargetKind.BarePlating or ConstructionTargetKind.Wreckage
+                int expected = rule.Layer == TileLayer.Plenum || rule.FromNode is AssemblyNodes.FloorTurf
+                    or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage
                     ? InteractionAnimation.Kneel
                     : InteractionAnimation.WallWork;
                 Assert.AreEqual(expected, clip, $"{rule.GenericName}: floor work kneels, wall work holds the wall-work loop");

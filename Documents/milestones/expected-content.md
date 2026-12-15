@@ -52,7 +52,7 @@ Playtest 1 (PT1) is the current gate: eight players play Nuke Ops rounds on the 
 | N14 | Uplink stock: firearms, ammo, explosives, melee, wearables, medicine | must, after Playtest 1 | After PT1 | partial | SS3D-Art `bulldogshotgun`, `l6`, `energyswords`, `fraggrenades`, `riotshield`; in game: C20R, C4, minibomb, Syndicate bomb | `code/modules/uplink/uplink_items/nukeops.dm`; `code/modules/uplink/uplink_items/suits.dm` | /tg/ sells weapon cases (Bulldog, C-20r, Ansem, revolver, L6 SAW, energy sword and shield), their magazines, C-4/X-4, minibombs, the Syndicate bomb, a Core Equipment Box (doorjack, C-4, stimpack, freedom implant, shield module) and reinforcements. The uplink sells a first stock (RE-SS3D/SS3D#1550) |
 | N15 | Start off-station and travel in (shuttle) | later | Unscheduled | missing | — | `code/modules/shuttle/shuttle_consoles/syndicate.dm` `/obj/machinery/computer/shuttle/syndicate`; `_maps/shuttles/infiltrator/infiltrator_basic.dmm` | /tg/: ops start on their base, suit up and fly the infiltrator in, which carries the nuke, suits and supplies. Owner decided 2026-11-18: later; a spawn pad stands in (Decision 6) |
 | N16 | Jetpack through vacuum | later | Unscheduled | missing | none: jetpack (only a game-icons SVG exists) | `code/modules/mod/mod_types.dm` `/obj/item/mod/control/pre_equipped/nuclear` (`/obj/item/mod/module/jetpack/advanced`) | ⚑ /tg/: every op's MODsuit has a jetpack module, so a /tg/ player expects it at spawn. Owner decided: waits for a model; zero-g movement (U31) covers moving without one (Decision 6) |
-| N17 | Toggle hardsuit helmet | expected | Unscheduled | missing | in game | `code/modules/mod/mod_activation.dm` `/obj/item/mod/control/proc/toggle_activate`, `quick_deploy` | /tg/: deploy the MODsuit's parts and activate it. SS3D seals hardsuit + helmet as separate items |
+| N17 | Toggle hardsuit helmet | expected | Unscheduled | done | in game | `code/modules/mod/mod_activation.dm` `/obj/item/mod/control/proc/toggle_activate`, `quick_deploy` | Classic /tg/ pre-MODsuit integrated hardsuit helmet: HUD toggle beside internals/magboots, requires a free head slot, retracts with the suit (`armor.md` §3, §6) |
 | N18 | Syndicate bomb: place, set timer, defuse | later | — | done | in game | `code/game/machinery/syndicatebomb.dm` `/obj/machinery/syndicatebomb` | /tg/ sells it on the nuke ops uplink (N14) |
 
 ## Crew by job
@@ -176,7 +176,7 @@ Current gate, in flight elsewhere, don't duplicate: N2/C6 and C10 weapons (magaz
 
 After Playtest 1 (`after Playtest 1` and MVP2 slices): N12/N14 uplink stock; U14 + N4 radio gating and the operative channel (Station: radio); C7 + U9 handcuffs and putting items on another body (Station: traitor + arrest); U29 crate dragging (Station: cargo, needs U7); U37 ghost jump + ability bar, built (owner: build now).
 
-Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N17 helmet toggle, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser.
+Unscheduled, waiting for a gate: U15 emotes, U22 rest by choice, U23 seats, C9 flash, C20 medipen, U27 alert state, N6 + N7 operative roles and Corpsman kit, C4 announcement console, U25 burning bodies, C14 recipe browser.
 
 ## Maintenance
 

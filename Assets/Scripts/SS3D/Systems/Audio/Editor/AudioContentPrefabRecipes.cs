@@ -68,13 +68,16 @@ namespace SS3D.Systems.Audio.Editor
             { "Flamethrower", ItemCollisionMaterial.Metal },
             { "StunBaton", ItemCollisionMaterial.Metal },
             { "PortableDefibrillator", ItemCollisionMaterial.Plastic },
+            { "Capacitor", ItemCollisionMaterial.Metal },
             { "MatterBin", ItemCollisionMaterial.Metal },
             { "MicroLaser", ItemCollisionMaterial.Metal },
+            { "MakeshiftSpear", ItemCollisionMaterial.Metal },
             { "Multitool", ItemCollisionMaterial.Metal },
             { "PowerCell", ItemCollisionMaterial.Metal },
             { "ScrewdriverBlue", ItemCollisionMaterial.Metal },
             { "SteelReinforcedSheet", ItemCollisionMaterial.Metal },
             { "SteelRod", ItemCollisionMaterial.Metal },
+            { "WiredRod", ItemCollisionMaterial.Metal },
             { "SteelSheet", ItemCollisionMaterial.Metal },
             { "Welder", ItemCollisionMaterial.Metal },
             { "Wirecutters", ItemCollisionMaterial.Metal },
@@ -90,6 +93,8 @@ namespace SS3D.Systems.Audio.Editor
             { "WoodPlank", ItemCollisionMaterial.Wood },
             { "BikeHorn", ItemCollisionMaterial.Plastic },
             { "Boombox", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardCellCharger", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardMicrowave", ItemCollisionMaterial.Plastic },
             { "ElectricalCable", ItemCollisionMaterial.Plastic },
             { "ElectricalWire", ItemCollisionMaterial.Plastic },
             { "FacewearGasMask", ItemCollisionMaterial.Plastic },
@@ -118,6 +123,8 @@ namespace SS3D.Systems.Audio.Editor
             { "LightTubeBroken", ItemCollisionMaterial.Glass },
             { "GlassSheet", ItemCollisionMaterial.Glass },
             { "Mug", ItemCollisionMaterial.Glass },
+            { "Mop", ItemCollisionMaterial.Plastic },
+            { "Bucket", ItemCollisionMaterial.Metal },
         };
 
         private static readonly HashSet<string> SilentItems = new()
@@ -133,6 +140,8 @@ namespace SS3D.Systems.Audio.Editor
             "Banana", "BananaPeel",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
             "DeadRatGrey", "DeadRatBrown",
+            // Rubber (JanitorPrefabSetup).
+            "ShoeGaloshes",
         };
 
         private static readonly Dictionary<string, AmbientLoopKind> MachineLoops = new()

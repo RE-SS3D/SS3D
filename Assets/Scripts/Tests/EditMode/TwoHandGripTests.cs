@@ -65,7 +65,7 @@ namespace SS3D.Tests.EditMode
             Item m4 = CreateGun(RangedWeaponProfile.M4);
 
             Assert.IsTrue(TwoHandedWeaponRules.TryResolveHandForItem(_hands, m4, _left, out Hand target));
-            Assert.AreSame(_left, target, "the left hand picks it up (the M4's grip hand is the right)");
+            Assert.AreSame(_left, target, "the left hand picks it up");
         }
 
         [Test]
@@ -139,12 +139,13 @@ namespace SS3D.Tests.EditMode
             _left.Container.AddItem(gun);
             Assert.IsTrue(TwoHandedWeaponRules.TryFindGripCandidate(_hands, out Hand gunHand, out Hand gripHand, out _));
             Assert.AreSame(_left, gunHand);
-            Assert.AreEqual(profile.RequiredHand, gripHand.Side, "it would be held in its grip hand");
+            Assert.AreSame(_right, gripHand, "it would move to the selected hand");
 
             _left.Container.RemoveItem(gun);
             _right.Container.AddItem(gun);
-            Assert.IsTrue(TwoHandedWeaponRules.TryFindGripCandidate(_hands, out gunHand, out _, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryFindGripCandidate(_hands, out gunHand, out gripHand, out _));
             Assert.AreSame(_right, gunHand);
+            Assert.AreSame(_right, gripHand, "it stays in the selected hand");
         }
 
         [Test]
@@ -181,7 +182,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(TwoHandedWeaponRules.IsHandReserved(_right, _hands), "the gun's own hand is not reserved");
             Assert.IsFalse(_hands.CanSelectHand(_left), "the resting hand cannot be selected");
             Assert.IsFalse(TwoHandedWeaponRules.IsAimedOneHanded(_hands));
-            Assert.IsFalse(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands), "a rifle held with both hands is always posed from the right");
+            Assert.IsFalse(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands), "a rifle held with both hands is posed from its own hand, the right");
         }
 
         [Test]
@@ -202,11 +203,26 @@ namespace SS3D.Tests.EditMode
         {
             Item m4 = CreateGun(RangedWeaponProfile.M4);
             _left.Container.AddItem(m4);
+            _right.Container.AddItem(CreateItem());
             SetGrip(true);
 
-            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out _, out _), "the gun sits in the left hand, not its grip hand");
+            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out _, out _), "the other hand holds something");
             Assert.IsFalse(TwoHandedWeaponRules.IsHandReserved(_right, _hands));
             Assert.IsTrue(_hands.CanSelectHand(_right));
+        }
+
+        [Test]
+        public void BothHandsOnAGunInTheLeftHand_ReserveTheRight_AndPoseFromTheLeft()
+        {
+            Item m4 = CreateGun(RangedWeaponProfile.M4);
+            _left.Container.AddItem(m4);
+            Select(_left);
+            SetGrip(true);
+
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out Hand gunHand, out _));
+            Assert.AreSame(_left, gunHand, "the gun stays in the hand it was gripped from");
+            Assert.IsTrue(TwoHandedWeaponRules.IsHandReserved(_right, _hands));
+            Assert.IsTrue(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands), "the stance is mirrored for the left hand");
         }
 
         [Test]
@@ -247,7 +263,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void GrippingAGunInTheLeftHand_MovesItToTheGripHand()
+        public void GrippingAGunInTheSelectedLeftHand_KeepsItThere()
+        {
+            Item m4 = CreateGun(RangedWeaponProfile.M4);
+            _left.Container.AddItem(m4);
+            Select(_left);
+
+            Assert.IsTrue(TwoHandedWeaponRules.TryFindGripCandidate(_hands, out Hand gunHand, out Hand gripHand, out _));
+            Assert.AreSame(_left, gripHand, "the selected hand keeps the gun");
+            Assert.IsTrue(TwoHandedWeaponRules.TryMoveGun(gunHand, gripHand));
+            Assert.AreSame(m4, _left.ItemInHand);
+        }
+
+        [Test]
+        public void GrippingAGunFromTheSelectedEmptyHand_MovesItIntoThatHand()
         {
             Item m4 = CreateGun(RangedWeaponProfile.M4);
             _left.Container.AddItem(m4);
@@ -255,7 +284,7 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsTrue(TwoHandedWeaponRules.TryMoveGun(gunHand, gripHand));
 
-            Assert.AreSame(m4, _right.ItemInHand);
+            Assert.AreSame(m4, _right.ItemInHand, "the right hand was selected");
             Assert.IsTrue(_left.IsEmpty(), "the left hand is free to rest on it");
             SetGrip(true);
             Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out Hand gripped, out _));

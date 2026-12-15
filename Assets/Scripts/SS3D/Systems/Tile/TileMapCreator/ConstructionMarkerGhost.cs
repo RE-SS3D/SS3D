@@ -1,5 +1,6 @@
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
 
@@ -7,14 +8,25 @@ namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
     /// The pin ghost for map editor markers (spawn points, starting air), which have no prefab of their own: a stem and a
-    /// head, coloured by the marker's kind.
+    /// head, coloured by the marker's kind. A liquid's is the ball a click places.
     /// </summary>
     internal static class ConstructionMarkerGhost
     {
-        public static GameObject Create(Vector3 position, string markerAssetName)
+        /// <param name="litres">How much liquid the ball of a liquid holds.</param>
+        public static GameObject Create(Vector3 position, string markerAssetName, float litres)
         {
             var root = new GameObject("MarkerHologram");
             root.transform.position = position + Vector3.up * 0.15f;
+
+            if (MapEditorLiquidCatalog.TryDecode(markerAssetName, out _))
+            {
+                GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                ball.transform.SetParent(root.transform, false);
+                ball.transform.localScale = Vector3.one * (2f * MapEditorLiquids.BallRadius(litres));
+                ball.transform.localPosition = Vector3.up * MapEditorLiquids.BallHeight(litres);
+                Object.Destroy(ball.GetComponent<Collider>());
+                return root;
+            }
 
             GameObject stem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             stem.transform.SetParent(root.transform, false);

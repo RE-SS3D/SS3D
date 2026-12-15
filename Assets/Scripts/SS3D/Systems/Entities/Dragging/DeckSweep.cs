@@ -37,6 +37,9 @@ namespace SS3D.Systems.Entities.Dragging
 
         public void Clear() => HasBox = false;
 
+        /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
+        public float Reach(Vector3 toward) => HasBox ? DragRules.BoxReach(_centreOffset, _extents, toward) : 0f;
+
         /// <summary>Moves <paramref name="target"/> by <paramref name="delta"/>, stopping short of the first hit; true when it hit.</summary>
         public bool Move(Transform target, Vector3 delta)
         {
@@ -46,12 +49,40 @@ namespace SS3D.Systems.Entities.Dragging
         }
 
         /// <summary>
+        /// Moves <paramref name="target"/> by <paramref name="delta"/> like <see cref="Move"/>, then slides what a hit left of the
+        /// move along the surface it hit (<see cref="DragRules.SlideRemainder"/>, one more sweep); true when it hit.
+        /// </summary>
+        public bool Slide(Transform target, Vector3 delta)
+        {
+            bool hit = TrySweep(target, delta, out float hitDistance, out Vector3 hitNormal);
+            Vector3 moved = DragRules.SweptStep(delta, hit, hitDistance);
+            target.position += moved;
+            if (!hit)
+            {
+                return false;
+            }
+
+            Vector3 rest = DragRules.SlideRemainder(delta, moved, hitNormal);
+            if (rest != Vector3.zero)
+            {
+                bool again = TrySweep(target, rest, out hitDistance, out _);
+                target.position += DragRules.SweptStep(rest, again, hitDistance);
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Casts the box along <paramref name="delta"/>, lifted and trimmed off the floor it stands on. False with no box
         /// (nothing solid to sweep) or nothing in the way.
         /// </summary>
-        public bool TrySweep(Transform target, Vector3 delta, out float hitDistance)
+        public bool TrySweep(Transform target, Vector3 delta, out float hitDistance) => TrySweep(target, delta, out hitDistance, out _);
+
+        /// <summary><see cref="TrySweep(Transform, Vector3, out float)"/>, with the normal of the surface it hit first.</summary>
+        public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal)
         {
             hitDistance = 0f;
+            hitNormal = Vector3.zero;
             float distance = delta.magnitude;
             if (!HasBox || distance <= 0f)
             {
@@ -87,6 +118,7 @@ namespace SS3D.Systems.Entities.Dragging
                 if (candidate.distance < hitDistance)
                 {
                     hitDistance = candidate.distance;
+                    hitNormal = candidate.normal;
                     hit = true;
                 }
             }

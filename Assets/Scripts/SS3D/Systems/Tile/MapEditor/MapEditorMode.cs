@@ -30,6 +30,8 @@ namespace SS3D.Systems.Tile.MapEditor
         FloorPaint = 107,
         /// <summary>Panelling on wall faces (<c>WallPanels</c>); painted onto walls, not placed.</summary>
         WallPanels = 108,
+        /// <summary>Balls of liquid that float over the floor until the round runs again (<c>Liquids/</c>).</summary>
+        Liquids = 109,
 
         // Lower
         Subfloor = 200,

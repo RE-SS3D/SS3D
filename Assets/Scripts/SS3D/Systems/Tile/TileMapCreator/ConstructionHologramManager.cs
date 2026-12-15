@@ -12,6 +12,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
 using System;
@@ -798,7 +799,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         public ConstructionHologram CreateMarkerHologram(Vector3 position, bool addToActive = true)
         {
-            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName);
+            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName, _mapEditor.LiquidLitres);
             ConstructionHologram hologram = new(root, position, _lastRegisteredDirection, 0f);
             if (addToActive)
                 _holograms.Add(hologram);
@@ -976,6 +977,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
                         return;
                     }
 
+                    if (MapEditorLiquidCatalog.TryDecode(_selectedMarkerAssetName, out _))
+                    {
+                        commands.Add(MapEditorLiquidCatalog.Place(_selectedMarkerAssetName, position, _mapEditor.LiquidLitres));
+                        return;
+                    }
+
                     commands.Add(new MapEditorCommandDto
                     {
                         Kind = MapEditorCommandKind.PlaceSpawnPoint,
@@ -1046,21 +1053,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 _mapEditor.SubmitCommands(commands.ToArray());
 
             if (skipped > 0)
-                _mapEditor.ShowLocalToast(FormatSkippedPlacementToast(skipped, commands.Count, skipMessages));
-        }
-
-        internal static string FormatSkippedPlacementToast(int skipped, int placed, List<string> skipMessages)
-        {
-            if (skipMessages.Count == 0)
-                return skipped == 1 ? "Cannot place here" : $"Skipped {skipped} tiles";
-
-            if (placed == 0 && skipped == 1)
-                return skipMessages[0];
-
-            if (skipMessages.Count == 1)
-                return $"Skipped {skipped} tiles: {skipMessages[0]}";
-
-            return $"Skipped {skipped} tiles: {string.Join("; ", skipMessages)}";
+                _mapEditor.ShowLocalToast(MapEditorPlacementToast.Skipped(skipped, commands.Count, skipMessages));
         }
 
         /// <summary>
@@ -1153,6 +1146,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 });
                 return true;
             }
+
+            if (scope == MapEditorDeleteScope.Liquid)
+                return MapEditorLiquidCatalog.TryClear(position, _mapEditor.LiquidLitres, into);
 
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
@@ -1338,20 +1334,21 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     hintAsset = "floor-decal";
                 }
             }
-            else if (map != null && scope == MapEditorDeleteScope.SpawnPoint)
+            else if (map != null && scope is MapEditorDeleteScope.SpawnPoint or MapEditorDeleteScope.GasMarker)
             {
-                if (tileSystem.SpawnPoints != null && tileSystem.SpawnPoints.HasAt(position))
+                if (scope == MapEditorDeleteScope.GasMarker ? tileSystem.GasMarkers?.HasAt(position) == true : tileSystem.SpawnPoints?.HasAt(position) == true)
                 {
                     _deleteTargets.Add(MapEditorDeleteTarget.SpawnPoint);
                     hintAsset = "spawn-point";
                 }
             }
-            else if (map != null && scope == MapEditorDeleteScope.GasMarker)
+            else if (map != null && scope == MapEditorDeleteScope.Liquid)
             {
-                if (tileSystem.GasMarkers != null && tileSystem.GasMarkers.HasAt(position))
+                // The flat marker a decal's delete shows, on the floor under the ball.
+                if (MapEditorLiquidCatalog.HasLiquidAt(position))
                 {
-                    _deleteTargets.Add(MapEditorDeleteTarget.SpawnPoint);
-                    hintAsset = "spawn-point";
+                    _deleteTargets.Add(MapEditorDeleteTarget.FloorDecal);
+                    hintAsset = "floor-decal";
                 }
             }
             else if (map != null && map.TryGetTileLocations(position, out ITileLocation[] locations))

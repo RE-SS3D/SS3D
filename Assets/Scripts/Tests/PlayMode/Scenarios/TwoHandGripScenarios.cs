@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a two-handed rifle is held and aimed with one hand until the owner puts the other hand on it (clicking its well, or the toggle X twice calls), the server then moves it to its grip hand and reserves the other hand, and it lets go when asked or when the gun leaves · Not cheaper because: the grip is a server-owned replicated flag set through an owner RPC, read back by the live hand containers, the selection and the body snapshot together
+    // Guards: a two-handed rifle is held and aimed with one hand until the owner puts the other hand on it (clicking its well, or the toggle X twice calls), the server then puts it in the selected hand and reserves the other hand, and it lets go when asked or when the gun leaves · Not cheaper because: the grip is a server-owned replicated flag set through an owner RPC, read back by the live hand containers, the selection and the body snapshot together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class TwoHandGripScenarios : ScenarioFixture
@@ -44,7 +44,7 @@ namespace SS3D.Tests
             hands.ServerSelectHand(right);
             Assert.IsTrue(hands.TryRequestGripFromHandClick(left), "clicking the rifle with the free hand selected is a grip");
             yield return WaitFor(() => hands.TwoHandGrip, "the server puts the hands on the rifle");
-            Assert.AreSame(m4, right.ItemInHand, "the rifle sits in its grip hand now");
+            Assert.AreSame(m4, right.ItemInHand, "the rifle moves to the selected hand");
             Assert.IsTrue(left.IsEmpty(), "and the left hand rests on it");
             Assert.AreSame(right, hands.SelectedHand, "the rifle's hand is the selected one");
             Assert.IsTrue(TwoHandedWeaponRules.IsHandReserved(left, hands));

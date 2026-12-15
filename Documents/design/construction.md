@@ -3,7 +3,7 @@
 > Status: active
 > Supersedes: the deferred draft of this file (pre-2026-10 review), which built every structure on a combine grammar that no longer exists and re-zoned areas when walls closed
 
-Covers what an engineer does with a toolbelt and a stack of sheets: re-lay a floor, patch a hull hole, weld a cracked wall back to whole, rebuild a wall or window a charge took out, put up a barricade, and take one down again. It is the constructive half of the structure explosives already breaks (`explosives-destruction.md` §3). Fabricating machines, doors and new deck into space are not part of this pass (§14).
+Covers what an engineer does with a toolbelt and a stack of sheets: re-lay a floor, patch a hull hole, weld a cracked wall back to whole, rebuild a wall or window a charge took out, put up a barricade, and take one down again. It is the constructive half of the structure explosives already breaks (`explosives-destruction.md` §3). It also covers building a machine from a frame (§9a). Fabricators, doors and new deck into space are not part of this pass (§14).
 
 The first round this serves is Nuclear Operatives: operatives blow walls, floors and the hull open, and this doc is how the crew answers.
 
@@ -15,7 +15,7 @@ Four decisions fall out of that:
 
 - **Building is staged, not one "place wall" action.** A wall goes up in steps you can see, the same reason explosives makes damage a visible ladder rather than a hidden counter (`explosives-destruction.md` §1).
 - **The object is the readout.** What a structure needs next is visible on the structure and in its examine text, never in a build menu or a progress panel (`crafting.md` §2's rule, kept).
-- **Few tools, each with a clear job.** Two tools and three materials cover everything in this doc (§2).
+- **Few tools, each with a clear job.** Two tools and three materials cover the station's structure (§2); machine frames add a screwdriver, wirecutters, cable and parts (§9a).
 - **Construction and destruction meet at one state.** A finished wall is explosives' Intact. The building ladder and the damage ladder never cross anywhere else (§9).
 
 ## 2. Tools and materials
@@ -29,7 +29,7 @@ Four decisions fall out of that:
 | **Floor tiles** | The walkable surface over plating |
 | **Wrench** | Secures furniture to the floor and frees it |
 
-Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). There is no screwdriver or rod step in this pass.
+Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
 
 **Securing furniture.** A wrench bolts furniture to the floor tile it stands on, or undoes the bolts, in 2 seconds with a ratchet sound (/tg/'s `default_unfasten_wrench`; owner, 2026-12-10). Bolted furniture can't be dragged. Loose furniture can, and a loose machine has no power and a loose generator makes none and won't start. Vending machines, the jukebox, the water cooler and the portable generator start bolted; lockers start loose. A running generator can't be unbolted. Bolting down needs a floor tile with no other furniture on it. What the wrench does differently in /tg/ waits: canisters connect to a pipe port, tanks open their tap, chairs come apart.
 
@@ -130,6 +130,32 @@ Deconstruction takes clearly longer than building, and it makes no debris. Anyon
 
 **The contrast is the point.** Deconstruction is slow, quiet, tool-gated and gives material back. A breach is instant, loud, and leaves only wreckage. Same structure, two exits.
 
+## 9a. Machine frames
+
+A machine is built from a frame, in /tg/'s order (`/obj/structure/frame/machine`, `code/game/machinery/machine_frame.dm`). **The circuit board says which machine it becomes**: one frame, many machines. The parts the board asks for go in, in any order.
+
+| From | Action | Result |
+|---|---|---|
+| Clear floor | 5 steel sheets: Build machine frame | Empty frame, loose, facing the builder |
+| Empty frame | 5 cable | Wired frame |
+| Wired frame | A circuit board | Boarded frame |
+| Boarded frame | Each part the board lists | The part goes into the frame |
+| Boarded frame with every part | Screwdriver | The board's machine, facing as the frame did |
+
+Sheets on a clear floor now offer two things: the girder stays the plain click, and the frame is the second choice on the radial.
+
+**Backwards, each step returns what it took.** A crowbar pulls the board and parts out; wirecutters take the cable; a welder cuts apart an empty, unbolted frame for its sheets (/tg/ `code/game/machinery/constructable_frame.dm`). On a finished machine, a screwdriver opens the maintenance panel and a crowbar then takes it back to a bolted, wired frame, dropping the board, the parts and anything it held (/tg/ `default_deconstruction_crowbar`, `code/game/machinery/_machinery.dm`). Machines already on the map come apart the same way. Cutting a frame apart takes about as long as building it, an exception to §9: it is /tg/'s 2 seconds.
+
+- **The frame says what it needs.** Examine gives the next step and the parts still missing; a board's examine lists what it takes (/tg/ `code/game/objects/items/circuitboards/circuitboard.dm`). There is still no build menu (§3). The frame's wiring and circuit board meshes appear at the wired and boarded stages (matching /tg/'s `box_0` / `box_1` / `box_2` states); individual installed part models come later, with examine as the parts readout.
+- **A built machine holds only what went into it.** So a machine that would start with free stock, such as a vending machine or an SMES with its cells, can't be built from a frame yet.
+- **Nothing is lost quietly.** What went into a frame is inside it: blow the frame apart and it drops. A destroyed finished machine stays destroyed (`explosives-destruction.md` §9).
+- **A new frame is loose.** Pull it where it belongs and wrench it down (§2). It can be unbolted and pulled again, even with its board in. Finishing it needs it bolted.
+- **Anyone can build** (§2), and the steps are timed and interruptible like every other (§3).
+- **First machines:** cell charger and microwave. The charger takes a capacitor. The microwave takes a micro laser, a matter bin, a capacitor, 2 cable and 2 glass sheets (/tg/ `code/game/objects/items/circuitboards/machines/machine_circuitboards.dm`). Part tiers don't exist.
+- **Boards and parts** are placed by the maps until there is a fabricator.
+
+Feel: building the frame ~2.5 s, wiring ~2 s, board and parts ~1 s each, screwdriver ~0.5 s, crowbar and wirecutters ~2 s.
+
 ## 10. Feel targets
 
 Exact numbers are a balancing pass. These set the intended feel for a short round:
@@ -153,7 +179,8 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
 - **Radial menu verbs** for each action where one target offers more than one: Repair, Weld seams, Cut seams, Pry tile, Clear wreckage, Pull plate, Dismantle girder.
-- **Sound and sparks** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. They are the primary feedback alongside the ring.
+- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (nuts/bolts/gears for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. They are the primary feedback alongside the ring.
+- **Hands stay clear of consumable stacks while working** (3D readability): during timed building and assembly steps that consume a material, tile, cable, board or part, that held item hides in hand until the step completes, cancels, or leaves the hand, so sheets and panels do not clip through the work pose. Tools (welder, crowbar, wrench, wirecutters, screwdriver) always stay visible in hand.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).
 
 A paper engineering quick reference in the engineering closet is a possible later aid if testers can't work out the steps. The PDA construction guide waits for the PDA (`crafting.md` §2).
@@ -201,17 +228,19 @@ A paper engineering quick reference in the engineering closet is a possible late
 | Working in vacuum and wind | `armor.md` §3 (suit seal, magboots), `atmospherics.md` |
 | Stacks of sheets and tiles | `inventory-storage.md` §5 |
 | Use-item-on-target action | shared with `crafting.md` |
+| Machine frames, hand assembly | `crafting.md` §2a, `electricity.md` (what a built machine draws) |
 | Examine stage and next-step text | `examine.md` §5, §7 |
 | Radial verbs, outlines | `main-hud.md` |
 
 ## 14. Out of scope for this pass
 
-- **Doors.** Rebuilding or building a door needs electronics and access, the start of machine fabrication. A destroyed door stays destroyed this pass
-- **Machine and furniture fabrication or repair**, including broken tables and machines (`explosives-destruction.md` §9)
+- **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
+- **Fabricators, and repairing machines and furniture**: nothing prints boards or parts, and broken tables and machines stay broken (`explosives-destruction.md` §9)
+- **Machines that would start with free stock** (§9a), and computer consoles
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
 - **Grilles**
-- **Screwdriver and rod steps**, and wrench steps in building (the wrench secures furniture, §2)
+- **Screwdriver, rod and wrench steps** in walls, floors and windows (the wrench secures furniture, §2)
 - **A build menu, blueprints or multi-tile templates**, and RCD-style instant building
 - **The PDA construction guide**, until the PDA exists
 - **Area changes from construction**, by the 2026-10 review (`area.md` §3)

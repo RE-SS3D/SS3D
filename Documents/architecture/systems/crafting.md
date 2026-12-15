@@ -1,7 +1,7 @@
 > Code paths: none (obsolete runtime purged)
 > Entry points: none — redesign not started
 > Status: stub
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 702850b50 — 2026-12-14
 
 # Crafting
 
@@ -9,8 +9,7 @@
 
 Obsolete recipe-crafting runtime, hand `Craft` extension, uGUI menu, recipe assets, and
 `CraftingSubSystem` hub registration were **purged** (TECH_DEBT 1.6). Do not reintroduce those
-types. The design is `deferred` (no milestone up to MVP2 needs it); future freeform crafting
-follows it only — no implementation yet. Only leftover: the unused `InteractionIcons.Crafting`
+types. Hand-assembled item-on-item recipes ([crafting.md](../../design/crafting.md) §2a, first pass: makeshift spear) now live in [assembly](assembly.md); fabricators and the rest of the deferred design remain unbuilt. Only leftover: the unused `InteractionIcons.Crafting`
 codegen constant in `Assets/Scripts/SS3D/Data/Generated/InteractionIcons.cs`. Substances
 `RecipeDefinition` is chemistry reactions, not crafting.
 

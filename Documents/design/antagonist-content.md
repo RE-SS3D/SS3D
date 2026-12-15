@@ -178,9 +178,10 @@ instead (`round-config.md` §3).
 What a Nuclear Operatives round is in this pass:
 
 - **Ops start geared, off the station, on a spawn pad.** Each operative spawns at an operative spawn
-  point placed on the map (`creative-mode.md` §2) with a fixed kit: hardsuit and internals, a gun and
-  spare magazines (`combat.md` §3), an ID with the access an operative needs, and the tools to load
-  and arm the device. No shopping, no starting decisions beyond the plan.
+  point placed on the map (`creative-mode.md` §2) with a fixed kit: hardsuit (with its integrated
+  helmet deployed on, `armor.md` §3) and internals, a gun and spare magazines (`combat.md` §3), an ID
+  with the access an operative needs, and the tools to load and arm the device. No shopping, no
+  starting decisions beyond the plan.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
   authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. The
   crew know the ops can track it, so moving the disk is a real defensive play, not a way to make the

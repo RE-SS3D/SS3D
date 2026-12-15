@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using EditorTests;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -277,11 +278,11 @@ namespace SS3D.Tests.EditMode
             PlacedTileObject empty = Turf(setup);
             empty.ServerSetIntegrity(StructuralIntegrityRules.DefaultWindowFrameMaxIntegrity, StructuralIntegrityStage.Intact);
 
-            ConstructionRule glaze = ConstructionRecipes.Get(ConstructionStep.GlazeFrame);
+            AssemblyStepRule glaze = ConstructionRecipes.Get(ConstructionStep.GlazeFrame);
             Assert.IsTrue(ConstructionObjectRules.Matches(glaze, empty, setup.Context.Map, (_, _) => false));
             Assert.AreEqual(WindowFrameRules.WindowOf(WindowFrameRules.Frame),
                 ConstructionApply.ResultNameOnMap(glaze, experimentalWallsMap: true));
-            Assert.AreEqual(ConstructionInput.GlassSheet, glaze.Input);
+            Assert.AreEqual(ConstructionInput.GlassSheet, ConstructionInputs.InputOf(glaze));
             Assert.IsTrue(ConstructionObjectRules.Matches(ConstructionRecipes.Get(ConstructionStep.DismantleFrame), empty,
                 setup.Context.Map, (_, _) => false));
         }

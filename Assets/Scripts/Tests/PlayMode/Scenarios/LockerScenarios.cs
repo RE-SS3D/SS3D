@@ -7,9 +7,11 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -35,6 +37,31 @@ namespace SS3D.Tests
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         private Vector3 Front => _locker.transform.forward;
+
+        [UnityTest]
+        public IEnumerator ArmoryLocker_StartsLocked_AndRequiresArmoryAccess()
+        {
+            yield return PlaceLockerVariant("LockerArmory");
+            Assert.IsTrue(_locker.IsLocked.Value, "The armory locker starts locked");
+
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+            {
+                jobCard.Delete();
+            }
+
+            IDCard card = InHand(Items.IDCard).GetComponent<IDCard>();
+            IdAccessSubSystem access = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord record = access.CreateCrewRecord("Scenario", "Officer", Department.Security, new AccessMask(AccessLevel.Security));
+            access.BindIdCard(card, record.Id);
+            Assert.IsNotNull(Run(_locker.gameObject, "UnlockLocker"), "Security access alone cannot unlock the armory");
+            Assert.IsTrue(_locker.IsLocked.Value);
+
+            yield return Console.Expect("accessgrant me Armory", "Granted");
+            Assert.IsNull(Run(_locker.gameObject, "UnlockLocker"), "An Armory credential can unlock it");
+            yield return WaitFor(() => !_locker.IsLocked.Value, "the lock releases");
+            yield return Open();
+        }
 
         [UnityTest]
         public IEnumerator OpenLocker_PilesUpWhatIsPutIn_AndAClickTakesItOut()
@@ -211,9 +238,11 @@ namespace SS3D.Tests
         private static PlacedItemObject OnMap(Item item) =>
             Tiles.CurrentMap.PlacedItems.FirstOrDefault(known => known != null && known.gameObject == item.gameObject);
 
-        private IEnumerator PlaceLocker(params string[] contents)
+        private IEnumerator PlaceLocker(params string[] contents) => PlaceLockerVariant("Locker", contents);
+
+        private IEnumerator PlaceLockerVariant(string name, params string[] contents)
         {
-            TileObjectSo tile = (TileObjectSo)Tiles.GetAsset("Locker");
+            TileObjectSo tile = (TileObjectSo)Tiles.GetAsset(name);
             ChangesRoom = true;
             Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(tile, LockerCell, Direction.North, true, false, false, out GameObject placed),
                 "The locker places");

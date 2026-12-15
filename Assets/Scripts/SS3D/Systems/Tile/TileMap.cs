@@ -59,7 +59,7 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public IReadOnlyDictionary<string, int> LastLoadSkipped => _lastLoadSkipped;
 
-        private void CountSkipped(string assetName)
+        public void CountSkipped(string assetName)
         {
             string key = string.IsNullOrEmpty(assetName) ? "(unnamed)" : assetName;
             _lastLoadSkipped[key] = _lastLoadSkipped.TryGetValue(key, out int count) ? count + 1 : 1;

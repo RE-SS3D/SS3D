@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Health/
 > Entry points: HumanHealthController, HealthSimulation, OrganSimulation, ShockSimulation
 > Status: partial
-> Verified: d870bf98c — 2026-12-02
+> Verified: 933bf79a3 — 2026-12-14
 
 # Health
 
@@ -29,7 +29,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/Health/HealthScreenEffectMapper.cs` — local-owner snapshot → `ScreenEffectsSubSystem` intensities
 - `Assets/Scripts/SS3D/Systems/Health/HealthAlertStackMapper.cs` — snapshot → health alert signals (no MainHud types); Main HUD merges with atmos
 - `Assets/Scripts/SS3D/Systems/Health/HealthEnvironmentExposure.cs` / `HealthEnvironmentState.cs` — turf breathability, env burn, breath moles; a worn seal's heat protection, or a punctured one's cold protection, scales the burn
-- `Assets/Scripts/SS3D/Systems/Health/EvaGearController.cs` — internals and magboot switches on Human; finds the tank (suit storage, pocket, hand), and turns a switch off when its gear goes away. `MagbootsAnchored` reads synced state, so the owner's movement and every peer's footsteps agree with the server's wind check. `WearsSealedSuit` (a `SealedGearItemExtension` in the ExoSuit slot) tells footsteps the feet are covered
+- `Assets/Scripts/SS3D/Systems/Health/EvaGearController.cs` — internals, magboot and integrated suit helmet switches on Human; finds the tank (suit storage, pocket, hand), turns switches off when their gear goes away, derives integrated helmet deployment directly from the `Head` slot (`ServerSetHelmet`, `OwnerNotice` when headgear blocks deployment, auto-deploy on `OnInventorySetUp` for `StartsDeployedOnLoadout`, auto-retract on suit removal). `MagbootsAnchored` reads synced state, so the owner's movement and every peer's footsteps agree with the server's wind check. `WearsSealedSuit` (a `SealedGearItemExtension` in the ExoSuit slot) tells footsteps the feet are covered
+- `Assets/Scripts/SS3D/Systems/Health/IntegratedHelmetItemExtension.cs` — marks a suit with a built-in deployable helmet (`_helmetAsset`, `_startsDeployedOnLoadout`); holds helmet armor integrity and seal breach/wear in memory on the suit across retract/deploy cycles
 - `Assets/Scripts/SS3D/Systems/Health/MagbootItemExtension.cs` — marks one boot; `EvaGearController` needs one on each foot
 - `Assets/Scripts/SS3D/Systems/Health/GasTankItemExtension.cs` / `GasTankMix.cs` — server-side moles per gas with a synced fill fraction; no pressure model or atmos link
 - `Assets/Scripts/SS3D/Systems/Health/AtmosAlertStackMapper.cs` / `AtmosScreenEffectMapper.cs` — synced Environment → alerts / HotRoom/Cold/Fire screens
@@ -48,16 +49,16 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/BandageInteraction.cs` — stop bleeding (Phase 1)
 - `Assets/Scripts/SS3D/Systems/Health/HealthPersonalAudioMapper.cs` — local-owner heartbeat + labored breathing (oxy/critical/damaged lungs); max-merged with stamina in `PersonalAudioSubSystem`
 - `Assets/Scripts/SS3D/Systems/Health/HealthAudioTrackIds.cs` — gasp/choke/scream/blood clip ids
-- `Assets/Scripts/SS3D/Systems/Health/WoundVfx.cs` — per-zone trickle + **on-hit impact spray** (`PlayImpactBurst`); anchors prefer armature `ZoneTargetCollider` bones; trickle/decal/floor drip scale with snapshot bleed rates; spray is ObserversRpc from `ApplyDamage` / sever (not bleed-onset alone). Hit flesh/blood SFX play server-side alongside spray.
+- `Assets/Scripts/SS3D/Systems/Health/WoundVfx.cs` — per-zone trickle + **on-hit impact spray** (`PlayImpactBurst`); anchors prefer armature `ZoneTargetCollider` bones; trickle and decal scale with snapshot bleed rates. The server drips what the body lost on the shared floor, under a bleeding wound, and throws a few drops on a hit (`FloorLiquidSubSystem.ServerDrip`, [liquids](liquids.md)); spray is ObserversRpc from `ApplyDamage` / sever (not bleed-onset alone). Hit flesh/blood SFX play server-side alongside spray.
 - `Assets/Scripts/SS3D/Systems/Health/IBloodCover.cs` — zones whose blood is kept in. `WoundVfx` combines every cover on the body and its worn items and hides trickle, body decal and floor drip there (never the spray, never a severed zone). `SealedGearItemExtension` is one while unbreached, if its `_keepsBloodIn` is ticked (the hardsuit yes, its helmet no).
 - `Assets/Scripts/SS3D/Systems/Health/HealthSnapshot.cs` — synced vitals + `BleedingRatePacked` / `TotalBleedingRate` for client VFX, and `ZoneBurnPacked` (per-zone burn in 5-point steps) for body soot
 - `Assets/Scripts/SS3D/Systems/Health/CharacterSoot.cs` / `CharacterSootRules.cs` / `CharacterSootView.cs` — fire soot on people (cosmetic, owner 2026-12-09). Skin soot follows each zone's burn and heals with it. A worn garment's soot builds from the air at the wearer's tile (the room-char rate, legs fastest) and from napalm on a zone; it lives on the garment's `ClothSoot` (Inventory, a SyncVar of one byte per zone), so it stays on a jumpsuit that comes off and shows, as one level, on the folded item on the floor. Both recipes put the components on: `CharacterSootPrefabSetup` (Human recipes) and `ClothSootPrefabSetup` (inventory content recipes). The view skips a character no camera sees and leaves never-sooted renderers alone. The view sends 16 bone capsules and the zone levels per renderer, again only when a bone has moved 4 mm or turned 2 degrees from what the shader has, the look changed (`CharacterSootView.Look`), or 30 frames passed; `Station_NearestCapsule` in `StationScorch.hlsl` picks each pixel's zone from the nearest capsule, and `Station_CharacterSoot` reads it. The same capsules carry a gib's blood (`CharacterSoot.AddBlood`, from [health-gib](health-gib.md)'s `GibSpatter`): each keeps two bursts in its bone frame (`_SS3DCharacterBlood`), drawn by `Station_CharacterBlood` in `StationBlood.hlsl`, and a bloody body keeps sending capsules like a sooted one. A worn garment's renderer draws the bursts its item keeps (`ClothSoot.Blood`, client-only, written by `CharacterSootView.AddBurst` for each garment shown then), so the blood moves with the garment; folded, `ClothSoot.ClientShowFoldedBlood` raises the item's own `_SS3DBlood` level
-- `Assets/Scripts/SS3D/Systems/Health/BloodDecalSpawner.cs` — pooled URP floor blood decals
+- `Assets/Scripts/SS3D/Systems/Health/BloodDecalSpawner.cs` — the wound decals' material, and `RotationOntoSurface` for any decal; blood on the floor is [liquids](liquids.md)
 - `Assets/Scripts/SS3D/Systems/Health/BleedingVfxCatalog.cs` — Resources catalog; tints white mask splatters for Decal `Base_Map`
 - `Assets/Scripts/SS3D/Rendering/URP/DecalRenderingLayers.cs` — floor vs character DecalProjector rendering-layer masks
 - `Assets/Content/WorldObjects/World/VFX/Health/BloodDecal.mat` + `BloodFloorDecal.prefab` — URP Decal assets (keep **Opaque**)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/IZoneTargetedTreatment.cs` — marker on every zone-targeted medical item extension; the Main HUD shows the zone reticle + body-part label in Help while one is in the selected hand ([inventory](inventory.md)). New zone-targeted treatment items must implement it.
-- `Assets/Scripts/SS3D/Systems/Health/Interactions/BurnDressingInteraction.cs` — zone burn heal (Phase 5)
+- `Assets/Scripts/SS3D/Systems/Health/Interactions/DressingInteraction.cs` / `DressingItemExtension.cs` / `DressingKind.cs` — one zone-targeted patch interaction for every dressing: the burn patch heals burn (`BurnDressingHealAmount`), the brute patch brute (`BrutePatchHealAmount`, 25; owner 2026-12-14), on your own or another body, and is used up; the patch prefab's `DressingItemExtension._heals` says which
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/SplintInteraction.cs` — limb splint (Phase 5)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/OxygenTreatmentInteraction.cs` — oxy debt relief (Phase 5)
 - `Assets/Scripts/SS3D/Systems/Health/Interactions/CprInteraction.cs` + `HandCprExtension.cs` — chest CPR (Phase 5)
@@ -71,12 +72,13 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 ## Extension points
 
-- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)).
+- Map Editor invincibility (`EntityInvincibility`) gates damage, ordinary severing and turf exposure; forced severing may bypass it. This per-connection playtest setting outlives the editor overlay ([tile](tile.md)). An admin's godmode is per body (`SetServerBody`, the [admin inspector](admin-inspector.md)) and server-only. Tools set a pool outright with `SetPool(SystemicPool, value)` (the `blood` command, the inspector), and `HealthAdmin` gives the inspector a full heal and brute and burn as totals.
 
 - `IHealthEffectModifier` — virology/chemistry/stamina deltas (Phase 7+)
 - `ApplyDamage(BodyZone, MeleeDamagePacket)` — melee combat input (`MeleeDamagePacket` lives in Health)
 - `ApplyDamage(BodyZone, brute, burn, side, bruteType)` — direct damage (console `hurt`, blast, napalm). It defaults to `HitSide.Center` and `BruteType.Blunt`; pass the real subtype or bleeding and severing are wrong
 - `ApplyTreatment(...)` — zone treatments including splint flag (Phase 5)
+- **New dressing** (a patch that heals one kind of damage on a zone): a `DressingKind` value and its case in each of `DressingInteraction`'s switches, a `DressingItemExtension` with that kind on the patch prefab, and its row in `DressingKindAuditTests`. Don't copy the interaction (it was copied once, for the brute patch, and folded back in review)
 - `ApplyBloodTransfusion` / `ApplyOxyRelief` / `ApplyAntitoxin` / `ApplyCpr` — systemic field treatments (Phase 5)
 - `ZoneTargetResolver.TryResolveCombatZone` — zone raycast + groin banding for Harm hits (`ZoneTargetCollider` is the contract; bones may be on Characters)
 - `ZoneTargetResolver.TryResolveHoverZone` / `GetReticleLabel` / `IsMeleeZoneReachInRange` — Main HUD + combat (exclude-self overload; AnatomyNode limb meshes; closest-point melee reach). Hover/hitscan accept optional `maxRayDistance` (default 8 m; ranged passes weapon max range).
@@ -104,7 +106,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - **Bleed particles float beside the limb:** do not parent VFX to `AnatomyNode` roots first — those prefab pivots do not follow the skinned mesh. Prefer `ZoneTargetCollider` bone transforms (see `WoundVfx.EnsureAnchors`).
 - **Bleed particle look:** `BloodParticle.mat` uses soft `Assets/Art/Textures/World/VFX/Health/blood_droplet.png` (round falloff), not `splatter.png` (decal mask). Keep drip emission visible; weird “paper cutout” drips were the texture, not rate.
 - **Drips visible spawning on the mesh:** emission is at the bone anchor. Fade alpha in over the first ~5% of lifetime (`DripSpawnInvisibleLifetimeFraction` in `WoundVfx`) so droplets clear the surface before drawing; do not only raise start speed (that still shows a spawn pop).
-- **Body blood missing on worn jumpsuit:** worn cloth is `ClothesDisplayer` → `ClothedBodyPart` on Default. Simple Toon must sample DBuffer (`#ifdef _DBUFFER` + `ApplyDecalToBaseColor`). Wound projectors must aim into the mesh (`BloodDecalSpawner.RotationOntoSurface` + outward offset) — identity local rotation on the bone misses skin/clothing so only floor stamps from `BloodDecalSpawner.SpawnAtAnchor` were visible.
+- **Body blood missing on worn jumpsuit:** worn cloth is `ClothesDisplayer` → `ClothedBodyPart` on Default. Simple Toon must sample DBuffer (`#ifdef _DBUFFER` + `ApplyDecalToBaseColor`). Wound projectors must aim into the mesh (`BloodDecalSpawner.RotationOntoSurface` + outward offset) — identity local rotation on the bone misses skin/clothing.
 - **An `IBloodCover` must answer from synced state:** `WoundVfx` asks on every peer, so a server-only flag would hide blood on the host and not on clients. It asks again on each snapshot of a bleeding body and on each floor drop, so a cover needs no change event.
 - **Death re-triggers every health tick:** `TickHealth` must latch death (`_deathTriggered`) and stop ticking; otherwise `Human.Kill()` re-runs every second (ghost spam / dispose races). `WoundVfx` also clears and disables on `HealthState.Dead`.
 - **Pain scream on corpses:** `TryPlayPainScream` must gate on dead / unconscious / non-`Locomotion` presentation — `ApplyDamage` still runs on bodies (flesh hit SFX OK); do not scream after death.
@@ -132,7 +134,8 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,editmode`: the health simulation, treatment and environment exposure EditMode tests. `ShockSimulationTests` pins the M4 outcomes (center mass Downed at 6–9 hits, Critical at 10–14; arms not Downed before 12; hardsuit ≥ 1.5× the hits) through the same zone/armor/shock steps the controller runs.
-- `Testing/ui/validate.sh --steps compile,scenarios:Medical` (`MedicalScenarios`): bandaging a bleeding wound on yourself.
+- `Testing/ui/validate.sh --steps compile,scenarios:Medical` (`MedicalScenarios`): bandaging a bleeding wound on yourself; a brute patch isn't offered on an unhurt body, then heals 25 brute and is used up.
+- EditMode `DressingTests` (each kind reads, heals and names its own damage) and AssetAudit `DressingKindAuditTests` (each patch prefab heals what it's named for).
 - `Testing/ui/validate.sh --steps compile,scenarios:Combat` (`ShockScenarios`): an M4 burst downs a dummy, bandages stand it up, a second burst makes it Critical; Help up; a hardsuit takes more rounds. `scenarios:NukeOps` checks a Downed or Critical operative keeps the round going. `mppm:downed`: the remote owner sees its own body Downed and stands again after a heal. `ArmWoundScenarios` (Combat): three pistol rounds taking an arm to Severe empty that hand only; a Downed body keeps its gun. `mppm:bloodloss`: at 0.5 blood the remote owner can't sprint and moves at ≤ 0.85, then sprints again at 1.
 - EditMode: `LungTests` (oxy formula A × L table, weakest-link bottleneck, one-lung compensation, pressure floor and breach rescue, breathing-cue threshold, lateral lung damage), `DamageSubtypeTests`, `WeaponBruteTypeAuditTests` (prefab subtypes), `BloodCapacityTests`, `BloodBandTests`, `ArmDropTests`, `ShockSimulationTests` (M4 targets), `DownedBodyTests`, `ShockFeedbackTests`, `HitReactionTests`.
 - `Testing/ui/validate.sh --steps compile,scenarios:Environment` (`EnvironmentScenarios`): plasma in the room drives a body critical through the real atmos → health tick (~17 s: toxin intake is capped at 0.08/tick against 0.03/tick liver clearance, so more gas doesn't speed it up).
@@ -140,7 +143,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 ## Depends on / Used by
 
 - **Depends on:** [entities](entities.md), [interactions-framework](interactions-framework.md), [screen-effects](screen-effects.md), [audio](audio.md) (`PersonalAudioSubSystem`, hit/gasp pool), [atmospherics](atmospherics.md) (turf sample)
-- **Used by:** [machine-interface](machine-interface.md) (health scanner readout), [combat](combat.md) (melee zone hits), [inventory](inventory.md) (Main HUD alert stack), dev console `hurt`/`heal`, `HumanoidLivingController` / `HumanoidBodyStateBridge` (movement multiplier / limp + `InjuredLeg` / injured-arm presentation), `Hand` (arm debuff stub)
+- **Used by:** [cleaning](cleaning.md) (`BodyWaste` throws up when `ToxinConcentration` reaches 0.25), [machine-interface](machine-interface.md) (health scanner readout), [combat](combat.md) (melee zone hits), [inventory](inventory.md) (Main HUD alert stack), dev console `hurt`/`heal`, `HumanoidLivingController` / `HumanoidBodyStateBridge` (movement multiplier / limp + `InjuredLeg` / injured-arm presentation), `Hand` (arm debuff stub)
 - **Stamina:** [stamina](stamina.md) Phase 7a core — regen/encumbrance/overdraw→oxy; breathing max-merge with health
 
 ## Related docs

@@ -1,0 +1,107 @@
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+
+namespace SS3D.Systems.Assembly
+{
+    /// <summary>
+    /// Mutable held-item input passed to <see cref="AssemblyEngine.TryExecute"/> so real gameplay
+    /// and pure EditMode tests share the exact spend/transfer contract.
+    /// </summary>
+    public interface IAssemblyInput
+    {
+        AssemblyInputInfo Info { get; }
+
+        /// <summary>Underlying scene <see cref="Item"/>, or null in pure unit tests.</summary>
+        Item HeldItem { get; }
+
+        bool CanSpend(int count);
+
+        bool TrySpend(int count);
+    }
+
+    /// <summary>
+    /// Host contract for an object participating in the assembly graph: a machine frame,
+    /// an item being hand-assembled, or a finished machine that can be torn down.
+    /// </summary>
+    public interface IAssemblyHost
+    {
+        string Node { get; }
+
+        string BoardAssetName { get; }
+
+        bool Anchored { get; }
+
+        bool PanelOpen { get; }
+
+        /// <summary>True when this host is Intact and unpanelled (defaults true for non-structural hosts).</summary>
+        bool IsIntact => true;
+
+        /// <summary>True when this host is a reinforced structure (defaults false).</summary>
+        bool IsReinforced => false;
+
+        /// <summary>True when this host has no stored materials inside it (defaults true).</summary>
+        bool IsStorageEmpty => true;
+
+        Vector3 Position { get; }
+
+        /// <summary>Underlying scene <see cref="Item"/> if this host is an item, else null (prevents self-use).</summary>
+        Item HostItem { get; }
+
+        /// <summary>True when this host is an item currently held in either hand of the acting body (decision 20).</summary>
+        bool IsInHandsOf(IInteractionSource source);
+
+        /// <summary>Total stored units of <paramref name="assetName"/> across all stacks in this host.</summary>
+        int GetStoredCount(string assetName);
+
+        /// <summary>Dry-run check that storing <paramref name="count"/> units of <paramref name="assetName"/> can succeed.</summary>
+        bool CanStore(string assetName, int count);
+
+        /// <summary>
+        /// Server: atomically takes <paramref name="count"/> units of <paramref name="assetName"/> from
+        /// <paramref name="input"/> and stores them in this host. Spends nothing when it returns false.
+        /// </summary>
+        bool TryStore(string assetName, int count, IAssemblyInput input);
+
+        /// <summary>Server: releases <paramref name="count"/> stored units of <paramref name="assetName"/> into the world.</summary>
+        void Release(string assetName, int count);
+
+        /// <summary>Server: updates the host's current graph node and installed circuit board.</summary>
+        void SetNode(string node, string boardAssetName);
+
+        /// <summary>Dry-run check that replacing this host with <paramref name="resultAssetName"/> can succeed.</summary>
+        bool TryDryRunReplace(string resultAssetName);
+
+        /// <summary>Server: replaces this host with <paramref name="resultAssetName"/>.</summary>
+        bool TryReplace(string resultAssetName);
+
+        /// <summary>Server: tears down a finished machine into a bolted wired frame, dropping contents, board and parts.</summary>
+        bool TryTeardown(AssemblyBoardRecipe board);
+    }
+
+    /// <summary>
+    /// Extension of <see cref="IAssemblyHost"/> for tile and cell steps (walls, windows, girders, floors,
+    /// hull holes, wreckage, repairs, and welding an empty machine frame apart).
+    /// </summary>
+    public interface ITileAssemblyHost : IAssemblyHost
+    {
+        /// <summary>Client + server dry-run validation for tile/cell placement or removal rules.</summary>
+        bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input);
+
+        /// <summary>Server: places a tile on the cell (hull hole, floor tile, girder, machine frame).</summary>
+        bool TryPlaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand);
+
+        /// <summary>Server: replaces the placed tile with the next stage (carrying setup, dual-grid names, optional returns).</summary>
+        bool TryReplaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand);
+
+        /// <summary>Server: clears the placed tile from <see cref="AssemblyStepRule.Layer"/> and gives optional returns.</summary>
+        bool TryRemoveTile(AssemblyStepRule step, Hand actorHand);
+
+        /// <summary>Server: repairs a damaged/cracked tile back to Intact.</summary>
+        bool TryRepairTile(AssemblyStepRule step);
+
+        /// <summary>Server: clears turf wreckage on the cell and gives optional returns.</summary>
+        bool TryClearWreckage(AssemblyStepRule step, Hand actorHand);
+    }
+}

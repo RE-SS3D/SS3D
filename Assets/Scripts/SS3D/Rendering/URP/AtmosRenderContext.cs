@@ -28,6 +28,12 @@ namespace SS3D.Rendering.URP
             /// <summary>CPU copy of <see cref="Flow"/> (packed RG per texel) for world-space wind effects.</summary>
             public float[] FlowData;
 
+            /// <summary>
+            /// Scales packed flow so that what draws at full strength is the wind it always drew at; 0 reads as 1. The
+            /// atlas packs up to the sim's top wind speed, for an owner predicting its push, and visuals saturate sooner.
+            /// </summary>
+            public float FlowVisualGain;
+
             /// <summary>CPU copy of <see cref="Pressure"/> in kPa, for what the listener hears.</summary>
             public float[] PressureData;
 

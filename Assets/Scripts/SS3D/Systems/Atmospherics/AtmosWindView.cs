@@ -46,7 +46,7 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>The published flow at a world position, or still air with no atlas.</summary>
         public Vector2 SampleFlow(float worldX, float worldZ) =>
             AtmosRenderContext.TryGetSnapshot(out AtmosRenderContext.Snapshot snapshot)
-                ? AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, worldX, worldZ)
+                ? AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, worldX, worldZ))
                 : Vector2.zero;
 
 
@@ -165,7 +165,7 @@ namespace SS3D.Systems.Atmospherics
             Vector2 offset = Random.insideUnitCircle * SpawnRadius;
             float x = focus.x + offset.x;
             float z = focus.z + offset.y;
-            Vector2 flow = AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, x, z);
+            Vector2 flow = AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, x, z));
             float strength = flow.magnitude;
             if (strength < MinFlow || Random.value > strength)
                 return;
@@ -184,7 +184,7 @@ namespace SS3D.Systems.Atmospherics
         {
             int first = streak * PointsPerStreak;
             Vector3 head = _points[first];
-            Vector2 flow = AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, head.x, head.z);
+            Vector2 flow = AtmosCellVisualEncoding.VisualFlow(AtmosCellVisualEncoding.SampleFlow(snapshot.FlowData, snapshot.AtlasBounds, head.x, head.z));
             float strength = flow.magnitude;
             _strength[streak] = strength;
 

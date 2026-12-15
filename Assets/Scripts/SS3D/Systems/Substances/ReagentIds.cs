@@ -1,0 +1,12 @@
+namespace SS3D.Systems.Substances
+{
+    /// <summary>The reagents code names (<see cref="ReagentDefinition.Id"/>).</summary>
+    public static class ReagentIds
+    {
+        public const string Blood = "blood";
+        public const string Water = "water";
+        public const string Vomit = "vomit";
+        public const string Urine = "urine";
+        public const string Feces = "feces";
+    }
+}

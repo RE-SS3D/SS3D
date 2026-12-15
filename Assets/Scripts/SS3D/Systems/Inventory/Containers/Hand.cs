@@ -258,6 +258,11 @@ namespace SS3D.Systems.Inventory.Containers
 
 			if (item.Container != null && item.Container != target.Container)
 			{
+				if (!item.Container.CanRemoveItem(item))
+				{
+					return;
+				}
+
 				item.Container.RemoveItem(item);
 			}
 

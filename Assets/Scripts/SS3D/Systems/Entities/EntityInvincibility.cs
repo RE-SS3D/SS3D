@@ -13,10 +13,15 @@ namespace SS3D.Systems.Entities
     /// set (damage, environment, server-side movement); the owning client mirrors its own flag for
     /// predicted / owner-driven movement. No SyncVar: observers only see the replicated transform.
     /// </para>
+    /// <para>
+    /// An admin's godmode (the admin inspector) is keyed by body instead and is server-only: no health damage or
+    /// environment, but the owner's own movement still floats in space.
+    /// </para>
     /// </summary>
     public static class EntityInvincibility
     {
         private static readonly HashSet<int> ServerClientIds = new();
+        private static readonly HashSet<NetworkObject> ServerBodies = new();
 
         /// <summary>Owner-client mirror of this connection's flag.</summary>
         public static bool LocalPlayerInvincible { get; set; }
@@ -34,6 +39,19 @@ namespace SS3D.Systems.Entities
 
         public static void ClearServer(int clientId) => ServerClientIds.Remove(clientId);
 
+        /// <summary>Server: an admin's godmode on one body, whoever controls it.</summary>
+        public static void SetServerBody(NetworkObject body, bool invincible)
+        {
+            ServerBodies.RemoveWhere(stored => stored == null);
+            if (invincible)
+                ServerBodies.Add(body);
+            else
+                ServerBodies.Remove(body);
+        }
+
+        /// <summary>Server: whether <see cref="SetServerBody"/> made <paramref name="body"/> invincible.</summary>
+        public static bool IsServerBody(NetworkObject body) => body != null && ServerBodies.Contains(body);
+
         /// <summary>
         /// Forget every flag. The set is static, so without this a host that stops and starts again in the same process
         /// (or the next editor PlayMode run, with domain reload off) inherits the last session's invincible builders.
@@ -41,12 +59,13 @@ namespace SS3D.Systems.Entities
         public static void ResetAll()
         {
             ServerClientIds.Clear();
+            ServerBodies.Clear();
             LocalPlayerInvincible = false;
             EditorSettingSent = false;
         }
 
         /// <summary>Cheap early-out for per-tick callers.</summary>
-        public static bool AnyActive => LocalPlayerInvincible || ServerClientIds.Count > 0;
+        public static bool AnyActive => LocalPlayerInvincible || ServerClientIds.Count > 0 || ServerBodies.Count > 0;
 
         public static bool IsInvincible(Component component)
         {
@@ -54,6 +73,9 @@ namespace SS3D.Systems.Entities
                 return false;
 
             NetworkObject networkObject = component.GetComponentInParent<NetworkObject>();
+            if (InstanceFinder.IsServerStarted && IsServerBody(networkObject))
+                return true;
+
             if (networkObject == null || !networkObject.Owner.IsValid)
                 return false;
 

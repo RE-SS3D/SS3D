@@ -132,6 +132,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Composition = _composition,
                 Flow = _flow,
                 FlowData = _flowScratch,
+                FlowVisualGain = AtmosCellVisualEncoding.VisualFlowGain,
                 PressureData = _pressureScratch,
                 TemperatureData = _temperatureScratch,
                 MaskData = _maskScratch,

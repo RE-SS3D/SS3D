@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using SS3D.Systems.Tile;
+
+namespace SS3D.Systems.Assembly
+{
+    public enum AssemblyRequirementKind : byte
+    {
+        Tool = 0,
+        Item = 1,
+        CircuitBoard = 2,
+        BoardPart = 3,
+        /// <summary>Any stackable floor tile item (<see cref="AssemblyToolCheck.IsFloorTileAsset"/>).</summary>
+        FloorTile = 4,
+    }
+
+    public enum AssemblyOutcomeKind : byte
+    {
+        /// <summary>Stores the required item/board inside the host and moves to <see cref="AssemblyStepRule.NextNode"/>.</summary>
+        TransitionAndStore = 0,
+
+        /// <summary>Releases stored items from the host and moves to <see cref="AssemblyStepRule.NextNode"/>.</summary>
+        ReleaseAndTransition = 1,
+
+        /// <summary>Stores one or more missing board parts while staying on the current node.</summary>
+        StorePart = 2,
+
+        /// <summary>Replaces the host with the machine named by the host's installed board.</summary>
+        BecomeBoardMachine = 3,
+
+        /// <summary>Tears down a finished machine back into a bolted wired frame, releasing contents, board and parts.</summary>
+        TeardownToWiredFrame = 4,
+
+        /// <summary>Consumes the required held material and replaces the host with <see cref="AssemblyStepRule.ResultAssetName"/>.</summary>
+        ConsumeAndBecome = 5,
+
+        /// <summary>Places <see cref="AssemblyStepRule.ResultAssetName"/> (or matching floor turf) on a tile cell.</summary>
+        PlaceTile = 6,
+
+        /// <summary>Replaces a placed tile with <see cref="AssemblyStepRule.ResultAssetName"/>, carrying setup and optional returns.</summary>
+        ReplaceTile = 7,
+
+        /// <summary>Clears a placed tile from <see cref="AssemblyStepRule.Layer"/> and gives optional returns.</summary>
+        RemoveTile = 8,
+
+        /// <summary>Repairs a damaged/cracked placed tile back to Intact.</summary>
+        RepairTile = 9,
+
+        /// <summary>Clears turf wreckage on a tile cell and gives optional returns.</summary>
+        ClearWreckage = 10,
+    }
+
+    /// <summary>One required component on a circuit board's parts list.</summary>
+    public readonly struct AssemblyPartRequirement
+    {
+        public readonly string AssetName;
+        public readonly int Count;
+
+        public AssemblyPartRequirement(string assetName, int count)
+        {
+            AssetName = assetName;
+            Count = count;
+        }
+    }
+
+    /// <summary>What machine a circuit board builds and which parts it needs (in any order).</summary>
+    public sealed class AssemblyBoardRecipe
+    {
+        public string BoardAssetName { get; init; }
+        public string MachineAssetName { get; init; }
+        public string DisplayName { get; init; }
+        public IReadOnlyList<AssemblyPartRequirement> Parts { get; init; }
+    }
+
+    /// <summary>One edge of the assembly recipe graph: (node, requirement, seconds, outcome).</summary>
+    public sealed class AssemblyStepRule
+    {
+        /// <summary>Stable RPC identifier. Never a display string.</summary>
+        public string GenericName { get; init; }
+
+        /// <summary>Default radial verb.</summary>
+        public string Verb { get; init; }
+
+        /// <summary>Graph node this step leaves.</summary>
+        public string FromNode { get; init; }
+
+        public AssemblyRequirementKind Requirement { get; init; }
+
+        public AssemblyToolKind Tool { get; init; }
+
+        public string ItemAssetName { get; init; }
+
+        /// <summary>Required count for <see cref="AssemblyRequirementKind.Item"/> steps.</summary>
+        public int Count { get; init; }
+
+        /// <summary>
+        /// True when one action inserts <c>min(held, missing)</c> (board parts).
+        /// False when the full <see cref="Count"/> must be held at once (5 cable, 15 cable, board, shard).
+        /// </summary>
+        public bool AllowPartial { get; init; }
+
+        /// <summary>Duration in seconds; 0 executes immediately without a timer.</summary>
+        public float Seconds { get; init; }
+
+        /// <summary>Interaction priority. Assembly defaults to 36; construction steps sit at 35, secondary cell options at 34.</summary>
+        public int Priority { get; init; } = AssemblyStepInteraction.StepPriority;
+
+        /// <summary>Tile layer a tile/cell step acts on.</summary>
+        public TileLayer Layer { get; init; }
+
+        /// <summary>True only for empty-cell placement under a hologram ghost (hull holes).</summary>
+        public bool IsCellAction { get; init; }
+
+        /// <summary>True for tile steps that act on the cell under a hovered floor or plating.</summary>
+        public bool ActsOnCell => !IsCellAction && FromNode is AssemblyNodes.BarePlating
+            or AssemblyNodes.ClearFloor or AssemblyNodes.Wreckage;
+
+        /// <summary>True when a placed result should face the builder rather than always facing North.</summary>
+        public bool FacesBuilder { get; init; }
+
+        public bool RequiresAllParts { get; init; }
+
+        public bool RequiresAnchored { get; init; }
+
+        public bool RequiresUnanchored { get; init; }
+
+        public bool RequiresEmptyStorage { get; init; }
+
+        public bool RequiresPanelOpen { get; init; }
+
+        /// <summary>Deconstruction runs from Intact and unpanelled only (construction.md §9).</summary>
+        public bool RequiresIntact { get; init; }
+
+        /// <summary>Reinforced walls and windows can be repaired but not taken apart.</summary>
+        public bool RefusesReinforced { get; init; }
+
+        /// <summary>A Cracked target yields no return item (e.g. a broken floor tile).</summary>
+        public bool NoReturnWhenCracked { get; init; }
+
+        public AssemblyOutcomeKind Outcome { get; init; }
+
+        public string NextNode { get; init; }
+
+        public string ResultAssetName { get; init; }
+
+        public string ReleaseAssetName { get; init; }
+
+        public int ReleaseCount { get; init; }
+
+        public bool ReleaseBoardAndParts { get; init; }
+
+        /// <summary>Item handed back on completion of a tile Replace/Remove/ClearWreckage step (sheets, panes, tiles).</summary>
+        public string ReturnAssetName { get; init; }
+
+        public int ReturnCount { get; init; }
+
+        /// <summary>When true, plays repeating welder sparks/hiss or crowbar scrape cues via <see cref="AssemblyToolAudio"/>.</summary>
+        public bool UsesWorkCue { get; init; }
+
+        /// <summary>True when this step consumes a material stack rather than keeping a tool.</summary>
+        public bool ConsumesMaterial => Requirement is AssemblyRequirementKind.Item
+            or AssemblyRequirementKind.CircuitBoard or AssemblyRequirementKind.BoardPart or AssemblyRequirementKind.FloorTile;
+    }
+}

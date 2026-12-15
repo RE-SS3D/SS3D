@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Examine;
 using SS3D.Systems.StructuralDamage;
@@ -33,7 +34,7 @@ namespace EditorTests
             return (PlacedTileObject)occupant;
         }
 
-        private static ConstructionRule Repair => ConstructionRecipes.Get(ConstructionStep.RepairStructure);
+        private static AssemblyStepRule Repair => ConstructionRecipes.Get(ConstructionStep.RepairStructure);
 
         [TestCase(false)]
         [TestCase(true)]
@@ -48,7 +49,7 @@ namespace EditorTests
             Assert.True(ConstructionObjectRules.Matches(Repair, wall));
             wall.ServerSetIntegrity(30f, StructuralIntegrityStage.Cracked);
             Assert.True(ConstructionObjectRules.Matches(Repair, wall));
-            Assert.AreEqual(ConstructionInput.Welder, Repair.Input);
+            Assert.AreEqual(ConstructionInput.Welder, ConstructionInputs.InputOf(Repair));
         }
 
         [Test]

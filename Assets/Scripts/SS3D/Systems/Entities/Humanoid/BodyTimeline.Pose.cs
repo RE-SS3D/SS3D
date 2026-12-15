@@ -28,6 +28,23 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A pose at rest is sent again this often anyway (ticks).</summary>
         private const int KeyframeTicks = 30;
 
+        /// <summary>
+        /// How long the shown collapse eases from where the body stood here onto the server's (seconds). An owner predicts its
+        /// body a quarter second ahead, so a body blown along was floored 1 to 1.5 m from where it stood on its own screen,
+        /// and jumped there (mppm:wind-door, 2026-12-14).
+        /// </summary>
+        private const float CollapseEaseSeconds = 0.25f;
+
+        /// <summary>Further than this the root was placed, not predicted: the collapse shows where it is (metres).</summary>
+        private const float MaxCollapseEaseMetres = 3f;
+
+        private Vector3 _collapseOffset;
+        private float _collapseEaseStart;
+        private bool _collapseStarting;
+
+        /// <summary>How far the shown pose sits from the data this frame while a collapse eases in (<see cref="CollapseEaseSeconds"/>).</summary>
+        public Vector3 ShownCollapseOffset { get; private set; }
+
         private Transform _hips;
         private Transform[] _bones;
         private RagdollPoseBuffer _poseBuffer;
@@ -210,12 +227,26 @@ namespace SS3D.Systems.Entities.Humanoid
                 _poseBuffer.Close();
             }
 
+            _collapseStarting |= receiving && !_receiving;
             _receiving = receiving;
             IsShowingSnapshots = _receiving && _clockRunning && _poseBuffer.Count > 0 && _poseBuffer.Sample(RenderTick, ref _shown);
-            if (IsShowingSnapshots)
+            if (!IsShowingSnapshots)
             {
-                ApplyPose(_shown);
+                return;
             }
+
+            if (_collapseStarting)
+            {
+                // The collapse starts from where the body stood here, then slides onto the server's pose.
+                _collapseStarting = false;
+                _collapseOffset = transform.position - _shown.RootPosition;
+                _collapseOffset = _collapseOffset.magnitude <= MaxCollapseEaseMetres ? _collapseOffset : Vector3.zero;
+                _collapseEaseStart = Time.time;
+            }
+
+            float left = 1f - Mathf.Clamp01((Time.time - _collapseEaseStart) / CollapseEaseSeconds);
+            ShownCollapseOffset = _collapseOffset * left;
+            ApplyPose(_shown, ShownCollapseOffset);
         }
 
         private void Capture(ref RagdollPoseSnapshot into, byte collapse)
@@ -231,9 +262,9 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void ApplyPose(in RagdollPoseSnapshot pose)
+        private void ApplyPose(in RagdollPoseSnapshot pose, Vector3 offset)
         {
-            transform.SetPositionAndRotation(pose.RootPosition, pose.RootRotation);
+            transform.SetPositionAndRotation(pose.RootPosition + offset, pose.RootRotation);
             _hips.localPosition = pose.HipsLocalPosition;
             for (int i = 0; i < _bones.Length; i++)
             {

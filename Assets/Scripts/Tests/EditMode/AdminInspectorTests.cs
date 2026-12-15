@@ -8,6 +8,8 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Admin;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -468,6 +470,37 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Door_AccessLevels_ResolveByName_AndTheGateTakesAnAdminsAccess()
+        {
+            Assert.AreEqual(AccessLevel.Engineering, DoorInspectorKind.ResolveLevel("Engineering").Level);
+            Assert.Throws<InspectRefusedException>(() => DoorInspectorKind.ResolveLevel("engineering"), "Names are exact");
+            Assert.Throws<InspectRefusedException>(() => DoorInspectorKind.ResolveLevel("Command, Security"), "One level at a time");
+            Assert.Throws<InspectRefusedException>(() => DoorInspectorKind.ResolveLevel("4"), "By name, not number");
+
+            GameObject made = new("Airlock");
+            try
+            {
+                AirLockAccessGate gate = made.AddComponent<AirLockAccessGate>();
+                Assert.IsFalse(gate.HasAccessOverride);
+                Assert.IsTrue(gate.NeedsAll, "A room's access needs all of it");
+
+                AccessMask both = AccessMask.FromLevels(AccessLevel.Security, AccessLevel.Engineering);
+                gate.ServerSetRequiredAccess(both, false);
+                Assert.AreEqual(both, gate.ResolveRequiredAccess());
+                Assert.IsFalse(gate.NeedsAll, "An admin's can need any one");
+
+                gate.ServerClearRequiredAccess();
+                Assert.IsFalse(gate.HasAccessOverride);
+                Assert.IsTrue(gate.NeedsAll);
+                Assert.AreEqual(AccessMask.None, gate.ResolveRequiredAccess(), "Back to the door's own (none here)");
+            }
+            finally
+            {
+                Object.DestroyImmediate(made);
+            }
+        }
+
+        [Test]
         public void Catalogs_NameTilesByLayer()
         {
             Assert.IsTrue(InspectCatalogs.TryParseTiles("tile:Wire", out TileLayer? wire));
@@ -475,6 +508,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(InspectCatalogs.TryParseTiles(InspectCatalogs.TilePrefix, out TileLayer? any));
             Assert.IsNull(any, "tile: alone is every layer");
             Assert.IsFalse(InspectCatalogs.TryParseTiles(InspectCatalogs.Items, out _), "Empty is items");
+            Assert.AreEqual("Tile 3, -2", TileInspectorKind.NameOf(new TileCoord(0, 3, -2)));
         }
 
         [Test]
@@ -484,6 +518,11 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.IsOrdered(orders);
             Assert.IsInstanceOf<GenericInspectorKind>(InspectorKinds.All[InspectorKinds.All.Count - 1]);
             Assert.Less(InspectorKinds.All.ToList().FindIndex(k => k is ItemInspectorKind), InspectorKinds.All.Count - 1);
+            Assert.IsInstanceOf<CharacterInspectorKind>(InspectorKinds.All[0], "Character is tried first (Decision 4)");
+            Assert.IsInstanceOf<ContainerInspectorKind>(InspectorKinds.All[1], "then Container, before Item");
+            Assert.IsInstanceOf<DoorInspectorKind>(InspectorKinds.All[2], "then Door");
+            Assert.IsInstanceOf<TileInspectorKind>(InspectorKinds.For(new InspectSubject(InspectTarget.ForTile(new TileCoord(0, 1, 1)), null, null, "admin")),
+                "A tile has no object: only the Tile kind takes it");
         }
 
         [Test]

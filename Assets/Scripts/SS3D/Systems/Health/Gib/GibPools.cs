@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -81,7 +82,7 @@ namespace SS3D.Systems.Health
                 Pool pool = Falling[i];
                 if (Time.time >= pool.When)
                 {
-                    liquids.ServerPour(pool.At, pool.Litres);
+                    liquids.ServerPour(pool.At, ReagentIds.Blood, pool.Litres);
                     Falling.RemoveAt(i);
                 }
             }

@@ -37,6 +37,9 @@
         // oxy critical lands after blood critical (not before), then heart failure opens a
         // ~15–30 s defib window (arrest brain drain) before brain death.
         public const float BleedingBloodDrainScale = 0.010f;
+
+        /// <summary>Litres a whole body holds: what it bleeds is that share of them, on the floor too.</summary>
+        public const float BodyBloodLitres = 5f;
         public const float LowBloodOxyDebtGainScale = 0.035f;
         public const float BaseOxygenDemand = 0.012f;
         public const float BloodDeliveryVolumeExponent = 1.75f;
@@ -142,6 +145,9 @@
 
         // Field treatment (Phase 5).
         public const float BurnDressingHealAmount = 25f;
+
+        /// <summary>Brute one brute patch takes off a zone, as much as a burn patch takes of burn (2026-12-14).</summary>
+        public const float BrutePatchHealAmount = 25f;
         public const float OxygenTankOxyRelief = 0.35f;
         public const float OxygenTreatmentMoles = 5f;
         public const float CprOxyRelief = 0.25f;

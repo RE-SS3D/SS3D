@@ -15,34 +15,30 @@ namespace SS3D.Systems.Entities.Dragging
     /// An item is dragged <b>on physics</b> (<see cref="RopeDrag(bool)"/>): it stays a rigidbody under gravity, and
     /// <see cref="Pull"/> (every physics step) accelerates it along the floor toward the rope's tether, so it slides,
     /// bumps into what is in its way and falls off an edge. The rope reels in to <see cref="DragRules.ItemHoldDistance"/>
-    /// so the dragger's arm can reach toward it. Furniture is moved by its transform, at the length it was picked up at.
-    /// A placing (<see cref="Place"/>) takes the target to a tile's middle instead, round the dragger if it must, and stretches
-    /// the rope to leave it there.
+    /// so the dragger's arm can reach toward it. Furniture is moved by its transform, and its rope reels in until it follows
+    /// close behind the dragger (<see cref="DragRules.FurnitureHoldDistance"/>). A placing (<see cref="Place"/>) takes the target
+    /// to a tile's middle instead, round the dragger if it must, and stretches the rope to leave it there until the dragger walks
+    /// off; then it reels in again.
     /// </para>
     /// </summary>
     public sealed class RopeDrag
     {
-        /// <summary>How long the dragger's own speed is eased over, seconds: it arrives in network steps.</summary>
-        private const float SpeedSmoothSeconds = 0.1f;
-
         private readonly bool _onPhysics;
 
-        /// <summary>Rope length, set when the drag starts (<see cref="DragRules.RestDistance"/>).</summary>
+        /// <summary>Rope length, set when the drag starts (<see cref="DragRules.RestDistance"/>) and reeled in from there.</summary>
         private float _restDistance;
         private float _breakOverSeconds;
 
         /// <summary>The solid colliders' box, captured when the drag starts.</summary>
         private readonly DeckSweep _sweep = new();
 
-        /// <summary>On physics: how fast the dragger goes, planar, smoothed (<see cref="Watch"/>).</summary>
-        private Vector3 _draggerVelocity;
-        private Vector3 _watchedAt;
-        private bool _watching;
+        /// <summary>How fast the dragger goes: an item is pulled at their speed, and a placed target held until they walk off.</summary>
+        private readonly DraggerPace _pace = new();
 
         /// <summary>A placing under way (<see cref="Place"/>): the target goes to a tile's middle instead of trailing.</summary>
         private readonly DragPlacing _placing = new();
 
-        /// <summary>On physics: after a placing the rope keeps its length, so the item stays put, until the dragger walks off.</summary>
+        /// <summary>After a placing the rope keeps its length, so the target stays put, until the dragger walks off.</summary>
         private bool _holdLength;
 
         /// <summary>
@@ -63,8 +59,7 @@ namespace SS3D.Systems.Entities.Dragging
             apart.y = 0f;
             // On physics the rope starts as long as the item is far and reels in (Advance); physics keeps it out of walls.
             _restDistance = _onPhysics ? apart.magnitude : DragRules.RestDistance(isBody: false, apart.magnitude);
-            _watching = false;
-            _draggerVelocity = Vector3.zero;
+            _pace.Reset();
             _placing.Stop();
             _holdLength = false;
             if (_onPhysics)
@@ -81,8 +76,7 @@ namespace SS3D.Systems.Entities.Dragging
         public void End()
         {
             _breakOverSeconds = 0f;
-            _watching = false;
-            _draggerVelocity = Vector3.zero;
+            _pace.Reset();
             _placing.Stop();
             _holdLength = false;
         }
@@ -101,7 +95,7 @@ namespace SS3D.Systems.Entities.Dragging
 
             _restDistance = DragPlaceRules.RopeAfter(_restDistance, dragger.position, route[route.Count - 1]);
             _placing.Begin(target.position, route, target.position.y);
-            _holdLength = _onPhysics;
+            _holdLength = true;
             _breakOverSeconds = 0f;
         }
 
@@ -117,14 +111,13 @@ namespace SS3D.Systems.Entities.Dragging
                 return reason;
             }
 
+            _pace.Watch(dragger.position, seconds);
             if (_onPhysics)
             {
-                // The rigidbody is pulled in Pull, every physics step; here the rope reels in and the dragger's speed is read.
+                // The rigidbody is pulled in Pull, every physics step; here the rope reels in.
                 // Friction leaves a placed item a few centimetres short of the middle, so that counts as there.
-                Watch(dragger, seconds);
                 _placing.Tick(target.position, seconds, DragPlaceRules.NothingToDoDistance);
-                _holdLength &= _placing.Active
-                    || _draggerVelocity.sqrMagnitude < DragPlaceRules.WalkOffSpeed * DragPlaceRules.WalkOffSpeed;
+                _holdLength &= _placing.Active || !_pace.WalkingOff;
                 if (!_holdLength)
                 {
                     _restDistance = DragRules.ItemRestDistance(_restDistance, seconds);
@@ -148,12 +141,23 @@ namespace SS3D.Systems.Entities.Dragging
                 return DragEndReason.None;
             }
 
+            // Reeled in until it follows close behind; never shorter than that, or the dragger would stand inside it. A placed
+            // one stays where it was put until the dragger walks off.
+            _holdLength &= !_pace.WalkingOff;
+            float hold = DragRules.FurnitureHoldDistance(_sweep.Reach(dragger.position - target.position));
+            if (!_holdLength)
+            {
+                _restDistance = DragRules.ReelIn(_restDistance, hold, seconds);
+            }
+
+            _restDistance = Mathf.Max(_restDistance, hold);
             Vector3 tether = DragRules.TetherPoint(dragger.position, target.position, _restDistance);
             Vector3 delta = tether - target.position;
             delta.y = 0f;
             if (delta.sqrMagnitude >= 0.000001f)
             {
-                _sweep.Move(target, delta);
+                // Slides along a wall it is pulled into at an angle, so a door frame doesn't catch it and snag the drag.
+                _sweep.Slide(target, delta);
             }
 
             return DragEndReason.None;
@@ -174,26 +178,8 @@ namespace SS3D.Systems.Entities.Dragging
             // after the dragger.
             bool placing = _placing.Active;
             Vector3 tether = placing ? _placing.Waypoint : DragRules.TetherPoint(dragger.position, body.position, _restDistance);
-            body.AddForce(DragRules.ItemPullAcceleration(placing ? Vector3.zero : _draggerVelocity, tether - body.position,
+            body.AddForce(DragRules.ItemPullAcceleration(placing ? Vector3.zero : _pace.Velocity, tether - body.position,
                 body.linearVelocity), ForceMode.Acceleration);
-        }
-
-        /// <summary>
-        /// Every frame: follows how fast the dragger goes. Physics steps fall unevenly between frames, so measured per
-        /// step the speed would jump, and the item with it.
-        /// </summary>
-        private void Watch(Transform dragger, float seconds)
-        {
-            Vector3 at = dragger.position;
-            if (_watching && seconds > 0f)
-            {
-                Vector3 step = at - _watchedAt;
-                Vector3 speed = Vector3.ClampMagnitude(new Vector3(step.x, 0f, step.z) / seconds, DragRules.CatchUpSpeed);
-                _draggerVelocity = Vector3.Lerp(_draggerVelocity, speed, 1f - Mathf.Exp(-seconds / SpeedSmoothSeconds));
-            }
-
-            _watchedAt = at;
-            _watching = true;
         }
 
         private DragEndReason EvaluateEnd(Transform target, Transform dragger, float seconds)

@@ -103,7 +103,8 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         if (!Dragged && IsLocked)
             return System.Array.Empty<IInteraction>();
 
-        DragInteraction dragInteraction = new DragInteraction(this);
+        // On the menu and Ctrl + click, never a plain click's default (owner, 2026-12-14), to start or to let go.
+        DragInteraction dragInteraction = new MenuOnlyDragInteraction(this);
         if (Dragged)
             return new IInteraction[] { dragInteraction };
 

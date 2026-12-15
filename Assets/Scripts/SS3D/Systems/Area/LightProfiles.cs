@@ -29,7 +29,7 @@ namespace SS3D.Systems.Area
 
     /// <summary>
     /// The room light profiles and each department's default (area.md, Room light profiles). Values are tuning
-    /// (rendering-lighting.md §11): change them here.
+    /// (rendering-lighting.md §12): change them here.
     /// </summary>
     public static class LightProfiles
     {

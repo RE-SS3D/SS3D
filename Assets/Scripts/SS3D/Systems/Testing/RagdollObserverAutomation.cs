@@ -433,7 +433,8 @@ namespace SS3D.Systems.Testing
         /// Starts checking, every frame until the body leaves its ragdoll here, that the hips this peer shows sit where the
         /// received data puts them at the tick it shows (<see cref="BodyTimeline.TryGetDataHips"/>), after everything else
         /// that frame has run. That data is the server's pose at that tick. A second writer (the motion stream's root, a layer that poses the bones, a
-        /// root move under the body) shows up as an error here.
+        /// root move under the body) shows up as an error here. The collapse's ease from where the body stood is allowed for
+        /// (<see cref="BodyTimeline.ShownCollapseOffset"/>).
         /// </summary>
         private static void TrackHips(Ragdoll ragdoll, string viewer)
         {
@@ -460,7 +461,7 @@ namespace SS3D.Systems.Testing
                     }
 
                     track.Frames++;
-                    float error = Vector3.Distance(hips.position, data);
+                    float error = Vector3.Distance(hips.position, data + sync.ShownCollapseOffset);
                     if (error > track.MaxError)
                     {
                         track.MaxError = error;

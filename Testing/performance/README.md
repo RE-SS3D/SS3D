@@ -125,3 +125,89 @@ frame, but it must not stall visibly, and its remains must cost little while the
   so its pools and blasts would have nowhere to go.
 - The explode's decompression goes on after its window: later measurements would see the wind, hence last.
 - GPU time is not separated: a frame's time includes it while the GPU is the slower side.
+
+## Floor liquids
+
+`liquid_perf.py` measures what the floor liquids cost in a built player: more and more of the floor flooded, one big spill
+spreading, people walking through deep water, every kind of liquid mixed on the same tiles, and flooding and clearing over
+and over. It runs the player
+`procedural_perf.py build` makes (`liquid_perf.py build` is the same step), as a host playing a round on the station:
+
+```
+python Testing/performance/liquid_perf.py build
+python Testing/performance/liquid_perf.py run
+```
+
+- `run` takes about 8 minutes and writes `Logs/perf/liquid/<time>/` with `report.md`, `host.json` and the player's log.
+  It exits non-zero when a check fails. Leave the window visible, as for the procedural run.
+- `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
+- `run --steady 0 100 --floods 1 --wade 0 10 --mix 1 9 --churn 6 --churn-tiles 50` is a three-minute spot check.
+- `looks [reagent ...]` shoots the look sheet instead (`liquid_looks`, `LiquidLookAutomation`), in about 25 s a liquid:
+  each one poured on the nearest open floor to the host as a 0.4 L splash and a 2.5 L pool, the pool aged half and fully
+  dry, and every moment shot from above at the camera's turn and turned 90°. `Logs/perf/liquid/looks_<time>/looks.png`
+  has a row a liquid, and `looks_<reagent>.png` each row on its own. It measures nothing: check a look change on it by
+  eye, the two turns alike. `looks --deep <litres>` shoots a deep flood instead (`liquid_deep`): water poured over the
+  3 × 3 tiles round the spot, shot far while it runs out and near once it stands, then stirred by a wade across it and shot near and close.
+
+### What it measures
+
+The test script's `liquid_steady`, `liquid_flood`, `liquid_wade`, `liquid_mix` and `liquid_churn` opcodes (`LiquidPerfAutomation`) run
+on the host, round its own body. Rooms are shut, so a flood stays in the rooms it was poured in.
+
+- **The floor flooded:** the nearest 0, 100, 300 and 800 floor tiles round the host are flooded with 30 L each (one in
+  four blood, the rest water: where they meet they mix), left 8 s to spread, then 6 s of frames are measured. A
+  development player then records every Profiler marker for 4 s (the report lists what the most tiles add) and writes a
+  1.5 s Profiler capture, `steady_<tiles>.raw`, beside the JSON.
+- **One big spill:** 600 L of water on one tile 2.5 m or more from the host, 3 times, each from a dry floor. The 1.5 s
+  before and the 6 s after, while it spreads, are measured. A development player then spills once more and writes a
+  capture of it, `flood.raw`.
+- **Wading:** the floor within 4.5 m of the host is flooded with 40 L a tile, and 0, 10 and 20 combat dummies walk round
+  0.8 m circles in it at 1.4 m/s, stirring it. The report says how many stood in the water. A development player writes
+  `wade_<bodies>.raw` at the end.
+- **Many liquids mixing:** the nearest 300 floor tiles each take 30 L split over 1, 3, 6 and then all 9 floor liquids
+  (water, blood, oil, welding fuel, lube, vomit, urine, feces, space cola), poured in one frame. Each tile starts at its
+  own place in that list, so the tiles beside hold other mixes and mix again as they run together. The pour is timed, the
+  6 s from it are measured while the liquids spread, and 6 s more after 8 s, settled. A development player writes
+  `mix_9.raw` at the end. `--mix`, `--mix-tiles` and `--mix-litres` change it; `--mix` with nothing after it skips it.
+- **Flood and clear:** 10 times, 200 tiles are flooded and cleared 3 s later. Memory, GameObjects, meshes, wet tiles and
+  liquid meshes are counted after each.
+
+A cleared floor dries up on screen over a few seconds. Every clear waits until it has (up to 15 s), so each measurement
+starts dry: runs before `2026-12-11_2027` waited 1 s, so their spills' frames before and the churn's wet tiles counted
+the last flood drying.
+
+The liquid's own time comes from its markers: `SS3D.Liquid.Frame`, the client's frame (the view, stirring and drawing,
+with `FloorLiquidView.Ease`, `FloorLiquidView.Sample`, `FloorLiquidView.BuildMeshes` and `FloorLiquidView.Draw` inside
+it; a mesh build is scheduled one frame and finished the next, and `BuildMeshes` counts both), and `SS3D.Liquid.Step`,
+the server's step, 5 times a second. Each table also gives the wet tiles sent to each client a second (`FloorLiquidSubSystem.SentTiles`),
+about 32 bytes each.
+
+### Checks
+
+| Check | Limit |
+|---|---|
+| The liquid's scripts a frame (Frame and Step), at the most tiles flooded | 2 ms |
+| What the most tiles flooded add to the mean frame | 4 ms |
+| A spreading spill's worst frame, over the mean frame before it | 50 ms |
+| The liquid's scripts a frame while a spill spreads | 3 ms |
+| The liquid's scripts a frame with the most people wading | 1.5 ms |
+| Pouring the most kinds on every mixed tile, in one frame | 50 ms |
+| The liquid's scripts a frame with the most kinds on every tile, settled / while they spread | 2 ms / 3 ms |
+| What the most kinds add to the liquid's scripts over one kind, settled | 0.5 ms |
+| Bodies standing in the water, with the most people wading | at least three in four |
+| Wet tiles after the last clear | none |
+| GameObjects, meshes and liquid meshes after the last cycle | none gained over cycle 1 |
+| Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
+| Errors | none, in any part |
+
+These limits are first budgets, not targets from a design: a flood of hundreds of tiles is rare, but a few pools and
+people wading through them are not.
+
+### What it does not cover
+
+- Only the host. A joining client does the client's half (Frame) without the server's step, and receives the tiles sent.
+- Network cost is counted in tiles sent, not measured on the wire, and no remote client is connected.
+- Liquid running into space: the station's rooms are shut, so no pool here spills over an edge.
+- The dummies have no input: the script moves them and their procedural bodies step, so they track prints and stir, but
+  they never run, slip or fall.
+- GPU time is not separated: a frame's time includes it while the GPU is the slower side.

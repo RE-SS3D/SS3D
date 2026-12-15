@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Interactions;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Inventory.Items;
@@ -27,7 +28,7 @@ namespace EditorTests
             _objects.Clear();
         }
 
-        private static ConstructionRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
+        private static AssemblyStepRule Rule(ConstructionStep step) => ConstructionRecipes.Get(step);
 
         private static TileObjectSo Plenum() => TileMapTestUtilities.CreateTileSo(TileLayer.Plenum, "Plenum");
 
@@ -52,7 +53,7 @@ namespace EditorTests
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
             TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
-            ConstructionRule patch = Rule(ConstructionStep.PlacePlating);
+            AssemblyStepRule patch = Rule(ConstructionStep.PlacePlating);
 
             Assert.False(ConstructionCellRules.Matches(context.Map, patch, Vector3.zero), "Plated cell is not a hole");
             Assert.True(ConstructionCellRules.Matches(context.Map, patch, new Vector3(1, 0, 0)), "Empty cell in a chunk is a hole");
@@ -63,7 +64,7 @@ namespace EditorTests
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
             TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
-            ConstructionRule patch = Rule(ConstructionStep.PlacePlating);
+            AssemblyStepRule patch = Rule(ConstructionStep.PlacePlating);
             Vector3 hole = new(1, 0, 0);
 
             Assert.AreEqual("Outside the station", ConstructionCellRules.Validate(context.Map, patch, hole, Plenum(), checkStation: true));
@@ -80,7 +81,7 @@ namespace EditorTests
             TileMapTestUtilities.PlacePlenum(context, Vector3.zero);
             TileMapTestUtilities.PlacePlenum(context, new Vector3(1, 0, 0));
             PlaceFloor(context, new Vector3(1, 0, 0));
-            ConstructionRule lay = Rule(ConstructionStep.PlaceFloorTile);
+            AssemblyStepRule lay = Rule(ConstructionStep.PlaceFloorTile);
 
             Assert.True(ConstructionCellRules.Matches(context.Map, lay, Vector3.zero), "Bare plating takes a tile");
             Assert.False(ConstructionCellRules.Matches(context.Map, lay, new Vector3(1, 0, 0)), "Already floored");
@@ -102,7 +103,7 @@ namespace EditorTests
             Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.PryFloorTile), grass), "Grass is not pried up into nothing");
             Assert.False(ConstructionObjectRules.Matches(Rule(ConstructionStep.PryFloorTile), plating));
 
-            ConstructionRule repair = Rule(ConstructionStep.RepairPlating);
+            AssemblyStepRule repair = Rule(ConstructionStep.RepairPlating);
             plating.ServerSetIntegrity(200f, StructuralIntegrityStage.Intact);
             Assert.False(ConstructionObjectRules.Matches(repair, plating), "Intact plating needs no weld");
             plating.ServerSetIntegrity(40f, StructuralIntegrityStage.Cracked);
@@ -129,9 +130,9 @@ namespace EditorTests
             bool wreckage = false;
             Func<TileCoord, TileLayer, bool> lookup = (c, layer) => wreckage && c == bareCoord && layer == TileLayer.Turf;
 
-            ConstructionRule lay = Rule(ConstructionStep.PlaceFloorTile);
-            ConstructionRule girder = Rule(ConstructionStep.PlaceGirder);
-            ConstructionRule clear = Rule(ConstructionStep.ClearWreckage);
+            AssemblyStepRule lay = Rule(ConstructionStep.PlaceFloorTile);
+            AssemblyStepRule girder = Rule(ConstructionStep.PlaceGirder);
+            AssemblyStepRule clear = Rule(ConstructionStep.ClearWreckage);
             Assert.False(lay.IsCellAction || girder.IsCellAction || clear.IsCellAction, "Only the hull hole keeps a ghost");
             Assert.True(lay.ActsOnCell && girder.ActsOnCell && clear.ActsOnCell);
             Assert.True(Rule(ConstructionStep.PlacePlating).IsCellAction);
@@ -152,9 +153,9 @@ namespace EditorTests
         [Test]
         public void PryingACrackedTile_ReturnsNothing()
         {
-            ConstructionRule pry = Rule(ConstructionStep.PryFloorTile);
+            AssemblyStepRule pry = Rule(ConstructionStep.PryFloorTile);
             Assert.True(pry.NoReturnWhenCracked);
-            Assert.AreEqual(ConstructionNames.FloorTileItem, pry.ReturnItemName, "An intact or damaged tile comes back");
+            Assert.AreEqual(ConstructionNames.FloorTileItem, pry.ReturnAssetName, "An intact or damaged tile comes back");
         }
 
         // Guards: a pried floor returns its own kind of tile, and that tile lays the same floor back (D17)
@@ -226,10 +227,11 @@ namespace EditorTests
             tiles.Init("FloorTile", 1f, new List<SS3D.Systems.Trait>());
             int before = tiles.StackCount;
 
-            ConstructionRule lay = Rule(ConstructionStep.PlaceFloorTile);
+            AssemblyStepRule lay = Rule(ConstructionStep.PlaceFloorTile);
             Assert.False(ConstructionApply.TryApplyCell(lay, Vector3.zero, Plenum(), tiles, null), "No TileSubSystem in EditMode");
             Assert.False(ConstructionApply.TryApplyObject(Rule(ConstructionStep.PryFloorTile), floor, tiles, null));
-            new ConstructionStepInteraction(Rule(ConstructionStep.PryFloorTile), floor).Cancel(null, new InteractionReference(1));
+            TileAssemblyHost floorHost = new(AssemblyNodes.FloorTurf, floor, context.Map);
+            new AssemblyStepInteraction(floorHost, Rule(ConstructionStep.PryFloorTile)).Cancel(null, new InteractionReference(1));
             Assert.AreEqual(before, tiles.StackCount, "A step that does not finish costs nothing");
         }
 
@@ -248,7 +250,7 @@ namespace EditorTests
             service.ApplyBlastFloorDamage(tile, 110f);
             Assert.False(context.Query.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out _), "Two blasts open the hull");
 
-            ConstructionRule patch = Rule(ConstructionStep.PlacePlating);
+            AssemblyStepRule patch = Rule(ConstructionStep.PlacePlating);
             Assert.True(ConstructionCellRules.Matches(context.Map, patch, position), "The breach is a hull hole");
             Assert.IsNull(ConstructionCellRules.Validate(context.Map, patch, position, Plenum(), checkStation: true),
                 "The hole kept its area, so it can be patched");
