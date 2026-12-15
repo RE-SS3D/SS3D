@@ -18,7 +18,11 @@ namespace SS3D.Tests.EditMode.Matter
         private static readonly (string Id, float MolarMass, float MlPerMole, float Boils, float Freezes, float Flash)[] Reagents =
         {
             ("oxygen", 32f, 22.4f, 90f, 54f, float.PositiveInfinity),
-            ("plasma", 40f, 22.4f, 400f, 100f, 350f),
+            // Phase 1 added nitrogen and carbon dioxide as the gases became reagents.
+            ("nitrogen", 28f, 22.4f, 77f, 63f, float.PositiveInfinity),
+            ("carbon_dioxide", 44f, 22.4f, 195f, 195f, float.PositiveInfinity),
+            // Phase 1: the gas's molar mass (78), which atmos reads; the reagent's 40 was read by nothing.
+            ("plasma", 78f, 22.4f, 400f, 100f, 350f),
             ("water", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("blood", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("welding_fuel", 200f, 1f, 520f, 230f, 330f),
@@ -70,33 +74,35 @@ namespace SS3D.Tests.EditMode.Matter
         [Test]
         public void ProductC_From100Ml_WarmsByWhatItDoesToday()
         {
-            var mixture = new List<MixtureEntry> { new("precursor_a", 50f), new("precursor_b", 50f) };
+            var mixture = new List<MixtureEntry> { Entry("precursor_a", 50f), Entry("precursor_b", 50f) };
 
             ReactionResult result = Resolver().Resolve(mixture, temperatureKelvin: 293.15f);
 
             Assert.That(result.Outcome, Is.EqualTo(ReactionOutcome.Success));
             MatterPin.Within("recipe.product_c.kelvin", result.TemperatureDeltaKelvin, 5f, 1e-4f);
-            MatterPin.Near("recipe.product_c.ml", MixtureOperations.GetVolume(mixture, "product_c"), 100f, 0.1f);
+            MatterPin.Near("recipe.product_c.ml", MixtureOperations.GetVolume(mixture, _registry.IndexOf("product_c")), 100f, 0.1f);
             MatterPin.Near("recipe.product_c.total_ml", MixtureOperations.TotalVolumeMl(mixture), 100f, 0.1f);
         }
 
         [Test]
         public void HeatProduct_From100Ml_WarmsByWhatItDoesToday_AndReleasesGasBelowItsHeat()
         {
-            var hot = new List<MixtureEntry> { new("heat_precursor", 50f), new("water", 50f) };
-            var cold = new List<MixtureEntry> { new("heat_precursor", 50f), new("water", 50f) };
+            var hot = new List<MixtureEntry> { Entry("heat_precursor", 50f), Entry("water", 50f) };
+            var cold = new List<MixtureEntry> { Entry("heat_precursor", 50f), Entry("water", 50f) };
 
             ReactionResult warmed = Resolver().Resolve(hot, temperatureKelvin: 360f);
             ReactionResult missed = Resolver().Resolve(cold, temperatureKelvin: 340f);
 
             Assert.That(warmed.Outcome, Is.EqualTo(ReactionOutcome.Success));
             MatterPin.Within("recipe.heat_product.kelvin", warmed.TemperatureDeltaKelvin, 40f, 1e-4f);
-            MatterPin.Near("recipe.heat_product.ml", MixtureOperations.GetVolume(hot, "heat_product"), 100f, 0.1f);
+            MatterPin.Near("recipe.heat_product.ml", MixtureOperations.GetVolume(hot, _registry.IndexOf("heat_product")), 100f, 0.1f);
             Assert.That(missed.Outcome, Is.EqualTo(ReactionOutcome.NearMiss));
             Assert.That(missed.Hazard, Is.EqualTo(HazardKind.GasRelease));
             Assert.That(MixtureOperations.TotalVolumeMl(cold), Is.EqualTo(100f).Within(1e-3f), "a near miss changes nothing");
         }
 
         private ReactionResolver Resolver() => new(_registry, _registry.Recipes);
+
+        private MixtureEntry Entry(string id, float volumeMl) => new(_registry.IndexOf(id), volumeMl);
     }
 }

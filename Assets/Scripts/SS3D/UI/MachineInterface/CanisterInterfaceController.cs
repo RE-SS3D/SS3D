@@ -97,7 +97,7 @@ namespace SS3D.UI.MachineInterface
                 : CanisterScenario.Holding;
 
             _contents.Clear();
-            // Gases from the registry, so a new GasDefinition shows here with no panel change.
+            // Gases from the registry, so a new reagent with a gas form shows here with no panel change.
             GasPanelRow[] gases = contents != null && total > 0f ? GasPanelReadings.BuildRows() : NoGases;
             foreach (GasPanelRow gas in gases)
             {

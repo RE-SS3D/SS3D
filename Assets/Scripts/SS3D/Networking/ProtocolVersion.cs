@@ -30,6 +30,15 @@ namespace SS3D.Networking
         public static int Current => Base + Bumps;
 
         /// <summary>
+        /// Game content both sides must hold alike to read each other's messages, beyond the code: today the reagent
+        /// registry, whose indices containers and floor liquid send (2026-12_matter-model.md Decision 6). Set by the game
+        /// assembly before anything connects; without it the hash is 0 on both sides.
+        /// </summary>
+        public static Func<uint> ContentHashSource { get; set; }
+
+        public static uint ContentHash => ContentHashSource?.Invoke() ?? 0u;
+
+        /// <summary>
         /// <c>Protocol-Bump</c> trailers since <see cref="Anchor"/>, from the generated build info. 0 without it
         /// (no git when the build ran): such a build only matches others built the same way.
         /// </summary>
@@ -82,6 +91,11 @@ namespace SS3D.Networking
         /// <summary>Human-readable message for the client UI, e.g. "Server 0.2.0 (protocol 2), you have 0.1.4 (protocol 1)".</summary>
         public static string Describe(string serverVersion, int serverProtocol, string clientVersion, int clientProtocol) =>
             $"Version mismatch: server is {serverVersion} (protocol {serverProtocol}), you have {clientVersion} (protocol {clientProtocol}).";
+
+        /// <summary>For a client rejected at the same protocol: the server's content (its reagents) differs from its own.</summary>
+        public static string DescribeContentMismatch(string serverVersion, string clientVersion, int protocol) =>
+            $"Content mismatch: server {serverVersion} and you ({clientVersion}) both speak protocol {protocol}, but hold different "
+            + "reagents. One of you runs a modified or out-of-date build.";
 
         [Serializable]
         private sealed class BumpField

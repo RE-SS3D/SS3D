@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** Phase 0 done on `feature/matter-model` (PR A, draft); phase 1 next. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
+**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phase 2 next, in PR B. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -135,6 +135,19 @@ Settled in an implementation grill on 2026-12-14/15.
 | 21 | The design changes below go in the same branch as this doc. |
 | 22 | Three PRs, not one per phase (owner, 2026-12-15): develop moves too fast for seven reviews in a row. The docs ride with phases 0 and 1. |
 
+Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to revisit before PR A merges.
+
+| # | Decision |
+|---|---|
+| 23 | A floor tile's kind stays a byte, the registry index plus one: a tile packs four kinds in one `uint` on the wire, and the registry holds 20 reagents. It widens with phase 4's native arrays if the registry passes 254. |
+| 24 | Plasma's molar mass is the gas's 78, which atmos reads; the plasma reagent's 40 was read by nothing. The phase 0 pin moved with it, and gained nitrogen and carbon dioxide. |
+| 25 | Liquid and solid heat capacities and latent heats are real-world J/mol. A gas atmos carries keeps its tuned specific heat as its gas heat capacity (oxygen 2, nitrogen 20, carbon dioxide 3, plasma 10), which the fire is tuned on; other reagents' gas heat capacity is real. Phase 5 must reconcile the two scales before water vapour joins: evaporating a mole of water takes 40,650 J, while a standard cell holds about 0.6 MJ in atmos's units. |
+| 26 | A gas index is a reagent's place among the gas reagents in registry order. The core four come first, in `AtmosConstants`' order, as fire and breathing read them by constant; atmos logs an error at start if they don't. Carbon dioxide's freezing and boiling points are both 195 K: it sublimes. |
+| 27 | Gas marker saves keep their fractions by slot and gain the reagent id of each slot (`gasIds`), so a map loads alike after the gases are reordered; a map saved before has the core order. Map-editor liquid balls already save string ids and stay that way on the wire, as editor traffic. |
+| 28 | The registry hash travels in its own broadcast before the hello, like the identity, since the hello and result can't gain fields. A client refused at its own protocol reads it as a content mismatch. |
+| 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures`, which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
+| 30 | String ids stay on the container's API at the edges (`Add(string, …)`), for code that names a reagent by `ReagentIds`; the mix, the SyncList and the resolver go by index. |
+
 ## Phases
 
 Phase numbers follow the build order (Decision 17). The phases ship as three PRs (Decision 22):
@@ -176,13 +189,13 @@ Decision 18 asks at most 1 ms in a normal round, 2 ms with a 5,000-tile flood an
 
 ### Phase 1: one registry, integer ids
 
-- [ ] Gas-phase data on `ReagentDefinition`. Move O₂, N₂, CO₂ and plasma onto reagents, keeping each gas's current molar mass and specific heat exactly.
-- [ ] Registry build gives the compact gas index; atmos reads it instead of `GasDefinition`. Delete `GasDefinition` and the gas assets.
-- [ ] Heat capacity per phase and latent heats on every reagent; values for the current 13 reagents and the four gases.
-- [ ] `ushort` reagent index in `MixtureEntry`, `SubstanceContainer`'s SyncList, floor liquid kinds and network messages. String ids stay in saves.
-- [ ] Registry hash in the connect handshake, rejected the same way as a protocol mismatch.
+- [x] Gas-phase data on `ReagentDefinition`. Move O₂, N₂, CO₂ and plasma onto reagents, keeping each gas's current molar mass and specific heat exactly.
+- [x] Registry build gives the compact gas index; atmos reads it instead of `GasDefinition`. Delete `GasDefinition` and the gas assets.
+- [x] Heat capacity per phase and latent heats on every reagent; values for the current 13 reagents and the four gases.
+- [x] `ushort` reagent index in `MixtureEntry`, `SubstanceContainer`'s SyncList, floor liquid kinds (a byte, index + 1: Decision 23) and network messages. String ids stay in saves (Decision 27).
+- [x] Registry hash in the connect handshake, rejected the same way as a protocol mismatch.
 
-**Checks:** EditMode (registry build, index round-trip, save by string id loads after the registry is reordered); `scenarios:Atmos`; phase 0's atmos fixtures unchanged. `Protocol-Bump: yes`.
+**Checks:** EditMode (registry build, index round-trip, save by string id loads after the registry is reordered); `scenarios:Atmos`; phase 0's atmos fixtures unchanged. `Protocol-Bump: yes`. `MatterRegistryTests` covers the first three.
 
 ### Phase 2: real heat in containers
 

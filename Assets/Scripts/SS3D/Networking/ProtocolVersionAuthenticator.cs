@@ -29,6 +29,15 @@ namespace SS3D.Networking
     }
 
     /// <summary>
+    /// Client → server, just before <see cref="ProtocolHelloBroadcast"/>: the hash of the content both must hold alike
+    /// (<see cref="ProtocolVersion.ContentHash"/>). Separate from the hello for the same reason as the identity.
+    /// </summary>
+    public struct ProtocolContentBroadcast : IBroadcast
+    {
+        public uint ContentHash;
+    }
+
+    /// <summary>
     /// Server → client: accept/reject plus the server's own build, so a rejected client can say why.
     /// Unlike every other message this one crosses versions, so its name and fields must not change.
     /// </summary>
@@ -40,8 +49,8 @@ namespace SS3D.Networking
     }
 
     /// <summary>
-    /// FishNet authenticator that only admits clients whose <see cref="ProtocolVersion.Current"/>
-    /// matches the server's. Installed at runtime by <see cref="EnsureOn"/> (no scene wiring), before
+    /// FishNet authenticator that only admits clients whose <see cref="ProtocolVersion.Current"/> and
+    /// <see cref="ProtocolVersion.ContentHash"/> match the server's. Installed at runtime by <see cref="EnsureOn"/> (no scene wiring), before
     /// any StartConnection. Host's local client goes through the same check and always passes.
     /// </summary>
     public sealed class ProtocolVersionAuthenticator : Authenticator
@@ -52,6 +61,9 @@ namespace SS3D.Networking
 
         /// <summary>Server: names from <see cref="ProtocolIdentityBroadcast"/>, held until that connection's hello.</summary>
         private readonly Dictionary<NetworkConnection, string> _claimedCkeys = new();
+
+        /// <summary>Server: content hashes from <see cref="ProtocolContentBroadcast"/>, held until that connection's hello.</summary>
+        private readonly Dictionary<NetworkConnection, uint> _claimedContent = new();
 
         public static void EnsureOn(NetworkManager networkManager)
         {
@@ -74,6 +86,7 @@ namespace SS3D.Networking
             NetworkManager.ClientManager.OnClientConnectionState += HandleClientConnectionState;
             NetworkManager.ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
             NetworkManager.ServerManager.RegisterBroadcast<ProtocolIdentityBroadcast>(HandleIdentity, false);
+            NetworkManager.ServerManager.RegisterBroadcast<ProtocolContentBroadcast>(HandleContent, false);
             NetworkManager.ServerManager.RegisterBroadcast<ProtocolHelloBroadcast>(HandleHello, false);
             NetworkManager.ClientManager.RegisterBroadcast<ProtocolResultBroadcast>(HandleResult);
             NetworkManager.ClientManager.RegisterBroadcast<DisconnectBroadcast>(HandleDisconnect);
@@ -90,6 +103,7 @@ namespace SS3D.Networking
             NetworkManager.ClientManager.OnClientConnectionState -= HandleClientConnectionState;
             NetworkManager.ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
             NetworkManager.ServerManager.UnregisterBroadcast<ProtocolIdentityBroadcast>(HandleIdentity);
+            NetworkManager.ServerManager.UnregisterBroadcast<ProtocolContentBroadcast>(HandleContent);
             NetworkManager.ServerManager.UnregisterBroadcast<ProtocolHelloBroadcast>(HandleHello);
             NetworkManager.ClientManager.UnregisterBroadcast<ProtocolResultBroadcast>(HandleResult);
             NetworkManager.ClientManager.UnregisterBroadcast<DisconnectBroadcast>(HandleDisconnect);
@@ -105,6 +119,7 @@ namespace SS3D.Networking
 
             ConnectionNotices.Clear();
             NetworkManager.ClientManager.Broadcast(new ProtocolIdentityBroadcast { Ckey = LocalPlayer.Ckey });
+            NetworkManager.ClientManager.Broadcast(new ProtocolContentBroadcast { ContentHash = ProtocolVersion.ContentHash });
             NetworkManager.ClientManager.Broadcast(new ProtocolHelloBroadcast
             {
                 Protocol = ProtocolVersion.Current,
@@ -117,6 +132,15 @@ namespace SS3D.Networking
             if (args.ConnectionState == RemoteConnectionState.Stopped)
             {
                 _claimedCkeys.Remove(conn);
+                _claimedContent.Remove(conn);
+            }
+        }
+
+        private void HandleContent(NetworkConnection conn, ProtocolContentBroadcast content, Channel channel)
+        {
+            if (!conn.IsAuthenticated)
+            {
+                _claimedContent[conn] = content.ContentHash;
             }
         }
 
@@ -138,11 +162,17 @@ namespace SS3D.Networking
                 return;
             }
 
-            bool accepted = hello.Protocol == ProtocolVersion.Current;
+            // A client at this protocol always sends its content first; one that didn't is from before the check.
+            bool sentContent = _claimedContent.Remove(conn, out uint content);
+            bool protocolMatches = hello.Protocol == ProtocolVersion.Current;
+            bool accepted = protocolMatches && sentContent && content == ProtocolVersion.ContentHash;
             if (!accepted)
             {
+                string reason = protocolMatches
+                    ? ProtocolVersion.DescribeContentMismatch(LocalVersion, hello.Version, hello.Protocol)
+                    : ProtocolVersion.Describe(LocalVersion, ProtocolVersion.Current, hello.Version, hello.Protocol);
                 Log.Warning(this, "Rejected client {clientId} {ckey} from {connectionAddress}: {reason}", Logs.Important,
-                    conn.ClientId, ckey, conn.GetAddress(), ProtocolVersion.Describe(LocalVersion, ProtocolVersion.Current, hello.Version, hello.Protocol));
+                    conn.ClientId, ckey, conn.GetAddress(), reason);
             }
 
             // Send before the result: a rejected connection is disconnected (non-immediately) by ServerManager.
@@ -162,7 +192,10 @@ namespace SS3D.Networking
                 return;
             }
 
-            string reason = ProtocolVersion.Describe(result.ServerVersion, result.ServerProtocol, LocalVersion, ProtocolVersion.Current);
+            // The result's fields can't change, so a rejection at the same protocol can only be the content check.
+            string reason = result.ServerProtocol == ProtocolVersion.Current
+                ? ProtocolVersion.DescribeContentMismatch(result.ServerVersion, LocalVersion, ProtocolVersion.Current)
+                : ProtocolVersion.Describe(result.ServerVersion, result.ServerProtocol, LocalVersion, ProtocolVersion.Current);
             ConnectionNotices.Record(DisconnectCode.VersionMismatch, reason);
             Log.Error(this, "{reason}", Logs.Important, reason);
         }
