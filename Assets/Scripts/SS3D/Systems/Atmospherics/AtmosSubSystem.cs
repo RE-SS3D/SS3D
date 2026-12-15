@@ -101,6 +101,7 @@ namespace SS3D.Systems.Atmospherics
             else
                 _visualizationBridge = GetComponent<AtmosVisualizationBridge>();
 
+            _dirtyChunkTracker?.Dispose();
             _dirtyChunkTracker = new AtmosDirtyChunkTracker();
             _patchBuilder = new AtmosChunkPatchBuilder();
 
@@ -142,6 +143,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             DisposeSimulation();
+            _dirtyChunkTracker?.Dispose();
             _dirtyChunkTracker = new AtmosDirtyChunkTracker();
             _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
@@ -255,6 +257,7 @@ namespace SS3D.Systems.Atmospherics
             DisposeSimulation();
             _visualizationBridge = null;
             _clientVisualizationBridge = null;
+            _dirtyChunkTracker?.Dispose();
             _dirtyChunkTracker = null;
             _patchBuilder = null;
             AtmosScorchView.Clear();

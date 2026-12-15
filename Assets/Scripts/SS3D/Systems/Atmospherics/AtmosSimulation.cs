@@ -743,28 +743,13 @@ namespace SS3D.Systems.Atmospherics
             }
         }
 
-        private void BuildWorkingSet()
+        private void BuildWorkingSet() => new WorkingSetJob
         {
-            _setScratch.Clear();
-            _workingSet.Clear();
-
-            for (int i = 0; i < _activeCells.Length; i++)
-            {
-                int cellIndex = _activeCells[i];
-                if (_setScratch.Add(cellIndex))
-                    _workingSet.Add(cellIndex);
-
-                for (int direction = 0; direction < 4; direction++)
-                {
-                    int neighbourIndex = _neighbours[cellIndex].Get(direction);
-                    if (neighbourIndex < 0 || neighbourIndex >= _cellCount)
-                        continue;
-
-                    if (_setScratch.Add(neighbourIndex))
-                        _workingSet.Add(neighbourIndex);
-                }
-            }
-        }
+            ActiveCells = _activeCells.AsArray(),
+            Neighbours = _neighbours,
+            CellCount = _cellCount,
+            WorkingSet = _workingSet,
+        }.Run();
 
         private void RefreshActiveListFromWorkingSet()
         {
@@ -790,40 +775,21 @@ namespace SS3D.Systems.Atmospherics
             _pendingActivate.Add(cellIndex);
         }
 
-        // Fixed count while anything is moving, so wave speed stays the same through a breach; a
-        // calm station keeps the cost of a single substep.
         private int GetEdgeFlowSubsteps()
         {
-            for (int i = 0; i < _activeCells.Length; i++)
+            using var substeps = new NativeArray<int>(1, Allocator.TempJob);
+            new EdgeFlowSubstepsJob
             {
-                int cellIndex = _activeCells[i];
-                float selfPressure = GetPressure(cellIndex, _cellMeta[cellIndex]);
-                AtmosEdgeFlow selfFlow = _edgeFlow[cellIndex];
-                if (Mathf.Abs(selfFlow.North) > AtmosFluxConstants.EdgeFlowSubstepFlow ||
-                    Mathf.Abs(selfFlow.East) > AtmosFluxConstants.EdgeFlowSubstepFlow)
-                {
-                    return AtmosFluxConstants.MaxBreachSubsteps;
-                }
-
-                for (int direction = 0; direction < 4; direction++)
-                {
-                    int neighbourIndex = _neighbours[cellIndex].Get(direction);
-                    if (neighbourIndex < 0 || _cellMeta[neighbourIndex].State == AtmosCellState.Blocked)
-                        continue;
-
-                    float neighbourPressure = GetPressure(neighbourIndex, _cellMeta[neighbourIndex]);
-                    if (Mathf.Abs(selfPressure - neighbourPressure) > AtmosFluxConstants.EdgeFlowSubstepPressure)
-                        return AtmosFluxConstants.MaxBreachSubsteps;
-
-                    if (direction >= 2 &&
-                        Mathf.Abs(_edgeFlow[neighbourIndex].Get(direction - 2)) > AtmosFluxConstants.EdgeFlowSubstepFlow)
-                    {
-                        return AtmosFluxConstants.MaxBreachSubsteps;
-                    }
-                }
-            }
-
-            return 1;
+                ActiveCells = _activeCells.AsArray(),
+                CellMeta = _cellMeta,
+                Neighbours = _neighbours,
+                EdgeFlow = _edgeFlow,
+                Moles = _molesRead,
+                MaxGasTypes = AtmosConstants.MaxGasTypes,
+                GasTypeCount = _gasTypeCount,
+                Substeps = substeps,
+            }.Run();
+            return substeps[0];
         }
 
         private void RunShareGasJob(float deltaTime, float cellPassDeltaTime)

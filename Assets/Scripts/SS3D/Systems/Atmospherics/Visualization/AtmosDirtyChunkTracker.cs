@@ -2,7 +2,9 @@ using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
+using Unity.Burst;
 using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
@@ -17,7 +19,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// clients would never hear of it. Chunks queue oldest first, so a cap on chunks per tick
     /// delays changes evenly instead of starving a chunk.
     /// </summary>
-    public sealed class AtmosDirtyChunkTracker
+    public sealed class AtmosDirtyChunkTracker : IDisposable
     {
         private const float PressureEpsilonKpa = 0.5f;
         private const float TemperatureEpsilonKelvin = 0.5f;
@@ -28,12 +30,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private const float FlowEpsilon = 0.04f;
         private const int CompositionChannels = AtmosCellVisualEncoding.CompositionGasChannels;
 
-        private float[] _prevPressure = Array.Empty<float>();
-        private float[] _prevTemperature = Array.Empty<float>();
-        private float[] _prevFire = Array.Empty<float>();
-        private Vector2[] _prevFlow = Array.Empty<Vector2>();
-        private float[] _prevComposition = Array.Empty<float>();
-        private byte[] _prevMask = Array.Empty<byte>();
+        // What each cell last reported.
+        private NativeArray<float> _prevPressure;
+        private NativeArray<float> _prevTemperature;
+        private NativeArray<float> _prevFire;
+        private NativeArray<Vector2> _prevFlow;
+        private NativeArray<float> _prevComposition;
+        private NativeArray<byte> _prevMask;
+        private NativeList<int> _changedChunks;
 
         private readonly HashSet<Vector2Int> _dirtyChunks = new();
         private readonly Queue<Vector2Int> _dirtyOrder = new();
@@ -45,44 +49,30 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             EnsureCapacity(simulation.CellCount);
 
-            NativeArray<int> activeCells = simulation.ActiveCells;
-            // Tick rebuilds the active list; EditMode tests may call Update without Tick.
-            if (!activeCells.IsCreated || activeCells.Length == 0)
-            {
-                UpdateAllChunkCells(simulation);
-                return;
-            }
-
             IReadOnlyList<TileChunkRef> chunks = simulation.Chunks;
-            for (int i = 0; i < activeCells.Length; i++)
+            _changedChunks.Clear();
+            new ChangesJob
             {
-                int cellIndex = activeCells[i];
-                if (!UpdateCell(simulation, cellIndex))
-                    continue;
+                // Tick rebuilds the active list; EditMode tests may call Update without Tick, and every cell is read then.
+                Cells = simulation.ActiveCells,
+                ChunkCount = chunks.Count,
+                Meta = simulation.CellMeta,
+                Links = simulation.Neighbours,
+                Flows = simulation.EdgeFlow,
+                Moles = simulation.MolesRead,
+                Burn = simulation.BurnIntensity,
+                GasTypes = simulation.GasTypeCount,
+                Pressure = _prevPressure,
+                Temperature = _prevTemperature,
+                Fire = _prevFire,
+                Flow = _prevFlow,
+                Composition = _prevComposition,
+                Mask = _prevMask,
+                ChangedChunks = _changedChunks,
+            }.Run();
 
-                int chunkIndex = cellIndex / AtmosConstants.CellsPerChunk;
-                if (chunkIndex >= 0 && chunkIndex < chunks.Count)
-                    MarkDirty(chunks[chunkIndex].ChunkKey);
-            }
-        }
-
-        private void UpdateAllChunkCells(AtmosSimulation simulation)
-        {
-            IReadOnlyList<TileChunkRef> chunks = simulation.Chunks;
-            for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++)
-            {
-                int baseIndex = chunkIndex * AtmosConstants.CellsPerChunk;
-                bool dirty = false;
-
-                for (int local = 0; local < AtmosConstants.CellsPerChunk; local++)
-                {
-                    if (UpdateCell(simulation, baseIndex + local))
-                        dirty = true;
-                }
-
-                if (dirty)
-                    MarkDirty(chunks[chunkIndex].ChunkKey);
-            }
+            for (int i = 0; i < _changedChunks.Length; i++)
+                MarkDirty(chunks[_changedChunks[i]].ChunkKey);
         }
 
         /// <summary>
@@ -106,82 +96,27 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 _dirtyOrder.Enqueue(chunk);
         }
 
-        private bool UpdateCell(AtmosSimulation simulation, int cellIndex)
+        public void Dispose()
         {
-            AtmosCellMeta meta = simulation.CellMeta[cellIndex];
-            byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
-            bool changed = mask != _prevMask[cellIndex];
-            _prevMask[cellIndex] = mask;
+            if (!_prevMask.IsCreated)
+                return;
 
-            // Blocked/vacuum/inactive cells don't drive visuals beyond their mask; skip the
-            // more expensive per-channel comparisons for them.
-            if (!meta.IsSimulated)
-                return changed;
-
-            if (Changed(simulation.GetCellPressure(cellIndex), ref _prevPressure[cellIndex], PressureEpsilonKpa))
-                changed = true;
-
-            if (Changed(meta.Temperature, ref _prevTemperature[cellIndex], TemperatureEpsilonKelvin))
-                changed = true;
-
-            float fire = simulation.BurnIntensity.IsCreated ? simulation.BurnIntensity[cellIndex] : 0f;
-            if (Changed(fire, ref _prevFire[cellIndex], FireEpsilon))
-                changed = true;
-
-            Vector2 flow = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex));
-            if ((flow - _prevFlow[cellIndex]).sqrMagnitude > FlowEpsilon * FlowEpsilon)
-            {
-                _prevFlow[cellIndex] = flow;
-                changed = true;
-            }
-
-            if (UpdateComposition(simulation, cellIndex))
-                changed = true;
-
-            return changed;
-        }
-
-        private static bool Changed(float value, ref float reported, float epsilon)
-        {
-            if (Mathf.Abs(value - reported) <= epsilon)
-                return false;
-
-            reported = value;
-            return true;
-        }
-
-        private bool UpdateComposition(AtmosSimulation simulation, int cellIndex)
-        {
-            int compositionBase = cellIndex * CompositionChannels;
-            float totalMoles = 0f;
-            Span<float> fractions = stackalloc float[CompositionChannels];
-
-            for (int gasId = 0; gasId < CompositionChannels; gasId++)
-            {
-                fractions[gasId] = simulation.MolesRead[GasMixture.GetMoleIndex(cellIndex, new GasId((ushort)gasId))];
-                totalMoles += fractions[gasId];
-            }
-
-            if (totalMoles > 1e-6f)
-            {
-                for (int gasId = 0; gasId < CompositionChannels; gasId++)
-                    fractions[gasId] /= totalMoles;
-            }
-
-            bool changed = false;
-            for (int gasId = 0; gasId < CompositionChannels; gasId++)
-            {
-                if (Changed(fractions[gasId], ref _prevComposition[compositionBase + gasId], CompositionEpsilon))
-                    changed = true;
-            }
-
-            return changed;
+            _prevPressure.Dispose();
+            _prevTemperature.Dispose();
+            _prevFire.Dispose();
+            _prevFlow.Dispose();
+            _prevComposition.Dispose();
+            _prevMask.Dispose();
+            _changedChunks.Dispose();
         }
 
         private void EnsureCapacity(int cellCount)
         {
-            if (_prevMask.Length >= cellCount)
+            if (_prevMask.IsCreated && _prevMask.Length >= cellCount)
                 return;
+
+            if (!_changedChunks.IsCreated)
+                _changedChunks = new NativeList<int>(64, Allocator.Persistent);
 
             Grow(ref _prevPressure, cellCount);
             Grow(ref _prevTemperature, cellCount);
@@ -191,11 +126,110 @@ namespace SS3D.Systems.Atmospherics.Visualization
             Grow(ref _prevComposition, cellCount * CompositionChannels);
         }
 
-        private static void Grow<T>(ref T[] array, int length)
+        private static void Grow<T>(ref NativeArray<T> array, int length)
+            where T : struct
         {
-            var grown = new T[length];
-            Array.Copy(array, grown, array.Length);
+            var grown = new NativeArray<T>(length, Allocator.Persistent);
+            if (array.IsCreated)
+            {
+                NativeArray<T>.Copy(array, grown, array.Length);
+                array.Dispose();
+            }
+
             array = grown;
+        }
+
+        // Compares each cell with what it last reported, and lists the chunks of those that moved, in the order it meets them.
+        [BurstCompile]
+        private struct ChangesJob : IJob
+        {
+            [ReadOnly] public NativeArray<int> Cells;
+            public int ChunkCount;
+            public NativeArray<AtmosCellMeta>.ReadOnly Meta;
+            public NativeArray<AtmosNeighbours>.ReadOnly Links;
+            public NativeArray<AtmosEdgeFlow>.ReadOnly Flows;
+            public NativeArray<float>.ReadOnly Moles;
+            public NativeArray<float>.ReadOnly Burn;
+            public int GasTypes;
+            public NativeArray<float> Pressure;
+            public NativeArray<float> Temperature;
+            public NativeArray<float> Fire;
+            public NativeArray<Vector2> Flow;
+            public NativeArray<float> Composition;
+            public NativeArray<byte> Mask;
+            public NativeList<int> ChangedChunks;
+
+            public void Execute()
+            {
+                var listed = new NativeArray<bool>(ChunkCount, Allocator.Temp);
+                bool all = Cells.Length == 0;
+                int count = all ? ChunkCount * AtmosConstants.CellsPerChunk : Cells.Length;
+                for (int i = 0; i < count; i++)
+                {
+                    int cell = all ? i : Cells[i];
+                    int chunk = cell / AtmosConstants.CellsPerChunk;
+                    if (!Report(cell) || chunk >= ChunkCount || listed[chunk])
+                        continue;
+
+                    listed[chunk] = true;
+                    ChangedChunks.Add(chunk);
+                }
+            }
+
+            private bool Report(int cell)
+            {
+                AtmosCellMeta meta = Meta[cell];
+                byte mask = AtmosCellVisualEncoding.EncodeMask(meta.State, Links[cell]);
+                bool changed = mask != Mask[cell];
+                Mask[cell] = mask;
+
+                // Blocked/vacuum/inactive cells don't drive visuals beyond their mask.
+                if (!meta.IsSimulated)
+                    return changed;
+
+                float moles = 0f;
+                for (int gas = 0; gas < GasTypes; gas++)
+                    moles += Moles[(cell * AtmosConstants.MaxGasTypes) + gas];
+
+                changed |= Moved(Pressure, cell, AtmosFluxConstants.PressureKpa(moles, meta.Temperature, meta.Volume), PressureEpsilonKpa);
+                changed |= Moved(Temperature, cell, meta.Temperature, TemperatureEpsilonKelvin);
+                changed |= Moved(Fire, cell, Burn[cell], FireEpsilon);
+
+                Vector2 flow = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(Meta, Flows, Links, Moles, GasTypes, cell));
+                if ((flow - Flow[cell]).sqrMagnitude > FlowEpsilon * FlowEpsilon)
+                {
+                    Flow[cell] = flow;
+                    changed = true;
+                }
+
+                return changed | CompositionMoved(cell);
+            }
+
+            private bool CompositionMoved(int cell)
+            {
+                int first = cell * AtmosConstants.MaxGasTypes;
+                float total = 0f;
+                for (int gas = 0; gas < CompositionChannels; gas++)
+                    total += Moles[first + gas];
+
+                bool changed = false;
+                for (int gas = 0; gas < CompositionChannels; gas++)
+                {
+                    float share = total > 1e-6f ? Moles[first + gas] / total : Moles[first + gas];
+                    changed |= Moved(Composition, (cell * CompositionChannels) + gas, share, CompositionEpsilon);
+                }
+
+                return changed;
+            }
+
+            private static bool Moved(NativeArray<float> reported, int index, float value, float epsilon)
+            {
+                if (Mathf.Abs(value - reported[index]) <= epsilon)
+                    return false;
+
+                reported[index] = value;
+                return true;
+            }
         }
     }
 }
