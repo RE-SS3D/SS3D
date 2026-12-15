@@ -1,9 +1,13 @@
 #if UNITY_EDITOR
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Roles;
+using SS3D.Systems.StructuralDamage;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEngine;
@@ -26,14 +30,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const float FullOxygenMoles = EmergencyTankMoles * 14f;
         private const float FullPlasmaMoles = 45f;
         private const float EmergencyTankMoles = 36f;
+        private const float FullTankMaxIntegrity = 16f;
+        private const float EmergencyTankMaxIntegrity = 10f;
         private const string FullOxygenEntry = "Functional/Generic/Tanks/OxygenTank";
         private const string FullPlasmaEntry = "Functional/Generic/Tanks/PlasmaTank";
         private const string EmergencyEntry = "Functional/Generic/Tanks/EmergencyOxygenTank";
 
         public static int SetupAll()
         {
-            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullOxygenMoles });
-            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullPlasmaMoles });
+            Configure(Tanks + "OxygenTank.prefab", FullOxygenEntry, new GasTankMix { OxygenMoles = FullOxygenMoles },
+                HandheldTankRules.OxygenTankVolume, FullTankMaxIntegrity);
+            Configure(Tanks + "PlasmaTank.prefab", FullPlasmaEntry, new GasTankMix { PlasmaMoles = FullPlasmaMoles },
+                HandheldTankRules.PlasmaTankVolume, FullTankMaxIntegrity);
             BuildEmergencyTank();
 
             GameObject mask = PrefabUtility.LoadPrefabContents(GasMaskPath);
@@ -54,7 +62,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>Size and weight come from <see cref="ItemSizeWeightTable"/>; edit them there.</summary>
-        private static void Configure(string path, string tableEntry, GasTankMix contents, string name = null)
+        private static void Configure(string path, string tableEntry, GasTankMix contents, float volume, float maxIntegrity,
+            string name = null)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -70,7 +79,29 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 var so = new SerializedObject(tank);
                 so.FindProperty("_contents.OxygenMoles").floatValue = contents.OxygenMoles;
                 so.FindProperty("_contents.PlasmaMoles").floatValue = contents.PlasmaMoles;
+                so.FindProperty("_volume").floatValue = volume;
+                so.FindProperty("_initialTemperatureK").floatValue = AtmosConstants.StandardTemperature;
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                var device = root.GetComponent<BreakableDevice>();
+                if (device == null) device = root.AddComponent<BreakableDevice>();
+                var deviceSo = new SerializedObject(device);
+                deviceSo.FindProperty("_maxIntegrity").floatValue = maxIntegrity;
+                deviceSo.FindProperty("_sparksOnBreak").boolValue = false;
+                deviceSo.FindProperty("_ownerDescribesDamage").boolValue = true;
+                deviceSo.FindProperty("_debrisKind").enumValueIndex = (int)DebrisKind.Metal;
+                deviceSo.ApplyModifiedPropertiesWithoutUndo();
+
+                if (root.GetComponent<GasTankDamageLink>() == null)
+                    root.AddComponent<GasTankDamageLink>();
+                if (root.GetComponent<CanisterLeakVfx>() == null)
+                    root.AddComponent<CanisterLeakVfx>();
+
+                var loop = root.GetComponent<AmbientLoopSource>();
+                if (loop == null) loop = root.AddComponent<AmbientLoopSource>();
+                var loopSo = new SerializedObject(loop);
+                loopSo.FindProperty("_kind").enumValueIndex = (int)AmbientLoopKind.GasLeak;
+                loopSo.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
@@ -120,7 +151,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
 
-            Configure(path, EmergencyEntry, new GasTankMix { OxygenMoles = EmergencyTankMoles }, "Emergency Oxygen Tank");
+            Configure(path, EmergencyEntry, new GasTankMix { OxygenMoles = EmergencyTankMoles },
+                HandheldTankRules.EmergencyTankVolume, EmergencyTankMaxIntegrity, "Emergency Oxygen Tank");
 
             var db = DB.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>("Assets/Content/Data/Databases/Items.asset");
             AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(reference.Id, db.AssetGroup).address = name;

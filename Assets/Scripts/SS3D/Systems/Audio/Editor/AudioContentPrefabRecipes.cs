@@ -181,6 +181,9 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankAir.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankPlasma.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/EmergencyOxygenTank.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab", AmbientLoopKind.GasLeak },
         };
 
         [MenuItem("SS3D/Audio/Run Content Prefab Recipes")]

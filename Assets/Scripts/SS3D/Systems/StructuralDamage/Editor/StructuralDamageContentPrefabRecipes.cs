@@ -18,6 +18,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             ExplosivePrefabSetup.SetupAll();
             // Cut from the Syndicate bomb beacon, so it runs after it.
             OperativeUplinkPrefabSetup.SetupAll();
+            LiquidTankPrefabSetup.SetupAll();
             int integrity = StructuralIntegrityPrefabSetup.SetupAll();
 
             EditorUtility.DisplayDialog(
@@ -34,6 +35,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             ExplosivePrefabSetup.SetupAll();
             // Cut from the Syndicate bomb beacon, so it runs after it.
             OperativeUplinkPrefabSetup.SetupAll();
+            LiquidTankPrefabSetup.SetupAll();
             int integrity = StructuralIntegrityPrefabSetup.SetupAll();
             Debug.Log($"[StructuralDamageContentPrefabRecipes] Blast and debris VFX done; integrity {integrity}.");
 

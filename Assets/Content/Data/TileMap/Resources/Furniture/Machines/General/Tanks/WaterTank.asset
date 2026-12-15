@@ -22,7 +22,7 @@ MonoBehaviour:
   isLarge: 0
   placementYOffset: 0
   freeRotation: 0
-  structuralDamageEnabled: 1
+  structuralDamageEnabled: 0
   indestructible: 0
   structuralMaxIntegrity: 0
   airtight: 1

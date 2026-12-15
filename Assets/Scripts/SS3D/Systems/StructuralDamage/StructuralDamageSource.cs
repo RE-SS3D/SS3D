@@ -14,5 +14,8 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>A creature biting through something in its way (npcs.md §5). Already sized to the target; not resisted.</summary>
         Creature = 6,
+
+        /// <summary>Thermal exposure or internal overpressure stress. Bypasses kinetic weapon resistance.</summary>
+        Thermal = 7,
     }
 }
