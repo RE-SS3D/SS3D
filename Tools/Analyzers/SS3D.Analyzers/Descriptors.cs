@@ -71,5 +71,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "Coimbra starts the loops behind these events from Actor.Start, which it compiles only with UNITY_ASSERTIONS: they fire in the editor and development builds only. v0.22's owner root draw hung on PreLateUpdateEvent, and running bodies snapped to idle in release builds.",
             helpLinkUri: HelpBase + "ss3d0008");
+
+        public static readonly DiagnosticDescriptor ReagentId = new(
+            "SS3D0009",
+            "Reagents go by index at runtime",
+            "'{0}' finds a reagent by its string id; pass its registry index (ushort), resolved once where the id is read: a save, authored data at load, a console command or the handshake, marked [ReagentIdBoundary]",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Every reservoir and message names a reagent by its ushort registry index; string ids are for authoring and saves (matter model, Decision 60 (3)). A lookup by name in gameplay code is a dictionary walk on a hot path and a string waiting to reach the wire.",
+            helpLinkUri: HelpBase + "ss3d0009");
     }
 }

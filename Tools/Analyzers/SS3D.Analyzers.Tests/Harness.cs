@@ -110,6 +110,19 @@ namespace SS3D.Core
     public interface ISubSystem { }
     public static class SubSystems { public static T Get<T>() where T : class, ISubSystem => null; }
 }
+namespace SS3D.Systems.Substances
+{
+    [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct | System.AttributeTargets.Method
+        | System.AttributeTargets.Constructor | System.AttributeTargets.Property)]
+    public sealed class ReagentIdBoundaryAttribute : System.Attribute { public ReagentIdBoundaryAttribute(string reason) { } }
+    public class SubstanceContainer
+    {
+        public SubstanceContainer() { }
+        public SubstanceContainer(string reagentId) { }
+        public float Add(string reagentId, float volumeMl) => 0f;
+        public float Add(ushort reagent, float volumeMl) => 0f;
+    }
+}
 namespace SS3D.Attributes
 {
     public enum AuthorityKind { Admin, ServerDerived, Unchecked }

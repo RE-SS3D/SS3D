@@ -29,7 +29,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (interactionEvent.Target is Sink sink && OpenVessel.TryGetHeld(interactionEvent, out SubstanceContainer container))
             {
-                container.Add(ReagentIds.Water, container.RemainingVolumeMl);
+                container.Add(CoreReagents.Water, container.RemainingVolumeMl);
                 sink.ServerRun();
             }
 

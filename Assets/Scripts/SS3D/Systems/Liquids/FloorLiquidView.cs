@@ -143,14 +143,14 @@ namespace SS3D.Systems.Liquids
         public static int DrawnChunks => FloorLiquidMeshes.DrawnCount;
 
         /// <summary>
-        /// Litres of a reagent lying on the floor tile under <paramref name="foot"/>, less as they dry, and 0 where its floor
+        /// Litres of a reagent (its registry index) lying on the floor tile under <paramref name="foot"/>, less as they dry, and 0 where its floor
         /// isn't at that height.
         /// </summary>
-        public static float WetLitresUnder(Vector3 foot, string reagentId)
+        public static float WetLitresUnder(Vector3 foot, ushort reagent)
         {
             return Tiles.TryGetValue(TileUnder(foot), out Wet wet) && wet.Target > 0f && Mathf.Abs(wet.FloorY - foot.y) < FootHeight
                                                                    && FloorLiquidKinds.Current is { } kinds
-                                                                   && kinds.TryGetKind(reagentId, out byte kind)
+                                                                   && kinds.TryGetKind(reagent, out byte kind)
                 ? wet.Mix.LitresOf(kind) * (1f - wet.Dryness)
                 : 0f;
         }

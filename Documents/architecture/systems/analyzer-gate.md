@@ -77,6 +77,17 @@ player-loop phase, add a UniTask `IPlayerLoopItem` with `PlayerLoopHelper.AddAct
 Coimbra's `UpdateEvent`, `LateUpdateEvent` and `FixedUpdateEvent` come from MonoBehaviour listeners and stay allowed. Editor
 code and tests are out of scope. It landed with the fix, with no suppressions, and allows none.
 
+#### SS3D0009
+Reagents go by registry index at runtime ([matter model](../2026-12_matter-model.md) Decision 60 (3)): every reservoir and
+network message names a reagent by its `ushort` index, and string ids are for authoring and saves. In SS3D runtime code, a
+call that passes a `string` to a parameter named `reagentId` is an error, unless it passes on the enclosing method's own
+`reagentId` (its callers are checked) or sits in a member or type marked `[ReagentIdBoundary("why")]`
+(`Systems/Substances/ReagentIdBoundaryAttribute.cs`): saves, authored data read at load (a container's starting contents,
+`ReactionResolver`'s recipes), console commands, the map editor's liquids (its files name them by id) and test automation
+that reads ids from a script. Gameplay code takes the core reagents' indices from `CoreReagents` (resolved once a
+registry); others resolve once at a boundary and keep the `ushort`. It landed with the conversion, with no suppressions:
+the boundary attribute is its only exception, so `AllowedSuppressions` has no entry.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)

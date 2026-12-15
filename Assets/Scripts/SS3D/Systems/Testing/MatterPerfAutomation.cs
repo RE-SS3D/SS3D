@@ -101,7 +101,7 @@ namespace SS3D.Systems.Testing
             int poured = Mathf.Min(count, floor.Count);
             for (int i = 0; i < poured; i++)
             {
-                liquids.ServerPour(floor[i], ReagentIds.Water, litres);
+                liquids.ServerPour(floor[i], CoreReagents.Water, litres);
             }
 
             Result.floodedTiles = poured;

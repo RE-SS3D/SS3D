@@ -52,7 +52,7 @@ namespace SS3D.Systems.Cleaning
             {
                 // Whatever it was soaked in goes down the drain.
                 _mop.Container.Empty();
-                _mop.Container.Add(ReagentIds.Water, _mop.Container.RemainingVolumeMl);
+                _mop.Container.Add(CoreReagents.Water, _mop.Container.RemainingVolumeMl);
                 sink.ServerRun();
                 return false;
             }

@@ -57,8 +57,7 @@ namespace SS3D.Systems.Health
         /// </summary>
         public float ServerInject(ushort reagent, float volumeMl)
         {
-            ReagentRegistry registry = Registry;
-            if (_health != null && registry != null && reagent == registry.IndexOf(ReagentIds.Blood))
+            if (_health != null && reagent != ReagentRegistry.None && reagent == CoreReagents.Blood)
             {
                 float accepted = Mathf.Max(volumeMl, 0f);
                 _health.ApplyBloodTransfusion(accepted / (HealthConstants.BodyBloodLitres * 1000f));

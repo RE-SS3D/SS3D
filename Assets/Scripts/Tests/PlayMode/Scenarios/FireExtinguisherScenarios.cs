@@ -113,7 +113,7 @@ namespace SS3D.Tests
 
             GameObject tank = Place("WaterTank", TankCell, Direction.North);
             yield return Hold(0.5f);
-            Assert.Greater(tank.GetComponentInChildren<SubstanceContainer>().GetVolume(FireExtinguisher.WaterId), 1000f, "A water tank holds water");
+            Assert.Greater(tank.GetComponentInChildren<SubstanceContainer>().GetVolume(CoreReagents.Water), 1000f, "A water tank holds water");
             Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
             yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "RefillExtinguisher");

@@ -84,6 +84,7 @@ namespace SS3D.Systems.Liquids
 
         public string DescribeTile(Vector3 point) => FloorLiquidReadout.Describe(point);
 
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public float ServerAddToBall(Vector3 point, string liquidId, float litres)
         {
             if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
@@ -102,6 +103,7 @@ namespace SS3D.Systems.Liquids
             return _balls.Add(tile.Grid, FloorLiquidGround.TryFloorUnder(middle, out float floor) ? floor : point.y, kind, litres);
         }
 
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerTakeFromBall(Vector3 point, string liquidId, float litres)
         {
             if (TryGetBallTile(point, out Vector2Int tile) && FloorLiquidKinds.Current?.TryGetKind(liquidId, out byte kind) == true)
@@ -172,6 +174,7 @@ namespace SS3D.Systems.Liquids
         }
 
         // Those made to lie on a floor come first (water, blood, oil), then the chemist's, each by name.
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         private static MapEditorLiquid[] Offer(FloorLiquidKinds kinds)
         {
             return kinds.Ids
@@ -191,6 +194,7 @@ namespace SS3D.Systems.Liquids
         private static MapEditorLiquidBall ToMap(FloatingLiquids.Ball ball) => FloatingLiquids.ToMap(ball.Under, ball.Mix, ball.Spilled);
 
         // A map file can hold anything: litres that aren't an amount and liquids this build lacks are left out.
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         private void PutBall(in MapEditorLiquidBall ball, List<string> unknown)
         {
             if (!IsServerInitialized || ball.Liquids == null || FloorLiquidKinds.Current is not { } kinds)

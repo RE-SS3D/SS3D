@@ -285,7 +285,7 @@ namespace SS3D.Systems.Health
                 && anchor != null && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 Vector2 off = Random.insideUnitCircle * 0.12f;
-                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), ReagentIds.Blood, Mathf.Max(litres, SpatterLitresMin), _carried);
+                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), CoreReagents.Blood, Mathf.Max(litres, SpatterLitresMin), _carried);
                 _carried.Clear();
             }
         }
@@ -312,7 +312,7 @@ namespace SS3D.Systems.Health
                     reach = Mathf.Max(wall.distance - 0.1f, 0f);
                 }
 
-                liquids.ServerDrip(anchor.position + way * reach, ReagentIds.Blood, Random.Range(SpatterLitresMin, SpatterLitresMax));
+                liquids.ServerDrip(anchor.position + way * reach, CoreReagents.Blood, Random.Range(SpatterLitresMin, SpatterLitresMax));
             }
         }
 

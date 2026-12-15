@@ -34,6 +34,7 @@ namespace SS3D.Systems.Substances
     /// Recipes and pairs are resolved to reagent indices once, when it is made; a recipe naming a reagent the registry
     /// doesn't hold is skipped. Indexed by sorted ingredient-index key, not a full table scan per call.
     /// </summary>
+    [ReagentIdBoundary("compiles authored recipes and pairs to indices once, when it is built")]
     public sealed class ReactionResolver
     {
         private readonly ReagentRegistry _registry;
