@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Tile/
 > Entry points: TileSubSystem, AdjacencyEngine, ConstructionService, TileQueryService, MapEditorSubSystem, MapImportPlanner
 > Status: partial
-> Verified: 39c0b55f0 — 2026-12-02
+> Verified: 0e60c6045 — 2026-12-14
 
 # Tile / construction
 
@@ -123,6 +123,7 @@ Steel wall/table debris is separate from tile occupancy: `TileSubSystem.Wreckage
 - **Map editor popover painted under Map Check:** UI Toolkit paints in hierarchy order and ignores `z-index`. Popovers were children of their toolbar wrapper, so Map Check (a later sibling in the right column) covered the Layers/Settings popovers, even collapsed. Popovers now live in `MapEditorView`'s `popover-layer` (last child of the HUD layer) and `PlacePopover` positions them from the anchor's `worldBound`. Don't parent new floating panels under a region. Popovers and Map Check drag by their header through `PanelDragManipulator` (`style.translate`, so flex layout is untouched). Hit 2026-11-01.
 - **Map editor hint bar or variant strip drew as a white block:** an element with both a border radius and `overflow: hidden` draws as solid white in UI Toolkit, covering its children. Clip on a child without a radius, or drop the clip (the hint bar and `.map-editor-slot__variant` in `MapEditor.uss` have none). Hit 2026-11-20.
 - **Wall-mount ghost on the wrong face:** `ConstructionHologram` composes yaw with the prefab root rotation (needed for items such as the M4), but `PlacedTileObject.Create` overwrites it with yaw only. The APC prefab root carries 180°, so its ghost showed the opposite face from where it landed. `CreateHologram` now zeroes the root rotation for `TileObjectSo`; tile-prefab root rotations are ignored everywhere. Hit 2026-11-01.
+- **Posters** have their own heading in Wall Mounts and remain individually searchable. Wall Mounts headings follow the first folder under `Structures/WallMounts`, with loose assets under General. Their tile assets live in `Structures/WallMounts/Posters`. Each uses the matching horizontal or vertical mesh, with the same art on the wall, in the library thumbnail and in Examine.
 - **Posters black in the map editor:** the authoring fullbright (`_SS3DAuthoringFullbright`) only reaches Simple Toon. Poster materials were URP Lit, so they depended on real fixture light. They now use `STDefault` like other wall mounts; keep world content on the station shaders. Hit 2026-11-01.
 - **Outline shells stuck visible (map editor):** `InteractionOutlineView` parents disabled `InteractionOutline` MeshRenderers under each mesh. Any bulk `renderer.enabled = true` (map editor `EnableAllChildRenderers`, layer dimming, `Item.SetVisibility`) turned them on for every object ever hovered, and FishNet `UpdateRenderers` then cached them as visible. Skip them with `InteractionOutlineView.IsOutlineRenderer`. Hit 2026-10-31.
 - **Blank library icons (TileGrey/TileWhite):** `Unlit/ObjectIcon` outputs `texture.a * _Color.a`; some floor materials ship `_Color.a = 0`, which the opaque toon shader ignores. `IconPreviewGenerator` forces alpha 1 for opaque-queue materials. Hit 2026-10-31.
