@@ -39,10 +39,6 @@ namespace SS3D.Systems.Liquids
         public NativeList<int> Order;
         public NativeList<int> Touched;
         public float Seconds;
-
-        /// <summary>Only cells whose index leaves <see cref="Slice"/> over <see cref="Slices"/> are aged.</summary>
-        public int Slice;
-        public int Slices;
         public float FilmLitres;
 
         /// <summary>ln(1 + 1 / <see cref="LeastDrying"/>): the share's pace, so a full film takes its DrySeconds.</summary>
@@ -63,11 +59,6 @@ namespace SS3D.Systems.Liquids
             for (int i = 0; i < Order.Length; i++)
             {
                 int cell = Order[i];
-                if (cell % Slices != Slice)
-                {
-                    continue;
-                }
-
                 FloorLiquidCell tile = Cells[cell];
                 float litres = tile.Litres;
                 float stains = 0f;

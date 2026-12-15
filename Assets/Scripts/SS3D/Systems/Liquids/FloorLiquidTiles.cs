@@ -532,14 +532,15 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Lets <paramref name="seconds"/> of drying pass over every wet tile, asleep or not: what dries up goes, and what
-        /// stains dries where it lies, unless something that stays wet lies with it. With slices, only that share of them.
+        /// stains dries where it lies, unless something that stays wet lies with it. All at once: a share of them at a time
+        /// leaves the rest a little higher, and a level flood runs for good.
         /// </summary>
-        public void Age(float seconds, int slice = 0, int slices = 1)
+        public void Age(float seconds)
         {
             new FloorLiquidAgeJob
             {
                 Cells = _store.Cells, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots, Wet = _store.Wet,
-                Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds, Slice = slice, Slices = slices,
+                Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
                 FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _lost,
             }.Run();
             BookLost();
@@ -550,7 +551,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// Looks at every wet tile's floor and edges again (a door shut or opened, a wall built or knocked down, a floor
         /// torn up): liquid on a tile that lost its floor is gone, and a tile whose edges changed wakes. True if any changed.
-        /// With slices it goes by <see cref="Age"/>'s, and by all of <paramref name="reported"/>: a shut door is one change.
+        /// With slices, only that share of them, and all of <paramref name="reported"/>: a shut door is one change.
         /// </summary>
         public bool Recheck(int slice = 0, int slices = 1, List<TileCoord> reported = null)
         {

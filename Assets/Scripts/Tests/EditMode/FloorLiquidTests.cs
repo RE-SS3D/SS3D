@@ -233,32 +233,6 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Age_ByShares_DriesAsMuchAsAllAtOnce()
-        {
-            _terrain.Floor(0, 0, 4, 0);
-            for (int x = 0; x <= 4; x++)
-            {
-                Pour(Tile(x, 0), 1f, Water);
-            }
-
-            for (int share = 0; share < 5; share++)
-            {
-                _tiles.Age(1f, share, 5);
-            }
-
-            float byShares = _tiles.TotalLitres;
-            _tiles.Clear();
-            for (int x = 0; x <= 4; x++)
-            {
-                Pour(Tile(x, 0), 1f, Water);
-            }
-
-            _tiles.Age(1f);
-            Assert.That(byShares, Is.EqualTo(_tiles.TotalLitres).Within(1e-4f));
-            Assert.That(byShares, Is.LessThan(5f), "and some did dry");
-        }
-
-        [Test]
         public void Pour_OnAShutDoor_LandsOnTheFloorOnTheSideItFellToward()
         {
             ADoor();

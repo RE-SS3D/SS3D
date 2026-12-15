@@ -216,9 +216,12 @@ namespace SS3D.Systems.Liquids
                 _terrain.Forget();
             }
 
-            using (FloorLiquidMarkers.Age.Auto())
+            if (share == 0)
             {
-                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds, share, RecheckEvery);
+                using (FloorLiquidMarkers.Age.Auto())
+                {
+                    _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
+                }
             }
 
             _tiles.Step();
