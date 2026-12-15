@@ -10,7 +10,7 @@
 
 The round's procedural sky and the light it puts on whatever is open to space ([design §9](../../design/rendering-lighting.md#9-space-and-starlight)). Client only: `SystemsBootstrap` adds `SpaceSkySubSystem` outside `UNITY_SERVER`, and nothing is sent over the network. Every client rolls the same sky from `SpaceSkyRecipe.RoundSeed(ServerSettingsService.ServerStarted, RoundSubSystem.RoundId)`, which both already sync, so a new round (or a new server) gives a new sky with no protocol change.
 
-`SpaceSkyRecipe.Roll(seed, tuning, forcedBody)` is pure and deterministic. It draws from four PCG streams (body, light, nebula, extras), so adding a draw to one stream leaves the others' results alone. It returns a `SpaceSkyLook`: the nebula colours, the galactic band, one body (`SpaceBodyKind`: none, gas giant, star, rocky) with its direction always below the deck, its frame, palette, storm, ring and moon, and the space light's key, fill and ambient colours. `SpaceSkyMaterial.Apply` writes the look into a runtime material on `SS3D/Space Sky` (`Resources/SpaceSky/SpaceSky.shader` + `SpaceSkyNoise.hlsl`), which the subsystem sets as `RenderSettings.skybox` while the Game scene is active. The old static skybox materials in `Content/WorldObjects/World/Skybox/` are still in `Game.unity`, but the runtime material replaces them.
+`SpaceSkyRecipe.Roll(seed, tuning, forcedBody)` is pure and deterministic. It draws from four PCG streams (body, light, nebula, extras), so adding a draw to one stream leaves the others' results alone. It returns a `SpaceSkyLook`: the nebula colours, the galactic band, one body (`SpaceBodyKind`: none, gas giant, star, rocky) with its direction always below the deck, its frame, palette, storm, ring and moon, and the space light's key, fill and ambient colours. `SpaceSkyMaterial.Apply` writes the look into a runtime material on `SS3D/Space Sky` (`Resources/SpaceSky/SpaceSky.shader` + `SpaceSkyNoise.hlsl`), which the subsystem sets as `RenderSettings.skybox` while the Game scene is active. `Game.unity` has no skybox material of its own (the old static cubemap skyboxes were removed), so in edit mode its Scene view shows no sky.
 
 The shader draws per pixel from the view direction: warped fbm nebula and band, three star layers on a cube-face grid (one star per cell at most, sized in screen pixels from `fwidth(dir)`), then the body by exact ray-sphere hits (gas giant bands and storm, rocky height zones with a polar cap and glowing cracks, a star's limb and corona, a ring plane with the planet's shadow, a small moon).
 
@@ -18,7 +18,7 @@ The shader draws per pixel from the view direction: warped fbm nebula and band, 
 
 Tuning (body weights, depression range, radii, chances, palettes, light strengths, spill) is `SpaceSkyTuning` on the `SpaceSkySettings` asset (`Assets/Settings/SpaceSkySettings.asset`, **Project Settings › SS3D › Rendering › Space Sky**, preloaded). Editing it re-rolls the sky and rebuilds the field live.
 
-Not built: the old skybox assets and the unused `SkyboxController` are still in the project; the lobby and other scenes keep their own skybox; no performance capture of the sky shader yet (it only runs on sky pixels).
+Not built: the lobby and other scenes keep Unity's default skybox; no performance capture of the sky shader yet (it only runs on sky pixels).
 
 ## Start here
 
@@ -45,6 +45,7 @@ Not built: the old skybox assets and the unused `SkyboxController` are still in 
 - **Off the field counts as open space:** `SpaceExposureField.LightAt` returns 1 outside the field, which is right past the station's edge but wrong in a test field: a one-row test corridor took starlight from the rows above and below it. The tests wall their corridor in.
 - **Wall tops take no starlight:** the shader samples the field half a tile out along the surface normal, so a hull wall's outer face reads the space tile beside it and its inner face the room. An upward face samples its own tile, which is Opaque for a wall, so the hull's top stays dark and its outline comes from the side faces.
 - **The tuning asset must stay preloaded:** `SpaceSkySettings.Current` falls back to the code defaults when no asset is loaded, with no warning, so a build without it in Player Settings' preloaded assets ignores every value tuned in the asset.
+- **`PurpleLeft.png` is the splash screen, not a skybox:** the last texture left in `Assets/Art/Textures/World/Skybox/Purple/` is Player Settings' splash background (`splashScreenBackgroundSourceLandscape`). Deleting it removes the splash background with no error; move or replace it in Player Settings first.
 - **`line` is a reserved word in HLSL:** a variable named `line` fails the sky shader's compile with "unexpected token 'line'" far from the cause.
 
 ## Tests
