@@ -21,7 +21,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorCommandKind.PlaceTile => CreatePlaceTile(dto, ctx),
                 MapEditorCommandKind.PlaceItem =>
                     new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
-                        MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)),
+                        MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw), onSurface: true),
                 MapEditorCommandKind.ClearTile =>
                     new ClearTileCommand(dto.AssetName, dto.Position, dto.Direction),
                 MapEditorCommandKind.ClearItem =>
@@ -183,7 +183,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
 
             into.Add(new PlaceItemCommand(dto.AssetName, dto.Position, dto.Direction, dto.Setup,
-                MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw)));
+                MapEditorPlacementRules.SanitizeItemYaw(dto.Yaw), onSurface: true));
             return true;
         }
 

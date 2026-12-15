@@ -57,7 +57,7 @@ Damage accumulates **per structural tile**, not room-wide. This is a deliberate 
 
 A blast knocks floor tiles loose over a wider area than it breaches plating; only a strong blast, close to its epicenter, punches through the hull. Exposed plating shows its pipes and cables, which can be damaged on their own (`electricity.md` §6). Re-laying a floor tile is cosmetic. A hull hole is sealed by laying plating over it from metal sheets — a single placement (`construction.md` §3), not the construction ladder — after which the room can be repressurized (`atmospherics.md`).
 
-**Furniture and machines.** Furniture and machines take damage from blasts and heavy hits and break: a broken object stops working and leaves debris (a smashed table, a dead APC, a burst canister — whose contents then follow their own system's rules). They don't get a wall's staged warnings; they hold no air, so there is no breach to warn about. Repairing or rebuilding them is out of scope for this pass (§9).
+**Furniture and machines.** Furniture and machines take damage from blasts and heavy hits and break: a broken object stops working and leaves debris (a smashed table, a dead APC, a burst canister or ruptured liquid tank — whose contents then follow their own system's rules). Overpressurized handheld gas tanks (`atmospherics.md` §6) and ignited welding fuel tanks (`cleaning.md` §2) feed the same §2 blast resolution scaled by overpressure or remaining fuel quantity, and secondary detonations triggered inside a blast queue sequentially so chain reactions never recurse or duplicate. They don't get a wall's staged warnings; they hold no air, so there is no breach to warn about. Repairing or rebuilding them is out of scope for this pass (§9).
 
 ## 4. Area & atmosphere consequences
 

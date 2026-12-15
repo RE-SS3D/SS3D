@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
 > Entry points: SubstancesSubSystem, SubstanceContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
 > Status: partial
-> Verified: 77eafc63d — 2026-12-15
+> Verified: db619de3b — 2026-12-15
 
 # Substances
 
@@ -22,7 +22,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentContentHash.cs` — gives `ProtocolVersion.ContentHashSource` the hub prefab's registry hash
 - `Assets/Scripts/SS3D/Systems/Substances/ICellAir.cs` — the cell's air as a container sees it: temperature and heat capacity, heat in and out (real J), gas in, flame; atmos fills `SubstancesSubSystem.CellAir` once up (`AtmosCellAir`, which converts heat to atmos's scale)
 - `Assets/Scripts/SS3D/Systems/Substances/FloorLiquidTraits.cs` — a reagent's look and behaviour on a floor (`ReagentDefinition.Floor`); read by [liquids](liquids.md)
-- `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood, water, vomit, urine, feces)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood, water, vomit, urine, feces, welding_fuel, oil)
 - `Assets/Scripts/SS3D/Systems/Substances/ReactionResolver.cs` — recipes and incompatible pairs compiled to indices when built; indexed match / near-miss / incompatible. A match returns `EnergyJoules` (the recipe's `EnergyPerMole` times the moles of ingredients used); a near miss on temperature alone sets `AwaitsTemperature`
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/TransferSubstanceInteraction.cs` — Tier 2 armed transfer
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/PourSubstanceInteraction.cs` — Tier 3 Combine pour
@@ -35,7 +35,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; the hub's `SubstancesSubSystem` and `AtmosSubSystem` both hold `CoreReagentRegistry`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and gas forms and leaves **Floor** alone.
 - A new gas: a reagent with its gas form enabled. It takes the next gas index after the core four; atmos's arrays, panels, scrubbers and map editor pick it up. Adding or reordering reagents changes the content hash, so old clients are refused.
 - Code that holds an id string (`ReagentIds`) adds through `SubstanceContainer.Add(string, …)`, which resolves it; hot or networked paths keep the `ushort`.
-- Hazards: gas release, ignition and flash-freeze act on the air through `ICellAir` inside `SubstanceContainer.RaiseHazard`; the static `SubstanceContainer.HazardOccurred` fires after for other systems (structural damage's `ContainerBlast` turns `SmallBlast` into a blast). Foam has no consumer yet.
+- Hazards: gas release, ignition and flash-freeze act on the air through `ICellAir` inside `SubstanceContainer.RaiseHazard`; the static `SubstanceContainer.HazardOccurred` fires after for other systems (structural damage's `ContainerBlast` turns `SmallBlast` into a blast, and `LiquidContainerDamageLink` detonates a flammable storage tank on its own `Ignition` hazard even when no atmos cell air is present). Foam has no consumer yet.
 - Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`.
 
 ## Pitfalls

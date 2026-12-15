@@ -1,0 +1,16 @@
+# Client side of mppm:tanks: observes punctured oxygen & water tank leakage and synced floor puddles live, then disconnects and rejoins to verify late-join burst/ruptured state and puddles.
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_tanks leaking
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_tanks ruptured
+wait_seconds 2
+disconnect

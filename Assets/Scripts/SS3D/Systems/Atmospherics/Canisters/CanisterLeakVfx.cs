@@ -8,11 +8,10 @@ using UnityEngine.Rendering;
 namespace SS3D.Systems.Atmospherics.Canisters
 {
     /// <summary>
-    /// Client: jets of gas out of a <see cref="GasCanister"/>'s open valve and out of every hole in its casing, sized by
-    /// the synced flows and coloured by the gas it holds, plus one cloud when it bursts (gas-canisters.plan.md). The gas
-    /// itself reaches the room through the atmos simulation and shows in the fog; this is the visible escape point.
+    /// Client: jets of gas out of an <see cref="IGasLeakVfxSource"/>'s open valve and out of every hole in its casing,
+    /// sized by the synced flows and coloured by the gas it holds, plus one cloud when it bursts (gas-canisters.plan.md).
+    /// Shared by portable gas canisters, large tanks, and handheld gas tanks.
     /// </summary>
-    [RequireComponent(typeof(GasCanister))]
     public sealed class CanisterLeakVfx : MonoBehaviour
     {
         private const float JetRateAtFull = 90f;
@@ -25,7 +24,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private static Material SharedMaterial;
 
         private readonly List<ParticleSystem> _holeJets = new();
-        private GasCanister _canister;
+        private IGasLeakVfxSource _source;
         private ParticleSystem _valveJet;
         private byte _colorGas = GasCanister.NoGas;
         private Color _color = ClearGasJet;
@@ -34,36 +33,41 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         private void Awake()
         {
-            _canister = GetComponent<GasCanister>();
+            _source = GetComponent<IGasLeakVfxSource>();
             _headless = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null;
         }
 
-        private void Start() => _wasBurst = _canister.IsBurst;
+        private void Start() => _wasBurst = _source != null && _source.IsBurst;
 
         private void LateUpdate()
         {
-            if (_headless)
+            if (_headless || _source == null)
                 return;
 
-            if (_canister.Gas != _colorGas)
+            bool burst = _source.IsBurst;
+            float leak = burst ? 0f : _source.LeakFlow;
+            float valveRaw = burst ? 0f : _source.ValveFlow;
+            if (!burst && !_wasBurst && leak <= 0f && valveRaw <= 0f && _valveJet == null && _holeJets.Count == 0)
+                return;
+
+            if (_source.Gas != _colorGas)
             {
-                _colorGas = _canister.Gas;
+                _colorGas = _source.Gas;
                 _color = GasColor(_colorGas);
             }
 
             Color color = _color;
-            bool burst = _canister.IsBurst;
+            float scale = Mathf.Clamp(_source.JetScale, 0.2f, 2f);
             if (burst && !_wasBurst)
-                PlayBurstCloud(color);
+                PlayBurstCloud(color, scale, _source.BurstOffset);
 
             _wasBurst = burst;
 
-            // A casing worn past /tg/'s 90% with no hole yet (a blast, a club) leaks at its seams: show it at the valve.
-            float leak = burst ? 0f : _canister.LeakFlow;
-            int holes = _canister.Holes.Count;
-            float valve = burst ? 0f : Mathf.Max(_canister.ValveFlow, holes == 0 ? leak : 0f);
-            Transform nozzle = _canister.ValveNozzle;
-            _valveJet = Drive(_valveJet, valve, color, nozzle.position, nozzle.forward);
+            // A casing worn past its leak threshold with no hole yet (a blast, a club) leaks at its seams: show it at the valve.
+            int holes = _source.Holes.Count;
+            float valve = burst ? 0f : Mathf.Max(valveRaw, holes == 0 ? leak : 0f);
+            Transform nozzle = _source.ValveNozzle != null ? _source.ValveNozzle : transform;
+            _valveJet = Drive(_valveJet, valve, color, nozzle.position, nozzle.forward, scale);
 
             while (_holeJets.Count < holes)
                 _holeJets.Add(null);
@@ -72,15 +76,15 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 if (i >= holes)
                 {
-                    _holeJets[i] = Drive(_holeJets[i], 0f, color, Vector3.zero, Vector3.up);
+                    _holeJets[i] = Drive(_holeJets[i], 0f, color, Vector3.zero, Vector3.up, scale);
                     continue;
                 }
 
-                CanisterHole hole = _canister.Holes[i];
+                CanisterHole hole = _source.Holes[i];
                 // Holes share the leak; each still shows a strong enough jet to find.
                 float level = holes > 0 ? Mathf.Max(leak / Mathf.Sqrt(holes), leak > 0f ? 0.15f : 0f) : 0f;
                 _holeJets[i] = Drive(_holeJets[i], level, color, transform.TransformPoint(hole.LocalPoint),
-                    transform.TransformDirection(hole.LocalNormal));
+                    transform.TransformDirection(hole.LocalNormal), scale);
             }
         }
 
@@ -107,7 +111,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         private static Color WithAlpha(Color color, float alpha) => new(color.r, color.g, color.b, alpha);
 
-        private ParticleSystem Drive(ParticleSystem jet, float level, Color color, Vector3 position, Vector3 direction)
+        private ParticleSystem Drive(ParticleSystem jet, float level, Color color, Vector3 position, Vector3 direction, float scale)
         {
             if (level <= 0f)
             {
@@ -117,21 +121,22 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
 
             if (jet == null)
-                jet = CreateJet();
+                jet = CreateJet(scale);
 
             jet.transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction.sqrMagnitude > 0.0001f ? direction : Vector3.up));
             ParticleSystem.MainModule main = jet.main;
             main.startColor = color;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f + (4.5f * level), 2f + (6f * level));
+            float speedScale = Mathf.Lerp(0.55f, 1f, scale);
+            main.startSpeed = new ParticleSystem.MinMaxCurve((1.2f + (4.5f * level)) * speedScale, (2f + (6f * level)) * speedScale);
             ParticleSystem.EmissionModule emission = jet.emission;
-            emission.rateOverTime = Mathf.Lerp(8f, JetRateAtFull, level);
+            emission.rateOverTime = Mathf.Lerp(8f, JetRateAtFull * Mathf.Lerp(0.5f, 1f, scale), level);
             if (!jet.isEmitting)
                 jet.Play(true);
 
             return jet;
         }
 
-        private ParticleSystem CreateJet()
+        private ParticleSystem CreateJet(float scale)
         {
             var go = new GameObject("GasJet");
             go.transform.SetParent(transform, false);
@@ -141,8 +146,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
             ParticleSystem.MainModule main = jet.main;
             main.loop = true;
             main.duration = 1f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.1f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f * Mathf.Lerp(0.65f, 1f, scale), 0.7f * Mathf.Lerp(0.65f, 1f, scale));
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f * scale, 0.1f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 128;
@@ -152,7 +157,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             ParticleSystem.ShapeModule shape = jet.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 9f;
-            shape.radius = 0.01f;
+            shape.radius = 0.01f * scale;
 
             // Gas slows and spreads as it leaves the hole.
             ParticleSystem.LimitVelocityOverLifetimeModule drag = jet.limitVelocityOverLifetime;
@@ -175,10 +180,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
             return jet;
         }
 
-        private void PlayBurstCloud(Color color)
+        private void PlayBurstCloud(Color color, float scale, Vector3 offset)
         {
             var go = new GameObject("GasBurst");
-            go.transform.SetPositionAndRotation(transform.position + (Vector3.up * 0.5f), Quaternion.identity);
+            go.transform.SetPositionAndRotation(transform.position + transform.TransformVector(offset), Quaternion.identity);
             ParticleSystem cloud = go.AddComponent<ParticleSystem>();
             cloud.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -186,21 +191,22 @@ namespace SS3D.Systems.Atmospherics.Canisters
             main.loop = false;
             main.duration = 0.3f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 6f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.5f * Mathf.Lerp(0.6f, 1f, scale), 6f * Mathf.Lerp(0.6f, 1f, scale));
+            main.startSize = new ParticleSystem.MinMaxCurve(0.25f * scale, 0.5f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.startColor = color;
-            main.maxParticles = (int)BurstParticles;
+            int count = Mathf.Clamp(Mathf.RoundToInt(BurstParticles * Mathf.Lerp(0.5f, 1f, scale)), 20, (int)BurstParticles);
+            main.maxParticles = count;
             main.stopAction = ParticleSystemStopAction.Destroy;
             main.playOnAwake = false;
 
             ParticleSystem.EmissionModule emission = cloud.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, BurstParticles) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, count) });
 
             ParticleSystem.ShapeModule shape = cloud.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.3f;
+            shape.radius = 0.3f * scale;
 
             ParticleSystem.LimitVelocityOverLifetimeModule drag = cloud.limitVelocityOverLifetime;
             drag.enabled = true;

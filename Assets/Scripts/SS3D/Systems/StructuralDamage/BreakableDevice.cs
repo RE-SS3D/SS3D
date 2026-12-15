@@ -41,17 +41,29 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         [Tooltip("Another component on the device writes its dented and broken examine lines (a gas canister bursts, it doesn't spark).")]
         private bool _ownerDescribesDamage;
+        [SerializeField]
+        [Tooltip("Debris sprites thrown when this casing breaks (electronics for wired machines, metal for tanks and canisters).")]
+        private DebrisKind _debrisKind = DebrisKind.Electronics;
+
+        private static readonly List<BreakableDevice> LooseDevices = new();
 
         private readonly SyncVar<float> _damage = new();
 
         private readonly SyncVar<bool> _broken = new();
 
         private EmissiveMaterialSlots _emissiveSlots;
+        private StructuralIntegrityPresenter _integrityPresenter;
+        private bool _registeredLoose;
+
+        /// <summary>Server: spawned devices not backed by a <see cref="SS3D.Systems.Tile.PlacedTileObject"/> (loose/held items).</summary>
+        internal static IReadOnlyList<BreakableDevice> ServerLooseDevices => LooseDevices;
 
         protected override void OnAwake()
         {
             base.OnAwake();
             _broken.OnChange += SyncBroken;
+            _damage.OnChange += SyncDamage;
+            _integrityPresenter = GetComponent<StructuralIntegrityPresenter>();
         }
 
         /// <summary>Server and clients: raised when the device breaks (or is put back).</summary>
@@ -69,10 +81,33 @@ namespace SS3D.Systems.StructuralDamage
 
         public float Integrity => Mathf.Max(0f, _maxIntegrity - _damage.Value);
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            if (GetComponent<SS3D.Systems.Tile.PlacedTileObject>() == null && !_registeredLoose)
+            {
+                LooseDevices.Add(this);
+                _registeredLoose = true;
+            }
+        }
+
+        public override void OnStopServer()
+        {
+            UnregisterLoose();
+            base.OnStopServer();
+        }
+
+        protected override void OnDestroyed()
+        {
+            UnregisterLoose();
+            base.OnDestroyed();
+        }
+
         public override void OnStartClient()
         {
             base.OnStartClient();
             ApplyBrokenVisual();
+            ApplyDamageVisual();
         }
 
         /// <summary>
@@ -90,16 +125,18 @@ namespace SS3D.Systems.StructuralDamage
             force = StructuralIntegrityRules.ResolveLandedForce(StructuralIntegrityRules.Steel, force, source, kind);
 
             _damage.Value = Mathf.Min(_maxIntegrity, _damage.Value + force);
+            ApplyDamageVisual();
             bool broke = _damage.Value >= _maxIntegrity;
             if (force > 0f)
             {
                 OnServerHitLanded?.Invoke(new BreakableDeviceHit(force, source, kind, point, normal));
             }
 
-            if (broke)
+            if (broke && !_broken.Value)
             {
                 _broken.Value = true;
                 ApplyBrokenVisual();
+                ApplyDamageVisual();
                 OnBrokenChanged?.Invoke(true);
             }
 
@@ -131,10 +168,35 @@ namespace SS3D.Systems.StructuralDamage
             _damage.Value = 0f;
             _broken.Value = false;
             ApplyBrokenVisual();
+            ApplyDamageVisual();
             if (wasBroken)
             {
                 OnBrokenChanged?.Invoke(false);
             }
+        }
+
+        /// <summary>Server / EditMode: force the casing to break immediately (e.g. explosive ignition or overpressure rupture).</summary>
+        public bool ServerForceBreak(Vector3 point = default, Vector3 normal = default)
+        {
+            if (_broken.Value || !CanWrite())
+            {
+                return false;
+            }
+
+            _damage.Value = _maxIntegrity;
+            _broken.Value = true;
+            ApplyBrokenVisual();
+            ApplyDamageVisual();
+            OnBrokenChanged?.Invoke(true);
+            if (NetworkObject != null && NetworkObject.IsSpawned)
+            {
+                Vector3 at = normal.sqrMagnitude > 0.0001f ? point : transform.position + (Vector3.up * 0.5f);
+                Vector3 facing = normal.sqrMagnitude > 0.0001f ? normal : transform.forward;
+                PlaySound(StructuralAudioTrackIds.MetalBreak, at, BreakVolume);
+                RpcImpact(at, facing, true);
+            }
+
+            return true;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -167,8 +229,46 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             ApplyBrokenVisual();
+            ApplyDamageVisual();
             OnBrokenChanged?.Invoke(next);
         }
+
+        private void SyncDamage(float previous, float next, bool asServer)
+        {
+            if (asServer)
+            {
+                return;
+            }
+
+            ApplyDamageVisual();
+        }
+
+        private void ApplyDamageVisual()
+        {
+            if (_integrityPresenter == null && !TryGetComponent(out _integrityPresenter))
+            {
+                return;
+            }
+
+            SS3D.Systems.Tile.StructuralIntegrityStage stage = _broken.Value
+                ? SS3D.Systems.Tile.StructuralIntegrityStage.Destroyed
+                : StructuralIntegrityRules.StageFromRemaining(Integrity, _maxIntegrity);
+            _integrityPresenter.Apply(stage);
+        }
+
+        private void UnregisterLoose()
+        {
+            if (!_registeredLoose)
+            {
+                return;
+            }
+
+            LooseDevices.Remove(this);
+            _registeredLoose = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLooseDevices() => LooseDevices.Clear();
 
         private void ApplyBrokenVisual()
         {
@@ -200,7 +300,7 @@ namespace SS3D.Systems.StructuralDamage
                     SteelWallDamageVfx.PlaySparks(point, normal);
                 }
 
-                DebrisSpriteVfx.Burst(point + normal * 0.03f, normal, DebrisKind.Electronics, 9, 2.6f, 0.11f, 60f);
+                DebrisSpriteVfx.Burst(point + normal * 0.03f, normal, _debrisKind, 9, 2.6f, 0.11f, 60f);
             }
         }
 
