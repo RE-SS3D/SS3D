@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phases 2 and 3 done on `feature/matter-model-heat` (PR B, stacked on PR A); Decisions 32–45 were taken while building them and await review. PR B opens once its scenarios pass and PR A merges. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
+**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phases 2 and 3 done on `feature/matter-model-heat` (PR B, stacked on PR A); Decisions 32–45 were taken while building them and await review. PR B opens once its scenarios pass and PR A merges. Phase 4 is planned on `feature/matter-model-tick` (PR C): Decisions 46–58 and the Phase 4 section below, self-grilled 2026-12-15 with the owner away; owner questions there.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -31,7 +31,7 @@ A **reservoir** is a place that holds a mix. Each kind keeps the layout and unit
 | Reservoir | Storage | Unit inside | Shape | Ticks |
 |---|---|---|---|---|
 | Gas cell | atmos native arrays | moles + temperature | dense grid | Burst, every tick |
-| Floor tile | native arrays on the atmos cell index (phase 3) | litres + heat | sparse grid, active list | Burst, sleeps when quiet |
+| Floor tile | native arrays on the atmos cell index (phase 4) | litres + heat | sparse grid, active list | Burst, sleeps when quiet |
 | Pipe network | `GasPipeNetworkRecord` | moles + temperature | graph | atmos tick |
 | Container | `SubstanceContainer` | mL + heat | one object each | on change; heat while off ambient |
 | Stomach, blood | body mixes on the health controller | mL | two per body | health tick |
@@ -121,8 +121,8 @@ Settled in an implementation grill on 2026-12-14/15.
 | 7 | Bodies get stomach and blood reagent mixes next to `SystemicPools`. The blood ratio stays a pool. Bleeding carries a proportional share of the blood mix. |
 | 8 | /tg/-style metabolism: per-reagent rate, liver function scales toxin clearance, stomach feeds blood more slowly. Kidneys and per-organ metabolizers can come later through the same contract. |
 | 9 | One ordered matter tick at 0.2 s: atmos → floor liquid → exchange → reactions. Containers react on change and leave the per-frame loop; quiet containers and tiles sleep. |
-| 10 | Every new link goes through the exchange ledger (requests and deposits, scaled when short). Breathing and pipes move onto it in phase 4, behind their existing tests. |
-| 11 | Floor liquid moves onto the atmos cell index as native arrays with an active list, in Burst, with a heat value per tile, inside this effort, after #1786 merges. #1786's behaviour and owner-tuned numbers are kept; `liquid_perf.py` guards against regressions. |
+| 10 | Every new link goes through the exchange ledger (requests and deposits, scaled when short). Breathing and pipes move onto it in phase 5, behind their existing tests. |
+| 11 | Floor liquid moves onto the atmos cell index as native arrays with an active list, in Burst, with a heat value per tile, inside this effort, after #1786 merges. Atmos's arrays give the cell index, adjacency, wind and air; the edge classes (floor, spill, solid, pinch) stay liquid's own, from the tile map, cached per cell (Decision 48). #1786's behaviour and owner-tuned numbers are kept; `liquid_perf.py` guards against regressions. |
 | 12 | One recipe asset with an instant or rate mode and the reservoirs it runs in, compiled to a Burst table. The plasma burn is the first rate recipe; existing fire tests must pass unchanged before `ReactAtmosJob`'s hardcoded path is deleted. |
 | 13 | Drying stays stylised but sends vapour to the air; boiling uses latent heat; condensation is a threshold. Water vapour is added as a gas. |
 | 14 | Inhaled toxic gas reaches the toxin pool through the blood once metabolism lands, tuned to today's exposure. |
@@ -176,6 +176,24 @@ Taken while building phase 3 (2026-12-15); each is cheap to revisit before PR B 
 | 43 | Lost blood carries its share: the blood ratio's drop over a tick is the share each reagent loses, and `WoundVfx` mixes it into the next drop under a wound (`ServerDrip` with what it carries). Blood a cover keeps in still takes its share, which falls with the next visible drop. |
 | 44 | The health scanner lists the blood's reagents by name and mL, most first, up to four (BLOODSTREAM, in the scan message: `Protocol-Bump: yes`). Examine shows none: its lines are built on the client from synced state and Decision 15 keeps the mixes on the server; /tg/'s examine doesn't list them either, its analyzer does. |
 | 45 | `dose <target> <reagent> <ml> [drink\|inject]` stands in for syringes and drinking until the chemistry plan. An admin full heal empties both mixes. An invincible body still metabolises but its pools don't move. Retching doesn't yet empty the stomach. |
+
+Planned for phase 4 (2026-12-15), in a self-grill with a blind questioner while the owner was away; each is cheap to revisit before PR C's code lands. Owner questions are under Phase 4.
+
+| # | Decision |
+|---|---|
+| 46 | Liquids owns the arrays (`FloorLiquidStore`), sized by atmos's cell count. Each step it compares the `AtmosSimulation` instance and `CellCount` with what it last saw: a grown count grows its arrays (atmos indices are append-only, a chunk at a time), a new simulation remaps every wet tile by its `TileCoord` and drops one with no cell. Atmos gains no line and no callback (G3: `AtmosSimulation` and `AtmosSubSystem` are over the cap; Liquids depends on Atmospherics, never the reverse). |
+| 47 | Liquids owns `IFloorLiquidGrid` (cell count, coord ↔ index, four neighbour indices, wind and air per cell). `AtmosFloorLiquidGrid` wraps the simulation through its existing public members; EditMode tests use a fake grid built from their fake terrain. With no grid the liquid doesn't step. |
+| 48 | Edge bytes (`Floors`, `Spills`, `Solids`, `Pinches`), the four diagonal indices and each edge's `Pace` (the same grid hash, so pools keep their shapes) are built by today's `FloorLiquidEdges.Of` and cached per cell. A reported tile change marks the tile and its 8 neighbours dirty; their edges rebuild at the next step, which is where a shutting door's `SqueezeOut` and a torn-up floor fire. The 5-step recheck with its 10 % forgetting stays as the safety sweep. A spill toward a coord with no cell loses its litres. |
+| 49 | Wind is `AtmosWind.SampleCell`'s maths in Burst, reading the last finished atmos tick's `EdgeFlow` (atmos completes its jobs inside its tick). Drain pull is a per-cell array, rebuilt for drains within 3 tiles of a dirty cell and when a drain registers, leaves or changes. |
+| 50 | The `liquids` and `atmos` clocks stay separate until phase 5 builds the matter tick; the editor's pause keeps its meaning. A step schedules and completes its jobs inside itself, and Decision 18's budget is the `SS3D.Liquid.Step` marker's main-thread time, as phase 0 measured. |
+| 51 | Spread is three passes: per edge, the net flow from the higher head on the giver's terms (`Flow`, `Loose`, `Pace`, `MostFlow`); per tile, that outflow scaled to its loose litres over the film (as atmos scales a cell's outflows), then `Blow` on what is left exactly as today, into per-side outboxes; per cell, a gather in a fixed order (four sides, then four corners). Only spread is scaled, so the wind takes what it does today, and the clamp that could make litres goes. An edge is worked out when either side is awake; flow over `StillLitres` wakes a sleeping tile. Runs are deterministic on one machine. |
+| 52 | Surge, `Age` and the wind's feel run in Burst over a wet list (a `NativeList` plus a per-cell slot, swap-remove), sleeping tiles included, as today. Kind traits reach Burst as a blittable table built with the tiles. Frozen litres move onto the store; burning tiles stay `FloorLiquidHeat`'s small dictionary until phase 6. |
+| 53 | Heat per floor tile, one way: the tile's temperature follows the air by Newton's law, solved exactly as Decision 34's, in `FloorLiquidHeat.Feel` before the freeze law, every wet tile every step; nothing goes back to the cell. A litre of floor water holds about twice the heat of a station cell's air in atmos's units, so writing back would pin a wet room's temperature and soak up fire heat before phase 5 puts both on one scale (Risks: fire behaviour). Phase 5 adds the write-back. |
+| 54 | The conductance closes 90 % of a 1 L puddle's gap to the air in about 1 s, so ambient spills freeze, boil and dry as today; a 20 L tile takes about 20 s. Pressure and wind don't change it: #1786's freeze factors stay the only place they count. Over a cell with no gas, or none at all, there is no exchange and the tile keeps its heat, as a container does. |
+| 55 | Freezing, boiling and drying faster in the warm read the tile's temperature; catching fire stays on the air's, a flame's and a spark's, as /tg/'s fuel pool (`fuel.dm` `fire_act` → `ignite()`). Freezing moves no latent heat until phase 5. Boiling and drying take their litres' joules out of the model until phase 5 turns them into vapour, a known leak the phase 4 heat fixture leaves out (it covers spread, wind and mixing). |
+| 56 | Heat rides the litres: a flow carries its share of the giver's joules, and temperature is heat ÷ the kinds' liquid heat capacity. A pour or knock-over brings its container's temperature, bleeding and vomit 310 K, `spill` and map-editor balls the cell's air temperature, a shutting door's squeeze its own tile's. |
+| 57 | No wire change and no protocol bump. `FloorLiquidTiles` stays the `TileCoord` facade over the store; what changes between steps writes the arrays on the main thread. The sent and touched sets become per-cell arrays; a joiner's snapshot still allocates once a join. The store is `IDisposable`: disposed when the server stops and in test teardown, cleared at round end. |
+| 58 | Phase 4's share of Decision 18: the liquid step at most 1.0 ms p95 at a 5,000-tile flood with a breach, leaving 1.0 ms for phases 5 and 6, and at most 0.5 ms on Firststation's 1,558-tile flood. The 5,000 tiles are a walled room `matter_perf.py` lays in space beside the station. |
 
 ## Phases
 
@@ -248,14 +266,56 @@ Decision 18 asks at most 1 ms in a normal round, 2 ms with a 5,000-tile flood an
 
 ### Phase 4: floor liquid on the atmos index
 
-Builds on #1786 (merged).
+Builds on #1786 (merged). Decisions 46–58. The contract is #1786's tests and numbers, not its data structures (Risks).
 
-- [ ] Floor tiles as native arrays on atmos cell indices with an active list; wind, temperature and edge openness read from atmos arrays, not per-tile calls. One topology: atmos neighbours plus #1786's corner pinch as a liquid-only rule.
-- [ ] Spread as per-edge flux (one flow per edge, then each tile gathers), in Burst.
-- [ ] Heat per floor tile; freezing driven by it.
-- [ ] Remove the `Dictionary<TileCoord, Tile>` path once the fixtures and `liquid_perf.py` match.
+**Owner questions** (the build follows each recommendation until told otherwise):
 
-**Checks:** phase 0's floor conservation fixture; #1786's EditMode suite; `liquid_perf.py` (floods, wading, spill, clearing) no worse than before; Decision 18's budget at a 5,000-tile flood.
+1. **Budget split** (Decision 58, taste). Liquid gets 1.0 ms of the 2 ms at 5,000 tiles and 0.5 ms on Firststation's flood; exchange and reactions get the rest. Touches `perf-big-room`, `gate`.
+2. **The 5,000-tile room** (Decision 58, low-confidence). Laid in space by the perf script, or wait for the sterile test map the owner wants for tests (future work)? Recommendation: lay it now. Touches `perf-big-room`.
+3. **Pin tolerances** (taste). The new spread pins pass within ±10 % on times and on covered area. Touches `pins`.
+4. **Deep pools lag the air** (Decision 54, taste). A 20 L tile takes about 20 s to reach the air's temperature; a spill near the air's temperature behaves as today. Touches `tile-heat`.
+5. **No write-back until phase 5** (Decision 53). A hot flood doesn't warm its room in PR C's phase 4 commits; phase 5 adds it. Touches `tile-heat`.
+
+No assertion of #1786's suite, the heat tests or phase 0's pins is planned to change. Only their setup lines change (building the tiles on a fake grid, disposing them). If an assertion must move, the PR lists its old and new value for the owner.
+
+**Blind lane** (EditMode, no running game):
+
+- [ ] `pins`: on today's code first, new pins: a 10 L water spill's and a 10 L blood spill's settle time and covered tiles; the front of a flooded 6 × 6 room through an opened door after 2 s, with surge; a breach draining a 3 × 3 room; per-kind drift over 1,500 steps.
+- [ ] `grid`: `IFloorLiquidGrid`, `AtmosFloorLiquidGrid`, the fake grid; an agreement test on a real `AtmosSimulation` over a fake `ITileQueryService` (a floor side is open to liquid exactly when atmos links it to a floor cell; doors open and shut; a window on an edge).
+- [ ] `store`: `FloorLiquidStore` (arrays, wet list, active list, grow, remap, dispose), `FloorLiquidEdgeCache` (Decision 48), the kind table.
+- [ ] `step-jobs`: `FloorLiquidStepJobs`: wind, the three spread passes, `Blow`, apply, surge, `Age`, in Burst (Decisions 49, 51, 52).
+- [ ] `tile-heat`: `FloorLiquidTileHeat` and the frozen litres on the store; `FloorLiquidHeat.Feel` exchanges then freezes (Decisions 53–56). EditMode: freeze times as today, a deep pool lags, heat conserved through spread, wind and mixing, a pour carries its container's heat, no exchange over vacuum.
+- [ ] `facade`: `FloorLiquidTiles` over the store, `FloorLiquidSync` (sent, touched, `TakeChanges`, `Snapshot`); every caller (pour, scoop, mop, drains, floating, marks, wading, examine) unchanged.
+- [ ] `delete-old`: remove the `Dictionary<TileCoord, Tile>`, awake set and change map once every test and pin passes. No file over the class-size cap.
+- [ ] `perf-big-room`: `MatterPerfAutomation` lays the walled 5,000-tile room, waits for its atmos to settle, floods it, then breaches it; runbook in `Testing/performance/README.md`.
+- [ ] `docs`: cleaning.md §2 (done with this plan); liquids.md map (Overview, Start here, Pitfalls: native memory, ice, pinches; Tests); one line in the atmospherics map on what liquids reads and the remap rule.
+
+**Rig lane** (one visit, editor and player builds):
+
+- [ ] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` within Decision 58 and allocating nothing a tick in the liquid step; `scenarios:Environment`; `mppm:gib` (a remote client sees floods, wind and frost unchanged); one dedicated-server `run_smoketest.sh` line with a `spill`, its log free of native-leak errors.
+- [ ] `eye-check`: owner looks at a flood let out through a door, a breach drawing a pool out, and a spill settling, against today's build.
+
+**Done when:**
+
+| Check | Lane | Tier | Todo |
+|---|---|---|---|
+| #1786's suite, the heat tests, phase 0's pins and the new pins pass, setup lines only changed | blind | EditMode | `pins`, `step-jobs`, `facade` |
+| Liquid and atmos agree on which floor sides are open | blind | EditMode | `grid` |
+| A tile's heat follows the air, rides its litres and stays put over vacuum | blind | EditMode | `tile-heat` |
+| The old path is gone and no file passes the cap | blind | CI class size | `delete-old` |
+| The liquid step within Decision 58, no allocation a tick | rig | `matter_perf.py` | `perf-big-room`, `gate` |
+| Floods, wading, spills and clearing no slower | rig | `liquid_perf.py` | `gate` |
+| A remote client sees the same pools | rig | `mppm:gib` | `gate` |
+| A dedicated server starts, floods, ends a round and stops without leaking | rig | smoke | `gate` |
+| A flood, a breach and a spill look as they did | rig | hand test | `eye-check` |
+
+**Risks:**
+
+- **The port changes pool shapes.** Shows first in the reach and settle pins, and in the owner's eye check against today's build.
+- **Edge classes drift from atmos.** A door or window atmos and liquid read differently; the agreement test shows it.
+- **Native memory leaks** on a server restart or in tests; Unity's leak detection in EditMode and the dedicated smoke log show it.
+- **Burst gains less than hoped** because the managed facade and `TakeChanges` dominate; the `SS3D.Liquid.Step` marker split in the Profiler capture shows it at the first `matter_perf.py` run.
+- **The scaled spread** changes how a deep surge runs; the 6 × 6 door pin shows it.
 
 ### Phase 5: exchange ledger and phase changes
 
@@ -263,6 +323,7 @@ Builds on #1786 (merged).
 - [ ] Evaporation (drying into vapour), boiling with latent heat, condensation, for floor tiles and open containers.
 - [ ] Water vapour as a gas, with its look in the atmos visuals.
 - [ ] Breathing and pipes move onto the ledger.
+- [ ] Floor tile heat goes back to the cell through the ledger once liquid and gas heat share one scale (Decision 53), and boiling and drying carry their joules into the vapour (Decision 55).
 - [ ] Inhaled toxic gas goes into the blood (Decision 14), tuned against phase 0's plasma exposure pin.
 
 **Checks:** EditMode (a ledger request larger than a cell holds is scaled and conserved; water spilled on a hot floor raises the cell's vapour by the moles it loses; a cold room with vapour condenses onto the floor; latent heat balances); `scenarios:Environment`; breath and plasma exposure pins.
