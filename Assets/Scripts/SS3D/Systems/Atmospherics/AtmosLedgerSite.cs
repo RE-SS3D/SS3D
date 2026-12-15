@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -34,8 +35,17 @@ namespace SS3D.Systems.Atmospherics
 
         public AtmosSimulation Simulation => _simulation;
 
-        /// <summary>The ledger these cells are bound to; every write between them and another place goes through it.</summary>
-        public MatterLedger Ledger { get; set; }
+        private MatterLedger _ledger;
+
+        /// <summary>
+        /// The ledger these cells are bound to, every write between them and another place goes through it: the server's
+        /// (<see cref="SubstancesSubSystem.Ledger"/>) unless one is set (tests).
+        /// </summary>
+        public MatterLedger Ledger
+        {
+            get => _ledger ?? (SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null);
+            set => _ledger = value;
+        }
 
         /// <summary>
         /// Takes up to <paramref name="moles"/> of a gas from the cell at <paramref name="coord"/> to an External account at

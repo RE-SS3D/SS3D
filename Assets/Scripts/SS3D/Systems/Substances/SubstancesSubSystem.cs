@@ -24,6 +24,7 @@ namespace SS3D.Systems.Substances
         private readonly List<SubstanceContainer> _containers = new();
         private readonly List<SubstanceContainer> _awake = new();
         private readonly ContainerReservoirs _containerSites = new();
+        private IMatterReservoirs _cells;
         private int _sleepCursor;
 
         public ReagentRegistry Registry => _registry;
@@ -57,6 +58,7 @@ namespace SS3D.Systems.Substances
             _registry?.Initialize();
             Ledger = new MatterLedger(_registry != null ? _registry.Count : 1);
             Ledger.Bind(MatterSiteKind.Container, _containerSites);
+            Ledger.Bind(MatterSiteKind.Cell, _cells);
             MatterTick.Exchange.Subscribe(RunExchange);
         }
 
@@ -125,6 +127,20 @@ namespace SS3D.Systems.Substances
             ExchangePosting?.Invoke(ledger);
             ledger.Exchange();
             ExchangeGranted?.Invoke(ledger);
+        }
+
+        /// <summary>
+        /// Server: the air containers read and the cells the ledger binds, from atmos once its simulation is up; null takes
+        /// both back, unless another air has replaced <paramref name="previous"/> since.
+        /// </summary>
+        public void BindAir(ICellAir air, IMatterReservoirs cells, ICellAir previous)
+        {
+            if (air != null || ReferenceEquals(CellAir, previous))
+            {
+                CellAir = air;
+                _cells = cells;
+                Ledger?.Bind(MatterSiteKind.Cell, cells);
+            }
         }
 
         public void RegisterContainer(SubstanceContainer container)
