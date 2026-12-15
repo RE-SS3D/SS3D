@@ -1,0 +1,15 @@
+# Guards: a remote client observes handheld oxygen tank leakage and burst, punctured water tank leakage and floor puddles, leaked fuel fire, and late-join rupture sync · Not cheaper because: SyncList holes, SyncVar leak/burst/rupture states, and FloorLiquidSubSystem snapshots only cross the wire to a pure remote client
+# Main editor (host) side. Player2 runs scenarios/tanks-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+tanks_setup
+tanks_leak
+tanks_rupture_for_late_join
+wait_seconds 6

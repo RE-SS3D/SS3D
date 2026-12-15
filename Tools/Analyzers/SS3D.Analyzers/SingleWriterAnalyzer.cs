@@ -74,6 +74,7 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
             "SS3D.Systems.Entities.Editor.HumanBodyPartsPrefabSetup",
             "SS3D.Systems.Construction.Editor.GirderStageRecipe",
+            "SS3D.Systems.Construction.Editor.FloorTileItemRecipe",
             "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
             "SS3D.Systems.Inventory.Containers.Editor.JanitorPrefabSetup");
 

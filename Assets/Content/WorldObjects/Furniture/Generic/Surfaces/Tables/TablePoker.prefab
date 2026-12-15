@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 5803045288452657754}
   - component: {fileID: 4886216271264903991}
   - component: {fileID: 6554485922971422916}
+  - component: {fileID: 5804114329642845054}
   m_Layer: 0
   m_Name: TablePoker
   m_TagString: Untagged
@@ -281,6 +282,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497fbc0a2e5407588e8b4f873285d28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter
+  _damagedPieces: []
+  _crackedPieces: []
+  _pieceSize: 1
+  _damagedScorchDarkness: 0.4
+  _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
 --- !u!114 &6554485922971422916
@@ -296,3 +302,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 9964983e78af2cc4da764009a85b15c9, type: 2}
+--- !u!114 &5804114329642845054
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3879826479501069436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 1

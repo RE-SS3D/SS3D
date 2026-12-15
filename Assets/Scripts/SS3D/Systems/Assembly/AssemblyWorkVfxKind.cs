@@ -80,9 +80,15 @@ namespace SS3D.Systems.Assembly
             }
 
             if (IsGlassAsset(step.ItemAssetName) || IsGlassAsset(step.ResultAssetName)
-                || IsGlassAsset(step.ReturnAssetName) || string.Equals(step.FromNode, AssemblyNodes.SteelWindow, StringComparison.Ordinal))
+                || IsGlassAsset(step.ReturnAssetName) || IsGlassAsset(step.FromNode))
             {
                 return AssemblyWorkVfxKind.Glass;
+            }
+
+            if (IsWoodAsset(step.ItemAssetName) || IsWoodAsset(step.ResultAssetName)
+                || IsWoodAsset(step.ReturnAssetName) || IsWoodAsset(step.FromNode))
+            {
+                return AssemblyWorkVfxKind.Wood;
             }
 
             return AssemblyWorkVfxKind.Metal;
@@ -90,12 +96,13 @@ namespace SS3D.Systems.Assembly
 
         public static bool IsWoodAsset(string assetName) =>
             !string.IsNullOrEmpty(assetName)
-            && assetName.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0;
+            && (assetName.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0
+                || assetName.IndexOf("Poker", StringComparison.OrdinalIgnoreCase) >= 0
+                || assetName.IndexOf("Carpet", StringComparison.OrdinalIgnoreCase) >= 0);
 
         private static bool IsGlassAsset(string assetName) =>
             !string.IsNullOrEmpty(assetName)
-            && (string.Equals(assetName, AssemblyNames.GlassSheet, StringComparison.Ordinal)
-                || string.Equals(assetName, AssemblyNames.GlassShard, StringComparison.Ordinal)
+            && (assetName.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0
                 || string.Equals(assetName, AssemblyNames.Window, StringComparison.Ordinal));
 
         private static bool IsCableAsset(string assetName) =>

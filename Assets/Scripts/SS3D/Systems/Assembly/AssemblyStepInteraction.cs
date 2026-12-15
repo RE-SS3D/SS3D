@@ -16,7 +16,7 @@ namespace SS3D.Systems.Assembly
     /// under a held construction tool or material stack, and redeclares <see cref="IInteraction"/> so
     /// <see cref="Priority"/> reaches interface dispatch.
     /// </summary>
-    public sealed class AssemblyStepInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction
+    public class AssemblyStepInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, IRadialCategoryProvider
     {
         /// <summary>Above pickup/stack (30) and construction steps (35), below wrench/panel (45).</summary>
         public const int StepPriority = 36;
@@ -54,10 +54,33 @@ namespace SS3D.Systems.Assembly
 
         public override string GetGenericName() => _step.GenericName;
 
-        public override Sprite GetIcon(InteractionEvent interactionEvent) =>
-            _step.Requirement == AssemblyRequirementKind.Tool
+        public IReadOnlyList<RadialCategorySegment> GetRadialCategoryPath(InteractionEvent interactionEvent) =>
+            _step.CategoryPath;
+
+        public bool UsesPreviewIcon => _step.CategoryPath != null
+            && _step.CategoryPath.Count > 0
+            && !string.IsNullOrEmpty(PreviewAssetName)
+            && AssemblyItemIconCache.GetOrCreate(PreviewAssetName) != null;
+
+        private string PreviewAssetName => !string.IsNullOrEmpty(_step.PreviewIconAssetName)
+            ? _step.PreviewIconAssetName
+            : _step.ResultAssetName;
+
+        public override Sprite GetIcon(InteractionEvent interactionEvent)
+        {
+            if (_step.CategoryPath != null && _step.CategoryPath.Count > 0 && !string.IsNullOrEmpty(PreviewAssetName))
+            {
+                Sprite preview = AssemblyItemIconCache.GetOrCreate(PreviewAssetName);
+                if (preview != null)
+                {
+                    return preview;
+                }
+            }
+
+            return _step.Requirement == AssemblyRequirementKind.Tool
                 ? InteractionIconLookup.Wrench
-                : InteractionIconLookup.Take;
+                : InteractionIconLookup.Construct;
+        }
 
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
@@ -67,7 +90,15 @@ namespace SS3D.Systems.Assembly
             }
 
             Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
-            if (held == null || (_host.HostItem != null && held == _host.HostItem))
+            if (_step.AllowSelfTarget)
+            {
+                if (held == null || _host.HostItem == null || held != _host.HostItem
+                    || !_host.IsInHandsOf(interactionEvent?.Source))
+                {
+                    return false;
+                }
+            }
+            else if (held == null || (_host.HostItem != null && held == _host.HostItem))
             {
                 return false;
             }
@@ -152,7 +183,14 @@ namespace SS3D.Systems.Assembly
         private void Complete(InteractionEvent interactionEvent)
         {
             Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
-            if (held == null || (_host.HostItem != null && held == _host.HostItem))
+            if (_step.AllowSelfTarget)
+            {
+                if (held == null || _host.HostItem == null || held != _host.HostItem)
+                {
+                    return;
+                }
+            }
+            else if (held == null || (_host.HostItem != null && held == _host.HostItem))
             {
                 return;
             }
@@ -206,6 +244,12 @@ namespace SS3D.Systems.Assembly
                 case AssemblyToolKind.Screwdriver:
                     AssemblyToolAudio.ServerPlayScrewdriver(position);
                     return;
+                case AssemblyToolKind.Wrench:
+                    AssemblyToolAudio.ServerPlayWrench(position);
+                    return;
+                case AssemblyToolKind.Hatchet:
+                    AssemblyToolAudio.ServerPlayRustle(position);
+                    return;
             }
 
             // /tg/ constructable_frame.dm plays deconstruct.ogg when wiring or building a frame starts; boards, parts and rod wrap rustle.
@@ -249,6 +293,12 @@ namespace SS3D.Systems.Assembly
             }
         }
 
+        /// <summary>Creates the appropriate interaction instance (menu-only when <see cref="AssemblyStepRule.MenuOnly"/> is set).</summary>
+        public static AssemblyStepInteraction Create(IAssemblyHost host, AssemblyStepRule step) =>
+            step != null && step.MenuOnly
+                ? new MenuOnlyAssemblyStepInteraction(host, step)
+                : new AssemblyStepInteraction(host, step);
+
         /// <summary>Builds the interactions leaving <paramref name="host"/>'s current node.</summary>
         public static IInteraction[] CreateForHost(IAssemblyHost host, List<AssemblyStepRule> scratch)
         {
@@ -266,10 +316,18 @@ namespace SS3D.Systems.Assembly
             IInteraction[] result = new IInteraction[scratch.Count];
             for (int i = 0; i < scratch.Count; i++)
             {
-                result[i] = new AssemblyStepInteraction(host, scratch[i]);
+                result[i] = Create(host, scratch[i]);
             }
 
             return result;
+        }
+
+        private sealed class MenuOnlyAssemblyStepInteraction : AssemblyStepInteraction, IMenuOnlyInteraction
+        {
+            public MenuOnlyAssemblyStepInteraction(IAssemblyHost host, AssemblyStepRule step)
+                : base(host, step)
+            {
+            }
         }
 
         public sealed class ItemAssemblyInput : IAssemblyInput

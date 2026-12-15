@@ -21,8 +21,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// breaks the canister bursts and dumps the rest. Clients see the pressure, the flows and the holes, never the moles.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IToggleable, IAmbientLoopState,
-        IExamineContentProvider, IEditableSetup
+    public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IGasLeakVfxSource,
+        IToggleable, IAmbientLoopState, IExamineContentProvider, IEditableSetup
     {
         /// <summary>A flow this strong (moles per second) draws the jet at full size.</summary>
         public const float FullJetMolesPerSecond = 120f;
@@ -112,6 +112,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public IReadOnlyList<CanisterHole> Holes => _holes;
 
         public Transform ValveNozzle => _valveNozzle != null ? _valveNozzle : transform;
+
+        public float JetScale => 1f;
+
+        public Vector3 BurstOffset => Vector3.up * 0.5f;
 
         public bool IsLoopRunning => !_burst.Value && (_valveFlow.Value > 0 || _leakFlow.Value > 0);
 

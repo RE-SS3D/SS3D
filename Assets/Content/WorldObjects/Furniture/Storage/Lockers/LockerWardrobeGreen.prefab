@@ -288,6 +288,7 @@ GameObject:
   - component: {fileID: 5975088476677531995}
   - component: {fileID: 5919141264212984685}
   - component: {fileID: 6960559536968590204}
+  - component: {fileID: 1308479086825653459}
   m_Layer: 0
   m_Name: LockerWardrobeGreen
   m_TagString: Untagged
@@ -643,3 +644,17 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5658786158513801871}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &1308479086825653459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7989451021440278282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0

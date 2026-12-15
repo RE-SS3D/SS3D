@@ -14,5 +14,6 @@ reconnect
 wait_connected
 client_assert_frame_late_join
 client_finish_frame
+client_furniture_and_crafting
 wait_seconds 2
 disconnect

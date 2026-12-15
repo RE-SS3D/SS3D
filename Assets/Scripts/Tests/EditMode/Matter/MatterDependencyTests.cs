@@ -42,6 +42,8 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 "Health/AtmosAlertStackMapper.cs", "Health/AtmosScreenEffectMapper.cs", "Health/CharacterSootRules.cs",
                 "Health/HealthEnvironmentExposure.cs", "Health/HealthEnvironmentState.cs", "Health/HumanHealthController.cs",
+                // Ticked by atmos as a turf device, as a canister is; its gas and heat move on the ledger (Decision 87).
+                "Health/GasTankItemExtension.cs",
             },
             [("Health", "Liquids")] = new[]
             {

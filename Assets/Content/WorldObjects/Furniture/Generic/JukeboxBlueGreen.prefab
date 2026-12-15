@@ -26,6 +26,8 @@ GameObject:
   - component: {fileID: 2480434901837645436}
   - component: {fileID: 753319648227227495}
   - component: {fileID: 5942724197437935742}
+  - component: {fileID: 9064508763879458996}
+  - component: {fileID: 1357898592615001659}
   m_Layer: 0
   m_Name: JukeboxBlueGreen
   m_TagString: Untagged
@@ -151,7 +153,15 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8174704186285038031}
+  - {fileID: 8272970134100573020}
+  - {fileID: 5978761350964980520}
+  - {fileID: 8976738124233632684}
+  - {fileID: 2480434901837645436}
+  - {fileID: 753319648227227495}
+  - {fileID: 5942724197437935742}
+  - {fileID: 9064508763879458996}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -372,9 +382,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 4
   _addedNetworkObject: {fileID: 4294524822034227355}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4294524822034227355}
   _componentConfiguration: 0
   _synchronizeParent: 0
   _packing:
@@ -419,9 +429,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71c1b65aaa331f84aa6eff7abc1033dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::Draggable
-  _componentIndexCache: 255
+  _componentIndexCache: 5
   _addedNetworkObject: {fileID: 4294524822034227355}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4294524822034227355}
   _dragger: {fileID: 0}
 --- !u!114 &5942724197437935742
 MonoBehaviour:
@@ -435,7 +445,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.FloorBolts
-  _componentIndexCache: 255
+  _componentIndexCache: 6
   _addedNetworkObject: {fileID: 4294524822034227355}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4294524822034227355}
   _boltedByDefault: 1
+--- !u!114 &9064508763879458996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118765911134750290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 7
+  _addedNetworkObject: {fileID: 4294524822034227355}
+  _networkObjectCache: {fileID: 4294524822034227355}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &1357898592615001659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6118765911134750290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: JukeboxBlueGreen

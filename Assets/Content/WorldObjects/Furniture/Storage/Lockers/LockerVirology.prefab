@@ -470,6 +470,7 @@ GameObject:
   - component: {fileID: 9107018415371901115}
   - component: {fileID: 653031648148711870}
   - component: {fileID: 2122262801182696147}
+  - component: {fileID: 3471597725964445962}
   m_Layer: 0
   m_Name: LockerVirology
   m_TagString: Untagged
@@ -825,3 +826,17 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2269684058095880210}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &3471597725964445962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5884415933727274817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0

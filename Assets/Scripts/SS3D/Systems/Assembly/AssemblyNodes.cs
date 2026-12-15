@@ -1,6 +1,6 @@
 namespace SS3D.Systems.Assembly
 {
-    /// <summary>Named nodes in the unified assembly recipe graph (tiles, machine frames, machines, and items).</summary>
+    /// <summary>Named nodes in the unified assembly recipe graph (tiles, machine frames, machines, furniture, and items).</summary>
     public static class AssemblyNodes
     {
         // Tile cells & structural states (TileAssemblyHost).
@@ -26,8 +26,25 @@ namespace SS3D.Systems.Assembly
         // Finished machine teardown host (MachineTeardown).
         public const string MachineFinished = "MachineFinished";
 
+        // Furniture hosts (node matches the furniture prefab's catalog name).
+        public const string TableFrameSteel = AssemblyNames.TableFrameSteel;
+        public const string TableSteel = AssemblyNames.TableSteel;
+        public const string TableGlass = AssemblyNames.TableGlass;
+        public const string TableFrameWood = AssemblyNames.TableFrameWood;
+        public const string TableWood = AssemblyNames.TableWood;
+        public const string TablePoker = AssemblyNames.TablePoker;
+        public const string OfficeChair = AssemblyNames.OfficeChair;
+        public const string OfficeChairBlue = AssemblyNames.OfficeChairBlue;
+        public const string OfficeChairGrey = AssemblyNames.OfficeChairGrey;
+        public const string Locker = AssemblyNames.Locker;
+        public const string DinnerBooth = AssemblyNames.DinnerBooth;
+
         // Item hosts (node matches the item's own catalog name).
+        public const string SteelSheet = AssemblyNames.SteelSheet;
         public const string SteelRod = AssemblyNames.SteelRod;
         public const string WiredRod = AssemblyNames.WiredRod;
+        public const string GlassSheet = AssemblyNames.GlassSheet;
+        public const string WoodLog = AssemblyNames.WoodLog;
+        public const string WoodPlank = AssemblyNames.WoodPlank;
     }
 }

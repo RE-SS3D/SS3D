@@ -205,6 +205,7 @@ GameObject:
   - component: {fileID: 4027787844552821561}
   - component: {fileID: 4595057840560773166}
   - component: {fileID: 4583757556807204671}
+  - component: {fileID: 4011391461528976805}
   m_Layer: 0
   m_Name: LockerEngineeringWelding
   m_TagString: Untagged
@@ -560,6 +561,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 8402470803719800555}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &4011391461528976805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797993590440404604}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &2161809164321256764
 GameObject:
   m_ObjectHideFlags: 0
