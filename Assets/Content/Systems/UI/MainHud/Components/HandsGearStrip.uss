@@ -1,6 +1,7 @@
 /* The UI bible's hands strip (#gameplay/main-hud; layout.css and skin.css): the two hands make up the strip's layout,
-   so the zone centres them on the screen's bottom middle, and the gear slots hang off their left as the EVA switches
-   hang off their right (owner, 2026-12-11 and 2026-12-14). One 6 px gap all along, no divider. */
+   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the pocket and then
+   the EVA switches off their right (owner, 2026-12-11, 2026-12-14 and 2026-12-15). One 6 px gap all along, no
+   divider. */
 .hands-gear-strip {
     flex-direction: row;
     align-items: flex-end;
@@ -15,7 +16,17 @@
     overflow: visible;
 }
 
+.hands-gear-strip__side {
+    position: absolute;
+    left: 100%;
+    bottom: 0;
+    flex-direction: row;
+    align-items: flex-end;
+    overflow: visible;
+}
+
 .hands-gear-strip__gear > .inventory-slot,
+.hands-gear-strip__side > .inventory-slot,
 .hands-gear-strip__hands > .inventory-slot {
     margin-left: 3px;
     margin-right: 3px;
@@ -43,9 +54,9 @@
     rotate: -45deg;
 }
 
-/* The pocket is only its glyph, a fifth smaller than the others' (owner, 2026-12-15): no line, no well and no shadow,
-   and never an item (HandsGearStrip.SetGearContents); what is in it shows in its panel, opened from its corner button
-   as before. A drop still lights the well. */
+/* The pocket is only its glyph, a fifth smaller than the others' (owner, 2026-12-15): no line, no well, no shadow and
+   no corner button, and never an item (HandsGearStrip.SetGearContents); what is in it shows in its panel, which a click
+   with an empty hand opens (MainHudSubSystem). A drop still lights the well. */
 .hands-gear-strip__slot--pocket .inventory-slot__icon--placeholder {
     width: 64%;
     height: 64%;
@@ -119,12 +130,10 @@
     scale: 1 1;
 }
 
-/* EVA switches: wells to the right of the hands, out of the zone's layout so the strip stays centered. */
+/* EVA switches: wells after the pocket, in the strip's side group (out of its layout, so the strip stays centered). */
 .gear-toggles {
-    position: absolute;
-    left: 100%;
-    bottom: 0;
     flex-direction: row;
+    align-items: flex-end;
     overflow: visible;
 }
 

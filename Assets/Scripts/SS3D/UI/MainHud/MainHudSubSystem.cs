@@ -387,11 +387,9 @@ namespace SS3D.UI.MainHud
                 }
             }
 
-            // The pocket well is the pocket itself, a container on the body: its open button toggles the pocket panels
-            // whatever is inside, and right-click shows the first item's menu.
+            // The pocket well is the pocket itself, a container on the body, with no corner button (owner, 2026-12-15):
+            // an empty-hand click toggles its panels (HandlePocketClicked), and right-click shows the first item's menu.
             InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            pocketSlot.OpenButtonIcon = _icons.OpenStorage;
-            pocketSlot.OpenRequested += TogglePocketPanels;
             pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket), pocketSlot.worldBound);
 
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Left), () => HandItemAt(0));
@@ -417,11 +415,6 @@ namespace SS3D.UI.MainHud
                 slot.ShowOpenButton = hasStorage;
                 slot.OpenButtonActive = hasStorage && panelHost != null && panelHost.IsOpen(storage);
             }
-
-            InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            List<AttachedContainer> pockets = PocketContainers();
-            pocketSlot.ShowOpenButton = pockets.Count > 0;
-            pocketSlot.OpenButtonActive = panelHost != null && pockets.Any(panelHost.IsOpen);
         }
 
         private List<AttachedContainer> PocketContainers()
@@ -457,30 +450,24 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Pocket well click, like any slot: the held item goes into the first pocket it fits; with an empty hand the
-        /// item the well shows comes out.
+        /// Pocket well click: the held item goes into the first pocket it fits. The well shows no item and has no corner
+        /// button (owner, 2026-12-15), so an empty hand opens or closes the pocket panels.
         /// </summary>
         private void HandlePocketClicked()
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = _inventory.HeldAfterPending(hand);
+            if (held == null)
+            {
+                TogglePocketPanels();
+                return;
+            }
+
             foreach (AttachedContainer pocket in PocketContainers())
             {
-                if (held != null)
+                if (pocket.TryFindPositionFor(held, out Vector2Int position))
                 {
-                    if (pocket.TryFindPositionFor(held, out Vector2Int position))
-                    {
-                        _inventory.ClientTransferItem(held, position, pocket);
-                        return;
-                    }
-
-                    continue;
-                }
-
-                Item stored = pocket.Items.FirstOrDefault(item => _inventory.Pending.Destination(item) == null);
-                if (stored != null)
-                {
-                    _inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(stored));
+                    _inventory.ClientTransferItem(held, position, pocket);
                     return;
                 }
             }
@@ -972,7 +959,7 @@ namespace SS3D.UI.MainHud
 
         /// <summary>
         /// Gear strip (belt/ID/pocket/back): equip/unequip vs active hand, or store the held item in a worn bag;
-        /// pocket puts in or takes out. Worn bags and pockets open from the well's corner button, not the click.
+        /// pocket puts in, or opens with an empty hand. Worn bags open from the well's corner button, not the click.
         /// </summary>
         private void HandleGearSlotClicked(HandsGearStrip.GearSlot slot)
         {

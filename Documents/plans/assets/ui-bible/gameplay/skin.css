@@ -922,7 +922,7 @@
    shadow and never an item (owner, 2026-12-15; dress.js tells the gear slots apart and swaps the captured pocket item
    for its glyph). */
 .gp .hands-gear-strip__slot--id .inventory-slot__icon--placeholder { rotate: -45deg; }
-.gp .hands-gear-strip__slot--pocket .inventory-slot__icon { width: 64% !important; height: 64% !important; }
+.gp .main-hud .hands-gear-strip__slot--pocket .inventory-slot__icon { width: 64% !important; height: 64% !important; }
 .gp .main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well { border-color: transparent !important; background: none !important; box-shadow: none !important; }
 .gp .hands-gear-strip__slot--pocket .inventory-slot__fill { display: none; }
 

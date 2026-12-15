@@ -6,9 +6,9 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
-    /// The two hand wells at the bottom centre, with the gear slots (belt, ID, pocket, back) hanging off their left
-    /// (the UI bible's hands strip, HandsGearStrip.uss): the hands alone make up the strip's layout, so its centre is
-    /// theirs. Each hand is a wide 110 x 80 well with L or R in its inner top corner; the gear wells are 64 px.
+    /// The two hand wells at the bottom centre, with belt, ID and back hanging off their left and the pocket off their
+    /// right (the UI bible's hands strip, HandsGearStrip.uss): the hands alone make up the strip's layout, so its centre
+    /// is theirs. Each hand is a wide 110 x 80 well with L or R in its inner top corner; the gear wells are 64 px.
     /// </summary>
     public class HandsGearStrip : VisualElement
     {
@@ -63,6 +63,9 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>The two hand wells; readouts about what the hands hold (the disk pinpointer chip) hang above it.</summary>
         public VisualElement HandsGroup { get; }
 
+        /// <summary>What hangs off the hands' right: the pocket, then the EVA switches (MainHudView adds them).</summary>
+        public VisualElement SideGroup { get; }
+
         public HandsGearStrip(MainHudIconSet icons)
         {
             AddToClassList("hands-gear-strip");
@@ -76,8 +79,12 @@ namespace SS3D.UI.MainHud.Components
             gear.AddToClassList("hands-gear-strip__gear");
             gear.Add(_belt);
             gear.Add(_id);
-            gear.Add(_pocket);
             gear.Add(_back);
+
+            // The pocket on the hands' right (owner, 2026-12-15).
+            SideGroup = new VisualElement();
+            SideGroup.AddToClassList("hands-gear-strip__side");
+            SideGroup.Add(_pocket);
 
             _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft);
             _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight);
@@ -95,6 +102,7 @@ namespace SS3D.UI.MainHud.Components
 
             Add(gear);
             Add(HandsGroup);
+            Add(SideGroup);
 
             SetActiveHand(leftIsActive: true);
         }

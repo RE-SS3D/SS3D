@@ -560,13 +560,22 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
-        // The gear slots by name, in the strip's order. The pocket is only its glyph (owner, 2026-12-15): the capture shows
-        // what was in it, so that item goes and the pocket's glyph stands in, a placeholder.
+        // The gear slots by name, in the capture's order. The pocket moves off the hands' right, the EVA switches after
+        // it, and is only its glyph with no corner button (owner, 2026-12-15): the capture shows what was in it, so that
+        // item goes and the pocket's glyph stands in, a placeholder.
         all(root, '.hands-gear-strip__gear').forEach(gear => {
             const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
             ['belt', 'id', 'pocket', 'back'].forEach((name, i) => slots[i]?.classList.add('hands-gear-strip__slot--' + name));
             const pocket = slots[2];
-            const iconBox = pocket?.querySelector('.inventory-slot__icon');
+            if (!pocket) return;
+            const side = document.createElement('div');
+            side.className = 'hands-gear-strip__side';
+            side.append(pocket);
+            const toggles = gear.closest('.main-hud__zone--hands-gear')?.querySelector('.gear-toggles');
+            if (toggles) side.append(toggles);
+            gear.parentElement.append(side);
+            all(pocket, '.inventory-slot__open-button').forEach(hide);
+            const iconBox = pocket.querySelector('.inventory-slot__icon');
             if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
             iconBox.classList.add('inventory-slot__icon--placeholder');
             pocket.classList.remove('inventory-slot--filled');

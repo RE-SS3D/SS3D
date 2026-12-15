@@ -5031,7 +5031,7 @@
             summary: 'The two hands on the middle of the screen, a quarter bigger than the rest; belt, ID, pocket and back on their left.',
             changed: [
                 ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', 'The specimen’s `--ui-well` (50 %), 2 px line at 0.38, 15 % corner (hands 6 px)'],
-                ['Place', 'The whole strip centred', 'The hands centred; the gear hangs off their left as the EVA switches hang off their right, so neither moves the hands (owner, 2026-12-11)'],
+                ['Place', 'The whole strip centred', 'The hands centred; belt, ID and back hang off their left, and the pocket and then the EVA switches off their right, so none moves the hands (owner, 2026-12-11 and 2026-12-15)'],
                 ['Hands', '96 × 96 px', 'The specimen’s wide slot a quarter bigger, 110 × 80 px beside 64 px gear (owner, 2026-12-11), with L and R in the inner top corners (C#: `InventorySlot.ShowHandMark`, a label in the well; `HandsGearStrip` sizes the hands 110 × 80)'],
                 ['Item size', '38 px in a gear slot, 72 px in a hand', '50 px in a gear slot, 61 px in a hand'],
                 ['Active hand', '2 px rust', 'The same line in `--ui-line-active`, with the halo held on outside it: 4 px of white at 0.22 (owner, 2026-12-15: the pulse “always on”; C#: `InventorySlot`’s halo element, shown by `MainHud.uss`)'],
@@ -5041,7 +5041,7 @@
                 ['Hand glyphs', 'At 65 %', 'At the placeholder alpha 0.48'],
                 ['Hover name', 'Grey chip', 'A floating plate, white Kode'],
                 ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 11.5 px (was 14, then 10.5; owner, 2026-12-11 and 2026-12-15), at 0.7; full white under the pointer and while open'],
-                ['ID and pocket', '`Neck` and `Pocket` glyphs, framed', 'The ID slot takes `BeepCard`, turned 45° left; the pocket takes `BeepPocket` a fifth smaller, and is only its glyph: no line, well or shadow, and never an item, which shows in its panel (owner, 2026-12-15; the specimen’s pocket was frameless already)'],
+                ['ID and pocket', '`Neck` and `Pocket` glyphs, framed', 'The ID slot takes `BeepCard`, turned 45° left; the pocket takes `BeepPocket` a fifth smaller, and is only its glyph: no line, well, shadow or corner button, and never an item, which shows in its panel; a click with an empty hand opens it (owner, 2026-12-15; the specimen’s pocket was frameless already)'],
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],
                 ['Reserved off hand', 'Rust ring and slash', 'Faded, a dim-white ring and slash'],
                 ['Stack count', 'Black chip, styled inline in code', 'Bare Kode with a soft shadow, no chip (owner, 2026-12-11; C#: `InventorySlot`’s inline styles move to USS)'],
