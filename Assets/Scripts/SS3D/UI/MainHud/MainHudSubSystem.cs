@@ -948,8 +948,8 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            // With the other hand empty, a click on the gun puts that hand on it too; on the hand resting on a gun it lets go.
-            if (_hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
+            // The held item used on the clicked hand's (HandWellUse); with that hand empty, a click on the gun grips it or lets go.
+            if (HandWellUse.TryUseSelectedOn(_inventory, _hands, hand) || _hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
             {
                 return;
             }

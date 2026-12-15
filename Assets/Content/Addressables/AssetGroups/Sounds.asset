@@ -715,6 +715,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96a8d4bfd59a48749c0d06cbcb99ff00
+    m_Address: ShotgunShot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96a94c7fb5eac356b85970cfa0acf5c6
     m_Address: Explosion6
     m_ReadOnly: 0
@@ -1130,6 +1135,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: debb54143670480aae9d82b8cab6347d
+    m_Address: ShotgunRack
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: df444e0d1e054fc2adf0962a9fff737b
     m_Address: Assets/Art/Sound/Entities/Humanoids/Human/Vocal/Choke&Gasp/Choke2.wav
     m_ReadOnly: 0
@@ -1267,6 +1277,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fcbca51047e940b1a560b931bde7f1ea
     m_Address: TerminalButton01
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fcf065630f7c4ba3acae12669559b715
+    m_Address: ShotgunInsertShell
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

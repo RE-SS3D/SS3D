@@ -55,6 +55,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The muzzle's place in the item, in the item's own units: a drawn item grows into the hand, so metres measured as it arrives would be short.</summary>
         private Vector3 _muzzleInItemLocal;
         private Quaternion _muzzleInItemRotation;
+        /// <summary>The held gun's body kick multiple (<see cref="ShotEffects.BodyKick"/>); 1 for anything else.</summary>
+        private float _shotKickScale = 1f;
         private Transform _heldParent;
         private Vector3 _heldLocalPosition;
         private Quaternion _heldLocalRotation;
@@ -92,6 +94,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool placed = !oneHand && !dual && _placedFrame != null && _primaryGrip != null;
             Transform gunMuzzle = placed && _placedMuzzle != null ? _placedMuzzle : (_gameMuzzle != null ? _gameMuzzle : _muzzle);
             state.Muzzle = ranged ? gunMuzzle : null;
+            state.ShotKickScale = _shotKickScale;
             state.DualOffset = dual ? _handPoses.DualOffset : Vector3.zero;
             state.PrimaryGrip = placed ? _primaryGrip : null;
             state.SecondaryGrip = secondary ? _secondaryGrip : null;
@@ -164,6 +167,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _handPoses.Adopt(itemObject, _gripLeft, _gripPose);
             if (itemObject.TryGetComponent(out RangedWeaponItemExtension weapon))
             {
+                _shotKickScale = weapon.TryGetComponent(out ShotEffects effects) ? effects.BodyKick : 1f;
                 // The gun's own muzzle when it has one (the procedural aim turns its forward onto the aim point); else, as
                 // RangedWeaponItemExtension.GetMuzzleWorldPose, a marker 35 cm along the item's forward.
                 Transform own = weapon.Muzzle;
@@ -225,6 +229,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameMuzzle = null;
             _gripPose = null;
             _hipPose = null;
+            _shotKickScale = 1f;
             _hasThrowGrip = false;
             _hasThrowUnderGrip = false;
             _hasPointGrip = false;

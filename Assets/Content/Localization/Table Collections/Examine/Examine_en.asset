@@ -3878,6 +3878,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Localized: There's a splash of {0} on it.
     m_Metadata:
@@ -3961,6 +3963,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309152950315458560
     m_Localized: There are footprints in {0} on it.
     m_Metadata:
@@ -4449,6 +4453,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309177131715338240
     m_Localized: Mop
     m_Metadata:
@@ -4527,6 +4533,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309469928406196224
     m_Localized: A grate in the floor. Liquid runs to it and away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436692237557760
+    m_Localized: Spent shotgun shell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436692296278016
+    m_Localized: An empty shotgun shell, still warm. It smells of powder.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225600
+    m_Localized: Shotgun shell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225601
+    m_Localized: A buckshot shell for the debug double-barreled shotgun. Use it on
+      the gun while it is broken open, or hold it in your other hand and use the
+      gun.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999104
+    m_Localized: Double-barreled shotgun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999105
+    m_Localized: 'A true classic, here as a debug weapon: a shell in each barrel,
+      one per trigger pull. Use it to break it open, again to load a shell from your
+      other hand, and again to shut it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062695264256
+    m_Localized: 'Shells: {0} live, {1} spent.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062737207296
+    m_Localized: Broken <k=warn>open</k>.
     m_Metadata:
       m_Items: []
   references:

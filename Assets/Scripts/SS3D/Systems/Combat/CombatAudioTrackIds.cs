@@ -50,6 +50,7 @@ namespace SS3D.Systems.Combat
         {
             FirearmSoundSet.Smg => Smg,
             FirearmSoundSet.Pistol or FirearmSoundSet.ServicePistol => Pistol,
+            FirearmSoundSet.Shotgun => Shotgun,
             _ => Rifle,
         };
 
@@ -82,6 +83,15 @@ namespace SS3D.Systems.Combat
         private static readonly FirearmSounds Smg = new(new[] { "3a9db0b2c069b71a6906d15d98b6ddb7" }); // C20RFire.ogg
 
         private static readonly FirearmSounds Pistol = new(new[] { "37abdfb80932497d816d807666e68320" }); // TG/Gunshot.ogg
+
+        /// <summary>/tg/ <c>shotgun/shot.ogg</c>, the double-barrel's report.</summary>
+        private static readonly FirearmSounds Shotgun = new(new[] { "96a8d4bfd59a48749c0d06cbcb99ff00" }); // TG/ShotgunShot.ogg
+
+        /// <summary>/tg/ <c>shotgun/insert_shell.ogg</c>: a shell pushed into a barrel of the double-barrel shotgun.</summary>
+        public const string ShotgunInsertShell = "fcf065630f7c4ba3acae12669559b715"; // TG/ShotgunInsertShell.ogg
+
+        /// <summary>/tg/ <c>shotgun/rack.ogg</c>: the double-barrel snapping shut (/tg/'s own shuts silently).</summary>
+        public const string ShotgunClose = "debb54143670480aae9d82b8cab6347d"; // TG/ShotgunRack.ogg
 
         /// <summary>Fire selector moved to automatic (SS3D-Art AR-15 foley).</summary>
         public const string FireSelectorAuto = "66c7be1399df456dab9df6d0fe70688d"; // AR Fire Selector Down.wav

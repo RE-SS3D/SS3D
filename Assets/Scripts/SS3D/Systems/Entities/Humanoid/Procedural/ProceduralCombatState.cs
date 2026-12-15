@@ -44,6 +44,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public int ShotSequence;
         /// <summary>
+        /// How hard each shot kicks, as a multiple of the stance's own recoil: the held gun's <c>ShotEffects.BodyKick</c>. 0 (unset)
+        /// reads as 1.
+        /// </summary>
+        public float ShotKickScale;
+        /// <summary>
         /// Changes for every hit reaction, as the game's Flinch trigger does (a stagger sends one too): each change jolts the
         /// body once, by <see cref="FlinchStrength"/>, or as a stagger when <see cref="Staggered"/> is set with it.
         /// </summary>
