@@ -551,6 +551,37 @@ namespace Game
         int M(Holder h) { foreach (int i in h.Items) { } return h.Applied + h.Synced.Value + h.Items.Count; }
     }"));
 
+        private const string Elements = @"
+using SS3D.Attributes;
+namespace Game
+{
+    interface IStock { [SingleWriter(""Game.Ledger"")] float Take(int site); }
+    class Mix
+    {
+        [SingleWriter(""Game.Solver"")] public float[] Moles = new float[4];
+    }
+    class Stock : IStock { public float Take(int site) => site; float Self() => Take(2); }
+    class Ledger { float M(IStock s, Stock t, Mix m) { return s.Take(0) + t.Take(0) + m.Moles[0]; } }
+    class Solver { void M(Mix m) { m.Moles[1] = 2f; m.Moles[2] += 1f; } }
+    class Intruder
+    {
+        float M(IStock s, Stock t, Mix m)
+        {
+            m.Moles[0] = 1f;
+            m.Moles[1] += 1f;
+            m.Moles[2]++;
+            return s.Take(1) + t.Take(1) + m.Moles[3];
+        }
+    }
+}";
+
+        // Matter model Decision 81 (2): an element write through a marked array is a write, and an interface member's mark
+        // reaches every call through the interface and on a type that implements it.
+        [Fact]
+        public void FlagsElementWrites_AndCallsThroughAMarkedInterface() =>
+            Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20", "SS3D0009:20" },
+                Harness.Run(new SingleWriterAnalyzer(), Elements));
+
         private const string Despawns = @"
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
