@@ -53,6 +53,7 @@ namespace SS3D.Systems.Substances
         private readonly List<int> _order = new();
         private readonly List<float> _groupScale = new();
         private readonly List<MatterRecord> _journal = new();
+        private readonly List<int> _siteIndices = new();
         private readonly Comparison<int> _byGroup;
 
         public MatterLedger(int reagentCount)
@@ -213,7 +214,7 @@ namespace SS3D.Systems.Substances
         /// the energy goes to the air, and what heat the ingredients held past their products' goes to the fire account. With
         /// no air (<c>default</c>) the site keeps it all: a pipe, a canister, a tank.
         /// </summary>
-        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidLedgerLosses", "SS3D.Systems.Atmospherics.AtmosHolderReactions")]
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidLedgerLosses", "SS3D.Systems.Substances.GasReactionStage")]
         public float React(MatterSite site, MatterSite air, RecipeRow row, float batches)
         {
             if (ReservoirsOf(site) == null || (!air.IsNone && ReservoirsOf(air) == null))
@@ -345,6 +346,24 @@ namespace SS3D.Systems.Substances
             }
 
             _pending.Clear();
+        }
+
+        /// <summary>Every site whose gas reacts on the reactions stage (<see cref="IReactiveReservoirs"/>), replacing what <paramref name="sites"/> held.</summary>
+        public void CopyReactiveSites(List<MatterSite> sites)
+        {
+            sites.Clear();
+            for (int kind = 0; kind < _reservoirs.Length; kind++)
+            {
+                if (_reservoirs[kind] is IReactiveReservoirs reactive)
+                {
+                    _siteIndices.Clear();
+                    reactive.CopySites(_siteIndices);
+                    foreach (int index in _siteIndices)
+                    {
+                        sites.Add(new MatterSite((MatterSiteKind)kind, index));
+                    }
+                }
+            }
         }
 
         /// <summary>Registry indices the ledger books (its accounts' width).</summary>

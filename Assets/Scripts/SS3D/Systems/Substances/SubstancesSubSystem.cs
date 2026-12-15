@@ -20,6 +20,7 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private ReagentRegistry _registry;
 
+        private readonly GasReactionStage _gasReactions = new();
         private ReactionResolver _resolver;
         private readonly List<SubstanceContainer> _containers = new();
         private readonly List<SubstanceContainer> _awake = new();
@@ -67,11 +68,13 @@ namespace SS3D.Systems.Substances
             Ledger.Bind(MatterSiteKind.Container, _containerSites);
             Ledger.Bind(MatterSiteKind.Cell, _cells);
             MatterTick.Exchange.Subscribe(RunExchange);
+            MatterTick.Reactions.Subscribe(RunReactions);
         }
 
         public override void OnStopServer()
         {
             MatterTick.Exchange.Unsubscribe(RunExchange);
+            MatterTick.Reactions.Unsubscribe(RunReactions);
             Ledger = null;
             _containerSites.Clear();
             _containers.Clear();
@@ -135,6 +138,23 @@ namespace SS3D.Systems.Substances
             ExchangePosting?.Invoke(ledger);
             ledger.Exchange();
             ExchangeGranted?.Invoke(ledger);
+            if (audited)
+            {
+                MatterAudit.End();
+            }
+        }
+
+        /// <summary>Server: the reactions stage: gas in pipes, canisters and tanks (Decision 101); the floor's fires run beside it.</summary>
+        private void RunReactions()
+        {
+            MatterLedger ledger = Ledger;
+            if (!IsServerInitialized || ledger == null || Table == null)
+            {
+                return;
+            }
+
+            bool audited = MatterAudit.Begin("SS3D.Matter.Reactions", ledger);
+            _gasReactions.Run(ledger, Table, MatterTick.Seconds);
             if (audited)
             {
                 MatterAudit.End();

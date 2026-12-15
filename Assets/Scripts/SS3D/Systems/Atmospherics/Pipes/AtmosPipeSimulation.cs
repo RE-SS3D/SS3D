@@ -1,6 +1,7 @@
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Pipes
 {
@@ -10,6 +11,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public sealed class AtmosPipeSimulation
     {
+        /// <summary>Share of the gap to its rooms' temperature a network closes a second, as a handheld tank does.</summary>
+        public const float ThermalConductionRate = 0.25f;
+
         private readonly GasPipeNetworkRegistry _registry;
         private readonly AtmosLedgerSite _cells;
         private readonly AtmosSimulation _turf;
@@ -52,7 +56,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             _observer?.FlushPendingRebuilds(force: false);
             ReleaseRemovedSegmentGas();
-            UpdateNetworkTemperatures();
+            UpdateNetworkTemperatures(deltaTime);
         }
 
         public bool TryTransferMoles(
@@ -142,11 +146,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _registry.ClearPendingReleases();
         }
 
-        // A network takes the mean temperature of the tiles its segments run under: the pipe walls are the station's structure
-        // at the room's temperature, so the heat comes from or goes to the structure account through the ledger. An empty
-        // network holds no heat and just takes the reading.
-        private void UpdateNetworkTemperatures()
+        // A network closes the gap to the mean temperature of the tiles its segments run under: the pipe walls are the station's
+        // structure at the room's temperature, so the heat comes from or goes to the structure account through the ledger. It
+        // takes seconds, so gas that arrives hot, or burns in the line, stays hot a while (2026-12_matter-model.md Decision
+        // 100). An empty network holds no heat and just takes the reading.
+        private void UpdateNetworkTemperatures(float deltaTime)
         {
+            float share = 1f - Mathf.Exp(-ThermalConductionRate * deltaTime);
             MatterLedger ledger = BoundLedger();
             foreach (GasPipeNetworkRecord record in _registry.NetworkRecords)
             {
@@ -176,7 +182,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     continue;
                 }
 
-                float joules = (target - kelvin) * capacity;
+                float joules = (target - kelvin) * capacity * share;
                 MatterSite structure = MatterSite.External(MatterAccount.Structure);
                 if (ledger == null)
                     continue;
