@@ -13,7 +13,7 @@ namespace SS3D.Systems.Liquids
     /// from the admin account. What lands waits in its tile's inbox (<see cref="FloorReservoirs"/>), then lies as one pool or
     /// one mark where it fell. Reached through <see cref="FloorLiquidSubSystem.Moves"/>.
     /// </summary>
-    public sealed class FloorLiquidMoves
+    public sealed class FloorLiquidMoves : ICellFloor
     {
         // Drips on one tile before more of them run together into a pool.
         private const int MostDripsOnTile = 5;
@@ -272,6 +272,21 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>The floor site under <paramref name="world"/> where liquid can lie: where the air condenses (Decision 70).</summary>
+        public bool TryGetSite(Vector3 world, out MatterSite site)
+        {
+            site = default;
+            if (!TryGetFloor(world, out _, out FloorReservoirs floor, out _, out int cell) || !floor.Tiles.HasFloorAt(cell))
+            {
+                return false;
+            }
+
+            site = MatterSite.Floor(cell);
+            return true;
+        }
+
+        private static ICellAir CellAir() => SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
+
         private bool TryGetFloor(Vector3 point, out MatterLedger ledger, out FloorReservoirs floor, out TileCoord tile, out int cell)
         {
             tile = default;
@@ -305,6 +320,12 @@ namespace SS3D.Systems.Liquids
             if (!ReferenceEquals(ledger, _boundTo))
             {
                 ledger.Bind(MatterSiteKind.Floor, _reservoirs);
+                tiles.Losses = new FloorLiquidLedgerLosses(ledger, _reservoirs, kinds, CellAir);
+                if (SubSystems.TryGet(out SubstancesSubSystem owner))
+                {
+                    owner.CellFloor = this;
+                }
+
                 _boundTo = ledger;
             }
 

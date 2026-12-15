@@ -39,7 +39,8 @@ namespace SS3D.Systems.Liquids
                 _reagents.Add(reagent);
                 _traits.Add(reagent != null ? reagent.Floor : Untuned);
                 _points.Add(reagent != null
-                    ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin)
+                    ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin,
+                        reagent.LatentHeatOfVaporisation * reagent.VolumeMlToMoles(1000f))
                     : FloorLiquidPoints.Water);
                 float heat = reagent != null ? reagent.VolumeMlToMoles(1000f) * reagent.LiquidHeatCapacity : 0f;
                 _heatPerLitre.Add(heat > 0f ? heat : FloorLiquidTileHeat.WaterHeatPerLitre);

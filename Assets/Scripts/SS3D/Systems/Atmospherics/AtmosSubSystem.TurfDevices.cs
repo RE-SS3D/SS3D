@@ -4,7 +4,7 @@ namespace SS3D.Systems.Atmospherics
 {
     public sealed partial class AtmosSubSystem
     {
-        private readonly List<IAtmosTurfDevice> _turfDevices = new();
+        private readonly List<IAtmosTurfDevice> _turfDevices = new() { new AtmosCondensation() }; // Decisions 68, 70
 
         /// <summary>Server: ticks <paramref name="device"/> every atmos tick until it unregisters.</summary>
         public void RegisterTurfDevice(IAtmosTurfDevice device)

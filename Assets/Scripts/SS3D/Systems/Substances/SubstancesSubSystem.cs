@@ -40,6 +40,9 @@ namespace SS3D.Systems.Substances
 
         /// <summary>Server: the air containers trade heat, gas and flame with; null until atmos is up, when rooms are 20 °C.</summary>
         public ICellAir CellAir { get; set; }
+
+        /// <summary>The floor under the air, for condensation (Decision 70); set by the liquids system on the server.</summary>
+        public ICellFloor CellFloor { get; set; }
         public ReactionResolver Resolver => _resolver;
         public IReadOnlyList<RecipeDefinition> Recipes => _registry != null ? _registry.Recipes : Array.Empty<RecipeDefinition>();
 

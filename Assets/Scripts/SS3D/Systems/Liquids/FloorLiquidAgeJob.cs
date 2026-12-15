@@ -10,6 +10,15 @@ namespace SS3D.Systems.Liquids
     /// Drying on the floor (<see cref="FloorLiquidTiles.Age"/>), in Burst over every wet tile, asleep or not: what dries up
     /// goes, and what stains dries where it lies, though not while something that stays wet lies with it.
     /// </summary>
+    /// <summary>Litres of a kind that dried off a tile, for the ledger to book (<see cref="FloorLiquidAgeJob.Book"/>).</summary>
+    internal struct FloorLiquidDried
+    {
+        public int Cell;
+        public byte Kind;
+        public float Litres;
+        public float Held;
+    }
+
     [BurstCompile]
     internal struct FloorLiquidAgeJob : IJob
     {
@@ -34,6 +43,14 @@ namespace SS3D.Systems.Liquids
         /// <summary>ln(1 + 1 / <see cref="LeastDrying"/>): the share's pace, so a full film takes its DrySeconds.</summary>
         public float DryTimes;
 
+        /// <summary>
+        /// What dries up stays on the tile and goes into <see cref="Dried"/>, for the ledger to take as vapour (Decision 68);
+        /// false takes it off here, with no ledger to book it on.
+        /// </summary>
+        public bool Book;
+
+        public NativeList<FloorLiquidDried> Dried;
+
         public void Execute()
         {
             Order.Clear();
@@ -46,6 +63,8 @@ namespace SS3D.Systems.Liquids
                 float stains = 0f;
                 float drying = 0f;
                 bool dried = false;
+                int booked = Dried.IsCreated ? Dried.Length : 0;
+                float bookedLitres = 0f;
                 for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
                 {
                     int kind = tile.Mix.Kinds[slot];
@@ -65,8 +84,26 @@ namespace SS3D.Systems.Liquids
                     {
                         float film = traits.Thickness * FilmLitres;
                         float lost = (Mathf.Min(litres, film) + LeastDrying * film) * held / litres * DryTimes * Seconds / traits.DrySeconds;
+                        if (Book)
+                        {
+                            Dried.Add(new FloorLiquidDried { Cell = cell, Kind = (byte)kind, Litres = Mathf.Min(lost, held), Held = held });
+                            bookedLitres += Mathf.Min(lost, held);
+                            continue;
+                        }
+
                         tile.Mix.Litres[slot] = Mathf.Max(held - lost, 0f);
                         dried = true;
+                    }
+                }
+
+                // What would be left is less than lies wet: the rest of what dries up goes with it, as it would here.
+                if (Book && litres - bookedLitres < FloorLiquidTiles.DryLitres)
+                {
+                    for (int entry = booked; entry < Dried.Length; entry++)
+                    {
+                        FloorLiquidDried whole = Dried[entry];
+                        whole.Litres = whole.Held;
+                        Dried[entry] = whole;
                     }
                 }
 

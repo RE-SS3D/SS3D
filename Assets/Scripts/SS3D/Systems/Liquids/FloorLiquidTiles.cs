@@ -46,6 +46,8 @@ namespace SS3D.Systems.Liquids
         private readonly IFloorLiquidTerrain _terrain;
         private readonly NativeArray<FloorLiquidKind> _kindTable;
         private readonly NativeArray<float> _result = new(2, Allocator.Persistent);
+        private NativeList<FloorLiquidDried> _dried = new(Allocator.Persistent);
+        private readonly List<int> _crumbs = new();
         private readonly float _filmLitres;
         private readonly float _flow;
         private readonly FloorLiquidStore _store = new();
@@ -303,6 +305,14 @@ namespace SS3D.Systems.Liquids
         /// <summary>The cell of <paramref name="tile"/> on the grid the tiles are numbered by; false where it has none.</summary>
         internal bool TryCellOf(TileCoord tile, out int cell) => TryCell(tile, out cell);
 
+        internal TileCoord CoordOf(int cell) => Coord(cell);
+
+        /// <summary>
+        /// Books what dries, boils, burns or drains off the floor (2026-12_matter-model.md Decisions 68, 69); null where there is
+        /// no ledger, and the floor's own steps then take it straight off.
+        /// </summary>
+        public IFloorLiquidLosses Losses { get; set; }
+
         /// <summary>Litres of <paramref name="kind"/> on the tile of <paramref name="cell"/>, dried and frozen included.</summary>
         internal float LitresAt(int cell, byte kind) =>
             cell >= 0 && cell < _store.CellCount && _store.IsWet(cell) ? _store.Cells[cell].Mix.LitresOf(kind) : 0f;
@@ -363,9 +373,16 @@ namespace SS3D.Systems.Liquids
             }
 
             float total = wet.Mix.Total;
-            if (total < DryLitres)
+            if (total <= 0f || (total < DryLitres && Losses == null))
             {
                 Remove(cell);
+            }
+            else if (total < DryLitres)
+            {
+                // Less than lies wet: booked as drying on the next step, not dropped (SweepCrumbs).
+                Remeasure(ref wet);
+                Store(cell, wet);
+                _crumbs.Add(cell);
             }
             else
             {
@@ -416,6 +433,8 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public bool Step(bool extra = false)
         {
+            SweepCrumbs();
+
             using (FloorLiquidMarkers.Grid.Auto())
             {
                 if (!SyncGrid())
@@ -489,8 +508,15 @@ namespace SS3D.Systems.Liquids
             {
                 Cells = _store.Cells, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots, Wet = _store.Wet,
                 Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
-                FilmLitres = _filmLitres, DryTimes = DryTimes,
+                FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _dried,
             }.Run();
+            foreach (FloorLiquidDried dried in _dried)
+            {
+                Losses.Lose(dried.Cell, dried.Kind, dried.Litres, FloorLiquidLoss.Dries);
+            }
+
+            _dried.Clear();
+            SweepCrumbs();
             SendTouched();
         }
 
@@ -605,6 +631,11 @@ namespace SS3D.Systems.Liquids
         public void Dispose()
         {
             _store.Dispose();
+            if (_dried.IsCreated)
+            {
+                _dried.Dispose();
+            }
+
             if (_kindTable.IsCreated)
             {
                 _kindTable.Dispose();
@@ -673,6 +704,40 @@ namespace SS3D.Systems.Liquids
             _store.AddWet(cell);
             _store.SetCell(cell, tile);
             _sync.Touch(Coord(cell));
+        }
+
+        // What a take left under DryLitres dries off through the ledger, so the floor loses no matter it doesn't book.
+        private void SweepCrumbs()
+        {
+            for (int i = 0; i < _crumbs.Count; i++)
+            {
+                int cell = _crumbs[i];
+                if (Losses == null || !_store.IsWet(cell))
+                {
+                    continue;
+                }
+
+                FloorLiquidMix mix = _store.Cells[cell].Mix;
+                if (mix.Total >= DryLitres)
+                {
+                    continue;
+                }
+
+                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+                {
+                    if (mix.Kinds[slot] != 0 && mix.Litres[slot] > 0f)
+                    {
+                        Losses.Lose(cell, (byte)mix.Kinds[slot], mix.Litres[slot], FloorLiquidLoss.Dries);
+                    }
+                }
+
+                if (_store.IsWet(cell) && _store.Cells[cell].Mix.Total <= 0f)
+                {
+                    Remove(cell);
+                }
+            }
+
+            _crumbs.Clear();
         }
 
         private void Remove(int cell)

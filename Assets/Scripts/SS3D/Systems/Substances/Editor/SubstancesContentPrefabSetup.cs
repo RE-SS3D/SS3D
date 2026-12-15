@@ -21,9 +21,14 @@ namespace SS3D.Systems.Substances.Editor
             /// <summary>Open enough to be poured out on the floor (<see cref="PourOutExtension"/>).</summary>
             public readonly bool PoursOut;
 
-            public Target(string prefabPath, float capacityMl, string reagentId, float initialVolumeMl, bool poursOut = false)
+            /// <summary>Closed to the air: it doesn't boil off (matter model Decision 71).</summary>
+            public readonly bool Sealed;
+
+            public Target(string prefabPath, float capacityMl, string reagentId, float initialVolumeMl, bool poursOut = false,
+                bool isSealed = false)
             {
                 PoursOut = poursOut;
+                Sealed = isSealed;
                 PrefabPath = prefabPath;
                 CapacityMl = capacityMl;
                 ReagentId = reagentId;
@@ -34,9 +39,9 @@ namespace SS3D.Systems.Substances.Editor
         private static readonly Target[] Targets =
         {
             new("Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab", 100f, null, 0f, true),
-            new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab", 330f, "space_cola", 330f, true),
+            new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab", 330f, "space_cola", 330f, true, isSealed: true),
             new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCannedAir.prefab", 330f, "oxygen", 330f),
-            new("Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab", 5000f, "welding_fuel", 5000f),
+            new("Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab", 5000f, "welding_fuel", 5000f, isSealed: true),
         };
 
         public static int SetupAll()
@@ -71,6 +76,7 @@ namespace SS3D.Systems.Substances.Editor
 
                 var serialized = new SerializedObject(container);
                 serialized.FindProperty("_defaultVolumeMl").floatValue = target.CapacityMl;
+                serialized.FindProperty("_isOpen").boolValue = !target.Sealed;
                 SerializedProperty initial = serialized.FindProperty("_initialMixture");
                 if (string.IsNullOrEmpty(target.ReagentId) || target.InitialVolumeMl <= 0f)
                 {

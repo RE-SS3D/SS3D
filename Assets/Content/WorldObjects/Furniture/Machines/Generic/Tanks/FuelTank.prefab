@@ -391,6 +391,8 @@ MonoBehaviour:
   - ReagentId: welding_fuel
     VolumeMl: 5000
   _defaultVolumeMl: 5000
+  _poursByHand: 1
+  _isOpen: 0
 --- !u!114 &808270407970017625
 MonoBehaviour:
   m_ObjectHideFlags: 0

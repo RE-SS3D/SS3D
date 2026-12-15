@@ -218,10 +218,12 @@ namespace SS3D.Tests.EditMode.Matter
             MatterPin.Within("dry.room.second", DrySeconds(tiles), 147f, 1f);
         }
 
-        // Seconds a floor's water takes to boil off in air at a fixed temperature (FloorLiquidHeatTests' boil, at 0.2 s).
-        [TestCase(2f, 400f, 6.2f)]
-        [TestCase(1f, 380f, 4.8f)]
-        [TestCase(10f, 600f, 10f)]
+        // Seconds a floor's water takes to boil off in air at a fixed temperature (FloorLiquidHeatTests' boil, at 0.2 s). Moved
+        // by phase-changes (Decision 69): boiling takes its latent heat, and the air's heat reaches the liquid slower than #1786's
+        // rate, so 6.2, 4.8 and 10 s became the times below (owner question in the effort doc).
+        [TestCase(2f, 400f, 33f)]
+        [TestCase(1f, 380f, 88f)]
+        [TestCase(10f, 600f, 14.8f)]
         public void WaterOnAHotFloor_BoilsOffAsItDoesToday(float litres, float kelvin, float seconds)
         {
             var kinds = new FloorLiquidKinds(_registry.Definitions);

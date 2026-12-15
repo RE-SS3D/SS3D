@@ -88,7 +88,7 @@ namespace SS3D.Systems.Liquids
             _heat.Burn(seconds);
             foreach (TileCoord drain in FloorDrain.ServerTiles)
             {
-                _tiles.Scoop(drain, FloorDrain.LitresPerSecond * seconds);
+                Drain(drain, FloorDrain.LitresPerSecond * seconds);
             }
 
             _sinceBodies += seconds;
@@ -135,6 +135,25 @@ namespace SS3D.Systems.Liquids
 
             TileCoord tile = tiles.QueryService.WorldToTile(feet);
             return _heat.IsBurning(tile) && _tiles.TryGetPool(tile, out FloorLiquidPool pool) && feet.y - pool.FloorY <= InFire;
+        }
+
+        // A floor drain takes what lies wet on its tile: through the ledger to the supply where one is bound.
+        private void Drain(TileCoord drain, float litres)
+        {
+            if (_tiles.Losses == null || !_tiles.TryCellOf(drain, out int cell))
+            {
+                _tiles.Scoop(drain, litres);
+                return;
+            }
+
+            FloorLiquidMix share = _tiles.LooseShare(drain, litres);
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                if (share.Kinds[slot] != 0 && share.Litres[slot] > 0f)
+                {
+                    _tiles.Losses.Lose(cell, (byte)share.Kinds[slot], share.Litres[slot], FloorLiquidLoss.Drains);
+                }
+            }
         }
     }
 

@@ -253,6 +253,9 @@ namespace SS3D.Systems.Atmospherics
         }
 
         // Cells are only added (chunks are created, never dropped), so the index-to-tile table grows with the cell count.
+        /// <summary>The tile of cell site <paramref name="site"/>; false past the simulation's cells.</summary>
+        public bool TryGetCoord(int site, out TileCoord coord) => TryCoord(site, out coord);
+
         private bool TryCoord(int site, out TileCoord coord)
         {
             coord = default;

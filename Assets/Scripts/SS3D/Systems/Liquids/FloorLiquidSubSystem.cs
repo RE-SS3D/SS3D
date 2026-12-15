@@ -196,6 +196,8 @@ namespace SS3D.Systems.Liquids
                 LandBalls();
             }
 
+            // Binds the floor to the ledger, so what dries, boils, burns and drains is booked (Decisions 68, 69).
+            _ = Moves.Reservoirs;
             if (++_steps % RecheckEvery == 0)
             {
                 using (FloorLiquidMarkers.Recheck.Auto())
