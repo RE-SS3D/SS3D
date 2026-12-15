@@ -1,16 +1,20 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
 {
     /// <summary>
     /// A finite gas supply for internals and oxygen treatment (Documents/design/armor.md §3).
-    /// The server owns the moles; clients see only how full the tank is.
+    /// The server owns the moles; clients see only how full the tank is. A ledger holder (2026-12_matter-model.md,
+    /// Decision 73): a draw goes through the exchange ledger to the account that uses it. A tank has no heat model: its gas
+    /// stays at 20 °C, and nothing fills it, so it only gives.
     /// </summary>
-    public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider
+    public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IMatterHolder
     {
         [SerializeField] private GasTankMix _contents;
 
@@ -31,11 +35,94 @@ namespace SS3D.Systems.Health
             _capacity = _contents.TotalMoles;
         }
 
+        public int LedgerSlot { get; set; } = -1;
+
+        private MatterLedger _ledger;
+
+        /// <summary>
+        /// Server: draws <paramref name="moles"/> evenly across the tank's gases to <paramref name="to"/> (a breath and oxygen
+        /// treatment to metabolism) through the ledger.
+        /// </summary>
         [Server]
-        public void ServerDraw(float moles)
+        public void ServerDraw(float moles, MatterAccount to = MatterAccount.Metabolism)
         {
-            _contents = _contents.Without(moles);
+            float total = _contents.TotalMoles;
+            if (moles <= 0f || total <= 0f || !SubSystems.TryGet(out SubstancesSubSystem substances) || substances.Ledger == null)
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(_ledger, substances.Ledger))
+            {
+                _ledger?.Holders(MatterSiteKind.Tank).Unregister(this);
+                _ledger = substances.Ledger;
+            }
+
+            MatterSite tank = MatterSite.Tank(_ledger.Holders(MatterSiteKind.Tank).Register(this));
+            float share = Mathf.Min(moles, total) / total;
+            float oxygen = _contents.OxygenMoles * share;
+            float plasma = _contents.PlasmaMoles * share;
+            _ledger.TransferNow(tank, MatterSite.External(to), CoreReagents.Oxygen, oxygen);
+            _ledger.TransferNow(tank, MatterSite.External(to), CoreReagents.Plasma, plasma);
             _fill.Value = _capacity > 0f ? _contents.TotalMoles / _capacity : 0f;
+        }
+
+        public override void OnStopServer()
+        {
+            _ledger?.Holders(MatterSiteKind.Tank).Unregister(this);
+            _ledger = null;
+            base.OnStopServer();
+        }
+
+        public float Available(ushort reagent) =>
+            reagent == ReagentRegistry.None ? 0f
+            : reagent == CoreReagents.Oxygen ? _contents.OxygenMoles
+            : reagent == CoreReagents.Plasma ? _contents.PlasmaMoles
+            : 0f;
+
+        public bool Accepts(ushort reagent) => false;
+
+        public float Take(ushort reagent, float moles)
+        {
+            float taken = Mathf.Min(Mathf.Max(0f, moles), Available(reagent));
+            if (taken <= 0f)
+            {
+                return 0f;
+            }
+
+            if (reagent == CoreReagents.Oxygen)
+            {
+                _contents.OxygenMoles -= taken;
+            }
+            else
+            {
+                _contents.PlasmaMoles -= taken;
+            }
+
+            return HeatOf(reagent, taken, SubstanceConstants.DefaultAmbientKelvin);
+        }
+
+        public void Put(ushort reagent, float moles, float joules)
+        {
+            // Nothing fills a tank: Accepts refuses every reagent, so the ledger never calls this.
+        }
+
+        public float HeatOf(ushort reagent, float moles, float kelvin)
+        {
+            ReagentDefinition definition = SubstancesSubSystem.CurrentRegistry?.Get(reagent);
+            return definition != null ? moles * definition.GasHeatCapacity * kelvin : 0f;
+        }
+
+        public bool TryGetHeat(out float kelvin, out float capacity)
+        {
+            kelvin = 0f;
+            capacity = 0f;
+            return false;
+        }
+
+        public void AddHeat(float joules)
+        {
+            // No heat model: TryGetHeat is false, so the ledger never links heat to a tank.
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

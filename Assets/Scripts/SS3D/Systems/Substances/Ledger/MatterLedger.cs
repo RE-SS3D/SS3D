@@ -84,6 +84,32 @@ namespace SS3D.Systems.Substances
             _reservoirs[(int)kind] = reservoirs;
         }
 
+        /// <summary>
+        /// The holder reservoirs of <paramref name="kind"/> (canisters, tanks: sites that keep their own stock), made and bound
+        /// on first use; a holder registers with them before it moves anything.
+        /// </summary>
+        public MatterHolderReservoirs Holders(MatterSiteKind kind)
+        {
+            if (kind == MatterSiteKind.None || kind == MatterSiteKind.External)
+            {
+                throw new ArgumentException($"{kind} has no reservoirs to bind.", nameof(kind));
+            }
+
+            if (_reservoirs[(int)kind] is MatterHolderReservoirs holders)
+            {
+                return holders;
+            }
+
+            if (_reservoirs[(int)kind] != null)
+            {
+                throw new InvalidOperationException($"{kind} is bound to reservoirs that are not holders.");
+            }
+
+            holders = new MatterHolderReservoirs();
+            _reservoirs[(int)kind] = holders;
+            return holders;
+        }
+
         /// <summary>Unbinds <paramref name="reservoirs"/> wherever it is bound, leaving another binding alone.</summary>
         public void Unbind(IMatterReservoirs reservoirs)
         {

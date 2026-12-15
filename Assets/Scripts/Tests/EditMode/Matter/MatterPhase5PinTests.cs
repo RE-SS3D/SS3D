@@ -105,7 +105,8 @@ namespace SS3D.Tests.EditMode.Matter
             registry.RebuildAll(context.Map);
             Assert.That(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(vent), out GasPipeNetworkId ventId, out GasPipeNetworkRecord ventLine), Is.True);
             Assert.That(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(scrub), out GasPipeNetworkId scrubId, out _), Is.True);
-            var pipes = new AtmosPipeSimulation(registry, sim, _heats, AtmosConstants.DefaultGasCount, new AtmosPipeObserver(context.Map, registry));
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(sim);
+            var pipes = new AtmosPipeSimulation(registry, cells, AtmosConstants.DefaultGasCount, new AtmosPipeObserver(context.Map, registry));
             ventLine.Moles[AtmosConstants.Nitrogen.Value] = 200f;
             ventLine.Moles[AtmosConstants.CarbonDioxide.Value] = 60f;
             ventLine.Temperature = 450f;
@@ -148,8 +149,8 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         // Moles across turf, two pipe lines and a canister through a pressure pump, a scrubber, a vent and a canister valve: they
-        // hold today. Joules don't (a line takes its tiles' mean temperature each tick); the totals are pinned so phase 5 lists
-        // what it moves.
+        // hold. Joules drift (a line takes its tiles' mean temperature each tick); the totals are pinned, and since Decision 73
+        // the drift balances against the structure account.
         [Test]
         public void PipesCanisterAndTurf_ConserveMoles_AndPinTheirJoules()
         {
@@ -161,7 +162,8 @@ namespace SS3D.Tests.EditMode.Matter
             registry.RebuildAll(context.Map);
             Assert.That(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(scrubPipe), out GasPipeNetworkId scrubId, out GasPipeNetworkRecord scrubLine), Is.True);
             Assert.That(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(ventPipe), out GasPipeNetworkId ventId, out GasPipeNetworkRecord ventLine), Is.True);
-            var pipes = new AtmosPipeSimulation(registry, sim, _heats, AtmosConstants.DefaultGasCount, new AtmosPipeObserver(context.Map, registry));
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(sim);
+            var pipes = new AtmosPipeSimulation(registry, cells, AtmosConstants.DefaultGasCount, new AtmosPipeObserver(context.Map, registry));
             GasCanister canister = Canister(context, "CanisterPlasma", new Vector2Int(4, 4));
             canister.ServerSetReleasePressure(140f);
             canister.ServerSetValveOpen(true);
@@ -173,7 +175,7 @@ namespace SS3D.Tests.EditMode.Matter
             float joules = Joules(sim, registry, canister);
             for (float passed = 0f; passed < 20f; passed += AtmosConstants.TickInterval)
             {
-                canister.ServerTick(sim, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 pipes.TryTransferMoles(scrubId, AtmosConstants.CarbonDioxide, 2f, scrubCell, PipeTransferDirection.ToNetwork, out _);
                 pipes.TryTransferMoles(scrubId, AtmosConstants.Plasma, 1f, scrubCell, PipeTransferDirection.ToNetwork, out _);
                 float pumped = AtmosPumpController.ComputePressureMoles(scrubLine.GetPressure(AtmosConstants.DefaultGasCount), ventLine,
@@ -190,6 +192,9 @@ namespace SS3D.Tests.EditMode.Matter
                 ("ledger.joules.before", joules, 42991852f * 1.2673513f),
                 ("ledger.joules.after", Joules(sim, registry, canister), 42991876f * 1.2673513f),
                 ("ledger.canister.moles", canister.Contents.TotalMoles, 2618.8645f));
+            // Decision 73: the drift is the heat the lines took from their tiles' structure, booked to its account.
+            MatterPin.Within("ledger.structure.balance", (float)((double)Joules(sim, registry, canister)
+                + cells.Ledger.AccountJoules(MatterAccount.Structure) - joules), 0f, 64f);
             MatterPin.Within("ledger.scrub.moles", scrubLine.GetTotalMoles(AtmosConstants.DefaultGasCount), 0f, 0.01f);
             MatterPin.Within("ledger.vent.moles", ventLine.GetTotalMoles(AtmosConstants.DefaultGasCount), 0f, 0.01f);
         }

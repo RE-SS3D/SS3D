@@ -214,10 +214,10 @@ namespace SS3D.Systems.Atmospherics
             _gasMarkers.FillLines(_pipeRegistry);
             _pipeObserver = new AtmosPipeObserver(tileSubSystem.CurrentMap, _pipeRegistry);
             tileSubSystem.RegisterTileMutationObserver(_pipeObserver);
+            var cells = new AtmosLedgerSite(_simulation, specificHeats, AtmosLedgerSite.GasSlots(reagents));
             _pipeSimulation = new AtmosPipeSimulation(
                 _pipeRegistry,
-                _simulation,
-                specificHeats,
+                cells,
                 gasTypeCount,
                 _pipeObserver,
                 reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
@@ -230,7 +230,7 @@ namespace SS3D.Systems.Atmospherics
 
             _visualizationBridge?.PublishSnapshot();
 
-            BindCellAir(new AtmosCellAir(new AtmosLedgerSite(_simulation, specificHeats, AtmosLedgerSite.GasSlots(reagents)), tileSubSystem.QueryService));
+            BindCellAir(new AtmosCellAir(cells, tileSubSystem.QueryService));
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyAtmosReady();

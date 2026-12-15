@@ -20,7 +20,7 @@ namespace SS3D.Systems.Atmospherics
             for (int i = _turfDevices.Count - 1; i >= 0; i--)
             {
                 if (i < _turfDevices.Count)
-                    _turfDevices[i].ServerTick(_simulation, AtmosConstants.TickInterval);
+                    _turfDevices[i].ServerTick(LedgerSite, AtmosConstants.TickInterval);
             }
         }
     }

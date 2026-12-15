@@ -138,7 +138,7 @@ namespace EditorTests.Atmospherics
                 out GasPipeNetworkRecord network));
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+            var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
             float initialTurfMoles = turf.GetTotalMoles();
             turf.DebugAddMoles(new TileCoord(context.Map.MapId, 5, 5), AtmosConstants.Oxygen, 25f);
@@ -186,7 +186,7 @@ namespace EditorTests.Atmospherics
             network.Moles[AtmosConstants.CarbonDioxide.Value] = 15f;
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+            var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
             float totalBefore = turf.GetTotalMoles() + pipeSimulation.GetTotalMolesAcrossNetworks();
 
             Assert.IsTrue(pipeSimulation.TryTransferMoles(
@@ -228,7 +228,7 @@ namespace EditorTests.Atmospherics
                 out _));
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+            var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
             Assert.IsFalse(pipeSimulation.TryTransferMoles(
                 networkId,
@@ -429,7 +429,7 @@ namespace EditorTests.Atmospherics
                 network.Moles[AtmosConstants.Plasma.Value] = 40f;
 
                 var observer = new AtmosPipeObserver(context.Map, registry);
-                var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+                var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
                 GasPipeSegmentKey west = GasPipeSegmentKey.From(pipes[0]);
                 GasPipeSegmentKey east = GasPipeSegmentKey.From(pipes[3]);
@@ -474,7 +474,7 @@ namespace EditorTests.Atmospherics
                 network.Moles[AtmosConstants.Plasma.Value] = 60f;
 
                 var observer = new AtmosPipeObserver(context.Map, registry);
-                var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+                var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
                 // Cut 4 and 7: left 3, middle 5–6, right 8.
                 var cuts = new[] { new TileCoord(context.Map.MapId, 4, 5), new TileCoord(context.Map.MapId, 7, 5) };
@@ -528,7 +528,7 @@ namespace EditorTests.Atmospherics
                 var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
                 registry.RebuildAll(context.Map);
                 var observer = new AtmosPipeObserver(context.Map, registry);
-                var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+                var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
                 Cut(4);
                 pipeSimulation.Tick(AtmosConstants.TickInterval);
@@ -572,7 +572,7 @@ namespace EditorTests.Atmospherics
             network.Moles[AtmosConstants.Plasma.Value] = 12f;
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+            var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
             TileCoord coord = new TileCoord(context.Map.MapId, 5, 5);
             context.Map.GetOrCreateTileLocation(TileLayer.PipeMiddle, new Vector3(5, 0, 5)).ClearAllPlacedObject();

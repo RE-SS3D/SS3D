@@ -241,7 +241,8 @@ namespace SS3D.Systems.Atmospherics
             return capacity;
         }
 
-        private float SpecificHeat(int gas)
+        /// <summary>Gas slot <paramref name="gas"/>'s specific heat in J/(mol·K), as atmos uses it.</summary>
+        public float SpecificHeat(int gas)
         {
             if (_specificHeats != null && gas < _specificHeats.Length && _specificHeats[gas] > 0f)
             {
