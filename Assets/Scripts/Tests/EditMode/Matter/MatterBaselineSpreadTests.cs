@@ -32,8 +32,11 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(catalog, Is.Not.Null);
             _kinds = new FloorLiquidKinds(registry.Definitions);
             _terrain = new FakeFloorTerrain();
-            _tiles = new FloorLiquidTiles(_terrain, _kinds.Traits, catalog.FilmLitres, catalog.Flow, catalog.WindFrom, catalog.WindPull);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain), _kinds.Traits, catalog.FilmLitres, catalog.Flow, catalog.WindFrom, catalog.WindPull);
         }
+
+        [TearDown]
+        public void TearDown() => _tiles.Dispose();
 
         // 10 L poured in the middle of a wide sealed room: the seconds until every tile sleeps, and the tiles it covers.
         [TestCase("water", 7.6f, 22)]

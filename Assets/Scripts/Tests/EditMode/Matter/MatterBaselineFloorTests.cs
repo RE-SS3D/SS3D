@@ -57,8 +57,11 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_catalog, Is.Not.Null);
             _kinds = new FloorLiquidKinds(_registry.Definitions);
             _terrain = new FakeFloorTerrain();
-            _tiles = new FloorLiquidTiles(_terrain, _kinds.Traits, _catalog.FilmLitres, _catalog.Flow, _catalog.WindFrom, _catalog.WindPull);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain), _kinds.Traits, _catalog.FilmLitres, _catalog.Flow, _catalog.WindFrom, _catalog.WindPull);
         }
+
+        [TearDown]
+        public void TearDown() => _tiles.Dispose();
 
         [Test]
         public void TheCatalog_KeepsItsTunedNumbers()

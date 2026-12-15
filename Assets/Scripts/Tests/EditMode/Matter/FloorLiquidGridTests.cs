@@ -221,8 +221,6 @@ namespace SS3D.Tests.EditMode.Matter
                 bool nextFound = _query.TryGetOccupancy(FloorLiquidTiles.Beside(tile, side), out TileOccupancy next);
                 return FloorLiquidOccupancy.IsOpen(ownFound, own, nextFound, next, side);
             }
-
-            public Vector2 WindAt(TileCoord tile) => Vector2.zero;
         }
 
         private sealed class FakeTiles : ITileQueryService

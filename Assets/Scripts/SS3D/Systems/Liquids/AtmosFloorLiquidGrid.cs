@@ -1,4 +1,6 @@
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -22,6 +24,26 @@ namespace SS3D.Systems.Liquids
         }
 
         public object Source => _simulation;
+
+        /// <summary>
+        /// The grid on atmos's simulation as it is now (2026-12_matter-model.md, Decision 46): <paramref name="current"/> while
+        /// it is still on it, a new one for a new simulation, null while there is none. Server only.
+        /// </summary>
+        public static AtmosFloorLiquidGrid OnCurrent(AtmosFloorLiquidGrid current)
+        {
+            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
+            {
+                return null;
+            }
+
+            if (current != null && current._simulation == atmos.Simulation)
+            {
+                return current;
+            }
+
+            AtmosCellAir air = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir as AtmosCellAir : null;
+            return new AtmosFloorLiquidGrid(atmos.Simulation, air != null && air.Simulation == atmos.Simulation ? air : null);
+        }
 
         public int CellCount => _simulation.CellCount;
 

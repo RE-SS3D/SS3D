@@ -63,6 +63,7 @@ namespace SS3D.Systems.Liquids
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
+            _tiles?.Dispose();
             _tiles = null;
             _terrain?.StopWatching();
             _terrain = null;
@@ -207,7 +208,7 @@ namespace SS3D.Systems.Liquids
             // The first liquid of a session may be the map's, and pouring it is what makes the tiles.
             SpillLoadedBalls();
             LandBalls();
-            if (_tiles == null)
+            if (!TryGetTiles(out _, out _))
             {
                 return;
             }
@@ -250,11 +251,12 @@ namespace SS3D.Systems.Liquids
                 }
 
                 _terrain = new TileFloorLiquidTerrain(tileSystem);
-                _tiles = new FloorLiquidTiles(_terrain, kinds.Traits, catalog.FilmLitres, catalog.Flow,
+                _tiles = new FloorLiquidTiles(_terrain, null, kinds.Traits, catalog.FilmLitres, catalog.Flow,
                     catalog.WindFrom, catalog.WindPull);
                 _hazards = new FloorLiquidHazards(_tiles, kinds);
             }
 
+            _tiles.Grid = AtmosFloorLiquidGrid.OnCurrent(_tiles.Grid as AtmosFloorLiquidGrid);
             tiles = _tiles;
             return true;
         }

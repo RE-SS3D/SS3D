@@ -1,8 +1,5 @@
 using System.Collections.Generic;
-using SS3D.Core;
-using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Tile;
-using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
@@ -26,9 +23,6 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Whether liquid can pass between a tile and the one on its <paramref name="side"/> (0 +Z, 1 +X, 2 −Z, 3 −X).</summary>
         bool IsOpen(TileCoord tile, int side);
-
-        /// <summary>The wind over a tile, in metres per second: x along +X, y along +Z. A floor drain's pull counts as wind.</summary>
-        Vector2 WindAt(TileCoord tile);
     }
 
     /// <summary>The station's tilemap as liquid sees it (<see cref="FloorLiquidOccupancy"/>).</summary>
@@ -166,17 +160,6 @@ namespace SS3D.Systems.Liquids
             bool found = _rememberingIn.TryGetOccupancy(tile, out occupancy);
             _remembered[tile] = (found, occupancy);
             return found;
-        }
-
-        public Vector2 WindAt(TileCoord tile)
-        {
-            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
-            {
-                return FloorDrain.PullAt(tile, this);
-            }
-
-            Vector3 wind = AtmosWind.Sample(atmos.Simulation, tile);
-            return new Vector2(wind.x, wind.z) + FloorDrain.PullAt(tile, this);
         }
     }
 }
