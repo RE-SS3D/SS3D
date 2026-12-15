@@ -72,16 +72,15 @@ namespace SS3D.Systems.StructuralDamage
         private void Update()
         {
             if (!GetComponent<NetworkObject>().IsSpawned) return;
+            // Picked up, the charge is stored, which let go of its mount (Item.SetHolder).
             if (IsServerInitialized && _attached.Value && GetComponent<Item>().Container != null) _attached.Value = false;
             // The wall or door it was stuck to is gone (often blown by another charge in the same pile): fall
             // instead of hanging in the air.
             if (IsServerInitialized && _attached.Value && !AttachedSurfaceStands())
             {
                 _attached.Value = false;
-                GetComponent<Rigidbody>().isKinematic = false;
+                GetComponent<Item>().ServerSetHold(ItemHolds.WallMount, false);
             }
-            if (_attached.Value && GetComponent<Item>().Container == null)
-                GetComponent<Rigidbody>().isKinematic = true;
             if (IsServerInitialized && _armed.Value && !_spent && Now >= _deadline.Value)
             {
                 Detonate();
@@ -302,7 +301,7 @@ namespace SS3D.Systems.StructuralDamage
                 _charge.HeldHand(e).PlaceHeldItemOutOfHand(contact + normal * (thickness * 0.5f + 0.01f), rotation);
                 // ItemUtility.Place lifts floor drops; a wall charge needs the exact contact pose.
                 ItemUtility.SetWorldPose(item.transform, contact + normal * (thickness * 0.5f + 0.01f), rotation);
-                item.GetComponent<Rigidbody>().isKinematic = true;
+                item.ServerSetHold(ItemHolds.WallMount, true);
                 _charge._attached.Value = true;
                 _charge.Arm(ckey);
                 return false;

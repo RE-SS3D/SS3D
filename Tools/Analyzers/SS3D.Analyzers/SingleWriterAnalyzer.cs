@@ -28,12 +28,18 @@ namespace SS3D.Analyzers
             "Add", "AddRange", "Insert", "Remove", "RemoveAt", "RemoveAll", "Clear", "Dirty", "DirtyAll", "Set", "TryAdd",
             "Push", "Pop", "Enqueue", "Dequeue", "Sort", "Reverse");
 
+        /// <summary>The applier, the one writer of an item's transform sync; before <see cref="Table"/>, which reads it.</summary>
+        private static readonly ImmutableArray<string> ItemPlacement = ImmutableArray.Create("SS3D.Systems.Inventory.Items.ItemPlacementApplier");
+
         /// <summary>
         /// Members outside SS3D with one writer by convention: the declaring type's full name, the member, its writers.
         /// Each owner adds its entry in the PR that creates it (contributor-scale debt A6).
         /// </summary>
         private static readonly ImmutableArray<(string Type, string Member, ImmutableArray<string> Writers)> Table =
-            ImmutableArray<(string, string, ImmutableArray<string>)>.Empty;
+            ImmutableArray.Create(
+                // An item's NetworkTransform syncs while it is loose or in a pipe and stops while it is stored (Phase D, D-21).
+                ("FishNet.Component.Transforming.NetworkTransform", "SetSynchronizePosition", ItemPlacement),
+                ("FishNet.Component.Transforming.NetworkTransform", "SetSynchronizeRotation", ItemPlacement));
 
         private const string ItemType = "SS3D.Systems.Inventory.Items.Item";
 

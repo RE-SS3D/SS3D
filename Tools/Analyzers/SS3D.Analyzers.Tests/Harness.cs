@@ -101,7 +101,14 @@ namespace FishNet.Object.Synchronizing
     }
     public class SyncList<T> { }
 }
-namespace FishNet.Component.Transforming { public class NetworkTransform : FishNet.Object.NetworkBehaviour { } }
+namespace FishNet.Component.Transforming
+{
+    public class NetworkTransform : FishNet.Object.NetworkBehaviour
+    {
+        public void SetSynchronizePosition(bool value) { }
+        public void SetSynchronizeRotation(bool value) { }
+    }
+}
 namespace FishNet.Component.Animating { public class NetworkAnimator : FishNet.Object.NetworkBehaviour { } }
 namespace Coimbra.Services.Events
 {

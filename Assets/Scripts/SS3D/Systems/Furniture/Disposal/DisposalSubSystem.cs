@@ -23,10 +23,6 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </summary>
     public sealed class DisposalSubSystem : NetworkSubSystem, IWorldReady
     {
-        [SerializeField]
-        [Tooltip("When on, items stay visible while riding pipes (useful for debugging routes). Off hides them until spit/spill — opaque pipes make mid-transit meshes look wrong.")]
-        private bool _debugShowTransitItems;
-
         private DisposalNetworkRegistry _registry;
         private DisposalPipeObserver _observer;
         private TileMap _map;
@@ -248,15 +244,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            if (_debugShowTransitItems)
-            {
-                item.Freeze();
-            }
-            else
-            {
-                // Replicated on the item, so a late joiner sees it in the pipe too.
-                item.SetHolder(ItemHolder.Transit);
-            }
+            // Replicated on the item, so a late joiner sees it in the pipe too.
+            item.SetHolder(ItemHolder.Transit);
 
             DisposalCapsule capsule = new(item, destination, networkId, path);
             _activeCapsules.Add(capsule);
@@ -289,12 +278,6 @@ namespace SS3D.Systems.Furniture.Disposal
             if (item.Holder.Kind == HolderKind.Transit)
             {
                 ItemLifecycle.ServerReleaseInPlace(item);
-            }
-            else if (item.Holder.Kind == HolderKind.None)
-            {
-                // _debugShowTransitItems: it rode the pipe loose and frozen.
-                item.Unfreeze();
-                ItemLifecycle.ServerTrack(item);
             }
         }
 

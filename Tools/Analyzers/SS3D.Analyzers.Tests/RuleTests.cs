@@ -486,6 +486,27 @@ namespace Game
             Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20" },
                 Harness.Run(new SingleWriterAnalyzer(), Despawns));
 
+        private const string TransformSync = @"
+using FishNet.Component.Transforming;
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemPlacementApplier
+    {
+        static void Sync(NetworkTransform t) { t.SetSynchronizePosition(true); t.SetSynchronizeRotation(true); }
+    }
+}
+namespace Game
+{
+    class Raw
+    {
+        void M(NetworkTransform t) { t.SetSynchronizePosition(false); t.SetSynchronizeRotation(false); }
+    }
+}";
+
+        [Fact]
+        public void FlagsANetworkTransformSyncToggleOutsideTheApplier() =>
+            Assert.Equal(new[] { "SS3D0009:14", "SS3D0009:14" }, Harness.Run(new SingleWriterAnalyzer(), TransformSync));
+
         [Fact]
         public void IgnoresTests() =>
             Assert.Empty(Run(@"

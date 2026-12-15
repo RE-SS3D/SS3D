@@ -190,12 +190,6 @@ namespace SS3D.Systems.Furniture
         {
             Vector3 spitPosition = transform.position + GetFacingDirection() * _spitDistance;
             Quaternion spitRotation = ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(GetFacingDirection()));
-            if (item.Holder.Kind == HolderKind.None)
-            {
-                // _debugShowTransitItems: it rode the pipe loose and frozen.
-                item.Unfreeze();
-            }
-
             ItemLifecycle.ServerReleaseToWorld(item, spitPosition, spitRotation);
         }
 

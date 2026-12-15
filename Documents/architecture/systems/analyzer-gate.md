@@ -86,8 +86,9 @@ any call of a marked method, so a public mutator can't launder the write. Writer
 so naming one adds no reference between folders. Unity and FishNet members with the same convention go in the analyzer's
 `Table`, since they can't carry the attribute. SS3D code (game and editor) is in scope; tests set state through reflection.
 Owners so far, from Phase D: the item holder (`Item.SetHolder`, its writers the containers, `ItemLifecycle` and the
-disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`), and
-`Item.Deleting`. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
+disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`),
+`Item.Deleting`, and the holds (`Item.ServerSetHold`: `TimedCharge`, `SyndicateBomb`, the `Nuke` and `ItemLifecycle`). The
+`Table` holds FishNet's `NetworkTransform.SetSynchronizePosition` and `SetSynchronizeRotation`, writer `ItemPlacementApplier`. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
 `GameObject` or `NetworkObject` anywhere else is flagged, and a despawn through an untyped GameObject logs
 `[ItemLifecycle] … despawned without ItemLifecycle.ServerDelete` from `Item.OnStopServer` in editor and development builds.
 It allows no suppression.

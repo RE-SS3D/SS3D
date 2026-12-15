@@ -22,7 +22,8 @@ namespace SS3D.Systems.Inventory.Items
     {
         /// <summary>
         /// Server: lets the item go into the world at a pose and puts it on the map. On a surface, the item is lifted so its
-        /// colliders rest on it. False when its container keeps it (a removal lock).
+        /// colliders rest on it. Holds its own components own stay (a planted charge moved); the disk's seat ends. False when
+        /// its container keeps it (a removal lock).
         /// </summary>
         public static bool ServerReleaseToWorld(Item item, Vector3 position, Quaternion rotation, bool onSurface = false,
             bool ignoreConditions = false)
@@ -31,6 +32,9 @@ namespace SS3D.Systems.Inventory.Items
             {
                 return false;
             }
+
+            // A hold no component on the item owns (the disk's seat in the device) ends with any release.
+            item.ServerSetHold(ItemHolds.NukeSlot, false);
 
             if (onSurface)
             {

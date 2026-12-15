@@ -10,7 +10,7 @@ namespace SS3D.Systems.Inventory.Items
     /// Development builds only: checks, a few items a frame, that each item sits where its own replicated holder says.
     /// That means the applied holder matches the holder, a stored item hangs under its container's object, and the shown
     /// state is the one <see cref="ItemPlacementApplier"/> derives. An item still on its way (a locker's heap settling) is
-    /// skipped.
+    /// skipped. On the server a held item is kinematic and its replicated anchor matches its holds (<see cref="ItemHolds"/>).
     /// <para>
     /// It only logs, once per item and kind of mismatch, as <c>[ItemPlacement] diverged</c>. A line in
     /// known_unity_bad.patterns follows once it has run quiet (contributor-scale debt D-23).
@@ -111,7 +111,26 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             bool shown = ItemPlacementApplier.ComputeShown(item);
-            return state.Shown != shown ? $"is {(state.Shown ? "shown" : "hidden")} but its holder says {(shown ? "shown" : "hidden")}" : null;
+            if (state.Shown != shown)
+            {
+                return $"is {(state.Shown ? "shown" : "hidden")} but its holder says {(shown ? "shown" : "hidden")}";
+            }
+
+            return item.IsServerInitialized ? HoldMismatch(item) : null;
+        }
+
+        /// <summary>Server: a held item is kinematic, and the replicated anchor matches its holds.</summary>
+        private static string HoldMismatch(Item item)
+        {
+            ItemHolds holds = item.Holds;
+            if (item.Anchored != (holds != ItemHolds.None))
+            {
+                return $"reads as {(item.Anchored ? "anchored" : "loose")} but its holds are {holds}";
+            }
+
+            return holds != ItemHolds.None && item.TryGetComponent(out Rigidbody body) && !body.isKinematic
+                ? $"is held ({holds}) but physical"
+                : null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
