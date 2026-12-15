@@ -157,7 +157,7 @@ namespace SS3D.Systems.Atmospherics
             return GetPressure(cellIndex, _cellMeta[cellIndex]);
         }
 
-        public bool TryRemoveMoles(TileCoord coord, GasId gasId, float requestedMoles, out float removed, out float sourceTemperature)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public bool TryRemoveMoles(TileCoord coord, GasId gasId, float requestedMoles, out float removed, out float sourceTemperature)
         {
             removed = 0f;
             sourceTemperature = AtmosConstants.StandardTemperature;
@@ -178,7 +178,7 @@ namespace SS3D.Systems.Atmospherics
             return removed > 0f;
         }
 
-        public bool TryAddMolesAtTemperature(TileCoord coord, GasId gasId, float moles, float temperature)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public bool TryAddMolesAtTemperature(TileCoord coord, GasId gasId, float moles, float temperature)
         {
             if (moles <= 0f || !_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return false;
@@ -213,7 +213,7 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>
         /// Sets a cell to a fixed mix and temperature. Sleeping cells stay asleep while they already hold it.
         /// </summary>
-        public void HoldCell(TileCoord coord, float[] moles, float temperature)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite", "SS3D.Systems.Atmospherics.Pipes.AtmosGasMarkers")] public void HoldCell(TileCoord coord, float[] moles, float temperature)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;
@@ -471,7 +471,7 @@ namespace SS3D.Systems.Atmospherics
                 visitor(pair.Key, pair.Value);
         }
 
-        public void DebugAddMoles(TileCoord coord, GasId gasId, float moles)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public void DebugAddMoles(TileCoord coord, GasId gasId, float moles)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;
@@ -494,7 +494,7 @@ namespace SS3D.Systems.Atmospherics
             return _molesRead[GasMixture.GetMoleIndex(cellIndex, gasId)];
         }
 
-        public void SetTemperature(TileCoord coord, float temperature)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public void SetTemperature(TileCoord coord, float temperature)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;
@@ -506,7 +506,7 @@ namespace SS3D.Systems.Atmospherics
             ActivateRegion(coord, 0);
         }
 
-        public void DebugAddHeat(TileCoord coord, float deltaKelvin)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public void DebugAddHeat(TileCoord coord, float deltaKelvin)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;

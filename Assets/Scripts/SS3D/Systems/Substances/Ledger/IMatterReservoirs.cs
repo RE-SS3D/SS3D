@@ -1,3 +1,5 @@
+using SS3D.Attributes;
+
 namespace SS3D.Systems.Substances
 {
     /// <summary>
@@ -14,9 +16,11 @@ namespace SS3D.Systems.Substances
         bool Accepts(int site, ushort reagent);
 
         /// <summary>Removes <paramref name="moles"/> (at most <see cref="Available"/>) and returns the joules they carried.</summary>
+        [SingleWriter("SS3D.Systems.Substances.MatterLedger", "SS3D.Systems.Substances.MatterHolderReservoirs")]
         float Take(int site, ushort reagent, float moles);
 
         /// <summary>Adds <paramref name="moles"/> carrying <paramref name="joules"/>; the site's temperature follows.</summary>
+        [SingleWriter("SS3D.Systems.Substances.MatterLedger", "SS3D.Systems.Substances.MatterHolderReservoirs")]
         void Put(int site, ushort reagent, float moles, float joules);
 
         /// <summary>The joules <paramref name="moles"/> of <paramref name="reagent"/> hold here at <paramref name="kelvin"/>, in the site's phase.</summary>
@@ -26,6 +30,7 @@ namespace SS3D.Systems.Substances
         bool TryGetHeat(int site, out float kelvin, out float capacity);
 
         /// <summary>Adds <paramref name="joules"/> of heat (negative takes it out).</summary>
+        [SingleWriter("SS3D.Systems.Substances.MatterLedger", "SS3D.Systems.Substances.MatterHolderReservoirs")]
         void AddHeat(int site, float joules);
     }
 }

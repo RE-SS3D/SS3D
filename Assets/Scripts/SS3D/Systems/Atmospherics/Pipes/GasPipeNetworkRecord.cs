@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -9,7 +10,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
     {
         public GasPipeNetworkId Id { get; }
         public HashSet<GasPipeSegmentKey> Segments { get; }
+        [SingleWriter("SS3D.Systems.Atmospherics.Pipes.GasPipeNetworkRegistry", "SS3D.Systems.Atmospherics.Pipes.PipeReservoirs", "SS3D.Systems.Atmospherics.Pipes.AtmosPipeSimulation")]
         public float[] Moles { get; }
+        [SingleWriter("SS3D.Systems.Atmospherics.Pipes.GasPipeNetworkRegistry", "SS3D.Systems.Atmospherics.Pipes.PipeReservoirs", "SS3D.Systems.Atmospherics.Pipes.AtmosPipeSimulation")]
         public float Temperature { get; set; }
         public float Volume { get; set; }
 

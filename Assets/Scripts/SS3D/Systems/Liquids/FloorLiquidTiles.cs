@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Substances;
@@ -173,6 +174,7 @@ namespace SS3D.Systems.Liquids
         public float KelvinAt(TileCoord tile) => TryWet(tile, out int cell) ? FloorLiquidTileHeat.KelvinOf(_store.Cells[cell]) : 0f;
 
         /// <summary><paramref name="seconds"/> of air at <paramref name="airKelvin"/> over a wet tile: its liquid follows it.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidHeat")]
         public void FeelAir(TileCoord tile, float airKelvin, float seconds)
         {
             if (TryWet(tile, out int cell))
@@ -187,6 +189,7 @@ namespace SS3D.Systems.Liquids
         public float FrozenAt(TileCoord tile) => TryWet(tile, out int cell) ? _store.Cells[cell].Frozen : 0f;
 
         /// <summary>Heat froze or thawed a wet tile: this many of its litres are frozen now, and stay where they lie.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidHeat")]
         public void Freeze(TileCoord tile, float litres)
         {
             if (TryWet(tile, out int cell))
@@ -208,6 +211,7 @@ namespace SS3D.Systems.Liquids
         /// False where there is no floor to hold it, or no cell. A shut door holds none: it lands on the floor on the side it
         /// fell toward. It comes at <paramref name="kelvin"/>; without one, at the temperature of the air over the tile.
         /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidSubSystem")]
         public bool Pour(TileCoord tile, Vector2 at, float floorY, in FloorLiquidMix mix, float kelvin = float.NaN)
         {
             float litres = mix.Total;
@@ -250,6 +254,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Takes all the liquid off a tile (it is mopped); a deeper pool beside it runs in again. False if it was dry.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidMoves")]
         public bool Take(TileCoord tile)
         {
             if (!TryWet(tile, out int cell))
@@ -268,6 +273,7 @@ namespace SS3D.Systems.Liquids
         /// into <see cref="FloorLiquidCell.Dryness"/>: the ice (<see cref="FrozenAt"/>) melts back to liquid, where counted as
         /// dried it would have stayed a stain for good once it thawed.
         /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidHazards")]
         public FloorLiquidMix Scoop(TileCoord tile, float litres)
         {
             if (!TryWet(tile, out int cell))
@@ -330,6 +336,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Adds <paramref name="joules"/> to the wet tile of <paramref name="cell"/> (negative takes them out).</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorReservoirs", "SS3D.Systems.Liquids.FloorLiquidHeat")]
         internal void AddHeat(int cell, float joules)
         {
             if (TryGetHeat(cell, out _, out _))
@@ -349,6 +356,7 @@ namespace SS3D.Systems.Liquids
         /// Takes up to <paramref name="litres"/> of <paramref name="kind"/> off the tile of <paramref name="cell"/> and returns
         /// the joules they carried; what's left keeps its temperature, and the litres taken count as wet ones (a scoop's rule).
         /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorReservoirs")]
         internal float TakeAt(int cell, byte kind, float litres)
         {
             float held = LitresAt(cell, kind);
@@ -400,6 +408,7 @@ namespace SS3D.Systems.Liquids
         /// Pours <paramref name="mix"/> at <paramref name="kelvin"/> (NaN: the air's) on the middle of the tile of
         /// <paramref name="cell"/>, on its floor: the ledger's put with no pour point.
         /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorReservoirs", "SS3D.Systems.Liquids.FloorLiquidMoves")]
         internal bool PourAt(int cell, in FloorLiquidMix mix, float kelvin)
         {
             if (cell < 0 || cell >= _store.CellCount)
@@ -414,6 +423,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Litres of each kind a scoop of <paramref name="litres"/> would take off a tile: wet ones only, in their share.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidHazards", "SS3D.Systems.Liquids.FloorLiquidMoves")]
         public FloorLiquidMix LooseShare(TileCoord tile, float litres)
         {
             if (!TryWet(tile, out int cell))
@@ -597,6 +607,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Leaves a tile only <paramref name="left"/> of its mix: heat boiled or burnt the rest. Dry, it is gone.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidHeat")]
         public void Spend(TileCoord coord, in FloorLiquidMix left)
         {
             if (!TryWet(coord, out int cell))
@@ -620,6 +631,7 @@ namespace SS3D.Systems.Liquids
             WakeAround(cell);
         }
 
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidSubSystem")]
         public void Clear()
         {
             _store.Clear();

@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// </summary>
     public sealed class CanisterContents : IMatterHolder
     {
+        [SingleWriter()]
         public readonly float[] Moles = new float[AtmosConstants.DefaultGasCount];
 
         public CanisterContents(float volume, float temperature = AtmosConstants.StandardTemperature)
@@ -21,6 +23,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         public float Volume { get; }
 
+        [SingleWriter()]
         public float Temperature { get; set; }
 
         /// <summary>The cells it vents into, for the gas slots and specific heats the ledger moves its gas by.</summary>
@@ -33,6 +36,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public float PressureKpa => AtmosPipeThermo.GetPressure(Moles, Temperature, Volume, Moles.Length);
 
         /// <summary>Fills to <paramref name="pressureKpa"/> in the given shares (normalised), replacing what was there.</summary>
+        [SingleWriter("SS3D.Systems.Atmospherics.Canisters.GasCanister")]
         public void Fill(float pressureKpa, float[] shares)
         {
             float total = 0f;
