@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Interactions/
 > Entry points: IInteraction, IInteractionSource, IInteractionTarget, InteractionPipeline, InteractionIdentifier
 > Status: shipped
-> Verified: 76b8e7bb4 — 2026-12-14
+> Verified: 77eafc63d — 2026-12-14
 
 # Interactions (framework)
 

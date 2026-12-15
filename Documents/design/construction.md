@@ -24,9 +24,10 @@ Four decisions fall out of that:
 |---|---|
 | **Welder** | Repairs damaged walls, windows and plating; seals a plated wall; cuts a finished wall's seams and a bare girder apart |
 | **Crowbar** | Pries floor tiles up; clears wreckage; pulls a cut plate off a girder |
-| **Steel sheets** | Hull plating, girders, wall plates |
-| **Glass sheets** | Window panes |
-| **Floor tiles** | The walkable surface over plating |
+| **Steel sheets** | Hull plating, girders, wall plates, frames, chairs, lockers |
+| **Steel rods** | Steel table frames (crafted from steel sheets or welded back into sheets) |
+| **Glass sheets** | Window panes, glass tabletops |
+| **Floor tiles** | The walkable surface over plating (including red carpet tiles pried from `FancyCarpetRed` for poker tables) |
 | **Wrench** | Secures furniture to the floor and frees it |
 
 Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
@@ -168,19 +169,22 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 
 | Object / stage | Build input & time | Next stage / swap | Deconstruction tool, gates & return | /tg/ precedent |
 |---|---|---|---|---|
-| Steel table frame (`TableFrameSteel`) | 2 steel sheets on clear floor (2 s) | +1 steel sheet (2 s) → `TableSteel`; +1 glass sheet (2 s) → `TableGlass` | Wrench (3 s, clear surface) → 2 steel sheets | `table_frames.dm` |
-| Steel table (`TableSteel`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 steel sheet | Wrench (4 s, clear surface) → 3 steel sheets | `tables_racks.dm` |
-| Glass table (`TableGlass`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 glass sheet | Wrench (4 s, clear surface) → 1 glass sheet + 2 steel sheets | `tables_racks.dm` |
-| Wooden table frame (`TableFrameWood`) | 2 wood planks on clear floor (1.5 s) | +1 wood plank (2 s) → `TableWood` | Wrench (3 s, clear surface) → 2 wood planks | `sheet_types.dm` / `table_frames.dm` |
+| Steel table frame (`TableFrameSteel`) | 2 steel rods on clear floor (2 s) | +1 steel sheet (2 s) → `TableSteel`; +1 glass sheet (2 s) → `TableGlass` | Wrench (3 s, clear surface) → 2 steel rods | `table_frames.dm` |
+| Steel table (`TableSteel`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 steel sheet | Wrench (4 s, clear surface) → 1 steel sheet + 2 steel rods | `tables_racks.dm` |
+| Glass table (`TableGlass`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 glass sheet | Wrench (4 s, clear surface) → 1 glass sheet + 2 steel rods | `tables_racks.dm` |
+| Wooden table frame (`TableFrameWood`) | 2 wood planks on clear floor (1.5 s) | +1 wood plank (2 s) → `TableWood`; +1 red carpet tile (2 s) → `TablePoker` | Wrench (3 s, clear surface) → 2 wood planks | `sheet_types.dm` / `table_frames.dm` |
 | Wooden table (`TableWood`) | From wood frame | Screwdriver (2 s, clear surface) → `TableFrameWood` + 1 wood plank | Wrench (4 s, clear surface) → 3 wood planks | `tables_racks.dm` |
+| Poker table (`TablePoker`) | From wood frame (`+1 FloorTileCarpet`) | Screwdriver (2 s, clear surface) → `TableFrameWood` + 1 red carpet tile | Wrench (4 s, clear surface) → 1 red carpet tile + 2 wood planks | `table_frames.dm` (`/obj/item/stack/tile/carpet`) |
 | Office chairs (`OfficeChair`, `OfficeChairBlue`, `OfficeChairGrey`) | 5 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 5 steel sheets | `chair.dm` (`buildstackamount = 5`) |
-| Ordinary locker (`Locker`) | 2 steel sheets on clear floor (1.5 s); starts empty | — | Welder (4 s; requires open, unlocked, empty, unbolted) → 2 steel sheets | `closets.dm` |
 | Dinner booth (`DinnerBooth`) | 2 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 2 steel sheets | SS3D seat furniture |
+| Ordinary, wardrobe & non-secure utility lockers (19 variants: `Locker`, 10 `LockerWardrobe*`, `LockerBiohazard`, `LockerFire`, `LockerOxygen`, `LockerRadiation`, `LockerTools`, `LockerFreezer`, `LockerClown`, `LockerMime`) | 2 steel sheets on clear floor (1.5 s); starts empty | — | Welder (4 s; requires open, unlocked, empty, unbolted) → 2 steel sheets | `closets.dm` |
+| Lockable, secure, departmental, reinforced & syndicate lockers (29 variants, deconstruct-only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for `LockerReinforced` / `LockerFreezerReinforced`; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
 
 **Intentional deviations & exclusions:**
 - **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items rest on their surface so items do not fall unexpectedly or clip through a replaced tile.
-- **No free stock or privileged access:** only the ordinary empty `Locker` is craftable from steel sheets; secure, access-locked, and stocked departmental lockers stay excluded.
-- **Excluded existing furniture:** `TablePoker` (requires carpet item; SS3D carpet is a non-pryable floor turf), `PlasticChair*` (no plastic sheet material in SS3D — steel is not substituted), `SupplyCrate` (Cargo-managed `Item` with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
+- **No free stock or privileged access:** only non-lockable, zero-stock lockers (standard `Locker`, the 10 colored wardrobes, and 8 non-secure utility closets) are craftable from steel sheets. The 29 lockable, access-controlled, reinforced, or syndicate lockers are **deconstruct-only** until electronic lock/access assembly exists; reinforced variants return 2 `SteelReinforcedSheet`.
+- **Carpet tile reuse:** `FancyCarpetRed` is pryable with a crowbar into a stackable `FloorTileCarpet` item (reusing `CarpetFancyRedO` geometry and `Palette05` material) so `TablePoker` uses a real physical carpet ingredient matching `/tg/`.
+- **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed `Item` with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
 
 ## 10. Feel targets
 
@@ -204,7 +208,7 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Placement ghost** with its fail reason and cost (§3).
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
-- **Radial menu verbs and nested build categories:** where a held material offers several constructions on a target (such as steel sheets over clear floor, or in-hand material conversions), the root wheel shows a single **Build** category alongside ordinary actions (Examine, Drop, Drag). Opening **Build** replaces the wheel in place with domain categories (e.g. Furniture, with subcategories like Office chairs) and leaf items showing their rendered 3D item icons and names; single-option categories flatten automatically so unambiguous steps stay one click away. Clicking the central hub steps back up one level (or closes at the root).
+- **Radial menu verbs and nested build categories:** where a held material offers several constructions on a target (such as steel sheets over clear floor, or in-hand material conversions), the root wheel shows a single **Build** category alongside ordinary actions (Examine, Drop, Drag). Opening **Build** replaces the wheel in place with arbitrary-depth domain categories (e.g. `Furniture` → `Seating` → `Office chairs`, or `Furniture` → `Lockers` → `Wardrobes` → `Classic` / `Bright`, keeping each wheel compact at ≤ 5–6 choices) and leaf items showing their rendered 3D item icons and names; single-option categories flatten automatically so unambiguous steps (like steel rods or wood planks on clear floor) stay one click away. Clicking the central hub steps back up one level (or closes at the root).
 - **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (nuts/bolts/gears for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. They are the primary feedback alongside the ring.
 - **Hands stay clear of consumable stacks while working** (3D readability): during timed building and assembly steps that consume a material, tile, cable, board or part, that held item hides in hand until the step completes, cancels, or leaves the hand, so sheets and panels do not clip through the work pose. Tools (welder, crowbar, wrench, wirecutters, screwdriver) always stay visible in hand.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).

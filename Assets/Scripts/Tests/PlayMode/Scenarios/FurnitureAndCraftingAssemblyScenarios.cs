@@ -83,32 +83,48 @@ namespace SS3D.Tests
                 Assert.AreEqual("Build", radial.CurrentCategoryLabel);
                 Assert.AreEqual(10, sheets.StackCount, "Navigating categories spends no materials");
 
-                // Build -> Furniture -> Office chairs -> Hub Back -> Furniture.
+                // Build -> Furniture -> Seating -> Office chairs -> Hub Back -> Hub Back -> Lockers -> Wardrobes -> Classic.
                 int furnitureIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Furniture.Id);
                 Assert.GreaterOrEqual(furnitureIndex, 0, "Build exposes Furniture category");
                 Assert.IsTrue(radial.TrySelectPetalForTesting(furnitureIndex));
                 Assert.AreEqual(2, radial.NavigationDepth);
                 Assert.AreEqual("Furniture", radial.CurrentCategoryLabel);
 
-                int chairsIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.OfficeChairs.Id);
-                Assert.GreaterOrEqual(chairsIndex, 0, "Furniture exposes Office chairs subcategory");
-                Assert.IsTrue(radial.TrySelectPetalForTesting(chairsIndex));
+                int seatingIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Seating.Id);
+                Assert.GreaterOrEqual(seatingIndex, 0, "Furniture exposes Seating subcategory");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(seatingIndex));
                 Assert.AreEqual(3, radial.NavigationDepth);
+
+                int chairsIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.OfficeChairs.Id);
+                Assert.GreaterOrEqual(chairsIndex, 0, "Seating exposes Office chairs subcategory");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(chairsIndex));
+                Assert.AreEqual(4, radial.NavigationDepth);
                 Assert.AreEqual("Office chairs", radial.CurrentCategoryLabel);
                 Assert.AreEqual(3, radial.CurrentNodes.Count, "Office chairs shows all 3 color variants");
 
-                // Hub click goes back one level to Furniture (does not close).
+                // Hub back twice to Furniture, then drill down 4 levels into Lockers -> Wardrobes -> Classic.
                 Assert.IsTrue(radial.TryClickHubForTesting());
-                Assert.IsTrue(radial.IsOpen);
+                Assert.AreEqual(3, radial.NavigationDepth);
+                Assert.IsTrue(radial.TryClickHubForTesting());
                 Assert.AreEqual(2, radial.NavigationDepth);
                 Assert.AreEqual("Furniture", radial.CurrentCategoryLabel);
 
-                // Pick Steel table frame leaf -> closes wheel and emits the leaf interaction.
-                int tableFrameIndex = FindNodeIndex(radial.CurrentNodes, "AssemblyBuildSteelTableFrame");
-                Assert.GreaterOrEqual(tableFrameIndex, 0, "Furniture exposes Steel table frame");
-                Assert.IsTrue(radial.TrySelectPetalForTesting(tableFrameIndex));
+                int lockersIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Lockers.Id);
+                Assert.GreaterOrEqual(lockersIndex, 0, "Furniture exposes Lockers subcategory");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(lockersIndex));
+                int wardrobesIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Wardrobes.Id);
+                Assert.GreaterOrEqual(wardrobesIndex, 0, "Lockers exposes Wardrobes subcategory");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(wardrobesIndex));
+                int classicIndex = FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.WardrobesClassic.Id);
+                Assert.GreaterOrEqual(classicIndex, 0, "Wardrobes exposes Classic color wheel");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(classicIndex));
+                Assert.AreEqual(5, radial.NavigationDepth, "Supports arbitrary 5-level submenu depth");
+
+                int redWardrobeIndex = FindNodeIndex(radial.CurrentNodes, "AssemblyBuildLockerWardrobeRed");
+                Assert.GreaterOrEqual(redWardrobeIndex, 0, "Classic wardrobes exposes Red wardrobe leaf");
+                Assert.IsTrue(radial.TrySelectPetalForTesting(redWardrobeIndex));
                 Assert.IsNotNull(picked);
-                Assert.AreEqual("AssemblyBuildSteelTableFrame", picked.GetGenericName());
+                Assert.AreEqual("AssemblyBuildLockerWardrobeRed", picked.GetGenericName());
             }
             finally
             {
@@ -116,20 +132,27 @@ namespace SS3D.Tests
                 radial.Close();
             }
 
-            // Execute the chosen build interaction on the floor.
-            yield return RunObjectStep(floor.gameObject, picked.GetGenericName());
+            // Build steel table frame from 2 steel rods (/tg/ rods.dm + table_frames.dm).
+            Hand rodHand = HoldNew(Items.SteelRod);
+            Item rods = rodHand.ItemInHand;
+            rods.SetStackCount(4);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(floor.gameObject, "AssemblyBuildSteelTableFrame");
             yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.TableFrameSteel,
-                "Steel table frame places on BuildCell", 5f);
-            Assert.AreEqual(8, sheets.StackCount, "Steel table frame spends 2 steel sheets");
+                "Steel table frame places on BuildCell from 2 steel rods", 5f);
+            Assert.AreEqual(2, rods.StackCount, "Steel table frame spends 2 steel rods");
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
             Direction builtDirection = frameTile.Direction;
             Assert.AreEqual(Direction.North, builtDirection, "Table frame faces builder");
 
             // Install steel tabletop (1 steel sheet).
+            Hand steelTopHand = HoldNew(Items.SteelSheet);
+            steelTopHand.ItemInHand.SetStackCount(3);
+            yield return Hold(0.2f);
             yield return RunObjectStep(frameTile.gameObject, "AssemblyTableAddSteelTop");
             yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.TableSteel,
                 "Steel table finishes", 5f);
-            Assert.AreEqual(7, sheets.StackCount, "Steel tabletop spends 1 steel sheet");
+            Assert.AreEqual(2, steelTopHand.ItemInHand.StackCount, "Steel tabletop spends 1 steel sheet");
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject steelTable));
             Assert.AreEqual(builtDirection, steelTable.Direction, "Steel table preserves frame orientation");
 
@@ -179,7 +202,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => !TryGetFurniture(BuildCell, out _), "Wrench dismantles glass table", 6f);
             yield return Hold(0.25f);
             Assert.AreEqual(1, CountOwnedAndNearby(AssemblyNames.GlassSheet), "Dismantling glass table returns 1 glass sheet");
-            Assert.AreEqual(2, CountOwnedAndNearby(AssemblyNames.SteelSheet), "Dismantling glass table returns 2 steel sheets");
+            Assert.AreEqual(2, CountOwnedAndNearby(AssemblyNames.SteelRod), "Dismantling glass table returns 2 steel rods");
         }
 
         // Guards: wood log -> planks -> wood table chain; office chair variant build/dismantle; locker starts empty and guards closed/non-empty dismantle
@@ -226,9 +249,29 @@ namespace SS3D.Tests
             ClearLooseItemsNear(BuildCell, 2.5f);
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject woodFrame2));
+            // Swap wooden frame to poker table using red carpet tile, remove top, then dismantle frame.
+            Hand carpetHand = HoldNew(Items.FloorTileCarpet);
+            carpetHand.ItemInHand.SetStackCount(2);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(woodFrame2.gameObject, "AssemblyTableAddPokerTop");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.TablePoker,
+                "Poker table finished from wood frame + red carpet tile", 5f);
+            Assert.AreEqual(1, carpetHand.ItemInHand.StackCount);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject pokerTable));
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(pokerTable.gameObject, "AssemblyTableRemovePokerTop");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.TableFrameWood,
+                "Poker tabletop removed back to wood frame", 5f);
+            yield return Hold(0.2f);
+            Assert.AreEqual(1, CountOwnedAndNearby(AssemblyNames.FloorTileCarpet), "Removing poker top returns 1 red carpet tile");
+            ClearLooseItemsNear(BuildCell, 2.5f);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject woodFrame3));
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(woodFrame2.gameObject, "AssemblyDismantleWoodTableFrame");
+            yield return RunObjectStep(woodFrame3.gameObject, "AssemblyDismantleWoodTableFrame");
             yield return WaitFor(() => !TryGetFurniture(BuildCell, out _), "Wood table frame dismantled", 5f);
             yield return Hold(0.2f);
             Assert.AreEqual(2, CountOwnedAndNearby(AssemblyNames.WoodPlank), "Dismantling wood table frame returns 2 wood planks");
@@ -252,13 +295,13 @@ namespace SS3D.Tests
             Assert.AreEqual(5, CountOwnedAndNearby(AssemblyNames.SteelSheet), "Office chair returns 5 steel sheets");
             ClearLooseItemsNear(BuildCell, 2.5f);
 
-            // 4. Locker: starts empty, refuses dismantle while closed or non-empty, succeeds when open+empty+unbolted.
+            // 4. Cosmetic wardrobe variant (LockerWardrobeRed): starts empty, guards closed/non-empty dismantle, welds apart for 2 steel.
             steelHand = HoldNew(Items.SteelSheet);
             steelHand.ItemInHand.SetStackCount(4);
             yield return Hold(0.2f);
-            yield return RunObjectStep(floor.gameObject, "AssemblyBuildLocker");
-            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == AssemblyNames.Locker,
-                "Locker built", 5f);
+            yield return RunObjectStep(floor.gameObject, "AssemblyBuildLockerWardrobeRed");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject f) && f.NameString == "LockerWardrobeRed",
+                "Red wardrobe locker built", 5f);
             Assert.AreEqual(2, steelHand.ItemInHand.StackCount);
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject lockerTile));
@@ -272,7 +315,7 @@ namespace SS3D.Tests
             locker.ServerSetOpen(false);
             HoldNew(Items.Welder);
             yield return Hold(0.2f);
-            Assert.IsNotNull(TryRunObjectStep(lockerTile.gameObject, "AssemblyDismantleLocker"),
+            Assert.IsNotNull(TryRunObjectStep(lockerTile.gameObject, "AssemblyDismantleLockerWardrobeRed"),
                 "Closed locker refuses welder dismantle");
 
             // Open locker with an item inside refuses welder dismantle and preserves the item.
@@ -280,17 +323,17 @@ namespace SS3D.Tests
             Item storedItem = ItemSystem.SpawnItemInContainer(Items.Capacitor, lockerStorage);
             Assert.IsNotNull(storedItem);
             yield return Hold(0.2f);
-            Assert.IsNotNull(TryRunObjectStep(lockerTile.gameObject, "AssemblyDismantleLocker"),
+            Assert.IsNotNull(TryRunObjectStep(lockerTile.gameObject, "AssemblyDismantleLockerWardrobeRed"),
                 "Non-empty locker refuses welder dismantle");
             Assert.IsFalse(lockerStorage.Empty, "Refused locker dismantle preserves stored items");
 
             // Empty open unlocked unbolted locker dismantles cleanly for 2 steel sheets.
             storedItem.Delete();
             yield return Hold(0.2f);
-            yield return RunObjectStep(lockerTile.gameObject, "AssemblyDismantleLocker");
-            yield return WaitFor(() => !TryGetFurniture(BuildCell, out _), "Open empty locker dismantles with welder", 6f);
+            yield return RunObjectStep(lockerTile.gameObject, "AssemblyDismantleLockerWardrobeRed");
+            yield return WaitFor(() => !TryGetFurniture(BuildCell, out _), "Open empty wardrobe dismantles with welder", 6f);
             yield return Hold(0.2f);
-            Assert.AreEqual(2, CountOwnedAndNearby(AssemblyNames.SteelSheet), "Locker returns 2 steel sheets");
+            Assert.AreEqual(2, CountOwnedAndNearby(AssemblyNames.SteelSheet), "Wardrobe locker returns 2 steel sheets");
         }
 
         // Guards: PacManGenerator assembled from frame refuses teardown while running, then tears down cleanly when stopped
@@ -525,13 +568,15 @@ namespace SS3D.Tests
                     Assert.IsTrue(radial.CurrentNodes[0].IsPreviewIcon, "Steel girder uses rendered item preview icon");
                     yield return MaybeCapture(captureDir, $"radial_scale{scale:0.00}_1_build.png");
 
-                    // Level 2: Furniture (Table frame, Locker, Office chairs, Dinner booth).
+                    // Level 2: Furniture (Seating, Lockers).
                     Assert.IsTrue(radial.TrySelectPetalForTesting(FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Furniture.Id)));
                     yield return Hold(0.15f);
                     AssertRadialGeometry(shell.Document.rootVisualElement, expectSubmenu: true, scale);
                     yield return MaybeCapture(captureDir, $"radial_scale{scale:0.00}_2_furniture.png");
 
-                    // Level 3: Office chairs (3 variants with preview icons).
+                    // Level 3 -> 4: Seating -> Office chairs (3 variants with preview icons).
+                    Assert.IsTrue(radial.TrySelectPetalForTesting(FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.Seating.Id)));
+                    yield return Hold(0.1f);
                     Assert.IsTrue(radial.TrySelectPetalForTesting(FindNodeIndex(radial.CurrentNodes, AssemblyRadialCategories.OfficeChairs.Id)));
                     yield return Hold(0.15f);
                     AssertRadialGeometry(shell.Document.rootVisualElement, expectSubmenu: true, scale);

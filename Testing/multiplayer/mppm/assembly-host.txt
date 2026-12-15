@@ -23,6 +23,8 @@ supply_assembly_client Capacitor
 supply_assembly_client Wrench FrameAllParts
 supply_assembly_client ScrewdriverBlue FrameBolted
 supply_assembly_client SteelSheet ChargerDone
+supply_assembly_client SteelRod CraftedSteelRods
+supply_assembly_client SteelSheet TableFrameBuilt
 supply_assembly_client ScrewdriverBlue TableSteelBuilt
 supply_assembly_client Wrench TableTopRemoved
 wait_seconds 25

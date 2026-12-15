@@ -225,7 +225,9 @@ namespace SS3D.Systems.Testing
             yield return Wait(() => sheets != null && sheets.StackCount == initialCount - 1,
                 timeoutSeconds, () => "client_furniture_and_crafting: steel sheet spent on steel rods");
 
-            // 2. Build TableFrameSteel on FurnitureCell, then install steel tabletop -> TableSteel.
+            // 2. Build TableFrameSteel on FurnitureCell from the 2 SteelRods (after host supplies SteelRod or client swaps hand),
+            //    then install steel tabletop -> TableSteel.
+            yield return Wait(() => Holds(hand, AssemblyNames.SteelRod), timeoutSeconds, () => "client_furniture_and_crafting: steel rods in hand");
             PlacedTileObject floor = FindClientFloor(FurnitureCell);
             yield return Click(own, floor.gameObject, "AssemblyBuildSteelTableFrame");
 
@@ -233,6 +235,7 @@ namespace SS3D.Systems.Testing
             yield return Wait(() => TryFindClientTile(AssemblyNames.TableFrameSteel, FurnitureCell, out tableFrame),
                 timeoutSeconds, () => "client_furniture_and_crafting: TableFrameSteel appears");
 
+            yield return Wait(() => Holds(hand, AssemblyNames.SteelSheet), timeoutSeconds, () => "client_furniture_and_crafting: steel sheet in hand");
             yield return Click(own, tableFrame.gameObject, "AssemblyTableAddSteelTop");
 
             PlacedTileObject tableSteel = null;
@@ -327,11 +330,38 @@ namespace SS3D.Systems.Testing
                 "FrameAllParts" => FindServerFrame(WorkCell) is { } f && AssemblyRecipes.HasAllParts(f),
                 "FrameBolted" => FindServerFrame(WorkCell) is { Anchored: true },
                 "ChargerDone" => FindServerTile(AssemblyNames.PowerCellCharger, WorkCell) != null,
+                "CraftedSteelRods" => RemoteHoldsOrHasItem(AssemblyNames.SteelRod, 2),
+                "TableFrameBuilt" => FindServerTile(AssemblyNames.TableFrameSteel, FurnitureCell) != null,
                 "TableSteelBuilt" => FindServerTile(AssemblyNames.TableSteel, FurnitureCell) != null,
                 "TableTopRemoved" => FindServerTile(AssemblyNames.TableFrameSteel, FurnitureCell) != null
                     && FindServerTile(AssemblyNames.TableSteel, FurnitureCell) == null,
                 _ => false,
             };
+        }
+
+        private static bool RemoteHoldsOrHasItem(string assetName, int minCount)
+        {
+            if (!TryGetRemoteBody(out Entity client))
+            {
+                return false;
+            }
+
+            Hands hands = client.GetComponent<Hands>();
+            if (hands == null)
+            {
+                return false;
+            }
+
+            int total = 0;
+            foreach (Hand h in hands.PlayerHands)
+            {
+                if (h.ItemInHand != null && string.Equals(AssemblyToolCheck.ResolveAssetName(h.ItemInHand), assetName, StringComparison.Ordinal))
+                {
+                    total += h.ItemInHand.IsStackable ? h.ItemInHand.StackCount : 1;
+                }
+            }
+
+            return total >= minCount;
         }
 
         private static PlacedTileObject FindServerTile(string assetName, Vector3 near) =>
@@ -345,6 +375,7 @@ namespace SS3D.Systems.Testing
         private static string ResolveItemId(string name) => name switch
         {
             "SteelSheet" => Items.SteelSheet,
+            "SteelRod" => Items.SteelRod,
             "ElectricalCable" => Items.ElectricalCable,
             "GlassShard" => Items.GlassShard,
             "CircuitBoardCellCharger" => Items.CircuitBoardCellCharger,
@@ -366,6 +397,11 @@ namespace SS3D.Systems.Testing
             if (spawned == null)
             {
                 throw new InvalidOperationException($"GiveHeld: failed to spawn {itemId} into selected hand");
+            }
+
+            if (itemId == Items.SteelRod && spawned.IsStackable && spawned.StackCount < 4)
+            {
+                spawned.SetStackCount(4);
             }
         }
 

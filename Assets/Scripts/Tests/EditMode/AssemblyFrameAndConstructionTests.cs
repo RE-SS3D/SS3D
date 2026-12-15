@@ -345,14 +345,23 @@ namespace EditorTests
             Assert.IsFalse(build.Children[2].IsCategory);
             Assert.AreEqual("Machine frame", build.Children[2].Label);
 
-            // Furniture level contains Table frame, Office chairs (subcategory), Locker, Dinner booth.
-            SS3D.Systems.Interactions.UI.RadialMenuNode chairs = furniture.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.OfficeChairs.Id);
+            // Furniture level contains Seating and Lockers subcategories.
+            SS3D.Systems.Interactions.UI.RadialMenuNode seating = furniture.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.Seating.Id);
+            Assert.IsNotNull(seating);
+            Assert.IsTrue(seating.IsCategory);
+
+            SS3D.Systems.Interactions.UI.RadialMenuNode chairs = seating.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.OfficeChairs.Id);
             Assert.IsNotNull(chairs);
             Assert.IsTrue(chairs.IsCategory);
             Assert.AreEqual(3, chairs.Children.Count);
             Assert.IsTrue(chairs.Children.All(c => !c.IsCategory));
-            // Every leaf buildable step declares a non-empty ResultAssetName for live 3D item preview icons.
             Assert.IsTrue(chairs.Children.All(c => c.Interaction is AssemblyStepInteraction step && !string.IsNullOrEmpty(step.Step.ResultAssetName)));
+
+            SS3D.Systems.Interactions.UI.RadialMenuNode lockers = furniture.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.Lockers.Id);
+            Assert.IsNotNull(lockers);
+            Assert.IsTrue(lockers.IsCategory);
+            Assert.IsNotNull(lockers.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.Wardrobes.Id));
+            Assert.IsNotNull(lockers.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.UtilityLockers.Id));
         }
 
         [Test]

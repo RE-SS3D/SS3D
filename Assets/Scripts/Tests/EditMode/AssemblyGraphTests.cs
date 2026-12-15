@@ -278,6 +278,11 @@ namespace EditorTests
                 AssemblyNodes.MachineFinished,
             };
 
+            foreach (string deconstructOnly in AssemblyFurnitureFamilies.DeconstructOnlyNodes())
+            {
+                reachable.Add(deconstructOnly);
+            }
+
             bool grew;
             do
             {
@@ -518,14 +523,15 @@ namespace EditorTests
         public void SteelTableChain_BuildsSwapsTabletopAndDismantlesWithMaterialConservation()
         {
             FakeHost cell = new() { Node = AssemblyNodes.ClearFloor };
-            FakeInput steel = new(AssemblyNames.SteelSheet, 5);
+            FakeInput rods = new(AssemblyNames.SteelRod, 4);
+            FakeInput steel = new(AssemblyNames.SteelSheet, 3);
             FakeInput glass = new(AssemblyNames.GlassSheet, 2);
             FakeInput screwdriver = new("Screwdriver", 1, AssemblyToolKind.Screwdriver);
             FakeInput wrench = new("Wrench", 1, AssemblyToolKind.Wrench);
 
-            // 2 steel sheets -> TableFrameSteel.
-            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyBuildSteelTableFrame"), steel));
-            Assert.AreEqual(3, steel.Count);
+            // 2 steel rods -> TableFrameSteel (/tg/ table_frames.dm).
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyBuildSteelTableFrame"), rods));
+            Assert.AreEqual(2, rods.Count);
             Assert.AreEqual(AssemblyNodes.TableFrameSteel, cell.Node);
 
             // 1 steel sheet on frame -> TableSteel.
@@ -550,18 +556,19 @@ namespace EditorTests
             Assert.AreEqual(1, glass.Count);
             Assert.AreEqual(AssemblyNodes.TableGlass, cell.Node);
 
-            // Wrench dismantles glass table -> returns 1 glass sheet + 2 steel sheets.
+            // Wrench dismantles glass table -> returns 1 glass sheet + 2 steel rods.
             Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyDismantleGlassTable"), wrench));
             Assert.IsTrue(cell.TileRemoved);
             Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.GlassSheet, 1)));
-            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.SteelSheet, 2)));
+            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.SteelRod, 2)));
         }
 
         [Test]
-        public void WoodTableChain_BuildsRemovesTopAndDismantlesConservingPlanks()
+        public void WoodAndPokerTableChain_BuildsSwapsTopAndDismantlesConservingMaterials()
         {
             FakeHost cell = new() { Node = AssemblyNodes.ClearFloor };
             FakeInput planks = new(AssemblyNames.WoodPlank, 3);
+            FakeInput carpet = new(AssemblyNames.FloorTileCarpet, 2);
             FakeInput screwdriver = new("Screwdriver", 1, AssemblyToolKind.Screwdriver);
             FakeInput wrench = new("Wrench", 1, AssemblyToolKind.Wrench);
 
@@ -578,9 +585,24 @@ namespace EditorTests
             Assert.AreEqual((AssemblyNames.WoodPlank, 1), cell.TileReturned[0]);
             cell.TileReturned.Clear();
 
-            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyDismantleWoodTableFrame"), wrench));
+            // Swap to poker table with 1 red carpet tile, remove top, then reinstall and dismantle whole.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableAddPokerTop"), carpet));
+            Assert.AreEqual(1, carpet.Count);
+            Assert.AreEqual(AssemblyNodes.TablePoker, cell.Node);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableRemovePokerTop"), screwdriver));
+            Assert.AreEqual(AssemblyNodes.TableFrameWood, cell.Node);
+            Assert.AreEqual((AssemblyNames.FloorTileCarpet, 1), cell.TileReturned[0]);
+            cell.TileReturned.Clear();
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableAddPokerTop"), carpet));
+            Assert.AreEqual(0, carpet.Count);
+            Assert.AreEqual(AssemblyNodes.TablePoker, cell.Node);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyDismantlePokerTable"), wrench));
             Assert.IsTrue(cell.TileRemoved);
-            Assert.AreEqual((AssemblyNames.WoodPlank, 2), cell.TileReturned[0]);
+            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.FloorTileCarpet, 1)));
+            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.WoodPlank, 2)));
         }
 
         [Test]
