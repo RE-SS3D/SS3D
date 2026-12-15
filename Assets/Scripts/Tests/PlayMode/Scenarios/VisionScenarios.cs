@@ -45,6 +45,27 @@ namespace SS3D.Tests
                 "The floor just past the far face is the next room's");
             Assert.IsFalse(vision.IsVisible(new Vector3(door.x - (towardMainRoom * 1.5f), floor + 1f, stand.z)),
                 "And the room behind is black");
+
+            Transform viewpoint = Body.ViewPoint.transform;
+            Vector3 originalLocalPosition = viewpoint.localPosition;
+            try
+            {
+                // Reproduce the sight origin rising past the wall without depending on movement or furniture colliders.
+                Vector3 raisedEye = viewpoint.position;
+                raisedEye.y = StationBounds.CeilingHeight + 0.5f;
+                viewpoint.position = raisedEye;
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(wallLineToBody - WallFaceFromCentre, vision.DepthAlong(throughWall), 0.03f,
+                    "A viewpoint raised above the wall still casts at station eye height");
+                Assert.IsFalse(vision.IsVisible(new Vector3(door.x - (towardMainRoom * 1.5f), floor + 1f, stand.z)),
+                    "Raising the viewpoint leaves the next room hidden");
+            }
+            finally
+            {
+                viewpoint.localPosition = originalLocalPosition;
+            }
         }
 
         // Guards: examine and other gameplay asking the FOV what shows, against real walls (VisionSubSystem.IsVisible, examine.md §2) · Not cheaper because: the answer depends on the rays stopping on real wall prefabs and on the cast pose the live system stores
