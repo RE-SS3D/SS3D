@@ -79,7 +79,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             if (!_seat.Exists)
             {
-                // The seat was destroyed under us (a broken chair): the body gets up where it is.
+                // The seat was destroyed under us (a broken chair): the body gets up where it is. A wrecked seat not yet
+                // cleared away is let go of too, so it stops following the body.
+                if (_seat is Object seatObject && seatObject != null && _seat.Sitter == _body.gameObject)
+                {
+                    _seat.ServerRelease();
+                }
+
                 _seat = null;
                 return true;
             }

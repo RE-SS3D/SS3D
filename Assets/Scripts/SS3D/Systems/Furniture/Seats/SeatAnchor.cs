@@ -9,6 +9,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -80,7 +81,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>The object that turns with the sitter.</summary>
         public Transform Turns => _turns != null ? _turns : NetworkObject != null ? NetworkObject.transform : transform;
 
-        public bool Exists => this != null;
+        /// <summary>The seat is there to sit on: not destroyed, despawned or hidden, nor wrecked and waiting to be cleared away.</summary>
+        public bool Exists => this != null && isActiveAndEnabled
+            && !(TryGetComponent(out PlacedTileObject placed) && placed.IntegrityStage == StructuralIntegrityStage.Destroyed);
 
         public SeatPhase Phase => _phase.Value;
 
@@ -376,13 +379,18 @@ namespace SS3D.Systems.Furniture
                 turns.rotation = Quaternion.AngleAxis(turn, Vector3.up) * turns.rotation;
             }
 
-            // Only a rolling seat goes where the sitter goes; a fixed one's spot just turns in place under them.
-            if (_rolls)
+            // Only a rolling seat goes where the sitter goes, or one whose sitter is dragged off in it; a fixed one's spot just
+            // turns in place under them.
+            if (_rolls || SitterDragged())
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
             }
         }
+
+        /// <summary>The sitter is dragged off in this seat: one that can be dragged itself (a chair, not a booth).</summary>
+        private bool SitterDragged() =>
+            _sitter != null && TryGetComponent(out Draggable _) && _sitter.TryGetComponent(out BodyDraggable body) && body.Dragged;
 
         /// <summary>The turn about up, degrees, that faces the spot along <paramref name="forward"/>.</summary>
         private float SpotTurnTo(Vector3 forward)

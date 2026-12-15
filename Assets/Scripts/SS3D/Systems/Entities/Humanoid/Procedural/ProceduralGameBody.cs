@@ -197,7 +197,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void ReadSeat()
         {
             ProceduralBodyState state = _procedural.BodyState;
-            if (SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat))
+            if (SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) && seat.Exists)
             {
                 state.HasSeat = true;
                 state.Seated = seat.Phase is SeatPhase.SittingDown or SeatPhase.Seated;

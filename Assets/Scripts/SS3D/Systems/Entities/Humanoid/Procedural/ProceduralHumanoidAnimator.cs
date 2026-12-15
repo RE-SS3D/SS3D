@@ -587,9 +587,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _look.TurnHead(_frame);
             _actions.Throw.LookAtTarget(_frame);
             _recoil.Apply(_frame, dt);
-            _reactions.Apply(_frame, dt);
+            // Seated, the seat poses the whole body, so a hit tips it after (owner, 2026-12-15: a hit sitter showed nothing).
+            bool seated = _seat.Active;
+            if (!seated)
+            {
+                _reactions.Apply(_frame, dt);
+            }
+
             _floor.Apply(_frame, dt);
             _seat.Apply(_frame, dt);
+            if (seated)
+            {
+                _reactions.Apply(_frame, dt);
+            }
+
             ApplyTurnLean(dt);
         }
 

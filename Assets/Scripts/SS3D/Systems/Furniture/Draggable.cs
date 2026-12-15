@@ -11,6 +11,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Interactions;
@@ -102,6 +104,14 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     {
         if (!Dragged && IsLocked)
             return System.Array.Empty<IInteraction>();
+
+        // An occupied seat is dragged by its sitter (owner, 2026-12-15): the body goes on the rope and the seat follows it.
+        if (!Dragged && TryGetComponent(out SeatAnchor seat) && seat.Phase != SeatPhase.Empty && seat.Sitter != null
+            && seat.Sitter.TryGetComponent(out BodyDraggable sitter))
+        {
+            _shoveInteraction ??= new ShoveInteraction(Shove);
+            return new IInteraction[] { new MenuOnlyDragInteraction(sitter), _shoveInteraction };
+        }
 
         // On the menu and Ctrl + click, never a plain click's default (owner, 2026-12-14), to start or to let go.
         DragInteraction dragInteraction = new MenuOnlyDragInteraction(this);
