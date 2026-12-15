@@ -184,7 +184,8 @@ namespace SS3D.Systems.Liquids
                 }
 
                 float air = _air.TemperatureAt(coord);
-                if (_air.PressureAt(coord) > 0f)
+                // With a ledger the tile trades heat with its air on the exchange stage instead (FloorLiquidAirLink).
+                if (_tiles.Losses == null && _air.PressureAt(coord) > 0f)
                 {
                     _tiles.FeelAir(coord, air, seconds);
                 }

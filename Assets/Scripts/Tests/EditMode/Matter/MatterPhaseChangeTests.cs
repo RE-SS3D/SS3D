@@ -12,9 +12,10 @@ using UnityEngine;
 namespace SS3D.Tests.EditMode.Matter
 {
     /// <summary>
-    /// Phase changes between the floor and the air (2026-12_matter-model.md Decisions 68–70): what dries or boils off a floor
-    /// goes into its cell as vapour through the ledger, boiling takes real latent heat, the air gives vapour to the walls below
-    /// 303 K and condenses its excess over saturation onto the floor, plasma never condenses, and every joule is booked.
+    /// Phase changes and heat between the floor and the air (2026-12_matter-model.md Decisions 68–70, 77): what dries or boils
+    /// off a floor goes into its cell as vapour through the ledger, boiling takes real latent heat, the air gives vapour to the
+    /// walls below 303 K and condenses its excess over saturation onto the floor, plasma never condenses, a wet tile and its
+    /// air trade heat both ways, and every joule is booked.
     /// A sealed 5 × 5 room of station air over a 5 × 5 floor, both on one ledger.
     /// </summary>
     public sealed class MatterPhaseChangeTests
@@ -173,6 +174,49 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(MatterPhase.BoilMoles(30f, 383.15f, 373.15f, 4183f, 40650f), Is.EqualTo(41830f / 40650f).Within(1e-3f));
             Assert.That(MatterPhase.BoilMoles(0.5f, 383.15f, 373.15f, 4183f, 40650f), Is.EqualTo(0.5f), "or the rate, if less");
             Assert.That(MatterPhase.BoilMoles(30f, 373.15f, 373.15f, 4183f, 40650f), Is.Zero, "nothing at the boiling point");
+        }
+
+        [Test]
+        public void AHotSpill_WarmsItsAir_AndTheHeatBetweenThemIsKept()
+        {
+            TileCoord tile = Floor(3, 3);
+            Assert.That(_tiles.Pour(tile, Vector2.zero, 0f, new FloorLiquidMix(_water, 5f), 350f), Is.True);
+            double before = Joules();
+            Assert.That(_sim.TryGetCellTemperature(Air(3, 3), out float airBefore), Is.True);
+
+            Exchange(seconds: 10f);
+
+            Assert.That(_sim.TryGetCellTemperature(Air(3, 3), out float airAfter), Is.True);
+            Assert.That(airAfter, Is.GreaterThan(airBefore + 20f), "the spill warmed its air");
+            Assert.That(_tiles.KelvinAt(tile), Is.LessThan(350f), "and cooled");
+            Assert.That(Joules(), Is.EqualTo(before).Within(64d), "what one lost the other got");
+        }
+
+        [Test]
+        public void APourIntoThinColdAir_WarmsTheAir_RatherThanFreezing()
+        {
+            TileCoord cell = Air(3, 3);
+            var thin = new float[AtmosConstants.DefaultGasCount];
+            thin[AtmosConstants.Oxygen.Value] = 0.02f;
+            thin[AtmosConstants.Nitrogen.Value] = 0.08f;
+            _cells.HoldNow(cell, thin, 173f, MatterAccount.Admin);
+            Assert.That(_tiles.Pour(Floor(3, 3), Vector2.zero, 0f, new FloorLiquidMix(_water, 1f), 293.15f), Is.True);
+
+            Exchange(seconds: 10f);
+
+            Assert.That(_tiles.KelvinAt(Floor(3, 3)), Is.GreaterThan(290f), "thin air can't freeze a litre (Decision 61's case)");
+            Assert.That(_sim.TryGetCellTemperature(cell, out float air) ? air : 0f, Is.GreaterThan(285f), "it takes the water's temperature");
+        }
+
+        // The exchange stage alone: every wet tile's heat link with its air, granted.
+        private void Exchange(float seconds)
+        {
+            var air = new RoomAir(this);
+            for (float passed = 0f; passed < seconds; passed += MatterTick.Seconds)
+            {
+                FloorLiquidAirLink.Post(_ledger, _tiles, air, MatterTick.Seconds);
+                _ledger.Exchange();
+            }
         }
 
         private float DrySeconds()

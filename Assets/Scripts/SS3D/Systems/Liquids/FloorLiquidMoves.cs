@@ -21,6 +21,7 @@ namespace SS3D.Systems.Liquids
         private readonly FloorLiquidSubSystem _liquids;
         private readonly List<ushort> _reagents = new();
         private readonly List<float> _moles = new();
+        private SubstancesSubSystem _postingOn;
         private FloorReservoirs _reservoirs;
         private MatterLedger _boundTo;
 
@@ -285,6 +286,15 @@ namespace SS3D.Systems.Liquids
             return true;
         }
 
+        // The exchange stage: every wet tile trades heat with its air (Decision 77).
+        private void PostAirHeat(MatterLedger ledger)
+        {
+            if (_reservoirs != null && ReferenceEquals(ledger, _boundTo))
+            {
+                FloorLiquidAirLink.Post(ledger, _reservoirs.Tiles, CellAir(), MatterTick.Seconds);
+            }
+        }
+
         private static ICellAir CellAir() => SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
 
         private bool TryGetFloor(Vector3 point, out MatterLedger ledger, out FloorReservoirs floor, out TileCoord tile, out int cell)
@@ -324,6 +334,16 @@ namespace SS3D.Systems.Liquids
                 if (SubSystems.TryGet(out SubstancesSubSystem owner))
                 {
                     owner.CellFloor = this;
+                    if (!ReferenceEquals(_postingOn, owner))
+                    {
+                        if (_postingOn != null)
+                        {
+                            _postingOn.ExchangePosting -= PostAirHeat;
+                        }
+
+                        owner.ExchangePosting += PostAirHeat;
+                        _postingOn = owner;
+                    }
                 }
 
                 _boundTo = ledger;
