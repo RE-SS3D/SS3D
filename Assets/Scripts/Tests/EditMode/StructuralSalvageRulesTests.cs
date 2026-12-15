@@ -124,6 +124,57 @@ namespace EditorTests
         }
 
         [Test]
+        public void WallDowngradeToGirder_MatchesTgStationThresholdAndDropsPlatingOnly()
+        {
+            List<StructuralSalvageDrop> drops = new();
+            TileObjectSo wall = CreateTileSo("DualGridSteelWall", TileLayer.Turf, TileObjectGenericType.Wall);
+            TileObjectSo reinforcedWall = CreateTileSo("DualGridSteelWallReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            reinforcedWall.structuralMaxIntegrity = 160f;
+            TileObjectSo plated = CreateTileSo(AssemblyNames.GirderPlated, TileLayer.Turf, TileObjectGenericType.Wall);
+            TileObjectSo girder = CreateTileSo(AssemblyNames.Girder, TileLayer.Turf, TileObjectGenericType.Wall);
+            try
+            {
+                // Gunfire, melee, and moderate blasts strip steel walls down to a SteelGirder.
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(wall, StructuralDamageSource.Ranged, 20f));
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(wall, StructuralDamageSource.Melee, 20f));
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(wall, StructuralDamageSource.Blast, 120f));
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(plated, StructuralDamageSource.Blast, 120f));
+                Assert.IsTrue(StructuralSalvageRules.ShouldDowngradeWallToGirder(reinforcedWall, StructuralDamageSource.Blast, 200f));
+
+                // Devastating blasts (>= 1.5x max integrity) obliterate the girder too.
+                Assert.IsFalse(StructuralSalvageRules.ShouldDowngradeWallToGirder(wall, StructuralDamageSource.Blast, 150f));
+                Assert.IsFalse(StructuralSalvageRules.ShouldDowngradeWallToGirder(reinforcedWall, StructuralDamageSource.Blast, 240f));
+
+                // A bare girder never downgrades to itself.
+                Assert.IsFalse(StructuralSalvageRules.ShouldDowngradeWallToGirder(girder, StructuralDamageSource.Ranged, 20f));
+                Assert.IsFalse(StructuralSalvageRules.ShouldDowngradeWallToGirder(null, StructuralDamageSource.Ranged, 20f));
+
+                // Plating-only drops when stripping to a girder (remaining steel stays in the girder).
+                Assert.IsTrue(StructuralSalvageRules.TryGetWallDowngradeDrops(wall, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetWallDowngradeDrops(plated, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetWallDowngradeDrops(reinforcedWall, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelReinforcedSheet, 1));
+
+                drops.Clear();
+                Assert.IsFalse(StructuralSalvageRules.TryGetWallDowngradeDrops(girder, drops));
+                Assert.IsEmpty(drops);
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+                Object.DestroyImmediate(reinforcedWall);
+                Object.DestroyImmediate(plated);
+                Object.DestroyImmediate(girder);
+            }
+        }
+
+        [Test]
         public void GlazedWindowGlassBreak_DropsShardAndReinforcedRod()
         {
             List<StructuralSalvageDrop> drops = new();

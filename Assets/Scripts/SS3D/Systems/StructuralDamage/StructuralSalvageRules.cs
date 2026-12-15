@@ -32,6 +32,12 @@ namespace SS3D.Systems.StructuralDamage
         private const string MachineFrameAssetName = "MachineFrame";
         private const int DefaultMachineFrameSteelSheets = 5;
 
+        /// <summary>
+        /// Blast force at or above this multiple of a wall's max integrity obliterates its girder too
+        /// (matching /tg/station <c>EXPLODE_DEVASTATE</c>). Below it, steel walls strip down to a <see cref="AssemblyNames.Girder"/>.
+        /// </summary>
+        public const float DevastatingBlastMultiplier = 1.5f;
+
         private readonly struct SalvageEntry
         {
             public readonly TileLayer Layer;
@@ -185,6 +191,97 @@ namespace SS3D.Systems.StructuralDamage
 
             results.Add(new StructuralSalvageDrop(item, 1));
             return true;
+        }
+
+        /// <summary>True when <paramref name="tileObjectSo"/> is a steel wall or plated girder that has a girder core.</summary>
+        public static bool IsWallWithGirderCore(TileObjectSo tileObjectSo)
+        {
+            if (tileObjectSo == null || tileObjectSo.layer != TileLayer.Turf)
+            {
+                return false;
+            }
+
+            return IsWallWithGirderCore(ResolveAssetName(tileObjectSo));
+        }
+
+        /// <summary>True when <paramref name="assetName"/> is a steel wall (classic or dual-grid) or plated girder.</summary>
+        public static bool IsWallWithGirderCore(string assetName)
+        {
+            if (string.IsNullOrEmpty(assetName))
+            {
+                return false;
+            }
+
+            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            return string.Equals(canonical, AssemblyNames.Wall, StringComparison.Ordinal)
+                || string.Equals(canonical, "SteelWallReinforced", StringComparison.Ordinal)
+                || string.Equals(canonical, AssemblyNames.GirderPlated, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Whether destroying <paramref name="tileObjectSo"/> should strip it down to a <see cref="AssemblyNames.Girder"/>
+        /// (/tg/station wall destruction) instead of clearing the tile outright. Devastating blasts
+        /// (<paramref name="force"/> &gt;= <see cref="DevastatingBlastMultiplier"/> * max integrity) obliterate the girder too.
+        /// </summary>
+        public static bool ShouldDowngradeWallToGirder(TileObjectSo tileObjectSo, StructuralDamageSource source, float force)
+        {
+            if (!IsWallWithGirderCore(tileObjectSo))
+            {
+                return false;
+            }
+
+            if (source == StructuralDamageSource.Blast)
+            {
+                float max = tileObjectSo.structuralMaxIntegrity > 0f
+                    ? tileObjectSo.structuralMaxIntegrity
+                    : tileObjectSo.PrefabAsset != null
+                        ? StructuralIntegrityRules.ResolveMaxIntegrity(tileObjectSo)
+                        : (tileObjectSo.reinforced
+                            ? StructuralIntegrityRules.DefaultReinforcedWindowFrameMaxIntegrity
+                            : StructuralIntegrityRules.DefaultWallMaxIntegrity);
+                return force < max * DevastatingBlastMultiplier;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Appends the plating salvage dropped when a steel wall or plated girder strips down to a standing
+        /// <see cref="AssemblyNames.Girder"/>. The remaining steel stays in the girder itself.
+        /// </summary>
+        public static bool TryGetWallDowngradeDrops(TileObjectSo tileObjectSo, List<StructuralSalvageDrop> results)
+        {
+            if (tileObjectSo == null || tileObjectSo.layer != TileLayer.Turf || results == null)
+            {
+                return false;
+            }
+
+            return TryGetWallDowngradeDropsByAssetName(ResolveAssetName(tileObjectSo), results);
+        }
+
+        /// <summary>Appends the plating salvage dropped when a steel wall asset name strips down to a girder.</summary>
+        public static bool TryGetWallDowngradeDropsByAssetName(string assetName, List<StructuralSalvageDrop> results)
+        {
+            if (string.IsNullOrEmpty(assetName) || results == null)
+            {
+                return false;
+            }
+
+            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            if (string.Equals(canonical, AssemblyNames.Wall, StringComparison.Ordinal)
+                || string.Equals(canonical, AssemblyNames.GirderPlated, StringComparison.Ordinal))
+            {
+                results.Add(new StructuralSalvageDrop(AssemblyNames.SteelSheet, 1));
+                return true;
+            }
+
+            if (string.Equals(canonical, "SteelWallReinforced", StringComparison.Ordinal))
+            {
+                results.Add(new StructuralSalvageDrop(AssemblyNames.SteelReinforcedSheet, 1));
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>Degraded salvage count from a clean deconstruction return count: half rounded down, minimum 1.</summary>

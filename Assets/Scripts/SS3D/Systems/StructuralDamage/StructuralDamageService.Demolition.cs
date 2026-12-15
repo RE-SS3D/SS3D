@@ -220,13 +220,13 @@ namespace SS3D.Systems.StructuralDamage
             {
                 case DemolitionKind.Glass:
                     if (!BreakGlassNow(placed, pending.Coord, pending.Source))
-                        RemoveDestroyed(placed, pending.Coord, pending.Source);
+                        RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);
                     break;
                 case DemolitionKind.Floor:
                     RemoveDestroyedFloor(placed, pending.Coord);
                     break;
                 default:
-                    RemoveDestroyed(placed, pending.Coord, pending.Source);
+                    RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);
                     break;
             }
         }

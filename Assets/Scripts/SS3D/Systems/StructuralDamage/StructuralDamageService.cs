@@ -264,16 +264,16 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        /// <summary>Destroyed: the object comes off its layer, with its wreckage or break sound, now or queued.</summary>
+        /// <summary>Destroyed: the object comes off its layer (or strips a steel wall to its girder), now or queued.</summary>
         private void Destroy(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             CountDestroyed(coord, source, force, "structural tile");
             if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure, source))
-                RemoveDestroyed(placed, coord, source);
+                RemoveDestroyed(placed, coord, source, force);
         }
 
-        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source)
+        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             if (placed.Layer == TileLayer.FurnitureBase)
             {
@@ -284,14 +284,18 @@ namespace SS3D.Systems.StructuralDamage
                         container.ReleaseForDestruction();
                 }
             }
+
             TileObjectSo so = placed.tileObjectSO;
             Vector3 dropPosition = placed.transform.position;
             float dropYaw = placed.transform.eulerAngles.y;
-            SteelWreckageRecord wreckage = SteelWreckageRecord.Capture(placed, coord);
             StructuralMaterial material = StructuralMaterials.Resolve(so);
             Vector3 breakPoint = dropPosition + Vector3.up;
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             Vector3 world = _query.TileToWorld(coord);
+
+            if (TryDowngradeWallToGirder(placed, so, coord, world, dropPosition, dropYaw, breakPoint, material, source, force))
+                return;
+
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
             if (!clear.Success)
             {
@@ -304,14 +308,38 @@ namespace SS3D.Systems.StructuralDamage
                 SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, source);
 
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+        }
+
+        /// <summary>
+        /// /tg/station wall destruction: non-devastating hits strip a steel wall down to a <see cref="AssemblyNames.Girder"/>
+        /// and drop its plating salvage, rather than leaving procedural rubble. Devastating blasts obliterate the girder too.
+        /// </summary>
+        private bool TryDowngradeWallToGirder(PlacedTileObject placed, TileObjectSo so, TileCoord coord, Vector3 world,
+            Vector3 dropPosition, float dropYaw, Vector3 breakPoint, StructuralMaterial material,
+            StructuralDamageSource source, float force)
+        {
+            if (_construction == null || !StructuralSalvageRules.ShouldDowngradeWallToGirder(so, source, force))
+                return false;
+
+            if (source == StructuralDamageSource.Blast && !HasSurvivingPlenum(coord))
+                return false;
+
+            if (!SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) || !tiles.IsServerInitialized
+                || tiles.GetAsset(AssemblyNames.Girder) is not TileObjectSo girderSo)
             {
-                // Steel's breakup carries its break sound. Anything else has no message of its
-                // own, so it borrows the impact message with no surface and no particles.
-                if (wreckage.Kind != 0)
-                    tiles.ServerAddSteelWreckage(wreckage);
-                else
-                    tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+                return false;
             }
+
+            PlaceResult result = _construction.TryPlaceTile(girderSo, world, placed.Direction, replaceExisting: true,
+                skipBuildCheck: true);
+            if (!result.Success)
+                return false;
+
+            SpawnWallDowngradeSalvage(so, coord, dropPosition, dropYaw, source);
+            tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+            NotifyTileStateChanged(world);
+            return true;
         }
 
         private void SpawnDestroyedSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
@@ -322,6 +350,19 @@ namespace SS3D.Systems.StructuralDamage
 
             _salvageDrops.Clear();
             if (!StructuralSalvageRules.TryGetDrops(so, _salvageDrops))
+                return;
+
+            SpawnSalvageDrops(dropPosition, dropYaw);
+        }
+
+        private void SpawnWallDowngradeSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
+            StructuralDamageSource source)
+        {
+            if (so == null || !CanSpawnSalvage(coord, source))
+                return;
+
+            _salvageDrops.Clear();
+            if (!StructuralSalvageRules.TryGetWallDowngradeDrops(so, _salvageDrops))
                 return;
 
             SpawnSalvageDrops(dropPosition, dropYaw);
@@ -340,16 +381,18 @@ namespace SS3D.Systems.StructuralDamage
             SpawnSalvageDrops(dropPosition, dropYaw);
         }
 
+        private bool HasSurvivingPlenum(TileCoord coord)
+        {
+            return _query != null
+                && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
+                && !PlenumAwaitsDemolition(coord);
+        }
+
         private bool CanSpawnSalvage(TileCoord coord, StructuralDamageSource source)
         {
             // A blast that also blew out the hull plating leaves a hole to space rather than salvage on the deck.
-            if (source == StructuralDamageSource.Blast
-                && (_query == null
-                    || !_query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
-                    || PlenumAwaitsDemolition(coord)))
-            {
+            if (source == StructuralDamageSource.Blast && !HasSurvivingPlenum(coord))
                 return false;
-            }
 
             return SS3D.Core.SubSystems.TryGet(out ItemSubSystem items) && items.IsServerInitialized;
         }
