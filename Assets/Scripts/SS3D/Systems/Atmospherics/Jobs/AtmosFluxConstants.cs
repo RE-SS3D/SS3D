@@ -98,5 +98,9 @@ namespace SS3D.Systems.Atmospherics.Jobs
 
         // Joules released per mole of plasma burned (tuned, as the specific heats are: 500,000 before Decision 62's rescale).
         public const float FireEnergyPerMole = 633675.6f;
+
+        /// <summary>Pressure in kPa of <paramref name="moles"/> in <paramref name="volume"/> cubic metres; none without volume or heat.</summary>
+        public static float PressureKpa(float moles, float kelvin, float volume) =>
+            volume <= 0f || kelvin <= 0f ? 0f : moles * GasConstant * kelvin / volume / 1000f;
     }
 }

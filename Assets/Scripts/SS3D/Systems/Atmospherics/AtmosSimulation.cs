@@ -945,10 +945,7 @@ namespace SS3D.Systems.Atmospherics
 
         private float GetPressure(int cellIndex, AtmosCellMeta meta)
         {
-            if (meta.Volume <= 0f || meta.Temperature <= 0f)
-                return 0f;
-
-            return GetCellMoles(cellIndex) * AtmosFluxConstants.GasConstant * meta.Temperature / meta.Volume / 1000f;
+            return AtmosFluxConstants.PressureKpa(GetCellMoles(cellIndex), meta.Temperature, meta.Volume);
         }
 
         private TileCoord IndexToCoord(int cellIndex)

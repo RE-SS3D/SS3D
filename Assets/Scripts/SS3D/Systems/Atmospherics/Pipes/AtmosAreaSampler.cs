@@ -1,5 +1,6 @@
 using SS3D.Systems.Area;
 using SS3D.Systems.Tile;
+using Unity.Collections;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -132,34 +133,32 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public static bool TrySampleTile(TileCoord coord, AtmosSimulation simulation, out AtmosAreaSample sample)
         {
             sample = AtmosAreaSample.Empty;
-            if (simulation == null || !simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info))
+            // By its cell, not TryGetCellDebugInfo: every air alarm and firelock reads here, and that looks up what stands on the tile.
+            if (simulation == null || !simulation.TryGetCellIndex(coord, out int cell))
             {
                 return false;
             }
 
-            float oxygen = simulation.GetMoles(coord, AtmosConstants.Oxygen);
-            float nitrogen = simulation.GetMoles(coord, AtmosConstants.Nitrogen);
-            float carbonDioxide = simulation.GetMoles(coord, AtmosConstants.CarbonDioxide);
-            float plasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
-            float totalMoles = 0f;
-            for (int gasId = 0; gasId < AtmosConstants.DefaultGasCount; gasId++)
-            {
-                totalMoles += simulation.GetMoles(coord, new GasId((ushort)gasId));
-            }
-
+            float totalMoles = simulation.GetCellMoles(cell);
             if (totalMoles <= 0f)
             {
                 return false;
             }
 
+            NativeArray<float>.ReadOnly moles = simulation.MolesRead;
+            float oxygen = moles[GasMixture.GetMoleIndex(cell, AtmosConstants.Oxygen)];
+            float nitrogen = moles[GasMixture.GetMoleIndex(cell, AtmosConstants.Nitrogen)];
+            float carbonDioxide = moles[GasMixture.GetMoleIndex(cell, AtmosConstants.CarbonDioxide)];
+            float plasma = moles[GasMixture.GetMoleIndex(cell, AtmosConstants.Plasma)];
+
             sample = new AtmosAreaSample(
                 1,
-                simulation.GetCellPressure(coord),
+                simulation.GetCellPressure(cell),
                 oxygen / totalMoles,
                 nitrogen / totalMoles,
                 carbonDioxide / totalMoles,
                 plasma / totalMoles,
-                info.Temperature);
+                simulation.CellMeta[cell].Temperature);
             return true;
         }
     }

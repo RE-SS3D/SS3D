@@ -199,10 +199,13 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
                 return false;
 
+            AtmosSimulation air = atmos.Simulation;
             foreach (TileCoord tile in _areaTiles)
             {
-                if (atmos.Simulation.TryGetCellDebugInfo(tile, out AtmosCellDebugInfo info) && AirHazard.HasRoomAir(info.Occupancy)
-                    && IsFire(info.BurnIntensity, info.Pressure > 1f ? info.Temperature : 0f))
+                // The air first: what stands on a tile is slow to look up, and only matters where something burns.
+                if (air.TryGetCellIndex(tile, out int cell)
+                    && IsFire(air.BurnIntensity[cell], air.GetCellPressure(cell) > 1f ? air.CellMeta[cell].Temperature : 0f)
+                    && air.TryGetCellDebugInfo(tile, out AtmosCellDebugInfo info) && AirHazard.HasRoomAir(info.Occupancy))
                     return true;
             }
 
