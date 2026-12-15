@@ -93,6 +93,10 @@ namespace SS3D.Systems.Electricity
         private bool _electricityTickSubscribed;
         private bool _baselineCached;
 
+        /// <summary>What the lights were last set to, and for which room; null before the first time.</summary>
+        private FixtureVisual? _shownVisual;
+        private AreaId _shownArea;
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -384,7 +388,14 @@ namespace SS3D.Systems.Electricity
             }
 
             UpdateEmergencyCell();
-            RefreshVisuals();
+
+            // Every fixture of the station, every tick: only one whose light changes touches its Unity lights. What else
+            // changes them (a bulb, the room's profile, the dev bypass) calls RefreshVisuals itself.
+            FixtureVisual next = ServerSyncFixtureVisual();
+            if (_shownVisual != next || _shownArea != _areaId)
+            {
+                ApplyFixtureVisual(next);
+            }
         }
 
         /// <summary>Server, each electricity tick: charge the cell on mains, drain it while it carries the light.</summary>
@@ -425,13 +436,18 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
+            ApplyFixtureVisual(ServerSyncFixtureVisual());
+        }
+
+        private FixtureVisual ServerSyncFixtureVisual()
+        {
             FixtureVisual next = ComputeFixtureVisual();
             if (_fixtureVisual.Value != next)
             {
                 _fixtureVisual.Value = next;
             }
 
-            ApplyFixtureVisual(next);
+            return next;
         }
 
         private void SyncFixtureVisual(FixtureVisual _, FixtureVisual next, bool asServer)
@@ -475,6 +491,8 @@ namespace SS3D.Systems.Electricity
 
         private void ApplyFixtureVisual(FixtureVisual visual)
         {
+            _shownVisual = visual;
+            _shownArea = _areaId;
             switch (visual)
             {
                 case FixtureVisual.Normal:

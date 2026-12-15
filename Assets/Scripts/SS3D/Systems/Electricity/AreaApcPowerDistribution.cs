@@ -98,11 +98,37 @@ namespace SS3D.Systems.Electricity
             IPowerStorage apcCell,
             IReadOnlyList<IPowerConsumer> activeAreaConsumers)
         {
-            float demandKw = SumPowerNeeded(activeAreaConsumers);
+            // One pass: this runs for every area every tick. A grid-only machine (a cell charger) never leans on the cell, so
+            // the panel's grid and battery readings count the regular loads alone; the load totals still show it.
+            float demandKw = 0f;
+            float regularDemandKw = 0f;
+            float lightingKw = 0f;
+            float equipmentKw = 0f;
+            float environmentKw = 0f;
+            for (int i = 0; i < activeAreaConsumers.Count; i++)
+            {
+                IPowerConsumer consumer = activeAreaConsumers[i];
+                float neededKw = consumer.PowerNeeded;
+                demandKw += neededKw;
+                if (consumer is not IGridOnlyConsumer)
+                {
+                    regularDemandKw += neededKw;
+                }
 
-            // A grid-only machine (a cell charger) never leans on the cell, so the panel's grid and battery readings
-            // count the regular loads alone; the load totals still show it.
-            float regularDemandKw = SumPowerNeeded(activeAreaConsumers, regularOnly: true);
+                switch (consumer.Channel)
+                {
+                    case PowerChannel.Lighting:
+                        lightingKw += neededKw;
+                        break;
+                    case PowerChannel.Equipment:
+                        equipmentKw += neededKw;
+                        break;
+                    case PowerChannel.Environment:
+                        environmentKw += neededKw;
+                        break;
+                }
+            }
+
             bool cellMissing = apcCell == null || apcCell.MaxCapacityKwh <= 0f;
             float batteryCharge = cellMissing ? 0f : apcCell.StoredEnergyKwh / apcCell.MaxCapacityKwh;
 
@@ -112,9 +138,9 @@ namespace SS3D.Systems.Electricity
                 TotalDemandKw = demandKw,
                 ApcBatteryCharge = batteryCharge,
                 ApcCellMissing = cellMissing,
-                LightingLoadKw = SumChannelLoad(activeAreaConsumers, PowerChannel.Lighting),
-                EquipmentLoadKw = SumChannelLoad(activeAreaConsumers, PowerChannel.Equipment),
-                EnvironmentLoadKw = SumChannelLoad(activeAreaConsumers, PowerChannel.Environment),
+                LightingLoadKw = lightingKw,
+                EquipmentLoadKw = equipmentKw,
+                EnvironmentLoadKw = environmentKw,
                 GridMeetsLoad = gridSupplyKw >= regularDemandKw,
                 BatteryDraining = gridSupplyKw < regularDemandKw && apcCell is { StoredEnergyKwh: > 0f, IsOn: true },
             };
@@ -298,32 +324,12 @@ namespace SS3D.Systems.Electricity
             return absorbedKw;
         }
 
-        public static float SumPowerNeeded(IReadOnlyList<IPowerConsumer> consumers, bool regularOnly = false)
+        public static float SumPowerNeeded(IReadOnlyList<IPowerConsumer> consumers)
         {
             float sum = 0f;
             for (int i = 0; i < consumers.Count; i++)
             {
-                if (regularOnly && consumers[i] is IGridOnlyConsumer)
-                {
-                    continue;
-                }
-
                 sum += consumers[i].PowerNeeded;
-            }
-
-            return sum;
-        }
-
-        private static float SumChannelLoad(IReadOnlyList<IPowerConsumer> consumers, PowerChannel channel)
-        {
-            float sum = 0f;
-            for (int i = 0; i < consumers.Count; i++)
-            {
-                IPowerConsumer consumer = consumers[i];
-                if (consumer.Channel == channel)
-                {
-                    sum += consumer.PowerNeeded;
-                }
             }
 
             return sum;
