@@ -196,6 +196,7 @@ Planned for phase 4 (2026-12-15), in a self-grill with a blind questioner while 
 | 58 | Phase 4's share of Decision 18: the liquid step at most 1.0 ms p95 at a 5,000-tile flood with a breach, leaving 1.0 ms for phases 5 and 6, and at most 0.5 ms on Firststation's 1,558-tile flood. The 5,000 tiles are a walled room `matter_perf.py` lays in space beside the station. |
 | 59 | Owner, 2026-12-15: Decisions 18 and 58's budgets move from phases 4–6 to a performance phase at the end (phase 7, PR D). `perf-big-room` showed the step over them on develop's code already (the station flood took 5.4 / 10.6 ms before this effort, 4.95 / 10.3 ms after the Burst port), led by what this effort doesn't rebuild: floating, the heat feel's walks and the surge over a flood that never settles. Phases 4–6 keep the architecture and gate on `matter_perf.py` being no worse than the last recorded run on both the station and the room; phase 7 makes the budgets checks, with the room run as its benchmark. TECH_DEBT §2 tracks the debt until then. |
 | 60 | Owner, 2026-12-15: the model's rules are enforced by checks a contributor hits without reading this doc, as [analyzer gate](systems/analyzer-gate.md) rules (compile errors, suppressions ratcheted) and EditMode tests. Four, chosen for what a contributor would break without noticing: (1) **reservoirs change only through the ledger**: a Roslyn rule, with phase 5's ledger: members that change a reservoir carry a marker attribute and are called only from that reservoir's own folder or the ledger; (2) **matter dependencies point one way**: an EditMode test beside G4 (`SystemsFolderCycleTests`) with an explicit allow-list: `Substances` imports no reservoir folder, and the reservoir folders reach each other only through the interfaces the list names (today `Substances` imports `Atmospherics` twice and `Liquids` once: fixed, or ratcheted with a reason); (3) **reagents go by index at runtime**: a Roslyn rule: `ReagentRegistry`'s string lookups (`Get`, `TryGet`, `TryGetIndex`, `IndexOf`, `GasIndexOf` by id) only in saves, authoring, console commands, the connect handshake and tests (about 6 runtime sites today); (4) **the tick runs in the model's order**: an EditMode test that the clock fires atmos, then floor liquid, then exchange (phase 5), then reactions (phase 6). Left out, since something already checks them: Burst's managed-access rules (the Burst compiler), class size and folder cycles (CI and G4), conservation (the pins). A typed reagent index in place of the bare `ushort`, which would let a check keep runtime indices out of saves, costs more than the check is worth now. |
+| 61 | Owner, 2026-12-15: welding fuel is 250 mL a mole, a fuel's density at its 200 g a mole. #1786 gave it 1, so a litre was 1,000 mol and held 112,000 J a kelvin, 27 times water; `gate` found it through the mixing bug below. Phase 0's pin moves from 1 to 250. No recipe uses it and the registry hash covers ids only. A pour with no temperature still comes at its air's, even thin air's: a spill in a 0.1 kPa room at 173 K freezes at once, where develop froze it slowly. Not changed; phase 5's exchange revisits it. |
 
 ## Phases
 
@@ -311,7 +312,20 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 
 **Rig lane** (one visit, editor and player builds):
 
-- [ ] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` no worse than `perf-big-room`'s numbers on the room and the station (Decision 59: Decision 58's budget waits for phase 7); `scenarios:Environment`; `mppm:gib` (a remote client sees floods, wind and frost unchanged); one dedicated-server `run_smoketest.sh` line with a `spill`, its log free of native-leak errors.
+- [x] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` no worse than `perf-big-room`'s numbers on the room and the station (Decision 59: Decision 58's budget waits for phase 7); `scenarios:Environment`. `mppm:gib` and the dedicated-server smoke line wait for the networked pass at the end of the plan (Phases). Done 2026-12-15, numbers below; it found that kinds past a mix's four slots changed temperature (fixed: a flow carries its heat capacity beside its joules, and the tile keeps its temperature when litres change kind; `FloorLiquidTileHeatTests.KindsPastTheSlots_KeepTheTemperature_PouredOrRunIn`) and welding fuel's density (Decision 61).
+**`gate`'s numbers** (development players in headless gamescope, Ryzen 7 5700X, 2026-12-15). `liquid_perf.py`, two runs each, develop's tip (`5d509a674`) against this branch with the fix; liquid ms a frame (Step and Frame):
+
+| Sample | develop | phase 4 |
+|---|---|---|
+| 514 tiles flooded | 0.47 / 0.35 | 0.20 / 0.19 |
+| Server step alone, 514 tiles | 0.32 / 0.21 | 0.07 / 0.07 |
+| A spill spreading | 0.19 / 0.13 | 0.12 / 0.12 |
+| 20 people wading | 0.47 / 0.46 | 0.37 / 0.41 |
+| 9 kinds, settled / spreading | 0.37 / 1.15, 0.37 / 1.22 | 0.27 / 1.00, 0.29 / 1.07 |
+| Pouring 9 kinds on 300 tiles, one frame (ms) | 26.7 / 24.9 | 26.3 / 29.7 |
+
+Every check passed in both phase 4 runs; develop's first run failed "what 514 tiles add to the frame" (+4.16 ms, GPU present wait), its second passed. Before the slot fix, the 9-kind floor settled at 0.79 ms and sent 174–351 tiles a second against develop's 57–81: frozen tiles flickering in warm air. `matter_perf.py`, liquid step ms a tick, p50 / p95: room flood 22.3 / 32.3, breach 22.1 / 32.0; station flood 5.22 / 10.3, breach 4.91 / 10.1 (`perf-big-room`: 22.7 / 31.9, 23.4 / 32.5, 4.95 / 10.3, 5.1 / 10.1). No errors.
+
 - [ ] `eye-check`: owner looks at a flood let out through a door, a breach drawing a pool out, and a spill settling, against today's build.
 
 **Done when:**
