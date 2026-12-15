@@ -212,7 +212,7 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 ## 12. Out of scope for this pass
 
-- **Phase changes between liquid and gas** are designed now (§3, `chemistry.md` §2) and planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5, with water vapour. Until it lands, liquid on the floor freezes, thaws and boils away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. Solid deposits, liquid plumbing and pipe clogs stay a later pass.
+- **Solid deposits, liquid plumbing and pipe clogs** stay a later pass. Phase changes between liquid and gas are in (§3, `chemistry.md` §2): what dries or boils off a floor or an open container becomes water vapour, and cold rooms condense it.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.

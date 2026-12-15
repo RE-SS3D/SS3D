@@ -55,7 +55,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Health's movement multiplier (an injured leg, shock): scales the world speed, not the gait units.</summary>
         [NonSerialized] public float SpeedMultiplier = 1f;
 
-        /// <summary>The controller is off (a Downed body falling, blending or getting up): no movement, no turning.</summary>
+        /// <summary>The controller is off (a Downed body blending or getting up): no movement, no turning.</summary>
         [NonSerialized] public bool Frozen;
 
         /// <summary>Downed, lying: it turns no faster than the game's <see cref="MovementFeel.CrawlTurnRate"/>, every way.</summary>
