@@ -532,8 +532,7 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Lets <paramref name="seconds"/> of drying pass over every wet tile, asleep or not: what dries up goes, and what
-        /// stains dries where it lies, though not while something that stays wet lies with it. Of every
-        /// <paramref name="slices"/> tiles, only the <paramref name="slice"/>th: a flood's all at once is a spike.
+        /// stains dries where it lies, unless something that stays wet lies with it. With slices, only that share of them.
         /// </summary>
         public void Age(float seconds, int slice = 0, int slices = 1)
         {
@@ -728,7 +727,6 @@ namespace SS3D.Systems.Liquids
         }
 
         private void AddWetToOrder(TileCoord coord) { if (TryWet(coord, out int cell)) _order.Add(cell); }
-
         private bool TryWet(TileCoord coord, out int cell) => TryCell(coord, out cell) && _store.IsWet(cell);
 
         // The tile a cell stands for, on the grid the cells are numbered by.
