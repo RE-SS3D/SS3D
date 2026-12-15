@@ -85,7 +85,9 @@ namespace SS3D.Systems.Substances
                 throw new ArgumentException($"{kind} has no reservoirs to bind.", nameof(kind));
             }
 
+            MatterAudit.Joined(this, _reservoirs[(int)kind], -1);
             _reservoirs[(int)kind] = reservoirs;
+            MatterAudit.Joined(this, reservoirs, 1);
         }
 
         /// <summary>
@@ -121,6 +123,7 @@ namespace SS3D.Systems.Substances
             {
                 if (ReferenceEquals(_reservoirs[kind], reservoirs))
                 {
+                    MatterAudit.Joined(this, reservoirs, -1);
                     _reservoirs[kind] = null;
                 }
             }

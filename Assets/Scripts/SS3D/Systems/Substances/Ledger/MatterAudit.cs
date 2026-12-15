@@ -117,6 +117,23 @@ namespace SS3D.Systems.Substances
             }
         }
 
+        /// <summary>
+        /// Every site of a kind joining or leaving <paramref name="ledger"/> at once, as a station's filled pipes do on their
+        /// first tick.
+        /// </summary>
+        public static void Joined(MatterLedger ledger, IMatterReservoirs reservoirs, int sign)
+        {
+            if (Auditing == null || !ReferenceEquals(Auditing, ledger) || reservoirs == null)
+            {
+                return;
+            }
+
+            for (int reagent = 0; reagent < JoinedMoles.Count; reagent++)
+            {
+                JoinedMoles[reagent] += sign * reservoirs.Total((ushort)reagent);
+            }
+        }
+
         private static void Take(MatterLedger ledger, List<double> census, List<double> stock)
         {
             census.Clear();

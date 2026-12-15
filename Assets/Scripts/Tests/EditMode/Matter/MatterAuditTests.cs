@@ -64,6 +64,20 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(MatterAudit.End(), Is.Zero);
         }
 
+        // A station's pipes join on their first tick, inside atmos's audited stage, already filled.
+        [Test]
+        public void ReservoirsBoundOrUnboundDuringAStage_AreNotDrift()
+        {
+            _ledger.Unbind(_cells);
+            Assert.That(MatterAudit.Begin("test.bind", _ledger), Is.True);
+            _ledger.Bind(MatterSiteKind.Cell, _cells);
+            Assert.That(MatterAudit.End(), Is.Zero, "joined");
+
+            Assert.That(MatterAudit.Begin("test.unbind", _ledger), Is.True);
+            _ledger.Unbind(_cells);
+            Assert.That(MatterAudit.End(), Is.Zero, "left");
+        }
+
         [Test]
         public void AWriteBesideTheLedger_IsLogged_NamingTheStage()
         {
