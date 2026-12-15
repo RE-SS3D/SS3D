@@ -159,6 +159,11 @@ namespace SS3D.Systems.Health
             _inventory = GetComponent<HumanInventory>();
             _health = GetComponent<HumanHealthController>();
             _bodyReagents = GetComponent<BodyReagents>();
+            if (_bodyReagents == null)
+            {
+                // Every bleeding body sheds through its reagents' ledger sites (2026-12_matter-model.md, Decision 83).
+                _bodyReagents = gameObject.AddComponent<BodyReagents>();
+            }
         }
 
         /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
@@ -269,15 +274,14 @@ namespace SS3D.Systems.Health
             _snapshot = snapshot;
             _keptIn = ReadKeptInZones();
             float rate = TotalShownBleedingRate();
-            float litres = rate * HealthConstants.BleedingBloodDrainScale * HealthConstants.BodyBloodLitres
-                * (_sinceDrip / HealthConstants.TickIntervalSeconds);
             _dripTimer = Mathf.Lerp(DripSecondsMax, DripSecondsMin, NormalizeBleedRate(rate)) * Random.Range(0.8f, 1.2f);
             _sinceDrip = 0f;
 
-            // The reagents the lost blood carried fall with it (2026-12_matter-model.md phase 3); kept for the next drip if none falls.
-            if (_bodyReagents != null)
+            // What the body shed since the last drip falls, blood and the reagents it carried (2026-12_matter-model.md,
+            // Decision 83); kept for the next drip if none falls.
+            if (_bodyReagents == null || !ShedOf(_bodyReagents.Shed, out float bloodMl))
             {
-                _bodyReagents.TakeBled(_carried);
+                return;
             }
 
             EnsureAnchors();
@@ -285,9 +289,32 @@ namespace SS3D.Systems.Health
                 && anchor != null && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 Vector2 off = Random.insideUnitCircle * 0.12f;
-                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), CoreReagents.Blood, Mathf.Max(litres, SpatterLitresMin), _carried);
-                _carried.Clear();
+                liquids.Moves.Drip(anchor.position + new Vector3(off.x, 0f, off.y), _bodyReagents.ShedSite, CoreReagents.Blood,
+                    bloodMl * 0.001f, _carried);
             }
+
+            _carried.Clear();
+        }
+
+        // The blood the body has shed, and in _carried the other reagents with it; false when it has shed nothing.
+        private bool ShedOf(IReadOnlyList<MixtureEntry> shed, out float bloodMl)
+        {
+            bloodMl = 0f;
+            _carried.Clear();
+            ushort blood = CoreReagents.Blood;
+            for (int i = 0; i < shed.Count; i++)
+            {
+                if (shed[i].Reagent == blood)
+                {
+                    bloodMl += shed[i].VolumeMl;
+                }
+                else
+                {
+                    _carried.Add(shed[i]);
+                }
+            }
+
+            return bloodMl > 0f || _carried.Count > 0;
         }
 
         /// <summary>Server: a hit throws a few drops on the floor, away from the body on the side of the wound, short of a wall.</summary>
@@ -312,7 +339,13 @@ namespace SS3D.Systems.Health
                     reach = Mathf.Max(wall.distance - 0.1f, 0f);
                 }
 
-                liquids.ServerDrip(anchor.position + way * reach, CoreReagents.Blood, Random.Range(SpatterLitresMin, SpatterLitresMax));
+                // Spatter is blood leaving the wound: what was shed first, then the pool (Decision 83).
+                float litres = Random.Range(SpatterLitresMin, SpatterLitresMax);
+                MatterSite from = _bodyReagents != null && ShedOf(_bodyReagents.Shed, out float shedMl) && shedMl >= litres * 1000f
+                    ? _bodyReagents.ShedSite
+                    : _bodyReagents != null ? _bodyReagents.BloodSite : default;
+                _carried.Clear();
+                liquids.Moves.Drip(anchor.position + way * reach, from, CoreReagents.Blood, litres);
             }
         }
 

@@ -53,7 +53,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: adds mL of a reagent, by its id.</summary>
         private static IEnumerator Fill(string reagentId, float volumeMl)
         {
-            float added = Placed.Add(SubstancesSubSystem.IndexOf(reagentId), volumeMl);
+            float added = Placed.Add(MatterAccount.Admin, SubstancesSubSystem.IndexOf(reagentId), volumeMl);
             if (Mathf.Abs(added - volumeMl) > ToleranceMl)
                 throw new InvalidOperationException($"fill_mug: the mug took {added} of {volumeMl} mL of {reagentId}");
 
@@ -64,7 +64,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: takes mL of the whole mix out, as a pour does.</summary>
         private static IEnumerator Pour(float volumeMl)
         {
-            Placed.Take(volumeMl);
+            Placed.RemoveVolume(MatterAccount.Admin, volumeMl);
             TestSignal.Emit(Placed, "MugPoured", volumeMl.ToString(System.Globalization.CultureInfo.InvariantCulture));
             yield return null;
         }

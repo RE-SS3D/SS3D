@@ -300,6 +300,115 @@ namespace SS3D.Systems.Liquids
             return scooped;
         }
 
+        /// <summary>The cell of <paramref name="tile"/> on the grid the tiles are numbered by; false where it has none.</summary>
+        internal bool TryCellOf(TileCoord tile, out int cell) => TryCell(tile, out cell);
+
+        /// <summary>Litres of <paramref name="kind"/> on the tile of <paramref name="cell"/>, dried and frozen included.</summary>
+        internal float LitresAt(int cell, byte kind) =>
+            cell >= 0 && cell < _store.CellCount && _store.IsWet(cell) ? _store.Cells[cell].Mix.LitresOf(kind) : 0f;
+
+        /// <summary>Whether liquid can lie on the tile of <paramref name="cell"/>.</summary>
+        internal bool HasFloorAt(int cell) => cell >= 0 && cell < _store.CellCount && HasFloor(Coord(cell));
+
+        /// <summary>The tile of <paramref name="cell"/>'s kelvin and heat capacity in J/K; false where it is dry.</summary>
+        internal bool TryGetHeat(int cell, out float kelvin, out float capacity)
+        {
+            bool wet = cell >= 0 && cell < _store.CellCount && _store.IsWet(cell) && _store.Cells[cell].Capacity > 0f;
+            kelvin = wet ? FloorLiquidTileHeat.KelvinOf(_store.Cells[cell]) : 0f;
+            capacity = wet ? _store.Cells[cell].Capacity : 0f;
+            return wet;
+        }
+
+        /// <summary>Adds <paramref name="joules"/> to the wet tile of <paramref name="cell"/> (negative takes them out).</summary>
+        internal void AddHeat(int cell, float joules)
+        {
+            if (TryGetHeat(cell, out _, out _))
+            {
+                FloorLiquidCell tile = _store.Cells[cell];
+                tile.Heat = Mathf.Max(0f, tile.Heat + joules);
+                tile.Quiet = 0;
+                Store(cell, tile);
+                _store.Wake(cell);
+            }
+        }
+
+        /// <summary>The air's kelvin over the tile of <paramref name="cell"/>, or a room's where no air is known.</summary>
+        internal float AirKelvinAt(int cell) => AirKelvin(cell);
+
+        /// <summary>
+        /// Takes up to <paramref name="litres"/> of <paramref name="kind"/> off the tile of <paramref name="cell"/> and returns
+        /// the joules they carried; what's left keeps its temperature, and the litres taken count as wet ones (a scoop's rule).
+        /// </summary>
+        internal float TakeAt(int cell, byte kind, float litres)
+        {
+            float held = LitresAt(cell, kind);
+            float taken = Mathf.Min(Mathf.Max(0f, litres), held);
+            if (taken <= 0f)
+            {
+                return 0f;
+            }
+
+            FloorLiquidCell wet = _store.Cells[cell];
+            float joules = taken * _kindTable[kind].HeatPerLitre * FloorLiquidTileHeat.KelvinOf(wet);
+            float before = wet.Litres;
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                if (wet.Mix.Kinds[slot] == kind)
+                {
+                    float left = wet.Mix.Litres[slot] - taken;
+                    wet.Mix.Litres[slot] = left > 0f ? left : 0f;
+                    wet.Mix.Kinds[slot] = left > 0f ? kind : 0;
+                    break;
+                }
+            }
+
+            float total = wet.Mix.Total;
+            if (total < DryLitres)
+            {
+                Remove(cell);
+            }
+            else
+            {
+                wet.Dryness = Mathf.Clamp01(before * wet.Dryness / total);
+                Remeasure(ref wet);
+                wet.Quiet = 0;
+                Store(cell, wet);
+            }
+
+            WakeAround(cell);
+            return joules;
+        }
+
+        /// <summary>
+        /// Pours <paramref name="mix"/> at <paramref name="kelvin"/> (NaN: the air's) on the middle of the tile of
+        /// <paramref name="cell"/>, on its floor: the ledger's put with no pour point.
+        /// </summary>
+        internal bool PourAt(int cell, in FloorLiquidMix mix, float kelvin)
+        {
+            if (cell < 0 || cell >= _store.CellCount)
+            {
+                return false;
+            }
+
+            TileCoord tile = Coord(cell);
+            float floorY = _store.IsWet(cell) ? _store.Cells[cell].FloorY
+                : FloorLiquidGround.TryFloorUnder(new Vector3(tile.Grid.x, 0.5f, tile.Grid.y), out float floor) ? floor : 0f;
+            return Pour(tile, Vector2.zero, floorY, mix, kelvin);
+        }
+
+        /// <summary>Litres of each kind a scoop of <paramref name="litres"/> would take off a tile: wet ones only, in their share.</summary>
+        public FloorLiquidMix LooseShare(TileCoord tile, float litres)
+        {
+            if (!TryWet(tile, out int cell))
+            {
+                return default;
+            }
+
+            FloorLiquidCell wet = _store.Cells[cell];
+            float taken = Mathf.Min(litres, wet.Litres * Loose(wet));
+            return taken < DryLitres ? default : wet.Mix.Share(taken);
+        }
+
         /// <summary>
         /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
         /// the rest on downwind. True if any changed. <paramref name="extra"/> is a further spread in the same step, for a lot

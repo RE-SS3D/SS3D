@@ -9,6 +9,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -102,6 +103,12 @@ namespace SS3D.Systems.Health
             ThrowCarried(health.gameObject, whole, random);
             int pieces = ThrowPieces(health, zones, whole, snapshot, random);
             GibPools.Add(whole, snapshot.Pools.BloodVolumeRatio, random);
+
+            // What the body held leaves through metabolism; its pools of blood come back out of it (Decision 83).
+            if (health.TryGetComponent(out BodyReagents reagents))
+            {
+                reagents.ServerRelease(MatterAccount.Metabolism);
+            }
 
             health.ServerManager.Broadcast(body, new GibBroadcast
             {

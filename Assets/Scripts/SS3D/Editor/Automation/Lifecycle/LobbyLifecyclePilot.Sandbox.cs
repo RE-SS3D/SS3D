@@ -112,7 +112,7 @@ namespace SS3D.Editor.Automation
                 .Except(before).Select(projector => projector.gameObject).ToArray();
             Require(RoundDecals.Length == 1, "A bullet-hole surface decal exists before reset");
             FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
-            liquids.ServerDrip(body.position + Vector3.up, CoreReagents.Blood, 0.02f);
+            liquids.Moves.Drip(body.position + Vector3.up, MatterSite.External(MatterAccount.Admin), CoreReagents.Blood, 0.02f);
             Require(liquids.ServerMarkCount > 0, "A blood drip lies on the floor before reset");
         }
 

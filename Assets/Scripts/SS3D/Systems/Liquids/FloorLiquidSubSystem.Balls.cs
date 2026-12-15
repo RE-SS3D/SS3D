@@ -274,7 +274,7 @@ namespace SS3D.Systems.Liquids
 
             foreach (FloatingLiquids.Ball ball in _falling)
             {
-                ServerPour(ball.Under, ball.Mix);
+                ServerPourMix(ball.Under, ball.Mix);
             }
 
             _falling.Clear();

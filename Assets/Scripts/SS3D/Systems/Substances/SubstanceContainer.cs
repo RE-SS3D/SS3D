@@ -79,6 +79,8 @@ namespace SS3D.Systems.Substances
         /// <summary>Server: its site in the exchange ledger.</summary>
         public MatterSite Site => MatterSite.Container(LedgerSlot);
 
+        private readonly List<MixtureEntry> _moving = new();
+
         /// <summary>
         /// Live read of mixture. Prefer iterating once; do not call hot paths that allocate.
         /// </summary>
@@ -140,7 +142,7 @@ namespace SS3D.Systems.Substances
                             continue;
                         }
 
-                        Add(reagent, entry.VolumeMl);
+                        Seed(reagent, entry.VolumeMl, SampleAirKelvin());
                     }
                 }
 
@@ -188,19 +190,105 @@ namespace SS3D.Systems.Substances
             KeepTemperatureThroughChange();
         }
 
-        /// <summary>Server: adds some of a reagent at the temperature of the air around it, as from a tap or a sink.</summary>
+        /// <summary>
+        /// Server: adds some of a reagent from <paramref name="from"/> (a sink's tap from supply, a body's waste from
+        /// metabolism) through the exchange ledger, at <paramref name="kelvin"/> or the air's around it; its heat mixes in with
+        /// what is there. Returns the mL it took: no more than its room.
+        /// </summary>
         [Server]
-        public float Add(ushort reagent, float volumeMl) => Add(reagent, volumeMl, SampleAirKelvin());
-
-        /// <summary>Server: adds some of a reagent at <paramref name="kelvin"/>; its heat mixes in with what is there.</summary>
-        [Server]
-        public float Add(ushort reagent, float volumeMl, float kelvin)
+        public float Add(MatterAccount from, ushort reagent, float volumeMl, float kelvin = float.NaN)
         {
-            if (!CanTransfer || volumeMl <= 0f || reagent == ReagentRegistry.None)
+            ReagentDefinition definition = Registry?.Get(reagent);
+            MatterLedger ledger = Ledger;
+            float room = Mathf.Min(volumeMl, RemainingVolumeMl);
+            if (!CanTransfer || room <= 0f || definition == null || ledger == null || LedgerSlot < 0)
             {
                 return 0f;
             }
 
+            float moles = ledger.TransferNow(MatterSite.External(from), Site, reagent, definition.VolumeMlToMoles(room),
+                float.IsNaN(kelvin) ? SampleAirKelvin() : kelvin);
+            return definition.MolesToVolumeMl(moles);
+        }
+
+        /// <summary>Server: takes up to <paramref name="volumeMl"/> of a reagent out to <paramref name="to"/>, through the ledger. Returns the mL taken.</summary>
+        [Server]
+        public float Remove(MatterAccount to, ushort reagent, float volumeMl)
+        {
+            ReagentDefinition definition = Registry?.Get(reagent);
+            MatterLedger ledger = Ledger;
+            if (!CanTransfer || volumeMl <= 0f || definition == null || ledger == null || LedgerSlot < 0)
+            {
+                return 0f;
+            }
+
+            return definition.MolesToVolumeMl(ledger.TransferNow(Site, MatterSite.External(to), reagent, definition.VolumeMlToMoles(volumeMl)));
+        }
+
+        /// <summary>Server: pours <paramref name="volumeMl"/> of its mix, in its shares, into <paramref name="other"/> through the ledger.</summary>
+        [Server]
+        public void TransferVolume(SubstanceContainer other, float volumeMl)
+        {
+            MatterLedger ledger = Ledger;
+            if (other == null || ledger == null || LedgerSlot < 0 || other.LedgerSlot < 0 || !CanTransfer || !other.CanTransfer
+                || volumeMl <= 0f || IsEmpty)
+            {
+                return;
+            }
+
+            float transfer = Mathf.Min(volumeMl, CurrentVolumeMl, other.RemainingVolumeMl);
+            if (transfer <= SubstanceConstants.VolumeEpsilonMl)
+            {
+                return;
+            }
+
+            MoveShare(ledger, other.Site, transfer / CurrentVolumeMl);
+        }
+
+        /// <summary>Server: <paramref name="volumeMl"/> of its mix, in its shares, out to <paramref name="to"/> through the ledger (a spill into space).</summary>
+        [Server]
+        public void RemoveVolume(MatterAccount to, float volumeMl)
+        {
+            MatterLedger ledger = Ledger;
+            if (ledger != null && LedgerSlot >= 0 && !IsEmpty && volumeMl > 0f)
+            {
+                MoveShare(ledger, MatterSite.External(to), Mathf.Clamp01(volumeMl / CurrentVolumeMl));
+            }
+        }
+
+        /// <summary>Server: empties it to <paramref name="to"/> (a sink's drain to supply) through the ledger.</summary>
+        [Server]
+        public void Empty(MatterAccount to)
+        {
+            MatterLedger ledger = Ledger;
+            if (ledger != null && LedgerSlot >= 0 && !IsEmpty)
+            {
+                MoveShare(ledger, MatterSite.External(to), 1f);
+            }
+        }
+
+        // Moves a share of every reagent it holds to a site, each through the ledger.
+        private void MoveShare(MatterLedger ledger, MatterSite to, float share)
+        {
+            ReagentRegistry registry = Registry;
+            SyncWorkingFromNetworked();
+            _moving.Clear();
+            _moving.AddRange(_working);
+            for (int i = 0; i < _moving.Count; i++)
+            {
+                ReagentDefinition definition = registry?.Get(_moving[i].Reagent);
+                if (definition != null)
+                {
+                    ledger.TransferNow(Site, to, _moving[i].Reagent, definition.VolumeMlToMoles(_moving[i].VolumeMl * share));
+                }
+            }
+
+            _moving.Clear();
+        }
+
+        // Its authored starting contents (Decision 67: a reservoir's starting state isn't a move), at the air's temperature.
+        private void Seed(ushort reagent, float volumeMl, float kelvin)
+        {
             SyncWorkingFromNetworked();
             float accepted = MixtureOperations.Add(_working, reagent, volumeMl, RemainingVolumeMl);
             if (accepted > 0f)
@@ -213,81 +301,6 @@ namespace SS3D.Systems.Substances
                 OnContentsChanged();
                 ResolveReactionsAfterPour();
             }
-
-            return accepted;
-        }
-
-        [Server]
-        public float Remove(ushort reagent, float volumeMl)
-        {
-            if (!CanTransfer)
-            {
-                return 0f;
-            }
-
-            SyncWorkingFromNetworked();
-            float removed = MixtureOperations.Remove(_working, reagent, volumeMl);
-            if (removed > 0f)
-            {
-                PushWorkingToNetworked();
-                RecalculateVolume();
-                KeepTemperatureThroughChange();
-                OnContentsChanged();
-            }
-
-            return removed;
-        }
-
-        [Server]
-        public void TransferVolume(SubstanceContainer other, float volumeMl)
-        {
-            if (other == null || !CanTransfer || !other.CanTransfer || volumeMl <= 0f || IsEmpty)
-            {
-                return;
-            }
-
-            float transfer = Mathf.Min(volumeMl, CurrentVolumeMl, other.RemainingVolumeMl);
-            if (transfer <= SubstanceConstants.VolumeEpsilonMl)
-            {
-                return;
-            }
-
-            SyncWorkingFromNetworked();
-            List<MixtureEntry> removed = MixtureOperations.RemoveProportional(_working, transfer);
-            PushWorkingToNetworked();
-            RecalculateVolume();
-            float kelvin = TemperatureKelvin;
-            KeepTemperatureThroughChange();
-
-            for (int i = 0; i < removed.Count; i++)
-            {
-                other.Add(removed[i].Reagent, removed[i].VolumeMl, kelvin);
-            }
-
-            OnContentsChanged();
-        }
-
-        /// <summary>Server: takes out <paramref name="volumeMl"/> of the mixture, or all there is, as what it was made of.</summary>
-        [Server]
-        public List<MixtureEntry> Take(float volumeMl)
-        {
-            SyncWorkingFromNetworked();
-            List<MixtureEntry> taken = MixtureOperations.RemoveProportional(_working, Mathf.Min(volumeMl, CurrentVolumeMl));
-            PushWorkingToNetworked();
-            RecalculateVolume();
-            KeepTemperatureThroughChange();
-            OnContentsChanged();
-            return taken;
-        }
-
-        [Server]
-        public void Empty()
-        {
-            _entries.Clear();
-            _working.Clear();
-            RecalculateVolume();
-            KeepTemperatureThroughChange();
-            OnContentsChanged();
         }
 
         /// <summary>Server: a pour's reactions, with its bad mixes (chemistry §4, §6).</summary>

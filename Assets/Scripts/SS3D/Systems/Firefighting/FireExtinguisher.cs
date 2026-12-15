@@ -135,7 +135,8 @@ namespace SS3D.Systems.Firefighting
             if (taken <= 0)
                 return false;
 
-            tank.Remove(CoreReagents.Water, taken);
+            // Its charge is a count, not a reservoir: the water goes to the fire account as it's taken.
+            tank.Remove(MatterAccount.Fire, CoreReagents.Water, taken);
             _water.Value += taken;
             ServerPlay(FirefightingAudioTrackIds.Refill, 0.6f, 12f);
             return true;

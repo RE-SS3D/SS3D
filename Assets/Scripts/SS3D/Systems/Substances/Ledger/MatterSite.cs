@@ -52,6 +52,9 @@ namespace SS3D.Systems.Substances
 
         /// <summary>Admin, debug, console and test tools (Decision 72).</summary>
         Admin = 4,
+
+        /// <summary>The station's plumbing: what a sink's tap gives and its drain takes.</summary>
+        Supply = 5,
     }
 
     /// <summary>One place in the ledger: a kind and an index within it (Decision 63).</summary>
@@ -66,7 +69,7 @@ namespace SS3D.Systems.Substances
             Index = index;
         }
 
-        public static int AccountCount => 5;
+        public static int AccountCount => 6;
 
         public bool IsExternal => Kind == MatterSiteKind.External;
 

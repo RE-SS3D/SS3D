@@ -54,7 +54,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             Vector3 ahead = Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized;
             Vector3 point = body.position + ahead * Ahead + Vector3.up * Height;
             ReagentDefinition definition = kinds.Reagent(kind);
-            return liquids.ServerPour(point, FloorLiquidKinds.ReagentOf(kind), litres)
+            return liquids.Moves.Pour(point, MatterSite.External(MatterAccount.Admin), FloorLiquidKinds.ReagentOf(kind), litres)
                 ? CommandResult.Success($"Spilled {litres:0.##} L of {definition.DisplayName}")
                 : CommandResult.Error("there's no floor there to spill on");
         }

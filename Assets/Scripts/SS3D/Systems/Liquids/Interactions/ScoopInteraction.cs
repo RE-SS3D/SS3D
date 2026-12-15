@@ -53,19 +53,10 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            FloorLiquidMix scooped = liquids.ServerScoop(interactionEvent.Point, container.RemainingVolumeMl * 0.001f);
+            FloorLiquidMix scooped = liquids.Moves.Scoop(interactionEvent.Point, container.Site, container.RemainingVolumeMl * 0.001f);
             if (scooped.Total <= 0f)
             {
                 return false;
-            }
-
-            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-            {
-                ushort reagent = FloorLiquidKinds.ReagentOf((byte)scooped.Kinds[slot]);
-                if (reagent != ReagentRegistry.None && scooped.Litres[slot] > 0f)
-                {
-                    container.Add(reagent, scooped.Litres[slot] * 1000f);
-                }
             }
 
             if (SubSystems.TryGet(out AudioSubSystem audio))

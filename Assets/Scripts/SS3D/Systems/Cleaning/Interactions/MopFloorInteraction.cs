@@ -83,7 +83,7 @@ namespace SS3D.Systems.Cleaning
             Vector3 point = interactionEvent.Point;
             Vector3 along = point - ResolveMoveCheckPosition(interactionEvent);
             float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;
-            liquids.ServerMop(point, yaw, _mop.Container.Take(_mop.TileMl));
+            liquids.ServerMop(point, yaw, _mop.Container, _mop.TileMl);
         }
 
         /// <summary>The body's feet: the stroke moves the hand.</summary>
