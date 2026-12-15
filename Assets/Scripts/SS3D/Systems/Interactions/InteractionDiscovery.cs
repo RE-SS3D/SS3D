@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Selection;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +31,53 @@ namespace SS3D.Systems.Interactions
             IHandsController handsController = host.GetComponent<IHandsController>();
             return handsController?.GetActiveInteractionSource();
         }
+
+        /// <summary>
+        /// The source on <paramref name="sourceObject"/>: the host's active one when it is that (the held item, its hand set as
+        /// its source by <see cref="Hand.GetActiveTool"/>), else the object's own. The server and the owner resolve an
+        /// inventory verb from it, so a held item's own verbs see the hand that holds it.
+        /// </summary>
+        public static IInteractionSource SourceOn(Component host, GameObject sourceObject)
+        {
+            IInteractionSource active = GetActiveInteractionSource(host);
+            return active != null && active.GameObject == sourceObject ? active : sourceObject.GetComponent<IInteractionSource>();
+        }
+
+        /// <summary>
+        /// The event for the item in <paramref name="source"/>, a hand, as its own source, when <paramref name="target"/> is
+        /// that item: as a world click has it, so its own verbs show. Null for anything else.
+        /// </summary>
+        public static InteractionEvent HeldItemEvent(IInteractionSource source, GameObject target)
+        {
+            IInteractionSource tool = source is Hand hand && hand.ItemInHand != null && hand.ItemInHand.gameObject == target ? hand.GetActiveTool() : null;
+            return tool == null ? null : new InteractionEvent(tool, null, tool.GameObject.transform.position, Vector3.up);
+        }
+
+        /// <summary>
+        /// An in-hand click's or menu's entries: the hand's on <paramref name="target"/>, with the hand's own (source-only) verbs
+        /// when <paramref name="includeSourceOnly"/>. Given <paramref name="held"/> (<see cref="HeldItemEvent"/>), the held
+        /// item's own verbs take their place (a gun's grip, fire mode and reload), less those that need a spot or a target in
+        /// the world (Drop, Hit), which a slot has none of.
+        /// </summary>
+        public static List<InteractionEntry> InHandEntries(InteractionEvent handEvent, GameObject target, InteractionEvent held, bool includeSourceOnly, IntentType intent)
+        {
+            List<InteractionEntry> entries = Viable(handEvent, target, intent);
+            if (held != null || !includeSourceOnly)
+            {
+                entries = entries.Where(entry => entry.Target != null).ToList();
+            }
+
+            if (held != null)
+            {
+                entries.AddRange(Viable(held, target, intent).Where(entry => entry.Target == null
+                    && entry.Interaction is not IPlaceInteraction && entry.Interaction is not ITargetedInteraction));
+            }
+
+            return entries;
+        }
+
+        private static List<InteractionEntry> Viable(InteractionEvent interactionEvent, GameObject target, IntentType intent) =>
+            InteractionPipeline.GetViableInteractions(interactionEvent.Source, GetTargetsFromGameObject(interactionEvent.Source, target), interactionEvent, intent);
 
         /// <summary>
         /// The event for an armed interaction's second click on <paramref name="selectable"/>: the armed source, the hovered

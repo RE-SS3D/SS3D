@@ -17,6 +17,10 @@
     --ui-panel-edge: rgba(0, 0, 0, 0.42);
     --ui-cell-edge: rgba(255, 255, 255, 0.16);
     --ui-cell-edge-hover: rgba(255, 255, 255, 0.34);
+    /* An occupied cell or slot, the HUD's too: the panel's edge colour, its alpha and all (owner, 2026-12-14); pointed
+       at, half of it. Empty ones have none. On InventorySlot's inner fill, inside the outline (StoragePanel.uss). */
+    --ui-cell-filled: rgba(0, 0, 0, 0.42);
+    --ui-cell-filled-hover: rgba(0, 0, 0, 0.21);
     --ui-sheet: rgba(30, 30, 30, 0.53);
     --ui-plate: rgba(16, 20, 16, 0.54);
     --ui-sheet-line: rgba(255, 255, 255, 0.24);
@@ -55,6 +59,17 @@
     --ui-radial-ring: 90.5px;      /* hub inset from the disc's edge: (size - hub) / 2 */
     --ui-radial-band: 91.5px;      /* the disc's dark band: 1 px past the hub's edge, so the two anti-aliased edges
                                       don't meet and leave a light seam */
+
+    /* Held item menu: the radial's band unrolled into a row over the active hand (owner, 2026-12-14). Each verb is its own
+       container, 10 % padding round its icon and name, set into the bar as storage cells are into their panel
+       (HeldItemMenuRules holds the same numbers for the layout and the picking). */
+    --ui-held-band: rgba(0, 0, 0, 0.86);
+    --ui-held-cell: 72px;          /* the narrowest a container gets; a long name widens it */
+    --ui-held-label-pad: 7px;      /* a long name's margin either side, 10 % of the narrowest container */
+    --ui-held-cell-height: 60px;
+    --ui-held-pad: 4px;
+    --ui-held-radius: 6px;         /* the hand well's corner, --ui-frame-radius */
+    --ui-held-band-radius: 10px;   /* the containers' 6 plus the 4 px pad, so the corners run parallel */
 
     /* Menus (character setup and kin) */
     --ui-menu-tab: rgba(0, 0, 0, 0.46);
@@ -128,6 +143,8 @@
     --ui-warn-soft: rgba(255, 188, 64, 0.05);
     --ui-ok-soft: rgba(92, 214, 122, 0.05);
     --ui-info-soft: rgba(86, 178, 255, 0.05);
+    --ui-vitals-lime: rgb(174, 201, 93); /* the health trace between --ui-ok and --ui-warn (vitals, /tg/'s third band) */
+    --ui-vitals-orange: rgb(249, 138, 69); /* and between --ui-warn and --ui-danger (its fifth) */
     /* Departments (lobby): a department's colour is its glyph, its edge and its name, and a soft fill where it is the
        subject (a picked job, the character's stage). Brighter than the shipped pastels, so eight read apart. */
     --ui-dept-command: rgb(112, 160, 255);

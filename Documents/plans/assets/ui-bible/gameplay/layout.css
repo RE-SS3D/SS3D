@@ -250,7 +250,11 @@
 .gp .hands-gear-strip.gp-root,
 .gp .main-hud__zone--hands-gear.gp-root { left: 960px !important; top: auto !important; bottom: 20px !important; translate: -50% 0 !important; width: auto !important; height: auto !important; }
 .gp .hands-gear-strip__gear { position: absolute !important; right: 100%; bottom: 0; padding: 0 !important; }
+/* The pocket and then the EVA switches off the hands' right (owner, 2026-12-15; dress.js moves them in). */
+.gp .hands-gear-strip__side { position: absolute !important; left: 100%; bottom: 0; display: flex; flex-direction: row; align-items: flex-end; }
+.gp .hands-gear-strip__side .gear-toggles { position: relative !important; left: auto !important; top: auto !important; bottom: auto !important; }
 .gp .hands-gear-strip__divider { display: none !important; }
+.gp .hands-gear-strip__side > .inventory-slot,
 .gp .hands-gear-strip__gear > .inventory-slot,
 .gp .hands-gear-strip__hands > .inventory-slot { margin: 0 3px !important; }
 .gp .hands-gear-strip__hands .inventory-slot__well {
@@ -267,7 +271,7 @@
 .gp .hands-gear-strip__hands .inventory-slot__reserved-ring { width: 54px !important; height: 54px !important; border-radius: 27px !important; }
 .gp .hands-gear-strip__hands .inventory-slot__reserved-slash { height: 50px !important; }
 .gp .inventory-slot__open-button { width: 16px !important; height: 16px !important; top: 2px !important; right: 2px !important; border-width: 0 !important; }
-.gp .inventory-slot__open-button-icon { width: 10.5px !important; height: 10.5px !important; }
+.gp .inventory-slot__open-button-icon { width: 11.5px !important; height: 11.5px !important; } /* a tenth bigger (owner, 2026-12-15) */
 .gp .gear-toggles { top: auto !important; bottom: 0 !important; }
 
 .gp .equipment-grid.gp-root { top: auto !important; bottom: 20px !important; width: auto !important; height: auto !important; }
@@ -275,7 +279,10 @@
 .gp .equipment-grid__panel { padding: 0 !important; margin: 0 !important; border-width: 0 !important; }
 .gp .equipment-grid__toggle { margin: 0 !important; border-width: var(--ui-hairline) !important; }
 
-.gp .intent-module.gp-root { left: auto !important; top: auto !important; right: 20px !important; bottom: 20px !important; width: auto !important; height: auto !important; }
+/* Docked on the right edge like the OOC tab, so the square comes in from outside the screen (owner, 2026-12-15); in the
+   main HUD frame it sits in its zone (MainHud.uss: right 0). */
+.gp .main-hud__zone--intent { right: 0 !important; }
+.gp .intent-module.gp-root { left: auto !important; top: auto !important; right: 0 !important; bottom: 20px !important; width: auto !important; height: auto !important; }
 .gp .intent-module__hints { margin: 0 0 4px !important; padding: 0 !important; }
 .gp .intent-hint__label { margin: 0 0 0 4px !important; padding: 0 !important; }
 .gp .intent-hint__key { margin: 0 !important; padding: 0 5px !important; }
@@ -300,8 +307,8 @@
 .gp .storage-slot .inventory-slot__well { width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; border-width: var(--ui-hairline) !important; }
 .gp .storage-slot .inventory-slot__icon { width: 42px !important; height: 42px !important; }
 .gp .storage-slot .inventory-slot__open-button { width: 14px !important; height: 14px !important; top: 0 !important; right: 0 !important; }
-.gp .storage-slot .inventory-slot__open-button-icon { width: 9px !important; height: 9px !important; }
-.gp .storage-drag-ghost { width: 48px !important; height: 48px !important; border-width: var(--ui-hairline) !important; }
+.gp .storage-slot .inventory-slot__open-button-icon { width: 10px !important; height: 10px !important; } /* a tenth bigger (owner, 2026-12-15) */
+.gp .storage-drag-ghost { width: 48px !important; height: 48px !important; border-width: 0 !important; }
 .gp[data-surface="storage"][data-state="drag"] .storage-drag-ghost { translate: -58px -139px !important; } /* web-only: the dumped pointer */
 
 /* ── Examine ── */
