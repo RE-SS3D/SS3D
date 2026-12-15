@@ -107,7 +107,7 @@ namespace SS3D.Tests
             Assert.AreEqual(AtmosAlertStackMapper.Severity.Critical, alerts.LowOxygen, "An empty tank is not room air");
             Assert.AreEqual(AtmosAlertStackMapper.Severity.Critical, alerts.TankLow);
 
-            storage.RemoveItem(tank);
+            ItemLifecycle.ServerReleaseInPlace(tank);
             yield return WaitFor(() => !gear.InternalsOn, "losing the tank turns internals off");
             Assert.IsFalse(gear.InternalsAvailable);
             Assert.IsTrue(suit.Container.CanRemoveItem(suit), "An empty slot frees the suit");
@@ -193,7 +193,7 @@ namespace SS3D.Tests
             Assert.That(ragdoll.WindSamplePosition.x, Is.GreaterThan(start.x + 0.1f), "The wind takes a floored wearer");
             yield return WaitFor(() => !ragdoll.IsKnockedDown, "the wearer recovers", 10f);
 
-            feet.RemoveItem(boots);
+            ItemLifecycle.ServerReleaseInPlace(boots);
             yield return WaitFor(() => !gear.MagbootsOn, "taking the pair off turns them off");
             Assert.IsFalse(gear.MagbootsAvailable);
         }
@@ -238,7 +238,7 @@ namespace SS3D.Tests
             Item gloves = Wear(InsulatedGloves, ContainerType.GloveLeft);
             yield return WaitFor(() => boots.All(part => part.activeSelf) && hands.All(part => part.activeSelf), "boots and gloves show");
 
-            Worn(ContainerType.GloveLeft).RemoveItem(gloves);
+            ItemLifecycle.ServerReleaseInPlace(gloves);
             yield return WaitFor(() => hands.All(part => !part.activeSelf), "taking the gloves off bares both hands");
             Assert.IsTrue(boots.All(part => part.activeSelf), "The boots stay on");
         }
@@ -259,7 +259,7 @@ namespace SS3D.Tests
                 "one item dresses both sides");
             Assert.IsFalse(Worn(second).CanContainItem(item), "The second side takes nothing while the first is on the body");
 
-            worn.RemoveItem(item);
+            ItemLifecycle.ServerReleaseInPlace(item);
             yield return WaitFor(() => !firstPart.activeSelf && !secondPart.activeSelf, "taking it off bares both sides");
         }
 
@@ -316,7 +316,7 @@ namespace SS3D.Tests
 
             Item helmet = head.Items.Single();
             Assert.IsFalse(head.CanRemoveItem(helmet), "A deployed integrated helmet cannot be removed directly");
-            head.RemoveItem(helmet);
+            Assert.IsFalse(ItemLifecycle.ServerReleaseInPlace(helmet), "Its container keeps a deployed integrated helmet");
             Assert.IsFalse(head.Empty, "Direct removal leaves the integrated helmet in place");
 
             // Damage and breach the deployed helmet, then retract and redeploy: integrity and breach must persist.
@@ -341,7 +341,7 @@ namespace SS3D.Tests
                 "Retracting and redeploying must not heal a helmet seal breach");
 
             // Taking the suit off automatically retracts its integrated helmet.
-            suit.Container.RemoveItem(suit);
+            ItemLifecycle.ServerReleaseInPlace(suit);
             yield return WaitFor(() => !gear.HelmetAvailable && !gear.HelmetOn && head.Empty, "removing the suit retracts the helmet");
         }
 

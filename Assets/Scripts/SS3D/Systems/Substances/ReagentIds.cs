@@ -9,5 +9,6 @@ namespace SS3D.Systems.Substances
         public const string Urine = "urine";
         public const string Feces = "feces";
         public const string WeldingFuel = "welding_fuel";
+        public const string Oil = "oil";
     }
 }

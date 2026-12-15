@@ -134,11 +134,11 @@ namespace SS3D.Systems.Liquids
             for (int i = 0; i < entries.Count; i++)
             {
                 MixtureEntry entry = entries[i];
-                if (entry.VolumeMl <= 0f || string.IsNullOrEmpty(entry.ReagentId))
+                if (entry.VolumeMl <= 0f || entry.Reagent == ReagentRegistry.None)
                     continue;
 
                 totalVolumeMl += entry.VolumeMl;
-                if (registry != null && registry.TryGet(entry.ReagentId, out ReagentDefinition def)
+                if (registry != null && registry.TryGet(entry.Reagent, out ReagentDefinition def)
                     && !float.IsPositiveInfinity(def.FlashPointKelvin))
                 {
                     flammableMl += entry.VolumeMl;

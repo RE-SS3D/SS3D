@@ -10,8 +10,10 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a bleeding wound can be bandaged by the wounded player (health §treatment, BandageInteraction), and a brute patch
-    // heals brute and is used up (DressingInteraction) · Not cheaper because: crosses console spawn, inventory, the interaction RPC and the health tick in one host
+    // Guards: a bleeding wound can be bandaged by the wounded player (health §treatment, BandageInteraction), a brute patch
+    // heals brute and is used up (DressingInteraction), and a drunk toxin raises the toxin pool until an injected antitoxin
+    // brings it down (2026-12_matter-model.md phase 3, BodyReagents) · Not cheaper because: crosses console spawn, inventory,
+    // the interaction RPC, the Human prefab's components and the health tick in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Medical)]
     public class MedicalScenarios : ScenarioFixture
@@ -55,6 +57,20 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.DebugDetail.GetZone(zone).Brute <= healed + 0.5f,
                 $"the patch takes {HealthConstants.BrutePatchHealAmount} brute off the {zone}");
             yield return WaitFor(() => inventory.Hands.SelectedHand.ItemInHand == null, "the patch is used up");
+        }
+
+        [UnityTest]
+        public IEnumerator DrunkToxin_RaisesToxin_AndAnInjectedAntitoxin_BringsItDown()
+        {
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            Assert.IsTrue(Body.TryGetComponent(out BodyReagents _), "Human.prefab carries a stomach and blood");
+
+            yield return Console.Expect($"dose {ServerHelpers.LocalCkey} toxin 10 drink", "drank 10 mL of toxin");
+            // 10 mL drunk passes 0.1 toxin about 10 s in, still rising to about 0.5 at 30 s.
+            yield return WaitFor(() => health.Snapshot.Pools.ToxinConcentration > 0.1f, "the drunk toxin raises the toxin pool", 20f);
+
+            yield return Console.Expect($"dose {ServerHelpers.LocalCkey} antitoxin 20 inject", "was injected with 20 mL of antitoxin");
+            yield return WaitFor(() => health.Snapshot.Pools.ToxinConcentration < 0.02f, "the antitoxin brings it back down", 45f);
         }
 
         private Vector3 ZoneCentre(BodyZone zone)

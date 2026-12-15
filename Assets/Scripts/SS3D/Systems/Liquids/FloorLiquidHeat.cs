@@ -74,6 +74,16 @@ namespace SS3D.Systems.Liquids
         /// <summary>Kelvin a burning tile sets the tiles beside it alight at: as hot as a spark (/tg/'s <c>hotspot_expose(1000)</c>).</summary>
         public const float FlameKelvin = 1000f;
 
+        /// <summary>
+        /// Kelvin a damaging projectile impact exposes a floor liquid pool to (/tg/ <c>fuel_pool/bullet_act</c>; cleaning.md §2).
+        /// Ignites both welding fuel (330 K) and oil (480 K) in the floor liquid simulation without calling
+        /// <c>AtmosSubSystem.ServerExposeHeat</c>, keeping airborne plasma ignition separate (plasma-ignition.plan.md).
+        /// </summary>
+        public const float ProjectileIgniteKelvin = FlameKelvin;
+
+        /// <summary>Maximum vertical distance (m) from a pool's floor for a surface bullet impact to ignite it.</summary>
+        public const float ProjectileFloorHeightMargin = 0.35f;
+
         // Share of a tile's liquid that freezes, or thaws, a second for each FreezeKelvin the air is past its freezing point,
         // from LeastFreeze to MostFreeze times that: a puddle freezes in about 10 s in still air 20 K under, and in 3 s in deep
         // cold.
@@ -208,6 +218,22 @@ namespace SS3D.Systems.Liquids
             _frozen.Remove(coord);
             _tiles.Touch(coord);
             return true;
+        }
+
+        /// <summary>
+        /// A damaging projectile striking a surface at <paramref name="impactY"/> over <paramref name="coord"/>:
+        /// ignites flammable floor liquid near floor height without touching atmospheric gas ignition.
+        /// </summary>
+        public bool ExposeProjectileImpact(TileCoord coord, float impactY,
+            float maxHeightAboveFloor = ProjectileFloorHeightMargin)
+        {
+            if (!_tiles.TryGetPool(coord, out FloorLiquidPool pool)
+                || Mathf.Abs(impactY - pool.FloorY) > maxHeightAboveFloor)
+            {
+                return false;
+            }
+
+            return Expose(coord, ProjectileIgniteKelvin);
         }
 
         /// <summary>

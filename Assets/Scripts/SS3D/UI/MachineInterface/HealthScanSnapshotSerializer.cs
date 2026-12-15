@@ -41,6 +41,14 @@ namespace SS3D.UI.MachineInterface
             {
                 writer.WriteUInt8Unpacked((byte)snapshot.ZoneSeverity[i]);
             }
+
+            int reagentCount = snapshot.BloodReagentNames?.Length ?? 0;
+            writer.WriteUInt8Unpacked((byte)reagentCount);
+            for (int i = 0; i < reagentCount; i++)
+            {
+                writer.WriteString(snapshot.BloodReagentNames[i]);
+                writer.WriteSingle(snapshot.BloodReagentMl[i]);
+            }
         }
 
         public static HealthScanSnapshot ReadHealthScanSnapshot(this Reader reader)
@@ -79,6 +87,15 @@ namespace SS3D.UI.MachineInterface
             for (int i = 0; i < snapshot.ZoneSeverity.Length; i++)
             {
                 snapshot.ZoneSeverity[i] = (WoundSeverity)reader.ReadUInt8Unpacked();
+            }
+
+            int reagentCount = reader.ReadUInt8Unpacked();
+            snapshot.BloodReagentNames = new string[reagentCount];
+            snapshot.BloodReagentMl = new float[reagentCount];
+            for (int i = 0; i < reagentCount; i++)
+            {
+                snapshot.BloodReagentNames[i] = reader.ReadStringAllocated();
+                snapshot.BloodReagentMl[i] = reader.ReadSingle();
             }
 
             return snapshot;

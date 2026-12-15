@@ -28,7 +28,7 @@ The rest of this doc builds on this layer.
 
 ## 3. The gas set
 
-The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), and **plasma** (toxic and flammable). Each has a real molar mass and specific heat.
+The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), **plasma** (toxic and flammable), and **water vapour** (what a hot spill or a boiling pot gives off; it condenses back into water on a cold floor and leaves it wet, as /tg/'s `water_vapor` does). Each has a real molar mass and specific heat. A gas is the gas form of a chemistry reagent (`chemistry.md` §2), so the same substance can be a puddle on the floor or vapour in the air.
 
 New gases join the set only when they bring something a player can do or must survive. A gas linked to a reagent (§1) is how chemistry's gas release lands in the room (`chemistry.md` §6): a reaction that releases a linked substance as gas adds that gas to the tile's mixture.
 
@@ -54,7 +54,7 @@ The station keeps its own air breathable, room by room.
 
 - **A fire stops when it runs out of something.** Vent the room to space, scrub the plasma, or let it eat the oxygen, and it goes out.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
-- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
+- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites airborne plasma, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark, and shooting spilled welding fuel or oil starts a floor liquid fire (`cleaning.md` §2) whose flames can then light plasma over it.
 - **Burning liquid is a source too.** Welding fuel or oil burning on the floor lights plasma in the air over it, and the same sparks, blasts and flames that light plasma light fuel lying on the floor (`cleaning.md` §2).
 - **A tile that catches burns at its source's temperature**, as a /tg/ hotspot does, not just past the ignition point: a tile lifted only just past 373 K would lose the heat to its neighbours before it burned.
 
@@ -212,7 +212,7 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 ## 12. Out of scope for this pass
 
-- **Phase changes between liquid and gas** — reagents boiling into gas, gas condensing into puddles, and solid deposits. Liquid on the floor does freeze, thaw and boil away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. A later pass; it would also bring liquid plumbing and pipe clogs.
+- **Phase changes between liquid and gas** are designed now (§3, `chemistry.md` §2) and planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5, with water vapour. Until it lands, liquid on the floor freezes, thaws and boils away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. Solid deposits, liquid plumbing and pipe clogs stay a later pass.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.

@@ -1,28 +1,50 @@
 ﻿using NUnit.Framework;
 using SS3D.Systems.Substances;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 /// <summary>Volume-first mixture math and reaction resolution (no FishNet host required).</summary>
 public class SubstanceContainerTests
 {
+    private const ushort Beer = 0;
+    private const ushort Water = 1;
+
+    private TestReagentRegistry _reagents;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _reagents = new TestReagentRegistry(
+            "precursor_a", "precursor_b", "product_c", "heat_precursor", "water", "heat_product", "volatile_x", "volatile_y");
+    }
+
+    [TearDown]
+    public void TearDown() => _reagents.Dispose();
+
     [Test]
     public void CantAddMoreWhenFull()
     {
         var entries = new List<MixtureEntry>();
-        float accepted = MixtureOperations.Add(entries, "beer", 99999f, remainingCapacityMl: 100f);
+        float accepted = MixtureOperations.Add(entries, Beer, 99999f, remainingCapacityMl: 100f);
         Assert.AreEqual(100f, accepted);
         Assert.AreEqual(100f, MixtureOperations.TotalVolumeMl(entries));
-        float second = MixtureOperations.Add(entries, "beer", 10f, remainingCapacityMl: 0f);
+        float second = MixtureOperations.Add(entries, Beer, 10f, remainingCapacityMl: 0f);
         Assert.AreEqual(0f, second);
+    }
+
+    [Test]
+    public void CantAddNoReagent()
+    {
+        var entries = new List<MixtureEntry>();
+        Assert.AreEqual(0f, MixtureOperations.Add(entries, ReagentRegistry.None, 10f, remainingCapacityMl: 100f));
+        Assert.IsEmpty(entries);
     }
 
     [Test]
     public void CantRemoveWhenEmpty()
     {
         var entries = new List<MixtureEntry>();
-        float removed = MixtureOperations.Remove(entries, "beer", 10f);
+        float removed = MixtureOperations.Remove(entries, Beer, 10f);
         Assert.AreEqual(0f, removed);
     }
 
@@ -31,70 +53,90 @@ public class SubstanceContainerTests
     {
         var entries = new List<MixtureEntry>
         {
-            new("beer", 10f),
-            new("water", 5f),
+            new(Beer, 10f),
+            new(Water, 5f),
         };
 
         List<MixtureEntry> removed = MixtureOperations.RemoveProportional(entries, 1.5f);
-        Assert.AreEqual(9f, MixtureOperations.GetVolume(entries, "beer"), 0.001f);
-        Assert.AreEqual(4.5f, MixtureOperations.GetVolume(entries, "water"), 0.001f);
+        Assert.AreEqual(9f, MixtureOperations.GetVolume(entries, Beer), 0.001f);
+        Assert.AreEqual(4.5f, MixtureOperations.GetVolume(entries, Water), 0.001f);
         Assert.AreEqual(1.5f, MixtureOperations.TotalVolumeMl(removed), 0.001f);
     }
 
     [Test]
-    public void ExactRecipeProducesYieldAndThermalDelta()
+    public void ARecipeNamingAnUnknownReagent_NeverReacts()
     {
-        ReagentRegistry registry = ScriptableObject.CreateInstance<ReagentRegistry>();
+        RecipeDefinition recipe = CreateRecipe(
+            "unknown",
+            new[] { Comp("precursor_a", 1f), Comp("not_a_reagent", 1f) },
+            new[] { Comp("product_c", 1f) },
+            tMin: float.NegativeInfinity,
+            energyPerMole: 900f);
+
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("never reacts"));
+        var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
+        var mixture = new List<MixtureEntry> { _reagents.Entry("precursor_a", 10f) };
+
+        Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(mixture, 293f).Outcome);
+        Object.DestroyImmediate(recipe);
+    }
+
+    [Test]
+    public void ExactRecipeProducesYieldAndEnergy()
+    {
+        ReagentRegistry registry = _reagents.Registry;
         RecipeDefinition recipe = CreateRecipe(
             "product_c",
             new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f) },
             new[] { Comp("product_c", 1f) },
             tMin: float.NegativeInfinity,
-            thermal: 5f);
+            energyPerMole: 900f);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
         var mixture = new List<MixtureEntry>
         {
-            new("precursor_a", 10f),
-            new("precursor_b", 10f),
+            _reagents.Entry("precursor_a", 10f),
+            _reagents.Entry("precursor_b", 10f),
         };
 
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
         Assert.AreEqual(ReactionOutcome.Success, result.Outcome);
-        Assert.AreEqual(5f, result.TemperatureDeltaKelvin);
-        Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, "precursor_a"), 0.01f);
-        Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, "precursor_b"), 0.01f);
-        Assert.Greater(MixtureOperations.GetVolume(mixture, "product_c"), 0f);
+        // 20 mL at the default 18 mL a mole is 1.11 mol used, at 900 J a mole.
+        Assert.AreEqual(1000f, result.EnergyJoules, 0.01f);
+        Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_a"]), 0.01f);
+        Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_b"]), 0.01f);
+        Assert.Greater(MixtureOperations.GetVolume(mixture, _reagents["product_c"]), 0f);
     }
 
     [Test]
     public void HeatGatedRecipeNearMissesWhenCold()
     {
-        ReagentRegistry registry = ScriptableObject.CreateInstance<ReagentRegistry>();
+        ReagentRegistry registry = _reagents.Registry;
         RecipeDefinition recipe = CreateRecipe(
             "heat_product",
             new[] { Comp("heat_precursor", 1f), Comp("water", 1f) },
             new[] { Comp("heat_product", 1f) },
             tMin: 350f,
-            thermal: 40f,
+            energyPerMole: 2842.1f,
             nearMiss: HazardKind.GasRelease);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
         var mixture = new List<MixtureEntry>
         {
-            new("heat_precursor", 10f),
-            new("water", 10f),
+            _reagents.Entry("heat_precursor", 10f),
+            _reagents.Entry("water", 10f),
         };
 
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
         Assert.AreEqual(ReactionOutcome.NearMiss, result.Outcome);
         Assert.AreEqual(HazardKind.GasRelease, result.Hazard);
+        Assert.IsTrue(result.AwaitsTemperature, "the ratio is right: warming it still sets it off");
     }
 
     [Test]
     public void IncompatiblePairRaisesHazard()
     {
-        ReagentRegistry registry = ScriptableObject.CreateInstance<ReagentRegistry>();
+        ReagentRegistry registry = _reagents.Registry;
         SetField(registry, "_incompatiblePairs", new[]
         {
             new ReagentRegistry.IncompatiblePair
@@ -108,8 +150,8 @@ public class SubstanceContainerTests
         var resolver = new ReactionResolver(registry, System.Array.Empty<RecipeDefinition>());
         var mixture = new List<MixtureEntry>
         {
-            new("volatile_x", 5f),
-            new("volatile_y", 5f),
+            _reagents.Entry("volatile_x", 5f),
+            _reagents.Entry("volatile_y", 5f),
         };
 
         ReactionResult result = resolver.Resolve(mixture, 293f);
@@ -125,7 +167,7 @@ public class SubstanceContainerTests
         RecipeDefinition.RecipeComponent[] ingredients,
         RecipeDefinition.RecipeComponent[] results,
         float tMin,
-        float thermal,
+        float energyPerMole,
         HazardKind nearMiss = HazardKind.Foam)
     {
         RecipeDefinition recipe = ScriptableObject.CreateInstance<RecipeDefinition>();
@@ -134,17 +176,10 @@ public class SubstanceContainerTests
         SetField(recipe, "_results", results);
         SetField(recipe, "_minimumTemperatureKelvin", tMin);
         SetField(recipe, "_maximumTemperatureKelvin", float.PositiveInfinity);
-        SetField(recipe, "_thermalDeltaKelvin", thermal);
+        SetField(recipe, "_energyPerMole", energyPerMole);
         SetField(recipe, "_nearMissHazard", nearMiss);
         return recipe;
     }
 
-    private static void SetField(object target, string fieldName, object value)
-    {
-        FieldInfo field = target.GetType().GetField(
-            fieldName,
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(field, $"Missing field {fieldName} on {target.GetType().Name}");
-        field.SetValue(target, value);
-    }
+    private static void SetField(object target, string fieldName, object value) => TestReagentRegistry.SetField(target, fieldName, value);
 }

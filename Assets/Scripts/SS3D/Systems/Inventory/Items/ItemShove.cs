@@ -66,6 +66,6 @@ namespace SS3D.Systems.Inventory.Items
             body.AddForce((direction * speed) + (Vector3.up * (speed * ShoveRules.ItemLift)), ForceMode.VelocityChange);
         }
 
-        private static bool IsLoose(Item item) => item.Container == null && item.LocalHolder == null;
+        private static bool IsLoose(Item item) => item.Holder.Kind == HolderKind.None;
     }
 }

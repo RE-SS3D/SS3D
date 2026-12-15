@@ -86,6 +86,18 @@ namespace SS3D.Systems.Combat
     public static class RangedShotResolver
     {
         /// <summary>
+        /// Server: raised when a damaging projectile (<see cref="RangedWeaponProfile.BruteDamage"/> or
+        /// <see cref="RangedWeaponProfile.BurnDamage"/> &gt; 0) strikes a non-living, non-device surface.
+        /// Consumed by floor liquids to ignite spilled fuel (/tg/ <c>fuel_pool/bullet_act</c>) without exposing
+        /// atmospheric gases to heat (ordinary bullets never ignite airborne plasma, plasma-ignition.plan.md).
+        /// </summary>
+        public static event Action<Vector3, Vector3> ServerSurfaceProjectileImpact;
+
+        /// <summary>Whether a round from <paramref name="profile"/> deals lethal damage (excludes stuns such as tasers).</summary>
+        public static bool IsDamagingProjectile(in RangedWeaponProfile profile) =>
+            profile.BruteDamage > 0f || profile.BurnDamage > 0f;
+
+        /// <summary>
         /// What a round that left <paramref name="weapon"/> does (the round is spent and the stamina paid by the caller): the sound, the
         /// hitscan within the spread (plus <paramref name="extraSpreadDegrees"/>, the cost of a second gun), the damage or the
         /// structural hit. <paramref name="firePosition"/> is the muzzle. Never a flamethrower's (its spray is not a hitscan).
@@ -143,6 +155,7 @@ namespace SS3D.Systems.Combat
             float structuralForce = weapon.Profile.ResolveStructuralForce();
 
             bool landed = false;
+            bool hitDevice = false;
             if (resolved && hitLiving && creature != null)
             {
                 RangedHitEffects.ServerApplyCreatureHit(weapon.Profile, creature, firePosition);
@@ -168,6 +181,7 @@ namespace SS3D.Systems.Combat
                 impactNormal = deviceHit.normal;
                 hasImpact = true;
                 landed = true;
+                hitDevice = true;
                 stop = start + deviceHit.distance;
             }
             else if (resolved && hitStructural)
@@ -182,7 +196,8 @@ namespace SS3D.Systems.Combat
             }
 
             // The round goes through a bulb's glass, so it still lands where it was resolved to.
-            if ((weapon.Profile.BruteDamage > 0f || weapon.Profile.BurnDamage > 0f)
+            bool damaging = IsDamagingProjectile(weapon.Profile);
+            if (damaging
                 && LightFixtureBulb.TryFindStruck(shot, stop - start, out LightFixtureBulb bulb))
             {
                 bulb.ServerBreak();
@@ -195,6 +210,11 @@ namespace SS3D.Systems.Combat
                 if (!landed)
                 {
                     PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle);
+                }
+
+                if (!hitDevice && damaging)
+                {
+                    ServerSurfaceProjectileImpact?.Invoke(impactPoint, impactNormal);
                 }
 
                 leavesBulletHole = weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic;

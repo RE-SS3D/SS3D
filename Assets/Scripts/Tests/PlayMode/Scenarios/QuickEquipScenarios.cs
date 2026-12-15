@@ -17,6 +17,27 @@ namespace SS3D.Tests
     [Category(TestCategories.Scenarios)]
     public class QuickEquipScenarios : ScenarioFixture
     {
+        // Guards: an item deleted out of a hand keeps its holder until its despawn (ItemLifecycle.ServerDelete never lets go),
+        // so a new item put in that hand in the same frame (an assembly's result replacing its parts) took the grip slot
+        // the deleted one still held and hung where it was spawned instead (contributor-scale debt Phase D, found by
+        // ItemPlacementCheck) · Not cheaper because: needs the hand's display rig and a real despawn
+        [UnityTest]
+        public IEnumerator ItemDeletedFromAHand_LeavesItsGripToTheNextOneInTheSameFrame()
+        {
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item first = items.SpawnItemInContainer(Items.Crowbar, hand.Container);
+            Assert.IsNotNull(first, "the first item spawns in the hand");
+            yield return Hold(0.2f);
+
+            first.Delete();
+            Item next = items.SpawnItem(Items.Wrench, Body.transform.position + Vector3.forward, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(next), "the next item goes in the same hand");
+            yield return Hold(0.2f);
+            Assert.IsTrue(next.transform.IsChildOf(Body.transform), "The next item hangs from the hand, not where it spawned");
+        }
+
         // Guards: the host runs each container change once, as server, not again in the host client's per-container replay
         // (AttachedContainer.HandleStoredItemsChanged): one OnContentsChanged per change, and the backpack ends frozen in the
         // hand. Replayed out of order, the back's late remove unfroze it there · Not cheaper because: needs FishNet's real
@@ -54,7 +75,7 @@ namespace SS3D.Tests
             Assert.AreEqual(2, backChanges, "The host hears the back's add and remove once each");
 
             Assert.AreEqual(hand, backpack.Container, "The server keeps it in the hand");
-            Assert.AreEqual(hand, backpack.LocalHolder, "The host shows it in the hand");
+            Assert.AreEqual(hand, backpack.AppliedHolder, "The host shows it in the hand");
             Assert.IsTrue(backpack.GetComponent<Rigidbody>().isKinematic, "It stays frozen in the hand");
             Assert.IsTrue(backpack.transform.IsChildOf(hand.transform.root), "It stays on the body");
             Assert.Less(Vector3.Distance(backpack.transform.position, Body.transform.position), 1.5f, "It did not fall away");

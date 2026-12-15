@@ -23,10 +23,6 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </summary>
     public sealed class DisposalSubSystem : NetworkSubSystem, IWorldReady
     {
-        [SerializeField]
-        [Tooltip("When on, items stay visible while riding pipes (useful for debugging routes). Off hides them until spit/spill — opaque pipes make mid-transit meshes look wrong.")]
-        private bool _debugShowTransitItems;
-
         private DisposalNetworkRegistry _registry;
         private DisposalPipeObserver _observer;
         private TileMap _map;
@@ -191,7 +187,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             RevealItem(capsule.Item);
-            capsule.Item.Unfreeze();
         }
 
         /// <summary>
@@ -249,8 +244,9 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            item.Freeze();
-            SetTransitVisibility(item, visible: _debugShowTransitItems);
+            // Replicated on the item, so a late joiner sees it in the pipe too.
+            item.SetHolder(ItemHolder.Transit);
+
             DisposalCapsule capsule = new(item, destination, networkId, path);
             _activeCapsules.Add(capsule);
             PlayFlush(bin);
@@ -270,29 +266,18 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>
-        /// Makes a transit item visible again (outlet spit, pipe-cut spill, or failed destination).
+        /// Lets a transit item out of the pipe where it is, on the map (pipe-cut spill, or a destination that isn't an outlet).
         /// </summary>
         public void RevealItem(Item item)
         {
-            SetTransitVisibility(item, visible: true);
-        }
-
-        private void SetTransitVisibility(Item item, bool visible)
-        {
-            if (item == null || item.NetworkObject == null)
+            if (item == null)
             {
                 return;
             }
 
-            ObserversSetItemVisibility(item.NetworkObject, visible);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ObserversSetItemVisibility(NetworkObject itemObject, bool visible)
-        {
-            if (itemObject != null && itemObject.TryGetComponent(out Item item))
+            if (item.Holder.Kind == HolderKind.Transit)
             {
-                item.SetVisibility(visible);
+                ItemLifecycle.ServerReleaseInPlace(item);
             }
         }
 
@@ -356,9 +341,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (capsule.Item == null)
                     continue;
 
-                RevealItem(capsule.Item);
-                capsule.Item.Unfreeze();
                 capsule.Item.transform.position = spillPosition;
+                RevealItem(capsule.Item);
             }
         }
     }

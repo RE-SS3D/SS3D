@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/StructuralDamage/ (plus integrity stage, occupancy and blast VFX Rpc hooks in Systems/Tile/, mapped by [tile](tile.md))
 > Entry points: StructuralDamageSubSystem, StructuralDamageService, BlastResolutionService, BlastVfxPresenter, StructuralIntegrityPresenter, HurtStructureCommand, BlastCommand
 > Status: partial
-> Verified: fdaeb67a2 — 2026-12-15
+> Verified: db619de3b — 2026-12-15
 
 # Structural destruction
 
@@ -26,8 +26,8 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/TimedCharge.cs` / `ChargeCountdownDisplay.cs` — explosive profiles, fuse/attach/throw/defuse interactions, recorded countdown and physical LED readout
 - [Explosive items](structural-destruction-explosives.md) — C4/X4/minibomb behavior, countdown lifecycle, content recipe and tests
 
-- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — self-bootstrap; `TryApplyStructuralDamage` / `TryGetIntegrity` / `ResolveBlast` / re-entrancy-safe `QueueBlast` (+ VFX broadcast); subscribes to `SubstanceContainer.HazardOccurred` via `SubstanceHazardBridge.cs`
-- `Assets/Scripts/SS3D/Systems/StructuralDamage/GasTankDamageLink.cs` / `LiquidContainerDamageLink.cs` / `Editor/LiquidTankPrefabSetup.cs` — damage/ignition/rupture bridges for handheld gas tanks (`GasTankItemExtension`) and liquid storage containers (`LeakableLiquidContainer` + `SubstanceContainer`: water tanks, welding fuel tanks, future chemical vessels); `BreakableDevice` tracks loose non-tile devices (`ServerLooseDevices`) so blasts reach handheld tanks and drives sibling `StructuralIntegrityPresenter` visuals.
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — self-bootstrap; `TryApplyStructuralDamage` / `TryGetIntegrity` / `ResolveBlast` / re-entrancy-safe `QueueBlast` (+ VFX broadcast); subscribes `ContainerBlast.HandleHazard` to `SubstanceContainer.HazardOccurred` for chemical `SmallBlast` hazards (matter model phase 2)
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/GasTankDamageLink.cs` / `LiquidContainerDamageLink.cs` / `Editor/LiquidTankPrefabSetup.cs` — damage/ignition/rupture bridges for handheld gas tanks (`GasTankItemExtension`) and liquid storage containers (`LeakableLiquidContainer` + `SubstanceContainer`: water tanks, welding fuel tanks, future chemical vessels); `LiquidContainerDamageLink` also subscribes directly to `SubstanceContainer.HazardOccurred` for its own container's `Ignition` hazard (strictly idempotent with `AtmosIgnition.Exposed` so `ICellAir.ExposeFlame` never double-detonates); `BreakableDevice` tracks loose non-tile devices (`ServerLooseDevices`) so blasts reach handheld tanks and drives sibling `StructuralIntegrityPresenter` visuals.
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageService.cs` — server apply + Destroyed clear; per piece (`StructuralHitTarget`), glass-to-frame swap
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralHitResolver.cs` — the pieces in a cell and which one a hit meets first (ray against their meshes)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/WindowFrameIntegrity.cs` — a glazed dual-grid window's frame pool; `Assets/Scripts/SS3D/Systems/Tile/WindowFrameRules.cs` — window ↔ empty frame names
@@ -84,7 +84,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - **Orbiting camera position is not blast distance:** camera zoom can put it 15 m from a nearby explosion and suppress feedback. Use the audio listener, which follows the controlled body, before falling back to a camera.
 
 - **Defuse must redeclare `IInteraction` on the `DelayedInteraction` subclass:** otherwise its `Priority` property is ignored by interface dispatch (default 0) and pickup wins over the tool action. `TimedChargeTests` guards the dispatch.
-- **An attached charge is kinematic only while its wall stands:** `TimedCharge.Update` keeps `_attached` charges kinematic, and nothing used to clear it when another blast destroyed the wall, so the charge hung in the air (henkhooft/SS3D#213). The server now drops it when `_targetTile` has no wall or door on Turf. `ExplosivesScenarios.AttachedCharge_FallsWhenItsWallIsDestroyed`. The map editor's item delete (`TileMap.ClearItemObject`) matches by name within 1 m and must take the nearest match: it took the last one, so in a pile of C4 it deleted a different charge than the one clicked.
+- **An attached charge is held only while its wall stands:** an attached charge has the `WallMount` hold ([inventory](inventory.md)), and nothing used to let go of it when another blast destroyed the wall, so the charge hung in the air (henkhooft/SS3D#213). The server now lets go when `_targetTile` has no wall or door on Turf. `ExplosivesScenarios.AttachedCharge_FallsWhenItsWallIsDestroyed`, `ItemHoldScenarios`. The map editor's item delete (`TileMap.ClearItemObject`) matches by name within 1 m and must take the nearest match: it took the last one, so in a pile of C4 it deleted a different charge than the one clicked.
 
 - **Unspawned charge previews have no FishNet behaviour cache:** `NetworkBehaviour.TimeManager` can throw before initialization, even in a null check. Query the root `NetworkObject.TimeManager` safely, and skip runtime Update until spawned.
 - **C4 FBX has scale/axis conversion on its imported root:** baking only `model.worldToLocalMatrix * mesh.localToWorldMatrix` drops it, leaving a tiny upright mesh. Bake the mesh transform including the model root; content tests check dimensions and floor orientation.

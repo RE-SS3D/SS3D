@@ -5,6 +5,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -55,7 +56,6 @@ namespace SS3D.Systems.StructuralDamage
         private readonly Queue<PendingBlast> _pendingBlasts = new();
         private bool _resolvingBlast;
         private bool _drainingBlasts;
-        private bool _hazardSubscribed;
 
         private StructuralDamageService _service;
         private BlastResolutionService _blast;
@@ -315,31 +315,17 @@ namespace SS3D.Systems.StructuralDamage
         protected override void OnAwake()
         {
             base.OnAwake();
-            if (!_hazardSubscribed)
-            {
-                SS3D.Systems.Substances.SubstanceContainer.HazardOccurred += HandleSubstanceHazard;
-                _hazardSubscribed = true;
-            }
+            SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
         }
 
         protected override void OnDestroyed()
         {
+            SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
             base.OnDestroyed();
-            if (_hazardSubscribed)
-            {
-                SS3D.Systems.Substances.SubstanceContainer.HazardOccurred -= HandleSubstanceHazard;
-                _hazardSubscribed = false;
-            }
 
             _pendingBlasts.Clear();
             _demolitionBatch?.Dispose();
             _demolitionBatch = null;
-        }
-
-        private void HandleSubstanceHazard(SS3D.Systems.Substances.SubstanceContainer container,
-            SS3D.Systems.Substances.HazardKind hazard, Vector3 position)
-        {
-            SubstanceHazardBridge.ServerHandle(this, container, hazard, position);
         }
 
         /// <summary>Removals until <see cref="DemolitionBudgetMs"/> after <paramref name="start"/>; a small blast finishes in its own frame.</summary>

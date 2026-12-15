@@ -587,7 +587,7 @@ namespace SS3D.Systems.Liquids
             {
                 float vol = entries[i].VolumeMl * share;
                 if (vol > 0f)
-                    copy.Add(new MixtureEntry(entries[i].ReagentId, vol));
+                    copy.Add(new MixtureEntry(entries[i].Reagent, vol));
             }
 
             return copy;

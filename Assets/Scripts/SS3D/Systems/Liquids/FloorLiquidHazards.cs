@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -36,6 +37,7 @@ namespace SS3D.Systems.Liquids
             _tiles = tiles;
             _heat = new FloorLiquidHeat(tiles, kinds.Traits, kinds.Points, new AtmosFloorLiquidAir());
             AtmosIgnition.Exposed += OnHeatExposed;
+            RangedShotResolver.ServerSurfaceProjectileImpact += OnSurfaceProjectileImpact;
             _floating = new GameObject(nameof(FloorLiquidFloating)).AddComponent<FloorLiquidFloating>();
             Server = this;
         }
@@ -104,6 +106,7 @@ namespace SS3D.Systems.Liquids
         public void Dispose()
         {
             AtmosIgnition.Exposed -= OnHeatExposed;
+            RangedShotResolver.ServerSurfaceProjectileImpact -= OnSurfaceProjectileImpact;
             if (_floating != null)
             {
                 _floating.gameObject.Dispose(true);
@@ -123,6 +126,27 @@ namespace SS3D.Systems.Liquids
                 _heat.Expose(coord, temperature);
             }
         }
+
+        // A damaging projectile hitting a surface (/tg/ fuel_pool/bullet_act): lights spilled fuel or oil
+        // directly in FloorLiquidHeat without calling AtmosSubSystem.ServerExposeHeat (plasma-ignition.plan.md).
+        private void OnSurfaceProjectileImpact(Vector3 impactPoint, Vector3 impactNormal)
+        {
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
+            {
+                return;
+            }
+
+            Vector3 sample = impactNormal.sqrMagnitude > 0.0001f
+                ? impactPoint + impactNormal.normalized * 0.02f
+                : impactPoint;
+            TileCoord coord = tiles.QueryService.WorldToTile(sample);
+            _heat.ExposeProjectileImpact(coord, impactPoint.y);
+        }
+
+        /// <summary>True when the tile under <paramref name="point"/> currently has a floor liquid fire burning.</summary>
+        public bool IsBurningAt(Vector3 point) =>
+            _heat.Burning > 0 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.QueryService != null
+            && _heat.IsBurning(tiles.QueryService.WorldToTile(point));
 
         /// <summary>True when the tile under <paramref name="feet"/> burns and they stand in its flames, not over them.</summary>
         public bool IsInFire(Vector3 feet)

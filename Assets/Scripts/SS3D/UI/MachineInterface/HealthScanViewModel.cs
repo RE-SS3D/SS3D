@@ -122,6 +122,9 @@ namespace SS3D.UI.MachineInterface
 
         public StatusTone ToxinTone { get; set; } = StatusTone.Neutral;
 
+        /// <summary>What is metabolising, a line per reagent (chemistry.md §11).</summary>
+        public string BloodstreamText { get; set; } = "NONE";
+
         public string SpO2Text { get; set; } = "100%";
 
         public StatusTone SpO2Tone { get; set; } = StatusTone.Neutral;

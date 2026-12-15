@@ -1,10 +1,13 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -211,12 +214,137 @@ namespace SS3D.Tests
                 "fire exposure detonates a filled welding fuel tank", 2f);
         }
 
+        // Guards: damaging projectiles hitting spilled welding fuel or oil ignite floor fire without a structural explosion, Tasers do not ignite puddles, ordinary bullets never ignite airborne plasma (plasma-ignition.plan.md), and shooting a fuel tank still detonates it · Not cheaper because: exercises live RangedShotResolver hitscan raycasts, FloorLiquidHazards projectile listener, AtmosSubSystem plasma cell, and BreakableDevice fuel tank detonation together
+        [UnityTest]
+        public IEnumerator ProjectileFloorFuelIgnition_LightsFuelAndOil_NeverIgnitesAirbornePlasma_AndPreservesTankBlast()
+        {
+            ChangesRoom = true;
+            Liquids.ServerClear();
+            EmptyHands(Body);
+
+            Hands hands = Body.GetComponent<Hands>();
+            Hand rightHand = TwoHandedWeaponRules.FindHand(hands, HandSide.Right);
+            hands.ServerSelectHand(rightHand);
+            ItemSubSystem itemSystem = SubSystems.Get<ItemSubSystem>();
+
+            Vector3 bodyPos = Body.transform.position;
+            Vector3 shooterPos = new(0f, bodyPos.y, -1f);
+            Teleport(Body, shooterPos);
+            yield return Hold(0.25f);
+            Physics.SyncTransforms();
+
+            // 1. Equip M4 rifle and verify ordinary bullets NEVER ignite airborne plasma + O2 on a dry tile.
+            Item rifle = itemSystem.SpawnItem(Items.M4, shooterPos, Quaternion.identity);
+            Assert.IsTrue(rightHand.Container.AddItem(rifle), "equip M4 rifle");
+            yield return Hold(0.15f);
+
+            Vector3 plasmaFloorPos = new(0f, 0f, 1f);
+            TileCoord plasmaCoord = Tiles.QueryService.WorldToTile(plasmaFloorPos, Atmos.Simulation.MapId);
+            Assert.AreEqual(0f, Liquids.ServerLitresAt(plasmaFloorPos), "plasma test tile is completely dry");
+            Atmos.DebugAddGas(plasmaCoord, AtmosConstants.Plasma, 5f);
+            Assert.IsTrue(Atmos.Simulation.TryGetCellTemperature(plasmaCoord, out float plasmaTempBefore));
+            Assert.Less(plasmaTempBefore, AtmosIgnition.IgnitionTemperature, "room starts below plasma ignition");
+
+            yield return Fire(plasmaFloorPos);
+            yield return Hold(0.4f);
+
+            Assert.IsTrue(Atmos.Simulation.TryGetCellTemperature(plasmaCoord, out float plasmaTempAfter));
+            Assert.Less(plasmaTempAfter, AtmosIgnition.IgnitionTemperature,
+                "ordinary bullets must NEVER ignite airborne plasma (plasma-ignition.plan.md)");
+            Assert.IsTrue(Atmos.Simulation.TryGetCellDebugInfo(plasmaCoord, out AtmosCellDebugInfo plasmaInfo));
+            Assert.AreEqual(0f, plasmaInfo.BurnIntensity, 0.001f, "airborne plasma cell stays unlit after bullet impact");
+            Assert.AreEqual(plasmaTempBefore, plasmaTempAfter, 25f, "bullet impact does not expose airborne plasma to heat");
+
+            // 2. Taser (non-damaging) shooting a welding fuel puddle does NOT ignite it.
+            Vector3 fuelPuddlePos = new(-1f, 0f, 1f);
+            Assert.IsTrue(Liquids.ServerPour(fuelPuddlePos, ReagentIds.WeldingFuel, 1.5f), "pour welding fuel puddle");
+            yield return Hold(0.25f);
+
+            EmptyHands(Body);
+            Item taser = itemSystem.SpawnItem(Items.Taser, shooterPos, Quaternion.identity);
+            Assert.IsTrue(rightHand.Container.AddItem(taser), "equip taser");
+            yield return Hold(0.15f);
+            yield return Fire(fuelPuddlePos);
+            yield return Hold(0.35f);
+            Assert.IsFalse(FloorLiquidFlames.ServerIsInFire(fuelPuddlePos),
+                "non-damaging Taser shot must not ignite welding fuel puddle");
+
+            // 3. Damaging rifle shot (M4) into the welding fuel puddle starts floor liquid fire (no structural blast).
+            EmptyHands(Body);
+            rifle = itemSystem.SpawnItem(Items.M4, shooterPos, Quaternion.identity);
+            Assert.IsTrue(rightHand.Container.AddItem(rifle), "re-equip M4 rifle");
+            yield return Hold(0.15f);
+
+            for (int shot = 0; shot < 3 && !FloorLiquidFlames.ServerIsInFire(fuelPuddlePos); shot++)
+            {
+                yield return Fire(fuelPuddlePos);
+                yield return Hold(0.15f);
+            }
+
+            Assert.IsTrue(FloorLiquidFlames.ServerIsInFire(fuelPuddlePos),
+                "damaging projectile hitting welding fuel puddle ignites floor fire (/tg/ fuel_pool/bullet_act)");
+            TileCoord fuelCoord = Tiles.QueryService.WorldToTile(fuelPuddlePos, Atmos.Simulation.MapId);
+            Assert.IsTrue(Tiles.QueryService.TryGetOccupant(fuelCoord, TileLayer.Plenum, Direction.North, out _),
+                "projectile fuel puddle ignition starts a floor fire rather than a structural explosion");
+
+            // 4. Damaging rifle shot into an oil puddle also ignites floor liquid fire (explicit SS3D /tg/ fuel_pool parity).
+            Vector3 oilPuddlePos = new(1f, 0f, 1f);
+            Assert.IsTrue(Liquids.ServerPour(oilPuddlePos, ReagentIds.Oil, 1.5f), "pour oil puddle");
+            yield return Hold(0.25f);
+
+            for (int shot = 0; shot < 3 && !FloorLiquidFlames.ServerIsInFire(oilPuddlePos); shot++)
+            {
+                yield return Fire(oilPuddlePos);
+                yield return Hold(0.15f);
+            }
+
+            Assert.IsTrue(FloorLiquidFlames.ServerIsInFire(oilPuddlePos),
+                "damaging projectile hitting spilled oil ignites floor fire");
+
+            // 5. Shooting a fuel tank directly with the same rifle still detonates the tank.
+            Liquids.ServerClear();
+            Vector3 tankPos = new(0f, 0f, 1f);
+            GameObject fuelTank = Place("FuelTank", tankPos, Direction.North);
+            yield return Hold(0.25f);
+            Physics.SyncTransforms();
+            LeakableLiquidContainer tankLeak = fuelTank.GetComponentInChildren<LeakableLiquidContainer>(true);
+            SubstanceContainer tankContainer = fuelTank.GetComponentInChildren<SubstanceContainer>(true);
+            Assert.IsFalse(tankLeak.IsRuptured, "fuel tank starts intact before being shot");
+
+            for (int shot = 0; shot < 3 && !tankLeak.IsRuptured; shot++)
+            {
+                yield return Fire(tankPos + Vector3.up * 0.45f);
+                yield return Hold(0.15f);
+            }
+
+            Assert.IsTrue(tankLeak.IsRuptured && tankContainer.IsEmpty,
+                "shooting a fuel tank directly still detonates it cleanly");
+        }
+
+        private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {
             PlaceResult placed = Tiles.Construction.TryPlaceTile(
                 (TileObjectSo)Tiles.GetAsset(tile), position, direction, replaceExisting: false);
             Assert.IsTrue(placed.Success, $"{tile} can be placed");
             return placed.Instance;
+        }
+
+        private IEnumerator Fire(Vector3 target)
+        {
+            InteractionController controller = Body.GetComponent<InteractionController>();
+            if (controller.CurrentIntent != IntentType.Harm)
+            {
+                controller.RequestToggleIntent();
+            }
+
+            Body.GetComponent<HumanoidBodyStateMachine>().CmdSetCombatMode(HumanoidCombatMode.Ranged);
+            CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
+            typeof(CombatInteractionNetwork).GetField("_meleeAimPoint", Private).SetValue(combat, target);
+            typeof(CombatInteractionNetwork).GetField("_hasMeleeAimRay", Private).SetValue(combat, true);
+            typeof(CombatInteractionNetwork).GetMethod("CmdRunRangedFire", Private).Invoke(combat, null);
+            yield return Hold(0.5f);
         }
     }
 }

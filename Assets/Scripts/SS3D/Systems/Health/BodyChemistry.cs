@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Systems.Substances;
+
+namespace SS3D.Systems.Health
+{
+    /// <summary>
+    /// A body's reagents (chemistry.md §8–§9, 2026-12_matter-model.md phase 3), as pure steps over its two mixes. The
+    /// stomach passes a share of each reagent to the blood every second. In the blood each reagent moves the systemic pools
+    /// by its <see cref="ReagentDefinition.BodyEffects"/> for every mL there, poisons past its overdose threshold, and is
+    /// cleared at its <see cref="ReagentDefinition.MetabolismRate"/> share a second times the liver's function. Clearing a
+    /// share, not a fixed amount, makes a dose's whole effect grow with the dose, not its square. Nothing here allocates.
+    /// </summary>
+    public static class BodyChemistry
+    {
+        /// <summary>Share of each reagent in the stomach that reaches the blood a second.</summary>
+        public const float StomachAbsorbedPerSecond = 0.1f;
+
+        /// <summary>The least the stomach passes of a reagent a second, so a last few mL don't linger for minutes.</summary>
+        public const float StomachAbsorbedMinMlPerSecond = 0.5f;
+
+        /// <summary>The least a healthy liver clears of a reagent a second, so a dose ends instead of tailing off.</summary>
+        public const float MetabolisedMinMlPerSecond = 0.05f;
+
+        /// <summary>Toxin a second for each reagent past its overdose threshold.</summary>
+        public const float OverdoseToxinPerSecond = 0.05f;
+
+        /// <summary>The most the stomach holds, in mL; more is refused.</summary>
+        public const float StomachCapacityMl = 1000f;
+
+        /// <summary>The most reagent, all kinds together, the blood carries besides blood itself, in mL; more is refused.</summary>
+        public const float BloodReagentCapacityMl = 500f;
+
+        /// <summary>
+        /// Moves <paramref name="seconds"/> of absorption from <paramref name="stomach"/> to <paramref name="blood"/>: a
+        /// <see cref="StomachAbsorbedPerSecond"/> share of each reagent, at least <see cref="StomachAbsorbedMinMlPerSecond"/>.
+        /// What the blood has no room for stays in the stomach. Returns the mL moved.
+        /// </summary>
+        public static float Absorb(List<MixtureEntry> stomach, List<MixtureEntry> blood, float seconds)
+        {
+            float moved = 0f;
+            for (int i = stomach.Count - 1; i >= 0; i--)
+            {
+                MixtureEntry entry = stomach[i];
+                float want = Math.Min(entry.VolumeMl,
+                    Math.Max(entry.VolumeMl * StomachAbsorbedPerSecond, StomachAbsorbedMinMlPerSecond) * seconds);
+                float room = BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(blood);
+                float taken = MixtureOperations.Add(blood, entry.Reagent, want, room);
+                MixtureOperations.Remove(stomach, entry.Reagent, taken);
+                moved += taken;
+            }
+
+            return moved;
+        }
+
+        /// <summary>
+        /// <paramref name="seconds"/> of metabolism: each reagent in <paramref name="blood"/> applies its effects and
+        /// overdose for what is there now, then the liver clears its share, scaled by <paramref name="liverFunction01"/>.
+        /// A failed liver clears nothing, so what it should have cleared keeps working (/tg/'s liverless metabolism).
+        /// Returns <paramref name="pools"/> moved, toxin and oxygen debt kept at 0 and up, blood within 0–1.
+        /// </summary>
+        public static SystemicPools Metabolise(
+            List<MixtureEntry> blood,
+            ReagentRegistry registry,
+            float liverFunction01,
+            float seconds,
+            SystemicPools pools)
+        {
+            if (registry == null)
+            {
+                return pools;
+            }
+
+            float liver = Math.Clamp(liverFunction01, 0f, 1f);
+            int overdosed = 0;
+            for (int i = blood.Count - 1; i >= 0; i--)
+            {
+                MixtureEntry entry = blood[i];
+                ReagentDefinition reagent = registry.Get(entry.Reagent);
+                if (reagent == null)
+                {
+                    blood.RemoveAt(i);
+                    continue;
+                }
+
+                IReadOnlyList<ReagentBodyEffect> effects = reagent.BodyEffects;
+                for (int e = 0; e < effects.Count; e++)
+                {
+                    pools = Move(pools, effects[e].Pool, effects[e].PerMlSecond * entry.VolumeMl * seconds);
+                }
+
+                if (entry.VolumeMl > reagent.OverdoseThresholdMl)
+                {
+                    overdosed++;
+                }
+
+                float cleared = Math.Max(entry.VolumeMl * reagent.MetabolismRate, MetabolisedMinMlPerSecond) * liver * seconds;
+                MixtureOperations.Remove(blood, entry.Reagent, cleared);
+            }
+
+            pools = Move(pools, BodyPool.Toxin, OverdoseToxinPerSecond * overdosed * seconds);
+            return pools;
+        }
+
+        /// <summary>
+        /// Takes a <paramref name="share"/> (0–1) of every reagent in <paramref name="blood"/> and adds it to
+        /// <paramref name="into"/>: what lost blood carries out of the body.
+        /// </summary>
+        public static void TakeShare(List<MixtureEntry> blood, float share, List<MixtureEntry> into)
+        {
+            share = Math.Clamp(share, 0f, 1f);
+            if (share <= 0f)
+            {
+                return;
+            }
+
+            for (int i = blood.Count - 1; i >= 0; i--)
+            {
+                MixtureEntry entry = blood[i];
+                float taken = MixtureOperations.Remove(blood, entry.Reagent, entry.VolumeMl * share);
+                MixtureOperations.Add(into, entry.Reagent, taken, float.PositiveInfinity);
+            }
+        }
+
+        /// <summary><paramref name="pools"/> with one pool moved by <paramref name="amount"/>.</summary>
+        public static SystemicPools Move(SystemicPools pools, BodyPool pool, float amount)
+        {
+            switch (pool)
+            {
+                case BodyPool.Toxin:
+                    pools.ToxinConcentration = Math.Max(0f, pools.ToxinConcentration + amount);
+                    break;
+                case BodyPool.OxyDebt:
+                    pools.OxyDebt = Math.Max(0f, pools.OxyDebt + amount);
+                    break;
+                case BodyPool.Blood:
+                    pools.BloodVolumeRatio = Math.Clamp(pools.BloodVolumeRatio + amount, 0f, 1f);
+                    break;
+            }
+
+            return pools;
+        }
+    }
+}

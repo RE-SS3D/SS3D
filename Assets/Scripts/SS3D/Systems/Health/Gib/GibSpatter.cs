@@ -202,7 +202,8 @@ namespace SS3D.Systems.Health
                 owner.GetComponentsInChildren(false, Renderers);
                 foreach (Renderer renderer in Renderers)
                 {
-                    if (!renderer.enabled || !Seen.Add(renderer) || !DrawsBlood(renderer))
+                    if (!renderer.enabled || RendererHiding.IsHidden(renderer, RendererHiding.Gone) || !Seen.Add(renderer)
+                        || !DrawsBlood(renderer))
                     {
                         continue;
                     }

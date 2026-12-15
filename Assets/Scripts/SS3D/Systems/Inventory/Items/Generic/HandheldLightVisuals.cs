@@ -1,5 +1,4 @@
 using SS3D.Core;
-using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
@@ -85,6 +84,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
         [SerializeField] private float _armedStiffness = 60f;
 
         private HandheldLight _state;
+        private Item _item;
         private MaterialPropertyBlock _lensBlock;
         private Vector3 _modelPosition;
         private Quaternion _modelRotation;
@@ -130,6 +130,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
         private void Awake()
         {
             _state = GetComponent<HandheldLight>();
+            _item = GetComponentInParent<Item>();
             _modelPosition = _model.localPosition;
             _modelRotation = _model.localRotation;
             _modelScale = _model.localScale;
@@ -166,7 +167,7 @@ namespace SS3D.Systems.Inventory.Items.Generic
             UpdatePress(age, on);
 
             float level = Level(age, on);
-            if (level > 0f && RendererHiding.IsHidden(_body, RendererHiding.Reason.Stored))
+            if (level > 0f && _item != null && !_item.IsShown)
             {
                 level = 0f;
             }

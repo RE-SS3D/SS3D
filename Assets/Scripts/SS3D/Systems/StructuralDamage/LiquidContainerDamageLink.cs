@@ -51,6 +51,7 @@ namespace SS3D.Systems.StructuralDamage
             _device.OnServerHitLanded += HandleHitLanded;
             _device.OnBrokenChanged += HandleBrokenChanged;
             AtmosIgnition.Exposed += HandleHeatExposed;
+            SubstanceContainer.HazardOccurred += HandleSubstanceHazard;
             _bound = true;
         }
 
@@ -70,6 +71,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             AtmosIgnition.Exposed -= HandleHeatExposed;
+            SubstanceContainer.HazardOccurred -= HandleSubstanceHazard;
             _bound = false;
         }
 
@@ -175,6 +177,12 @@ namespace SS3D.Systems.StructuralDamage
             ServerExposeHeat(temperature);
         }
 
+        private void HandleSubstanceHazard(SubstanceContainer container, HazardKind hazard, Vector3 _)
+        {
+            if (container == _container && hazard == HazardKind.Ignition)
+                ServerOnIgnitionHazard();
+        }
+
         private bool TryTriggerFlammableDetonation(ReagentRegistry registryOverride)
         {
             if (_detonated || _leak == null || _leak.IsRuptured || _container == null || _container.IsEmpty)
@@ -242,7 +250,7 @@ namespace SS3D.Systems.StructuralDamage
             if (overrideRegistry != null)
                 return overrideRegistry;
 
-            return SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
+            return SubstancesSubSystem.CurrentRegistry;
         }
     }
 }

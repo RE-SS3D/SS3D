@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Health;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
@@ -111,15 +112,29 @@ namespace EditorTests.Atmospherics
             Assert.IsNotNull(registry);
             registry.Initialize();
 
+            ushort fuelId = registry.IndexOf(ReagentIds.WeldingFuel);
+            ushort waterId = registry.IndexOf(ReagentIds.Water);
+            ushort oilId = registry.IndexOf(ReagentIds.Oil);
+            Assert.AreNotEqual(ReagentRegistry.None, fuelId);
+            Assert.AreNotEqual(ReagentRegistry.None, waterId);
+            Assert.AreNotEqual(ReagentRegistry.None, oilId);
+
             float fuelMl = LiquidLeakRules.ComputeFlammableVolumeMl(
-                new[] { new MixtureEntry(ReagentIds.WeldingFuel, 3000f) }, registry, out float totalFuel, out float flashK);
+                new[] { new MixtureEntry(fuelId, 3000f) }, registry, out float totalFuel, out float flashK);
             Assert.AreEqual(3000f, fuelMl, 0.01f);
             Assert.AreEqual(3000f, totalFuel, 0.01f);
             Assert.Less(flashK, 400f);
             Assert.IsTrue(LiquidLeakRules.CanExplodeOnIgnition(fuelMl, totalFuel));
 
+            float oilMl = LiquidLeakRules.ComputeFlammableVolumeMl(
+                new[] { new MixtureEntry(oilId, 2000f) }, registry, out float totalOil, out float oilFlashK);
+            Assert.AreEqual(2000f, oilMl, 0.01f);
+            Assert.AreEqual(2000f, totalOil, 0.01f);
+            Assert.Greater(oilFlashK, flashK);
+            Assert.Less(oilFlashK, FloorLiquidHeat.ProjectileIgniteKelvin);
+
             float waterMl = LiquidLeakRules.ComputeFlammableVolumeMl(
-                new[] { new MixtureEntry(ReagentIds.Water, 5000f) }, registry, out float totalWater, out float waterFlash);
+                new[] { new MixtureEntry(waterId, 5000f) }, registry, out float totalWater, out float waterFlash);
             Assert.AreEqual(0f, waterMl);
             Assert.IsTrue(float.IsPositiveInfinity(waterFlash));
             Assert.IsFalse(LiquidLeakRules.CanExplodeOnIgnition(waterMl, totalWater));
@@ -356,6 +371,141 @@ namespace EditorTests.Atmospherics
 
             Assert.IsFalse(emptyLink.ServerExposeHeat(1000f, registry), "empty fuel tank cannot explode from fire");
             Assert.IsFalse(emptyLink.ServerOnIgnitionHazard(registry), "empty fuel tank ignores ignition hazard");
+        }
+
+        [Test]
+        public void FuelTank_MatterContainerHeat_PreservesTempThroughLeak_AndFlashHazardDetonatesOnce()
+        {
+            ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
+            registry.Initialize();
+            ushort fuelId = registry.IndexOf(ReagentIds.WeldingFuel);
+            ushort oilId = registry.IndexOf(ReagentIds.Oil);
+
+            GameObject go = SpawnPrefab(FuelTankPath);
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            SubstanceContainer container = go.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer leak = go.GetComponent<LeakableLiquidContainer>();
+            LiquidContainerDamageLink link = go.GetComponent<LiquidContainerDamageLink>();
+            link.Bind();
+
+            container.Init(5000f, false);
+            container.Add(fuelId, 1500f, 300f);
+            container.Add(oilId, 500f, 300f);
+
+            float tempBeforeLeak = container.TemperatureKelvin;
+            float heatCapBeforeLeak = container.HeatCapacity;
+            Assert.Greater(tempBeforeLeak, SubstanceConstants.DefaultAmbientKelvin,
+                "warm reagents raise container temperature above vessel ambient");
+            Assert.LessOrEqual(tempBeforeLeak, 300.1f);
+            Assert.Greater(heatCapBeforeLeak, ContainerHeat.VesselHeatCapacity(5000f),
+                "reagents add real heat capacity to the vessel");
+
+            // Puncture and leak: ContainerHeat stays consistent (temperature preserved, heat capacity drops with lost mass).
+            Assert.IsTrue(leak.ServerPuncture(go.transform.position + Vector3.right * 0.25f, Vector3.right));
+            Assert.IsTrue(leak.ServerStepLeak(0.5f));
+            Assert.AreEqual(tempBeforeLeak, container.TemperatureKelvin, 0.5f, "leaking preserves remaining liquid temperature");
+            Assert.Less(container.HeatCapacity, heatCapBeforeLeak, "leaking reduces container heat capacity with lost mass");
+
+            // Adding hot fuel pushes the container past welding fuel's flash point (330 K), triggering
+            // SubstanceContainer's Ignition hazard -> LiquidContainerDamageLink detonates exactly once.
+            int ignitionHazards = 0;
+            void OnHazard(SubstanceContainer c, HazardKind kind, Vector3 _)
+            {
+                if (c == container && kind == HazardKind.Ignition)
+                    ignitionHazards++;
+            }
+
+            SubstanceContainer.HazardOccurred += OnHazard;
+            try
+            {
+                container.Add(fuelId, 2000f, 500f);
+            }
+            finally
+            {
+                SubstanceContainer.HazardOccurred -= OnHazard;
+            }
+
+            Assert.AreEqual(1, ignitionHazards, "crossing flash point raises Ignition hazard once");
+            Assert.IsTrue(leak.IsRuptured, "flash-point Ignition hazard detonates flammable tank");
+            Assert.IsTrue(device.IsBroken);
+            Assert.IsTrue(container.IsEmpty, "detonation drains contents once with zero duplication");
+            Assert.IsFalse(link.ServerOnIgnitionHazard(registry), "subsequent hazard calls cannot duplicate detonation");
+            Assert.IsFalse(link.ServerExposeHeat(1000f, registry), "subsequent heat exposure cannot duplicate detonation");
+        }
+
+        [Test]
+        public void FloorLiquidHeat_ProjectileImpact_IgnitesFuelAndOil_WithoutTouchingAtmosOrWaterOrHighHits()
+        {
+            ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
+            registry.Initialize();
+            FloorLiquidKinds kinds = new(registry.Definitions);
+            Assert.IsTrue(kinds.TryGetKind(ReagentIds.WeldingFuel, out byte fuelKind));
+            Assert.IsTrue(kinds.TryGetKind(ReagentIds.Oil, out byte oilKind));
+            Assert.IsTrue(kinds.TryGetKind(ReagentIds.Water, out byte waterKind));
+
+            FakeTerrain terrain = new();
+            FakeAir air = new();
+            FloorLiquidTiles tiles = new(terrain, kinds.Traits, 1.2f, 0.12f);
+            FloorLiquidHeat heat = new(tiles, kinds.Traits, kinds.Points, air);
+
+            TileCoord fuelTile = new(0, 0, 0);
+            TileCoord oilTile = new(0, 2, 0);
+            TileCoord waterTile = new(0, 4, 0);
+            TileCoord dilutedTile = new(0, 6, 0);
+
+            Assert.IsTrue(tiles.Pour(fuelTile, Vector2.zero, 0f, new FloorLiquidMix(fuelKind, 1.0f)));
+            Assert.IsTrue(tiles.Pour(oilTile, Vector2.zero, 0f, new FloorLiquidMix(oilKind, 1.0f)));
+            Assert.IsTrue(tiles.Pour(waterTile, Vector2.zero, 0f, new FloorLiquidMix(waterKind, 1.0f)));
+            FloorLiquidMix diluted = new(fuelKind, 0.4f);
+            diluted.Add(waterKind, 0.8f);
+            Assert.IsTrue(tiles.Pour(dilutedTile, Vector2.zero, 0f, diluted));
+
+            int atmosExposures = 0;
+            void CountAtmos(AtmosSimulation _, TileCoord __, float ___) => atmosExposures++;
+            AtmosIgnition.Exposed += CountAtmos;
+            try
+            {
+                Assert.IsFalse(heat.ExposeProjectileImpact(fuelTile, 1.2f), "high wall impact does not ignite floor puddle");
+                Assert.IsFalse(heat.IsBurning(fuelTile));
+
+                Assert.IsTrue(heat.ExposeProjectileImpact(fuelTile, 0.02f), "floor bullet impact ignites welding fuel puddle");
+                Assert.IsTrue(heat.IsBurning(fuelTile));
+
+                Assert.IsTrue(heat.ExposeProjectileImpact(oilTile, 0.02f), "floor bullet impact ignites oil puddle (/tg/ fuel_pool parity)");
+                Assert.IsTrue(heat.IsBurning(oilTile));
+
+                Assert.IsFalse(heat.ExposeProjectileImpact(waterTile, 0.02f), "bullet impact never ignites water");
+                Assert.IsFalse(heat.IsBurning(waterTile));
+
+                Assert.IsFalse(heat.ExposeProjectileImpact(dilutedTile, 0.02f), "water-diluted fuel does not ignite");
+                Assert.IsFalse(heat.IsBurning(dilutedTile));
+
+                Assert.AreEqual(0, atmosExposures, "floor projectile ignition stays strictly separate from AtmosIgnition");
+            }
+            finally
+            {
+                AtmosIgnition.Exposed -= CountAtmos;
+            }
+
+            Assert.IsTrue(RangedShotResolver.IsDamagingProjectile(RangedWeaponProfile.M4));
+            Assert.IsTrue(RangedShotResolver.IsDamagingProjectile(RangedWeaponProfile.LaserRifle));
+            Assert.IsFalse(RangedShotResolver.IsDamagingProjectile(RangedWeaponProfile.Taser), "non-damaging stun projectile does not ignite fuel");
+        }
+
+        private sealed class FakeTerrain : IFloorLiquidTerrain
+        {
+            public FloorLiquidTileKind KindAt(TileCoord tile) => FloorLiquidTileKind.Floor;
+            public bool IsOpen(TileCoord tile, int side) => true;
+            public Vector2 WindAt(TileCoord tile) => Vector2.zero;
+        }
+
+        private sealed class FakeAir : IFloorLiquidAir
+        {
+            public float TemperatureAt(TileCoord tile) => AtmosConstants.StandardTemperature;
+            public float OxygenAt(TileCoord tile) => AtmosConstants.StationOxygenMoles;
+            public float PressureAt(TileCoord tile) => AtmosConstants.StandardPressure;
+            public Vector2 WindAt(TileCoord tile) => Vector2.zero;
+            public void Burnt(TileCoord tile, float litres) { }
         }
 
         private GameObject SpawnPrefab(string path)

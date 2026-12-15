@@ -7,6 +7,25 @@ namespace EditorTests
 {
     public class ProtocolVersionTests
     {
+        // The connect handshake (2026-12_matter-model.md Decision 28): same protocol and same registry hash, sent before the hello.
+        [TestCase(0, true, 0x1234u, true, TestName = "Accepts_SameProtocolAndContent")]
+        [TestCase(0, true, 0x9999u, false, TestName = "Accepts_RefusesOtherContent")]
+        [TestCase(0, false, 0u, false, TestName = "Accepts_RefusesAClientThatSentNoContent")]
+        [TestCase(-1, true, 0x1234u, false, TestName = "Accepts_RefusesAnOlderProtocol")]
+        public void Accepts_TheHandshake(int protocolOffset, bool sentContent, uint content, bool accepted)
+        {
+            System.Func<uint> before = ProtocolVersion.ContentHashSource;
+            try
+            {
+                ProtocolVersion.ContentHashSource = () => 0x1234u;
+                Assert.AreEqual(accepted, ProtocolVersion.Accepts(ProtocolVersion.Current + protocolOffset, sentContent, content));
+            }
+            finally
+            {
+                ProtocolVersion.ContentHashSource = before;
+            }
+        }
+
         [Test]
         public void CountBumps_CountsCommitsWhoseTrailerSaysYes()
         {

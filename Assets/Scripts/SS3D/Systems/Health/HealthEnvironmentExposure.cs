@@ -1,6 +1,7 @@
 using System;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -200,6 +201,24 @@ namespace SS3D.Systems.Health
             return HealthConstants.BreathOxygenMolesPerTick
                 * atmosphereBreathability
                 * Mathf.Min(1f, 2f * Mathf.Clamp01(lungFunction01));
+        }
+
+        /// <summary>
+        /// One breath: takes up to <paramref name="oxygenMoles"/> of O₂ from the cell and gives the same moles of CO₂ back at
+        /// the temperature they left at. Returns the moles taken (0 off the grid or with no oxygen there).
+        /// </summary>
+        public static float ExchangeBreath(AtmosSimulation simulation, TileCoord coord, float oxygenMoles)
+        {
+            if (simulation == null
+                || oxygenMoles <= 0f
+                || !simulation.TryRemoveMoles(coord, AtmosConstants.Oxygen, oxygenMoles, out float removed, out float sourceTemperature)
+                || removed <= 0f)
+            {
+                return 0f;
+            }
+
+            simulation.TryAddMolesAtTemperature(coord, AtmosConstants.CarbonDioxide, removed, sourceTemperature);
+            return removed;
         }
     }
 }

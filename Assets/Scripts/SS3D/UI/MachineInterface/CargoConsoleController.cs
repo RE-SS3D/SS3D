@@ -167,12 +167,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             PackingSlipReceipts.Forget(canvas);
-            if (slip.Container != null)
-            {
-                slip.Container.RemoveItem(slip);
-            }
-
-            ServerManager.Despawn(slip.gameObject);
+            ItemLifecycle.ServerDelete(slip);
             Verdict(conn, $"Order #{record.OrderId}: {verdict.Summary} {PackingSlipAudit.Credits(verdict.Delta)}", verdict.Outcome == PaperworkOutcome.Good);
             RefreshAllViewers();
             return true;

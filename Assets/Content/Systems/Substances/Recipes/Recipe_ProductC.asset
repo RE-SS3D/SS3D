@@ -24,5 +24,5 @@ MonoBehaviour:
   _catalystReagentId: 
   _minimumTemperatureKelvin: -Infinity
   _maximumTemperatureKelvin: Infinity
-  _thermalDeltaKelvin: 5
+  _energyPerMole: 375
   _nearMissHazard: 1

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Visualization;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -87,10 +88,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
             }
         }
 
-        /// <summary>The jet colour for a gas id, from its <see cref="GasDefinition"/> in the gas registry.</summary>
+        /// <summary>The jet colour for a gas id, from its reagent's gas form in the registry.</summary>
         public static Color GasColor(byte gas)
         {
-            GasRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.GasRegistry : null;
+            ReagentRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.Reagents : null;
             return JetColor(GasVisualProfileBuilder.ResolveProfile(registry, gas));
         }
 

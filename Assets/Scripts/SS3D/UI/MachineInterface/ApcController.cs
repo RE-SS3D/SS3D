@@ -334,7 +334,7 @@ namespace SS3D.UI.MachineInterface
             // still spawned, so the cell leaves the network cleanly instead of as a destroyed child.
             if (InstanceFinder.IsServerStarted)
             {
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                ItemLifecycle.ServerDeleteContents(gameObject);
             }
 
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))

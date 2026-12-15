@@ -262,7 +262,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             foreach ((HandSide side, Item item) in _leaving)
             {
-                bool putAway = Time.time < _storingUntil[(int)side] || item == null || item.IsDeinitializing || item.LocalHolder != null;
+                bool putAway = Time.time < _storingUntil[(int)side] || item == null || item.IsDeinitializing || item.AppliedHolder != null;
                 Play(side, putAway);
             }
 
