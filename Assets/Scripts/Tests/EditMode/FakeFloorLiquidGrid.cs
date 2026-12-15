@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
+using Unity.Collections;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
@@ -60,6 +61,14 @@ namespace SS3D.Tests.EditMode
             _index.TryGetValue(FloorLiquidTiles.Beside(CoordOf(cell), side).Grid, out int next) ? next : -1;
 
         public Vector2 WindAt(int cell) => _wind?.Invoke(CoordOf(cell)) ?? Vector2.zero;
+
+        public void FillWind(NativeList<int> cells, NativeArray<Vector2> wind)
+        {
+            for (int i = 0; i < cells.Length; i++)
+            {
+                wind[cells[i]] = WindAt(cells[i]);
+            }
+        }
 
         public bool TryGetAir(int cell, out float kelvin, out float heatCapacity)
         {

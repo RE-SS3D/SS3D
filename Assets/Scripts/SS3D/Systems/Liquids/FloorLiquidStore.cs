@@ -65,10 +65,41 @@ namespace SS3D.Systems.Liquids
         public float4 CornerPace;
     }
 
+    /// <summary>A list of cells with each cell's place in it (−1 when out), so a cell leaves by swapping with the last. Burst-safe.</summary>
+    internal static class FloorLiquidList
+    {
+        public static void Add(NativeList<int> list, NativeArray<int> slots, int cell)
+        {
+            if (slots[cell] >= 0)
+            {
+                return;
+            }
+
+            slots[cell] = list.Length;
+            list.Add(cell);
+        }
+
+        public static void Remove(NativeList<int> list, NativeArray<int> slots, int cell)
+        {
+            int slot = slots[cell];
+            if (slot < 0)
+            {
+                return;
+            }
+
+            int last = list[list.Length - 1];
+            list[slot] = last;
+            slots[last] = slot;
+            list.RemoveAt(list.Length - 1);
+            slots[cell] = -1;
+        }
+    }
+
     /// <summary>
     /// The liquid on the floor, by the grid's cell index (2026-12_matter-model.md, Decisions 46 and 52): a cell a slot in
-    /// native arrays sized by <see cref="IFloorLiquidGrid.CellCount"/>, and the wet and the awake cells each in a list, with
-    /// each cell's place in it, so either is walked without the rest and a cell leaves it by swapping with the last.
+    /// native arrays sized by <see cref="IFloorLiquidGrid.CellCount"/>, and the wet and the awake cells each in a list
+    /// (<see cref="FloorLiquidList"/>), so either is walked without the rest. Every cell's ways out are kept
+    /// (<see cref="Links"/>), so the step's job (<see cref="FloorLiquidStepJob"/>) can wet a dry cell, and so is its scratch.
     /// <see cref="Sync"/> keeps it on its grid: a grown grid grows the arrays and moves nothing; a new grid source moves every
     /// wet cell over by its tile, and drops one the new grid hasn't. Owns native memory: dispose it.
     /// </summary>
@@ -80,6 +111,10 @@ namespace SS3D.Systems.Liquids
         private NativeArray<FloorLiquidLinks> _links;
         private NativeArray<int> _wetSlot;
         private NativeArray<int> _awakeSlot;
+        private NativeArray<Vector2> _wind;
+        private NativeArray<FloorLiquidChange> _changes;
+        private NativeArray<int> _changeStamp;
+        private NativeArray<int> _blownStamp;
         private NativeList<int> _wet;
         private NativeList<int> _awake;
         private object _source;
@@ -89,6 +124,11 @@ namespace SS3D.Systems.Liquids
         {
             _wet = new NativeList<int>(LeastCapacity, Allocator.Persistent);
             _awake = new NativeList<int>(LeastCapacity, Allocator.Persistent);
+            Order = new NativeList<int>(LeastCapacity, Allocator.Persistent);
+            Changed = new NativeList<int>(LeastCapacity, Allocator.Persistent);
+            Gone = new NativeList<int>(LeastCapacity, Allocator.Persistent);
+            Touched = new NativeList<int>(LeastCapacity, Allocator.Persistent);
+            NewWet = new NativeList<int>(LeastCapacity, Allocator.Persistent);
             Resize(LeastCapacity);
         }
 
@@ -103,11 +143,37 @@ namespace SS3D.Systems.Liquids
 
         public NativeArray<FloorLiquidLinks> Links => _links;
 
+        public NativeArray<int> WetSlots => _wetSlot;
+
+        public NativeArray<int> AwakeSlots => _awakeSlot;
+
+        /// <summary>The wind over each wet cell, a drain's pull in it, as of the step's start.</summary>
+        public NativeArray<Vector2> Wind => _wind;
+
+        /// <summary>The step's scratch: each cell's change, valid where its stamp is the step's.</summary>
+        public NativeArray<FloorLiquidChange> Changes => _changes;
+
+        public NativeArray<int> ChangeStamps => _changeStamp;
+
+        public NativeArray<int> BlownStamps => _blownStamp;
+
         /// <summary>The wet cells, in no order.</summary>
         public NativeList<int> Wet => _wet;
 
         /// <summary>The awake cells, in no order: a subset of the wet ones.</summary>
         public NativeList<int> Awake => _awake;
+
+        /// <summary>The step's scratch lists: the awake cells it began with, the cells it changed in order, the ones that dried.</summary>
+        public NativeList<int> Order { get; }
+
+        public NativeList<int> Changed { get; }
+
+        public NativeList<int> Gone { get; }
+
+        /// <summary>Cells the step changed, for sending; and cells it wetted, whose edges the terrain must give.</summary>
+        public NativeList<int> Touched { get; }
+
+        public NativeList<int> NewWet { get; }
 
         public int WetCount => _wet.Length;
 
@@ -143,38 +209,25 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Takes a dry cell into the wet list. Its contents are the caller's to set.</summary>
-        public void AddWet(int cell)
-        {
-            if (_wetSlot[cell] >= 0)
-            {
-                return;
-            }
-
-            _wetSlot[cell] = _wet.Length;
-            _wet.Add(cell);
-            _links[cell] = LinksOf(cell);
-        }
+        public void AddWet(int cell) => FloorLiquidList.Add(_wet, _wetSlot, cell);
 
         /// <summary>Dries a cell: it leaves the wet and awake lists and holds nothing.</summary>
         public void RemoveWet(int cell)
         {
             Sleep(cell);
-            RemoveFrom(_wet, _wetSlot, cell);
+            FloorLiquidList.Remove(_wet, _wetSlot, cell);
             _cells[cell] = default;
         }
 
         public void Wake(int cell)
         {
-            if (_awakeSlot[cell] >= 0 || _wetSlot[cell] < 0)
+            if (_wetSlot[cell] >= 0)
             {
-                return;
+                FloorLiquidList.Add(_awake, _awakeSlot, cell);
             }
-
-            _awakeSlot[cell] = _awake.Length;
-            _awake.Add(cell);
         }
 
-        public void Sleep(int cell) => RemoveFrom(_awake, _awakeSlot, cell);
+        public void Sleep(int cell) => FloorLiquidList.Remove(_awake, _awakeSlot, cell);
 
         /// <summary>Every wet cell, into <paramref name="cells"/>.</summary>
         public void CopyWet(System.Collections.Generic.List<int> cells)
@@ -185,9 +238,6 @@ namespace SS3D.Systems.Liquids
                 cells.Add(_wet[i]);
             }
         }
-
-        /// <summary>A cell's ways out: cached for a wet one, looked up for a dry one.</summary>
-        public FloorLiquidLinks LinksAround(int cell) => _wetSlot[cell] >= 0 ? _links[cell] : LinksOf(cell);
 
         /// <summary>Dries every cell, keeping the arrays and the grid.</summary>
         public void Clear()
@@ -212,12 +262,21 @@ namespace SS3D.Systems.Liquids
                 _links.Dispose();
                 _wetSlot.Dispose();
                 _awakeSlot.Dispose();
+                _wind.Dispose();
+                _changes.Dispose();
+                _changeStamp.Dispose();
+                _blownStamp.Dispose();
             }
 
             if (_wet.IsCreated)
             {
                 _wet.Dispose();
                 _awake.Dispose();
+                Order.Dispose();
+                Changed.Dispose();
+                Gone.Dispose();
+                Touched.Dispose();
+                NewWet.Dispose();
             }
 
             Grid = null;
@@ -226,17 +285,11 @@ namespace SS3D.Systems.Liquids
 
         private FloorLiquidLinks LinksOf(int cell)
         {
-            if (Grid == null)
-            {
-                return new FloorLiquidLinks { Sides = -1, Corners = -1 };
-            }
-
             TileCoord coord = Grid.CoordOf(cell);
             FloorLiquidLinks links = default;
             for (int way = 0; way < 4; way++)
             {
-                int side = Grid.Beside(cell, way);
-                links.Sides[way] = side;
+                links.Sides[way] = Grid.Beside(cell, way);
                 links.SidePace[way] = FloorLiquidTiles.Pace(coord, FloorLiquidTiles.Beside(coord, way));
 
                 TileCoord past = FloorLiquidEdges.Diagonal(coord, way);
@@ -247,6 +300,15 @@ namespace SS3D.Systems.Liquids
             return links;
         }
 
+        // Every cell's ways out, again: a new chunk may have put cells beside old ones.
+        private void LinkAll()
+        {
+            for (int cell = 0; cell < _cellCount; cell++)
+            {
+                _links[cell] = LinksOf(cell);
+            }
+        }
+
         private void Grow(int cellCount)
         {
             if (cellCount > _cells.Length)
@@ -255,12 +317,7 @@ namespace SS3D.Systems.Liquids
             }
 
             _cellCount = cellCount;
-
-            // A new chunk may have put cells beside the wet ones.
-            for (int i = 0; i < _wet.Length; i++)
-            {
-                _links[_wet[i]] = LinksOf(_wet[i]);
-            }
+            LinkAll();
         }
 
         private int Remap(IFloorLiquidGrid grid)
@@ -284,6 +341,7 @@ namespace SS3D.Systems.Liquids
                 Resize(Mathf.Max(_cellCount, _cells.Length * 2));
             }
 
+            LinkAll();
             int dropped = 0;
             for (int i = 0; i < wet; i++)
             {
@@ -309,6 +367,10 @@ namespace SS3D.Systems.Liquids
             _links = Resized(_links, capacity, default);
             _wetSlot = Resized(_wetSlot, capacity, -1);
             _awakeSlot = Resized(_awakeSlot, capacity, -1);
+            _wind = Resized(_wind, capacity, default);
+            _changes = Resized(_changes, capacity, default);
+            _changeStamp = Resized(_changeStamp, capacity, 0);
+            _blownStamp = Resized(_blownStamp, capacity, 0);
         }
 
         private static NativeArray<T> Resized<T>(NativeArray<T> old, int capacity, T fill)
@@ -328,21 +390,6 @@ namespace SS3D.Systems.Liquids
             }
 
             return grown;
-        }
-
-        private static void RemoveFrom(NativeList<int> list, NativeArray<int> slots, int cell)
-        {
-            int slot = slots[cell];
-            if (slot < 0)
-            {
-                return;
-            }
-
-            int last = list[list.Length - 1];
-            list[slot] = last;
-            slots[last] = slot;
-            list.RemoveAt(list.Length - 1);
-            slots[cell] = -1;
         }
     }
 }

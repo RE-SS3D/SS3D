@@ -4,6 +4,7 @@ using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
+using Unity.Collections;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Matter
@@ -132,6 +133,47 @@ namespace SS3D.Tests.EditMode.Matter
             AssertAgree();
         }
 
+        // The step's wind (Decision 49) is atmos's own, cell for cell, in a room blowing out through a hole.
+        [Test]
+        public void AtmosGrid_FillsTheWindAtmosSamples()
+        {
+            for (int x = 0; x <= 6; x++)
+            {
+                for (int y = 0; y <= 4; y++)
+                {
+                    _tiles.Floor(x, y);
+                }
+            }
+
+            _tiles.Space(7, 2);
+            Simulate(new Vector2Int(0, 0));
+            for (int tick = 0; tick < 10; tick++)
+            {
+                _simulation.Tick(AtmosConstants.TickInterval);
+            }
+
+            var grid = new AtmosFloorLiquidGrid(_simulation, null);
+            using var cells = new NativeList<int>(Allocator.TempJob);
+            using var wind = new NativeArray<Vector2>(grid.CellCount, Allocator.TempJob);
+            for (int cell = 0; cell < grid.CellCount; cell++)
+            {
+                cells.Add(cell);
+            }
+
+            grid.FillWind(cells, wind);
+
+            float strongest = 0f;
+            for (int cell = 0; cell < grid.CellCount; cell++)
+            {
+                Vector3 sampled = AtmosWind.SampleCell(_simulation, cell);
+                Assert.That(wind[cell].x, Is.EqualTo(sampled.x).Within(1e-4f), $"cell {cell}");
+                Assert.That(wind[cell].y, Is.EqualTo(sampled.z).Within(1e-4f), $"cell {cell}");
+                strongest = Mathf.Max(strongest, wind[cell].magnitude);
+            }
+
+            Assert.That(strongest, Is.GreaterThan(1f), "the hole blows");
+        }
+
         [Test]
         public void TheFakeGrid_CoversWhatItsTerrainNames_AndOnlyGrows()
         {
@@ -226,6 +268,8 @@ namespace SS3D.Tests.EditMode.Matter
         private sealed class FakeTiles : ITileQueryService
         {
             private readonly Dictionary<TileCoord, TileOccupancy> _occupancy = new();
+
+            public void Space(int x, int y) => Set(x, y, new TileOccupancy { HasTurf = true });
 
             public void Floor(int x, int y, byte blockedEdges = 0) =>
                 Set(x, y, new TileOccupancy { HasPlenum = true, HasTurf = true, BlockedEdges = blockedEdges });

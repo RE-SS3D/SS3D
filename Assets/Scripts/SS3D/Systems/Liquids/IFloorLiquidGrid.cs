@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile;
+using Unity.Collections;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -25,6 +26,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>The wind over a cell, in metres per second: x along +X, y along +Z. A floor drain's pull isn't in it.</summary>
         Vector2 WindAt(int cell);
+
+        /// <summary>Writes <see cref="WindAt"/> of each of <paramref name="cells"/> into <paramref name="wind"/>, by cell.</summary>
+        void FillWind(NativeList<int> cells, NativeArray<Vector2> wind);
 
         /// <summary>A cell's air: its temperature and its heat capacity in J/K. False where it has no gas.</summary>
         bool TryGetAir(int cell, out float kelvin, out float heatCapacity);
