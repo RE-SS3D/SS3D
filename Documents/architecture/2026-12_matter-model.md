@@ -280,7 +280,7 @@ No assertion of #1786's suite, the heat tests or phase 0's pins is planned to ch
 
 **Blind lane** (EditMode, no running game):
 
-- [ ] `pins`: on today's code first, new pins: a 10 L water spill's and a 10 L blood spill's settle time and covered tiles; the front of a flooded 6 × 6 room through an opened door after 2 s, with surge; a breach draining a 3 × 3 room; per-kind drift over 1,500 steps.
+- [x] `pins`: on today's code first, new pins: a 10 L water spill's and a 10 L blood spill's settle time and covered tiles; the front of a flooded 6 × 6 room through an opened door after 2 s, with surge; a breach draining a 3 × 3 room; per-kind drift over 1,500 steps. `MatterBaselineSpreadTests`: water settles in 7.6 s over 22 tiles, blood in 6.4 s over 13; the door flood's front is 5 tiles out with 21.9 L through; the breach loses half in 2.6 s and keeps 1.23 L after 30 s, the corners beside the hole holding their film against the wall. Per-kind drift is held to 0.25 % in `MatterBaselineFloorTests`.
 - [ ] `grid`: `IFloorLiquidGrid`, `AtmosFloorLiquidGrid`, the fake grid; an agreement test on a real `AtmosSimulation` over a fake `ITileQueryService` (a floor side is open to liquid exactly when atmos links it to a floor cell; doors open and shut; a window on an edge).
 - [ ] `store`: `FloorLiquidStore` (arrays, wet list, active list, grow, remap, dispose), `FloorLiquidEdgeCache` (Decision 48), the kind table.
 - [ ] `step-jobs`: `FloorLiquidStepJobs`: wind, the three spread passes, `Blow`, apply, surge, `Age`, in Burst (Decisions 49, 51, 52).
