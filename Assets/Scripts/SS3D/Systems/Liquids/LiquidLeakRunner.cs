@@ -28,15 +28,23 @@ namespace SS3D.Systems.Liquids
 
         private void FixedUpdate()
         {
+            StepActive(Time.fixedDeltaTime);
+        }
+
+        internal static void StepActive(float dt)
+        {
             if (Active.Count == 0)
                 return;
 
-            float dt = Time.fixedDeltaTime;
-            for (int i = Active.Count - 1; i >= 0; i--)
+            LeakableLiquidContainer[] snapshot = Active.ToArray();
+            for (int i = snapshot.Length - 1; i >= 0; i--)
             {
-                LeakableLiquidContainer container = Active[i];
+                LeakableLiquidContainer container = snapshot[i];
+                if (!Active.Contains(container))
+                    continue;
+
                 if (container == null || !container.ServerStepLeak(dt))
-                    Active.RemoveAt(i);
+                    Unregister(container);
             }
         }
 

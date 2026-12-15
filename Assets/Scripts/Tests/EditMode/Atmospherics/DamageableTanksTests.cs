@@ -325,6 +325,35 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void LiquidLeakRunner_DrainingTankDoesNotRemoveAnotherActiveTank()
+        {
+            GameObject drainingGo = SpawnPrefab(WaterTankPath);
+            SubstanceContainer drainingContents = drainingGo.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer drainingLeak = drainingGo.GetComponent<LeakableLiquidContainer>();
+            drainingContents.Init(20f, false);
+            drainingContents.Add(ReagentIds.Water, 20f);
+            Assert.IsTrue(drainingLeak.ServerSetTapOpen(true));
+
+            GameObject continuingGo = SpawnPrefab(WaterTankPath);
+            SubstanceContainer continuingContents = continuingGo.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer continuingLeak = continuingGo.GetComponent<LeakableLiquidContainer>();
+            continuingContents.Init(5000f, false);
+            continuingContents.Add(ReagentIds.Water, 5000f);
+            Assert.IsTrue(continuingLeak.ServerSetTapOpen(true));
+
+            LiquidLeakRunner.StepActive(1f);
+
+            Assert.IsTrue(drainingContents.IsEmpty);
+            Assert.Less(continuingContents.CurrentVolumeMl, 5000f);
+            float afterFirstStep = continuingContents.CurrentVolumeMl;
+
+            LiquidLeakRunner.StepActive(1f);
+
+            Assert.Less(continuingContents.CurrentVolumeMl, afterFirstStep,
+                "the other active tank remains registered and continues leaking");
+        }
+
+        [Test]
         public void FuelTank_ColdMeleeLeaks_HeatOrShotDetonatesOnce_AndEmptyNeverDetonates()
         {
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
