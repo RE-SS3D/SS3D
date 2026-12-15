@@ -1,0 +1,86 @@
+@import url("../../Tokens/ui-tokens.uss");
+
+/*
+ * The held item menu, from the UI bible's #held specimen (Documents/plans/assets/ui-bible/components.css, "Held item menu"):
+ * the radial's parts unrolled into a row over the right-clicked inventory slot. Its black band is a bar of verb
+ * containers, its wedge a lit container that slides to the verb under the pointer, its petals the same icon over name, and
+ * a caret points down at the slot. HeldItemMenuView places the bar (left, top), slides the lit container (translate and
+ * width, read from the laid-out containers) and does the picking (HeldItemMenuRules.VerbAt), so nothing here takes the
+ * pointer.
+ */
+.held-item-menu {
+    position: absolute;
+}
+
+/* The containers 4 px in from the edge and 2 px apart: the bar's 3 px padding plus each container's 1 px margin, as a
+   storage panel's. Corners fixed in px, so a long row keeps them, and parallel to the containers'. */
+.held-item-menu__band {
+    flex-direction: row;
+    padding: 3px;
+    border-radius: var(--ui-held-band-radius);
+    background-color: var(--ui-held-band);
+}
+
+/* The wedge's part: the container under the pointer lit, out while the pointer is off the bar. White at 20 %, not the
+   bible's 41 %, as the radial's wedge: UI Toolkit blends in linear space, so the same alpha reads far whiter than on the
+   web and drowns the lit verb's white icon and name. The view sets its translate and width to the lit container's. */
+.held-item-menu__slice {
+    position: absolute;
+    left: 0;
+    top: var(--ui-held-pad);
+    width: var(--ui-held-cell);
+    height: var(--ui-held-cell-height);
+    border-radius: var(--ui-held-radius);
+    background-color: rgba(255, 255, 255, 0.2);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.09s;
+}
+
+.held-item-menu__slice--on {
+    opacity: 1;
+}
+
+/* One verb's container: the radial petal's icon over name, centred with 10 % padding round it. At least 72 px, and wider
+   for a long name, which keeps the same 7 px either side (owner, 2026-12-14: "View Backpack" ran out of its box). */
+.held-item-menu__verb {
+    min-width: var(--ui-held-cell);
+    height: var(--ui-held-cell-height);
+    padding-left: var(--ui-held-label-pad);
+    padding-right: var(--ui-held-label-pad);
+    margin: 1px;
+    align-items: center;
+    justify-content: center;
+}
+
+.held-item-menu__icon {
+    width: 28px;
+    height: 28px;
+    margin: 2px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.94);
+}
+
+.held-item-menu__label {
+    margin: 5px 0 0 0;
+    padding: 0;
+    font-size: var(--ui-type-label);
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    /* The baked fonts are static font assets, which only the standard text generator draws: with the default one the name
+       measures 0 x 0 and shows nothing. */
+    -unity-text-generator: standard;
+    -unity-text-align: upper-center;
+}
+
+/* The storage caret's sprite in the bar's black, its point on the hand's centre, 5 px up into the bar so no seam shows.
+   The view sets left (the hand's centre) and top (the bar's bottom less the overlap). */
+.held-item-menu__caret {
+    position: absolute;
+    width: 24px;
+    height: 14px;
+    background-image: url("project://database/Assets/Art/Graphics/UI/Chrome/DropdownArrow.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-background-image-tint-color: var(--ui-held-band);
+}

@@ -136,7 +136,7 @@
 .gp .alert-chip { animation: gp-pop 220ms ease-out calc(var(--i, 0) * 60ms) both; }
 .gp .alert-chip--critical .alert-chip__box { animation: gp-halo 900ms ease-in-out infinite; --halo: rgba(242, 88, 74, 0.45); }
 .gp .alert-chip--critical .alert-chip__glyph { animation: gp-beat 900ms ease-in-out infinite; }
-.gp .inventory-slot--active-hand .inventory-slot__well { animation: gp-halo 2.4s ease-in-out infinite; }
+/* The selected hand's halo no longer pulses: it stays on (skin.css; owner, 2026-12-15). */
 .gp .hands-gear-strip__hands--dual-wield .hands-gear-strip__dual-link { animation: gp-clip 200ms ease-out both; }
 @keyframes gp-clip { from { scale: 0.3 1; opacity: 0; } }
 .gp .inventory-slot--pending .inventory-slot__well { border-style: dashed; animation: gp-blink 800ms ease-in-out infinite; }
@@ -150,7 +150,7 @@
 .gp .storage-panel,
 .gp .machine-window { animation: gp-rise 180ms ease-out both; }
 .gp .storage-drag-ghost { animation: gp-bob 700ms ease-in-out infinite; }
-.gp .intent-toggle__segment--active { animation: gp-pop 180ms ease-out; }
+/* Intent morphs between its icons on a change (skin.css transitions; owner, 2026-12-15). */
 .gp .main-hud-notice { animation: gp-rise 220ms ease-out both; }
 .gp .gn.zone-target-reticle--hit .zone-target-reticle__shake { animation: gp-shake 300ms ease-out both; }
 .gp .examine-hover-name,

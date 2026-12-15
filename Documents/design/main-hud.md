@@ -31,22 +31,28 @@ Visual language matches the diagnostic interface and radial menu work already do
 
 | Zone | Contents | Always visible? |
 |---|---|---|
-| Top-left | Vitals cluster (§5) | Yes, compact |
 | Top-right | Alert icon stack (§9) | Only active alerts |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
 | Right edge, middle | Out-of-character column — OOC, LOOC, dead chat, admin (`comms.md` §7) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Drawn in the UI bible | Ability bar (§8a) | Only while something grants you an ability |
-| Bottom-right | Intent module — help/harm toggle + modifier hints (§7) | Yes |
+| Right edge, lower | Vitals column — health, body, internals (§5), under the out-of-character column | Yes |
+| Bottom-right | Intent module — one square showing help or harm, docked on the right edge (§7) | Yes |
 
 Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
 
-## 5. Vitals cluster — doll replacement, part 1
+## 5. Vitals column — health, body, internals
 
-A small always-on card, not a body diagram — clicking it opens self-examine (`examine.md` §2): an aggregate condition read plus four thin bars (brute, burn, toxin, oxy), each rendered as a labeled icon + bar rather than a silhouette. Bars that are at zero stay visually quiet — no "OK" clutter, just a flat empty bar — so the cluster only draws the eye when something's actually wrong.
+Three icons down the right edge, under the out-of-character column and clear of the intent module, each half again a gear slot's size, always on (owner, 2026-12-14, after /tg/'s health, health doll and internals icons in `screen_gen.dmi`; its mood face is left out). They sit on the world with no panel behind them, only a faint dark glow. Pointed at, each names itself.
 
-**Screen-space feedback carries the rest of the load that the doll used to:**
+- **Health:** a heartbeat trace in the colour of your health band, with a bright pulse running along it once a beat. The bands are /tg/'s (`carbon.dm`): full; over 80, 60, 40, 20 and 0 % of max health; crit; dead. Health here is this body's damage summed as /tg/ sums its own, and crit and dead are the body's own states (`health.md` §7). The trace goes from green to red through them and its beat races in the two worst. Its words are /tg/'s too: 100 % only when full and nothing in between, so you read your health from the colour, not a number. In crit, CRIT. flashes on a plate over a flat bar with a red pulse running along it; dead, DEAD sits on a red plate over a grey bar.
+- **Body:** the health scanner's doll, small, in /tg/'s doll colours: each part goes from blue when unhurt through lime, yellow, amber and orange to blinking red as its damage nears its limit. A lost part blinks grey, a disabled one is a red and grey checker, and dead the whole doll is grey. A wounded part's outline pulses red, as /tg/'s does. Clicking it checks you over (examine yourself, `examine.md` §2), as /tg/'s doll does.
+- **Internals:** the mask and tank with the state's word: OFF, ON, and ON on red with an empty tank. Clicking it turns internals on or off. /tg/'s icon file draws the third state but its code never shows it; here it warns that you are breathing from nothing.
+
+This replaces the earlier plan here, a top-left card of four damage bars that avoided a body diagram (owner, 2026-12-14).
+
+**Screen-space feedback backs the column up:**
 
 | Condition | Feedback |
 |---|---|
@@ -59,7 +65,7 @@ This is diegetic in the same sense the hacking interface is diegetic — the pla
 
 **On-demand detail:** examining yourself (`examine.md` §2) describes your condition in plain sentences — "your left arm is badly bruised", "you feel light-headed". A per-limb readout is a later pass (`health.md` §7).
 
-**The body itself is the doll now:** damage renders directly on the character model — visible wounds, blood, burns, a limp on a hurt leg — both to the player (via self-view/camera framing) and to anyone else looking at them. This is a genuine upgrade over the old system: a medic can eyeball someone's injuries at a glance without opening anything, which SS13's 2D sprites couldn't really do.
+**The body shows its damage too:** damage renders directly on the character model — visible wounds, blood, burns, a limp on a hurt leg — both to the player (via self-view/camera framing) and to anyone else looking at them. This is a genuine upgrade over the old system: a medic can eyeball someone's injuries at a glance without opening anything, which SS13's 2D sprites couldn't really do. The HUD doll is for your own body, which you mostly can't see.
 
 ## 6. Zone targeting — doll replacement, part 2
 
@@ -79,7 +85,7 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 ## 7. Intent & combat verbs
 
-SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
+SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. On screen the toggle is one square showing the intent there is, an open palm on green or a fist on red, docked on the screen's right edge like the OOC tab so it comes in from outside the screen, and a change morphs one icon into the other (owner, 2026-12-15). Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
 
 | Input | Result |
 |---|---|
@@ -132,9 +138,11 @@ No hidden state changes what a click means: a click with cuffs in hand cuffs, a 
 
 Previously left out of scope on the interaction-menu pass; covered here.
 
-- Bottom-center: two hand slots, unchanged from SS13's swap convention. Active hand gets a distinct border.
-- A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
-- Drag-and-drop between hands, gear strip, open storage panels and the world is one consistent drag language.
+- Bottom-center: two hand slots, unchanged from SS13's swap convention. Active hand gets a distinct border, with a faint ring just outside it that is always on (owner, 2026-12-15). Every slot, here and in every container, has a soft dark shadow under its line and its item, for contrast over the world (owner, 2026-12-15). The hands themselves are the strip's centre: the gear slots hang off their left and the EVA switches off their right, so neither moves the hands off the middle of the screen (owner, 2026-12-11 and 2026-12-14). Each hand is a wide slot marked L or R in its inner top corner.
+- A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. Belt, ID and back sit left of the hands, the pocket right of them. The empty ID slot shows a card turned 45° left. The pocket is only its glyph, with no frame or open button, and never shows what is in it: a click with an empty hand opens its panel (owner, 2026-12-15). The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
+- Slots show no names by themselves, and neither do the EVA switches or the equipment Expand toggle. Holding Shift, the examine key, shows the name of the one under the pointer, or of the item in a slot (owner, 2026-12-15).
+- Drag-and-drop between hands, gear strip, open storage panels and the world is one consistent drag language. Only the item's icon follows the pointer, with no slot around it (owner, 2026-12-15).
+- **An item's menu opens over its slot** (owner requests 2026-12-14). A right click on an item in your inventory (in a hand, a gear or equipment slot, or an open storage panel) lists what it can do in a row just above that slot: for the held item what you can do with it and its own verbs, as a right click in the world lists them (a gun's two-hand grip, fire mode and reload; owner, 2026-12-14), less Drop, which needs a spot on the floor; for anything else what the held item can do with it, each an icon over its name, the one under the pointer lit, and a small caret pointing down at the slot. It behaves as the radial does: a left click picks a verb, and a click off the row or a second right click closes it. A right click on something in the world still opens the radial. This is BYOND's right-click verb list for something you carry, kept beside the slot it sits in instead of at the pointer, since the item is right there; the use key (E) still runs the held item's first verb, as SS13's Z runs `attack_self`.
 - **Item icons read like SS13's sprites.** An item's icon shows the whole item, centred and filling its slot, so a glance at the hands or gear strip tells you what you're holding as SS13's 32 px sprite does. The default is a flat orthographic view of the item at rest. An item may be framed on its own: turned to the side that identifies it, zoomed and moved to fill the slot, or seen through a perspective lens when foreshortening makes it easier to recognise. Small or oddly shaped things, such as body parts and organs, need this most, because a fit to their whole bounds leaves them tiny and off-centre (`vision.md` §3: 3D must not make an item harder to read than the 2D original).
 
 ## 8a. Ability bar
@@ -161,7 +169,7 @@ Comms grew into its own system — local speech bubbles, distance/occlusion, cro
 
 | HUD element | Touches existing system |
 |---|---|
-| Vitals cluster, on-demand readout | Per-limb damage model (unchanged data layer) |
+| Vitals column (health band, body doll), on-demand readout | Per-limb damage model (unchanged data layer) |
 | Zone targeting | Combat/medical damage application, character skeleton/rig |
 | Hands, gear strip | `inventory-storage.md` §3, §6 |
 | Intent module | Click-resolution logic (what a plain click and each modifier+click does) |

@@ -5,6 +5,7 @@ using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.UI.MainHud.Components;
+using SS3D.UI.MainHud.Vitals;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -66,6 +67,8 @@ namespace SS3D.UI.MainHud
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
         private PinpointerChip _pinpointerChip;
+        private VitalsColumn _vitals;
+        private readonly VitalsHud _vitalsHud = new();
         private IntentModule _intentModule;
         private ZoneTargetReticle _zoneReticle;
         private ZoneReticleDriver _zoneReticleDriver;
@@ -115,6 +118,7 @@ namespace SS3D.UI.MainHud
             _zoneReticle = null;
             _zoneReticleDriver = null;
             _pinpointerChip = null;
+            _vitals = null;
         }
 
         /// <summary>
@@ -371,15 +375,21 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.SetActiveHand(leftIsActive);
         }
 
-        /// <summary>Panel-space bounds of a gear slot, used to anchor its storage panel near the click.</summary>
-        public UnityEngine.Rect GetGearSlotWorldBound(HandsGearStrip.GearSlot slot)
-        {
-            return _handsGearStrip.GetGearSlotWorldBound(slot);
-        }
-
         public EquipmentGrid Equipment => _equipmentGrid;
 
         public HandsGearStrip HandsGear => _handsGearStrip;
+
+        /// <summary>
+        /// Slot and item names, and the EVA switches' and the Expand toggle's, show under the pointer only while examine
+        /// (Shift) is held (owner, 2026-12-15; MainHud.uss, HandsGearStrip.uss, EquipmentGrid.uss).
+        /// </summary>
+        public void ShowSlotNames(bool show) => _root?.EnableInClassList("main-hud--examine", show);
+
+        /// <summary>Health, body and internals down the right edge (main-hud.md §5), read from the local body each frame.</summary>
+        public void RefreshVitals(GameObject player)
+        {
+            _vitalsHud.Refresh(player, _vitals);
+        }
 
         private void SetVisibleImmediate(bool visible)
         {
@@ -517,14 +527,14 @@ namespace SS3D.UI.MainHud
             _helmetChip = new GearToggleChip(_icons.Head, "Helmet");
             _helmetChip.Clicked += () => HelmetToggleRequested?.Invoke();
 
-            // Absolute, so the strip stays centered when a chip appears.
+            // After the pocket, off the hands' right, so the strip stays centered when a chip appears.
             VisualElement gearToggles = new();
             gearToggles.AddToClassList("gear-toggles");
             gearToggles.pickingMode = PickingMode.Ignore;
             gearToggles.Add(_internalsChip);
             gearToggles.Add(_magbootsChip);
             gearToggles.Add(_helmetChip);
-            handsGearZone.Add(gearToggles);
+            _handsGearStrip.SideGroup.Add(gearToggles);
 
             // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
             VisualElement pinpointerHost = new();
@@ -538,6 +548,12 @@ namespace SS3D.UI.MainHud
             _intentModule.ToggleRequested += () => IntentToggleRequested?.Invoke();
             VisualElement intentZone = BuildZone("main-hud__zone--intent", _intentModule);
 
+            // Health, body and internals down the right edge, over the intent module (main-hud.md §5).
+            _vitals = new VitalsColumn();
+            _vitals.BodyClicked += _vitalsHud.ExamineSelf;
+            _vitals.InternalsClicked += () => InternalsToggleRequested?.Invoke();
+            VisualElement vitalsZone = BuildZone("main-hud__zone--vitals", _vitals);
+
             _zoneReticle = new ZoneTargetReticle();
             _zoneReticleDriver = new ZoneReticleDriver();
 
@@ -545,6 +561,7 @@ namespace SS3D.UI.MainHud
             _root.Add(equipmentZone);
             _root.Add(handsGearZone);
             _root.Add(intentZone);
+            _root.Add(vitalsZone);
             _root.Add(_zoneReticle.Root);
         }
 

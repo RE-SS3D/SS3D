@@ -1,3 +1,4 @@
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
@@ -17,7 +18,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         static readonly GpuSet DefaultSet = BuildCoreDefaults();
-        static GasRegistry CachedRegistry;
+        static ReagentRegistry CachedRegistry;
         static GpuSet CachedSet;
 
         public static GpuSet CoreDefaults => DefaultSet;
@@ -26,7 +27,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// Packs visual profiles for GPU upload. Results are cached per registry instance so
         /// the atmos tick path does not allocate every frame.
         /// </summary>
-        public static GpuSet Build(GasRegistry registry)
+        public static GpuSet Build(ReagentRegistry registry)
         {
             if (registry == null)
                 return DefaultSet;
@@ -63,11 +64,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
             return new GpuSet { Scatter = scatter, Emission = emission, Misc = misc };
         }
 
-        /// <summary>The gas's authored profile from <paramref name="registry"/>, or its core default without one.</summary>
-        public static GasVisualProfile ResolveProfile(GasRegistry registry, ushort gasId)
+        /// <summary>The gas's authored profile from its reagent in <paramref name="registry"/>, or its core default without one.</summary>
+        public static GasVisualProfile ResolveProfile(ReagentRegistry registry, ushort gasId)
         {
-            if (registry != null && registry.TryGetDefinition(new GasId(gasId), out GasDefinition definition))
-                return definition.VisualProfile;
+            ReagentDefinition gas = registry != null ? registry.GetGas(gasId) : null;
+            if (gas != null)
+                return gas.GasForm.VisualProfile;
 
             return CoreDefaultProfile(gasId);
         }

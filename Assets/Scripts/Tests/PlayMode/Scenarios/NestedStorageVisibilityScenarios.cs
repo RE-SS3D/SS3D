@@ -76,7 +76,7 @@ namespace SS3D.Tests
 
                 // Taking the medkit out shows it again, but not what is still stored inside it.
                 EmptyHands(Body);
-                storage.RemoveItem(medkit);
+                ItemLifecycle.ServerReleaseInPlace(medkit);
                 Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(medkit), "The medkit goes in the hand");
                 yield return null;
                 Assert.IsTrue(AnyRendererOn(medkit), "The medkit shows in the hand");

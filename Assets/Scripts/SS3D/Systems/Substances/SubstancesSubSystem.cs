@@ -1,24 +1,38 @@
 ﻿using System;
 using System.Collections.Generic;
-using FishNet.Object;
+using SS3D.Core;
 using SS3D.Core.Behaviours;
-using SS3D.Logging;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
 {
+    /// <summary>
+    /// The registry, the reaction resolver, and every server container's heat. Containers react when they change; their heat
+    /// trades with the air on <see cref="TickContainerHeat"/>, which atmos calls after its own tick (the matter tick's
+    /// exchange stage, Decision 9). Only containers off their air's temperature are awake; the rest are checked a few a tick.
+    /// </summary>
     public sealed class SubstancesSubSystem : NetworkSubSystem
     {
+        /// <summary>Ticks over which every sleeping container is checked once for air that has changed under it.</summary>
+        private const int SleepCheckTicks = 5;
+
         [SerializeField]
         private ReagentRegistry _registry;
 
         private ReactionResolver _resolver;
-        private readonly List<SubstanceContainer> _temperatureContainers = new();
-        private bool _hazardStubSubscribed;
+        private readonly List<SubstanceContainer> _containers = new();
+        private readonly List<SubstanceContainer> _awake = new();
+        private int _sleepCursor;
 
         public ReagentRegistry Registry => _registry;
+
+        /// <summary>Server: the air containers trade heat, gas and flame with; null until atmos is up, when rooms are 20 °C.</summary>
+        public ICellAir CellAir { get; set; }
         public ReactionResolver Resolver => _resolver;
         public IReadOnlyList<RecipeDefinition> Recipes => _registry != null ? _registry.Recipes : Array.Empty<RecipeDefinition>();
+
+        /// <summary>Server: containers trading heat now.</summary>
+        public int AwakeContainerCount => _awake.Count;
 
         protected override void OnAwake()
         {
@@ -26,62 +40,83 @@ namespace SS3D.Systems.Substances
             RebuildResolver();
         }
 
-        public override void OnStartServer()
-        {
-            base.OnStartServer();
-            if (!_hazardStubSubscribed)
-            {
-                SubstanceContainer.HazardOccurred += OnHazardStub;
-                _hazardStubSubscribed = true;
-            }
-        }
-
         public override void OnStopServer()
         {
-            if (_hazardStubSubscribed)
-            {
-                SubstanceContainer.HazardOccurred -= OnHazardStub;
-                _hazardStubSubscribed = false;
-            }
-
-            _temperatureContainers.Clear();
+            _containers.Clear();
+            _awake.Clear();
             base.OnStopServer();
         }
 
-        private void Update()
+        /// <summary>
+        /// Server: one step of container heat, <paramref name="deltaTime"/> seconds long. Awake containers trade heat with
+        /// their air and go to sleep once they are within a kelvin of it; a share of the sleeping ones are checked for air
+        /// that has warmed or cooled under them since.
+        /// </summary>
+        public void TickContainerHeat(float deltaTime)
         {
-            if (!IsServerInitialized || _temperatureContainers.Count == 0)
+            ICellAir air = CellAir;
+            if (!IsServerInitialized || air == null)
             {
                 return;
             }
 
-            float dt = Time.deltaTime;
-            for (int i = _temperatureContainers.Count - 1; i >= 0; i--)
+            for (int i = _awake.Count - 1; i >= 0; i--)
             {
-                SubstanceContainer container = _temperatureContainers[i];
-                if (container == null)
+                SubstanceContainer container = _awake[i];
+                if (container != null && container.TickHeat(air, deltaTime))
                 {
-                    _temperatureContainers.RemoveAt(i);
                     continue;
                 }
 
-                container.TickTemperature(dt);
+                if (container != null)
+                {
+                    container.HeatAwake = false;
+                }
+
+                _awake.RemoveAt(i);
+            }
+
+            int count = _containers.Count;
+            int checks = (count + SleepCheckTicks - 1) / SleepCheckTicks;
+            for (int n = 0; n < checks && count > 0; n++)
+            {
+                _sleepCursor = (_sleepCursor + 1) % count;
+                SubstanceContainer container = _containers[_sleepCursor];
+                if (container != null && !container.HeatAwake && container.IsOffAir(air))
+                {
+                    WakeContainer(container);
+                }
             }
         }
 
         public void RegisterContainer(SubstanceContainer container)
         {
-            if (container == null || _temperatureContainers.Contains(container))
+            if (container == null || _containers.Contains(container))
             {
                 return;
             }
 
-            _temperatureContainers.Add(container);
+            _containers.Add(container);
+            WakeContainer(container);
         }
 
         public void UnregisterContainer(SubstanceContainer container)
         {
-            _temperatureContainers.Remove(container);
+            _containers.Remove(container);
+            _awake.Remove(container);
+            container.HeatAwake = false;
+        }
+
+        /// <summary>Server: a registered <paramref name="container"/> trades heat from the next tick, until it settles.</summary>
+        public void WakeContainer(SubstanceContainer container)
+        {
+            if (container == null || container.HeatAwake)
+            {
+                return;
+            }
+
+            container.HeatAwake = true;
+            _awake.Add(container);
         }
 
         public bool TryGetReagent(string reagentId, out ReagentDefinition definition)
@@ -95,21 +130,23 @@ namespace SS3D.Systems.Substances
             return _registry.TryGet(reagentId, out definition);
         }
 
+        /// <summary>The station's registry index for a reagent id; <see cref="ReagentRegistry.None"/> before substances are up.</summary>
+        public static ushort IndexOf(string reagentId) =>
+            CurrentRegistry != null ? CurrentRegistry.IndexOf(reagentId) : ReagentRegistry.None;
+
+        /// <summary>
+        /// The registry: the spawned subsystem's, or before it is up the hub prefab's (the same asset), so a container that
+        /// starts before the hub on a dedicated server still finds its contents.
+        /// </summary>
+        public static ReagentRegistry CurrentRegistry =>
+            SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Registry != null
+                ? substances.Registry
+                : ReagentContentHash.HubRegistry;
+
         public void RebuildResolver()
         {
             _registry?.Initialize();
             _resolver = new ReactionResolver(_registry, Recipes);
-        }
-
-        private static void OnHazardStub(SubstanceContainer container, HazardKind hazard, Vector3 position)
-        {
-            Log.Information(
-                nameof(SubstancesSubSystem),
-                "Hazard stub: {hazard} from {container} at {pos}",
-                Logs.Generic,
-                hazard,
-                container != null ? container.name : "null",
-                position);
         }
     }
 }

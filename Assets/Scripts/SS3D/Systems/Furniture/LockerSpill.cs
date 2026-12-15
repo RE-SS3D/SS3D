@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using SS3D.Core;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -112,23 +110,11 @@ namespace SS3D.Systems.Furniture
             }
 
             item.GiveOwnership(null);
-            PutOnMap(item);
+            ItemLifecycle.ServerTrack(item);
             _contents.Jolt(JoltOnLoss);
             Ignore(item, true);
             _falling.Add(new Falling { Item = item, Since = Time.time });
             Guide(item, carried);
-        }
-
-        /// <summary>
-        /// Puts the item on the map where it is now, as a drop from a hand does, so a save of the map keeps it there. Storing
-        /// it again takes it off.
-        /// </summary>
-        private static void PutOnMap(Item item)
-        {
-            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.GetAsset(item.Asset) is ItemObjectSo asset)
-            {
-                tiles.Construction.TryPlaceItem(asset, item.transform.position, item.transform.rotation, item.gameObject);
-            }
         }
 
         /// <summary>
@@ -158,7 +144,7 @@ namespace SS3D.Systems.Furniture
 
                     if (!taken)
                     {
-                        PutOnMap(item);
+                        ItemLifecycle.ServerTrack(item);
                     }
 
                     _falling.RemoveAt(i);

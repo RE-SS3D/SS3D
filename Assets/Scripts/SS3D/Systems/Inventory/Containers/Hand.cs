@@ -354,10 +354,9 @@ namespace SS3D.Systems.Inventory.Containers
 
             Vector3 origin = RpcInput.IsFinite(from) && DropRules.IsWithinReach(feet, from) ? from : item.transform.position;
             origin = DropRules.ClearOfWalls(feet, origin, body);
-            item.transform.position = origin;
-            physical.position = origin;
-            physical.linearVelocity = DropRules.LaunchVelocity(origin, target, aimed.y, Physics.gravity);
-            physical.angularVelocity = UnityEngine.Random.insideUnitSphere * 4f;
+            ItemUtility.SetWorldPose(item.transform, origin, item.transform.rotation);
+            item.ServerLaunch(DropRules.LaunchVelocity(origin, target, aimed.y, Physics.gravity),
+                UnityEngine.Random.insideUnitSphere * 4f);
         }
 
         /// <summary>
@@ -380,15 +379,18 @@ namespace SS3D.Systems.Inventory.Containers
             float yaw = root.eulerAngles.y + (side * UnityEngine.Random.Range(40f, 100f));
             Vector3 toss = (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * UnityEngine.Random.Range(0.14f, 0.28f))
                 + (Vector3.up * UnityEngine.Random.Range(0.06f, 0.16f));
-            body.AddForce(toss, ForceMode.VelocityChange);
-            body.AddTorque(UnityEngine.Random.insideUnitSphere * 4f, ForceMode.VelocityChange);
+            item.ServerLaunch(body.linearVelocity + toss, body.angularVelocity + (UnityEngine.Random.insideUnitSphere * 4f));
         }
 
+        /// <summary>Server: lets the held item go where it is, on the map.</summary>
         [Server]
         private void DumpHeldItem()
         {
-			Container.Dump();
-            ItemInHand?.GiveOwnership(null);
+            Item item = ItemInHand;
+            if (item != null && ItemLifecycle.ServerReleaseInPlace(item))
+            {
+                item.GiveOwnership(null);
+            }
         }
 
 
@@ -402,20 +404,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             
             ItemInHand.GiveOwnership(null);
-            Item item = ItemInHand;
-            item.Container.RemoveItem(item);
-            ItemUtility.Place(item, position, rotation);
-
-            ItemObjectSo itemObjectSo = SubSystems.Get<TileSubSystem>().GetAsset(item.Asset) as ItemObjectSo;
-            if (itemObjectSo != null)
-            {
-                // Pass the lifted pose from ItemUtility.Place; the raw surface point sinks the item.
-                SubSystems.Get<TileSubSystem>().Construction.TryPlaceItem(
-                    itemObjectSo,
-                    item.transform.position,
-                    item.transform.rotation,
-                    item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(ItemInHand, position, rotation, onSurface: true);
         }
 
         /// <summary>

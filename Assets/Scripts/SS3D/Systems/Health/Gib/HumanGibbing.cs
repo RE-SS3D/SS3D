@@ -328,23 +328,16 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            // Some organs are authored kinematic (the brain, heart and lungs); loose, they fall like anything dropped.
-            if (rigidbody.isKinematic)
-            {
-                item.Unfreeze();
-                if (rigidbody.isKinematic)
-                {
-                    return;
-                }
-            }
-
             Vector3 outwards = item.transform.position - middle;
             outwards.y = 0f;
             outwards = outwards.sqrMagnitude > 1e-4f ? outwards.normalized : GibRemains.OnSphere(random);
             outwards = (outwards + GibRemains.OnSphere(random) * 0.5f + Vector3.up * 0.8f).normalized;
-            rigidbody.linearVelocity = outwards * GibRemains.Range(random, speed.x, speed.y);
-            rigidbody.angularVelocity = GibRemains.OnSphere(random) * (spin * Mathf.PI * 2f * (float)random.NextDouble());
-            GibSettle.AddLoose(rigidbody);
+            // Some organs are authored kinematic (the brain, heart and lungs); loose, a launch makes them physical.
+            if (item.ServerLaunch(outwards * GibRemains.Range(random, speed.x, speed.y),
+                    GibRemains.OnSphere(random) * (spin * Mathf.PI * 2f * (float)random.NextDouble())))
+            {
+                GibSettle.AddLoose(rigidbody);
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

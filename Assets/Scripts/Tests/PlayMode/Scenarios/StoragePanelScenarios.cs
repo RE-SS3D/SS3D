@@ -37,7 +37,7 @@ namespace SS3D.Tests
             extra.SetStackCount(1);
 
             StoragePanelHost host = SubSystems.Get<StoragePanelHost>();
-            host.RequestOpenNear(inventory.containerViewer, storage, new Vector2(300f, 300f));
+            host.RequestOpenNear(inventory.containerViewer, storage, null);
             yield return WaitFor(() => host.IsOpen(storage), "the backpack panel opens");
             yield return WaitFor(() => ShownCount(storage, stack) == "×5", "the panel shows the stack of 5");
 

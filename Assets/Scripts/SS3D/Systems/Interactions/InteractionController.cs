@@ -656,13 +656,12 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>
-        /// Right-click on an inventory slot (HUD well or storage panel): the radial menu for that item, with the selected
-        /// hand as source, the same as right-clicking it in the world. For the held item this is its in-hand menu
-        /// (Drop included); for anything else only target-bound entries show, so the menu never offers the held item's
-        /// own verbs (Drop) as if they were the clicked item's.
+        /// Right-click on an inventory slot (HUD well or storage cell, at <paramref name="slot"/>): the item's menu, as a row over
+        /// the slot, with the selected hand as source. The held item adds its own verbs (a gun's grip and reload); for anything
+        /// else only target-bound entries show, so the menu never offers the held item's own verbs as the clicked item's.
         /// </summary>
         [Client]
-        public void ShowInventoryItemInteractions(Item item)
+        public void ShowInventoryItemInteractions(Item item, Rect? slot = null)
         {
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             if (item == null || hand == null || !_radialMenu.IsAvailable)
@@ -670,7 +669,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            InteractInHand(item.gameObject, hand.gameObject, showMenu: true, includeSourceOnly: hand.ItemInHand == item);
+            InteractInHand(item.gameObject, hand.gameObject, showMenu: true, includeSourceOnly: hand.ItemInHand == item, slot: slot);
         }
 
         /// <summary>Runs an instant verb picked from a world target's radial menu (<see cref="HandleView"/>).</summary>
@@ -699,11 +698,11 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         /// <param name="target">The target clicked on</param>
         /// <param name="source">The current selected item or the hands</param>
-        /// <param name="showMenu">If a selection menu should be shown</param>
-        /// <param name="includeSourceOnly">Keep the source's own verbs (Drop) in the list; off for items not in the source hand.</param>
+        /// <param name="showMenu">If a selection menu should be shown: the row over <c>slot</c> when given, else the wheel</param>
+        /// <param name="includeSourceOnly">Keep own verbs: in a menu on the held item its own, else the hand's; off for other items.</param>
         /// <returns>True when an interaction ran or a menu opened.</returns>
         [Client]
-        public bool InteractInHand(GameObject target, GameObject sourceObject, bool showMenu = false, bool includeSourceOnly = true)
+        public bool InteractInHand(GameObject target, GameObject sourceObject, bool showMenu = false, bool includeSourceOnly = true, Rect? slot = null)
         {
             if (!sourceObject.TryGetComponent(out IInteractionSource source))
             {
@@ -711,13 +710,9 @@ namespace SS3D.Systems.Interactions
             }
 
             InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
-
-            List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
-            List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);
-            if (!includeSourceOnly)
-            {
-                entries = entries.Where(entry => entry.Target != null).ToList();
-            }
+            // A menu on the held item lists its own verbs too, with it as their source, as a world click does.
+            InteractionEvent held = showMenu && includeSourceOnly ? InteractionDiscovery.HeldItemEvent(source, target) : null;
+            List<InteractionEntry> entries = InteractionDiscovery.InHandEntries(interactionEvent, target, held, includeSourceOnly, CurrentIntent);
 
             if (showMenu)
             {
@@ -734,18 +729,18 @@ namespace SS3D.Systems.Interactions
             // Same click menu as the world radial (HandleView); the view keeps the wheel on screen (RadialInteractionMenuView.PositionAt).
             if (showMenu)
             {
-                _radialMenu.Open(entries, interactionEvent, (entry, pickEvent) => RunInHandInteraction(entry, pickEvent, target, sourceObject));
+                _radialMenu.Open(entries, interactionEvent, (entry, pickEvent) => RunInHandInteraction(entry, held != null && entry.Target == null ? held : pickEvent, target), slot);
                 return true;
             }
 
             // Menu-only interactions (crumpling paper) never run on a plain click.
             int defaultIndex = InteractionPipeline.DefaultIndex(entries);
-            return defaultIndex >= 0 && RunInHandInteraction(entries[defaultIndex], interactionEvent, target, sourceObject);
+            return defaultIndex >= 0 && RunInHandInteraction(entries[defaultIndex], interactionEvent, target);
         }
 
-        /// <summary>Runs one <see cref="InteractInHand"/> entry, a click's or a radial pick's; false when the owner can't start it now.</summary>
+        /// <summary>Runs one <see cref="InteractInHand"/> entry, a click's or a menu pick's, from its event's source; false when the owner can't start it now.</summary>
         [Client]
-        private bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target, GameObject sourceObject)
+        private bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target)
         {
             interactionEvent.Target = entry.Target;
             if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
@@ -755,7 +750,7 @@ namespace SS3D.Systems.Interactions
 
             InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-            CmdRunInventoryInteraction(target, sourceObject, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            CmdRunInventoryInteraction(target, interactionEvent.Source.GameObject, entry.Id.GenericName, entry.Id.TargetComponentIndex);
             return true;
         }
 
@@ -1119,7 +1114,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            IInteractionSource source = sourceObject.GetComponent<IInteractionSource>();
+            IInteractionSource source = InteractionDiscovery.SourceOn(this, sourceObject);
             List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
             InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
 
@@ -1176,7 +1171,7 @@ namespace SS3D.Systems.Interactions
 
             try
             {
-                IInteractionSource source = sourceObject.GetComponent<IInteractionSource>();
+                IInteractionSource source = InteractionDiscovery.SourceOn(this, sourceObject);
                 List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
                 InteractionEvent interactionEvent = new(source, new InteractionTargetGameObject(target));
                 List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);

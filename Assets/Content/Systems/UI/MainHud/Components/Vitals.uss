@@ -1,0 +1,324 @@
+/*
+ * The vitals column (main-hud.md §5): the UI bible's #gameplay/vitals (components.css "Vitals", gameplay/new.js GpVitals),
+ * over ui-tokens.uss. Health, body and internals down the right edge with no panel, each 96 px and 12 px apart, under a
+ * faint black glow (a pre-blurred black copy, VitalsGlowTexture). Each face is laid out at 64 px and scaled half again
+ * from its corner, so every measure inside it is the bible's. MainHud.uss puts the column's right edge on the help/harm
+ * toggle's and its foot 126 px over it: 20 + 34 + 126 = 180 px from the bottom, so its top is at 588 on a 1080 screen.
+ * Colours that change with the body are set from code (VitalsHealthIcon, VitalsBodyIcon); the trace's tone is the band
+ * class's `color` here.
+ */
+@import url("../../Tokens/ui-tokens.uss");
+
+.vitals {
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.vitals__chip {
+    width: 96px;
+    height: 96px;
+    margin-top: 12px;
+    flex-shrink: 0;
+}
+
+.vitals__chip:first-child {
+    margin-top: 0;
+}
+
+.vitals__face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 64px;
+    height: 64px;
+    transform-origin: 0 0;
+    scale: 1.5 1.5;
+}
+
+/* The name plate: the gear slots' hover name, to the left, as the column is on the screen's edge. A wide host, so the
+ * label is not squeezed to the icon's width (a Label measures at most as wide as its parent). */
+.vitals__name-host {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    bottom: 0;
+    width: 240px;
+    margin-right: 6px;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    display: none;
+}
+
+.vitals__chip:hover > .vitals__name-host {
+    display: flex;
+}
+
+.vitals__name {
+    margin: 0;
+    padding: 3px 7px;
+    white-space: nowrap;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text);
+    font-size: 10px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* The glow: a pre-blurred black copy of the art behind it (VitalsTextures.Glow), 6 px past the art each way. Clear
+ * until code has built the copy and set it. */
+.vitals__glow {
+    position: absolute;
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-background-image-tint-color: rgba(0, 0, 0, 0);
+}
+
+/* ── Health ── Painter2D draws the trace, the sweep, crit's and death's bar and the glow (VitalsHealthGraphic). Its
+ * `color` is the band's tone and --vitals-light the sweep's peak. */
+.vitals-health__graphic {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 64px;
+    height: 64px;
+    color: var(--ui-ok);
+    --vitals-light: var(--ui-text);
+}
+
+.vitals-health--sore .vitals-health__graphic {
+    color: var(--ui-vitals-lime);
+}
+
+.vitals-health--hurt .vitals-health__graphic {
+    color: var(--ui-warn);
+}
+
+.vitals-health--bad .vitals-health__graphic {
+    color: var(--ui-vitals-orange);
+}
+
+.vitals-health--worst .vitals-health__graphic,
+.vitals-health--crit .vitals-health__graphic {
+    color: var(--ui-danger);
+}
+
+.vitals-health--dead .vitals-health__graphic {
+    color: var(--ui-text-faint);
+}
+
+/* 100 % under the line when full, as /tg/ writes it, in SquareDeal; nothing in the bands below. */
+.vitals-health__mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: upper-center;
+    color: var(--ui-ok);
+    font-size: 15px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SquareDealSDF.asset");
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
+    display: none;
+}
+
+.vitals-health--full .vitals-health__mark {
+    display: flex;
+}
+
+/* Crit and dead: the word on a small round plate over the line, which is a bar here. */
+.vitals-health__tag-host {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 12px;
+    flex-direction: row;
+    justify-content: center;
+    display: none;
+}
+
+.vitals-health--crit .vitals-health__tag-host,
+.vitals-health--dead .vitals-health__tag-host {
+    display: flex;
+}
+
+.vitals-health__tag {
+    margin: 0;
+    padding: 1px 2px 0 2px;
+    border-width: 1px;
+    border-radius: 4px;
+    white-space: nowrap;
+    font-size: 9px;
+    letter-spacing: 0.36px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* CRIT. flashes blue (a lighter edge, a white word) then yellow (an orange edge, a red word), as /tg/'s does:
+ * VitalsHealthIcon adds --flash every other 0.4 s. */
+.vitals-health--crit .vitals-health__tag {
+    background-color: rgb(28, 84, 232);
+    border-color: rgb(130, 180, 255);
+    color: rgb(255, 255, 255);
+}
+
+.vitals-health--crit .vitals-health__tag--flash {
+    background-color: rgb(255, 204, 40);
+    border-color: rgb(255, 128, 32);
+    color: rgb(220, 28, 28);
+}
+
+/* DEAD on a red plate in a grey edge. */
+.vitals-health--dead .vitals-health__tag {
+    background-color: rgb(140, 22, 22);
+    border-color: rgb(140, 140, 140);
+    color: rgb(235, 235, 235);
+}
+
+/* ── Body ── The health scanner's part layers (Harm/HarmBase*, 296 × 585) drawn 31 × 62 and tinted from code in /tg/'s
+ * doll colours (VitalsBodyIcon). A rim is four copies of a part 1 px off each way, under it, in /tg/'s wound red. */
+.vitals-doll {
+    position: absolute;
+    left: 16.5px;
+    top: 1px;
+    width: 31px;
+    height: 62px;
+}
+
+.vitals-doll__part,
+.vitals-doll__rim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.vitals-doll__rim {
+    -unity-background-image-tint-color: rgb(255, 0, 51);
+}
+
+/* Its source is the whole silhouette. */
+.vitals-doll__glow {
+    left: -6px;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBase.png");
+}
+
+.vitals-doll__rims {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+}
+
+.vitals-doll__part--head {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseHead.png");
+}
+
+.vitals-doll__part--chest {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseChest.png");
+}
+
+.vitals-doll__part--pelvis {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBasePelvis.png");
+}
+
+.vitals-doll__part--arm-l1 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseArmL1.png");
+}
+
+.vitals-doll__part--arm-l2 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseArmL2.png");
+}
+
+.vitals-doll__part--arm-r1 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseArmR1.png");
+}
+
+.vitals-doll__part--arm-r2 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseArmR2.png");
+}
+
+.vitals-doll__part--leg-l1 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseLegL1.png");
+}
+
+.vitals-doll__part--leg-l2 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseLegL2.png");
+}
+
+.vitals-doll__part--leg-r1 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseLegR1.png");
+}
+
+.vitals-doll__part--leg-r2 {
+    background-image: url("project://database/Assets/Art/Graphics/UI/Harm/HarmBaseLegR2.png");
+}
+
+/* ── Internals ── The owner's renders of the mask and tank, and the state's word in the corner as /tg/'s: OFF black, ON
+ * white, and with the tank empty ON on a plate in the render's outline red. One art layer per state; the icon shows
+ * its state's. */
+.vitals-internals__art {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    -unity-background-scale-mode: scale-to-fit;
+    display: none;
+}
+
+.vitals-internals__art--off {
+    background-image: url("project://database/Assets/Art/Icons/Rendered/InternalsOff.png");
+}
+
+.vitals-internals__art--on {
+    background-image: url("project://database/Assets/Art/Icons/Rendered/InternalsOn.png");
+}
+
+.vitals-internals__art--empty {
+    background-image: url("project://database/Assets/Art/Icons/Rendered/InternalsAlert.png");
+}
+
+.vitals-internals--off .vitals-internals__art--off,
+.vitals-internals--on .vitals-internals__art--on,
+.vitals-internals--empty .vitals-internals__art--empty {
+    display: flex;
+}
+
+.vitals-internals__glow {
+    left: -4px;
+    top: -4px;
+    right: -4px;
+    bottom: -4px;
+}
+
+.vitals-internals__word {
+    position: absolute;
+    right: 0;
+    bottom: 1px;
+    margin: 0;
+    padding: 2px 3px 1px 3px;
+    border-radius: 3px;
+    color: var(--ui-text);
+    font-size: 12px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.vitals-internals--off .vitals-internals__word {
+    color: rgb(0, 0, 0);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.vitals-internals--empty .vitals-internals__word {
+    background-color: rgb(255, 18, 0);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}

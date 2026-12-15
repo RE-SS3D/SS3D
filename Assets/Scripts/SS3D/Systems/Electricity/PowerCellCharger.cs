@@ -17,7 +17,7 @@ namespace SS3D.Systems.Electricity
     /// doesn't fit: an APC refills its own. A cell goes in and comes out powered or not; it only gains charge while the grid
     /// funds the charger.
     /// </summary>
-    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider, IStorageAccessGate
+    public sealed class PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket, IInteractionTarget, IGameObjectProvider, IStorageAccessGate, IItemPresenter
     {
         [SerializeField]
         [Tooltip("The 1x1 slot that holds the cell being charged.")]
@@ -68,7 +68,7 @@ namespace SS3D.Systems.Electricity
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleSlotChanged;
-                _cellSlot.OnItemAttached += HandleCellAttached;
+                _cellSlot.SetPresenter(this);
             }
         }
 
@@ -77,7 +77,6 @@ namespace SS3D.Systems.Electricity
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged -= HandleSlotChanged;
-                _cellSlot.OnItemAttached -= HandleCellAttached;
             }
 
             base.OnDestroyed();
@@ -94,7 +93,7 @@ namespace SS3D.Systems.Electricity
             // A charger that leaves its floor takes the cell in it (/tg/ Destroy: QDEL_NULL(charging)).
             if (InstanceFinder.IsServerStarted)
             {
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                ItemLifecycle.ServerDeleteContents(gameObject);
             }
 
             base.OnStopServer();
@@ -147,11 +146,16 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        // The slot shows its cell. Attaching sets only the position, so a cell from a hand would keep the hand's tilt.
-        private static void HandleCellAttached(object sender, Item item)
+        // The slot shows its cell, upright: the attachment offset sets only the position, so a cell from a hand would keep its tilt.
+        public void Present(Item item, AttachedContainer from)
         {
+            ItemPlacementApplier.PlaceAtOffset(_cellSlot, item);
             item.transform.localRotation = Quaternion.identity;
         }
+
+        public void Release(Item item, AttachedContainer to) { }
+
+        public bool Shows(Item item) => false;
 
         // The three edges of the idle flag: a cell goes in (idle only if it is already full), a cell comes out (idle), and
         // a full cell (ServerOnFunded). Never written elsewhere, so a funded charger doesn't flip every tick.
