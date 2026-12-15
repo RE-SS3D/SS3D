@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace EditorTests
 {
-    /// <summary>Phase 4's Downed: the falls' root travel, the crawl clock, the bone blend's root, the floor line and the captures.</summary>
+    /// <summary>Phase 4's Downed: the crawl clock, the bone blend's root, the floor line and the captures.</summary>
     public class ProceduralDownedTests
     {
         private const string ActionsPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanActions.asset";
@@ -18,41 +18,6 @@ namespace EditorTests
             groundPoint = new Vector3(point.x, 0f, point.z);
             groundNormal = Vector3.up;
             return true;
-        }
-
-        [Test]
-        public void RootTravel_IsLinearBetweenEvenSamples_AndHoldsPastTheEnds()
-        {
-            Vector3[] path = { Vector3.zero, new(0f, 0f, 1f), new(0.5f, 0f, 3f) };
-
-            Assert.That(HumanoidAction.RootTravelAt(path, 2f, -1f), Is.EqualTo(Vector3.zero));
-            Assert.That(HumanoidAction.RootTravelAt(path, 2f, 0.5f).z, Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(HumanoidAction.RootTravelAt(path, 2f, 1.5f).z, Is.EqualTo(2f).Within(1e-5f));
-            Assert.That(HumanoidAction.RootTravelAt(path, 2f, 1.5f).x, Is.EqualTo(0.25f).Within(1e-5f));
-            Assert.That(HumanoidAction.RootTravelAt(path, 2f, 9f), Is.EqualTo(path[2]), "Past the end the whole travel holds.");
-            Assert.That(HumanoidAction.RootTravelAt(System.Array.Empty<Vector3>(), 2f, 1f), Is.EqualTo(Vector3.zero), "No path, no travel.");
-        }
-
-        [Test]
-        public void RootTravel_HandedOutFrameByFrame_AddsUpToTheWholeTravel()
-        {
-            Vector3[] path = new Vector3[61];
-            for (int i = 0; i < path.Length; i++)
-            {
-                float t = i / 60f;
-                path[i] = new Vector3(0.1f * t, 0f, 2f * t * t);
-            }
-
-            Vector3 total = Vector3.zero;
-            float clock = 0f;
-            for (int frame = 0; frame < 100; frame++)
-            {
-                float before = clock;
-                clock = Mathf.Min(clock + 0.017f, 1f);
-                total += HumanoidAction.RootTravelAt(path, 1f, clock) - HumanoidAction.RootTravelAt(path, 1f, before);
-            }
-
-            Assert.That(Vector3.Distance(total, path[path.Length - 1]), Is.LessThan(1e-4f));
         }
 
         [Test]
@@ -298,30 +263,6 @@ namespace EditorTests
             Assert.That(gait.Left.PlantYaw, Is.EqualTo(20f));
             Assert.IsFalse(gait.Left.IsSwinging || gait.Right.IsSwinging);
             Assert.IsFalse(gait.IsMoving);
-        }
-
-        [Test]
-        public void HumanActions_HoldTheFalls_WithTheirTravel()
-        {
-            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
-            Assert.IsNotNull(library);
-            // The clips' root motion (the controller's average speeds over their lengths): a step back, about 2 m, about 3.3 m.
-            (DownedAnimation.Clip Clip, float Min, float Max)[] falls =
-            {
-                (DownedAnimation.FallStanding, 0.2f, 0.45f),
-                (DownedAnimation.FallWalking, 1.8f, 2.4f),
-                (DownedAnimation.FallRunning, 3f, 3.6f),
-            };
-            foreach ((DownedAnimation.Clip clip, float min, float max) in falls)
-            {
-                Assert.IsTrue(library.TryGet(clip.StateName, out HumanoidAction fall),
-                    $"No {clip.StateName} (viewer: Capture the falls, lying, crawl and get-ups from the twin).");
-                Assert.AreEqual(ActionBodyPart.WholeBody, fall.Part);
-                Assert.That(fall.BlendInSeconds, Is.EqualTo(0.15f).Within(1e-4f), "Ragdoll's cross-fade into the fall.");
-                Assert.IsTrue(fall.HasRootPath, $"{clip.StateName} has no travel.");
-                float travel = fall.RootTravelAt(fall.Length).magnitude;
-                Assert.That(travel, Is.InRange(min, max), $"{clip.StateName} travels {travel:F2} m.");
-            }
         }
 
         [Test]

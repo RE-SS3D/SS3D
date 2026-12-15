@@ -29,6 +29,7 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/ExoSuitPrefabSetup.cs` — ExoSuit container/filter (without the jumpsuit belt lock) and type-addressed worn Overwear renderer (requires inventory content assets first)
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/BodyDraggablePrefabSetup.cs` — `BodyDraggable` on Human's root ([dragging](dragging.md)); apply it on its own through `execute_code`, Run All can open a modal
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/HumanBodyPartsPrefabSetup.cs` — the living body draws its own parts: the parts' skinned meshes on, `BodyPartLook` off, in Human and TestHuman; also run by `BodyPartBakeRecipe.BakeAll` ([health-anatomy-map](health-anatomy-map.md))
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/RagdollJointLimitsPrefabSetup.cs` — the ragdoll's limb joint limits on Human (upper arms, forearms, thighs, lower legs); `RagdollMuscles` softens them at runtime ([entities](entities.md))
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points

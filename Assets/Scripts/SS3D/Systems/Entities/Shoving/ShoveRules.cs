@@ -36,6 +36,12 @@ namespace SS3D.Systems.Entities.Shoving
         /// <summary>The starting speed that carries a body or a piece of furniture <see cref="Distance"/> as it slows.</summary>
         public const float Speed = Distance * DecayRate;
 
+        /// <summary>
+        /// A shove that leaves a standing body on its feet carries it this share of <see cref="Distance"/> (the owner,
+        /// 2026-12-15: half of three quarters of a full shove).
+        /// </summary>
+        public const float BodyPushShare = 0.375f;
+
         /// <summary>A slide below this speed has stopped (m/s).</summary>
         public const float RestSpeed = 0.1f;
 

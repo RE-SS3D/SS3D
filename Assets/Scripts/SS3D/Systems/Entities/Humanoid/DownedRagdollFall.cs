@@ -7,16 +7,11 @@ namespace SS3D.Systems.Entities.Humanoid
     /// How a standing body goes Downed (the owner, 2026-12-08: "can we try ragdolling into downed instead"): on the server,
     /// <see cref="Ragdoll"/> presents it Collapsed, so it falls as a ragdoll, and lays it down Downed once the ragdoll settles.
     /// That change blends every peer's bones from the ragdoll into lying, as a knockdown that runs out on a Downed body does,
-    /// so it needs nothing new on the wire. Off, the body plays the captured falls (<see cref="Body.DownedAnimation"/>). A body
-    /// already on the floor, or mid get-up, goes Downed as before.
+    /// so it needs nothing new on the wire. A body already on the floor, or mid get-up, goes Downed as before.
     /// </summary>
     [Serializable]
     public sealed class DownedRagdollFall
     {
-        [Tooltip("A standing body that goes Downed falls as a ragdoll, then blends into lying once it settles. Off plays the captured fall clips.")]
-        [SerializeField]
-        private bool _enabled = true;
-
         [Tooltip("Shortest ragdoll fall before the body lies down Downed, seconds.")]
         [SerializeField]
         private float _minSeconds = 0.6f;
@@ -37,9 +32,8 @@ namespace SS3D.Systems.Entities.Humanoid
         {
         }
 
-        internal DownedRagdollFall(bool enabled, float minSeconds, float maxSeconds, float settleSpeed)
+        internal DownedRagdollFall(float minSeconds, float maxSeconds, float settleSpeed)
         {
-            _enabled = enabled;
             _minSeconds = minSeconds;
             _maxSeconds = maxSeconds;
             _settleSpeed = settleSpeed;
@@ -66,7 +60,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            if (_enabled && standing)
+            if (standing)
             {
                 _falling = true;
                 _seconds = 0f;
