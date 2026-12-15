@@ -384,6 +384,12 @@ namespace SS3D.UI.Examine
             _interactionController.RequestTakeFromCharacter(_windowVictimInventory, slot);
         }
 
+        private bool IsHoldingItem()
+        {
+            Hands hands = _localPlayer != null ? _localPlayer.GetComponentInChildren<Hands>() : null;
+            return hands != null && hands.SelectedHand != null && hands.SelectedHand.ItemInHand != null;
+        }
+
         private void HandleTakeHoldCancelled()
         {
             CancelActiveTake();
@@ -830,6 +836,7 @@ namespace SS3D.UI.Examine
             _windowView.CloseRequested += HandleCloseRequested;
             _windowView.TakeHoldStarted += HandleTakeHoldStarted;
             _windowView.TakeHoldCancelled += HandleTakeHoldCancelled;
+            _windowView.HoldingItem = IsHoldingItem;
 
             return true;
         }

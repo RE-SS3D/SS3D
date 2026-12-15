@@ -2271,6 +2271,10 @@ MonoBehaviour:
     m_Key: action.take_open
     m_Metadata:
       m_Items: []
+  - m_Id: 310322178006687746
+    m_Key: action.put_on
+    m_Metadata:
+      m_Items: []
   - m_Id: 298329279073329152
     m_Key: action.light_switch
     m_Metadata:
