@@ -124,6 +124,23 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
+        /// Server: out of the seat at once, standing at the first free spot round it (dragged out of a booth, owner 2026-12-15).
+        /// </summary>
+        public void ServerLeaveToExit()
+        {
+            if (_seat == null || !_seat.Exists)
+            {
+                ServerLeave();
+                return;
+            }
+
+            Vector3 exit = FindExit(OnFloor(_seat.SitTransform.position));
+            Quaternion facing = _seat.Facing;
+            ServerLeave();
+            BodyMover.ServerTeleport(_body.gameObject, exit, facing);
+        }
+
+        /// <summary>
         /// The owner, seated: the run key held for <see cref="SeatRules.HoldToStandSeconds"/> stands up (sent once per hold). The
         /// move keys spin or roll the seat in the body's own step (<see cref="SeatRules.Spin"/>).
         /// </summary>

@@ -647,6 +647,22 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
+        /// <summary>Server: the body steps out of its seat at once, standing beside it (dragged out of a booth).</summary>
+        public void ServerGetOutOfSeat()
+        {
+            if (!IsServerInitialized || _seating.Seat == null)
+            {
+                return;
+            }
+
+            _seating.ServerLeaveToExit();
+            _snapshot.IsSeated = false;
+            if (_snapshot.State == BodyState.Seated)
+            {
+                SetBodyState(BodyState.Locomotion);
+            }
+        }
+
         /// <summary>Server: knocked down or Downed, the body falls out of its seat (owner, 2026-12-15).</summary>
         private void ServerLeaveSeat()
         {
