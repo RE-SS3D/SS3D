@@ -35,13 +35,28 @@ namespace SS3D.Systems.Entities.Shoving
 
         public Transform Root => _body != null ? _body.transform : null;
 
-        /// <summary>A body set up and on no one's rope, and not sitting down (a seated body is moved by its seat).</summary>
+        /// <summary>
+        /// A body set up and on no one's rope, and not sitting down (a seated body is moved by its seat), unless it sits in
+        /// a rolling seat: then the seat rolls off with it (<see cref="ServerShoveSeated"/>).
+        /// </summary>
         public bool CanBeShovedBy(Transform shover) =>
-            _body != null && shover != null && _body.IsDraggableNow && !_body.Dragged && !IsSeated();
+            _body != null && shover != null && _body.IsDraggableNow && !_body.Dragged
+            && (!IsSeated() || SeatRegistry.IsRolling(_body.gameObject));
 
         public void ServerShove(Transform shover, Vector3 direction)
         {
-            if (_body == null || !_body.TryGetComponent(out Ragdoll ragdoll))
+            if (_body == null)
+            {
+                return;
+            }
+
+            if (IsSeated())
+            {
+                ServerShoveSeated(_body.gameObject, shover, direction);
+                return;
+            }
+
+            if (!_body.TryGetComponent(out Ragdoll ragdoll))
             {
                 return;
             }
@@ -66,6 +81,30 @@ namespace SS3D.Systems.Entities.Shoving
 
                     break;
             }
+        }
+
+        /// <summary>
+        /// Server: F on someone in a rolling seat, or on the seat (owner, 2026-12-15): the seat rolls off with them in it,
+        /// away from the shover, gliding and spinning, with a light jolt; the sitter flops with it. False when they aren't
+        /// sitting in a rolling seat (a fixed one, a booth, or still sitting down), which holds.
+        /// </summary>
+        public static bool ServerShoveSeated(GameObject sitter, Transform shover, Vector3 direction)
+        {
+            if (sitter == null || !SeatRegistry.IsRolling(sitter) || !SeatRegistry.TryGetSeatOf(sitter, out ISeat seat)
+                || !sitter.TryGetComponent(out HumanoidLivingController controller))
+            {
+                return false;
+            }
+
+            direction.y = 0f;
+            controller.ServerAddShove(direction * SeatRules.SitterShoveSpeed, SeatRules.MaxGlide);
+            controller.ServerAddSeatSpin(SeatRules.ShoveSwivelSpin * SeatRules.SpinFromPush(seat.SitTransform.forward, direction));
+            if (shover != null && sitter.TryGetComponent(out HumanoidBodyStateMachine state))
+            {
+                state.ApplyFlinch(PushFlinch, shover.position);
+            }
+
+            return true;
         }
 
         private bool IsSeated() =>

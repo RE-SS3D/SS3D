@@ -25,7 +25,7 @@ todos:
     status: completed
   - id: shove-seat
     content: "Shove (F) an occupied office chair: it rolls off on the shove's slide with the sitter in it, flopping; BodyShove stops refusing seated bodies in rolling seats"
-    status: pending
+    status: completed
   - id: prefabs
     content: "Tier-B recipe adds SeatAnchor + sit point to office, plastic chairs and the booth (one anchor per place); registered on the furniture Run All aggregator"
     status: in_progress
@@ -41,7 +41,7 @@ todos:
 
 > Status: in-progress
 
-**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop with its Roll preview and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the shove, the booth, the PlayMode and mppm scenarios, docs.
+**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop with its Roll preview and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the booth, the PlayMode and mppm scenarios, docs.
 
 **Built differently from the design below (first slice):**
 - The seat's state (sitter, phase, turn) is three SyncVars on `SeatAnchor` (`Systems/Furniture/Seats/`), not body-timeline events: it is the seat's state, and analyzer SS3D0006 keeps SyncVars out of body code. The body reaches the seat only through `ISeat` and `SeatRegistry` (Entities), so Entities doesn't depend on Furniture.
@@ -99,6 +99,7 @@ Both are procedural transitions over the seat pose, like the get-ups and crawl s
 ### Shoving an occupied office chair (owner, 2026-12-15)
 
 - Shove (F) on someone sitting in a rolling seat sends the chair rolling away from the shover with them in it, on the furniture shove's slide (`FurnitureShove`, the same sweep), instead of the refused body shove (`BodyShove` refuses seated bodies today). The body rides the chair as in any roll, and the slide's sharp start and wall stops are what the flop shows best.
+- **Built (2026-12-15):** F on the sitter or on the chair (`BodyShove.ServerShoveSeated`; `FurnitureShove` passes an occupied seat's shove to its sitter) adds 2.2 m/s to the sitter's glide (`SeatRules.SitterShoveSpeed`, gliding on `GlideDecayRate`, about 1.8 m) and spins the seat (`ShoveSwivelSpin`, its way from `SpinFromPush`), with a light flinch; the seat follows, the body flops, and the move step's reconcile carries it. Not the furniture slide the plan named: the sitter's glide moves both, as the extinguisher does.
 - A fixed chair's sitter still can't be shoved. /tg/: an unanchored chair with someone buckled to it is pushed like any movable.
 
 ### The flop

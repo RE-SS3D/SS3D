@@ -29,11 +29,21 @@ namespace SS3D.Systems.Furniture
 
         public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero;
 
+        /// <summary>Unbolted furniture on no one's rope; a seat with someone in it only when it rolls (it rolls off with them).</summary>
         public bool CanBeShovedBy(Transform shover) =>
-            _draggable != null && shover != null && !_draggable.Dragged && !_draggable.IsLocked;
+            _draggable != null && shover != null && !_draggable.Dragged && !_draggable.IsLocked
+            && (!_draggable.TryGetComponent(out SeatAnchor seat) || seat.Phase == SeatPhase.Empty
+                || (seat.Phase == SeatPhase.Seated && seat.Rolls));
 
         public void ServerShove(Transform shover, Vector3 direction)
         {
+            // An occupied seat follows its sitter: the shove goes to them, and the seat rolls off under them.
+            if (_draggable.TryGetComponent(out SeatAnchor occupied) && occupied.Phase != SeatPhase.Empty)
+            {
+                BodyShove.ServerShoveSeated(occupied.Sitter, shover, direction);
+                return;
+            }
+
             // The box is taken at rest (DeckSweep.Capture); a shove during a slide keeps the one it has.
             if (!IsSliding || !_sweep.HasBox)
             {

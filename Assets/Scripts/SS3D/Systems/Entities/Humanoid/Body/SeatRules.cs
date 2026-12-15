@@ -89,6 +89,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public const float ShoveSpeed = 2.6f;
         public const float ShoveDecayRate = 2.2f;
+
+        /// <summary>
+        /// Shoved with F in a rolling seat, the sitter (and the seat under them) goes off at this, m/s, gliding down on
+        /// <see cref="GlideDecayRate"/> (about two metres) and spinning (<see cref="ShoveSwivelSpin"/>), flopping in it.
+        /// </summary>
+        public const float SitterShoveSpeed = 2.2f;
         public const float LooseSpinFriction = 90f;
 
         /// <summary>
