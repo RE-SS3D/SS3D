@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Whether the body runs with the run toggle at <paramref name="toggle"/>: boots, health and a drag can stop it.</summary>
         private bool RunsWith(bool toggle) => toggle && (_evaGear == null || !_evaGear.MagbootsAnchored)
-            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging;
+            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging && !SeatRegistry.TryGetSeatOf(gameObject, out _);
 
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
@@ -94,6 +94,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// on the deck there is no coast.
         /// </summary>
         public void ServerAddCoastImpulse(Vector3 impulse) => _serverPushes.CoastImpulse(impulse);
+
+        /// <summary>Server: a rolling seat's push (a spray, a bump): adds to the shove, held to <paramref name="cap"/> m/s, and kicks the spin, °/s.</summary>
+        public void ServerAddSeatPush(Vector3 velocity, float cap, float spin) => _serverPushes.AddSeatPush(velocity, cap, spin);
 
         /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
         public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
@@ -264,7 +267,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor;
+                   * WadeSpeedFactor * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>

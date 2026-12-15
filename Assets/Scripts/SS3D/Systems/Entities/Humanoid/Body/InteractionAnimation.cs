@@ -303,6 +303,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "NukeCutWires":
                     return WallWork;
                 default:
+                    // Declarative furniture family/variant, table, and material crafting steps.
+                    if (genericName.StartsWith("AssemblyBuild", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyDismantle", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyTable", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyCraft", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyReinforce", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyWeldRods", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyChopWood", System.StringComparison.Ordinal))
+                    {
+                        return WallWork;
+                    }
+
                     return None;
             }
         }

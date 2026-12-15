@@ -326,8 +326,7 @@ namespace SS3D.Systems.Substances
 
         private static ushort IndexOf(string reagentId) => SubstancesSubSystem.IndexOf(reagentId);
 
-        private static ReagentRegistry Registry =>
-            SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
+        private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
 
         private static ICellAir CellAir =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
@@ -360,13 +359,14 @@ namespace SS3D.Systems.Substances
         [Server]
         private void MaybeIgniteFromFlash()
         {
-            if (!SubSystems.TryGet(out SubstancesSubSystem substances))
+            ReagentRegistry registry = Registry;
+            if (registry == null)
             {
                 return;
             }
 
             SyncWorkingFromNetworked();
-            float flash = MixtureOperations.LowestFlashPointKelvin(_working, substances.Registry);
+            float flash = MixtureOperations.LowestFlashPointKelvin(_working, registry);
             bool aboveFlashPoint = _temperatureKelvin.Value >= flash && !float.IsInfinity(flash);
             // Once on crossing the flash point, not every tick it stays there: a tank in a hot room
             // raised (and logged) Ignition every frame.

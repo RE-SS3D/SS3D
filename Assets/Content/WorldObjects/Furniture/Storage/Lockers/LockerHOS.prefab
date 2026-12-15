@@ -379,6 +379,7 @@ GameObject:
   - component: {fileID: 9181598516860686107}
   - component: {fileID: 7125106279921755117}
   - component: {fileID: 7121825823358894412}
+  - component: {fileID: 5530661332995053681}
   m_Layer: 0
   m_Name: LockerHOS
   m_TagString: Untagged
@@ -734,6 +735,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3195526402104535431}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &5530661332995053681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6593495830268618091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &8920710107877020376
 GameObject:
   m_ObjectHideFlags: 0

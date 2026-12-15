@@ -255,13 +255,25 @@ namespace SS3D.Systems.Firefighting
             }
         }
 
-        /// <summary>Newton's third law, for a body with nothing to stand on (/tg/ <c>newtonian_move</c>).</summary>
+        /// <summary>
+        /// Newton's third law, for a body with nothing to stand on or sitting in a seat on wheels (/tg/ <c>newtonian_move</c>,
+        /// which rolls an office chair): the float coasts, the seat glides back and the sitter flops.
+        /// </summary>
         private static void ServerPushBack(Entity user, Vector3 direction)
         {
-            if (user.TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating
-                && user.TryGetComponent(out HumanoidLivingController controller))
+            if (!user.TryGetComponent(out HumanoidLivingController controller))
+            {
+                return;
+            }
+
+            if (user.TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating)
             {
                 controller.ServerAddCoastImpulse(-direction * ZeroGravityRules.MinThrowDeltaV);
+            }
+            else if (SeatRegistry.IsRolling(user.gameObject))
+            {
+                controller.ServerAddSeatPush(-direction * SeatRules.SprayPush, SeatRules.MaxGlide,
+                    SeatRules.SpraySpin * SeatRules.SpinFromPush(user.transform.forward, -direction));
             }
         }
 

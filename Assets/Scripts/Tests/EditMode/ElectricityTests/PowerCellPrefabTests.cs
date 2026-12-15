@@ -19,18 +19,17 @@ namespace EditorTests
         private const string References = "Assets/Content/Data/ObjectAssetReferences/";
         private const string MapEntries = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/PowerCells/";
 
-        // kJ as /tg/ counts them. A megacell wears the model of its tier, bigger.
         [TestCase("PowerCell", "PowerCell", 10f, false)]
         [TestCase("PowerCellHigh", "PowerCellHigh", 100f, false)]
         [TestCase("PowerCellSuper", "PowerCellSuper", 200f, false)]
         [TestCase("PowerCellHyper", "PowerCellHyper", 300f, false)]
         [TestCase("PowerCellBluespace", "PowerCellBluespace", 400f, false)]
-        [TestCase("Megacell", "PowerCell", 1000f, true)]
-        [TestCase("MegacellUpgraded", "PowerCell", 2500f, true)]
-        [TestCase("MegacellHigh", "PowerCellHigh", 10000f, true)]
-        [TestCase("MegacellSuper", "PowerCellSuper", 20000f, true)]
-        [TestCase("MegacellHyper", "PowerCellHyper", 30000f, true)]
-        [TestCase("MegacellBluespace", "PowerCellBluespace", 40000f, true)]
+        [TestCase("Megacell", "MegaCell", 1000f, true)]
+        [TestCase("MegacellUpgraded", "MegaCell", 2500f, true)]
+        [TestCase("MegacellHigh", "MegaCellHigh", 10000f, true)]
+        [TestCase("MegacellSuper", "MegaCellSuper", 20000f, true)]
+        [TestCase("MegacellHyper", "MegaCellHyper", 30000f, true)]
+        [TestCase("MegacellBluespace", "MegaCellBluespace", 40000f, true)]
         public void EachCell_IsItsOwnItem_WithItsSizeCapacityAndModel(string name, string model, float capacityKj, bool megacell)
         {
             string path = Cells + name + ".prefab";
@@ -42,7 +41,25 @@ namespace EditorTests
             Assert.AreEqual(megacell ? "MegaCell" : "PowerCell", prefab.GetComponent<Item>().Name, "what a hand slot calls it");
             Assert.GreaterOrEqual(cell.MaxChargeRateKw, cell.MaxCapacityKwh * 36f, "an APC can fill it at 1% a second");
             Assert.AreEqual(model, prefab.GetComponentInChildren<MeshFilter>().sharedMesh.name, "its tier's model");
-            Assert.AreEqual(megacell, prefab.transform.localScale.x > 1f, "only a megacell is bigger");
+            Assert.AreEqual(Vector3.one, prefab.transform.localScale);
+            if (megacell)
+            {
+                GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx");
+                Transform sourceBody = source.transform.Find(model);
+                MeshFilter body = prefab.GetComponentInChildren<MeshFilter>();
+                Assert.AreEqual(sourceBody.localRotation, body.transform.localRotation);
+                Assert.AreEqual(sourceBody.localScale, body.transform.localScale);
+
+                SkinnedMeshRenderer light = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Assert.IsNotNull(light);
+                Assert.AreEqual("MegaCellLight", light.sharedMesh.name);
+                Assert.AreEqual(6, light.sharedMesh.blendShapeCount);
+                Transform sourceLight = source.transform.Find("MegaCellLight");
+                Assert.AreEqual(sourceLight.localRotation, light.transform.localRotation);
+                Assert.AreEqual(sourceLight.localScale, light.transform.localScale);
+                Assert.Less(light.localBounds.extents.magnitude, 0.2f);
+            }
 
             ObjectAssetReference reference = AssetDatabase.LoadAssetAtPath<ObjectAssetReference>(References + name + ".asset");
             Assert.IsNotNull(reference, "a database reference");
@@ -64,6 +81,43 @@ namespace EditorTests
             Object entry = AssetDatabase.LoadAssetAtPath<Object>(MapEntries + name + ".asset");
             Assert.IsNotNull(entry, "a map editor entry");
             Assert.AreSame(reference, new SerializedObject(entry).FindProperty("PrefabAsset").objectReferenceValue);
+        }
+
+        [TestCase(100, "Blue")]
+        [TestCase(80, "Blue")]
+        [TestCase(79, "Green")]
+        [TestCase(60, "Green")]
+        [TestCase(59, "Yellow")]
+        [TestCase(40, "Yellow")]
+        [TestCase(39, "Orange")]
+        [TestCase(20, "Orange")]
+        [TestCase(19, "Red")]
+        [TestCase(1, "Red")]
+        [TestCase(0, "Black")]
+        public void CellLightsFollowChargeForNormalAndMegaCells(int percent, string expectedShape)
+        {
+            foreach (string name in new[] { "PowerCell", "Megacell" })
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Cells + name + ".prefab");
+                GameObject instance = Object.Instantiate(prefab);
+                try
+                {
+                    PowerCellItem cell = instance.GetComponent<PowerCellItem>();
+                    cell.ServerSetStoredEnergyKwh(cell.MaxCapacityKwh * percent / 100f);
+                    SkinnedMeshRenderer light = instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                    Assert.IsNotNull(light, name);
+
+                    for (int i = 0; i < light.sharedMesh.blendShapeCount; i++)
+                    {
+                        float expectedWeight = light.sharedMesh.GetBlendShapeName(i) == expectedShape ? 100f : 0f;
+                        Assert.AreEqual(expectedWeight, light.GetBlendShapeWeight(i), $"{name} {percent}% {light.sharedMesh.GetBlendShapeName(i)}");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(instance);
+                }
+            }
         }
 
         [Test]

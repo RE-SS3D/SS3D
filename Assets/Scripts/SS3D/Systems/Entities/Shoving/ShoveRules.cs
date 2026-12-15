@@ -99,9 +99,9 @@ namespace SS3D.Systems.Entities.Shoving
 
         /// <summary>
         /// One step of a furniture slide: how far it moves this step, and its speed after (slowing at
-        /// <see cref="DecayRate"/>, and stopped below <see cref="RestSpeed"/>).
+        /// <see cref="DecayRate"/>, or <paramref name="decayRate"/> when given, and stopped below <see cref="RestSpeed"/>).
         /// </summary>
-        public static Vector3 SlideStep(ref Vector3 velocity, float seconds)
+        public static Vector3 SlideStep(ref Vector3 velocity, float seconds, float decayRate = DecayRate)
         {
             if (seconds <= 0f || velocity.sqrMagnitude < RestSpeed * RestSpeed)
             {
@@ -110,7 +110,7 @@ namespace SS3D.Systems.Entities.Shoving
             }
 
             Vector3 step = velocity * seconds;
-            velocity *= Mathf.Exp(-DecayRate * seconds);
+            velocity *= Mathf.Exp(-decayRate * seconds);
             if (velocity.sqrMagnitude < RestSpeed * RestSpeed)
             {
                 velocity = Vector3.zero;

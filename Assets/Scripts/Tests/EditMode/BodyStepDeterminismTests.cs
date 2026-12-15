@@ -135,6 +135,7 @@ namespace SS3D.Tests.EditMode
                 Wind = new Vector3(0.5f, 0f, 0f),
                 Shove = new Vector3(0f, 0f, 2.5f),
                 MovedShare = 0.7f,
+                SeatSpin = -120f,
                 Brace = new Vector3(-4.5f, 0f, 0f),
             };
 

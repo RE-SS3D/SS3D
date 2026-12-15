@@ -271,7 +271,9 @@ namespace SS3D.Systems.StructuralDamage
         private void UpdateHiss(StructuralIntegrityStage stage)
         {
             if (stage >= StructuralIntegrityStage.Cracked
-                && TryGetComponent(out PlacedTileObject placed) && placed.GenericType == TileObjectGenericType.Wall)
+                && TryGetComponent(out PlacedTileObject placed)
+                && placed.tileObjectSO != null
+                && placed.GenericType == TileObjectGenericType.Wall)
                 EnsureHissPlaying();
             else
                 StopHiss();

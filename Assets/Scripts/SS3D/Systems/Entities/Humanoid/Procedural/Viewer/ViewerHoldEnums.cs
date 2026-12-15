@@ -1,12 +1,14 @@
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>The viewer's two modes: the animation tests, and setting up how each item is held.</summary>
+    /// <summary>The viewer's modes: the animation tests, setting up how each item is held, and the body's poses on objects.</summary>
     public enum ViewerMode
     {
         /// <summary>Movement, stances, actions, floor states and the combat grips.</summary>
         Animation,
         /// <summary>Item holds: the body stands in its base pose holding one item at a time, in both hands.</summary>
         ItemHolds,
+        /// <summary>Objects: the body's pose on a seat (<see cref="ViewerSeatEdit"/>), on the same stage, with no item.</summary>
+        Objects,
     }
 
     /// <summary>Which hands the Item holds mode shows holding the item.</summary>
@@ -24,6 +26,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Grip,
         /// <summary>The hold style's hand pose (arm, wrist, fingers, grip point): shared by every item held that way.</summary>
         Pose,
+        /// <summary>
+        /// The body's pose on an object (a seat), by the object's pose id (<see cref="ViewerSeatEdit"/>): the Objects mode's only
+        /// tab, never one of Item holds'.
+        /// </summary>
+        Objects,
     }
 
     /// <summary>What a status line says, for its colour.</summary>

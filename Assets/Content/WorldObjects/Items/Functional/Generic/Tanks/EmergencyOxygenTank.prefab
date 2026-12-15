@@ -55,6 +55,10 @@ GameObject:
   - component: {fileID: 5525194735417104611}
   - component: {fileID: 3007660521356417662}
   - component: {fileID: 8034522765780369254}
+  - component: {fileID: 4724068959625563397}
+  - component: {fileID: 237190856489033759}
+  - component: {fileID: 8311015374387303801}
+  - component: {fileID: 6910900883385519942}
   m_Layer: 10
   m_Name: EmergencyOxygenTank
   m_TagString: Untagged
@@ -337,6 +341,7 @@ MonoBehaviour:
   - ReagentId: oxygen
     VolumeMl: 1000
   _defaultVolumeMl: 1000
+  _poursByHand: 1
 --- !u!114 &137723762221124747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406,6 +411,8 @@ MonoBehaviour:
   _contents:
     OxygenMoles: 36
     PlasmaMoles: 0
+  _volume: 0.0866
+  _initialTemperatureK: 293.15
 --- !u!114 &3007660521356417662
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -434,6 +441,63 @@ MonoBehaviour:
   _zoom: 1.4142135
   _offset: {x: 0.02, y: 0.01}
   _fieldOfView: 0
+--- !u!114 &4724068959625563397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76e082ade948b08beadb20e857b954d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.BreakableDevice
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8767567404870203102}
+  _networkObjectCache: {fileID: 0}
+  _maxIntegrity: 10
+  _emissiveRenderers: []
+  _sparksOnBreak: 0
+  _ownerDescribesDamage: 1
+  _debrisKind: 0
+--- !u!114 &237190856489033759
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22a74cf44cf0009428984e7ece1384d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.GasTankDamageLink
+--- !u!114 &8311015374387303801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174426bb95d854109b3396b27fdca943, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Canisters.CanisterLeakVfx
+--- !u!114 &6910900883385519942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 7
 --- !u!1 &8648817992091836969
 GameObject:
   m_ObjectHideFlags: 0

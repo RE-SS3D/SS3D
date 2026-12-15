@@ -42,9 +42,46 @@ namespace SS3D.Systems.Assembly
                     new AssemblyPartRequirement(AssemblyNames.GlassSheet, 2),
                 },
             },
+            new AssemblyBoardRecipe
+            {
+                BoardAssetName = AssemblyNames.JukeboxBoard,
+                MachineAssetName = AssemblyNames.JukeboxBlueGreen,
+                DisplayName = "jukebox",
+                Parts = new[]
+                {
+                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
+                    new AssemblyPartRequirement(AssemblyNames.MicroLaser, 1),
+                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 2),
+                    new AssemblyPartRequirement(AssemblyNames.GlassSheet, 1),
+                },
+            },
+            new AssemblyBoardRecipe
+            {
+                BoardAssetName = AssemblyNames.PacManGeneratorBoard,
+                MachineAssetName = AssemblyNames.PacManGenerator,
+                DisplayName = "PACMAN generator",
+                Parts = new[]
+                {
+                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 5),
+                    new AssemblyPartRequirement(AssemblyNames.SteelSheet, 5),
+                },
+            },
+            new AssemblyBoardRecipe
+            {
+                BoardAssetName = AssemblyNames.CargoPadBoard,
+                MachineAssetName = AssemblyNames.CargoPad,
+                DisplayName = "cargo pad",
+                Parts = new[]
+                {
+                    new AssemblyPartRequirement(AssemblyNames.MatterBin, 1),
+                    new AssemblyPartRequirement(AssemblyNames.MicroLaser, 1),
+                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
+                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 2),
+                },
+            },
         };
 
-        public static readonly IReadOnlyList<AssemblyStepRule> Steps = new[]
+        private static readonly AssemblyStepRule[] CoreSteps =
         {
             // Floors, hull holes, repairs and wreckage (construction.md §4–§8).
             new AssemblyStepRule
@@ -137,7 +174,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionPlaceGirder",
-                Verb = "Construct girder",
+                Verb = "Steel girder",
                 FromNode = AssemblyNodes.ClearFloor,
                 Requirement = AssemblyRequirementKind.Item,
                 ItemAssetName = AssemblyNames.SteelSheet,
@@ -147,11 +184,12 @@ namespace SS3D.Systems.Assembly
                 ResultAssetName = AssemblyNames.Girder,
                 Layer = TileLayer.Turf,
                 Priority = 35,
+                CategoryPath = AssemblyRadialCategories.BuildStructures,
             },
             new AssemblyStepRule
             {
                 GenericName = "ConstructionBuildMachineFrame",
-                Verb = "Build machine frame",
+                Verb = "Machine frame",
                 FromNode = AssemblyNodes.ClearFloor,
                 Requirement = AssemblyRequirementKind.Item,
                 ItemAssetName = AssemblyNames.SteelSheet,
@@ -162,6 +200,7 @@ namespace SS3D.Systems.Assembly
                 Layer = TileLayer.FurnitureBase,
                 Priority = 34,
                 FacesBuilder = true,
+                CategoryPath = AssemblyRadialCategories.BuildMachines,
             },
             new AssemblyStepRule
             {
@@ -429,35 +468,18 @@ namespace SS3D.Systems.Assembly
                 Outcome = AssemblyOutcomeKind.TeardownToWiredFrame,
                 NextNode = AssemblyNodes.FrameWired,
             },
-
-            // Hand-assembled makeshift spear (crafting.md §2a, decision 22).
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyWireRod",
-                Verb = "Wrap with cable",
-                FromNode = AssemblyNodes.SteelRod,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.ElectricalCable,
-                Count = SpearCableCount,
-                AllowPartial = false,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
-                ResultAssetName = AssemblyNames.WiredRod,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyAttachSpearHead",
-                Verb = "Attach glass shard",
-                FromNode = AssemblyNodes.WiredRod,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.GlassShard,
-                Count = 1,
-                AllowPartial = false,
-                Seconds = 0f,
-                Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
-                ResultAssetName = AssemblyNames.MakeshiftSpear,
-            },
         };
+
+        public static readonly IReadOnlyList<AssemblyStepRule> Steps = BuildAllSteps();
+
+        private static AssemblyStepRule[] BuildAllSteps()
+        {
+            List<AssemblyStepRule> all = new(CoreSteps.Length + AssemblyFurnitureRecipes.Steps.Count + AssemblyCraftingRecipes.Steps.Count);
+            all.AddRange(CoreSteps);
+            all.AddRange(AssemblyFurnitureRecipes.Steps);
+            all.AddRange(AssemblyCraftingRecipes.Steps);
+            return all.ToArray();
+        }
 
         public static bool TryGetBoard(string boardAssetName, out AssemblyBoardRecipe board)
         {
@@ -681,6 +703,11 @@ namespace SS3D.Systems.Assembly
                 if (!string.IsNullOrEmpty(step.ReturnAssetName))
                 {
                     yield return step.ReturnAssetName;
+                }
+
+                if (!string.IsNullOrEmpty(step.SecondaryReturnAssetName))
+                {
+                    yield return step.SecondaryReturnAssetName;
                 }
             }
         }

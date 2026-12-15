@@ -2271,6 +2271,10 @@ MonoBehaviour:
     m_Key: action.take_open
     m_Metadata:
       m_Items: []
+  - m_Id: 310322178006687746
+    m_Key: action.put_on
+    m_Metadata:
+      m_Items: []
   - m_Id: 298329279073329152
     m_Key: action.light_switch
     m_Metadata:
@@ -4411,6 +4415,72 @@ MonoBehaviour:
     m_Key: furniture.drain.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 310358040785620992
+    m_Key: examine.assembly.machine_running
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336192
+    m_Key: examine.assembly.table_frame_steel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336193
+    m_Key: examine.assembly.table_frame_wood
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336194
+    m_Key: examine.assembly.table_deconstruct
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336195
+    m_Key: examine.assembly.surface_cluttered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336196
+    m_Key: examine.assembly.wrench_dismantle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336197
+    m_Key: examine.assembly.locker_dismantle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336198
+    m_Key: examine.assembly.locker_not_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336199
+    m_Key: examine.assembly.locker_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040995336200
+    m_Key: items.parts.circuit_boards.jukebox.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530496
+    m_Key: items.parts.circuit_boards.jukebox.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530497
+    m_Key: items.parts.circuit_boards.pacman_generator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530498
+    m_Key: items.parts.circuit_boards.pacman_generator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530499
+    m_Key: items.parts.circuit_boards.cargo_pad.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310358040999530500
+    m_Key: items.parts.circuit_boards.cargo_pad.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172141481984
+    m_Key: furniture.machines.cargo_pad.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172367974400
+    m_Key: furniture.machines.cargo_pad.desc
   - m_Id: 310436692237557760
     m_Key: items.weapons.shotgunshellspent.name
     m_Metadata:

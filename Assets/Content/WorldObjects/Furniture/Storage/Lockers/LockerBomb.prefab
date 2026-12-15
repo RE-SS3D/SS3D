@@ -470,6 +470,7 @@ GameObject:
   - component: {fileID: 8937888358488198118}
   - component: {fileID: 6066765226240552866}
   - component: {fileID: 3992929369073440747}
+  - component: {fileID: 5333429901328850563}
   m_Layer: 0
   m_Name: LockerBomb
   m_TagString: Untagged
@@ -825,3 +826,17 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5742793301998084464}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &5333429901328850563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8197759371346369480}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0

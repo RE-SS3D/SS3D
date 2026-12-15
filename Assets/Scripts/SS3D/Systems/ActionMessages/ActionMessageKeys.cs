@@ -12,6 +12,7 @@ namespace SS3D.Systems.ActionMessages
         public const string ExamineCue = "action.examine_cue";
         public const string TakeBlind = "action.take_blind";
         public const string TakeOpen = "action.take_open";
+        public const string PutOn = "action.put_on";
         public const string LightSwitch = "action.light_switch";
         public const string PlantCharge = "action.plant_charge";
         public const string NukeLoadDisk = "action.nuke_load_disk";
@@ -56,6 +57,7 @@ namespace SS3D.Systems.ActionMessages
             { ExamineCue, "{0} looks you over." },
             { TakeBlind, "{0} is reaching into your pockets!" },
             { TakeOpen, "{0} is trying to take your {2}!" },
+            { PutOn, "{0} is trying to put the {2} on you!" },
             { LightSwitch, "{0} flicks the light switch." },
             { PlantCharge, "{0} plants something on the {1}." },
             { NukeLoadDisk, "{0} slides a disk into the {1}." },
@@ -123,7 +125,7 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen;
+        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

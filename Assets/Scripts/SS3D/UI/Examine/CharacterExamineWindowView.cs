@@ -16,8 +16,9 @@ namespace SS3D.UI.Examine
     /// mouse-leave) — a deliberate departure from examine.md §4's hold-to-peek/no-click-lock rule,
     /// scoped to character examine only (see the Deviations list in 2026-11_examine-and-action-feedback.md).
     /// <para>
-    /// Click-to-take: click a filled slot (when <see cref="TakeAllowed"/>) raises
-    /// <see cref="TakeHoldStarted"/>; the owning overlay starts a server delayed interaction.
+    /// Click-to-take: click a filled slot (when <see cref="TakeAllowed"/>), or an empty one while
+    /// <see cref="HoldingItem"/> to put the held item on, raises <see cref="TakeHoldStarted"/>; the owning
+    /// overlay starts a server delayed interaction, which the server makes a take or a put.
     /// Progress is drawn via <see cref="BeginTakeProgress"/> after the server accepts. Cancel via
     /// the Cancel key, leaving range, or closing the window — not by releasing the mouse.
     /// </para>
@@ -54,6 +55,12 @@ namespace SS3D.UI.Examine
         /// When false, pointer holds on slots do not start a take (living conscious examine-only).
         /// </summary>
         public bool TakeAllowed { get; set; }
+
+        /// <summary>
+        /// Whether the local player's active hand holds something, so a click on an empty slot puts it on
+        /// (inventory-storage.md §9). Null: empty slots take no click.
+        /// </summary>
+        public Func<bool> HoldingItem { get; set; }
 
         public CharacterExamineWindowView(
             StyleSheet examineStyle,
@@ -188,7 +195,7 @@ namespace SS3D.UI.Examine
             InventorySlot inventorySlot = _grid.GetSlot(slot);
             inventorySlot.AddToClassList("inventory-slot--drop-target");
             inventorySlot.SetTakeProgress(0.01f);
-            _holdHintLabel.text = $"Taking: {inventorySlot.SlotLabel}";
+            _holdHintLabel.text = HintFor(inventorySlot);
             _holdHintLabel.style.display = DisplayStyle.Flex;
         }
 
@@ -257,7 +264,7 @@ namespace SS3D.UI.Examine
 
         private void BeginTakeClick(CharacterExamineSlot slot, InventorySlot inventorySlot)
         {
-            if (!TakeAllowed || (inventorySlot.ItemIcon == null && !inventorySlot.Unknown))
+            if (!TakeAllowed || (IsEmpty(inventorySlot) && HoldingItem?.Invoke() != true))
             {
                 return;
             }
@@ -276,7 +283,7 @@ namespace SS3D.UI.Examine
 
             _pendingTakeSlot = slot;
             inventorySlot.AddToClassList("inventory-slot--drop-target");
-            _holdHintLabel.text = $"Taking: {inventorySlot.SlotLabel}";
+            _holdHintLabel.text = HintFor(inventorySlot);
             _holdHintLabel.style.display = DisplayStyle.Flex;
             TakeHoldStarted?.Invoke(slot);
         }
@@ -295,6 +302,10 @@ namespace SS3D.UI.Examine
             TakeHoldCancelled?.Invoke();
             UpdateHoldHintIdle();
         }
+
+        private static bool IsEmpty(InventorySlot slot) => slot.ItemIcon == null && !slot.Unknown;
+
+        private static string HintFor(InventorySlot slot) => IsEmpty(slot) ? $"Putting on: {slot.SlotLabel}" : $"Taking: {slot.SlotLabel}";
 
         private void CancelLocalTakeGesture()
         {
@@ -325,7 +336,7 @@ namespace SS3D.UI.Examine
 
             if (TakeAllowed && IsOpen && _progressSlot == null && _pendingTakeSlot == null)
             {
-                _holdHintLabel.text = "Click a slot to take";
+                _holdHintLabel.text = HoldingItem?.Invoke() == true ? "Click a slot to take, or an empty one to put on" : "Click a slot to take";
                 _holdHintLabel.style.display = DisplayStyle.Flex;
                 return;
             }

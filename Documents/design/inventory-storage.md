@@ -99,6 +99,8 @@ Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass
 - **A conscious victim is warned** the moment you start ("someone is reaching into your pocket") and can simply step away or fight back. Taking from a willing, sleeping, restrained or dead character is easy; taking from an alert one is a contest they can see coming.
 - **No hidden roll.** If you finish the take, you have the item.
 
+**Putting something on another character** works the same way, as /tg/'s strip menu equips as well as unequips: with an item in your active hand, pick one of their **empty** slots in the Search view. It takes as long as a take from that slot would, and a conscious target is warned ("Marcus Voss is trying to put the gas mask on you!"), or, for a pocket, the same blind-reach warning as a pickpocket. The slot's own rules still apply: a belt needs a uniform under it, a tank needs a suit (owner request, 2026-12-15).
+
 ## 10. Weight & encumbrance
 
 Total carried weight — everything equipped, held, and in every worn container — feeds stamina (`stamina.md` §2): it lowers both the stamina cap and its regen. Not a separate "encumbrance" system: armor's weight and storage's weight are the same number (`armor.md` §4). A stuffed backpack costs mobility the same honest way a heavy suit already does.

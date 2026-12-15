@@ -1,0 +1,14 @@
+# Guards: a remote client watching the host sees it sit in an office chair, roll across the floor in it, get shoved out and get up, each on its own copies of the body and the chair, and after rejoining finds the host seated again from the spawn copies (sitting.plan.md) · Not cheaper because: the seat's SyncVars, the body's snapshot and the chair's network transform are read off the wire only by a client that is not also the server, and the spawn copies only reach a late joiner
+# Main editor (host) side. Player2 runs mppm/seat-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+seat_for_watcher
+wait_seconds 8

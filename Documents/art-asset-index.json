@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-15T03:17:00.698591+00:00",
+  "generated_at": "2026-12-15T16:56:26.602190+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5973
+      "file_count": 5981
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2517
+      "file_count": 2522
     }
   },
   "summary": {
-    "in_game_files": 5973,
-    "ss3d_art_files": 2517,
-    "unique_assets": 8114,
-    "imported": 376,
-    "in_game_only": 5607,
-    "ss3d_art_only": 2131,
-    "available_for_import": 1916,
+    "in_game_files": 5981,
+    "ss3d_art_files": 2522,
+    "unique_assets": 8125,
+    "imported": 378,
+    "in_game_only": 5613,
+    "ss3d_art_only": 2134,
+    "available_for_import": 1919,
     "artwork_only": 215
   },
   "categories": [
@@ -65,27 +65,27 @@
     },
     {
       "path": "Icons",
-      "in_game": 4820,
+      "in_game": 4823,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4820,
+      "in_game_only": 4823,
       "ss3d_art_only": 0
     },
     {
       "path": "Models",
-      "in_game": 203,
-      "ss3d_art": 752,
-      "imported": 101,
+      "in_game": 205,
+      "ss3d_art": 753,
+      "imported": 103,
       "in_game_only": 102,
-      "ss3d_art_only": 651
+      "ss3d_art_only": 650
     },
     {
       "path": "Sound",
-      "in_game": 408,
-      "ss3d_art": 252,
+      "in_game": 411,
+      "ss3d_art": 256,
       "imported": 89,
-      "in_game_only": 319,
-      "ss3d_art_only": 163
+      "in_game_only": 322,
+      "ss3d_art_only": 167
     },
     {
       "path": "Textures",
@@ -1099,10 +1099,10 @@
     },
     {
       "path": "Icons/Rendered",
-      "in_game": 13,
+      "in_game": 16,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 13,
+      "in_game_only": 16,
       "ss3d_art_only": 0
     },
     {
@@ -1827,9 +1827,9 @@
     },
     {
       "path": "Models/Items/Functional/Parts",
-      "in_game": 3,
-      "ss3d_art": 3,
-      "imported": 3,
+      "in_game": 4,
+      "ss3d_art": 4,
+      "imported": 4,
       "in_game_only": 0,
       "ss3d_art_only": 0
     },
@@ -2059,11 +2059,11 @@
     },
     {
       "path": "Models/Items/Weapons/Ranged/Physical/Shotguns",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 8,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 8
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Items/Weapons/Shields",
@@ -2580,10 +2580,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 6,
+      "ss3d_art": 7,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 1
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2619,10 +2619,10 @@
     },
     {
       "path": "Sound/Items/Weapons/Firearms/TG",
-      "in_game": 21,
+      "in_game": 24,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 21,
+      "in_game_only": 24,
       "ss3d_art_only": 0
     },
     {
@@ -2692,10 +2692,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 1,
+      "ss3d_art": 4,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 0
+      "ss3d_art_only": 3
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -3420,11 +3420,11 @@
   ],
   "extensions": {
     "svg": 4258,
-    "png": 2157,
-    "blend": 656,
-    "fbx": 395,
-    "ogg": 357,
-    "wav": 196,
+    "png": 2160,
+    "blend": 655,
+    "fbx": 397,
+    "ogg": 360,
+    "wav": 200,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -69206,6 +69206,39 @@
       "status": "in_game_only"
     },
     {
+      "name": "InternalsAlert.png",
+      "stem": "internalsalert",
+      "extension": "png",
+      "category": "Icons/Rendered",
+      "in_game_path": "Assets/Art/Icons/Rendered/InternalsAlert.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "InternalsOff.png",
+      "stem": "internalsoff",
+      "extension": "png",
+      "category": "Icons/Rendered",
+      "in_game_path": "Assets/Art/Icons/Rendered/InternalsOff.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "InternalsOn.png",
+      "stem": "internalson",
+      "extension": "png",
+      "category": "Icons/Rendered",
+      "in_game_path": "Assets/Art/Icons/Rendered/InternalsOn.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "LightSwitch.png",
       "stem": "lightswitch",
       "extension": "png",
@@ -75399,6 +75432,17 @@
       "status": "imported"
     },
     {
+      "name": "MegaCells.fbx",
+      "stem": "megacells",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Parts",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
+      "status": "imported"
+    },
+    {
       "name": "PowerCells.fbx",
       "stem": "powercells",
       "extension": "fbx",
@@ -78061,15 +78105,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "DoubleBarrelShotgun.blend",
+      "name": "DoubleBarrelShotgun.fbx",
       "stem": "doublebarrelshotgun",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Weapons/Ranged/Physical/Shotguns",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/Shotguns/DoubleBarrelShotgun.fbx",
       "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/Shotguns/DoubleBarrelShotgun.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/Shotguns/DoubleBarrelShotgun.blend",
       "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/Shotguns/DoubleBarrelShotgun.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "KS27PumpShotgun.blend",
@@ -82505,6 +82549,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AR Charging (Edited).wav",
+      "stem": "ar charging (edited)",
+      "extension": "wav",
+      "category": "Sound/Items/Weapons/Firearms/AR-15",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "AR Charging.wav",
       "stem": "ar charging",
       "extension": "wav",
@@ -83154,6 +83209,39 @@
       "status": "in_game_only"
     },
     {
+      "name": "ShotgunInsertShell.ogg",
+      "stem": "shotguninsertshell",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/ShotgunInsertShell.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShotgunRack.ogg",
+      "stem": "shotgunrack",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/ShotgunRack.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "ShotgunShot.ogg",
+      "stem": "shotgunshot",
+      "extension": "ogg",
+      "category": "Sound/Items/Weapons/Firearms/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Weapons/Firearms/TG/ShotgunShot.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SlideLock1.ogg",
       "stem": "slidelock1",
       "extension": "ogg",
@@ -83526,6 +83614,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
+    },
+    {
+      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "stem": "emergency station alarm (alarm 1) loop-able",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
+      "stem": "emergency station alert (alarm 1) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
+      "stem": "emergency station alert (alarm 2) single use",
+      "extension": "wav",
+      "category": "Sound/World/Ambience/Alarms",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
+      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",

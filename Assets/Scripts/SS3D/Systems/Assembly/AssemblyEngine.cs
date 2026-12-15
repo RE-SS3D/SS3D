@@ -46,6 +46,32 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            if (step.RequiresOpen && !host.IsOpen)
+            {
+                return false;
+            }
+
+            if (step.RequiresUnlocked && host.IsLocked)
+            {
+                return false;
+            }
+
+            if (step.RequiresClearSurface && !host.IsSurfaceClear)
+            {
+                return false;
+            }
+
+            if (step.Outcome == AssemblyOutcomeKind.TeardownToWiredFrame && host.IsRunning)
+            {
+                return false;
+            }
+
+            if (step.Outcome is AssemblyOutcomeKind.CraftStack or AssemblyOutcomeKind.ConsumeAndBecome
+                && step.HostConsumeCount > 0 && host.HostStackCount < step.HostConsumeCount)
+            {
+                return false;
+            }
+
             if (step.RequiresIntact && !host.IsIntact)
             {
                 return false;
@@ -148,6 +174,9 @@ namespace SS3D.Systems.Assembly
 
                     spendCount = step.AllowPartial ? Math.Min(input.Count, missing) : (input.Count >= missing ? missing : 0);
                     return spendCount > 0;
+
+                case AssemblyRequirementKind.SelfStack:
+                    return step.HostConsumeCount > 0 && host.HostStackCount >= step.HostConsumeCount;
 
                 default:
                     return false;
@@ -277,18 +306,58 @@ namespace SS3D.Systems.Assembly
                 case AssemblyOutcomeKind.ConsumeAndBecome:
                 {
                     if (string.IsNullOrEmpty(step.ResultAssetName)
-                        || !input.CanSpend(spendCount)
-                        || !host.TryDryRunReplace(step.ResultAssetName))
+                        || (spendCount > 0 && !input.CanSpend(spendCount)))
                     {
                         return false;
                     }
 
-                    if (!host.TryReplace(step.ResultAssetName))
+                    int consume = Math.Max(1, step.HostConsumeCount);
+                    if (host.HostStackCount > consume)
+                    {
+                        if (!host.TryDryRunCraftStack(step.ResultAssetName, 1, consume)
+                            || !host.TryCraftStack(step.ResultAssetName, 1, consume, actorHand))
+                        {
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        if (!host.TryDryRunReplace(step.ResultAssetName)
+                            || !host.TryReplace(step.ResultAssetName))
+                        {
+                            return false;
+                        }
+                    }
+
+                    if (spendCount > 0)
+                    {
+                        input.TrySpend(spendCount);
+                    }
+
+                    return true;
+                }
+
+                case AssemblyOutcomeKind.CraftStack:
+                {
+                    int consume = Math.Max(1, step.HostConsumeCount);
+                    int produce = Math.Max(1, step.ResultCount);
+                    if (string.IsNullOrEmpty(step.ResultAssetName)
+                        || (spendCount > 0 && !input.CanSpend(spendCount))
+                        || !host.TryDryRunCraftStack(step.ResultAssetName, produce, consume))
                     {
                         return false;
                     }
 
-                    input.TrySpend(spendCount);
+                    if (!host.TryCraftStack(step.ResultAssetName, produce, consume, actorHand))
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0)
+                    {
+                        input.TrySpend(spendCount);
+                    }
+
                     return true;
                 }
 

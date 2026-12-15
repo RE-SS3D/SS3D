@@ -80,6 +80,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The share (0–1) of the asked-for ground move the body made, smoothed.</summary>
         public float MovedShare;
 
+        /// <summary>Seated in a fixed seat, how fast it spins, degrees a second (<see cref="Body.SeatRules.Spin"/>); 0 otherwise.</summary>
+        public float SeatSpin;
+
         /// <summary>
         /// The walk this tick's input asks for, m/s (<see cref="BodyMoveStep.BraceFor"/>). Walking into the wind braces the
         /// body: the wind can't push it back past a share of this (<see cref="AtmosWind.BracedPush"/>). Set from the tick's own

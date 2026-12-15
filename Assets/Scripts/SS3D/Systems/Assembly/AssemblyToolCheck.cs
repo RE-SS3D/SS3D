@@ -137,6 +137,8 @@ namespace SS3D.Systems.Assembly
                 AssemblyToolKind.Crowbar => HasAssetId(item, Items.Crowbar),
                 AssemblyToolKind.Screwdriver => HasAssetId(item, Items.ScrewdriverBlue),
                 AssemblyToolKind.Wirecutters => HasAssetId(item, Items.Wirecutters),
+                AssemblyToolKind.Wrench => HasAssetId(item, Items.Wrench),
+                AssemblyToolKind.Hatchet => HasAssetId(item, Items.Hatchet),
                 _ => false,
             };
         }
@@ -167,6 +169,16 @@ namespace SS3D.Systems.Assembly
             if (HasAssetId(item, Items.Wirecutters))
             {
                 return AssemblyToolKind.Wirecutters;
+            }
+
+            if (HasAssetId(item, Items.Wrench))
+            {
+                return AssemblyToolKind.Wrench;
+            }
+
+            if (HasAssetId(item, Items.Hatchet))
+            {
+                return AssemblyToolKind.Hatchet;
             }
 
             return AssemblyToolKind.None;
