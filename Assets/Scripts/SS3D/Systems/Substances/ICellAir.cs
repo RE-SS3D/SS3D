@@ -6,7 +6,7 @@ namespace SS3D.Systems.Substances
     /// The air around a container, as substances sees it: its temperature and heat capacity, and the heat, gas and flame a
     /// container puts into it. Atmos provides it to <see cref="SubstancesSubSystem.CellAir"/> once its simulation is up, so
     /// substances never reaches into atmos: atmos reads the reagents, not the other way round (2026-12_matter-model.md).
-    /// Heat crosses in real joules; atmos converts to its own tuned scale (Decision 31). Phase 5's exchange ledger replaces
+    /// Heat crosses in joules, the unit atmos counts in too (Decision 62). Phase 5's exchange ledger replaces
     /// these direct calls with requests and deposits.
     /// </summary>
     public interface ICellAir

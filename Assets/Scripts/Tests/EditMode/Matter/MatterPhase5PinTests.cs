@@ -186,8 +186,9 @@ namespace SS3D.Tests.EditMode.Matter
 
             MatterPin.Near("ledger.moles", Moles(sim, pipes, canister), moles, 0.05f);
             MatterPin.NearAll(0.05f,
-                ("ledger.joules.before", joules, 42991852f),
-                ("ledger.joules.after", Joules(sim, registry, canister), 42991876f),
+                // Decision 62 moved both by its factor: 42,991,852 and 42,991,876 before.
+                ("ledger.joules.before", joules, 42991852f * 1.2673513f),
+                ("ledger.joules.after", Joules(sim, registry, canister), 42991876f * 1.2673513f),
                 ("ledger.canister.moles", canister.Contents.TotalMoles, 2618.8645f));
             MatterPin.Within("ledger.scrub.moles", scrubLine.GetTotalMoles(AtmosConstants.DefaultGasCount), 0f, 0.01f);
             MatterPin.Within("ledger.vent.moles", ventLine.GetTotalMoles(AtmosConstants.DefaultGasCount), 0f, 0.01f);

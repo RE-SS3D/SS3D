@@ -75,10 +75,10 @@ namespace SS3D.Systems.Atmospherics.Jobs
         // exploding (and oscillating) when a vented cell's heat capacity approaches zero.
         public const float VacuumFadeMoles = 2.0f;
 
-        // Virtual heat capacity of the space-temperature reservoir mixed into a fully empty cell.
+        // Virtual heat capacity (J/K) of the space-temperature reservoir mixed into a fully empty cell.
         // Large enough to dominate a near-empty cell's own capacity so its temperature resolves
         // stably to space temperature; fades to zero for cells with meaningful gas.
-        public const float VacuumHeatCapacityFloor = 100f;
+        public const float VacuumHeatCapacityFloor = 126.73513f;
 
         // --- Combustion (plasma fire) ---
         // Plasma only burns at or above this temperature; released heat keeps it above the
@@ -91,8 +91,8 @@ namespace SS3D.Systems.Atmospherics.Jobs
         // Moles of oxygen consumed per mole of plasma burned.
         public const float OxygenPerPlasma = 2.0f;
 
-        // Thermal energy released per mole of plasma burned (tuning units, matches specific heats).
-        public const float FireEnergyPerMole = 500000f;
+        // Joules released per mole of plasma burned (tuned, as the specific heats are: 500,000 before Decision 62's rescale).
+        public const float FireEnergyPerMole = 633675.6f;
 
         // Ignore reactant amounts below this to avoid denormal churn.
         public const float MinimumBurnMoles = 0.01f;

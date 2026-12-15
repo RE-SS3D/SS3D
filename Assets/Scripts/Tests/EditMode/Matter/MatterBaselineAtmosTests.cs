@@ -35,10 +35,10 @@ namespace SS3D.Tests.EditMode.Matter
         public void TheGasTable_KeepsItsIdsMolarMassesAndSpecificHeats()
         {
             Assert.That(GasDefaults.Core, Has.Length.EqualTo(4));
-            AssertGas(AtmosConstants.Oxygen, "O2", 32f, 2f);
-            AssertGas(AtmosConstants.Nitrogen, "N2", 28f, 20f);
-            AssertGas(AtmosConstants.CarbonDioxide, "CO2", 44f, 3f);
-            AssertGas(AtmosConstants.Plasma, "Plasma", 78f, 10f);
+            AssertGas(AtmosConstants.Oxygen, "O2", 32f, 2.5347026f);
+            AssertGas(AtmosConstants.Nitrogen, "N2", 28f, 25.347026f);
+            AssertGas(AtmosConstants.CarbonDioxide, "CO2", 44f, 3.8020539f);
+            AssertGas(AtmosConstants.Plasma, "Plasma", 78f, 12.673513f);
         }
 
         [Test]
@@ -99,11 +99,11 @@ namespace SS3D.Tests.EditMode.Matter
             float energy = sim.GetTotalThermalEnergy();
             Run(sim, 10f);
 
-            // Each mole of plasma burned releases 500,000 J of heat into the cell: phase 6's rate recipe must carry it.
+            // Each mole of plasma burned releases 633,676 J of heat into the cell (500,000 before Decision 62): phase 6's rate recipe must carry it.
             float burned = plasma - AtmosTestFixtures.SumGas(sim, map, size, AtmosConstants.Plasma);
             MatterPin.Near("fire.burned", burned, 2.4177f, 1f);
             MatterPin.Near("fire.co2", AtmosTestFixtures.SumGas(sim, map, size, AtmosConstants.CarbonDioxide) - carbonDioxide, 2.4177f, 1f);
-            MatterPin.Near("fire.energy_per_mole", (sim.GetTotalThermalEnergy() - energy) / burned, 500000f, 1f);
+            MatterPin.Near("fire.energy_per_mole", (sim.GetTotalThermalEnergy() - energy) / burned, 633675.6f, 1f);
             MatterPin.Near("fire.centre.temperature", Temperature(sim, centre), 355.12f, 1f);
             MatterPin.Near("fire.corner.temperature", Temperature(sim, new TileCoord(map, 1, 1)), 350.85f, 1f);
         }

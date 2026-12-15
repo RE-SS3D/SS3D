@@ -5,19 +5,13 @@ using UnityEngine;
 namespace SS3D.Systems.Atmospherics
 {
     /// <summary>
-    /// A cell's air as a container sees it (<see cref="ICellAir"/>), by tile. Containers count heat in real joules, atmos in
-    /// its own tuned units (Σ moles × tuned specific heat), so heat crosses at <see cref="AtmosHeatPerJoule"/>: the ratio of
-    /// station air's heat capacity in atmos's units to its real one at constant volume, 5/2 R a mole of a diatomic gas
-    /// (2026-12_matter-model.md, Decision 31). A joule a beaker loses then warms a station cell as much as it would warm real
-    /// air of the same moles. Phase 5 puts both on one scale and removes the conversion.
+    /// A cell's air as a container sees it (<see cref="ICellAir"/>), by tile. Atmos and containers both count heat in joules
+    /// (2026-12_matter-model.md, Decision 62), so a joule a beaker loses is a joule the cell gains.
     /// </summary>
     public sealed class AtmosCellAir : ICellAir
     {
-        /// <summary>Real heat capacity of a mole of a diatomic gas at constant volume, 5/2 R, in J/(mol·K).</summary>
-        public const float DiatomicHeatCapacity = 2.5f * AtmosConstants.GasConstant;
-
-        // A cell holding less than this in atmos's heat units (a near vacuum) takes no heat: it would swing wildly on a beaker.
-        private const float MinimumHeatCapacity = 1f;
+        // A cell holding less than this many J/K (a near vacuum) takes no heat: it would swing wildly on a beaker.
+        private const float MinimumHeatCapacity = 1.2673513f;
 
         // The coldest a cell gets by having heat taken from it.
         private const float CosmicBackgroundTemperature = 2.7f;
@@ -34,21 +28,9 @@ namespace SS3D.Systems.Atmospherics
             _query = query;
             _registry = registry;
             _specificHeats = specificHeats;
-            AtmosHeatPerJoule = HeatScale(SpecificHeat(AtmosConstants.Oxygen), SpecificHeat(AtmosConstants.Nitrogen));
         }
 
         public AtmosSimulation Simulation => _simulation;
-
-        /// <summary>Atmos heat units a real joule is worth: about 0.79 with oxygen at 2 and nitrogen at 20.</summary>
-        public float AtmosHeatPerJoule { get; }
-
-        /// <summary>Station air's heat capacity in atmos's units over its real one.</summary>
-        public static float HeatScale(float oxygenSpecificHeat, float nitrogenSpecificHeat)
-        {
-            float tuned = AtmosConstants.StationOxygenMoles * oxygenSpecificHeat + AtmosConstants.StationNitrogenMoles * nitrogenSpecificHeat;
-            float real = (AtmosConstants.StationOxygenMoles + AtmosConstants.StationNitrogenMoles) * DiatomicHeatCapacity;
-            return tuned / real;
-        }
 
         public bool TryGetAir(Vector3 world, out float kelvin, out float heatCapacity)
         {
@@ -68,7 +50,7 @@ namespace SS3D.Systems.Atmospherics
                 ExposeFlame(coord, kelvin);
         }
 
-        /// <summary>A cell's temperature and its heat capacity in real J/K; false where there is no cell or no gas in it.</summary>
+        /// <summary>A cell's temperature and its heat capacity in J/K; false where there is no cell or no gas in it.</summary>
         public bool TryGetAir(TileCoord coord, out float kelvin, out float heatCapacity)
         {
             heatCapacity = 0f;
@@ -78,25 +60,25 @@ namespace SS3D.Systems.Atmospherics
                 return false;
             }
 
-            float tuned = TunedHeatCapacity(coord);
-            if (tuned <= MinimumHeatCapacity)
+            float capacity = HeatCapacity(coord);
+            if (capacity <= MinimumHeatCapacity)
                 return false;
 
-            heatCapacity = tuned / AtmosHeatPerJoule;
+            heatCapacity = capacity;
             return true;
         }
 
-        /// <summary>Puts real <paramref name="joules"/> into a cell's air, as atmos heat; false where it holds no gas to take it.</summary>
+        /// <summary>Puts <paramref name="joules"/> into a cell's air; false where it holds no gas to take it.</summary>
         public bool TryAddHeat(TileCoord coord, float joules)
         {
             if (_simulation == null || !_simulation.TryGetCellTemperature(coord, out float kelvin))
                 return false;
 
-            float tuned = TunedHeatCapacity(coord);
-            if (tuned <= MinimumHeatCapacity)
+            float capacity = HeatCapacity(coord);
+            if (capacity <= MinimumHeatCapacity)
                 return false;
 
-            _simulation.SetTemperature(coord, Mathf.Max(CosmicBackgroundTemperature, kelvin + joules * AtmosHeatPerJoule / tuned));
+            _simulation.SetTemperature(coord, Mathf.Max(CosmicBackgroundTemperature, kelvin + joules / capacity));
             return true;
         }
 
@@ -125,7 +107,7 @@ namespace SS3D.Systems.Atmospherics
             return true;
         }
 
-        private float TunedHeatCapacity(TileCoord coord)
+        private float HeatCapacity(TileCoord coord)
         {
             float heatCapacity = 0f;
             for (int id = 0; id < _simulation.GasTypeCount; id++)

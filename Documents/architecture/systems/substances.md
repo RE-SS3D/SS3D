@@ -44,7 +44,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - **Never seed `InitialMixture` from Unity `Start` on clients:** SyncVar/SyncList writes must be server-only (`OnStartServer`). Pure clients writing fail the smoke denylist.
 - **Never save a reagent index:** saves keep string ids, as an index moves when the registry is reordered. Gas marker fractions are saved by slot with the payload's `gasIds` beside them (`SavedGasMarkerChunkPayload.RecordsFor`).
 - **Substances doesn't reach into atmos or tile:** atmos depends on the registry, so a `using SS3D.Systems.Atmospherics` here adds a Systems folder cycle (G4, `SystemsFolderCycleTests`). Go through `ICellAir` or a seam like it.
-- **Heat is real joules here, tuned units in atmos:** never post container heat to a cell except through `ICellAir`, which converts (matter model Decision 31). A recipe's energy is per mole of ingredients, so changing its ingredients' mL per mole or heat capacity changes how much it warms.
+- **Heat is joules here and in atmos** (matter model Decision 62): never post container heat to a cell except through `ICellAir`. A recipe's energy is per mole of ingredients, so changing its ingredients' mL per mole or heat capacity changes how much it warms.
 - **Change a container's contents through its methods:** each one keeps the heat in step (what leaves takes its share, what comes in brings its own); writing the SyncList directly leaves the heat capacity stale.
 - **A recipe naming a reagent the registry lacks never reacts:** the resolver skips it with a warning when built, instead of failing on every pour.
 - **Namespace is `SS3D.Systems.Substances`** (folder under `Systems/Substances/`). Legacy `SS3D.Substances` enum/SO stack is gone.

@@ -61,9 +61,14 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
-        public void TheAirScale_IsStationAirsTunedHeatOverItsRealHeat()
+        public void AStationCell_HoldsTheJoulesRealAirOfItsMolesWould()
         {
-            Assert.That(AtmosCellAir.HeatScale(oxygenSpecificHeat: 2f, nitrogenSpecificHeat: 20f), Is.EqualTo(0.789f).Within(0.001f));
+            // Decision 62: atmos counts joules, so the cell's heat capacity is what its moles of real diatomic air hold at
+            // constant volume, 5/2 R a mole (it was 0.789 of that before the rescale).
+            using AtmosSimulation sim = StationAirRoom(out TileCoord cell, out AtmosCellAir air);
+            Assert.That(air.TryGetAir(cell, out float _, out float capacity), Is.True);
+            float real = (sim.GetMoles(cell, AtmosConstants.Oxygen) + sim.GetMoles(cell, AtmosConstants.Nitrogen)) * 2.5f * AtmosConstants.GasConstant;
+            MatterPin.Near("air.capacity_over_real", capacity / real, 1f, 0.01f);
         }
 
         [Test]
@@ -91,9 +96,9 @@ namespace SS3D.Tests.EditMode.Matter
 
             Assert.That(heat / capacity, Is.LessThan(373.15f - 5f), "it cools");
             Assert.That(air.TryGetAir(cell, out float endAir, out float _), Is.True);
-            // The cell warms by what the mug lost over the cell's real heat capacity, and atmos's energy rises by it in its units.
+            // The cell warms by what the mug lost over its heat capacity, and atmos's energy rises by the same joules.
             Assert.That(endAir - startAir, Is.EqualTo(lost / airCapacity).Within(0.01f));
-            Assert.That(sim.GetTotalThermalEnergy() - atmosEnergy, Is.EqualTo(lost * air.AtmosHeatPerJoule).Within(lost * 0.002f));
+            Assert.That(sim.GetTotalThermalEnergy() - atmosEnergy, Is.EqualTo(lost).Within(lost * 0.002f));
 
             // Atmos then shares it round the room and keeps it.
             float shared = sim.GetTotalThermalEnergy();

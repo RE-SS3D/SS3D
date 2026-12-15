@@ -38,14 +38,16 @@ namespace SS3D.Systems.Atmospherics
     public static class GasDefaults
     {
         /// <summary>
-        /// Core SS13 gases. Molar mass and specific heat follow the project's established tuning values.
+        /// Core SS13 gases. Molar mass, and specific heat in J/(mol·K): tuned for play as /tg/'s are, not real (O₂ is 21 J/(mol·K)
+        /// at constant volume). 2026-12_matter-model.md Decision 62 put them on the joule containers count by one factor
+        /// (1/0.789 of the old 2, 20, 3 and 10), so every ratio, and every temperature in atmos, is kept.
         /// </summary>
         public static readonly GasDefault[] Core =
         {
-            new(0, "Oxygen", 32f, 2f, "O2", new Color32(111, 159, 216, 255)),
-            new(1, "Nitrogen", 28f, 20f, "N2", new Color32(185, 188, 194, 255)),
-            new(2, "Carbon Dioxide", 44f, 3f, "CO2", new Color32(125, 131, 139, 255)),
-            new(3, "Plasma", 78f, 10f, "Plasma", new Color32(196, 111, 214, 255), toxic: true),
+            new(0, "Oxygen", 32f, 2.5347026f, "O2", new Color32(111, 159, 216, 255)),
+            new(1, "Nitrogen", 28f, 25.347026f, "N2", new Color32(185, 188, 194, 255)),
+            new(2, "Carbon Dioxide", 44f, 3.8020539f, "CO2", new Color32(125, 131, 139, 255)),
+            new(3, "Plasma", 78f, 12.673513f, "Plasma", new Color32(196, 111, 214, 255), toxic: true),
         };
 
         public static int CoreGasCount => Core.Length;
