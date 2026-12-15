@@ -533,7 +533,7 @@ May move, each listed old and new in the PR: floor fires over 4.5 L in almost no
 
 Decision 59. The architecture is done; this phase brings the matter tick within Decision 18 (and 58's liquid share) without changing behaviour. Benchmark: `matter_perf.py run --gamescope` (the 5,041-tile room) and `--room 0` (Firststation), with the Profiler capture's `SS3D.Liquid.*` markers naming each stage. Start from phase 4's split (`perf-big-room`): hazards 13.5 ms a step, the surge 6.3, `TakeChanges` 1.6, one Burst pass 1.25.
 
-- [ ] Floating finds items without a physics query per deep tile (one per chunk of deep tiles, or from the loose items), and walks the wet list only when something can float.
+- [x] Floating finds items without a physics query per deep tile. Done 2026-12-15 (`e34baf1bd`): `FloorLiquidFloating.Find` goes by the items (`SceneRegistry<Item>`) and looks at the tile under each. Liquid step, p50 / p95 ms a tick, audit off, one run each (`p6gate_noaudit_*` against `p7float_*`): room flood 24.4 / 39.0 to 13.1 / 27.3, station flood 5.2 / 12.5 to 1.5 / 9.0. What is left in the room (mean 15.9): the surge 7.8, changes 1.9, drying 1.7 (7.5 when it runs), one pass 1.5, recheck 1.5 (6.7 when it runs), hazards 1.2 (3.3 with the heat feel).
 - [ ] The heat feel and the floating search read the store in Burst, not through `TileCoord` lookups.
 - [ ] A level flood settles: tiles whose neighbours stand within a tolerance sleep, and the surge passes only run over awake tiles near a head.
 - [ ] Touched and sent become per-cell arrays (Decision 57's deferred step); `TakeChanges` walks them.

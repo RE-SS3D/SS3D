@@ -1,4 +1,5 @@
 using System;
+using FishNet.CodeGenerating;
 
 namespace SS3D.Systems.Health
 {
@@ -9,7 +10,11 @@ namespace SS3D.Systems.Health
         public float OxyDebt;
         public float ToxinConcentration;
 
-        /// <summary>The blood held something last tick that stops toxin recovery (<see cref="Substances.ReagentBodyEffect.StopsToxinRecovery"/>).</summary>
+        /// <summary>
+        /// The blood held something last tick that stops toxin recovery (<see cref="Substances.ReagentBodyEffect.StopsToxinRecovery"/>).
+        /// The server's own: the health snapshot doesn't send it.
+        /// </summary>
+        [ExcludeSerialization]
         public bool ToxinRecoveryStopped;
 
         public static SystemicPools Default => new()
