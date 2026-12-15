@@ -426,7 +426,7 @@ Decisions 62–80, planned 2026-12-15 in a self-grill with a blind questioner (t
 | Station, liquid | 5.2 / 10.3 | p95 11.3 | 5.1 / 12.7 | 5.3 / 12.3 |
 | Station, exchange | none | not recorded | 0.7 / 0.8 | 0.5 / 0.7 |
 
-The atmos tick grows by vapour's share, as allowed. **Missed: the liquid step is slower than phase 4's**, its p95 by 22 % in the room (one run; Decision 85 looks like about half of it) and 19 % on the station. The exchange's worst tick is 36 ms in the room. Both go to phase 7 with Decision 58's budget. `liquid_perf.py` passed every check in two headless runs: 514 tiles 0.21 ms a frame, 20 wading 0.39, 9 kinds settled 0.32 and spreading 0.91 / 0.90, pouring 9 kinds 23.5 / 20.1 ms. No `[MatterAudit]` error and no crash in any of them. A chunk's atmos patch goes from 3,084 to 3,340 bytes (computed). On the merge with develop: `scenarios:Atmos` 10 of 10 (#1821's tanks among them), `scenarios:Environment` 37 of 37, EditMode 11,262 passed with only the 14 that need a graphics device failing.
+The atmos tick grows by vapour's share, as allowed. **Missed: the liquid step is slower than phase 4's**, its p95 by 22 % in the room (one run; Decision 85 looks like about half of it) and 19 % on the station. The exchange's worst tick is 36 ms in the room. Both go to phase 7 with Decision 58's budget (owner, 2026-12-15: log it and close the gate). `liquid_perf.py` passed every check in two headless runs: 514 tiles 0.21 ms a frame, 20 wading 0.39, 9 kinds settled 0.32 and spreading 0.91 / 0.90, pouring 9 kinds 23.5 / 20.1 ms. No `[MatterAudit]` error and no crash in any of them. A chunk's atmos patch goes from 3,084 to 3,340 bytes (computed). On the merge with develop: `scenarios:Atmos` 10 of 10 (#1821's tanks among them), `scenarios:Environment` 37 of 37, EditMode 11,262 passed with only the 14 that need a graphics device failing.
 
 - [ ] `eye-check` (at the end of the plan, with phase 4's): steam over a boiling pot and a fire put out by a flood; a cold room fogging its floor; the toxin's feel after a plasma leak.
 
@@ -475,6 +475,7 @@ Decision 59. The architecture is done; this phase brings the matter tick within 
 - [ ] A level flood settles: tiles whose neighbours stand within a tolerance sleep, and the surge passes only run over awake tiles near a head.
 - [ ] Touched and sent become per-cell arrays (Decision 57's deferred step); `TakeChanges` walks them.
 - [ ] The step job splits into parallel passes if one pass is still over its share.
+- [ ] Phase 5's miss: the liquid step's p95 back to phase 4's or under (room 39.3 ms against 32.3, station 12.3 against 10.3), and the exchange's worst tick (36 ms in the room). Measure Decision 85's share first; it rests on one run.
 - [ ] Whatever phases 5 and 6 add to the tick, measured the same way.
 - [ ] The 65–72 KB a tick frame allocates in every sample, the normal round included, traced and removed.
 
