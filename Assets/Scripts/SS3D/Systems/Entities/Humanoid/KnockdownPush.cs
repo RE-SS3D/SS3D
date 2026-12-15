@@ -30,7 +30,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// For this long after a shove topples it (s), the body falls under this many extra gravities, so it goes over and lands
-        /// fast (<c>Ragdoll.TickToppleSnap</c>).
+        /// fast (<see cref="RagdollPush.TickSnap"/>).
         /// </summary>
         public const float ToppleSnapSeconds = 0.5f;
         public const float ToppleExtraGravity = 3f;

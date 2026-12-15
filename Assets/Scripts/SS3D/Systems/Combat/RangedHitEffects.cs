@@ -61,7 +61,7 @@ namespace SS3D.Systems.Combat
                 targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
             }
 
-            targetRagdoll.ServerKnockBack(health.NotedHitFrom, HitPushShoveShare);
+            HitKnockback.ServerApply(targetRagdoll, health.NotedHitFrom, HitPushShoveShare);
         }
     }
 }

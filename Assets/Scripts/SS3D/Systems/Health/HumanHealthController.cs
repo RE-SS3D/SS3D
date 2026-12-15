@@ -289,14 +289,9 @@ namespace SS3D.Systems.Health
 
         /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it.</summary>
         [Server]
-        public void ServerNoteHitFrom(Vector3 origin)
-        {
-            _hitFrom = origin;
-            _hitFromFrame = Time.frameCount;
-        }
+        public void ServerNoteHitFrom(Vector3 origin) => _notedHit.NoteFrom(origin);
 
-        private Vector3 _hitFrom;
-        private int _hitFromFrame = -1;
+        private readonly NotedHit _notedHit = new();
 
         protected override void OnAwake()
         {
@@ -334,8 +329,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            _hitZone = zone;
-            _hitZoneFrame = Time.frameCount;
+            _notedHit.NoteZone(zone);
             float incomingBrute = brute;
             float incomingBurn = burn;
             (brute, burn) = ApplyArmorAbsorption(zone, brute, burn, bruteType);
@@ -380,33 +374,17 @@ namespace SS3D.Systems.Health
             }
         }
 
+        /// <summary>Where the hit landing this frame came from, if its attacker said (<see cref="ServerNoteHitFrom"/>).</summary>
+        public Vector3? NotedHitFrom => _notedHit.From;
+
+        /// <summary>The ragdoll bone of the zone a hit landed on this frame (<see cref="NotedHit"/>), if one did.</summary>
+        public HumanBodyBones? NotedHitBone => _notedHit.Bone;
+
         /// <summary>
         /// The body's reaction to a hit, from its damage before armor (combat.md §5): a heavy hit staggers a standing
         /// body, any other hit only flinches it, and a hit on a wounded leg trips a sprinting one (health.md §5).
         /// Ragdolled bodies don't react.
         /// </summary>
-        private Vector3? HitFrom() => NotedHitFrom;
-
-        /// <summary>Where the hit landing this frame came from, if its attacker said (<see cref="ServerNoteHitFrom"/>).</summary>
-        public Vector3? NotedHitFrom => _hitFromFrame == Time.frameCount ? _hitFrom : null;
-
-        /// <summary>The ragdoll bone of the zone a hit landed on this frame (<see cref="ApplyDamage(BodyZone, float, float, HitSide, BruteType)"/>), if one did.</summary>
-        public HumanBodyBones? NotedHitBone => _hitZoneFrame == Time.frameCount ? BoneOf(_hitZone) : null;
-
-        private BodyZone _hitZone;
-        private int _hitZoneFrame = -1;
-
-        private static HumanBodyBones BoneOf(BodyZone zone) => zone switch
-        {
-            BodyZone.Head => HumanBodyBones.Head,
-            BodyZone.LeftArm => HumanBodyBones.LeftLowerArm,
-            BodyZone.RightArm => HumanBodyBones.RightLowerArm,
-            BodyZone.LeftLeg => HumanBodyBones.LeftLowerLeg,
-            BodyZone.RightLeg => HumanBodyBones.RightLowerLeg,
-            BodyZone.Groin => HumanBodyBones.Hips,
-            _ => HumanBodyBones.Chest,
-        };
-
         [Server]
         private void ApplyHitReaction(BodyZone zone, WoundSeverity before, float preArmor)
         {
@@ -442,11 +420,11 @@ namespace SS3D.Systems.Health
             {
                 float t = Mathf.Clamp01(preArmor / (HealthConstants.HeavyHitStaggerDamage * 2f));
                 // Keep stagger through most of the flinch clip so Additive Flinch weight can lerp out softly.
-                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t), HitFrom());
+                _combatController.OnHitReceived(Mathf.Lerp(0.55f, 0.85f, t), NotedHitFrom);
                 return;
             }
 
-            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor), HitFrom());
+            _bodyState?.ApplyFlinch(HitReaction.FlinchStrength(preArmor), NotedHitFrom);
         }
 
         /// <summary>
@@ -1032,12 +1010,7 @@ namespace SS3D.Systems.Health
 
             _deathTriggered = true;
 
-            // A killing hit throws the body away from where it came from (Kill's own ragdoll write keeps that push).
-            Vector3? hitFrom = NotedHitFrom;
-            if (_ragdoll != null && hitFrom.HasValue)
-            {
-                _ragdoll.ServerDeathRagdoll(hitFrom, NotedHitBone);
-            }
+            _notedHit.ThrowCorpse(_ragdoll);
 
             if (TryGetComponent(out Human human))
             {

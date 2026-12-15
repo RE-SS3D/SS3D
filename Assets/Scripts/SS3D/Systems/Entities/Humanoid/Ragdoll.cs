@@ -52,17 +52,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A knockdown's push away from the hit (<see cref="KnockdownPush"/>), in the presentation event it rides with.</summary>
         private byte _knockdownPush;
         private bool _pushed;
-
-        /// <summary>
-        /// Server only, for the push when the ragdoll starts: where the hit came from (with its height, so a hit from above
-        /// presses down), the bone it landed on, and whether the body braces (a shove on a conscious, standing body).
-        /// </summary>
-        private Vector3? _pushFrom;
-
-        /// <summary>The share of shoves that fall straight (<see cref="RagdollMuscles"/> plank) instead of folding.</summary>
-        private const float PlankShare = 0.5f;
-        private HumanBodyBones? _pushBone;
-        private bool _pushBrace;
+        private readonly RagdollPush _push = new();
 
         /// <summary>
         /// Set by the server, which sends each change as an event on the body's timeline (<see cref="BodyTimeline"/>): a
@@ -391,33 +381,11 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Server: what the next ragdoll start pushes with (<see cref="ApplyPresentation"/>).</summary>
+        /// <summary>Server: what the next ragdoll start pushes with (<see cref="RagdollPush"/>).</summary>
         private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
         {
             _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
-            _pushFrom = hitFrom;
-            _pushBone = hitFrom.HasValue ? hitBone : null;
-            _pushBrace = brace;
-        }
-
-        /// <summary>
-        /// Which way the noted hit pushes, in 3D: from where it came from to the chest, so its height counts. Falls back to the
-        /// flat direction the presentation event carries.
-        /// </summary>
-        private Vector3? PushImpact()
-        {
-            if (_pushFrom.HasValue)
-            {
-                Transform chest = _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Chest) : null;
-                Vector3 target = chest != null ? chest.position : _hips.position;
-                Vector3 away = target - _pushFrom.Value;
-                if (away.sqrMagnitude > 1e-6f)
-                {
-                    return away.normalized;
-                }
-            }
-
-            return HitDirectionCode.TryGetPush(_knockdownPush, transform.rotation, out Vector3 flat) ? flat : null;
+            _push.Note(hitFrom, hitBone, brace);
         }
 
         private void EnsureAnimatorCached()
@@ -498,31 +466,10 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 _pushed = true;
                 Vector3 movement = _humanoidLivingController != null ? _humanoidLivingController.TargetMovement : Vector3.zero;
-                Vector3? impact = PushImpact();
-                KnockdownPush.Apply(_ragdollParts, _hips, movement, impact, topple: _pushBrace);
-                _toppleSnapLeft = _pushBrace ? KnockdownPush.ToppleSnapSeconds : 0f;
-                if (impact.HasValue)
-                {
-                    RagdollLimbImpact.Apply(_animator, impact.Value);
-                    if (_pushBone.HasValue)
-                    {
-                        RagdollLimbImpact.ApplyAtBone(_animator, _pushBone.Value, impact.Value);
-                    }
-                }
-
-                if (_pushBrace)
-                {
-                    Vector3 fall = impact ?? movement;
-                    fall.y = 0f;
-                    // Half the shoves fold at the knees, half go over straight (the owner, 2026-12-15: "both, randomize it").
-                    _muscles.Activate(brace: true, RagdollMuscles.SideOf(fall.sqrMagnitude > 1e-6f ? fall : transform.forward, transform.rotation),
-                        plank: UnityEngine.Random.value < PlankShare);
-                }
+                _push.Apply(transform, _animator, _hips, _ragdollParts, _muscles, movement, _knockdownPush);
             }
 
-            _pushFrom = null;
-            _pushBone = null;
-            _pushBrace = false;
+            _push.Clear();
         }
 
         private void DisableAnimationDrivers()

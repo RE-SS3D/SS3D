@@ -173,12 +173,12 @@ namespace SS3D.Systems.Combat.Interactions
                 ragdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
             }
 
-            ragdoll.ServerKnockBack(health.NotedHitFrom, HitPushShoveShare);
+            HitKnockback.ServerApply(ragdoll, health.NotedHitFrom, HitPushShoveShare);
         }
 
         /// <summary>
         /// A hit that leaves the target standing still knocks it back (the owner, 2026-12-15: "like a third what the shove
-        /// does"): a third of a shove's push, away from the hit (<see cref="Ragdoll.ServerKnockBack"/>).
+        /// does"): a third of a shove's push, away from the hit (<see cref="HitKnockback"/>).
         /// </summary>
         public const float HitPushShoveShare = 1f / 3f;
 
