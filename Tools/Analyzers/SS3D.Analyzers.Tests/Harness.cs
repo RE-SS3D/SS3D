@@ -43,6 +43,8 @@ namespace UnityEngine
     public class Component : Object { public T GetComponent<T>() => default; public GameObject gameObject => null; }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
+    public class Renderer : Component { public bool enabled { get; set; } public bool forceRenderingOff { get; set; } }
+    public class LineRenderer : Renderer { }
     [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
     public sealed class RequireComponent : System.Attribute { public RequireComponent(System.Type t) { } }
     public struct Vector3 { }

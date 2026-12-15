@@ -33,6 +33,28 @@ class Sample
         public void HonoursPragmaSuppression() =>
             Assert.Empty(Run("#pragma warning disable SS3D0001 // reason\nSubSystems.Get<Tiles>()?.Refresh();\n#pragma warning restore SS3D0001"));
 
+        private const string RendererHides = @"
+using UnityEngine;
+namespace SS3D.Rendering.URP
+{
+    static class RendererHiding
+    {
+        static void Set(Renderer r, bool hidden) { r.forceRenderingOff = hidden; }
+    }
+}
+namespace Game
+{
+    class Limb
+    {
+        void Sever(Renderer r, LineRenderer line) { r.forceRenderingOff = true; r.enabled = false; line.enabled = false; }
+    }
+}";
+
+        [Fact]
+        public void FlagsARendererHideOutsideRendererHiding() =>
+            Assert.Equal(new[] { "SS3D0009:14", "SS3D0009:14", "SS3D0009:14" },
+                Harness.Run(new SingleWriterAnalyzer(), RendererHides));
+
         [Fact]
         public void IgnoresTests() =>
             Assert.Empty(Run("SubSystems.Get<Tiles>()?.Refresh();", Harness.TestPath));

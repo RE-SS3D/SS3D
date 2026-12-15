@@ -28,8 +28,51 @@ namespace SS3D.Analyzers
             "Add", "AddRange", "Insert", "Remove", "RemoveAt", "RemoveAll", "Clear", "Dirty", "DirtyAll", "Set", "TryAdd",
             "Push", "Pop", "Enqueue", "Dequeue", "Sort", "Reverse");
 
-        /// <summary>The applier, the one writer of an item's transform sync; before <see cref="Table"/>, which reads it.</summary>
+        // The writer lists come before Table, which reads them as it initializes.
+
+        /// <summary>The applier, the one writer of an item's transform sync.</summary>
         private static readonly ImmutableArray<string> ItemPlacement = ImmutableArray.Create("SS3D.Systems.Inventory.Items.ItemPlacementApplier");
+
+        /// <summary>
+        /// Who hides a renderer: <c>RendererHiding</c>, which shares it between reasons, and the components that own a
+        /// renderer nothing else hides (a wall's pane, a tracer, a preview booth) or reset a local copy of one.
+        /// </summary>
+        private static readonly ImmutableArray<string> RenderingOff = ImmutableArray.Create(
+            "SS3D.Rendering.URP.RendererHiding",
+            "SS3D.Systems.Tile.Connections.DualGrid.DualGridWallConnector",
+            "SS3D.Systems.Entities.Character.CharacterPreviewBooth",
+            "SS3D.Systems.StructuralDamage.StructuralIntegrityPresenter",
+            "SS3D.Systems.StructuralDamage.WallDamagePieces",
+            "SS3D.Systems.Combat.BulletTracerVfx",
+            "SS3D.Systems.Combat.Interactions.MagazineDrop",
+            "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
+            "SS3D.Systems.Inventory.Items.Item",
+            "SS3D.Systems.Inventory.Containers.Editor.ItemPoseRenderer");
+
+        /// <summary>
+        /// Who may switch a renderer off: on a host FishNet writes <c>enabled</c> on a NetworkObject's renderers when it shows
+        /// the object, so SS3D hides those only through <c>RendererHiding</c> (Phase D, D-16, D-18). These own renderers no
+        /// NetworkObject's cache holds (outlines, wind, tracers, local copies, editor bakes), or run on a dedicated server
+        /// only (<c>ServerVisualsUtility</c>), or re-enable a renderer FishNet's cache missed (<c>PlacedTileObject</c>).
+        /// </summary>
+        private static readonly ImmutableArray<string> RendererEnabled = ImmutableArray.Create(
+            "SS3D.Systems.Tile.ServerVisualsUtility",
+            "SS3D.Systems.Tile.PlacedTileObject",
+            "SS3D.Rendering.EmissiveMaterialController",
+            "SS3D.Systems.Interactions.InteractionOutlineView",
+            "SS3D.Systems.Atmospherics.AtmosWindView",
+            "SS3D.Systems.Combat.BulletTracerVfx",
+            "SS3D.Systems.Combat.EnergyWeaponVfx",
+            "SS3D.Systems.Firefighting.ExtinguisherSprayVfx",
+            "SS3D.Systems.Npc.NpcPetHeart",
+            "SS3D.Systems.Entities.Character.CharacterPreviewBooth",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHeldItem",
+            "SS3D.Systems.Combat.Interactions.MagazineDrop",
+            "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
+            "SS3D.Systems.Inventory.Items.Item",
+            "SS3D.Systems.Entities.Editor.HumanBodyPartsPrefabSetup",
+            "SS3D.Systems.Construction.Editor.GirderStageRecipe",
+            "SS3D.Systems.Health.Editor.BodyPartBakeRecipe");
 
         /// <summary>
         /// Members outside SS3D with one writer by convention: the declaring type's full name, the member, its writers.
@@ -39,7 +82,11 @@ namespace SS3D.Analyzers
             ImmutableArray.Create(
                 // An item's NetworkTransform syncs while it is loose or in a pipe and stops while it is stored (Phase D, D-21).
                 ("FishNet.Component.Transforming.NetworkTransform", "SetSynchronizePosition", ItemPlacement),
-                ("FishNet.Component.Transforming.NetworkTransform", "SetSynchronizeRotation", ItemPlacement));
+                ("FishNet.Component.Transforming.NetworkTransform", "SetSynchronizeRotation", ItemPlacement),
+                // Renderer hiding goes through RendererHiding's reasons, so one owner showing a renderer never undoes
+                // another's hide (Phase D, D-18, D-22).
+                ("UnityEngine.Renderer", "forceRenderingOff", RenderingOff),
+                ("UnityEngine.Renderer", "enabled", RendererEnabled));
 
         private const string ItemType = "SS3D.Systems.Inventory.Items.Item";
 
