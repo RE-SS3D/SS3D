@@ -16,6 +16,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - `Assets/Scripts/SS3D/Systems/Substances/ContainerHeat.cs` — pure heat math: contents' and vessel's heat capacity, conductance, the exact two-body exchange step
 - `Assets/Scripts/SS3D/Systems/Substances/LiquidSurface.cs` — the liquid seen in an open container: a disc that rises as it fills, in the mix's colour (the bucket)
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentDefinition.cs` / `ReagentRegistry.cs` — the one substance record and registry: index ↔ id (`IndexOf`, `Get(ushort)`, `IdOf`), gas indices (`Gases`, `GetGas`, `TryGetGasIndex`) and `ContentHash`
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentBodyEffect.cs` — what a reagent in the blood does: a `BodyPool` (toxin, oxygen debt, blood) moved per mL a second; read with `MetabolismRate` (share cleared a second) and `OverdoseThresholdMl` by [health](health.md)'s `BodyChemistry`
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentGasForm.cs` / `GasVisualProfile.cs` — a reagent's gas form and its look in the atmos passes
 - `Assets/Scripts/SS3D/Systems/Substances/MixtureEntry.cs` — `MixtureEntry` (index + mL, runtime and SyncList) and `AuthoredMixtureEntry` (string id + mL, prefabs)
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentContentHash.cs` — gives `ProtocolVersion.ContentHashSource` the hub prefab's registry hash

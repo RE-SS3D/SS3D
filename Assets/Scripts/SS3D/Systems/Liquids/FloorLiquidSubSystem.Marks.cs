@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -90,7 +91,13 @@ namespace SS3D.Systems.Liquids
         /// Server: a drop of a reagent lands under <paramref name="point"/>. It marks a dry floor; on a pool, or where
         /// <see cref="MostDripsOnTile"/> lie already, it pours, so blood dripping on one spot becomes a pool.
         /// </summary>
-        public bool ServerDrip(Vector3 point, string reagentId, float litres)
+        public bool ServerDrip(Vector3 point, string reagentId, float litres) => ServerDrip(point, reagentId, litres, null);
+
+        /// <summary>
+        /// Server: <see cref="ServerDrip(Vector3, string, float)"/> with <paramref name="carried"/> mixed into the drop (by
+        /// registry index, in mL): the reagents a bleeding body's blood carries (2026-12_matter-model.md phase 3).
+        /// </summary>
+        public bool ServerDrip(Vector3 point, string reagentId, float litres, IReadOnlyList<MixtureEntry> carried)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
             if (!IsServerInitialized || litres <= 0f || kinds == null || !kinds.TryGetKind(reagentId, out byte kind))
@@ -99,6 +106,12 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidMix mix = new(kind, litres);
+            if (carried != null)
+            {
+                mix.Add(kinds.MixOf(carried));
+                litres = mix.Total;
+            }
+
             bool isPool = ServerLitresAt(point) > 0f || (_marks != null && _marks.DripsOn(FloorLiquidView.TileUnder(point)) >= MostDripsOnTile);
             if (isPool)
             {

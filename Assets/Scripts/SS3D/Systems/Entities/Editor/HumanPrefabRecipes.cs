@@ -46,6 +46,7 @@ namespace SS3D.Systems.Entities.Editor
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
+            bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
@@ -66,6 +67,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Ghost jump ability: {(ghostJumpWired ? "wired" : "already wired")}.\n" +
                 $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
                 $"CharacterSoot: {(sootWired ? "wired" : "already wired")}.\n" +
+                $"BodyReagents (stomach and blood): {(bodyReagentsWired ? "wired" : "already wired")}.\n" +
                 $"Body waste (vomit, pee, poop): {(wasteWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
@@ -92,6 +94,7 @@ namespace SS3D.Systems.Entities.Editor
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
+            bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
@@ -111,6 +114,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"ghost jump ability {(ghostJumpWired ? "wired" : "already wired")}; " +
                 $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
                 $"CharacterSoot {(sootWired ? "wired" : "already wired")}; " +
+                $"BodyReagents {(bodyReagentsWired ? "wired" : "already wired")}; " +
                 $"body waste {(wasteWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
                 "resynced Human.prefab against its body-part prefabs.");

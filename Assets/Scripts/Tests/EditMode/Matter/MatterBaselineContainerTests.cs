@@ -39,6 +39,9 @@ namespace SS3D.Tests.EditMode.Matter
             ("vomit", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("urine", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("feces", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            // Phase 3 added a toxin and an antitoxin for the body slice.
+            ("toxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            ("antitoxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
 
         private ReagentRegistry _registry;

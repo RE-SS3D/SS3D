@@ -33,6 +33,9 @@ namespace SS3D.UI.MachineInterface
 
         private const float BoneFullAfter = 45f;
 
+        /// <summary>The most bloodstream reagents the screen lists.</summary>
+        public const int MaxBloodReagentLines = 4;
+
         public static readonly string[] ZoneLabels = { "Head", "Chest", "L Arm", "R Arm", "L Leg", "R Leg", "Groin" };
 
         public static readonly string[] OrganLabels = { "Brain", "Heart", "Lung L", "Lung R", "Liver" };
@@ -278,6 +281,32 @@ namespace SS3D.UI.MachineInterface
             model.ToxinText = $"{Mathf.RoundToInt(toxin * 100f)}%";
             model.ToxinFraction = toxin;
             model.ToxinTone = PoolTone(toxin, HealthConstants.CriticalToxinConcentration);
+
+            model.BloodstreamText = BloodstreamText(snapshot.BloodReagentNames, snapshot.BloodReagentMl);
+        }
+
+        /// <summary>One line per reagent in the blood, "Name  12 mL", in the order given (most first), up to
+        /// <see cref="MaxBloodReagentLines"/>; NONE when it carries none.</summary>
+        public static string BloodstreamText(string[] names, float[] ml)
+        {
+            int count = Mathf.Min(names?.Length ?? 0, ml?.Length ?? 0, MaxBloodReagentLines);
+            if (count == 0)
+            {
+                return "NONE";
+            }
+
+            var text = new System.Text.StringBuilder();
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    text.Append('\n');
+                }
+
+                text.Append(names[i]).Append("  ").Append(ml[i] < 1f ? "<1" : Mathf.RoundToInt(ml[i]).ToString()).Append(" mL");
+            }
+
+            return text.ToString();
         }
 
         private static void MapShock(HealthScanViewModel model, in HealthScanSnapshot snapshot)

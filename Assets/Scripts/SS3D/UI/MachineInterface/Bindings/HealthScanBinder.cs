@@ -42,6 +42,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly Label _brainValue;
         private readonly HealthScanGauge _toxinGauge;
         private readonly Label _toxinValue;
+        private readonly Label _bloodstreamValue;
         private readonly Label _spo2Value;
         private readonly HealthScanTrace _trace;
         private readonly Label _rhythmValue;
@@ -76,6 +77,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             _brainValue = q.Q<Label>("brain-value");
             _toxinGauge = q.Q<HealthScanGauge>("toxin-gauge");
             _toxinValue = q.Q<Label>("toxin-value");
+            _bloodstreamValue = q.Q<Label>("bloodstream-value");
             _spo2Value = q.Q<Label>("spo2-value");
             _trace = q.Q<HealthScanTrace>("spo2-trace");
             _rhythmValue = q.Q<Label>("rhythm-value");
@@ -185,6 +187,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             _toxinGauge?.SetValue(model.ToxinFraction);
             SetValue(_toxinValue, model.ToxinText, HealthScanSnapshotMapper.ToneColor(model.ToxinTone));
+            SetValue(_bloodstreamValue, model.BloodstreamText, HealthScanSnapshotMapper.ToneColor(StatusTone.Neutral));
             SetValue(_spo2Value, model.SpO2Text, HealthScanSnapshotMapper.ToneColor(model.SpO2Tone));
 
             Color rhythm = HealthScanSnapshotMapper.ToneColor(model.RhythmTone);
