@@ -694,7 +694,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdStandFromSeat() => ServerTryStand();
 
