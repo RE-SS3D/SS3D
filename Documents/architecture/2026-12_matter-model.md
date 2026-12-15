@@ -2,13 +2,13 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95).
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and its `pins` are done.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
 Atmos, floor liquids, chemistry and metabolism all describe the same thing: a mix of substances in a place, flowing to other places and reacting there. Today each one has its own registry, units, heat model and tick, and they meet through one-off calls. This effort gives them one substance registry, one mix-and-heat contract, one way to move matter between places, and one reaction engine. It keeps four separate solvers: gas, floor liquid, containers and bodies each move matter by their own rules.
 
-The point is the links between systems. Water boils into vapour and condenses on a cold floor. A hot beaker warms the room. A poisoned body bleeds poisoned blood. Plasma burns by the same recipe in a room, a puddle or a tank. Each link becomes one rule at one place, where a test can check that mass and energy are conserved.
+The point is the links between systems. Water boils into vapour and condenses on a cold floor. A hot beaker warms the room. A poisoned body bleeds poisoned blood. Plasma gas burns by the same recipe in a room, a pipe or a tank. Each link becomes one rule at one place, where a test can check that mass and energy are conserved.
 
 ## Starting state (2026-12-14, develop `0e60c6045`)
 
@@ -64,7 +64,7 @@ Every 0.2 s, in this order:
 1. **Atmos**: share gas, react, conduct heat (as today).
 2. **Floor liquid**: spread, wind, drying.
 3. **Exchange**: grant the ledger. This covers evaporation, boiling, condensation, venting container heat, bleeding onto the floor, breathing and inhaling.
-4. **Reactions**: rate-mode recipes in every reservoir that has matching contents.
+4. **Reactions**: rate-mode recipes in burning floor tiles, pipe networks, canisters and tanks. Gas cells react inside stage 1, between share and conduct, where the fire is tuned (Decision 88).
 
 Containers react **instantly on a change** (a pour, a heat step), as chemistry §4 says, and join the batched exchange only while they're more than about 1 K from their cell. Floor tiles and containers sleep when quiet. Bodies post to the ledger from health's own tick.
 
@@ -72,13 +72,13 @@ Containers react **instantly on a change** (a pour, a heat step), as chemistry �
 
 One `RecipeDefinition` shape covers every reservoir:
 
-- ingredients, products and an optional catalyst, by reagent;
-- a temperature window;
-- **energy released per mole** (negative for endothermic);
+- ingredients, products and an optional catalyst, by reagent, each an amount in millilitres or moles: together, one **batch**;
+- a temperature window, or "needs a flame" for what burns once lit;
+- **joules released per batch** (negative for endothermic);
 - a **mode**: *instant* (the whole ratio at once, for containers) or *rate* (a share per second while the conditions hold, for fire);
-- **where it runs**: any of container, floor, gas and body.
+- **where it runs**: any of container, floor and gas (cells, pipe networks, canisters, tanks). Bodies join when a recipe needs them.
 
-At load the recipes compile into a Burst table. `ReactAtmosJob` reads that table instead of its plasma constants. The plasma burn is the first rate recipe, and fuel pools burning is a floor recipe instead of `FloorLiquidFire`'s hook.
+At load the recipes compile into one table. `ReactAtmosJob` reads its gas rows instead of plasma constants. The plasma burn is the first rate recipe, and one fuel-fire recipe covers every flammable liquid on a floor.
 
 ### Phase changes
 
@@ -228,6 +228,25 @@ Planned for phase 5 (2026-12-15), in a self-grill with a blind questioner; each 
 | 85 | **A fifth kind has no place on a tile, and nothing is renamed** (mine, 2026-12-15, `gate`; the audit found it). A tile holds four kinds (Decision 23's packed `uint`), and since #1786 a fifth, or a trace under 0.5 mL, counted as more of the main kind: litres were kept, but one reagent became another beside the ledger. Now a kind with no place on the tile beside stays where it is while the rest of the flow runs on; the ledger refuses a pour of it (`FloorReservoirs.Accepts`), so it stays with whoever poured it; a trace keeps its name, and dries off through the ledger only where its place is needed; and what a shut door pushes onto four other kinds soaks the least of them away to the structure. Only pictures (a sole's print, what clients are sent) still blend. Rejected: eight places (twice the cell in every step, and nine kinds still overflow) and booking the renaming as a conversion (it balances the sums and still turns blood into water). |
 | 86 | **The liquid's mesh job keeps its scratch per worker** (mine, 2026-12-15, `gate`). It took 20 KB of `Allocator.Temp` a mesh; in the first gate run a worker's cells were unmapped under it. The core dump shows the fault at the 32nd write to a page whose first 31 succeeded, with another worker in Unity's `DynamicHeapAllocator` on that same 16 MB block and none of our arrays involved. `FloorLiquidMeshJob.Scratch` is persistent and indexed by worker, so the job allocates nothing. That the race is Unity's is read off one dump, not reproduced. |
 | 87 | **#1821's damageable tanks move onto the ledger at the merge** (mine, 2026-12-15). Develop's leaking gas tank kept its own temperature and wrote moles into its cell; its leaking water and fuel tanks took lists of reagents out of their container and poured them. Now a gas tank's leak and burst are `TransferNow` to its cell (to space off the map), it trades heat with its cell's air as two bodies instead of following it, and a flame's spike comes from the fire account. So heat it takes now leaves the room, and a tank in a vacuum keeps its temperature. A liquid tank pours with `PourOut`, so a leak keeps its temperature and what the floor refuses stays in; with no floor it falls to space, and the fuel a detonation doesn't splash goes to the fire account. The gas tanks' second container, which #1821 still had, stays removed (Decision 73). |
+
+Planned for phase 6 (2026-12-15), in a self-grill with a blind questioner (two rounds, every point of the second taken; no third was run). All are mine, and cheap to revisit before PR C's code lands. Owner questions are under Phase 6.
+
+| # | Decision |
+|---|---|
+| 88 | **Gas cells react where they do now; the rest in a new last stage.** The plasma burn stays inside atmos's tick, between share and conduct, as moving it would move the fire. `MatterTick.Reactions` (order −10, 0.2 s) runs lit floor tiles, pipe networks, canisters and tanks. Atmos's debug pause and step hold and step it too. |
+| 89 | **One table, one rate law.** Substances compiles the recipes to a `RecipeTable` (registry indices, moles). Atmos copies its gas rows to a native array by gas slot when the simulation is built, and owns that copy. `ReactAtmosJob` moves to the main assembly, so the Burst job and the managed path call the same rate function. With no registry (EditMode fixtures) atmos uses one fallback plasma row, from the constants the generator writes the asset with; a test holds them equal, and a server whose registry has no plasma row logs an error. |
+| 90 | **A recipe is a batch as written.** Each component has a unit, millilitres or moles, and the energy is joules a batch: plasma 1 mol + 2 mol O₂ → 1 mol CO₂, 633,675.6 J; product C 50 + 50 mL, 1,875 J; heat product 50 + 50 mL, 15,000 J. This replaces Decision 33's unit, not its values. Instant recipes still yield the volume they use; rate recipes yield what is written. The new fields take new names with no alias, so a recipe that wasn't migrated fails validation instead of loading with a wrong energy. |
+| 91 | **The rate** is a share of the first ingredient a second (plasma 0.5), times a scale that starts at 0.25 at the minimum temperature and gains 1 over 373.15 K, plus a flat amount a second (floor fires). The scarcest ingredient limits it. Under 0.01 mol nothing reacts (/tg/'s `MINIMUM_MOLE_COUNT`), an engine constant. |
+| 92 | **Several recipes in one place** run in table order, each on what the last left. As in /tg/'s `react()`, the temperature window is checked against the temperature at the start, the rate against the current one. |
+| 93 | **Ignition isn't generalised.** `AtmosIgnition`, the shaders and the screen effects keep plasma's 373.15 K; a test holds the recipe's minimum equal to it. A second gas fuel would change that. |
+| 94 | **Containers keep their judgement.** `ReactionResolver` still decides exact, near miss and bad pair, over table rows, against the whole mix (chemistry §4), so a bystander still blocks a recipe; /tg/ lets bystanders be, a question for the chemistry gameplay plan. Fixed here: a catalyst counted as a bystander, so no catalysed recipe could ever succeed. |
+| 95 | **One fuel fire for every flammable.** `Recipe_FuelFire`: 1,000 mL of *any flammable* + 8 mol O₂ → 8 mol CO₂, for every reagent with a finite flash point, so a new fuel burns with no new recipe. The rate is worked out once on the tile's whole burnable amount and split by litres, as today; a row a fuel would count the flat rate twice. |
+| 96 | **A floor reaction spans the tile and its cell.** An ingredient comes from the tile if it lies there, else from the cell; a product with a gas form goes to the cell, else the tile; the energy goes to the cell's air. `FloorLiquidHeat` keeps what isn't a reaction: what is lit and for how long, spread, strength, the half-fuel rule, and how much of the fuel is wet and unfrozen. It passes the batches to the ledger. `_fires` stays a dictionary (amends Decision 52). |
+| 97 | **The fuel fire's energy is today's**: 21,500 J a litre, what CO₂ arriving at 1,000 K brings now. The heat the fuel itself held still goes to the fire account. A fire short of oxygen now burns only the fuel it has oxygen for; that differs only above about 4.5 L on a tile at the last half mole. |
+| 98 | **Conversions are booked by recipe, not by result.** `MatterLedger.React(site, air, row, batches)` takes, puts and heats for the managed reservoirs; the cell job and containers convert in place and report (row, batches) through `Converted`. The ledger works out the moles from the recipe, so a job that makes three CO₂ for one fails the audit. The census is reservoirs + accounts − converted. `MatterAudit.Declare` goes. |
+| 99 | **Atmos's tick becomes an audited stage.** What it loses off the books today gets booked: gas into vacuum and dumped traces to space, and the air a wall or floor change empties or fills to structure. The simulation counts these as outstanding and the cells' total includes them until `AtmosLedgerSite` books them, so the census holds at any moment. Each stage gets its own 5 s timer: with the one shared timer atmos, first in the tick, would always take the turn. |
+| 100 | **A pipe cools toward its room, it doesn't snap to it** (amends Decision 82). A network closes 25 % of the gap to its tiles' mean a second, the handheld tanks' rate, still against structure. The snap would wipe a burn's heat within a tick. /tg/'s ordinary pipes trade no heat at all, only heat-exchange pipes; SS3D has none, so following /tg/ would leave a hot line with no way to cool but venting. |
+| 101 | **Gas burns in pipes, canisters and tanks by the same call** (Decision 73), skipped on one compare with the coldest gas recipe. `GasTankMix` gains CO₂, counted in its total, fill, leak and breath; transfers into a tank stay refused. Each holder republishes its synced values after a burn, and a tank's 40 atm check follows on the next atmos tick. Only pipes can burn in play today: nothing fills or heats a canister or tank to it. Out of phase 6: /tg/'s canister pressure and temperature limits, recipes in bodies and between liquids on a floor, flammable fuel vapour. |
 
 ## Phases
 
@@ -457,14 +476,43 @@ May move, each listed old and new in the PR: the energy pins (× 1.2675), `Matte
 
 ### Phase 6: one reaction engine
 
-- [ ] Instant and rate modes, and reservoir flags, on `RecipeDefinition`; compile to a Burst table at load.
-- [ ] Plasma burn as a rate gas recipe; `ReactAtmosJob` reads the table. Delete the hardcoded path once phase 0's fire pins pass unchanged.
-- [ ] Fuel pools burning as a floor recipe, replacing `FloorLiquidFire`'s hook.
-- [ ] Container recipes run through the same table (instant mode).
-- [ ] Gas recipes run in pipe networks, canisters and tanks too (Decision 73), as /tg/'s pipelines and canisters react: a plasma burn in a pipe heats the network, not a cell.
-- [ ] The tick-order test (Decision 60 (4)) gains reactions.
+Decisions 88–101. The contract is phase 0's fire pins, #1786's fire tests, phase 5's sweep and this phase's `pins`. What may move is listed under **Done when**.
 
-**Checks:** phase 0's fire pins; #1786's fire tests; EditMode recipe matching across reservoirs; `matter_perf.py` no worse than phase 4's last run (Decision 59).
+**Owner questions** (the build follows each recommendation until told otherwise):
+
+1. **Hot gas in pipes** (Decision 100, gameplay). A waste line that takes plasma and oxygen past 373 K can now burn inside: its meter climbs, and whatever the line feeds gets hot gas, so a line from scrubbers to vents can carry a fire's heat to other rooms. Recommendation: yes, cooling 25 % a second. The alternative is /tg/'s, no cooling until heat-exchange pipes exist. Touches `holders`.
+2. **How much a fuel fire heats the room** (Decision 97, taste). `pins` measured a litre of burning fuel warming its own tile by about 1.4 K in a closed 5 × 5 room. Recommendation: keep it in this phase and judge it at the eye-check; it is now one number on `Recipe_FuelFire`. Touches `floor`.
+3. **Liquid plasma on a floor** (Decision 95, taste) burns as any fuel does, at 21,500 J a litre, not by the plasma gas recipe (about 28 MJ a litre). Recommendation: keep it. Touches `floor`.
+
+**Blind lane** (EditMode, no running game; each hardcoded path goes in the step that replaces it, once its pins pass):
+
+- [x] `pins`: `MatterPhase6PinTests` on the old code: one tick of the plasma burn over 160 mixes and temperatures; a litre of fuel, of oil, of both, of wet fuel and 4 L in thin oxygen burning for 30 s under a live sealed room; both container recipes over nine ratios, five temperatures and with a bystander. 2,810 values in `Tests/EditMode/Matter/Pins`, held to 0.05 %.
+- [ ] `table`: Decisions 89–92. The recipe's new shape, `RecipeTable`, the rate law, validation, the generator and four recipe assets (the two container recipes migrated, `Recipe_PlasmaFire`, `Recipe_FuelFire`). EditMode: the rate law gives the burn grid's values; an unmigrated recipe is refused; two recipes sharing oxygen conserve.
+- [ ] `container`: Decision 94. The resolver over table rows; its own compile code goes. EditMode: a catalysed recipe reacts and keeps its catalyst.
+- [ ] `gas`: Decisions 88, 89, 93. `ReactAtmosJob` reads its rows; the plasma constants go but the ignition point.
+- [ ] `books`: Decisions 98, 99. `Converted`, `React`, atmos's outstanding losses, a timer a stage; `Declare` goes. EditMode: a fire, a breach and a wall built and removed each pass an audited atmos tick; a planted wrong conversion fails; every stage gets its audit.
+- [ ] `floor`: Decisions 95–97. `MatterTick.Reactions`, the order test, the fuel fire through `React`; `IFloorLiquidAir.Burnt` and `FloorLiquidLoss.Burns` go, and `FloorLiquidHeatTests`' check that a fire takes oxygen moves to a test with a ledger. EditMode: every reagent with a flash point burns.
+- [ ] `holders`: Decisions 100, 101. Pipes, canisters and tanks react; pipe cooling; tanks' CO₂. EditMode: a burn in each heats it and not a cell; a tank's burn passes 40 atm and ruptures it.
+- [ ] `guardrails`: `React` and `Converted` are `[SingleWriter]`; a test allow-lists the files that give matter from the Fire and Metabolism accounts, so a new hardcoded reaction fails until someone decides. Each red on a planted case first.
+- [ ] `docs`: substances, atmospherics, liquids and health maps; analyzer-gate; chemistry §4, atmospherics §5 and §6.
+
+**Rig lane:**
+
+- [ ] `gate`: `matter_perf.py` (room and `--room 0`, the reactions stage sampled) and `liquid_perf.py` no worse than phase 5's `gate`; `scenarios:Environment` and `scenarios:Atmos` with the audit clean.
+- [ ] `eye-check` (at the end of the plan): a fuel fire's heat; a burning waste line.
+
+**Done when:**
+
+| Check | Tier | Todo |
+|---|---|---|
+| Fire, floor-fire and container pins hold on the table | EditMode | `gas`, `floor`, `container` |
+| A catalysed recipe succeeds | EditMode | `container` |
+| Atmos's tick passes the audit through a fire, a breach and a wall change; a wrong conversion doesn't | EditMode, scenarios | `books`, `gate` |
+| A reaction's joules balance in a cell, floor tile, pipe, canister, tank and container | EditMode | `books`, `floor`, `holders` |
+| No reaction is hardcoded outside the table | EditMode, analyzer | `guardrails` |
+| No slower than phase 5's gate | `matter_perf.py`, `liquid_perf.py` | `gate` |
+
+May move, each listed old and new in the PR: the pipe sweep's kelvins (its moles hold), and floor fires over 4.5 L in almost no oxygen.
 
 ### Phase 7: performance
 
