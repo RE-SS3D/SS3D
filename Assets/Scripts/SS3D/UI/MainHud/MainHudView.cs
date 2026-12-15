@@ -379,6 +379,11 @@ namespace SS3D.UI.MainHud
 
         public HandsGearStrip HandsGear => _handsGearStrip;
 
+        /// <summary>
+        /// Slot and item names show under the pointer only while examine (Shift) is held (owner, 2026-12-15; MainHud.uss).
+        /// </summary>
+        public void ShowSlotNames(bool show) => _root?.EnableInClassList("main-hud--examine", show);
+
         /// <summary>Health, body and internals down the right edge (main-hud.md §5), read from the local body each frame.</summary>
         public void RefreshVitals(GameObject player)
         {

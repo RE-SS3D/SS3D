@@ -5039,7 +5039,7 @@
                 ['Hover', 'Border brightens (slot label shows)', 'Well and line brighten'],
                 ['Divider', '1 px #2a2d35', 'Gone: one 6 px gap all along; the bigger slots tell the hands apart'],
                 ['Hand glyphs', 'At 65 %', 'At the placeholder alpha 0.48'],
-                ['Hover name', 'Grey chip', 'A floating plate, white Kode'],
+                ['Hover name', 'Grey chip', 'A floating plate, white Kode, only while Shift (examine) is held; the reserved hand’s “Reserved” too (owner, 2026-12-15: no names otherwise)'],
                 ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 11.5 px (was 14, then 10.5; owner, 2026-12-11 and 2026-12-15), at 0.7; full white under the pointer and while open'],
                 ['ID and pocket', '`Neck` and `Pocket` glyphs, framed', 'The ID slot takes `BeepCard`, turned 45° left; the pocket takes `BeepPocket` a fifth smaller, and is only its glyph: no line, well, shadow or corner button, and never an item, which shows in its panel; a click with an empty hand opens it (owner, 2026-12-15; the specimen’s pocket was frameless already)'],
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],

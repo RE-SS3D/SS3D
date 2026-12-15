@@ -243,6 +243,7 @@ namespace SS3D.UI.MainHud
             }
 
             _view.RefreshVitals(_localPlayer);
+            _view.ShowSlotNames(SearchClickInput.IsModifierHeld(_menuInput));
             RefreshActiveHand();
             RefreshIntent();
             RefreshZoneReticle();

@@ -216,7 +216,8 @@
     z-index: 1;
 }
 
-/* The slot's name under the pointer: a floating plate, white Kode (the UI bible's hover name). */
+/* The slot's or its item's name under the pointer, only while examine (Shift) is held (owner, 2026-12-15): a floating
+   plate, white Kode (the UI bible's hover name). MainHudView.ShowSlotNames puts main-hud--examine on the root. */
 .main-hud .inventory-slot__label {
     max-width: none;
     flex-shrink: 0;
@@ -234,7 +235,7 @@
     transition-duration: var(--ss3d-duration-fast);
 }
 
-.main-hud .inventory-slot:hover .inventory-slot__label {
+.main-hud--examine .inventory-slot:hover .inventory-slot__label {
     opacity: 1;
 }
 
@@ -287,8 +288,8 @@
     border-color: var(--ui-cell-edge);
 }
 
+/* Its name reads Reserved, like any other name only while Shift is held: the ban badge says it the rest of the time. */
 .main-hud .inventory-slot--reserved .inventory-slot__label {
-    opacity: 1;
     color: var(--ui-text-faint);
 }
 
