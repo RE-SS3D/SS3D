@@ -210,14 +210,14 @@ namespace SS3D.Systems.StructuralDamage
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
 
-            if (source == StructuralDamageSource.Blast && TryDeferDemolition(placed, coord, force, DemolitionKind.Glass))
+            if (source == StructuralDamageSource.Blast && TryDeferDemolition(placed, coord, force, DemolitionKind.Glass, source))
             {
                 placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
                 CountDestroyed(coord, source, force, "glass");
                 return true;
             }
 
-            if (!BreakGlassNow(placed, coord))
+            if (!BreakGlassNow(placed, coord, source))
                 return false;
 
             CountDestroyed(coord, source, force, "glass");
@@ -225,16 +225,19 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Swaps the glazed window for its empty frame; false when the frame can't be placed.</summary>
-        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord)
+        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source)
         {
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
 
+            TileObjectSo glassSo = placed.tileObjectSO;
             TileObjectSo next = frame.EmptyFrame;
             float frameMax = StructuralIntegrityRules.ResolveMaxIntegrity(next);
             float frameLeft = frame.Remaining < 0f ? frameMax : Mathf.Min(frame.Remaining, frameMax);
             SavedSetupEntry[] setup = ObjectSetup.Capture(placed.gameObject);
-            Vector3 breakPoint = placed.transform.position + Vector3.up;
+            Vector3 dropPosition = placed.transform.position;
+            float dropYaw = placed.transform.eulerAngles.y;
+            Vector3 breakPoint = dropPosition + Vector3.up;
             Vector3 world = _query.TileToWorld(coord);
             Direction direction = placed.Direction;
 
@@ -250,6 +253,8 @@ namespace SS3D.Systems.StructuralDamage
 
             if (result.Instance != null && result.Instance.TryGetComponent(out PlacedTileObject empty))
                 empty.ServerSetIntegrity(frameLeft, StructuralIntegrityRules.StageFromRemaining(frameLeft, frameMax));
+
+            SpawnGlassBreakSalvage(glassSo, coord, dropPosition, dropYaw, source);
 
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass, StructuralImpactCue.Break);
@@ -312,25 +317,45 @@ namespace SS3D.Systems.StructuralDamage
         private void SpawnDestroyedSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
             StructuralDamageSource source)
         {
-            if (so == null || so.layer != TileLayer.FurnitureBase)
-                return;
-
-            // A blast that also blew out the hull plating leaves a hole to space rather than salvage on the deck.
-            if (source == StructuralDamageSource.Blast
-                && (_query == null
-                    || !_query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
-                    || PlenumAwaitsDemolition(coord)))
-            {
-                return;
-            }
-
-            if (!SS3D.Core.SubSystems.TryGet(out ItemSubSystem items) || !items.IsServerInitialized)
+            if (so == null || !CanSpawnSalvage(coord, source))
                 return;
 
             _salvageDrops.Clear();
             if (!StructuralSalvageRules.TryGetDrops(so, _salvageDrops))
                 return;
 
+            SpawnSalvageDrops(dropPosition, dropYaw);
+        }
+
+        private void SpawnGlassBreakSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
+            StructuralDamageSource source)
+        {
+            if (so == null || !CanSpawnSalvage(coord, source))
+                return;
+
+            _salvageDrops.Clear();
+            if (!StructuralSalvageRules.TryGetGlassBreakDrops(so, _salvageDrops))
+                return;
+
+            SpawnSalvageDrops(dropPosition, dropYaw);
+        }
+
+        private bool CanSpawnSalvage(TileCoord coord, StructuralDamageSource source)
+        {
+            // A blast that also blew out the hull plating leaves a hole to space rather than salvage on the deck.
+            if (source == StructuralDamageSource.Blast
+                && (_query == null
+                    || !_query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
+                    || PlenumAwaitsDemolition(coord)))
+            {
+                return false;
+            }
+
+            return SS3D.Core.SubSystems.TryGet(out ItemSubSystem items) && items.IsServerInitialized;
+        }
+
+        private void SpawnSalvageDrops(Vector3 dropPosition, float dropYaw)
+        {
             for (int i = 0; i < _salvageDrops.Count; i++)
             {
                 StructuralSalvageDrop drop = _salvageDrops[i];

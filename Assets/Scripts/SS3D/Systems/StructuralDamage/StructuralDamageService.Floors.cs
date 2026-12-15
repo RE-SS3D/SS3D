@@ -17,8 +17,9 @@ namespace SS3D.Systems.StructuralDamage
         public void ApplyBlastFloorDamage(TileCoord coord, float force)
         {
             if (_query == null || _construction == null || !float.IsFinite(force) || force <= 0f) return;
-            DamageFloorLayer(coord, TileLayer.Turf, force);
+            // Damage Plenum before Turf so RemoveDestroyedFloor knows whether hull plating survives.
             DamageFloorLayer(coord, TileLayer.Plenum, force);
+            DamageFloorLayer(coord, TileLayer.Turf, force);
         }
 
         private void DamageFloorLayer(TileCoord coord, TileLayer layer, float force)
@@ -37,12 +38,17 @@ namespace SS3D.Systems.StructuralDamage
         private void RemoveDestroyedFloor(PlacedTileObject placed, TileCoord coord)
         {
             TileLayer layer = placed.Layer;
+            TileObjectSo so = placed.tileObjectSO;
+            Vector3 dropPosition = placed.transform.position;
+            float dropYaw = placed.transform.eulerAngles.y;
 
             // Plenum removal also destroys unsupported machines/storage: release items first.
             if (layer == TileLayer.Plenum) ReleaseUnsupportedContents(coord);
             Vector3 world = _query.TileToWorld(coord);
-            StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
+            StructuralMaterial material = StructuralMaterials.Resolve(so);
             ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
+            if (result.Success && layer == TileLayer.Turf)
+                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, StructuralDamageSource.Blast);
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
                     material, StructuralImpactCue.Break);

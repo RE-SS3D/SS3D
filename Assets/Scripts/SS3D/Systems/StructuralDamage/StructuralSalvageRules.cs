@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.StructuralDamage
 {
-    /// <summary>One salvage item stack dropped when a structural furniture object is destroyed.</summary>
+    /// <summary>One salvage item stack dropped when a structural tile or furniture object is destroyed.</summary>
     public readonly struct StructuralSalvageDrop
     {
         public readonly string AssetName;
@@ -19,14 +20,31 @@ namespace SS3D.Systems.StructuralDamage
     }
 
     /// <summary>
-    /// Pure rule table for items dropped when furniture is destroyed by damage rather than cleanly dismantled.
-    /// Derives from <see cref="AssemblyFurnitureRecipes.Steps"/> (<see cref="AssemblyOutcomeKind.RemoveTile"/>)
-    /// with degraded yields (half rounded down, min 1) and material damage substitutions (e.g. glass sheets shatter
-    /// into <see cref="AssemblyNames.GlassShard"/>). Plants, plastic chairs, and non-furniture tiles yield nothing.
+    /// Pure rule table for items dropped when structural tiles, windows, floors, frames, machines, or furniture
+    /// are destroyed by damage rather than cleanly dismantled.
+    /// Derives from <see cref="AssemblyRecipes.Steps"/>, <see cref="AssemblyRecipes.Boards"/>, and
+    /// <see cref="ConstructionFloorTiles"/> with degraded yields (half rounded down, min 1) and material damage
+    /// substitutions (e.g. glass sheets shatter into <see cref="AssemblyNames.GlassShard"/>).
+    /// Plants, plastic chairs, hull plating (<see cref="TileLayer.Plenum"/>), and non-pryable floors yield nothing.
     /// </summary>
     public static class StructuralSalvageRules
     {
-        private static readonly Dictionary<string, StructuralSalvageDrop[]> DropsByAsset = BuildTable();
+        private const string MachineFrameAssetName = "MachineFrame";
+        private const int DefaultMachineFrameSteelSheets = 5;
+
+        private readonly struct SalvageEntry
+        {
+            public readonly TileLayer Layer;
+            public readonly StructuralSalvageDrop[] Drops;
+
+            public SalvageEntry(TileLayer layer, StructuralSalvageDrop[] drops)
+            {
+                Layer = layer;
+                Drops = drops;
+            }
+        }
+
+        private static readonly Dictionary<string, SalvageEntry> EntriesByAsset = BuildTable();
 
         /// <summary>
         /// Appends the salvage drops for a destroyed <paramref name="tileObjectSo"/> into <paramref name="results"/>.
@@ -34,17 +52,46 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         public static bool TryGetDrops(TileObjectSo tileObjectSo, List<StructuralSalvageDrop> results)
         {
-            if (tileObjectSo == null || tileObjectSo.layer != TileLayer.FurnitureBase || results == null)
+            if (tileObjectSo == null || results == null)
             {
                 return false;
             }
 
-            string assetName = tileObjectSo.PrefabAsset != null ? tileObjectSo.NameString : tileObjectSo.name;
-            return TryGetDropsByAssetName(assetName, results);
+            string assetName = ResolveAssetName(tileObjectSo);
+            if (string.IsNullOrEmpty(assetName))
+            {
+                return false;
+            }
+
+            if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Floor)
+            {
+                return TryGetFloorDropsByAssetName(assetName, results);
+            }
+
+            if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Door)
+            {
+                return AppendDoorDrops(assetName, results);
+            }
+
+            if (tileObjectSo.layer == TileLayer.Firelock)
+            {
+                return AppendFirelockDrops(assetName, results);
+            }
+
+            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            if (EntriesByAsset.TryGetValue(canonical, out SalvageEntry entry)
+                && entry.Layer == tileObjectSo.layer
+                && entry.Drops.Length > 0)
+            {
+                AppendDrops(entry.Drops, results);
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
-        /// Appends the salvage drops for a destroyed furniture asset name into <paramref name="results"/>.
+        /// Appends the salvage drops for a destroyed asset name (without layer filtering) into <paramref name="results"/>.
         /// Returns true if at least one drop was added.
         /// </summary>
         public static bool TryGetDropsByAssetName(string assetName, List<StructuralSalvageDrop> results)
@@ -54,16 +101,89 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            if (!DropsByAsset.TryGetValue(assetName, out StructuralSalvageDrop[] drops) || drops.Length == 0)
+            string canonical = ExperimentalWallRules.ClassicFor(assetName);
+            if (EntriesByAsset.TryGetValue(canonical, out SalvageEntry entry) && entry.Drops.Length > 0)
+            {
+                AppendDrops(entry.Drops, results);
+                return true;
+            }
+
+            return TryGetFloorDropsByAssetName(assetName, results);
+        }
+
+        /// <summary>
+        /// Appends the salvage drops when a glazed window's glass breaks while its frame survives (<c>BreakGlassNow</c>).
+        /// Standard glass shatters into 1 <see cref="AssemblyNames.GlassShard"/>; reinforced glass also drops 1
+        /// <see cref="AssemblyNames.SteelRod"/>.
+        /// </summary>
+        public static bool TryGetGlassBreakDrops(TileObjectSo tileObjectSo, List<StructuralSalvageDrop> results)
+        {
+            if (tileObjectSo == null || tileObjectSo.layer != TileLayer.Turf || results == null)
             {
                 return false;
             }
 
-            for (int i = 0; i < drops.Length; i++)
+            string assetName = ResolveAssetName(tileObjectSo);
+            if (string.IsNullOrEmpty(assetName)
+                || WindowFrameRules.IsEmptyFrame(assetName)
+                || !TileOccupancyEvaluator.IsWindowName(assetName))
             {
-                results.Add(drops[i]);
+                return false;
             }
 
+            bool reinforced = tileObjectSo.reinforced || assetName.Contains("Reinforced");
+            return TryGetGlassBreakDrops(reinforced, results);
+        }
+
+        /// <summary>Appends glass-break salvage drops for a glazed window pane.</summary>
+        public static bool TryGetGlassBreakDrops(bool reinforced, List<StructuralSalvageDrop> results)
+        {
+            if (results == null)
+            {
+                return false;
+            }
+
+            results.Add(new StructuralSalvageDrop(AssemblyNames.GlassShard, 1));
+            if (reinforced)
+            {
+                results.Add(new StructuralSalvageDrop(AssemblyNames.SteelRod, 1));
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Appends the loose floor tile item dropped when a pryable floor tile is knocked loose over surviving
+        /// hull plating (<see cref="TileLayer.Plenum"/>). Non-pryable floors (dirt, grass, reinforced, plating) yield nothing.
+        /// </summary>
+        public static bool TryGetFloorDrops(TileObjectSo tileObjectSo, List<StructuralSalvageDrop> results)
+        {
+            if (tileObjectSo == null
+                || tileObjectSo.layer != TileLayer.Turf
+                || tileObjectSo.genericType != TileObjectGenericType.Floor
+                || results == null)
+            {
+                return false;
+            }
+
+            return TryGetFloorDropsByAssetName(ResolveAssetName(tileObjectSo), results);
+        }
+
+        /// <summary>Appends the loose floor tile item for a pryable floor turf name.</summary>
+        public static bool TryGetFloorDropsByAssetName(string turfName, List<StructuralSalvageDrop> results)
+        {
+            if (string.IsNullOrEmpty(turfName) || results == null)
+            {
+                return false;
+            }
+
+            string item = ConstructionFloorTiles.ItemFor(turfName);
+            if (string.IsNullOrEmpty(item))
+            {
+                return false;
+            }
+
+            results.Add(new StructuralSalvageDrop(item, 1));
             return true;
         }
 
@@ -81,7 +201,8 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Maps a clean deconstruction material to its damaged equivalent when destroyed violently.</summary>
         public static string DegradeMaterial(string assetName)
         {
-            if (string.Equals(assetName, AssemblyNames.GlassSheet, StringComparison.Ordinal))
+            if (string.Equals(assetName, AssemblyNames.GlassSheet, StringComparison.Ordinal)
+                || string.Equals(assetName, AssemblyNames.GlassReinforcedSheet, StringComparison.Ordinal))
             {
                 return AssemblyNames.GlassShard;
             }
@@ -89,17 +210,66 @@ namespace SS3D.Systems.StructuralDamage
             return assetName;
         }
 
-        private static Dictionary<string, StructuralSalvageDrop[]> BuildTable()
+        private static string ResolveAssetName(TileObjectSo tileObjectSo)
         {
-            Dictionary<string, StructuralSalvageDrop[]> table = new(StringComparer.Ordinal);
-            List<StructuralSalvageDrop> buffer = new(2);
+            return tileObjectSo.PrefabAsset != null ? tileObjectSo.NameString : tileObjectSo.name;
+        }
 
-            foreach (AssemblyStepRule rule in AssemblyFurnitureRecipes.Steps)
+        private static bool AppendDoorDrops(string assetName, List<StructuralSalvageDrop> results)
+        {
+            results.Add(new StructuralSalvageDrop(AssemblyNames.SteelSheet, 2));
+            if (assetName.Contains("Glass"))
             {
-                if (rule.Outcome != AssemblyOutcomeKind.RemoveTile
-                    || rule.Layer != TileLayer.FurnitureBase
-                    || string.IsNullOrEmpty(rule.FromNode)
-                    || table.ContainsKey(rule.FromNode))
+                results.Add(new StructuralSalvageDrop(AssemblyNames.GlassShard, 1));
+            }
+
+            return true;
+        }
+
+        private static bool AppendFirelockDrops(string assetName, List<StructuralSalvageDrop> results)
+        {
+            results.Add(new StructuralSalvageDrop(AssemblyNames.SteelSheet, 1));
+            if (assetName.Contains("Glass"))
+            {
+                results.Add(new StructuralSalvageDrop(AssemblyNames.GlassShard, 1));
+            }
+
+            return true;
+        }
+
+        private static void AppendDrops(StructuralSalvageDrop[] drops, List<StructuralSalvageDrop> results)
+        {
+            for (int i = 0; i < drops.Length; i++)
+            {
+                results.Add(drops[i]);
+            }
+        }
+
+        private static Dictionary<string, SalvageEntry> BuildTable()
+        {
+            Dictionary<string, SalvageEntry> table = new(StringComparer.Ordinal);
+            List<StructuralSalvageDrop> buffer = new(3);
+
+            // 1. Derive directly from every RemoveTile dismantling rule in AssemblyRecipes.Steps
+            //    (furniture, empty window frames, steel girders, machine frames).
+            foreach (AssemblyStepRule rule in AssemblyRecipes.Steps)
+            {
+                if (rule.Outcome != AssemblyOutcomeKind.RemoveTile || string.IsNullOrEmpty(rule.FromNode))
+                {
+                    continue;
+                }
+
+                // FloorTurf is an abstract node resolved per concrete floor kind via ConstructionFloorTiles.
+                if (string.Equals(rule.FromNode, AssemblyNodes.FloorTurf, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string assetKey = string.Equals(rule.FromNode, AssemblyNodes.FrameEmpty, StringComparison.Ordinal)
+                    ? AssemblyNames.AssemblyFrame
+                    : rule.FromNode;
+
+                if (table.ContainsKey(assetKey))
                 {
                     continue;
                 }
@@ -110,11 +280,108 @@ namespace SS3D.Systems.StructuralDamage
 
                 if (buffer.Count > 0)
                 {
-                    table[rule.FromNode] = buffer.ToArray();
+                    table[assetKey] = new SalvageEntry(rule.Layer, buffer.ToArray());
                 }
             }
 
+            // Map-placed static MachineFrame shares AssemblyFrame's steel frame salvage.
+            if (table.TryGetValue(AssemblyNames.AssemblyFrame, out SalvageEntry frameEntry)
+                && !table.ContainsKey(MachineFrameAssetName))
+            {
+                table[MachineFrameAssetName] = frameEntry;
+            }
+
+            // 2. Constructible finished machines (AssemblyRecipes.Boards): degraded structural materials
+            //    (frame steel sheets, wiring + part cables, glass -> GlassShard); delicate boards and
+            //    electronic stock parts are destroyed on violent destruction (matching /tg/station).
+            int frameSteelClean = GetMachineFrameSteelCount();
+            foreach (AssemblyBoardRecipe board in AssemblyRecipes.Boards)
+            {
+                if (string.IsNullOrEmpty(board.MachineAssetName) || table.ContainsKey(board.MachineAssetName))
+                {
+                    continue;
+                }
+
+                int steelClean = frameSteelClean;
+                int cableClean = AssemblyRecipes.WiringCableCount;
+                int glassClean = 0;
+
+                if (board.Parts != null)
+                {
+                    for (int i = 0; i < board.Parts.Count; i++)
+                    {
+                        AssemblyPartRequirement part = board.Parts[i];
+                        if (string.Equals(part.AssetName, AssemblyNames.SteelSheet, StringComparison.Ordinal))
+                        {
+                            steelClean += part.Count;
+                        }
+                        else if (string.Equals(part.AssetName, AssemblyNames.ElectricalCable, StringComparison.Ordinal))
+                        {
+                            cableClean += part.Count;
+                        }
+                        else if (string.Equals(part.AssetName, AssemblyNames.GlassSheet, StringComparison.Ordinal)
+                            || string.Equals(part.AssetName, AssemblyNames.GlassReinforcedSheet, StringComparison.Ordinal))
+                        {
+                            glassClean += part.Count;
+                        }
+                    }
+                }
+
+                buffer.Clear();
+                AddDegradedDrop(buffer, AssemblyNames.SteelSheet, steelClean);
+                AddDegradedDrop(buffer, AssemblyNames.ElectricalCable, cableClean);
+                AddDegradedDrop(buffer, AssemblyNames.GlassSheet, glassClean);
+
+                if (buffer.Count > 0)
+                {
+                    table[board.MachineAssetName] = new SalvageEntry(TileLayer.FurnitureBase, buffer.ToArray());
+                }
+            }
+
+            // 3. Multi-step walls, plated girders, whole glazed windows, glass panels, and grilles (/tg/station parity).
+            //    Dual-grid counterparts (DualGridSteelWall, DualGridSteelWindow, etc.) map via ExperimentalWallRules.ClassicFor.
+            table[AssemblyNames.GirderPlated] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.SteelSheet, DegradedCount(4)),
+            });
+            table[AssemblyNames.Wall] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.SteelSheet, DegradedCount(4)),
+            });
+            table["SteelWallReinforced"] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.SteelReinforcedSheet, 1),
+                new StructuralSalvageDrop(AssemblyNames.SteelSheet, 1),
+            });
+            table[AssemblyNames.Window] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.GlassShard, 1),
+                new StructuralSalvageDrop(AssemblyNames.SteelSheet, 1),
+            });
+            table["SteelWindowReinforced"] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.GlassShard, 1),
+                new StructuralSalvageDrop(AssemblyNames.SteelRod, 1),
+                new StructuralSalvageDrop(AssemblyNames.SteelSheet, 1),
+            });
+            table[GlassPanelRules.GlassPanel] = new SalvageEntry(TileLayer.Turf, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.GlassShard, 1),
+            });
+            table[GlassPanelRules.Grille] = new SalvageEntry(TileLayer.FurnitureBase, new[]
+            {
+                new StructuralSalvageDrop(AssemblyNames.SteelRod, 1),
+            });
+
             return table;
+        }
+
+        private static int GetMachineFrameSteelCount()
+        {
+            AssemblyStepRule weldFrame = AssemblyRecipes.GetByGenericName("ConstructionWeldMachineFrame");
+            return weldFrame != null && weldFrame.ReturnCount > 0
+                ? weldFrame.ReturnCount
+                : DefaultMachineFrameSteelSheets;
         }
 
         private static void AddDegradedDrop(List<StructuralSalvageDrop> target, string assetName, int cleanCount)

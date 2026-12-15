@@ -219,7 +219,7 @@ namespace SS3D.Systems.StructuralDamage
             switch (pending.Kind)
             {
                 case DemolitionKind.Glass:
-                    if (!BreakGlassNow(placed, pending.Coord))
+                    if (!BreakGlassNow(placed, pending.Coord, pending.Source))
                         RemoveDestroyed(placed, pending.Coord, pending.Source);
                     break;
                 case DemolitionKind.Floor:

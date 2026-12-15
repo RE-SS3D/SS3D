@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Construction;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -18,50 +19,65 @@ namespace EditorTests
         [TestCase(3, ExpectedResult = 1)]
         [TestCase(4, ExpectedResult = 2)]
         [TestCase(5, ExpectedResult = 2)]
+        [TestCase(10, ExpectedResult = 5)]
         public int DegradedCount_HalvesRoundedDownWithMinimumOne(int cleanCount)
         {
             return StructuralSalvageRules.DegradedCount(cleanCount);
         }
 
         [Test]
-        public void DegradeMaterial_ShattersGlassSheetIntoGlassShard()
+        public void DegradeMaterial_ShattersGlassSheetsIntoGlassShard()
         {
             Assert.AreEqual(AssemblyNames.GlassShard, StructuralSalvageRules.DegradeMaterial(AssemblyNames.GlassSheet));
+            Assert.AreEqual(AssemblyNames.GlassShard, StructuralSalvageRules.DegradeMaterial(AssemblyNames.GlassReinforcedSheet));
             Assert.AreEqual(AssemblyNames.SteelSheet, StructuralSalvageRules.DegradeMaterial(AssemblyNames.SteelSheet));
             Assert.AreEqual(AssemblyNames.WoodPlank, StructuralSalvageRules.DegradeMaterial(AssemblyNames.WoodPlank));
         }
 
         [Test]
-        public void EveryConstructibleFurnitureRemoveRule_HasDegradedSalvageDrops()
+        public void EveryConstructibleRemoveTileRule_HasDegradedSalvageDrops()
         {
             HashSet<string> checkedNodes = new(StringComparer.Ordinal);
-            List<StructuralSalvageDrop> drops = new(2);
+            List<StructuralSalvageDrop> drops = new(3);
 
-            foreach (AssemblyStepRule rule in AssemblyFurnitureRecipes.Steps)
+            foreach (AssemblyStepRule rule in AssemblyRecipes.Steps)
             {
-                if (rule.Outcome != AssemblyOutcomeKind.RemoveTile
-                    || rule.Layer != TileLayer.FurnitureBase
-                    || string.IsNullOrEmpty(rule.FromNode)
-                    || !checkedNodes.Add(rule.FromNode))
+                if (rule.Outcome != AssemblyOutcomeKind.RemoveTile || string.IsNullOrEmpty(rule.FromNode))
+                {
+                    continue;
+                }
+
+                if (string.Equals(rule.FromNode, AssemblyNodes.FloorTurf, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string assetName = string.Equals(rule.FromNode, AssemblyNodes.FrameEmpty, StringComparison.Ordinal)
+                    ? AssemblyNames.AssemblyFrame
+                    : rule.FromNode;
+
+                if (!checkedNodes.Add(assetName))
                 {
                     continue;
                 }
 
                 drops.Clear();
-                bool hasDrops = StructuralSalvageRules.TryGetDropsByAssetName(rule.FromNode, drops);
-                Assert.IsTrue(hasDrops, $"Expected salvage drops for constructible furniture '{rule.FromNode}'.");
-                Assert.Greater(drops.Count, 0, $"Expected at least one drop for '{rule.FromNode}'.");
+                bool hasDrops = StructuralSalvageRules.TryGetDropsByAssetName(assetName, drops);
+                Assert.IsTrue(hasDrops, $"Expected salvage drops for constructible tile '{assetName}'.");
+                Assert.Greater(drops.Count, 0, $"Expected at least one drop for '{assetName}'.");
 
                 foreach (StructuralSalvageDrop drop in drops)
                 {
-                    Assert.IsFalse(string.IsNullOrEmpty(drop.AssetName), $"Empty drop asset for '{rule.FromNode}'.");
-                    Assert.Greater(drop.Count, 0, $"Non-positive drop count for '{rule.FromNode}'.");
+                    Assert.IsFalse(string.IsNullOrEmpty(drop.AssetName), $"Empty drop asset for '{assetName}'.");
+                    Assert.Greater(drop.Count, 0, $"Non-positive drop count for '{assetName}'.");
                     Assert.AreNotEqual(AssemblyNames.GlassSheet, drop.AssetName,
-                        $"Destroyed furniture '{rule.FromNode}' should drop GlassShard instead of intact GlassSheet.");
+                        $"Destroyed tile '{assetName}' should drop GlassShard instead of intact GlassSheet.");
+                    Assert.AreNotEqual(AssemblyNames.GlassReinforcedSheet, drop.AssetName,
+                        $"Destroyed tile '{assetName}' should drop GlassShard instead of intact GlassReinforcedSheet.");
                 }
             }
 
-            Assert.Greater(checkedNodes.Count, 0, "Expected at least one constructible furniture RemoveTile rule.");
+            Assert.Greater(checkedNodes.Count, 0, "Expected at least one constructible RemoveTile rule.");
         }
 
         [Test]
@@ -83,6 +99,184 @@ namespace EditorTests
             AssertDrops("LockerFreezerReinforced", (AssemblyNames.SteelReinforcedSheet, 1));
         }
 
+        [Test]
+        public void WallsGirdersGrillesAndWindowFrames_DropExpectedSalvage()
+        {
+            AssertDrops(AssemblyNames.Wall, (AssemblyNames.SteelSheet, 2));
+            AssertDrops("DualGridSteelWall", (AssemblyNames.SteelSheet, 2));
+            AssertDrops("SteelWallReinforced", (AssemblyNames.SteelReinforcedSheet, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops("DualGridSteelWallReinforced", (AssemblyNames.SteelReinforcedSheet, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops(AssemblyNames.Girder, (AssemblyNames.SteelSheet, 1));
+            AssertDrops(AssemblyNames.GirderPlated, (AssemblyNames.SteelSheet, 2));
+            AssertDrops(AssemblyNames.WindowFrame, (AssemblyNames.SteelSheet, 1));
+            AssertDrops(AssemblyNames.WindowFrameReinforced, (AssemblyNames.SteelSheet, 1));
+            AssertDrops(GlassPanelRules.Grille, (AssemblyNames.SteelRod, 1));
+            AssertDrops(GlassPanelRules.GlassPanel, (AssemblyNames.GlassShard, 1));
+        }
+
+        [Test]
+        public void WholeWindowDestruction_DropsGlassAndFrameSalvage()
+        {
+            AssertDrops(AssemblyNames.Window, (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops("DualGridSteelWindow", (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops("SteelWindowReinforced", (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelRod, 1), (AssemblyNames.SteelSheet, 1));
+            AssertDrops("DualGridSteelWindowReinforced", (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelRod, 1), (AssemblyNames.SteelSheet, 1));
+        }
+
+        [Test]
+        public void GlazedWindowGlassBreak_DropsShardAndReinforcedRod()
+        {
+            List<StructuralSalvageDrop> drops = new();
+
+            TileObjectSo standard = CreateTileSo("DualGridSteelWindow", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: false);
+            TileObjectSo reinforced = CreateTileSo("DualGridSteelWindowReinforced", TileLayer.Turf, TileObjectGenericType.Wall, reinforced: true);
+            TileObjectSo emptyFrame = CreateTileSo(WindowFrameRules.Frame, TileLayer.Turf, TileObjectGenericType.Wall, reinforced: false);
+            TileObjectSo wall = CreateTileSo(AssemblyNames.Wall, TileLayer.Turf, TileObjectGenericType.Wall, reinforced: false);
+            try
+            {
+                Assert.IsTrue(StructuralSalvageRules.TryGetGlassBreakDrops(standard, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.GlassShard, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetGlassBreakDrops(reinforced, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.GlassShard, 1), (AssemblyNames.SteelRod, 1));
+
+                drops.Clear();
+                Assert.IsFalse(StructuralSalvageRules.TryGetGlassBreakDrops(emptyFrame, drops));
+                Assert.IsEmpty(drops);
+
+                Assert.IsFalse(StructuralSalvageRules.TryGetGlassBreakDrops(wall, drops));
+                Assert.IsEmpty(drops);
+
+                Assert.IsFalse(StructuralSalvageRules.TryGetGlassBreakDrops((TileObjectSo)null, drops));
+                Assert.IsEmpty(drops);
+            }
+            finally
+            {
+                Object.DestroyImmediate(standard);
+                Object.DestroyImmediate(reinforced);
+                Object.DestroyImmediate(emptyFrame);
+                Object.DestroyImmediate(wall);
+            }
+        }
+
+        [Test]
+        public void MachineFramesAndConstructibleMachines_DropDegradedStructuralMaterials()
+        {
+            AssertDrops(AssemblyNames.AssemblyFrame, (AssemblyNames.SteelSheet, 2));
+            AssertDrops("MachineFrame", (AssemblyNames.SteelSheet, 2));
+            AssertDrops(AssemblyNames.PowerCellCharger, (AssemblyNames.SteelSheet, 2), (AssemblyNames.ElectricalCable, 2));
+            AssertDrops(AssemblyNames.Microwave, (AssemblyNames.SteelSheet, 2), (AssemblyNames.ElectricalCable, 3), (AssemblyNames.GlassShard, 1));
+            AssertDrops(AssemblyNames.JukeboxBlueGreen, (AssemblyNames.SteelSheet, 2), (AssemblyNames.ElectricalCable, 3), (AssemblyNames.GlassShard, 1));
+            AssertDrops(AssemblyNames.PacManGenerator, (AssemblyNames.SteelSheet, 5), (AssemblyNames.ElectricalCable, 5));
+            AssertDrops(AssemblyNames.CargoPad, (AssemblyNames.SteelSheet, 2), (AssemblyNames.ElectricalCable, 3));
+
+            // Violent destruction must never drop intact circuit boards or delicate stock parts.
+            List<StructuralSalvageDrop> drops = new();
+            foreach (AssemblyBoardRecipe board in AssemblyRecipes.Boards)
+            {
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDropsByAssetName(board.MachineAssetName, drops),
+                    $"Expected salvage drops for constructible machine '{board.MachineAssetName}'.");
+                foreach (StructuralSalvageDrop drop in drops)
+                {
+                    Assert.IsFalse(AssemblyRecipes.IsCircuitBoard(drop.AssetName),
+                        $"Destroyed machine '{board.MachineAssetName}' should not drop intact circuit board '{drop.AssetName}'.");
+                    Assert.AreNotEqual(AssemblyNames.Capacitor, drop.AssetName);
+                    Assert.AreNotEqual(AssemblyNames.MicroLaser, drop.AssetName);
+                    Assert.AreNotEqual(AssemblyNames.MatterBin, drop.AssetName);
+                }
+            }
+        }
+
+        [Test]
+        public void DoorsAndFirelocks_DropSteelAndGlassShardWhenGlazed()
+        {
+            List<StructuralSalvageDrop> drops = new();
+            TileObjectSo airlock = CreateTileSo("AirlockEngineering", TileLayer.Turf, TileObjectGenericType.Door);
+            TileObjectSo glassAirlock = CreateTileSo("AirlockSecurityDoubleGlass", TileLayer.Turf, TileObjectGenericType.Door);
+            TileObjectSo firelock = CreateTileSo("Firelock", TileLayer.Firelock, TileObjectGenericType.Door);
+            TileObjectSo glassFirelock = CreateTileSo("FirelockGlass", TileLayer.Firelock, TileObjectGenericType.Door);
+            try
+            {
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(airlock, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 2));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(glassAirlock, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 2), (AssemblyNames.GlassShard, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(firelock, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1));
+
+                drops.Clear();
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(glassFirelock, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 1), (AssemblyNames.GlassShard, 1));
+            }
+            finally
+            {
+                Object.DestroyImmediate(airlock);
+                Object.DestroyImmediate(glassAirlock);
+                Object.DestroyImmediate(firelock);
+                Object.DestroyImmediate(glassFirelock);
+            }
+        }
+
+        [Test]
+        public void LooseFloorTiles_DropMatchingItemForEveryPryableKindAndNothingForNonPryable()
+        {
+            List<StructuralSalvageDrop> drops = new();
+
+            foreach ((string turf, string item, string _, bool _) in ConstructionFloorTiles.Kinds)
+            {
+                TileObjectSo floor = CreateTileSo(turf, TileLayer.Turf, TileObjectGenericType.Floor);
+                try
+                {
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetFloorDrops(floor, drops), $"Expected loose tile drop for '{turf}'.");
+                    AssertExpectedDrops(drops, (item, 1));
+
+                    drops.Clear();
+                    Assert.IsTrue(StructuralSalvageRules.TryGetDrops(floor, drops), $"Expected TryGetDrops floor match for '{turf}'.");
+                    AssertExpectedDrops(drops, (item, 1));
+                }
+                finally
+                {
+                    Object.DestroyImmediate(floor);
+                }
+            }
+
+            foreach ((string turf, string _) in ConstructionFloorTiles.NotPryable)
+            {
+                TileObjectSo nonPryable = CreateTileSo(turf, TileLayer.Turf, TileObjectGenericType.Floor);
+                try
+                {
+                    drops.Clear();
+                    Assert.IsFalse(StructuralSalvageRules.TryGetFloorDrops(nonPryable, drops), $"Expected no drop for non-pryable '{turf}'.");
+                    Assert.IsFalse(StructuralSalvageRules.TryGetDrops(nonPryable, drops));
+                    Assert.IsEmpty(drops);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(nonPryable);
+                }
+            }
+
+            TileObjectSo plenum = CreateTileSo(AssemblyNames.Plenum, TileLayer.Plenum, TileObjectGenericType.Plenum);
+            try
+            {
+                drops.Clear();
+                Assert.IsFalse(StructuralSalvageRules.TryGetFloorDrops(plenum, drops));
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(plenum, drops));
+                Assert.IsEmpty(drops);
+            }
+            finally
+            {
+                Object.DestroyImmediate(plenum);
+            }
+        }
+
         [TestCase("PlantEarth")]
         [TestCase("PlantExotic")]
         [TestCase("PlasticChair")]
@@ -90,7 +284,7 @@ namespace EditorTests
         [TestCase("PlasticChairBlue")]
         [TestCase("UnknownFurnitureAsset")]
         [TestCase("")]
-        public void NonSalvageableFurniture_DropsNothing(string assetName)
+        public void NonSalvageableAssets_DropNothing(string assetName)
         {
             List<StructuralSalvageDrop> drops = new();
             Assert.IsFalse(StructuralSalvageRules.TryGetDropsByAssetName(assetName, drops));
@@ -98,43 +292,75 @@ namespace EditorTests
         }
 
         [Test]
-        public void TryGetDrops_IgnoresNonFurnitureLayersAndNull()
+        public void TryGetDrops_EnforcesTileLayerAndHandlesNull()
         {
             List<StructuralSalvageDrop> drops = new();
             Assert.IsFalse(StructuralSalvageRules.TryGetDrops(null, drops));
             Assert.IsEmpty(drops);
 
-            TileObjectSo nonFurniture = ScriptableObject.CreateInstance<TileObjectSo>();
+            TileObjectSo tile = ScriptableObject.CreateInstance<TileObjectSo>();
             try
             {
-                nonFurniture.name = AssemblyNames.TableSteel;
-                nonFurniture.layer = TileLayer.Turf;
-                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(nonFurniture, drops));
+                tile.name = AssemblyNames.TableSteel;
+                tile.layer = TileLayer.Turf;
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(tile, drops));
                 Assert.IsEmpty(drops);
 
-                nonFurniture.layer = TileLayer.FurnitureBase;
-                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(nonFurniture, drops));
+                tile.layer = TileLayer.FurnitureBase;
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(tile, drops));
                 Assert.AreEqual(2, drops.Count);
+
+                drops.Clear();
+                tile.name = AssemblyNames.Wall;
+                tile.layer = TileLayer.FurnitureBase;
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(tile, drops));
+                Assert.IsEmpty(drops);
+
+                tile.layer = TileLayer.Turf;
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(tile, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelSheet, 2));
+
+                drops.Clear();
+                tile.name = GlassPanelRules.Grille;
+                tile.layer = TileLayer.Turf;
+                Assert.IsFalse(StructuralSalvageRules.TryGetDrops(tile, drops));
+                Assert.IsEmpty(drops);
+
+                tile.layer = TileLayer.FurnitureBase;
+                Assert.IsTrue(StructuralSalvageRules.TryGetDrops(tile, drops));
+                AssertExpectedDrops(drops, (AssemblyNames.SteelRod, 1));
             }
             finally
             {
-                Object.DestroyImmediate(nonFurniture);
+                Object.DestroyImmediate(tile);
             }
         }
 
-        private static void AssertDrops(string furnitureAsset, params (string asset, int count)[] expected)
+        private static TileObjectSo CreateTileSo(string name, TileLayer layer, TileObjectGenericType genericType, bool reinforced = false)
+        {
+            TileObjectSo so = ScriptableObject.CreateInstance<TileObjectSo>();
+            so.name = name;
+            so.layer = layer;
+            so.genericType = genericType;
+            so.reinforced = reinforced;
+            return so;
+        }
+
+        private static void AssertDrops(string assetName, params (string asset, int count)[] expected)
         {
             List<StructuralSalvageDrop> drops = new();
-            bool ok = StructuralSalvageRules.TryGetDropsByAssetName(furnitureAsset, drops);
-            Assert.IsTrue(ok, $"Expected drops for '{furnitureAsset}'.");
-            Assert.AreEqual(expected.Length, drops.Count, $"Drop count mismatch for '{furnitureAsset}'.");
+            bool ok = StructuralSalvageRules.TryGetDropsByAssetName(assetName, drops);
+            Assert.IsTrue(ok, $"Expected drops for '{assetName}'.");
+            AssertExpectedDrops(drops, expected);
+        }
 
+        private static void AssertExpectedDrops(List<StructuralSalvageDrop> drops, params (string asset, int count)[] expected)
+        {
+            Assert.AreEqual(expected.Length, drops.Count, "Drop count mismatch.");
             for (int i = 0; i < expected.Length; i++)
             {
-                Assert.AreEqual(expected[i].asset, drops[i].AssetName,
-                    $"Drop[{i}] asset mismatch for '{furnitureAsset}'.");
-                Assert.AreEqual(expected[i].count, drops[i].Count,
-                    $"Drop[{i}] count mismatch for '{furnitureAsset}'.");
+                Assert.AreEqual(expected[i].asset, drops[i].AssetName, $"Drop[{i}] asset mismatch.");
+                Assert.AreEqual(expected[i].count, drops[i].Count, $"Drop[{i}] count mismatch.");
             }
         }
     }
