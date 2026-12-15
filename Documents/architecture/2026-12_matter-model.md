@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and its `pins` are done.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and its `pins`, `table` and `container` are done.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -487,9 +487,9 @@ Decisions 88–101. The contract is phase 0's fire pins, #1786's fire tests, pha
 **Blind lane** (EditMode, no running game; each hardcoded path goes in the step that replaces it, once its pins pass):
 
 - [x] `pins`: `MatterPhase6PinTests` on the old code: one tick of the plasma burn over 160 mixes and temperatures; a litre of fuel, of oil, of both, of wet fuel and 4 L in thin oxygen burning for 30 s under a live sealed room; both container recipes over nine ratios, five temperatures and with a bystander. 2,810 values in `Tests/EditMode/Matter/Pins`, held to 0.05 %.
-- [ ] `table`: Decisions 89–92. The recipe's new shape, `RecipeTable`, the rate law, validation, the generator and four recipe assets (the two container recipes migrated, `Recipe_PlasmaFire`, `Recipe_FuelFire`). EditMode: the rate law gives the burn grid's values; an unmigrated recipe is refused; two recipes sharing oxygen conserve.
-- [ ] `container`: Decision 94. The resolver over table rows; its own compile code goes. EditMode: a catalysed recipe reacts and keeps its catalyst.
-- [ ] `gas`: Decisions 88, 89, 93. `ReactAtmosJob` reads its rows; the plasma constants go but the ignition point.
+- [x] `table`: Decisions 89–92. The recipe's new shape, `RecipeTable`, the rate law, validation, the generator and four recipe assets (the two container recipes migrated, `Recipe_PlasmaFire`, `Recipe_FuelFire`). EditMode: the rate law gives the burn grid's values; an unmigrated recipe is refused.
+- [x] `container`: Decision 94. The resolver over table rows; its own compile code goes. EditMode: a catalysed recipe reacts and keeps its catalyst.
+- [ ] `gas`: Decisions 88, 89, 93. `ReactAtmosJob` reads its rows; the plasma constants go but the ignition point. EditMode: two recipes sharing oxygen conserve.
 - [ ] `books`: Decisions 98, 99. `Converted`, `React`, atmos's outstanding losses, a timer a stage; `Declare` goes. EditMode: a fire, a breach and a wall built and removed each pass an audited atmos tick; a planted wrong conversion fails; every stage gets its audit.
 - [ ] `floor`: Decisions 95–97. `MatterTick.Reactions`, the order test, the fuel fire through `React`; `IFloorLiquidAir.Burnt` and `FloorLiquidLoss.Burns` go, and `FloorLiquidHeatTests`' check that a fire takes oxygen moves to a test with a ledger. EditMode: every reagent with a flash point burns.
 - [ ] `holders`: Decisions 100, 101. Pipes, canisters and tanks react; pipe cooling; tanks' CO₂. EditMode: a burn in each heats it and not a cell; a tank's burn passes 40 atm and ruptures it.

@@ -44,6 +44,10 @@ namespace SS3D.Systems.Substances
         /// <summary>The floor under the air, for condensation (Decision 70); set by the liquids system on the server.</summary>
         public ICellFloor CellFloor { get; set; }
         public ReactionResolver Resolver => _resolver;
+
+        /// <summary>Every recipe, compiled (Decision 89).</summary>
+        public RecipeTable Table { get; private set; }
+
         public IReadOnlyList<RecipeDefinition> Recipes => _registry != null ? _registry.Recipes : Array.Empty<RecipeDefinition>();
 
         /// <summary>Server: containers trading heat now.</summary>
@@ -210,7 +214,8 @@ namespace SS3D.Systems.Substances
         public void RebuildResolver()
         {
             _registry?.Initialize();
-            _resolver = new ReactionResolver(_registry, Recipes);
+            Table = new RecipeTable(_registry, Recipes);
+            _resolver = new ReactionResolver(_registry, Table);
         }
     }
 }
