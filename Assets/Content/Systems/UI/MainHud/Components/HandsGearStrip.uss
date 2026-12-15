@@ -208,7 +208,8 @@
     transition-duration: var(--ss3d-duration-fast);
 }
 
-.gear-chip:hover .gear-chip__label {
+/* Only while examine (Shift) is held, like the slots' names (owner, 2026-12-15; MainHudView.ShowSlotNames). */
+.main-hud--examine .gear-chip:hover .gear-chip__label {
     opacity: 1;
 }
 

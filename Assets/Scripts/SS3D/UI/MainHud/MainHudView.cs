@@ -380,7 +380,8 @@ namespace SS3D.UI.MainHud
         public HandsGearStrip HandsGear => _handsGearStrip;
 
         /// <summary>
-        /// Slot and item names show under the pointer only while examine (Shift) is held (owner, 2026-12-15; MainHud.uss).
+        /// Slot and item names, and the EVA switches' and the Expand toggle's, show under the pointer only while examine
+        /// (Shift) is held (owner, 2026-12-15; MainHud.uss, HandsGearStrip.uss, EquipmentGrid.uss).
         /// </summary>
         public void ShowSlotNames(bool show) => _root?.EnableInClassList("main-hud--examine", show);
 

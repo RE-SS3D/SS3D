@@ -216,8 +216,9 @@
     z-index: 1;
 }
 
-/* The slot's or its item's name under the pointer, only while examine (Shift) is held (owner, 2026-12-15): a floating
-   plate, white Kode (the UI bible's hover name). MainHudView.ShowSlotNames puts main-hud--examine on the root. */
+/* The slot's or its item's name under the pointer, only while examine (Shift) is held (owner, 2026-12-15; the EVA
+   switches' and the Expand toggle's names too): a floating plate, white Kode (the UI bible's hover name).
+   MainHudView.ShowSlotNames puts main-hud--examine on the root. */
 .main-hud .inventory-slot__label {
     max-width: none;
     flex-shrink: 0;
