@@ -34,11 +34,12 @@ namespace SS3D.Tests.EditMode.Matter
         [Test]
         public void TheGasTable_KeepsItsIdsMolarMassesAndSpecificHeats()
         {
-            Assert.That(GasDefaults.Core, Has.Length.EqualTo(4));
+            Assert.That(GasDefaults.Core, Has.Length.EqualTo(5));
             AssertGas(AtmosConstants.Oxygen, "O2", 32f, 2.5347026f);
             AssertGas(AtmosConstants.Nitrogen, "N2", 28f, 25.347026f);
             AssertGas(AtmosConstants.CarbonDioxide, "CO2", 44f, 3.8020539f);
             AssertGas(AtmosConstants.Plasma, "Plasma", 78f, 12.673513f);
+            AssertGas(AtmosConstants.WaterVapour, "H2O", 18f, 50.694052f);
         }
 
         [Test]

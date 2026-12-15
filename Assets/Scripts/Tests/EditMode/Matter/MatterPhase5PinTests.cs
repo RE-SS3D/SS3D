@@ -408,6 +408,9 @@ namespace SS3D.Tests.EditMode.Matter
     /// </summary>
     internal sealed class MatterSweep
     {
+        // The sweep was recorded on the core four, before water vapour (Decision 74); the fifth slot stays empty in it.
+        private const int PinnedGases = 4;
+
         // Relative tolerance on every value, with a floor in its own unit (kelvin or moles) for values near zero.
         private const float Relative = 5e-4f;
         private const float Floor = 1e-3f;
@@ -432,7 +435,7 @@ namespace SS3D.Tests.EditMode.Matter
                     }
 
                     _values.Add(($"{when}.{x},{z}.K", info.Temperature));
-                    for (int gas = 0; gas < AtmosConstants.DefaultGasCount; gas++)
+                    for (int gas = 0; gas < PinnedGases; gas++)
                     {
                         _values.Add(($"{when}.{x},{z}.g{gas}", sim.GetMoles(coord, new GasId((ushort)gas))));
                     }
@@ -443,7 +446,7 @@ namespace SS3D.Tests.EditMode.Matter
         public void Line(string name, GasPipeNetworkRecord line)
         {
             _values.Add(($"{name}.K", line.Temperature));
-            for (int gas = 0; gas < AtmosConstants.DefaultGasCount; gas++)
+            for (int gas = 0; gas < PinnedGases; gas++)
             {
                 _values.Add(($"{name}.g{gas}", line.Moles[gas]));
             }

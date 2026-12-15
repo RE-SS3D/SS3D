@@ -26,6 +26,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
                 writer.WriteColor32(patch.Composition[i]);
 
+            for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
+                writer.WriteUInt8Unpacked(patch.Vapour[i]);
+
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
                 writer.WriteUInt8Unpacked(PackUnit(patch.Flow[i]));
 
@@ -45,6 +48,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = new float[AtmosChunkPatch.CellCount],
                 Temperature = new float[AtmosChunkPatch.CellCount],
                 Composition = new UnityEngine.Color32[AtmosChunkPatch.CellCount],
+                Vapour = new byte[AtmosChunkPatch.CellCount],
                 Flow = new float[AtmosChunkPatch.CellCount * 2],
                 FireIntensity = new float[AtmosChunkPatch.CellCount],
                 Mask = new byte[AtmosChunkPatch.CellCount],
@@ -58,6 +62,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
                 patch.Composition[i] = reader.ReadColor32();
+
+            for (int i = 0; i < AtmosChunkPatch.CellCount; i++)
+                patch.Vapour[i] = reader.ReadUInt8Unpacked();
 
             for (int i = 0; i < AtmosChunkPatch.CellCount * 2; i++)
                 patch.Flow[i] = UnpackUnit(reader.ReadUInt8Unpacked());

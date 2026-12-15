@@ -19,6 +19,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private Texture2D _pressure;
         private Texture2D _temperature;
         private Texture2D _composition;
+        private Texture2D _vapour;
         private Texture2D _flow;
         private Texture2D _fireIntensity;
         private Texture2D _mask;
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private float[] _pressureScratch;
         private float[] _temperatureScratch;
         private Color32[] _compositionScratch;
+        private byte[] _vapourScratch;
         private float[] _flowScratch;
         private float[] _fireScratch;
         private float[] _visualFireScratch;
@@ -130,6 +132,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,
+                Vapour = _vapour,
                 Flow = _flow,
                 FlowData = _flowScratch,
                 FlowVisualGain = AtmosCellVisualEncoding.VisualFlowGain,
@@ -141,7 +144,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 AtlasBounds = new Vector4(_minTileX, _minTileZ, _atlasWidth, _atlasHeight),
                 MapId = _mapId,
                 Valid = _valid,
-                Calm = AtmosVisualActivity.IsCalm(_temperatureScratch, _compositionScratch, _fireScratch, gasProfiles),
+                Calm = AtmosVisualActivity.IsCalm(_temperatureScratch, _compositionScratch, _vapourScratch, _fireScratch, gasProfiles),
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
                 GasScatter = gasProfiles.Scatter,
                 GasEmission = gasProfiles.Emission,
@@ -154,6 +157,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             DestroyTexture(ref _pressure);
             DestroyTexture(ref _temperature);
             DestroyTexture(ref _composition);
+            DestroyTexture(ref _vapour);
             DestroyTexture(ref _flow);
             DestroyTexture(ref _fireIntensity);
             DestroyTexture(ref _mask);
@@ -209,6 +213,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
             _maskScratch[texel] = mask;
             _compositionScratch[texel] = AtmosCellVisualEncoding.EncodeComposition(simulation, cellIndex, mask);
+            _vapourScratch[texel] = AtmosCellVisualEncoding.EncodeVapour(simulation, cellIndex, mask);
             AtmosCellVisualEncoding.PackFlow(
                 AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex)), _flowScratch, texel);
         }
@@ -227,6 +232,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _pressure, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _temperature, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _composition, width, height, TextureFormat.RGBA32, FilterMode.Bilinear);
+            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _vapour, width, height, TextureFormat.R8, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _flow, width, height, TextureFormat.RGFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _fireIntensity, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _mask, width, height, TextureFormat.R8, FilterMode.Point);
@@ -234,6 +240,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureScratch(ref _pressureScratch, pixelCount);
             EnsureScratch(ref _temperatureScratch, pixelCount);
             EnsureScratch(ref _compositionScratch, pixelCount);
+            EnsureScratch(ref _vapourScratch, pixelCount);
             EnsureScratch(ref _flowScratch, pixelCount * 2);
             EnsureScratch(ref _fireScratch, pixelCount);
             EnsureScratch(ref _visualFireScratch, pixelCount);
@@ -252,6 +259,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             Array.Clear(_temperatureScratch, 0, pixelCount);
             Array.Clear(_fireScratch, 0, pixelCount);
             Array.Clear(_maskScratch, 0, pixelCount);
+            Array.Clear(_vapourScratch, 0, pixelCount);
 
             var clearComposition = new Color32(0, 0, 0, 0);
             for (int i = 0; i < pixelCount; i++)
@@ -274,6 +282,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             _composition.SetPixelData(_compositionScratch, 0);
             _composition.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+
+            _vapour.SetPixelData(_vapourScratch, 0);
+            _vapour.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
             _flow.SetPixelData(_flowScratch, 0);
             _flow.Apply(updateMipmaps: false, makeNoLongerReadable: false);

@@ -83,11 +83,18 @@ namespace SS3D.Systems.Substances.Editor
         }
 
         private static readonly Heat WaterHeat = new(38f, 75.3f, 33.6f, 6010f, 40650f);
+
+        /// <summary>Water itself: its vapour is atmos gas 4 at /tg/'s tuned heat (Decision 74), not the real 33.6.</summary>
+        private static readonly Heat WaterVapourHeat = new(38f, 75.3f, 50.694052f, 6010f, 40650f);
         private static readonly Heat TestHeat = new(38f, 75f, 34f, 6000f, 40000f);
 
-        /// <summary>The visual profiles the four gas assets carried before phase 1 (oxygen and nitrogen show no haze).</summary>
+        /// <summary>
+        /// The visual profiles the four gas assets carried before phase 1 (oxygen and nitrogen show no haze). Water vapour has
+        /// none: it draws through its own texture (Decision 74).
+        /// </summary>
         private static GasVisualProfile CoreGasProfile(GasId gas) =>
             gas.Value == AtmosConstants.Oxygen.Value || gas.Value == AtmosConstants.Nitrogen.Value
+                || gas.Value == AtmosConstants.WaterVapour.Value
                 ? GasVisualProfile.Invisible
                 : GasVisualProfileBuilder.CoreDefaultProfile(gas.Value);
 
@@ -99,7 +106,7 @@ namespace SS3D.Systems.Substances.Editor
             new("carbon_dioxide", "Carbon Dioxide", ReagentCategory.Element, new Color(0.7f, 0.72f, 0.75f, 0.2f), 44f, 22.4f, 195f, 195f, float.PositiveInfinity, new Heat(47f, 85f, 3.8020539f, 9020f, 16200f)),
             // Its molar mass is the gas's (78), which atmos uses; the 40 it had as a reagent was read by nothing.
             new("plasma", "Plasma", ReagentCategory.Element, new Color(0.85f, 0.2f, 0.85f, 0.4f), 78f, 22.4f, 400f, 100f, 350f, new Heat(40f, 60f, 12.673513f, 4000f, 20000f)),
-            new("water", "Water", ReagentCategory.Drink, new Color(0.4f, 0.6f, 0.9f, 0.35f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            new("water", "Water", ReagentCategory.Drink, new Color(0.4f, 0.6f, 0.9f, 0.35f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterVapourHeat),
             new("blood", "Blood", ReagentCategory.Organic, new Color(0.45f, 0.05f, 0.08f, 0.9f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("welding_fuel", "Welding Fuel", ReagentCategory.Fuel, new Color(0.35f, 0.3f, 0.1f, 0.85f), 200f, 250f, 520f, 230f, 330f, new Heat(70f, 112f, 65f, 4900f, 38600f)),
             new("space_cola", "Space Cola", ReagentCategory.Drink, new Color(0.2f, 0.1f, 0.03f, 0.9f), 20f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
@@ -252,6 +259,7 @@ namespace SS3D.Systems.Substances.Editor
             form.FindPropertyRelative("_symbol").stringValue = gas.Symbol;
             form.FindPropertyRelative("_panelColor").colorValue = gas.PanelColor;
             form.FindPropertyRelative("_toxic").boolValue = gas.Toxic;
+            form.FindPropertyRelative("_condenses").boolValue = gas.Condenses;
             GasVisualProfile profile = CoreGasProfile(new GasId(gas.Id));
             SerializedProperty visual = form.FindPropertyRelative("_visualProfile");
             visual.FindPropertyRelative("ScatterColor").colorValue = profile.ScatterColor;

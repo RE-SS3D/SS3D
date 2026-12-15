@@ -83,7 +83,7 @@ namespace EditorTests.Atmospherics
         {
             float[] moles = MixMoles(new[] { 1f, 3f, 0f, 0f }, 8f);
             Assert.That(moles[1], Is.EqualTo(6f).Within(0.001f));
-            Assert.AreEqual(new float[4], MixMoles(AtmosGasMix.Vacuum(), 8f));
+            Assert.AreEqual(new float[AtmosConstants.DefaultGasCount], MixMoles(AtmosGasMix.Vacuum(), 8f));
         }
 
         [Test]

@@ -23,17 +23,21 @@ namespace SS3D.Systems.Substances
         [Tooltip("Scrubbers' Toxins setting takes every gas with this set.")]
         [SerializeField] private bool _toxic;
 
+        [Tooltip("It turns back into its liquid in cold or saturated air (water vapour). Plasma never does.")]
+        [SerializeField] private bool _condenses;
+
         public ReagentGasForm()
         {
         }
 
-        public ReagentGasForm(GasVisualProfile visualProfile, string symbol, Color32 panelColor, bool toxic)
+        public ReagentGasForm(GasVisualProfile visualProfile, string symbol, Color32 panelColor, bool toxic, bool condenses = false)
         {
             _enabled = true;
             _visualProfile = visualProfile;
             _symbol = symbol;
             _panelColor = panelColor;
             _toxic = toxic;
+            _condenses = condenses;
         }
 
         public bool Enabled => _enabled;
@@ -41,5 +45,6 @@ namespace SS3D.Systems.Substances
         public string Symbol => _symbol;
         public Color32 PanelColor => _panelColor;
         public bool IsToxic => _toxic;
+        public bool Condenses => _condenses;
     }
 }
