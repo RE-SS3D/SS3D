@@ -6,7 +6,9 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Shoving;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -59,6 +61,11 @@ namespace SS3D.Systems.Furniture
         /// <summary>An empty rolling seat's spin from a shove, degrees a second: the base's on the server (its network transform sends it), the swivel's on every peer.</summary>
         private float _baseSpin;
         private float _swivelSpin;
+
+        private SeatBump _bump;
+
+        /// <summary>Server: this seat running into others (<see cref="SeatBump"/>).</summary>
+        internal SeatBump Bump => _bump ??= new SeatBump(this);
 
         private GameObject _sitter;
         private float _phaseStartedAt;
@@ -286,6 +293,47 @@ namespace SS3D.Systems.Furniture
         /// one its network transform sends, where the seat stays when the sitter gets up.
         /// </summary>
         private void LateUpdate()
+        {
+            FollowSitter();
+            if (IsServerInitialized)
+            {
+                Bump.Step(Time.deltaTime);
+            }
+        }
+
+        /// <summary>
+        /// Server: a bump from another seat (<see cref="SeatBump"/>): <paramref name="kick"/> m/s and <paramref name="spin"/>
+        /// degrees a second. Empty, the seat slides (gliding on wheels) and spins; a sitter in a rolling seat glides and spins
+        /// with it; a fixed seat with someone in it holds.
+        /// </summary>
+        internal void ServerKick(Vector3 kick, float spin)
+        {
+            if (_phase.Value == SeatPhase.Seated && _sitter != null)
+            {
+                if (_rolls && _sitter.TryGetComponent(out HumanoidLivingController controller))
+                {
+                    controller.ServerAddShove(kick, SeatRules.MaxGlide);
+                    controller.ServerAddSeatSpin(spin);
+                }
+
+                return;
+            }
+
+            if (_phase.Value != SeatPhase.Empty || !TryGetComponent(out Draggable draggable))
+            {
+                return;
+            }
+
+            float decay = _rolls ? SeatRules.GlideDecayRate : ShoveRules.DecayRate;
+            if (draggable.ServerPushSlide(kick, decay, SeatRules.MaxGlide) && _rolls)
+            {
+                _baseSpin += 0.6f * spin;
+                ObserversSpinSwivel(_swivelSpin + spin);
+            }
+        }
+
+        /// <summary>Every peer: a seated sitter's seat turns and moves with them.</summary>
+        private void FollowSitter()
         {
             if (_sitter == null || _phase.Value != SeatPhase.Seated)
             {

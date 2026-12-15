@@ -15,6 +15,9 @@ namespace SS3D.Systems.Furniture
         private readonly Draggable _draggable;
         private readonly DeckSweep _sweep = new();
         private Vector3 _velocity;
+        /// <summary>A push from a hit (a chair bumped by another), sliding on its own at <see cref="_glideDecay"/>: wheels glide on.</summary>
+        private Vector3 _glide;
+        private float _glideDecay = ShoveRules.DecayRate;
 
         public FurnitureShove(Draggable draggable)
         {
@@ -23,7 +26,7 @@ namespace SS3D.Systems.Furniture
 
         public Transform Root => _draggable != null ? _draggable.transform : null;
 
-        public bool IsSliding => _velocity != Vector3.zero;
+        public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero;
 
         public bool CanBeShovedBy(Transform shover) =>
             _draggable != null && shover != null && !_draggable.Dragged && !_draggable.IsLocked;
@@ -43,6 +46,22 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>
+        /// Server: a push of <paramref name="velocity"/> from a hit, added to any it has (held to <paramref name="cap"/> m/s),
+        /// slowing at <paramref name="decayRate"/> per second; the shove's own slide goes on beside it.
+        /// </summary>
+        public void ServerPush(Vector3 velocity, float decayRate, float cap)
+        {
+            if (!IsSliding || !_sweep.HasBox)
+            {
+                _sweep.Capture(_draggable.transform);
+            }
+
+            velocity.y = 0f;
+            _glide = Vector3.ClampMagnitude(_glide + velocity, cap);
+            _glideDecay = decayRate;
+        }
+
         /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>
         public void Tick(float seconds)
         {
@@ -51,15 +70,15 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            Vector3 step = ShoveRules.SlideStep(ref _velocity, seconds);
+            Vector3 step = ShoveRules.SlideStep(ref _velocity, seconds) + ShoveRules.SlideStep(ref _glide, seconds, _glideDecay);
             step.y = 0f;
             if (step.sqrMagnitude >= 0.000001f && _sweep.Move(_draggable.transform, step))
             {
-                _velocity = Vector3.zero;
+                _velocity = _glide = Vector3.zero;
             }
         }
 
         /// <summary>Ends a slide (a drag took the furniture).</summary>
-        public void Stop() => _velocity = Vector3.zero;
+        public void Stop() => _velocity = _glide = Vector3.zero;
     }
 }

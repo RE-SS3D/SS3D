@@ -1,0 +1,176 @@
+using SS3D.Systems.Entities.Humanoid.Body;
+using UnityEngine;
+
+namespace SS3D.Systems.Furniture
+{
+    /// <summary>
+    /// Server: a seat running into another (owner, 2026-12-15: "if you hit a chair with another chair they have physics
+    /// applied to them"). Each seat measures how fast it moves (shoved, glided, or rolled by its sitter); moving, it looks for
+    /// another seat touching it, and the two trade momentum along the line between them (<see cref="SeatRules.Bump"/>): the one hit slides and spins off, the one that hit it is stopped short and turns. An empty
+    /// seat slides as furniture (<c>Draggable.ServerPushSlide</c>), an occupied rolling one through its sitter's glide and
+    /// spin; an occupied fixed seat doesn't move. Not physical rigid bodies: the slides and spins the seats already have.
+    /// </summary>
+    internal sealed class SeatBump
+    {
+        /// <summary>Slower than this toward each other, m/s, seats touch without a bump.</summary>
+        public const float MinClosingSpeed = 0.35f;
+
+        /// <summary>How far past its own colliders a seat looks for another, metres.</summary>
+        private const float Margin = 0.06f;
+
+        /// <summary>A pair that just bumped doesn't again this soon, seconds.</summary>
+        private const float Cooldown = 0.3f;
+
+        /// <summary>Faster than this, m/s, the seat was placed, not moved (a teleport, a respawn).</summary>
+        private const float MaxSpeed = 12f;
+
+        /// <summary>How quickly the measured speed follows the seat's moves, per second.</summary>
+        private const float Smoothing = 20f;
+
+        private static readonly Collider[] Hits = new Collider[16];
+        private static int Mask = -1;
+
+        private readonly SeatAnchor _seat;
+        private bool _hasShape;
+        private Vector3 _centre;
+        private float _radius;
+        private bool _hasLast;
+        private Vector3 _last;
+        private SeatAnchor _partner;
+        private float _bumpedAt = float.NegativeInfinity;
+
+        public SeatBump(SeatAnchor seat)
+        {
+            _seat = seat;
+        }
+
+        /// <summary>How fast the seat moves on the deck, m/s, as measured (smoothed).</summary>
+        public Vector3 Velocity { get; private set; }
+
+        /// <summary>Once a frame, after the seat has moved.</summary>
+        public void Step(float deltaTime)
+        {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            Vector3 place = _seat.Turns.position;
+            if (!_hasLast)
+            {
+                _hasLast = true;
+                _last = place;
+                return;
+            }
+
+            Vector3 moved = place - _last;
+            moved.y = 0f;
+            _last = place;
+            Vector3 velocity = moved / deltaTime;
+            if (velocity.sqrMagnitude > MaxSpeed * MaxSpeed)
+            {
+                velocity = Vector3.zero;
+            }
+
+            Velocity = Vector3.Lerp(Velocity, velocity, 1f - Mathf.Exp(-Smoothing * deltaTime));
+            if (Velocity.sqrMagnitude < MinClosingSpeed * MinClosingSpeed || !EnsureShape())
+            {
+                return;
+            }
+
+            if (Mask == -1)
+            {
+                Mask = LayerMask.GetMask("Default");
+            }
+
+            int count = Physics.OverlapSphereNonAlloc(place + _centre, _radius + Margin, Hits, Mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                SeatAnchor other = Hits[i] != null ? Hits[i].GetComponentInParent<SeatAnchor>() : null;
+                if (other != null && other != _seat)
+                {
+                    TryBump(other);
+                }
+            }
+        }
+
+        private void TryBump(SeatAnchor other)
+        {
+            SeatBump theirs = other.Bump;
+            if (Recent(other) || theirs.Recent(_seat))
+            {
+                return;
+            }
+
+            Vector3 normal = other.Turns.position - _seat.Turns.position;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 1e-6f)
+            {
+                return;
+            }
+
+            normal.Normalize();
+            Vector3 relative = Velocity - theirs.Velocity;
+            float closing = Vector3.Dot(relative, normal);
+            if (closing < MinClosingSpeed)
+            {
+                return;
+            }
+
+            Vector3 tangent = relative - (normal * closing);
+            (Vector3 kick, float spin) = SeatRules.Bump(normal, closing, tangent.magnitude);
+            other.ServerKick(kick, spin * SeatRules.SpinFromPush(other.SitTransform.forward, kick + tangent));
+            _seat.ServerKick(-kick, 0.5f * spin * SeatRules.SpinFromPush(_seat.SitTransform.forward, -kick - tangent));
+
+            // The measured speeds take the kick at once, so the pair doesn't bump again before the moves show it.
+            Velocity -= kick;
+            theirs.Velocity += kick;
+            _partner = other;
+            _bumpedAt = Time.time;
+            theirs._partner = _seat;
+            theirs._bumpedAt = Time.time;
+        }
+
+        private bool Recent(SeatAnchor other) => _partner == other && Time.time - _bumpedAt < Cooldown;
+
+        /// <summary>The seat's solid colliders as a circle on the deck, from the colliders' bounds the first time it is needed.</summary>
+        private bool EnsureShape()
+        {
+            if (_hasShape)
+            {
+                return true;
+            }
+
+            Transform turns = _seat.Turns;
+            bool any = false;
+            Bounds bounds = default;
+            foreach (Collider collider in turns.GetComponentsInChildren<Collider>())
+            {
+                if (collider.isTrigger || !collider.enabled)
+                {
+                    continue;
+                }
+
+                if (!any)
+                {
+                    bounds = collider.bounds;
+                    any = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(collider.bounds);
+                }
+            }
+
+            if (!any)
+            {
+                return false;
+            }
+
+            _centre = bounds.center - turns.position;
+            _radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            _hasShape = true;
+            return true;
+        }
+    }
+}

@@ -60,6 +60,23 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const float ShoveSwivelSpin = 380f;
         public const float SpraySpin = 320f;
 
+        /// <summary>How much of two seats' closing speed comes back out of a bump (0 stops dead, 1 bounces fully).</summary>
+        public const float BumpRestitution = 0.7f;
+
+        /// <summary>Spin a bump gives, degrees a second per m/s of kick and sideways graze, up to <see cref="ShoveSwivelSpin"/>.</summary>
+        public const float BumpSpinPerSpeed = 150f;
+
+        /// <summary>
+        /// One seat running into another (<c>SeatBump</c>), as equal masses with some bounce: the kick and the spin a bump at
+        /// <paramref name="closing"/> m/s along <paramref name="normal"/> (from the seat that hit toward the one it hit) gives
+        /// the one hit; the one that hit takes the kick back. <paramref name="graze"/> is how fast they slid past sideways.
+        /// </summary>
+        public static (Vector3 Kick, float Spin) Bump(Vector3 normal, float closing, float graze)
+        {
+            float kick = closing * (1f + BumpRestitution) * 0.5f;
+            return (normal * kick, Mathf.Min(BumpSpinPerSpeed * (kick + graze), ShoveSwivelSpin));
+        }
+
         /// <summary>
         /// Which way a push spins a seat facing <paramref name="forward"/>: from the side it turns the way it is pushed, straight
         /// on or from behind it still turns (+1 or -1), harder the more it comes from the side (0.4 to 1).

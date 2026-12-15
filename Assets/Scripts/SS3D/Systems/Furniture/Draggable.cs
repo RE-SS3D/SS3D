@@ -118,6 +118,20 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// <summary>The shove's slide (server), built at first use.</summary>
     private FurnitureShove Shove => _shove ??= new FurnitureShove(this);
 
+    /// <summary>
+    /// Server: slides the furniture with <paramref name="velocity"/> from a hit (a chair bumped by another,
+    /// <see cref="SeatAnchor"/>), slowing at <paramref name="decayRate"/> a second, held to <paramref name="cap"/> m/s; false
+    /// while it is dragged or bolted down.
+    /// </summary>
+    public bool ServerPushSlide(Vector3 velocity, float decayRate, float cap)
+    {
+        if (!IsServerInitialized || Dragged || IsLocked)
+            return false;
+
+        Shove.ServerPush(velocity, decayRate, cap);
+        return true;
+    }
+
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
 

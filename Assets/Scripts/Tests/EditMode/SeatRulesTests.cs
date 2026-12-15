@@ -142,5 +142,27 @@ namespace SS3D.Tests.EditMode
             Assert.That(Mathf.Abs(fromLeft), Is.EqualTo(1f).Within(1e-5f), "a push square from the side spins hardest");
             Assert.That(Mathf.Abs(straight), Is.EqualTo(0.4f).Within(1e-5f), "a push straight on still turns it some");
         }
+
+        [Test]
+        public void ABump_TradesSpeedLikeEqualMasses_WithSomeBounce()
+        {
+            (Vector3 kick, float spin) = SeatRules.Bump(Vector3.forward, 2f, 0f);
+
+            float hitterAfter = 2f - kick.z;
+            float hitAfter = kick.z;
+            Assert.That(hitAfter, Is.GreaterThan(hitterAfter), "the one hit goes off faster than the one that hit it");
+            Assert.That(hitAfter - hitterAfter, Is.EqualTo(SeatRules.BumpRestitution * 2f).Within(1e-4f), "they part at the bounce's share of the closing speed");
+            Assert.That(hitterAfter, Is.InRange(0f, 0.5f), "the one that hit is stopped short, as one ball hits another");
+            Assert.That(spin, Is.GreaterThan(0f).And.AtMost(SeatRules.ShoveSwivelSpin));
+        }
+
+        [Test]
+        public void AGrazingBump_SpinsMoreThanAHeadOnOne()
+        {
+            float headOn = SeatRules.Bump(Vector3.forward, 0.6f, 0f).Spin;
+            float grazing = SeatRules.Bump(Vector3.forward, 0.6f, 1.5f).Spin;
+
+            Assert.That(grazing, Is.GreaterThan(headOn));
+        }
     }
 }
