@@ -20,7 +20,7 @@ Three rules fall out:
 
 Examine follows the same line-of-sight rule as speech (`comms.md` §3) and gunfire (`combat.md` §3): what you can see, you can examine; a wall blocks examine the same way it blocks a shot.
 
-**Examining yourself is pointing at yourself.** Your own character is always on screen, so holding examine over your own model gives the self readout (§7). Clicking the vitals cluster (`main-hud.md` §5) opens the same readout without aiming. Floors, walls and furniture are real examine targets — a cracked wall says so — so "nothing under the cursor" is never what selects yourself.
+**Examining yourself is pointing at yourself.** Your own character is always on screen, so holding examine over your own model gives the self readout (§7). Clicking the body icon in the vitals column (`main-hud.md` §5) opens the same readout without aiming, as /tg/'s health doll checks you over. Floors, walls and furniture are real examine targets — a cracked wall says so — so "nothing under the cursor" is never what selects yourself.
 
 **Two range bands.** Examine doesn't simulate eyesight, but it does separate what you'd notice walking past from what you'd have to lean in to read:
 
@@ -103,14 +103,14 @@ Fine-print lines (§2) appear only up close; everything else reads at any visibl
 | Extracted organ | Organ type; coarse condition (healthy / damaged / necrotic) up close — exact function is a medical-scanner reading (`virology.md` §5) |
 | Device/machine (door, fabricator, APC, nuclear device) | Name, externally visible state (powered, bolted, panel open, armed); flavor and countdown digits up close — never access or network detail (§5) |
 | Another character | Identity if presenting an ID, visible injuries, state (dead / unconscious / restrained / asleep), visibly worn/held items — never their internals |
-| Self (pointing at your own model, or clicking the vitals cluster) | Your condition in plain sentences (`health.md` §7), including how you feel; and the identity you're presenting ("You are presenting: [Name], Engineer"), so you know what others read on you |
+| Self (pointing at your own model, or clicking the vitals column's body icon) | Your condition in plain sentences (`health.md` §7), including how you feel; and the identity you're presenting ("You are presenting: [Name], Engineer"), so you know what others read on you |
 
 ## 8. HUD touchpoints
 
 No new permanent chrome — same discipline as everything else.
 
 - Reuses the exact screen region and appear/disappear behavior the zone-targeting reticle already established (`main-hud.md` §6), just for a different key and a broader set of valid targets.
-- Never competes with the vitals cluster, alerts, or gear strip — those stay exactly where main HUD §4 put them. Clicking the vitals cluster is the one new touchpoint: it opens self-examine (§2).
+- Never competes with the vitals column, alerts, or gear strip — those stay exactly where main HUD §4 put them. Clicking the vitals column's body icon is the one new touchpoint: it opens self-examine (§2).
 - Diegetic device screens (FDU, PDA, fabricator) still take over the center of the screen when actively open; examine doesn't render while one of those is up, and holding examine while a device screen is open does nothing.
 
 ## 9. Worked examples
