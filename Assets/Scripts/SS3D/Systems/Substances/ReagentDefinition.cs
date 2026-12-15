@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
@@ -14,8 +16,16 @@ namespace SS3D.Systems.Substances
         [SerializeField] private float _boilingPointKelvin = 373.15f;
         [SerializeField] private float _freezingPointKelvin = 273.15f;
         [SerializeField] private float _flashPointKelvin = float.PositiveInfinity;
-        [SerializeField] private float _metabolismRate = 1f;
-        [SerializeField] private float _overdoseThresholdMl = 50f;
+
+        [Header("Body")]
+        [Tooltip("Share of it in the blood a healthy liver clears a second (0.05 is 5 %), at least a twentieth of a mL.")]
+        [SerializeField] private float _metabolismRate = 0.05f;
+
+        [Tooltip("mL in the blood above which it poisons (chemistry.md §8); past the blood's 500 mL, never.")]
+        [SerializeField] private float _overdoseThresholdMl = 1000f;
+
+        [Tooltip("What it does to the body's pools while it is in the blood, per mL a second.")]
+        [SerializeField] private ReagentBodyEffect[] _bodyEffects = Array.Empty<ReagentBodyEffect>();
 
         [Header("Heat")]
         [Tooltip("J per mole per kelvin while frozen.")]
@@ -52,6 +62,7 @@ namespace SS3D.Systems.Substances
             _flashPointKelvin >= 1e30f ? float.PositiveInfinity : _flashPointKelvin;
         public float MetabolismRate => _metabolismRate;
         public float OverdoseThresholdMl => _overdoseThresholdMl;
+        public IReadOnlyList<ReagentBodyEffect> BodyEffects => _bodyEffects ?? Array.Empty<ReagentBodyEffect>();
         public FloorLiquidTraits Floor => _floor;
         public float SolidHeatCapacity => _solidHeatCapacity;
         public float LiquidHeatCapacity => _liquidHeatCapacity;

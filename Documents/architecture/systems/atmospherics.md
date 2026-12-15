@@ -24,7 +24,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Jobs/ConductHeatJob.cs` — specific-heat heat exchange
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Jobs/ReactAtmosJob.cs` — plasma combustion and burn intensity
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Data/AtmosGasTable.cs` — atmos's per-gas arrays from the reagents with a gas form (`AtmosSubSystem.Reagents`, the hub's `CoreReagentRegistry`): a gas's slot is its gas index; the core four must sit in `AtmosConstants`' slots (`CoreSlotsMatch`). `GasDefaults` stays as the no-registry fallback for EditMode sims
-- `Assets/Scripts/SS3D/Systems/Atmospherics/AtmosSubSystem.CellTemperatures.cs` — atmos as substances' `ICellTemperatures`, bound once the sim is up
+- `Assets/Scripts/SS3D/Systems/Atmospherics/AtmosCellAir.cs` / `AtmosSubSystem.CellAir.cs` — atmos as substances' `ICellAir`, bound once the sim is up: a cell's temperature and heat capacity, heat in at `AtmosHeatPerJoule` (real J to atmos units, matter model Decision 31), gas in, a flame through `AtmosIgnition`. `SimTick` ends with substances' container heat step
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosVisualizationBridge.cs` — post-tick GPU upload (host client); AOI-window atlas via `TileAoiVisibility`
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosGpuUploader.cs` — atlas scratch → Texture2D upload (no per-cell managed allocs; optional AOI tile bounds)
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosClientVisualizationBridge.cs` / `AtmosClientAtlas.cs` — pure-client patch → atlas

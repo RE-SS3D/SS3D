@@ -21,8 +21,9 @@ MonoBehaviour:
   _boilingPointKelvin: 520
   _freezingPointKelvin: 230
   _flashPointKelvin: 330
-  _metabolismRate: 1
-  _overdoseThresholdMl: 50
+  _metabolismRate: 0.05
+  _overdoseThresholdMl: 1000
+  _bodyEffects: []
   _solidHeatCapacity: 70
   _liquidHeatCapacity: 112
   _gasHeatCapacity: 65

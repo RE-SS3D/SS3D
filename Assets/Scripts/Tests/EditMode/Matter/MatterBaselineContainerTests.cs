@@ -8,7 +8,7 @@ namespace SS3D.Tests.EditMode.Matter
     /// <summary>
     /// The matter model's container baselines (2026-12_matter-model.md, phase 0): every reagent's physical numbers, which phase
     /// 1 keeps while it moves the gases onto reagents, and what the two real recipes do to a 100 mL batch, which phase 2's
-    /// energy per mole must match.
+    /// energy per mole matches: the energy over the batch's own heat capacity after it reacts.
     /// </summary>
     public sealed class MatterBaselineContainerTests
     {
@@ -39,6 +39,9 @@ namespace SS3D.Tests.EditMode.Matter
             ("vomit", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("urine", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("feces", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            // Phase 3 added a toxin and an antitoxin for the body slice.
+            ("toxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
+            ("antitoxin", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
         };
 
         private ReagentRegistry _registry;
@@ -79,7 +82,7 @@ namespace SS3D.Tests.EditMode.Matter
             ReactionResult result = Resolver().Resolve(mixture, temperatureKelvin: 293.15f);
 
             Assert.That(result.Outcome, Is.EqualTo(ReactionOutcome.Success));
-            MatterPin.Within("recipe.product_c.kelvin", result.TemperatureDeltaKelvin, 5f, 1e-4f);
+            MatterPin.Within("recipe.product_c.kelvin", KelvinOver(result, mixture), 5f, 0.01f);
             MatterPin.Near("recipe.product_c.ml", MixtureOperations.GetVolume(mixture, _registry.IndexOf("product_c")), 100f, 0.1f);
             MatterPin.Near("recipe.product_c.total_ml", MixtureOperations.TotalVolumeMl(mixture), 100f, 0.1f);
         }
@@ -94,7 +97,7 @@ namespace SS3D.Tests.EditMode.Matter
             ReactionResult missed = Resolver().Resolve(cold, temperatureKelvin: 340f);
 
             Assert.That(warmed.Outcome, Is.EqualTo(ReactionOutcome.Success));
-            MatterPin.Within("recipe.heat_product.kelvin", warmed.TemperatureDeltaKelvin, 40f, 1e-4f);
+            MatterPin.Within("recipe.heat_product.kelvin", KelvinOver(warmed, hot), 40f, 0.01f);
             MatterPin.Near("recipe.heat_product.ml", MixtureOperations.GetVolume(hot, _registry.IndexOf("heat_product")), 100f, 0.1f);
             Assert.That(missed.Outcome, Is.EqualTo(ReactionOutcome.NearMiss));
             Assert.That(missed.Hazard, Is.EqualTo(HazardKind.GasRelease));
@@ -102,6 +105,10 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         private ReactionResolver Resolver() => new(_registry, _registry.Recipes);
+
+        /// <summary>What the reaction's energy does to the batch's temperature, vessel aside.</summary>
+        private float KelvinOver(ReactionResult result, List<MixtureEntry> mixture) =>
+            result.EnergyJoules / ContainerHeat.ContentsHeatCapacity(mixture, _registry);
 
         private MixtureEntry Entry(string id, float volumeMl) => new(_registry.IndexOf(id), volumeMl);
     }

@@ -170,7 +170,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 // Already initialized this epoch — still ensure gate is set after restore.
                 readiness.NotifyAtmosReady();
-                BindCellTemperatures(true);
+                BindCellAir(true);
                 if (!IsReady)
                 {
                     IsReady = true;
@@ -230,7 +230,8 @@ namespace SS3D.Systems.Atmospherics
 
             _visualizationBridge?.PublishSnapshot();
 
-            BindCellTemperatures(true);
+            _cellAir = new AtmosCellAir(_simulation, tileSubSystem.QueryService, reagents, specificHeats);
+            BindCellAir(true);
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyAtmosReady();
@@ -250,7 +251,6 @@ namespace SS3D.Systems.Atmospherics
             }
 
             Channel.Unsubscribe(HandleChannelTick);
-            BindCellTemperatures(false);
             UnregisterSystemsView();
             DisposeSimulation();
             _visualizationBridge = null;
@@ -276,6 +276,7 @@ namespace SS3D.Systems.Atmospherics
 
             _gasMarkers?.Dispose();
             _gasMarkers = null;
+            BindCellAir(false);
             _simulation?.Dispose();
             _simulation = null;
             ResetScorch();
@@ -346,6 +347,7 @@ namespace SS3D.Systems.Atmospherics
                 _gasMarkers?.HoldSources(_simulation);
                 TickWind();
                 TickScorch();
+                TickContainerHeat();
             }
 
             using (UploadPerformanceMarker.Auto())

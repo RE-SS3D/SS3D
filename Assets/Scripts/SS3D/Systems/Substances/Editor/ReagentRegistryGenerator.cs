@@ -115,6 +115,22 @@ namespace SS3D.Systems.Substances.Editor
             new("vomit", "Vomit", ReagentCategory.Organic, new Color(0.88f, 0.82f, 0.4f, 0.95f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("urine", "Urine", ReagentCategory.Organic, new Color(0.9f, 0.78f, 0.2f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("feces", "Feces", ReagentCategory.Organic, new Color(0.3f, 0.19f, 0.08f, 1f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            // Phase 3's body slice: a plain poison and its cure, both watery.
+            new("toxin", "Toxin", ReagentCategory.Toxic, new Color(0.25f, 0.45f, 0.1f, 0.7f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            new("antitoxin", "Antitoxin", ReagentCategory.Medicinal, new Color(0.3f, 0.8f, 0.65f, 0.6f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+        };
+
+        /// <summary>
+        /// What a reagent does in a body (2026-12_matter-model.md phase 3): the share of it a healthy liver clears a second, the
+        /// mL in the blood past which it poisons, and its effects per mL a second. A reagent not listed clears 5 % a second,
+        /// never overdoses and does nothing else.
+        /// </summary>
+        private static readonly Dictionary<string, (float Metabolism, float OverdoseMl, ReagentBodyEffect[] Effects)> BodySeeds = new()
+        {
+            // 10 mL drunk peaks at about 0.5 toxin after half a minute (sick, short of critical); 30 mL at about 3.8.
+            ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
+            // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
+            ["antitoxin"] = (0.05f, 30f, new[] { new ReagentBodyEffect(BodyPool.Toxin, -0.002f) }),
         };
 
         public static void CreateCoreRegistry()
@@ -150,6 +166,7 @@ namespace SS3D.Systems.Substances.Editor
                 serialized.FindProperty("_latentHeatOfFusion").floatValue = seed.Heat.Fusion;
                 serialized.FindProperty("_latentHeatOfVaporisation").floatValue = seed.Heat.Vaporisation;
                 WriteGasForm(serialized, seed.Id);
+                WriteBody(serialized, seed.Id);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 definitions.Add(definition);
             }
@@ -162,7 +179,8 @@ namespace SS3D.Systems.Substances.Editor
                 catalyst: null,
                 tMin: float.NegativeInfinity,
                 tMax: float.PositiveInfinity,
-                thermalDelta: 5f,
+                // 5 mol of precursors make 100 mL of product C (375 J/K): +5 K, as the flat +5 K it had before phase 2.
+                energyPerMole: 375f,
                 nearMiss: HazardKind.Foam);
 
             RecipeDefinition heatProduct = CreateRecipe(
@@ -173,7 +191,8 @@ namespace SS3D.Systems.Substances.Editor
                 catalyst: null,
                 tMin: 350f,
                 tMax: float.PositiveInfinity,
-                thermalDelta: 40f,
+                // 2.5 mol of precursor and 2.78 of water make 100 mL of heat product (375 J/K): +40 K, as the flat +40 K before.
+                energyPerMole: 2842.1f,
                 nearMiss: HazardKind.GasRelease);
 
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
@@ -244,6 +263,23 @@ namespace SS3D.Systems.Substances.Editor
             visual.FindPropertyRelative("GroundPool").floatValue = profile.GroundPool;
         }
 
+        private static void WriteBody(SerializedObject serialized, string reagentId)
+        {
+            (float metabolism, float overdoseMl, ReagentBodyEffect[] effects) = BodySeeds.TryGetValue(reagentId, out var seed)
+                ? seed
+                : (0.05f, 1000f, System.Array.Empty<ReagentBodyEffect>());
+            serialized.FindProperty("_metabolismRate").floatValue = metabolism;
+            serialized.FindProperty("_overdoseThresholdMl").floatValue = overdoseMl;
+            SerializedProperty array = serialized.FindProperty("_bodyEffects");
+            array.arraySize = effects.Length;
+            for (int i = 0; i < effects.Length; i++)
+            {
+                SerializedProperty element = array.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("Pool").enumValueIndex = (int)effects[i].Pool;
+                element.FindPropertyRelative("PerMlSecond").floatValue = effects[i].PerMlSecond;
+            }
+        }
+
         private static RecipeDefinition CreateRecipe(
             string assetPath,
             string id,
@@ -252,7 +288,7 @@ namespace SS3D.Systems.Substances.Editor
             string catalyst,
             float tMin,
             float tMax,
-            float thermalDelta,
+            float energyPerMole,
             HazardKind nearMiss)
         {
             RecipeDefinition recipe = AssetDatabase.LoadAssetAtPath<RecipeDefinition>(assetPath);
@@ -269,7 +305,7 @@ namespace SS3D.Systems.Substances.Editor
             serialized.FindProperty("_catalystReagentId").stringValue = catalyst ?? string.Empty;
             serialized.FindProperty("_minimumTemperatureKelvin").floatValue = tMin;
             serialized.FindProperty("_maximumTemperatureKelvin").floatValue = tMax;
-            serialized.FindProperty("_thermalDeltaKelvin").floatValue = thermalDelta;
+            serialized.FindProperty("_energyPerMole").floatValue = energyPerMole;
             serialized.FindProperty("_nearMissHazard").enumValueIndex = (int)nearMiss;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return recipe;

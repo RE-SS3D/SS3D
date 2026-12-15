@@ -19,7 +19,9 @@ namespace SS3D.Systems.Substances
         [SerializeField] private string _catalystReagentId;
         [SerializeField] private float _minimumTemperatureKelvin = float.NegativeInfinity;
         [SerializeField] private float _maximumTemperatureKelvin = float.PositiveInfinity;
-        [SerializeField] private float _thermalDeltaKelvin;
+        [Tooltip("Joules released for each mole of ingredients it uses; negative for one that takes heat in. A container's "
+                 + "temperature moves by this over its heat capacity, so the same reaction warms a vial more than a beaker.")]
+        [SerializeField] private float _energyPerMole;
         [SerializeField] private HazardKind _nearMissHazard = HazardKind.GasRelease;
 
         public string Id => string.IsNullOrEmpty(_id) ? name : _id;
@@ -28,7 +30,7 @@ namespace SS3D.Systems.Substances
         public string CatalystReagentId => _catalystReagentId;
         public float MinimumTemperatureKelvin => _minimumTemperatureKelvin;
         public float MaximumTemperatureKelvin => _maximumTemperatureKelvin;
-        public float ThermalDeltaKelvin => _thermalDeltaKelvin;
+        public float EnergyPerMole => _energyPerMole;
         public HazardKind NearMissHazard => _nearMissHazard;
 
         public bool RequiresCatalyst => !string.IsNullOrEmpty(_catalystReagentId);

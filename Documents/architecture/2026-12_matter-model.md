@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phase 2 next, in PR B. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
+**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phases 2 and 3 done on `feature/matter-model-heat` (PR B, stacked on PR A); Decisions 32–45 were taken while building them and await review. PR B opens once its scenarios pass and PR A merges. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -95,7 +95,7 @@ At load the recipes compile into a Burst table. `ReactAtmosJob` reads that table
 Each body gets two reagent mixes next to `SystemicPools`:
 
 - **Stomach**: drinks and pills go here. It passes reagents to the blood at a slower, per-reagent rate (chemistry §9).
-- **Blood**: injection goes here directly. Each reagent metabolises at its own `MetabolismRate` while it applies its effect to the existing pools (chemistry §8). The liver's function scales toxin clearance (health §3). Going over `OverdoseThresholdMl` feeds the toxin pool.
+- **Blood**: injection goes here directly. While a reagent is there it applies its effect to the existing pools for every mL, and the liver clears its `MetabolismRate` share a second, scaled by the liver's function (chemistry §8, health §3). Going over `OverdoseThresholdMl` feeds the toxin pool.
 
 The blood ratio stays a `SystemicPools` value, so health's blood bands (85/80/60/40 %) and their tests don't move. Bleeding takes a proportional share of the blood mix with it: the blood on the floor carries what the body carried.
 
@@ -145,9 +145,37 @@ Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to
 | 26 | A gas index is a reagent's place among the gas reagents in registry order. The core four come first, in `AtmosConstants`' order, as fire and breathing read them by constant; atmos logs an error at start if they don't. Carbon dioxide's freezing and boiling points are both 195 K: it sublimes. |
 | 27 | Gas marker saves keep their fractions by slot and gain the reagent id of each slot (`gasIds`), so a map loads alike after the gases are reordered; a map saved before has the core order. Map-editor liquid balls already save string ids and stay that way on the wire, as editor traffic. |
 | 28 | The registry hash travels in its own broadcast before the hello, like the identity, since the hello and result can't gain fields. A client refused at its own protocol reads it as a content mismatch. |
-| 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures`, which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
+| 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures` (phase 2's `ICellAir`), which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
 | 30 | String ids stay on the container's API at the edges (`Add(string, …)`), for code that names a reagent by `ReagentIds`; the mix, the SyncList and the resolver go by index. |
 | 30a | After review (2026-12-15): atmos reads the registry from the substances subsystem instead of a field of its own, so the registry the handshake hashes is the only one. Before the network hub is up (a dedicated server's scene objects start first) `SubstancesSubSystem.CurrentRegistry` is the hub prefab's, the same asset, so a container still seeds its contents, and an authored id the registry lacks logs an error. The handshake's rule is `ProtocolVersion.Accepts`. `mppm:container` has a remote client read a mug's contents as the host fills and pours it, and again after it reconnects. |
+
+| # | Decision |
+|---|---|
+| 31 | Heat units until phase 5 (owner, 2026-12-15, option 1): containers keep real joules, and heat converts to atmos's tuned scale where it crosses into a cell. The rate is station air's heat capacity in atmos's units over its real one at constant volume (5/2 R a mole): 0.789. A joule a beaker loses warms a station cell as much as it would warm real air of the same moles. `AtmosCellAir` does it; phase 5 puts both on one scale and removes it. |
+
+Taken while building phase 2 (2026-12-15); each is cheap to revisit before PR B merges.
+
+| # | Decision |
+|---|---|
+| 32 | The vessel holds heat too: 0.3 J/K per mL it can hold, glass's. Without it the same recipe warms any amount of its own mix by the same kelvin, since its energy and its products both scale with the batch; with it, 5 mL reacting warms a vial about 4.6 K and a 500 mL beaker 0.6 K. An empty container still has a temperature. |
+| 33 | A recipe's energy is per mole of ingredients used, positive when it releases heat. Product C is 375 J/mol and heat product 2,842.1 J/mol, so a 100 mL batch's own liquid warms by the 5 K and 40 K it did; in a 100 mL vessel it warms by 4.6 K and 37 K. Products come out at the mix's temperature before the energy lands. |
+| 34 | A container trades heat with its cell by Newton's law, solved exactly for the two bodies so neither overshoots, through a conductance that grows with the vessel's surface (capacity to the 2/3), 22.4 W/K for 100 mL: a full mug settles at the 5 % a second it did. Within 1 K of the air it settles the rest at once and sleeps; a fifth of the sleeping containers are checked each tick for air that changed under them. Over a cell with no gas it keeps its heat. Atmos calls the step after its own tick, standing in for the matter tick's exchange stage until phase 5. Contents count their liquid heat capacity whatever their temperature; phase 5 brings phases into it. |
+| 35 | A heat step reacts only a mix that matched a recipe but for its temperature, and raises no hazard: near misses and bad pairs stay pour events, so a mix sitting off a recipe isn't a hazard every tick. |
+| 36 | `ICellTemperatures` became `ICellAir`: the air's temperature and heat capacity, heat in and out, gas in, and a flame. Gas release puts the mix's gas-form reagents into the cell at the mix's temperature; a mix with none releases nothing until water vapour joins in phase 5. Ignition is a 1,000 K flame on the cell (a spark's, through `AtmosIgnition`), so floor fuel catches too. Flash-freeze takes 200 J a mL from the contents and as much from the air, about 9 K off a station cell for 100 mL. Small blast is the blast model at yield 45, falloff 30, half a minibomb. Foam still only logs. |
+| 37 | `AtmosSimulation` (1,027 lines) and `AtmosSubSystem` (937) are over the class-size cap (G3), so the heat seam reads and writes cells through their public calls from `AtmosCellAir`, and the partial shrank to a binding. |
+
+Taken while building phase 3 (2026-12-15); each is cheap to revisit before PR B merges.
+
+| # | Decision |
+|---|---|
+| 38 | The stomach and blood live on `BodyReagents`, a plain component on `Human.prefab` (no network), which steps them as an `IHealthEffectModifier` on health's 1 Hz tick. `HumanHealthController` (1,201 lines) is over the class-size cap, so nothing new goes in it; the pure steps are `BodyChemistry`. |
+| 39 | A reagent works on the pools for every mL in the blood, every second, and the liver clears a share of it a second (`MetabolismRate`, now 1/s, 5 % by default, at least 0.05 mL/s), times the liver's perfused function. A fixed mL a second made a dose's harm grow with its square: 10 mL drunk did nothing and 30 mL killed. A failed liver clears nothing, as /tg/'s liverless metabolism. |
+| 40 | The stomach passes a tenth of each reagent a second to the blood, at least 0.5 mL/s. It holds 1 L; the blood carries up to 500 mL of reagents besides blood. Injected blood refills the blood volume as a transfusion does and never enters the mix. |
+| 41 | An overdose adds 0.05 toxin a second for each reagent past its threshold. A reagent that isn't a medicine has a threshold of 1,000 mL, past what the blood holds, so no drink overdoses; antitoxin's is 30 mL. |
+| 42 | The slice has two new watery reagents: toxin (+0.01 toxin a mL a second) and antitoxin (−0.002). 10 mL of toxin drunk peaks at about 0.54 toxin after 30 s, enough to retch (0.25) and short of critical (0.75); 30 mL reaches about 3.8; a liver at half function lets 10 mL go over twice as high. 10 mL of antitoxin clears about 0.4 over its course, the medkit antitoxin's dose at once. |
+| 43 | Lost blood carries its share: the blood ratio's drop over a tick is the share each reagent loses, and `WoundVfx` mixes it into the next drop under a wound (`ServerDrip` with what it carries). Blood a cover keeps in still takes its share, which falls with the next visible drop. |
+| 44 | The health scanner lists the blood's reagents by name and mL, most first, up to four (BLOODSTREAM, in the scan message: `Protocol-Bump: yes`). Examine shows none: its lines are built on the client from synced state and Decision 15 keeps the mixes on the server; /tg/'s examine doesn't list them either, its analyzer does. |
+| 45 | `dose <target> <reagent> <ml> [drink\|inject]` stands in for syringes and drinking until the chemistry plan. An admin full heal empties both mixes. An invincible body still metabolises but its pools don't move. Retching doesn't yet empty the stomach. |
 
 ## Phases
 
@@ -200,23 +228,23 @@ Decision 18 asks at most 1 ms in a normal round, 2 ms with a 5,000-tile flood an
 
 ### Phase 2: real heat in containers
 
-- [ ] A container stores heat; temperature is heat ÷ heat capacity of its contents.
-- [ ] Recipes release energy per mole instead of `_thermalDeltaKelvin`. Convert the two existing recipes so a 100 mL batch matches today's change in Kelvin.
-- [ ] Containers leave `SubstancesSubSystem.Update`: they react on change and exchange heat with their cell on the matter tick while more than 1 K off, posting the heat to the cell (venting, chemistry §5).
-- [ ] Wire the hazards (Decision 20): gas release, ignition, flash-freeze, small blast.
+- [x] A container stores heat; temperature is heat ÷ heat capacity of its contents and vessel (Decision 32).
+- [x] Recipes release energy per mole instead of `_thermalDeltaKelvin`. Convert the two existing recipes so a 100 mL batch matches today's change in Kelvin (Decision 33).
+- [x] Containers leave `SubstancesSubSystem.Update`: they react on change and exchange heat with their cell on the matter tick while more than 1 K off, posting the heat to the cell (venting, chemistry §5). Decisions 31, 34, 35.
+- [x] Wire the hazards (Decision 20): gas release, ignition, flash-freeze, small blast (Decision 36).
 
-**Checks:** EditMode (the same reaction warms a 5 mL vial more than a 500 mL beaker; a hot container warms its cell by the same energy it loses; an exotherm past the flash point ignites the cell). `scenarios:Environment`.
+**Checks:** EditMode (the same reaction warms a 5 mL vial more than a 500 mL beaker; a hot container warms its cell by the same energy it loses; an exotherm past the flash point ignites the cell). `scenarios:Environment`. `MatterContainerHeatTests` covers the three, the air scale, the hazards' effect on a cell and a vacuum cell.
 
 ### Phase 3: stomach, blood, metabolism
 
-- [ ] Stomach and blood mixes on the body, server-only. A transfer API for drinking (to the stomach) and injection (to the blood), with a test-only console command until the chemistry plan adds syringes.
-- [ ] Metabolism on health's tick: per-reagent rate, effects on the existing pools, liver scaling, overdose into toxin.
-- [ ] Reagent effects as data (pool, amount per mL per second) on the reagent. No parallel effect system (chemistry §1).
-- [ ] Bleeding takes a proportional share of the blood mix into the floor liquid it already drips.
-- [ ] Health scanner and examine list what's metabolising (chemistry §11).
-- [ ] One end-to-end slice: drink a toxin, toxin rises; inject an antitoxin, it falls.
+- [x] Stomach and blood mixes on the body, server-only (`BodyReagents`, Decision 38). `ServerIngest` and `ServerInject`, with the `dose` console command until the chemistry plan adds syringes (Decision 45).
+- [x] Metabolism on health's tick: per-reagent share, effects on the existing pools, liver scaling, overdose into toxin (Decisions 39–41).
+- [x] Reagent effects as data (`ReagentBodyEffect`: pool, amount per mL per second) on the reagent. No parallel effect system (chemistry §1).
+- [x] Bleeding takes a proportional share of the blood mix into the floor liquid it already drips (Decision 43).
+- [x] The health scanner lists what's metabolising (chemistry §11); examine doesn't (Decision 44).
+- [x] One end-to-end slice: drink a toxin, toxin rises; inject an antitoxin, it falls (Decision 42).
 
-**Checks:** EditMode (metabolism rates, liver scaling, overdose, bleed carry); a PlayMode scenario for the slice; health's existing fixtures unchanged.
+**Checks:** EditMode (metabolism rates, liver scaling, overdose, bleed carry); a PlayMode scenario for the slice; health's existing fixtures unchanged. `MatterBodyChemistryTests` covers the first and the slice; `MedicalScenarios.DrunkToxin_RaisesToxin_AndAnInjectedAntitoxin_BringsItDown` runs it through the console on a host.
 
 ### Phase 4: floor liquid on the atmos index
 
