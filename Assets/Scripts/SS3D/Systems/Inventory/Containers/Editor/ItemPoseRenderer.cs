@@ -140,7 +140,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             GameObject frame = null;
             try
             {
-                instance.SetVisibility(true);
+                ItemPlacementApplier.ShowCopy(instance);
                 ContainerItemDisplay.PlaceAtDisplay(instance, hand.Display, hand.Mirrored);
                 Transform parent = instance.transform.parent;
                 pivot = parent != hand.Display ? parent : null;
@@ -180,7 +180,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             {
                 Item instance = Object.Instantiate(prefab, root.transform);
                 instance.transform.SetLocalPositionAndRotation(Vector3.zero, ItemPlacement.WorldRotation(prefab, 0f));
-                instance.SetVisibility(true);
+                ItemPlacementApplier.ShowCopy(instance);
                 if (!TryRendererBounds(instance.transform, out Bounds bounds))
                 {
                     return null;

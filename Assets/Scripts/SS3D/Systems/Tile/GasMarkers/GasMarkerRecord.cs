@@ -1,6 +1,7 @@
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.GasMarkers
@@ -81,5 +82,53 @@ namespace SS3D.Systems.Tile.GasMarkers
     public sealed class SavedGasMarkerChunkPayload
     {
         public GasMarkerRecord[] records;
+
+        /// <summary>
+        /// The reagent id of each gas slot the records' fractions are indexed by, when saved; null in a map saved before
+        /// 2026-12_matter-model.md phase 1, whose slots are the core four's (oxygen, nitrogen, carbon dioxide, plasma).
+        /// </summary>
+        public string[] gasIds;
+
+        /// <summary>
+        /// The records with their fractions moved from the slots <see cref="gasIds"/> names to the slots of
+        /// <paramref name="currentIds"/>, so a map loads alike after the registry's gases are reordered. A gas the
+        /// registry no longer holds is dropped and counted in <paramref name="dropped"/>.
+        /// </summary>
+        public GasMarkerRecord[] RecordsFor(IReadOnlyList<string> currentIds, out int dropped)
+        {
+            dropped = 0;
+            if (records == null || gasIds == null || currentIds == null)
+                return records ?? Array.Empty<GasMarkerRecord>();
+
+            var slotOf = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int slot = 0; slot < currentIds.Count; slot++)
+                slotOf[currentIds[slot]] = slot;
+
+            var remapped = new GasMarkerRecord[records.Length];
+            for (int r = 0; r < records.Length; r++)
+            {
+                GasMarkerRecord record = records[r];
+                if (record.GasFractions != null)
+                {
+                    var fractions = new float[Math.Max(currentIds.Count, AtmosConstants.DefaultGasCount)];
+                    for (int saved = 0; saved < record.GasFractions.Length; saved++)
+                    {
+                        if (record.GasFractions[saved] == 0f)
+                            continue;
+
+                        if (saved < gasIds.Length && slotOf.TryGetValue(gasIds[saved], out int slot))
+                            fractions[slot] = record.GasFractions[saved];
+                        else
+                            dropped++;
+                    }
+
+                    record.GasFractions = fractions;
+                }
+
+                remapped[r] = record;
+            }
+
+            return remapped;
+        }
     }
 }

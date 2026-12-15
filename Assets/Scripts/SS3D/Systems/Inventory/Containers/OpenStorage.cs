@@ -48,7 +48,7 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         private static AttachedContainer HolderOf(Item item) =>
-            item == null ? null : item.Container != null ? item.Container : item.LocalHolder;
+            item == null ? null : item.Container != null ? item.Container : item.AppliedHolder;
 
         /// <summary>Whether <paramref name="taker"/> can take the item as it is: it lies loose, or in an open container it has access to.</summary>
         public static bool IsFreeToTake(Item item, Component taker) =>

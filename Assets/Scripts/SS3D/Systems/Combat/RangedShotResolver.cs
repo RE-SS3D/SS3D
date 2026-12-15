@@ -132,6 +132,13 @@ namespace SS3D.Systems.Combat
                 stop += LightFixtureBulb.WallInset;
             }
 
+            // The debug double-barrel pushes its shooter back (ShotgunBlast); every other gun has none.
+            weapon.TryGetComponent(out ShotgunBlast blast);
+            if (blast != null)
+            {
+                blast.ServerPushShooter(shooter.Health, shotDirection);
+            }
+
             float start = Mathf.Clamp(Vector3.Dot(firePosition - aimRay.origin, shotDirection), 0f, stop);
             Ray shot = new(aimRay.origin + shotDirection * start, shotDirection);
             float structuralForce = weapon.Profile.ResolveStructuralForce();
@@ -149,6 +156,11 @@ namespace SS3D.Systems.Combat
                 HealthVocalAudio.NoteHitSoundPlayed(health); // The shot's own hit sound, below, replaces the flesh hit.
                 RangedHitEffects.ServerApplyLivingHit(weapon.Profile, health, zone,
                     hasImpact ? ZoneTargetResolver.LateralSide(health, impactPoint) : HitSide.Center);
+                if (blast != null)
+                {
+                    blast.ServerApplyHit(health, zone);
+                }
+
                 PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);
                 landed = true;
             }

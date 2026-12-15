@@ -32,6 +32,7 @@ namespace SS3D.Tests.AssetAudit
             { "M4", RangedWeaponProfile.M4 },
             { "M16A1", RangedWeaponProfile.M4 },
             { "C20R", RangedWeaponProfile.C20R },
+            { "DoubleBarrelShotgun", RangedWeaponProfile.DoubleBarrelShotgun },
             { "Stechkin", RangedWeaponProfile.Stechkin },
             { "SecurityPistol", RangedWeaponProfile.SecurityPistol },
             { "Flamethrower", RangedWeaponProfile.Flamethrower },

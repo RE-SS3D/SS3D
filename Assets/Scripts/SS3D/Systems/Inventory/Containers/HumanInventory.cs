@@ -319,12 +319,16 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
 		/// <summary>
-		/// Simply invoke the event OnContainerContentChanged.
+		/// Invoke OnContainerContentChanged; on the server a removal also drops what hung on the removed item.
 		/// </summary>
 		private void HandleContainerContentChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
             OnContainerContentChanged?.Invoke(container,oldItem,newItem,type);
             OnCarriedWeightChanged?.Invoke();
+            if (type == ContainerChangeType.Remove && IsServerInitialized)
+            {
+                DependentSlots.ServerDropUnsupported(this);
+            }
         }
 
         /// <summary>
@@ -390,7 +394,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // Taking an item out of a placed locker or crate changes its saved contents (object-setup-persistence Q14).
-            MapEditorSetupTracker.Track(Owner, () => attachedTo.RemoveItem(item), attachedTo.gameObject);
+            MapEditorSetupTracker.Track(Owner, () => ItemLifecycle.ServerReleaseInPlace(item), attachedTo.gameObject);
         }
 
         [AuthorityCheck(AuthorityKind.Revalidated)]
@@ -435,16 +439,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            AttachedContainer attachedTo = item.Container;
             item.GiveOwnership(null);
-            attachedTo.RemoveItem(item);
-            ItemUtility.Place(item, point, rotation);
-
-            if (SubSystems.TryGet(out TileSubSystem tile)
-                && tile.GetAsset(item.Asset) is ItemObjectSo itemObjectSo)
-            {
-                tile.Construction.TryPlaceItem(itemObjectSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, point, rotation, onSurface: true);
         }
 
         /// <summary>
@@ -536,7 +532,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             // Where the item will be once waiting moves land.
-            AttachedContainer from = headed != null ? headed : item.LocalHolder;
+            AttachedContainer from = headed != null ? headed : item.AppliedHolder;
             if (headed != null && !TryPlanStorageMove(from, targetContainer, out _))
             {
                 // A move with no reach would land in the same frame as the waiting one: click again once it has arrived.

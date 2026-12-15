@@ -200,6 +200,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 13b6cb69f622a0846b97591259da85a2
+    m_Address: ShotgunShellSpent
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 150ef45e2757f5051830f7e9e241e3e6
     m_Address: ArmorVestSyndicate
     m_ReadOnly: 0
@@ -562,6 +567,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3a25eb0bd251b5847af05fb59feff383
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/Plastic/PlasticChairGrey.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3b1e1a732b53e794e8c9c4aa72b0da44
+    m_Address: ShotgunShell
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1142,6 +1152,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7436f4976849b994aaee40df1bca7d89
     m_Address: Assets/Content/WorldObjects/Items/Clothing/JumpsuitEngineer.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 74a20ef2c17fffa4aa10c5dc9a31ff4f
+    m_Address: DoubleBarrelShotgun
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

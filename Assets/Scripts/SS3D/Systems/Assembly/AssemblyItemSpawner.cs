@@ -10,8 +10,8 @@ namespace SS3D.Systems.Assembly
 {
     /// <summary>
     /// Server helpers for spawning, merging, and dropping assembly items cleanly onto the floor
-    /// or into hands/containers (lifted with <see cref="ItemUtility.Place"/> and registered via
-    /// <see cref="IConstructionService.TryPlaceItem"/>).
+    /// or into hands/containers (lifted with <see cref="ItemUtility.Place"/> and put on the map through
+    /// <see cref="ItemLifecycle"/>).
     /// </summary>
     public static class AssemblyItemSpawner
     {
@@ -25,7 +25,7 @@ namespace SS3D.Systems.Assembly
                 return null;
             }
 
-            if (!TryResolveItemSo(assetName, out TileSubSystem tiles, out ItemSubSystem items, out ItemObjectSo itemSo))
+            if (!TryResolveItemSo(assetName, out _, out ItemSubSystem items, out ItemObjectSo itemSo))
             {
                 return null;
             }
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Assembly
                     spawned.SetStackCount(batch);
                 }
 
-                PlaceOnFloor(spawned, itemSo, drop, tiles);
+                PlaceOnFloor(spawned, drop);
                 remaining -= batch;
             }
 
@@ -111,7 +111,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            if (!TryResolveItemSo(assetName, out TileSubSystem tiles, out ItemSubSystem items, out ItemObjectSo itemSo))
+            if (!TryResolveItemSo(assetName, out _, out ItemSubSystem items, out ItemObjectSo itemSo))
             {
                 return false;
             }
@@ -176,7 +176,7 @@ namespace SS3D.Systems.Assembly
                     continue;
                 }
 
-                PlaceOnFloor(spawned, itemSo, drop, tiles);
+                PlaceOnFloor(spawned, drop);
             }
 
             return spawnedAny || remaining < count;
@@ -189,7 +189,9 @@ namespace SS3D.Systems.Assembly
         public static void GiveOrDrop(string assetName, int count, Hand actorHand, Vector3 worldPosition) =>
             DeliverStack(assetName, count, actorHand, worldPosition);
 
-        /// <summary>Server: places an already-spawned loose item cleanly at rest on the floor and tracks it on the tilemap.</summary>
+        /// <summary>
+        /// Server: lets an already-spawned item go at rest on the floor, out of any container it is in, and puts it on the map.
+        /// </summary>
         public static void PlaceLooseAt(Item item, Vector3 worldPosition)
         {
             if (item == null)
@@ -199,13 +201,7 @@ namespace SS3D.Systems.Assembly
 
             Vector3 drop = worldPosition + Vector3.up * DropLift;
             Quaternion rest = ItemPlacement.WorldRotation(item, 0f);
-            ItemUtility.Place(item, drop, rest);
-
-            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.Construction != null
-                && item.Asset != null && tiles.GetAsset(item.Asset) is ItemObjectSo itemSo)
-            {
-                tiles.Construction.TryPlaceItem(itemSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, drop, rest, onSurface: true, ignoreConditions: true);
         }
 
         private static int MergeIntoContainer(AttachedContainer container, string assetName, int remaining)
@@ -288,13 +284,9 @@ namespace SS3D.Systems.Assembly
                 && (itemSo = resolved) != null;
         }
 
-        private static void PlaceOnFloor(Item item, ItemObjectSo itemSo, Vector3 drop, TileSubSystem tiles)
+        private static void PlaceOnFloor(Item item, Vector3 drop)
         {
-            ItemUtility.Place(item, drop, item.transform.rotation);
-            if (tiles.Construction != null)
-            {
-                tiles.Construction.TryPlaceItem(itemSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, drop, item.transform.rotation, onSurface: true);
         }
     }
 }

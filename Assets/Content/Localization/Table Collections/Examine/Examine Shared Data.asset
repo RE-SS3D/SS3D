@@ -4477,6 +4477,36 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310400172367974400
     m_Key: furniture.machines.cargo_pad.desc
+  - m_Id: 310436692237557760
+    m_Key: items.weapons.shotgunshellspent.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436692296278016
+    m_Key: items.weapons.shotgunshellspent.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225600
+    m_Key: items.weapons.shotgunshell.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225601
+    m_Key: items.weapons.shotgunshell.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999104
+    m_Key: items.weapons.doublebarrelshotgun.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999105
+    m_Key: items.weapons.doublebarrelshotgun.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062695264256
+    m_Key: examine.weapon.shells
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062737207296
+    m_Key: examine.weapon.broken_open
     m_Metadata:
       m_Items: []
   m_Metadata:

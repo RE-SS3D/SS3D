@@ -5,7 +5,8 @@ using UnityEngine;
 namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
-    /// What a gun's shot does besides its tracer and casing: the jolt of the shooter's own view, the light the muzzle flash
+    /// What a gun's shot does besides its tracer and casing: the jolt and shake of the shooter's own view, how hard it kicks the
+    /// shooter's body, the light the muzzle flash
     /// throws, the dent round the holes it leaves (<see cref="BulletHoleDent"/>) and whether they glow while they cool
     /// (<see cref="BulletHoleGlow"/>). Presentation only. A gun without it has no kick, the flash's own small light and cold,
     /// flat holes. The values are read at each shot.
@@ -18,6 +19,14 @@ namespace SS3D.Systems.Combat.Interactions
         [Range(0f, 5f)] [SerializeField] private float _cameraKick = 0.8f;
         [Tooltip("How long the view takes to settle, in seconds.")]
         [Range(0.02f, 0.5f)] [SerializeField] private float _cameraKickSeconds = 0.12f;
+        [Tooltip("How far the shooter's view shakes from a shot, in metres. 0 is none (most guns).")]
+        [Range(0f, 0.3f)] [SerializeField] private float _cameraShake;
+        [Tooltip("How long the shake lasts, in seconds.")]
+        [Range(0.02f, 0.5f)] [SerializeField] private float _cameraShakeSeconds = 0.15f;
+
+        [Header("Body kick")]
+        [Tooltip("The shooter's body recoil per shot, as a multiple of the stance's own (ProceduralBodySettings): 1 is a rifle's or pistol's.")]
+        [Range(0.5f, 5f)] [SerializeField] private float _bodyKick = 1f;
 
         [Header("Muzzle light")]
         [SerializeField] private Color _lightColor = new(1f, 0.82f, 0.45f);
@@ -46,6 +55,9 @@ namespace SS3D.Systems.Combat.Interactions
         [Tooltip("How long a hole takes to go cold, in seconds.")]
         [Range(0.5f, 20f)] [SerializeField] private float _coolSeconds = 3f;
 
+        /// <summary>The shooter's body recoil per shot, as a multiple of the stance's own (1 for most guns).</summary>
+        public float BodyKick => _bodyKick;
+
         public Color LightColor => _lightColor;
 
         public float LightIntensity => _lightIntensity;
@@ -70,14 +82,25 @@ namespace SS3D.Systems.Combat.Interactions
 
         public float CoolSeconds => _coolSeconds;
 
-        /// <summary>Jolts this client's view back from a shot toward <paramref name="shot"/>: for the shooter's own client only.</summary>
+        /// <summary>
+        /// Jolts this client's view back from a shot toward <paramref name="shot"/>, and shakes it when the gun asks for a shake: for
+        /// the shooter's own client only.
+        /// </summary>
         public void KickCamera(Vector3 shot)
         {
-            shot.y = 0f;
-            if (_cameraKick > 0f && shot.sqrMagnitude > 0.0001f && SceneRegistry<CameraFollow>.Count > 0)
+            if (SceneRegistry<CameraFollow>.Count == 0)
             {
-                SceneRegistry<CameraFollow>.All[0].AddKick(-shot.normalized, _cameraKick * 0.01f, _cameraKickSeconds);
+                return;
             }
+
+            CameraFollow follow = SceneRegistry<CameraFollow>.All[0];
+            shot.y = 0f;
+            if (_cameraKick > 0f && shot.sqrMagnitude > 0.0001f)
+            {
+                follow.AddKick(-shot.normalized, _cameraKick * 0.01f, _cameraKickSeconds);
+            }
+
+            follow.AddImpulse(_cameraShake, _cameraShakeSeconds);
         }
 
         // A shuttlecock without its feathers: a low rounded middle, a smooth rim round it, flaring out down to the surface.

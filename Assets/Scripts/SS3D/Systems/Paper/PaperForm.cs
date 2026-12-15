@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
-using SS3D.Rendering.URP;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
@@ -160,17 +159,6 @@ namespace SS3D.Systems.Paper
         /// <summary>Shows the shape's child, sets the collider and the grip, and re-seats the item if it's held.</summary>
         private void Apply(PaperShape previous, PaperShape next)
         {
-            GameObject from = Root(previous);
-            GameObject to = Root(next);
-            // Item.SetVisibility only reaches active renderers, so the incoming shape takes the hidden-or-shown
-            // state of the one it replaces (a sheet crumpled inside a bag stays hidden).
-            bool hidden = false;
-            if (from != null && from.activeSelf)
-            {
-                Renderer shown = from.GetComponentInChildren<Renderer>();
-                hidden = shown != null && (!shown.enabled || RendererHiding.IsHidden(shown, RendererHiding.Reason.Stored));
-            }
-
             foreach (PaperShape shape in new[] { PaperShape.Flat, PaperShape.Crumpled, PaperShape.Plane })
             {
                 GameObject root = Root(shape);
@@ -180,14 +168,8 @@ namespace SS3D.Systems.Paper
                 }
             }
 
-            if (to != null)
-            {
-                foreach (Renderer renderer in to.GetComponentsInChildren<Renderer>())
-                {
-                    renderer.enabled = !hidden;
-                    RendererHiding.Set(renderer, RendererHiding.Reason.Stored, hidden);
-                }
-            }
+            // The incoming shape is hidden or shown as the item is (a sheet crumpled inside a bag stays hidden).
+            ItemPlacementApplier.Reapply(GetComponent<Item>());
 
             (Vector3 size, Vector3 gripPosition, Quaternion gripRotation) = Layout(next);
             if (_collider != null)

@@ -71,6 +71,11 @@ namespace FishNet.Object
         /// </summary>
         private bool _lastClientHostVisibility;
         /// <summary>
+        /// SS3D patch: what UpdateRenderVisibility last wrote to the cached renderers. Set before OnHostVisibilityUpdated,
+        /// which is raised before _lastClientHostVisibility changes, so a handler's cache rebuild sees the new value.
+        /// </summary>
+        private bool _renderersWrittenVisible = true;
+        /// <summary>
         /// HashGrid for this object.
         /// </summary>
         private HashGrid _hashGrid;
@@ -158,6 +163,8 @@ namespace FishNet.Object
                 }
             }
 
+            _renderersWrittenVisible = visible;
+
             if (OnHostVisibilityUpdated != null)
                 OnHostVisibilityUpdated.Invoke(_lastClientHostVisibility, visible);
             _lastClientHostVisibility = visible;
@@ -174,11 +181,18 @@ namespace FishNet.Object
             List<Renderer> cache = CollectionCaches<Renderer>.RetrieveList();
             GetComponentsInChildren<Renderer>(includeInactive: true, cache);
 
+            /* SS3D patch: a rebuild keeps the renderers this object switched off itself. Taking only enabled
+             * ones emptied the cache of a tile out of range, which then never showed again. */
+            List<Renderer> previous = _renderers;
             _renderers = new();
 
             foreach (Renderer r in cache)
             {
-                if (r.enabled)
+                /* SS3D patch: only this object's own renderers, not a child NetworkObject's. A stored item
+                 * parented under a locker has its own visibility; cached here, the locker's range change
+                 * switched it off on the host, even after it was taken out. */
+                bool hiddenByUs = !_renderersWrittenVisible && previous != null && previous.Contains(r);
+                if ((r.enabled || hiddenByUs) && r.GetComponentInParent<NetworkObject>(true) == this)
                     _renderers.Add(r);
             }
 

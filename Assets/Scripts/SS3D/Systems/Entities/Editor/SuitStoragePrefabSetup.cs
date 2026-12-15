@@ -32,11 +32,6 @@ namespace SS3D.Systems.Entities.Editor
                 {
                     GameObject slot = Object.Instantiate(suitSlot.gameObject, suitSlot.transform.parent);
                     slot.name = "SuitStorageContainer";
-                    foreach (ExoSuitStorageCondition copied in slot.GetComponents<ExoSuitStorageCondition>())
-                    {
-                        Object.DestroyImmediate(copied);
-                    }
-
                     Object.DestroyImmediate(slot.GetComponent<ClothContainer>());
                     storage = slot.GetComponent<AttachedContainer>();
                     SerializedObject so = new SerializedObject(storage);
@@ -47,7 +42,6 @@ namespace SS3D.Systems.Entities.Editor
                 }
 
                 Reference<SuitStorageCondition>(storage, "_suitContainer", suitSlot);
-                Reference<ExoSuitStorageCondition>(suitSlot, "_suitStorageContainer", storage);
 
                 if (root.GetComponent<EvaGearController>() == null)
                 {

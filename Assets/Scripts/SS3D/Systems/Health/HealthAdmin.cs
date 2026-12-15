@@ -9,7 +9,7 @@ namespace SS3D.Systems.Health
         /// <summary>Heals more than any zone can hold.</summary>
         private const float FullHeal = 999f;
 
-        /// <summary>Every zone treated and its bleeding stopped, blood, oxygen and toxin reset, every organ restored.</summary>
+        /// <summary>Every zone treated and its bleeding stopped, blood, oxygen and toxin reset, every organ restored, the stomach and blood emptied.</summary>
         public static void ServerHealAll(HumanHealthController health)
         {
             for (int i = 0; i < HealthConstants.ZoneCount; i++)
@@ -19,6 +19,10 @@ namespace SS3D.Systems.Health
 
             health.RestoreSystemicPools();
             health.RestoreOrgans();
+            if (health.TryGetComponent(out BodyReagents reagents))
+            {
+                reagents.ServerClear();
+            }
         }
 
         /// <summary>Brute (or <paramref name="burn"/>) summed over the zones.</summary>

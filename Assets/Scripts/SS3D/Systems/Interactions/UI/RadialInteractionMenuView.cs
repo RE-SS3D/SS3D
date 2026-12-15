@@ -19,7 +19,7 @@ namespace SS3D.Systems.Interactions.UI
     /// clicking the hub returns to the parent level (or closes the wheel at the root); clicking a leaf fires
     /// <see cref="InteractionSelected"/>.
     /// </summary>
-    public sealed class RadialInteractionMenuView : IUiSurface
+    public sealed class RadialInteractionMenuView : IUiSurface, IInteractionMenuView
     {
         public const float MenuDiameter = RadialWheelRules.Size;
         private const float ShowDuration = 0.2f;

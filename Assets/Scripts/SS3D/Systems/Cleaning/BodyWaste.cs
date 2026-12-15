@@ -310,7 +310,8 @@ namespace SS3D.Systems.Cleaning
             return forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
         }
 
-        private static List<MixtureEntry> Of(string reagentId, float litres) => new() { new MixtureEntry(reagentId, litres * 1000f) };
+        private static List<MixtureEntry> Of(string reagentId, float litres) =>
+            new() { new MixtureEntry(SubstancesSubSystem.IndexOf(reagentId), litres * 1000f) };
 
         private static Transform FindBone(Transform under, string name)
         {

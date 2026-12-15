@@ -69,6 +69,8 @@ namespace SS3D.Systems.Health
         private HealthSnapshot _snapshot = HealthSnapshot.Default;
         private BodyZoneMask _keptIn;
         private HumanHealthController _health;
+        private BodyReagents _bodyReagents;
+        private readonly List<MixtureEntry> _carried = new();
         private float _dripTimer;
         private float _sinceDrip;
 
@@ -156,6 +158,7 @@ namespace SS3D.Systems.Health
         {
             _inventory = GetComponent<HumanInventory>();
             _health = GetComponent<HumanHealthController>();
+            _bodyReagents = GetComponent<BodyReagents>();
         }
 
         /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
@@ -252,6 +255,7 @@ namespace SS3D.Systems.Health
             {
                 _dripTimer = 0f;
                 _sinceDrip = 0f;
+                _carried.Clear();
                 return;
             }
 
@@ -270,12 +274,19 @@ namespace SS3D.Systems.Health
             _dripTimer = Mathf.Lerp(DripSecondsMax, DripSecondsMin, NormalizeBleedRate(rate)) * Random.Range(0.8f, 1.2f);
             _sinceDrip = 0f;
 
+            // The reagents the lost blood carried fall with it (2026-12_matter-model.md phase 3); kept for the next drip if none falls.
+            if (_bodyReagents != null)
+            {
+                _bodyReagents.TakeBled(_carried);
+            }
+
             EnsureAnchors();
             if (TryPickWeightedBleedingZone(rate, out BodyZone zone, out float _) && _anchors.TryGetValue(zone, out Transform anchor)
                 && anchor != null && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 Vector2 off = Random.insideUnitCircle * 0.12f;
-                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), ReagentIds.Blood, Mathf.Max(litres, SpatterLitresMin));
+                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), ReagentIds.Blood, Mathf.Max(litres, SpatterLitresMin), _carried);
+                _carried.Clear();
             }
         }
 

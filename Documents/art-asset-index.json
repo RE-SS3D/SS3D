@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-14T23:46:11.735936+00:00",
+  "generated_at": "2026-12-15T03:17:00.698591+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5984
+      "file_count": 5973
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2521
+      "file_count": 2517
     }
   },
   "summary": {
-    "in_game_files": 5984,
-    "ss3d_art_files": 2521,
-    "unique_assets": 8129,
+    "in_game_files": 5973,
+    "ss3d_art_files": 2517,
+    "unique_assets": 8114,
     "imported": 376,
-    "in_game_only": 5618,
-    "ss3d_art_only": 2135,
-    "available_for_import": 1920,
+    "in_game_only": 5607,
+    "ss3d_art_only": 2131,
+    "available_for_import": 1916,
     "artwork_only": 215
   },
   "categories": [
@@ -82,17 +82,17 @@
     {
       "path": "Sound",
       "in_game": 408,
-      "ss3d_art": 256,
+      "ss3d_art": 252,
       "imported": 89,
       "in_game_only": 319,
-      "ss3d_art_only": 167
+      "ss3d_art_only": 163
     },
     {
       "path": "Textures",
-      "in_game": 238,
+      "in_game": 227,
       "ss3d_art": 579,
       "imported": 159,
-      "in_game_only": 85,
+      "in_game_only": 74,
       "ss3d_art_only": 420
     },
     {
@@ -2580,10 +2580,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 7,
+      "ss3d_art": 6,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2692,10 +2692,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 4,
+      "ss3d_art": 1,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -3227,10 +3227,10 @@
     },
     {
       "path": "Textures/World/Skybox/Purple",
-      "in_game": 6,
+      "in_game": 1,
       "ss3d_art": 6,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 1,
       "ss3d_art_only": 6
     },
     {
@@ -3243,10 +3243,10 @@
     },
     {
       "path": "Textures/World/Skybox/Regular",
-      "in_game": 6,
+      "in_game": 0,
       "ss3d_art": 6,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 0,
       "ss3d_art_only": 6
     },
     {
@@ -3420,11 +3420,11 @@
   ],
   "extensions": {
     "svg": 4258,
-    "png": 2168,
+    "png": 2157,
     "blend": 656,
     "fbx": 395,
     "ogg": 357,
-    "wav": 200,
+    "wav": 196,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -82505,17 +82505,6 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "AR Charging (Edited).wav",
-      "stem": "ar charging (edited)",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AR-15",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "status": "ss3d_art_only"
-    },
-    {
       "name": "AR Charging.wav",
       "stem": "ar charging",
       "extension": "wav",
@@ -83537,39 +83526,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
-    },
-    {
-      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "stem": "emergency station alarm (alarm 1) loop-able",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
-      "stem": "emergency station alert (alarm 1) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
-      "stem": "emergency station alert (alarm 2) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",
@@ -89347,66 +89303,11 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "PurpleBack.png",
-      "stem": "purpleback",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleBack.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleBottom.png",
-      "stem": "purplebottom",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleBottom.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleFront.png",
-      "stem": "purplefront",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleFront.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "PurpleLeft.png",
       "stem": "purpleleft",
       "extension": "png",
       "category": "Textures/World/Skybox/Purple",
       "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleLeft.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleRight.png",
-      "stem": "purpleright",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleRight.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleTop.png",
-      "stem": "purpletop",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleTop.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -89565,72 +89466,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/Skybox/PurpleNebula/SkyboxPurpleNebulaTop.png",
       "import_target_path": "Assets/Art/Textures/World/Skybox/PurpleNebula/SkyboxPurpleNebulaTop.png",
       "status": "ss3d_art_only"
-    },
-    {
-      "name": "RegularBack.png",
-      "stem": "regularback",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularBack.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularBottom.png",
-      "stem": "regularbottom",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularBottom.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularFront.png",
-      "stem": "regularfront",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularFront.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularLeft.png",
-      "stem": "regularleft",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularLeft.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularRight.png",
-      "stem": "regularright",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularRight.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularTop.png",
-      "stem": "regulartop",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularTop.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
     },
     {
       "name": "SkyboxRegularBack.png",

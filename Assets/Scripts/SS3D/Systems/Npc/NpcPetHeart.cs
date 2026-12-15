@@ -1,10 +1,12 @@
+using SS3D.Rendering.URP;
 using UnityEngine;
 
 namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Clients: a heart that rises off a petted pet and fades (npcs.md §8, /tg/ <c>pet_bonus</c>'s heart emote). One sprite,
-    /// made on first use and reused; it faces the camera.
+    /// made on first use and reused; it faces the camera. It hangs under the pet's NetworkObject, so it hides through
+    /// <see cref="RendererHiding"/>, never <see cref="Renderer.enabled"/>, which FishNet owns on a host.
     /// </summary>
     public sealed class NpcPetHeart : MonoBehaviour
     {
@@ -31,10 +33,7 @@ namespace SS3D.Systems.Npc
         private void OnDisable()
         {
             _actor.Petted -= Show;
-            if (_shown != null)
-            {
-                _shown.enabled = false;
-            }
+            RendererHiding.Set(_shown, RendererHiding.Reason.EffectIdle, true);
         }
 
         private void Show()
@@ -55,7 +54,7 @@ namespace SS3D.Systems.Npc
             }
 
             _age = 0f;
-            _shown.enabled = true;
+            RendererHiding.Set(_shown, RendererHiding.Reason.EffectIdle, false);
         }
 
         private void LateUpdate()
@@ -78,7 +77,7 @@ namespace SS3D.Systems.Npc
             Color color = Tint;
             color.a = 1f - (t * t);
             _shown.color = color;
-            _shown.enabled = t < 1f;
+            RendererHiding.Set(_shown, RendererHiding.Reason.EffectIdle, t >= 1f);
         }
     }
 }

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -21,11 +20,11 @@ namespace SS3D.Systems.Substances
             return total;
         }
 
-        public static int IndexOf(IReadOnlyList<MixtureEntry> entries, string reagentId)
+        public static int IndexOf(IReadOnlyList<MixtureEntry> entries, ushort reagent)
         {
             for (int i = 0; i < entries.Count; i++)
             {
-                if (string.Equals(entries[i].ReagentId, reagentId, StringComparison.Ordinal))
+                if (entries[i].Reagent == reagent)
                 {
                     return i;
                 }
@@ -34,24 +33,24 @@ namespace SS3D.Systems.Substances
             return -1;
         }
 
-        public static float GetVolume(IReadOnlyList<MixtureEntry> entries, string reagentId)
+        public static float GetVolume(IReadOnlyList<MixtureEntry> entries, ushort reagent)
         {
-            int index = IndexOf(entries, reagentId);
+            int index = IndexOf(entries, reagent);
             return index < 0 ? 0f : entries[index].VolumeMl;
         }
 
-        public static float Add(List<MixtureEntry> entries, string reagentId, float volumeMl, float remainingCapacityMl)
+        public static float Add(List<MixtureEntry> entries, ushort reagent, float volumeMl, float remainingCapacityMl)
         {
-            if (string.IsNullOrEmpty(reagentId) || volumeMl <= 0f || remainingCapacityMl <= 0f)
+            if (reagent == ReagentRegistry.None || volumeMl <= 0f || remainingCapacityMl <= 0f)
             {
                 return 0f;
             }
 
             float accepted = Mathf.Min(volumeMl, remainingCapacityMl);
-            int index = IndexOf(entries, reagentId);
+            int index = IndexOf(entries, reagent);
             if (index < 0)
             {
-                entries.Add(new MixtureEntry(reagentId, accepted));
+                entries.Add(new MixtureEntry(reagent, accepted));
             }
             else
             {
@@ -63,9 +62,9 @@ namespace SS3D.Systems.Substances
             return accepted;
         }
 
-        public static float Remove(List<MixtureEntry> entries, string reagentId, float volumeMl)
+        public static float Remove(List<MixtureEntry> entries, ushort reagent, float volumeMl)
         {
-            int index = IndexOf(entries, reagentId);
+            int index = IndexOf(entries, reagent);
             if (index < 0 || volumeMl <= 0f)
             {
                 return 0f;
@@ -109,7 +108,7 @@ namespace SS3D.Systems.Substances
                     continue;
                 }
 
-                removed.Add(new MixtureEntry(entry.ReagentId, take));
+                removed.Add(new MixtureEntry(entry.Reagent, take));
                 entry.VolumeMl -= take;
                 if (entry.VolumeMl <= SubstanceConstants.VolumeEpsilonMl)
                 {
@@ -136,7 +135,7 @@ namespace SS3D.Systems.Substances
             for (int i = 0; i < entries.Count; i++)
             {
                 MixtureEntry entry = entries[i];
-                if (!registry.TryGet(entry.ReagentId, out ReagentDefinition definition))
+                if (!registry.TryGet(entry.Reagent, out ReagentDefinition definition))
                 {
                     continue;
                 }
@@ -163,7 +162,7 @@ namespace SS3D.Systems.Substances
 
             for (int i = 0; i < entries.Count; i++)
             {
-                if (!registry.TryGet(entries[i].ReagentId, out ReagentDefinition definition))
+                if (!registry.TryGet(entries[i].Reagent, out ReagentDefinition definition))
                 {
                     continue;
                 }

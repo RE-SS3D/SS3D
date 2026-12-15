@@ -57,8 +57,7 @@ namespace SS3D.UI.MainHud
     /// GameObject - hand-editing scene/prefab YAML outside the Unity Editor isn't safe.
     /// </para>
     /// <para>
-    /// Divergence from design: the hold-to-self-examine panel (main-hud.md §5/§15) is not implemented here —
-    /// examine-self belongs with the general examine surface, not permanent HUD chrome.
+    /// The vitals column (main-hud.md §5) reads the body via the view's <c>VitalsHud</c>; its body icon opens self-examine.
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -243,6 +242,8 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
+            _view.RefreshVitals(_localPlayer);
+            _view.ShowSlotNames(SearchClickInput.IsModifierHeld(_menuInput));
             RefreshActiveHand();
             RefreshIntent();
             RefreshZoneReticle();
@@ -387,12 +388,10 @@ namespace SS3D.UI.MainHud
                 }
             }
 
-            // The pocket well is the pocket itself, a container on the body: its open button toggles the pocket panels
-            // whatever is inside, and right-click shows the first item's menu.
+            // The pocket well is the pocket itself, a container on the body, with no corner button (owner, 2026-12-15):
+            // an empty-hand click toggles its panels (HandlePocketClicked), and right-click shows the first item's menu.
             InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            pocketSlot.OpenButtonIcon = _icons.OpenStorage;
-            pocketSlot.OpenRequested += TogglePocketPanels;
-            pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket));
+            pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket), pocketSlot.worldBound);
 
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Left), () => HandItemAt(0));
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Right), () => HandItemAt(1));
@@ -400,8 +399,8 @@ namespace SS3D.UI.MainHud
             void Wire(InventorySlot slot, Func<Item> item)
             {
                 slot.OpenButtonIcon = _icons.OpenStorage;
-                slot.OpenRequested += () => ToggleItemStorageNear(item(), slot.worldBound);
-                slot.ContextRequested += _ => ShowItemInteractions(item());
+                slot.OpenRequested += () => ToggleItemStorageNear(item(), slot);
+                slot.ContextRequested += _ => ShowItemInteractions(item(), slot.worldBound);
                 _slotItems.Add((slot, item));
             }
         }
@@ -417,11 +416,6 @@ namespace SS3D.UI.MainHud
                 slot.ShowOpenButton = hasStorage;
                 slot.OpenButtonActive = hasStorage && panelHost != null && panelHost.IsOpen(storage);
             }
-
-            InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            List<AttachedContainer> pockets = PocketContainers();
-            pocketSlot.ShowOpenButton = pockets.Count > 0;
-            pocketSlot.OpenButtonActive = panelHost != null && pockets.Any(panelHost.IsOpen);
         }
 
         private List<AttachedContainer> PocketContainers()
@@ -457,41 +451,35 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Pocket well click, like any slot: the held item goes into the first pocket it fits; with an empty hand the
-        /// item the well shows comes out.
+        /// Pocket well click: the held item goes into the first pocket it fits. The well shows no item and has no corner
+        /// button (owner, 2026-12-15), so an empty hand opens or closes the pocket panels.
         /// </summary>
         private void HandlePocketClicked()
         {
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = _inventory.HeldAfterPending(hand);
+            if (held == null)
+            {
+                TogglePocketPanels();
+                return;
+            }
+
             foreach (AttachedContainer pocket in PocketContainers())
             {
-                if (held != null)
+                if (pocket.TryFindPositionFor(held, out Vector2Int position))
                 {
-                    if (pocket.TryFindPositionFor(held, out Vector2Int position))
-                    {
-                        _inventory.ClientTransferItem(held, position, pocket);
-                        return;
-                    }
-
-                    continue;
-                }
-
-                Item stored = pocket.Items.FirstOrDefault(item => _inventory.Pending.Destination(item) == null);
-                if (stored != null)
-                {
-                    _inventory.ClientInteractWithContainerSlot(pocket, pocket.PositionOf(stored));
+                    _inventory.ClientTransferItem(held, position, pocket);
                     return;
                 }
             }
         }
 
-        /// <summary>Right-click on a well: the item's radial menu, with the selected hand as source.</summary>
-        private void ShowItemInteractions(Item item)
+        /// <summary>Right-click on a well: the item's menu, as a row over the well, with the selected hand as source.</summary>
+        private void ShowItemInteractions(Item item, Rect well)
         {
             if (item != null && _inventory != null && _inventory.TryGetComponent(out InteractionController controller))
             {
-                controller.ShowInventoryItemInteractions(item);
+                controller.ShowInventoryItemInteractions(item, well);
             }
         }
 
@@ -956,12 +944,12 @@ namespace SS3D.UI.MainHud
                 }
 
                 HandsGearStrip.HandSlot handSlot = leftHand ? HandsGearStrip.HandSlot.Left : HandsGearStrip.HandSlot.Right;
-                ToggleItemStorageNear(held, _view.HandsGear.GetHandInventorySlot(handSlot).worldBound);
+                ToggleItemStorageNear(held, _view.HandsGear.GetHandInventorySlot(handSlot));
                 return;
             }
 
-            // With the other hand empty, a click on the gun puts that hand on it too; on the hand resting on a gun it lets go.
-            if (_hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
+            // The held item used on the clicked hand's (HandWellUse); with that hand empty, a click on the gun grips it or lets go.
+            if (HandWellUse.TryUseSelectedOn(_inventory, _hands, hand) || _hands.TryRequestGripFromHandClick(hand) || !_hands.CanSelectHand(hand))
             {
                 return;
             }
@@ -972,7 +960,7 @@ namespace SS3D.UI.MainHud
 
         /// <summary>
         /// Gear strip (belt/ID/pocket/back): equip/unequip vs active hand, or store the held item in a worn bag;
-        /// pocket puts in or takes out. Worn bags and pockets open from the well's corner button, not the click.
+        /// pocket puts in, or opens with an empty hand. Worn bags open from the well's corner button, not the click.
         /// </summary>
         private void HandleGearSlotClicked(HandsGearStrip.GearSlot slot)
         {
@@ -1042,10 +1030,10 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// The open button: opens the panel for storage on the item (bag grid, belt pouches) beside the well, or
+        /// The open button: opens the panel for storage on the item (bag grid, belt pouches) over the well, or
         /// closes it when open. Returns false when the item has no storage of its own.
         /// </summary>
-        private bool ToggleItemStorageNear(Item item, Rect slotBound)
+        private bool ToggleItemStorageNear(Item item, VisualElement slot)
         {
             if (_inventory?.containerViewer == null
                 || !ItemStorage.TryGetStorageOn(item, out AttachedContainer storage)
@@ -1054,7 +1042,7 @@ namespace SS3D.UI.MainHud
                 return false;
             }
 
-            panelHost.ToggleNear(_inventory.containerViewer, storage, new Vector2(slotBound.xMin, slotBound.yMin));
+            panelHost.ToggleNear(_inventory.containerViewer, storage, slot);
             return true;
         }
 
@@ -1174,16 +1162,10 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            Vector2 baseAnchor = new(120f, 200f);
-            if (_view != null)
-            {
-                Rect bound = _view.GetGearSlotWorldBound(HandsGearStrip.GearSlot.Pocket);
-                baseAnchor = new Vector2(bound.xMin, bound.yMin);
-            }
-
+            // Every pocket's panel goes over the pocket well; the host moves each clear of the others.
+            VisualElement anchor = _view?.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
             for (int i = 0; _inventory.TryGetTypeContainer(ContainerType.Pocket, i, out AttachedContainer pocket); i++)
             {
-                Vector2 anchor = baseAnchor + new Vector2(i * 40f, -i * 24f);
                 panelHost.RequestOpenNear(_inventory.containerViewer, pocket, anchor);
             }
         }

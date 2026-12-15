@@ -8,6 +8,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -186,42 +187,15 @@ namespace SS3D.Systems.Inventory.Containers
 
             Log.Warning(container, "{item} doesn't fit in {container}; left out",
                 Logs.ServerOnly, assetName, container.gameObject.name);
-            DespawnWithContents(item);
+            ItemLifecycle.ServerDelete(item);
             return false;
         }
 
-        /// <summary>
-        /// Server: despawns everything stored in <paramref name="root"/>'s own containers before the object itself goes,
-        /// so the stored items leave the network cleanly instead of being destroyed as children of a despawned object.
-        /// </summary>
-        public static void DeleteAllContents(GameObject root)
-        {
-            Item rootItem = root.GetComponent<Item>();
-            foreach (AttachedContainer container in root.GetComponentsInChildren<AttachedContainer>(true))
-            {
-                if (container.GetComponentInParent<Item>(true) == rootItem)
-                    DeleteContents(container);
-            }
-        }
-
-        /// <summary>Server: despawns everything stored here, nested contents first, so no stored item outlives its holder.</summary>
+        /// <summary>Server: deletes everything stored here, nested contents first, and lets nothing go on the way.</summary>
         private static void DeleteContents(AttachedContainer container)
         {
-            foreach (Item item in container.ServerTakeAllForSetup())
-                DespawnWithContents(item);
-        }
-
-        /// <summary>Server: despawns an item and everything stored in it.</summary>
-        private static void DespawnWithContents(Item item)
-        {
-            foreach (AttachedContainer nested in item.GetComponentsInChildren<AttachedContainer>(true))
-            {
-                if (nested.GetComponentInParent<Item>(true) == item)
-                    DeleteContents(nested);
-            }
-
-            if (item.GameObject != null)
-                InstanceFinder.ServerManager.Despawn(item.GameObject);
+            foreach (Item item in container.Items.Where(item => item != null).ToArray())
+                ItemLifecycle.ServerDelete(item);
         }
 
         private static GameObject OwnerOf(AttachedContainer container)

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Liquids
 
             foreach (MixtureEntry entry in container.Entries)
             {
-                if (kinds.TryGetKind(entry.ReagentId, out byte _))
+                if (kinds.TryGetKind(entry.Reagent, out byte _))
                 {
                     return true;
                 }

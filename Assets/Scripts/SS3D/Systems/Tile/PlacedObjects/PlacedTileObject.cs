@@ -408,11 +408,9 @@ namespace SS3D.Systems.Tile
             }
             else if (inAoi)
             {
-                // FishNet SetRenderersVisible only toggles renderers that were enabled when its
-                // cache was first built. After AOI disables them, UpdateRenderers can shrink the
-                // cache to empty — walls often recover via adjacency churn; floors/plenums stay off.
-                // Re-enable children and rebuild the cache before asking FishNet to show them.
-                EnableAllChildRenderers();
+                // Rebuild the cache (adjacency may have swapped meshes); it keeps the renderers FishNet
+                // switched off while out of range, so showing them brings floors and plenums back.
+                ClearCoverHide();
                 SetSelectableEnabled(true);
                 NetworkObject.UpdateRenderers(false);
                 NetworkObject.SetRenderersVisible(true, force: true);
@@ -434,7 +432,7 @@ namespace SS3D.Systems.Tile
         {
             if (IsMapEditorAuthoring())
             {
-                EnableAllChildRenderers();
+                ClearCoverHide();
                 SetSelectableEnabled(true);
                 _underfloorHidden = false;
                 return;
@@ -481,31 +479,9 @@ namespace SS3D.Systems.Tile
                 selectable.enabled = enabled;
         }
 
-        private static void EnableAllChildRenderers(GameObject root)
-        {
-            if (root == null)
-                return;
-
-            // Clear cover-hide and ensure FishNet can show meshes again when uncovered / Map Editor.
-            TileUnderfloorVisibility.SetCoverRenderingHidden(root, hidden: false);
-            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer renderer = renderers[i];
-                if (renderer == null || SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(renderer))
-                    continue;
-
-                // Items stored in this object (a locker's medkit, and the gauze inside that) are parented under it
-                // but own their visibility (Item.SetVisibility). Showing them here, and so caching them for FishNet
-                // to show again, laid stored items out loose in the locker.
-                if (renderer.GetComponentInParent<Inventory.Items.Item>(true) != null)
-                    continue;
-
-                renderer.enabled = true;
-            }
-        }
-
-        private void EnableAllChildRenderers() => EnableAllChildRenderers(gameObject);
+        // Clears cover-hide. Renderer.enabled is FishNet's: its cache keeps the renderers it switched off, so
+        // SetRenderersVisible(true) shows them again (Phase D step 0 patch).
+        private void ClearCoverHide() => TileUnderfloorVisibility.SetCoverRenderingHidden(gameObject, hidden: false);
 
         private static bool IsMapEditorAuthoring() =>
             SubSystems.TryGet(out MapEditorSubSystem editor) && editor.IsActive;
@@ -701,7 +677,7 @@ namespace SS3D.Systems.Tile
         public void DestroySelf()
         {
             if (InstanceFinder.ServerManager != null && InstanceFinder.IsServerStarted)
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                Inventory.Items.ItemLifecycle.ServerDeleteContents(gameObject);
 
             if (InstanceFinder.ServerManager != null)
                 InstanceFinder.ServerManager.Despawn(gameObject);

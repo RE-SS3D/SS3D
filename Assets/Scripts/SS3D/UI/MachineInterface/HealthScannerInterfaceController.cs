@@ -1,11 +1,13 @@
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Substances;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -163,6 +165,12 @@ namespace SS3D.UI.MachineInterface
             snapshot.ModelLabel = _modelLabel;
             snapshot.DeviceTitle = _deviceTitle;
             snapshot.Live = live;
+            if (patient.TryGetComponent(out BodyReagents body))
+            {
+                ReagentRegistry registry = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
+                HealthScanSnapshotBuilder.SetBloodstream(ref snapshot, body.Blood, registry);
+            }
+
             return snapshot;
         }
 

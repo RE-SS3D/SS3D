@@ -421,13 +421,11 @@ namespace SS3D.Systems.Combat
 
             if (item.TryGetComponent(out Rigidbody body))
             {
-                body.isKinematic = false;
-                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 ThrowFlight rules = ThrowFlight.For(item);
                 Vector3 gravity = body.useGravity ? Physics.gravity * rules.Gravity : Vector3.zero;
                 float flight = ThrowRules.FlightSeconds(item.transform.position, target) * rules.Time;
-                body.linearVelocity = ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight);
-                body.angularVelocity = Vector3.Cross(Vector3.up, heading.normalized) * 6f;
+                item.ServerLaunch(ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight),
+                    Vector3.Cross(Vector3.up, heading.normalized) * 6f, continuous: true);
             }
 
             foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())

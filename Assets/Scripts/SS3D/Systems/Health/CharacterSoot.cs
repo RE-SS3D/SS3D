@@ -11,7 +11,8 @@ namespace SS3D.Systems.Health
     /// Fire soot on a person (<see cref="CharacterSootRules"/>). The server builds each worn garment's soot from the air
     /// around the wearer and napalm on their zones, and stores it on the garment (<see cref="ClothSoot"/>); the body's
     /// soot comes from the synced per-zone burn. Every client draws both (<see cref="CharacterSootView"/>), and with them
-    /// the blood of any gib that went off near the person (<see cref="AddBlood"/>).
+    /// the body's limb damage from the synced zones (<see cref="LimbDamageLook"/>) and the blood of any gib that went off
+    /// near the person (<see cref="AddBlood"/>).
     /// </summary>
     public sealed class CharacterSoot : MonoBehaviour
     {
@@ -81,7 +82,7 @@ namespace SS3D.Systems.Health
             _view ??= new CharacterSootView(transform);
             using (GibProfiling.Soot.Auto())
             {
-                _view.Draw(_health.Snapshot, _clothes);
+                _view.Draw(_health.Snapshot, _health.DebugDetail, _clothes);
             }
         }
 

@@ -43,6 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "M4", HoldStyle.ShoulderCarry },
             { "M16A1", HoldStyle.ShoulderCarry },
             { "C20R", HoldStyle.ShoulderCarry },
+            { "DoubleBarrelShotgun", HoldStyle.ShoulderCarry },
             { "LaserRifle", HoldStyle.ShoulderCarry },
             { "IonRifle", HoldStyle.ShoulderCarry },
             { "Flamethrower", HoldStyle.ShoulderCarry },

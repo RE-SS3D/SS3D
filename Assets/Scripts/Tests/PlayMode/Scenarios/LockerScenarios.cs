@@ -122,7 +122,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => _door.IsShut, "the door shuts");
             Item first = _storage.Items.First();
             _locker.ServerSetOpen(true);
-            _storage.RemoveItem(first);
+            ItemLifecycle.ServerReleaseInPlace(first);
             yield return WaitFor(() => _contents.ShownCount == 15, "the heap shows without the item just taken");
             Assert.IsTrue(Shows(first), "which shows outside");
             _locker.ServerSetOpen(false);

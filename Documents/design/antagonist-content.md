@@ -193,6 +193,9 @@ What a Nuclear Operatives round is in this pass:
   §6's timed charge — arm, visible countdown, defuse — applies unmodified once the disk has been
   physically loaded into the device. Loading the disk takes a short, interruptible action; nothing is
   lost if it's interrupted.
+- **The disk survives the device.** If the device is removed or destroyed with the disk loaded, the
+  disk drops out where the slot was and stays a steal-target, as SS13 machines drop what they hold
+  when they go. It never vanishes with the device or hangs in the air.
 - **Arming is announced.** The moment the device arms, a **station-wide announcement** tells
   everyone a nuclear device is armed, and where. The crew always get a fair chance to respond. This
   is a comms announcement (`comms.md` §8), not a HUD element.
