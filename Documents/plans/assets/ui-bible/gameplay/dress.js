@@ -560,6 +560,28 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
+        // The gear slots by name, in the strip's order. The pocket is only its glyph (owner, 2026-12-15): the capture shows
+        // what was in it, so that item goes and the pocket's glyph stands in, a placeholder.
+        all(root, '.hands-gear-strip__gear').forEach(gear => {
+            const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
+            ['belt', 'id', 'pocket', 'back'].forEach((name, i) => slots[i]?.classList.add('hands-gear-strip__slot--' + name));
+            const pocket = slots[2];
+            const iconBox = pocket?.querySelector('.inventory-slot__icon');
+            if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
+            iconBox.classList.add('inventory-slot__icon--placeholder');
+            pocket.classList.remove('inventory-slot--filled');
+            all(pocket, '.inventory-slot__stack-count').forEach(hide);
+            const pic = iconBox.querySelector('.u-pic');
+            if (!pic) return;
+            const glyph = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
+            pic.className = 'u-pic u-pic--glyph';
+            pic.style.backgroundImage = '';
+            pic.style.opacity = '';
+            pic.style.webkitMaskImage = pic.style.maskImage = glyph;
+            pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
+            pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
+            pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+        });
         // One square for the intent there is (owner, 2026-12-15): the captured halves go, both icons stack in the square,
         // and the one not shown waits in its morph look (skin.css). A click flips it, to try the morph.
         all(root, '.intent-toggle').forEach(t => {

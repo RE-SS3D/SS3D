@@ -38,7 +38,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Drawn in the UI bible | Ability bar (§8a) | Only while something grants you an ability |
 | Right edge, lower | Vitals column — health, body, internals (§5), under the out-of-character column | Yes |
-| Bottom-right | Intent module — one square showing help or harm (§7) | Yes |
+| Bottom-right | Intent module — one square showing help or harm, docked on the right edge (§7) | Yes |
 
 Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
 
@@ -85,7 +85,7 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 ## 7. Intent & combat verbs
 
-SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. On screen the toggle is one square showing the intent there is, an open palm on green or a fist on red, and a change morphs one icon into the other (owner, 2026-12-15). Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
+SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. On screen the toggle is one square showing the intent there is, an open palm on green or a fist on red, docked on the screen's right edge like the OOC tab so it comes in from outside the screen, and a change morphs one icon into the other (owner, 2026-12-15). Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
 
 | Input | Result |
 |---|---|
@@ -139,7 +139,7 @@ No hidden state changes what a click means: a click with cuffs in hand cuffs, a 
 Previously left out of scope on the interaction-menu pass; covered here.
 
 - Bottom-center: two hand slots, unchanged from SS13's swap convention. Active hand gets a distinct border, with a faint ring just outside it that is always on (owner, 2026-12-15). Every slot, here and in every container, has a soft dark shadow under its line and its item, for contrast over the world (owner, 2026-12-15). The hands themselves are the strip's centre: the gear slots hang off their left and the EVA switches off their right, so neither moves the hands off the middle of the screen (owner, 2026-12-11 and 2026-12-14). Each hand is a wide slot marked L or R in its inner top corner.
-- A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
+- A slim gear strip beside the hands: belt, ID, a pocket, back — icon-only, click to open that slot's contents. The empty ID slot shows a card turned 45° left. The pocket is only its glyph, with no frame, and never shows what is in it: that shows in its panel (owner, 2026-12-15). The ID slot holds either a bare ID or a PDA with the ID inside it; there's no separate PDA slot (`id-access.md` §3). The full storage panel is `inventory-storage.md` §6.
 - Drag-and-drop between hands, gear strip, open storage panels and the world is one consistent drag language.
 - **An item's menu opens over its slot** (owner requests 2026-12-14). A right click on an item in your inventory (in a hand, a gear or equipment slot, or an open storage panel) lists what it can do in a row just above that slot: for the held item what you can do with it and its own verbs, as a right click in the world lists them (a gun's two-hand grip, fire mode and reload; owner, 2026-12-14), less Drop, which needs a spot on the floor; for anything else what the held item can do with it, each an icon over its name, the one under the pointer lit, and a small caret pointing down at the slot. It behaves as the radial does: a left click picks a verb, and a click off the row or a second right click closes it. A right click on something in the world still opens the radial. This is BYOND's right-click verb list for something you carry, kept beside the slot it sits in instead of at the pointer, since the item is right there; the use key (E) still runs the held item's first verb, as SS13's Z runs `attack_self`.
 - **Item icons read like SS13's sprites.** An item's icon shows the whole item, centred and filling its slot, so a glance at the hands or gear strip tells you what you're holding as SS13's 32 px sprite does. The default is a flat orthographic view of the item at rest. An item may be framed on its own: turned to the side that identifies it, zoomed and moved to fill the slot, or seen through a perspective lens when foreshortening makes it easier to recognise. Small or oddly shaped things, such as body parts and organs, need this most, because a fit to their whole bounds leaves them tiny and off-centre (`vision.md` §3: 3D must not make an item harder to read than the 2D original).

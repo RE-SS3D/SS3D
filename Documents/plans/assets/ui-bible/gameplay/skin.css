@@ -912,11 +912,19 @@
 .gp .main-hud .inventory-slot__reserved-slash { background-color: var(--ui-text-dim); }
 
 /* The soft dark shadow under every slot's line and item, for contrast over the world (owner, 2026-12-15). In game each is
-   a blurred black copy (InventorySlot, InventorySlot.uss): a 3 px ring on the line at 0.7 blurred 3 px, under the well,
-   and the item's sprite in black at 0.8 blurred 2.5 px, under the icon. */
-.gp { --gp-slot-shadow: 0 0 6px 1px rgba(0, 0, 0, 0.55), inset 0 0 6px 1px rgba(0, 0, 0, 0.55); }
+   a blurred black copy (InventorySlot, InventorySlot.uss): a 4 px ring on the line at 0.9 blurred 3 px, under the well,
+   and the item's sprite in black blurred 2.5 px, under the icon (a bit stronger, owner 2026-12-15). */
+.gp { --gp-slot-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.7), inset 0 0 6px 2px rgba(0, 0, 0, 0.7); }
 .gp .inventory-slot__well { box-shadow: var(--gp-slot-shadow); }
-.gp .inventory-slot__icon:not(.inventory-slot__icon--placeholder) { filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, 0.8)); }
+.gp .inventory-slot__icon:not(.inventory-slot__icon--placeholder) { filter: drop-shadow(0 0 2.5px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+
+/* The ID slot's card glyph turned 45 degrees left; the pocket only its glyph, a fifth smaller, with no line, well or
+   shadow and never an item (owner, 2026-12-15; dress.js tells the gear slots apart and swaps the captured pocket item
+   for its glyph). */
+.gp .hands-gear-strip__slot--id .inventory-slot__icon--placeholder { rotate: -45deg; }
+.gp .hands-gear-strip__slot--pocket .inventory-slot__icon { width: 64% !important; height: 64% !important; }
+.gp .main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+.gp .hands-gear-strip__slot--pocket .inventory-slot__fill { display: none; }
 
 .gp .inventory-slot__icon .u-pic--glyph,
 .gp .inventory-slot__icon--placeholder .u-pic--glyph { background-color: var(--ui-text); }
@@ -1004,15 +1012,16 @@
 
 .gp .intent-hint__label { color: var(--ui-text); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8); }
 
-/* One 44 px square (owner, 2026-12-15: "one square only", 30 % over the 34 px halves), green for Help and red for Harm,
-   with both icons in it (dress.js; click it to try the morph). The one not shown waits small, turned and blurred, so a
+/* One 55 px square (owner, 2026-12-15: "one square only", then a quarter bigger), green for Help and red for Harm, docked
+   on the right edge like the OOC tab so it comes in from outside the screen: only its inner corners round. Both icons
+   are in it (dress.js; click it to try the morph). The one not shown waits small, turned and blurred, so a
    change shrinks, turns and blurs the old icon away while the new one grows, turns and sharpens in, and the plate eases
    to its colour: 220 ms, ease-out, no bounce (IntentModule.uss transitions the same). */
 .gp .intent-toggle {
     position: relative;
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: var(--ui-frame-radius);
+    width: 55px !important;
+    height: 55px !important;
+    border-radius: var(--ui-frame-radius) 0 0 var(--ui-frame-radius);
     background-color: var(--ui-ok);
     color: var(--ui-text-on-light);
     cursor: pointer;
@@ -1023,10 +1032,10 @@
 
 .gp .intent-toggle__icon.gp-icon {
     position: absolute;
-    left: 8px;
-    top: 8px;
-    width: 28px;
-    height: 28px;
+    left: 10px;
+    top: 10px;
+    width: 35px;
+    height: 35px;
     transition: opacity 220ms ease-out, transform 220ms ease-out, filter 220ms ease-out;
 }
 

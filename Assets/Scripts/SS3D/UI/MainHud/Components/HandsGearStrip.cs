@@ -115,8 +115,10 @@ namespace SS3D.UI.MainHud.Components
                 return;
             }
 
-            inventorySlot.ItemIcon = itemIcon;
-            inventorySlot.SlotLabel = string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
+            // The pocket is only its glyph (owner, 2026-12-15): what is in it shows in its panel, never on the well.
+            bool pocket = slot == GearSlot.Pocket;
+            inventorySlot.ItemIcon = pocket ? null : itemIcon;
+            inventorySlot.SlotLabel = pocket || string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
         }
 
         public InventorySlot GetGearInventorySlot(GearSlot slot) => GetGearSlot(slot);
@@ -163,7 +165,7 @@ namespace SS3D.UI.MainHud.Components
             InventorySlot inventorySlot = GetGearSlot(slot);
             if (inventorySlot != null)
             {
-                inventorySlot.StackCount = count;
+                inventorySlot.StackCount = slot == GearSlot.Pocket ? 0 : count;
             }
         }
 
@@ -214,6 +216,7 @@ namespace SS3D.UI.MainHud.Components
         private InventorySlot CreateGearSlot(GearSlot slot, string label, Sprite emptyIcon, float size)
         {
             InventorySlot inventorySlot = CreateSlot(label, emptyIcon, size);
+            inventorySlot.AddToClassList("hands-gear-strip__slot--" + slot.ToString().ToLowerInvariant());
             inventorySlot.RegisterCallback<ClickEvent>(_ =>
             {
                 if (_dragMoved)

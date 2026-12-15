@@ -38,6 +38,27 @@
     height: 80%;
 }
 
+/* The ID slot's card glyph lies turned 45 degrees left (owner, 2026-12-15). */
+.hands-gear-strip__slot--id .inventory-slot__icon--placeholder {
+    rotate: -45deg;
+}
+
+/* The pocket is only its glyph, a fifth smaller than the others' (owner, 2026-12-15): no line, no well and no shadow,
+   and never an item (HandsGearStrip.SetGearContents); what is in it shows in its panel, opened from its corner button
+   as before. A drop still lights the well. */
+.hands-gear-strip__slot--pocket .inventory-slot__icon--placeholder {
+    width: 64%;
+    height: 64%;
+}
+
+.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well {
+    border-width: 0;
+}
+
+.hands-gear-strip__slot--pocket .inventory-slot__line-shadow {
+    display: none;
+}
+
 /* L and R in the hands' inner top corners: L on the left hand's right, R on the right hand's left, 20 px in from the
    inner line and 8 px down. Dim, and white on the active hand. */
 .hands-gear-strip .inventory-slot__hand-mark {

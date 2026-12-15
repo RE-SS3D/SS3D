@@ -1,9 +1,10 @@
 /*
  * The UI bible's intent module (#gameplay/intent: gameplay/skin.css, layout.css, dress.*, motion.css), over
- * ui-tokens.uss. One square for the intent there is (owner, 2026-12-15: "one square only", 30 % over the old 34 px
- * halves): an open palm for Help and a fist for Harm, no words (owner, 2026-11-30). Intent is state, so the square is
- * its state's plate, green or red, with the icon dark on it. No key hints (owner, 2026-12-12). The zone puts it 20 px
- * from the corner (MainHud.uss).
+ * ui-tokens.uss. One square for the intent there is (owner, 2026-12-15: "one square only"), 55 px: an open palm for
+ * Help and a fist for Harm, no words (owner, 2026-11-30). Intent is state, so the square is its state's plate, green or
+ * red, with the icon dark on it. No key hints (owner, 2026-12-12). It docks on the screen's right edge like the OOC tab,
+ * so it comes in from outside the screen: only its inner corners round (owner, 2026-12-15). The zone puts it 20 px up
+ * (MainHud.uss).
  */
 @import url("../../Tokens/ui-tokens.uss");
 
@@ -13,9 +14,10 @@
 }
 
 .intent-toggle {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--ui-frame-radius);
+    width: 55px;
+    height: 55px;
+    border-top-left-radius: var(--ui-frame-radius);
+    border-bottom-left-radius: var(--ui-frame-radius);
     background-color: var(--ui-ok);
     transition-property: background-color;
     transition-duration: 220ms;
@@ -32,10 +34,10 @@
  * so USS eases it. */
 .intent-toggle__icon {
     position: absolute;
-    left: 8px;
-    top: 8px;
-    width: 28px;
-    height: 28px;
+    left: 10px;
+    top: 10px;
+    width: 35px;
+    height: 35px;
     -unity-background-scale-mode: scale-to-fit;
     -unity-background-image-tint-color: var(--ui-text-on-light);
     opacity: 1;

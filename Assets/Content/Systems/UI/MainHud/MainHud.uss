@@ -62,15 +62,17 @@
     overflow: visible;
 }
 
+/* Docked on the screen's right edge like the OOC tab, so the intent square comes in from outside the screen (owner,
+ * 2026-12-15). */
 .main-hud__zone--intent {
     bottom: var(--ss3d-space-5);
-    right: var(--ss3d-space-5);
+    right: 0;
     flex-direction: column;
     align-items: flex-end;
 }
 
-/* The vitals column (Vitals.uss, main-hud.md §5): its right edge on the intent square's, its foot 116 px over the
- * square (20 + 44 + 116), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
+/* The vitals column (Vitals.uss, main-hud.md §5): 20 px from the right edge, its foot 105 px over the docked intent
+ * square (20 + 55 + 105), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
 .main-hud__zone--vitals {
     bottom: 180px;
     right: var(--ss3d-space-5);
@@ -127,7 +129,8 @@
 }
 
 /* The corner mark of an item that holds things, which is also its open button: the icon alone, no box (owner,
-   2026-12-11), 10.5 px at 0.7; full white under the pointer and while its panel is open. */
+   2026-12-11), 11.5 px (a tenth over the bible's 10.5, owner 2026-12-15) at 0.7; full white under the pointer and while
+   its panel is open. */
 .main-hud .inventory-slot__open-button {
     top: 2px;
     right: 2px;
@@ -142,8 +145,8 @@
 }
 
 .main-hud .inventory-slot__open-button-icon {
-    width: 10.5px;
-    height: 10.5px;
+    width: 11.5px;
+    height: 11.5px;
     -unity-background-image-tint-color: var(--ui-text);
     opacity: 0.7;
     transition-property: opacity;
