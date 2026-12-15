@@ -111,20 +111,20 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Server: pours <paramref name="litres"/> of a reagent (<see cref="ReagentDefinition.Id"/>) on the floor tile under
-        /// <paramref name="point"/>, lying round that point. False off the server, before the map is up, where there is no
-        /// floor, or for a reagent that isn't known or is a gas.
+        /// <paramref name="point"/>, lying round that point, at <paramref name="kelvin"/> or else the air's. False off the server,
+        /// before the map is up, where there is no floor, or for a reagent that isn't known or is a gas.
         /// </summary>
-        public bool ServerPour(Vector3 point, string reagentId, float litres)
+        public bool ServerPour(Vector3 point, string reagentId, float litres, float kelvin = float.NaN)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            return kinds != null && kinds.TryGetKind(reagentId, out byte kind) && ServerPour(point, new FloorLiquidMix(kind, litres));
+            return kinds != null && kinds.TryGetKind(reagentId, out byte kind) && ServerPour(point, new FloorLiquidMix(kind, litres), kelvin);
         }
 
-        /// <summary>Server: as <see cref="ServerPour(Vector3, string, float)"/>, for a container's contents: its gases are lost.</summary>
-        public bool ServerPour(Vector3 point, IReadOnlyList<MixtureEntry> contents)
+        /// <summary>Server: as <see cref="ServerPour(Vector3, string, float, float)"/>, for a container's contents: its gases are lost.</summary>
+        public bool ServerPour(Vector3 point, IReadOnlyList<MixtureEntry> contents, float kelvin = float.NaN)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            return kinds != null && ServerPour(point, kinds.MixOf(contents));
+            return kinds != null && ServerPour(point, kinds.MixOf(contents), kelvin);
         }
 
         /// <summary>Server: litres on the floor tile under <paramref name="point"/>.</summary>
@@ -183,7 +183,7 @@ namespace SS3D.Systems.Liquids
             ObserversClear();
         }
 
-        private bool ServerPour(Vector3 point, in FloorLiquidMix mix)
+        private bool ServerPour(Vector3 point, in FloorLiquidMix mix, float kelvin = float.NaN)
         {
             if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
             {
@@ -193,7 +193,7 @@ namespace SS3D.Systems.Liquids
             TileCoord tile = tileSystem.QueryService.WorldToTile(point);
             float floorY = FloorLiquidGround.TryFloorUnder(point, out float floor) ? floor : point.y;
             Vector2 at = new(point.x - tile.Grid.x, point.z - tile.Grid.y);
-            return tiles.Pour(tile, at, floorY, mix);
+            return tiles.Pour(tile, at, floorY, mix, kelvin);
         }
 
         private void TickServer()
@@ -252,7 +252,7 @@ namespace SS3D.Systems.Liquids
 
                 _terrain = new TileFloorLiquidTerrain(tileSystem);
                 _tiles = new FloorLiquidTiles(_terrain, null, kinds.Traits, catalog.FilmLitres, catalog.Flow,
-                    catalog.WindFrom, catalog.WindPull);
+                    catalog.WindFrom, catalog.WindPull, kinds.HeatPerLitre);
                 _hazards = new FloorLiquidHazards(_tiles, kinds);
             }
 

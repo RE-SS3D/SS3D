@@ -60,9 +60,9 @@ namespace SS3D.Systems.Liquids
     }
 
     /// <summary>
-    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It freezes in air
-    /// colder than its freezing point, less in a wind and in thin air, and thaws again, boils away in air at its boiling point, and what dries up dries faster
-    /// in warm air. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
+    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It takes the
+    /// air's temperature over time (<see cref="FloorLiquidTileHeat"/>), freezes below its freezing point, less in a wind and
+    /// in thin air, and thaws again, boils away at its boiling point, and what dries up dries faster warm. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
     /// while there is oxygen over it, and after half a second sets the burnable liquid beside it alight. Where water or
     /// anything else that doesn't burn is half the liquid or more, it goes out.
     /// </summary>
@@ -162,7 +162,10 @@ namespace SS3D.Systems.Liquids
             _fires.Clear();
         }
 
-        /// <summary>Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: it freezes, thaws, boils or catches.</summary>
+        /// <summary>
+        /// Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: its liquid warms or cools toward the air
+        /// (none passes over vacuum), then freezes, thaws or boils at its own temperature, and catches in air hot enough.
+        /// </summary>
         public void Feel(float seconds)
         {
             _tiles.CopyCoords(_order);
@@ -173,12 +176,18 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                float temperature = _air.TemperatureAt(coord);
+                float air = _air.TemperatureAt(coord);
+                if (_air.PressureAt(coord) > 0f)
+                {
+                    _tiles.FeelAir(coord, air, seconds);
+                }
+
+                float temperature = _tiles.KelvinAt(coord);
                 Freeze(coord, pool, temperature, seconds);
                 Boil(coord, pool, temperature, seconds);
-                if (temperature >= CatchingAir)
+                if (air >= CatchingAir)
                 {
-                    Expose(coord, temperature);
+                    Expose(coord, air);
                 }
             }
         }

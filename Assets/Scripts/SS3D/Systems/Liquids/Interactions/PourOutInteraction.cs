@@ -34,7 +34,7 @@ namespace SS3D.Systems.Liquids
         {
             if (TryGetContainer(interactionEvent, out SubstanceContainer container)
                 && SubSystems.TryGet(out FloorLiquidSubSystem liquids)
-                && liquids.ServerPour(interactionEvent.Point, container.Entries))
+                && liquids.ServerPour(interactionEvent.Point, container.Entries, container.TemperatureKelvin))
             {
                 container.Empty();
             }

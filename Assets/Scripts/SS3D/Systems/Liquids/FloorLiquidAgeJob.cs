@@ -77,8 +77,11 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
+                // What dries up takes its heat with it: what is left keeps its temperature (Decision 55).
+                float kelvin = FloorLiquidTileHeat.KelvinOf(tile);
                 tile.Dryness = dryness;
                 FloorLiquidStepJob.Measure(ref tile, Kinds, FilmLitres);
+                tile.Heat = kelvin * tile.Capacity;
                 if (tile.Litres < FloorLiquidTiles.DryLitres)
                 {
                     FloorLiquidList.Remove(Awake, AwakeSlots, cell);

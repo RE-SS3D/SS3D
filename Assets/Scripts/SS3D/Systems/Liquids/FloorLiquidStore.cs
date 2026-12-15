@@ -22,6 +22,11 @@ namespace SS3D.Systems.Liquids
         public float Film;
         public float Flow;
 
+        // Its heat in joules, which rides its litres (Decision 56), and its heat capacity in J/K: the kinds' liquid heat
+        // capacity, litre for litre. Its temperature is the one over the other (FloorLiquidTileHeat).
+        public float Heat;
+        public float Capacity;
+
         // Bit per side: an open edge to a floor (liquid lies there), or to space (liquid falls away).
         public byte Floors;
         public byte Spills;
@@ -38,14 +43,15 @@ namespace SS3D.Systems.Liquids
     }
 
     /// <summary>
-    /// What left a tile in a step and what ran into it: the litres of that which were dry, where it first came in, and the
-    /// litres the wind drove in and where, by litres.
+    /// What left a tile in a step and what ran into it: the litres of that which were dry, the joules it brought, where it
+    /// first came in, and the litres the wind drove in and where, by litres.
     /// </summary>
     internal struct FloorLiquidChange
     {
         public float Out;
         public FloorLiquidMix In;
         public float DryIn;
+        public float HeatIn;
         public bool HasArrival;
         public float FloorY;
         public Vector2 First;

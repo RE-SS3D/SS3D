@@ -16,16 +16,24 @@ namespace SS3D.Systems.Liquids
         public float DrySeconds;
         public FloorLiquidDrying Drying;
 
-        /// <summary>The kinds' table, by byte, for jobs: dispose it.</summary>
-        public static NativeArray<FloorLiquidKind> Table(IReadOnlyList<FloorLiquidTraits> traits)
+        // J/K a litre of it holds as liquid.
+        public float HeatPerLitre;
+
+        /// <summary>
+        /// The kinds' table, by byte, for jobs: dispose it. Without <paramref name="heatPerLitre"/>, or where it has none, a
+        /// kind holds as much heat as water.
+        /// </summary>
+        public static NativeArray<FloorLiquidKind> Table(IReadOnlyList<FloorLiquidTraits> traits, IReadOnlyList<float> heatPerLitre)
         {
             var table = new NativeArray<FloorLiquidKind>(traits.Count, Allocator.Persistent);
             for (int kind = 0; kind < traits.Count; kind++)
             {
                 FloorLiquidTraits each = traits[kind];
+                float heat = heatPerLitre != null && kind < heatPerLitre.Count ? heatPerLitre[kind] : 0f;
                 table[kind] = new FloorLiquidKind
                 {
                     Thickness = each.Thickness, Flow = each.Flow, DrySeconds = each.DrySeconds, Drying = each.Drying,
+                    HeatPerLitre = heat > 0f ? heat : FloorLiquidTileHeat.WaterHeatPerLitre,
                 };
             }
 
@@ -139,13 +147,14 @@ namespace SS3D.Systems.Liquids
             Result[1] = deepest;
         }
 
-        /// <summary>Works out what a tile's mix makes of it, after the mix changed.</summary>
+        /// <summary>Works out what a tile's mix makes of it, after the mix changed: its heat is left to the caller.</summary>
         public static void Measure(ref FloorLiquidCell tile, NativeArray<FloorLiquidKind> kinds, float filmLitres)
         {
             tile.Mix.Tidy();
             tile.Litres = tile.Mix.Total;
             float thickness = 0f;
             float flow = 0f;
+            float capacity = 0f;
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
                 float held = tile.Mix.Litres[slot];
@@ -154,8 +163,11 @@ namespace SS3D.Systems.Liquids
                     FloorLiquidKind kind = kinds[tile.Mix.Kinds[slot]];
                     thickness += held * kind.Thickness;
                     flow += held * kind.Flow;
+                    capacity += held * kind.HeatPerLitre;
                 }
             }
+
+            tile.Capacity = capacity;
 
             float total = Mathf.Max(tile.Litres, 1e-6f);
             tile.Film = Mathf.Max(thickness / total * filmLitres, FloorLiquidTiles.DryLitres);
@@ -355,6 +367,7 @@ namespace SS3D.Systems.Liquids
             FloorLiquidChange into = ChangeOf(to);
             into.In.Add(tile.Mix.Share(litres));
             into.DryIn += litres * tile.Dryness;
+            into.HeatIn += tile.Heat * litres / Mathf.Max(tile.Litres, 1e-6f);
             if (!into.HasArrival)
             {
                 into.HasArrival = true;
@@ -397,6 +410,7 @@ namespace SS3D.Systems.Liquids
             float left = Mathf.Max(tile.Litres - change.Out, 0f);
             float into = change.In.Total;
             tile.Dryness = (left * tile.Dryness + change.DryIn) / Mathf.Max(left + into, 1e-6f);
+            tile.Heat = (tile.Litres > 0f ? tile.Heat * left / tile.Litres : 0f) + change.HeatIn;
             tile.Mix = tile.Mix.Share(left);
             tile.Mix.Add(change.In);
             Measure(ref tile, Kinds, FilmLitres);

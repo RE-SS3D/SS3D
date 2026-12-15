@@ -82,7 +82,7 @@ namespace SS3D.Systems.Health
                 Pool pool = Falling[i];
                 if (Time.time >= pool.When)
                 {
-                    liquids.ServerPour(pool.At, ReagentIds.Blood, pool.Litres);
+                    liquids.ServerPour(pool.At, ReagentIds.Blood, pool.Litres, FloorLiquidTileHeat.BodyKelvin);
                     Falling.RemoveAt(i);
                 }
             }

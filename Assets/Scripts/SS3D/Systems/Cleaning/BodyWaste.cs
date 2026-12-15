@@ -245,7 +245,7 @@ namespace SS3D.Systems.Cleaning
 
             if (litres > 1e-4f && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.ServerPour(aim.Point, reagentId, litres);
+                liquids.ServerPour(aim.Point, reagentId, litres, FloorLiquidTileHeat.BodyKelvin);
             }
         }
 
@@ -254,7 +254,7 @@ namespace SS3D.Systems.Cleaning
             List<MixtureEntry> mess = Of(reagentId, litres);
             if (LiquidDrops.Land(from, velocity, out Vector3 landed, out _) && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.ServerPour(landed, mess);
+                liquids.ServerPour(landed, mess, FloorLiquidTileHeat.BodyKelvin);
             }
 
             ObserversSplash(from, velocity, spread, LiquidDrops.ColourOf(FloorLiquidKinds.Current, mess), litres, 0f);

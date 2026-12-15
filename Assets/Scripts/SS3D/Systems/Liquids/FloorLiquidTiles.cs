@@ -61,13 +61,13 @@ namespace SS3D.Systems.Liquids
         /// <param name="windFrom">Wind slower than this, in metres per second, leaves liquid where it lies.</param>
         /// <param name="windPull">Metres per second liquid runs at in wind 1 m/s over that; it grows with the root of the wind.</param>
         public FloorLiquidTiles(IFloorLiquidTerrain terrain, IFloorLiquidGrid grid, IReadOnlyList<FloorLiquidTraits> kinds,
-            float filmLitres, float flow, float windFrom = 0.4f, float windPull = 0.5f)
+            float filmLitres, float flow, float windFrom = 0.4f, float windPull = 0.5f, IReadOnlyList<float> heatPerLitre = null)
         {
             _windFrom = windFrom;
             _windPull = windPull;
             _terrain = terrain;
             Grid = grid;
-            _kindTable = FloorLiquidKind.Table(kinds);
+            _kindTable = FloorLiquidKind.Table(kinds, heatPerLitre);
             _filmLitres = Mathf.Max(filmLitres, DryLitres);
             _flow = Mathf.Clamp(flow, 0f, FloorLiquidStepJob.MostFlow);
         }
@@ -96,6 +96,21 @@ namespace SS3D.Systems.Liquids
                 for (int i = 0; i < _store.Wet.Length; i++)
                 {
                     total += _store.Cells[_store.Wet[i]].Litres;
+                }
+
+                return total;
+            }
+        }
+
+        /// <summary>Joules in all the liquid on the floor (<see cref="FloorLiquidTileHeat"/>).</summary>
+        public float TotalHeat
+        {
+            get
+            {
+                float total = 0f;
+                for (int i = 0; i < _store.Wet.Length; i++)
+                {
+                    total += _store.Cells[_store.Wet[i]].Heat;
                 }
 
                 return total;
@@ -151,6 +166,20 @@ namespace SS3D.Systems.Liquids
             return isWet;
         }
 
+        /// <summary>Kelvin of a tile's liquid (<see cref="FloorLiquidTileHeat"/>); 0 where it is dry.</summary>
+        public float KelvinAt(TileCoord tile) => TryWet(tile, out int cell) ? FloorLiquidTileHeat.KelvinOf(_store.Cells[cell]) : 0f;
+
+        /// <summary><paramref name="seconds"/> of air at <paramref name="airKelvin"/> over a wet tile: its liquid follows it.</summary>
+        public void FeelAir(TileCoord tile, float airKelvin, float seconds)
+        {
+            if (TryWet(tile, out int cell))
+            {
+                FloorLiquidCell wet = _store.Cells[cell];
+                FloorLiquidTileHeat.Follow(ref wet, airKelvin, seconds);
+                _store.SetCell(cell, wet);
+            }
+        }
+
         /// <summary>Litres of a tile's liquid that are frozen (<see cref="FloorLiquidHeat"/>); set them with <see cref="Freeze"/>.</summary>
         public float FrozenAt(TileCoord tile) => TryWet(tile, out int cell) ? _store.Cells[cell].Frozen : 0f;
 
@@ -174,9 +203,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// Puts <paramref name="mix"/> on a floor tile, lying round <paramref name="at"/> (metres from the tile's middle).
         /// False where there is no floor to hold it, or no cell. A shut door holds none: it lands on the floor on the side it
-        /// fell toward.
+        /// fell toward. It comes at <paramref name="kelvin"/>; without one, at the temperature of the air over the tile.
         /// </summary>
-        public bool Pour(TileCoord tile, Vector2 at, float floorY, in FloorLiquidMix mix)
+        public bool Pour(TileCoord tile, Vector2 at, float floorY, in FloorLiquidMix mix, float kelvin = float.NaN)
         {
             float litres = mix.Total;
             if (litres < DryLitres || _terrain.KindAt(tile) != FloorLiquidTileKind.Floor || !TryCell(tile, out int cell))
@@ -187,7 +216,7 @@ namespace SS3D.Systems.Liquids
             if (FloorLiquidEdges.IsShutAllRound(_terrain, tile))
             {
                 int side = FloorLiquidEdges.OutOfDoor(_terrain, tile, at);
-                return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix);
+                return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix, kelvin);
             }
 
             at = new Vector2(Mathf.Clamp(at.x, -0.45f, 0.45f), Mathf.Clamp(at.y, -0.45f, 0.45f));
@@ -205,8 +234,10 @@ namespace SS3D.Systems.Liquids
                 wet = NewTile(cell, floorY, at);
             }
 
+            float before = wet.Capacity;
             wet.Mix.Add(mix);
             Measure(ref wet);
+            wet.Heat += (wet.Capacity - before) * (float.IsNaN(kelvin) ? AirKelvin(cell) : kelvin);
             wet.Quiet = 0;
             Store(cell, wet);
             WakeAround(cell);
@@ -257,7 +288,7 @@ namespace SS3D.Systems.Liquids
             {
                 wet.Mix = wet.Mix.Share(left);
                 wet.Dryness = Mathf.Clamp01(wet.Litres * wet.Dryness / left);
-                Measure(ref wet);
+                Remeasure(ref wet);
                 wet.Quiet = 0;
                 Store(cell, wet);
             }
@@ -412,7 +443,7 @@ namespace SS3D.Systems.Liquids
 
             FloorLiquidCell tile = _store.Cells[cell];
             tile.Mix = left;
-            Measure(ref tile);
+            Remeasure(ref tile);
             tile.Quiet = 0;
             if (tile.Litres < DryLitres)
             {
@@ -521,6 +552,17 @@ namespace SS3D.Systems.Liquids
 
         private void Measure(ref FloorLiquidCell tile) => FloorLiquidStepJob.Measure(ref tile, _kindTable, _filmLitres);
 
+        // Measures a tile some of whose liquid went, taking its heat with it: what is left keeps its temperature.
+        private void Remeasure(ref FloorLiquidCell tile)
+        {
+            float kelvin = FloorLiquidTileHeat.KelvinOf(tile);
+            Measure(ref tile);
+            tile.Heat = kelvin * tile.Capacity;
+        }
+
+        private float AirKelvin(int cell) =>
+            _store.Grid.TryGetAir(cell, out float kelvin, out float capacity) && capacity > 0f ? kelvin : FloorLiquidTileHeat.RoomKelvin;
+
         private static float Loose(in FloorLiquidCell tile) => FloorLiquidStepJob.Loose(tile);
 
         // What a job changed is looked at for sending.
@@ -584,7 +626,8 @@ namespace SS3D.Systems.Liquids
                 float weight = OutWeight(coord, side);
                 if (weight > 0f)
                 {
-                    Pour(Beside(coord, side), -(Vector2)Sides[side], tile.FloorY, tile.Mix.Share(tile.Mix.Total * weight / weights));
+                    Pour(Beside(coord, side), -(Vector2)Sides[side], tile.FloorY, tile.Mix.Share(tile.Mix.Total * weight / weights),
+                        FloorLiquidTileHeat.KelvinOf(tile));
                 }
             }
 

@@ -66,7 +66,9 @@ namespace SS3D.Tests.EditMode
             _terrain.Floor(0, 0, 4, 0);
             Pour(Tile(0, 0), 3f, Water);
             _air.Temperature = 250f;
-            Feel(10);
+
+            // Three litres poured at room temperature take about three seconds to cool to the air first (Decision 54).
+            Feel(13);
 
             Assert.That(_heat.FrozenShare(Tile(0, 0)), Is.EqualTo(1f).Within(1e-4f), "it froze");
             Steps(50);
