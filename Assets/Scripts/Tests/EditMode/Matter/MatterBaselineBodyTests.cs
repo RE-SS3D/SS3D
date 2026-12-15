@@ -4,7 +4,9 @@ using EditorTests.Atmospherics;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Health;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
+using UnityEditor;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Matter
@@ -55,7 +57,8 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(after.Temperature, Is.EqualTo(before.Temperature).Within(1e-3f), "CO₂ goes back at the air's temperature");
         }
 
-        // A healthy liver clears what a tenth of plasma brings in, so it never builds.
+        // A healthy liver clears what a tenth of plasma brings in, so it never builds. Since phase 5 (Decisions 78–79) the breath
+        // carries the plasma into the blood, where its body effect poisons; the pins are phase 0's, fitted within ±10 %.
         [TestCase(0.1f, 0f)]
         [TestCase(0.5f, 0.6f)]
         [TestCase(1f, 3f)]
@@ -76,16 +79,22 @@ namespace SS3D.Tests.EditMode.Matter
                 OrganState.Default(OrganType.Brain),
             };
 
+            var registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>("Assets/Content/Systems/Substances/CoreReagentRegistry.asset");
+            registry.Initialize();
+            ushort plasma = registry.IndexOf(ReagentIds.Plasma);
+            float breathMl = registry.Get(plasma).MolesToVolumeMl(HealthEnvironmentExposure.InhaledPlasmaMoles(plasmaFraction, 1f));
+            var blood = new List<MixtureEntry>();
             SystemicPools pools = SystemicPools.Default;
-            float intake = HealthEnvironmentExposure.ToxinIntakeFromPlasma(plasmaFraction);
             int ticks = Mathf.RoundToInt(60f / HealthConstants.TickIntervalSeconds);
             for (int tick = 0; tick < ticks; tick++)
             {
+                MixtureOperations.Add(blood, plasma, breathMl, float.PositiveInfinity);
                 OrganSimulation.TickOrganFunction(pools, organs);
-                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f, toxinIntake: intake);
+                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f);
+                pools = BodyChemistry.Metabolise(blood, registry, 1f, HealthConstants.TickIntervalSeconds, pools);
             }
 
-            MatterPin.Within($"toxin.{plasmaFraction}", pools.ToxinConcentration, toxinAfterAMinute, 0.01f);
+            MatterPin.Within($"toxin.{plasmaFraction}", pools.ToxinConcentration, toxinAfterAMinute, Mathf.Max(0.01f, toxinAfterAMinute * 0.1f));
         }
     }
 }

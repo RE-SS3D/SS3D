@@ -52,19 +52,29 @@ namespace SS3D.Systems.Health
                 return;
             }
 
-            if (!ReferenceEquals(_ledger, substances.Ledger))
-            {
-                _ledger?.Holders(MatterSiteKind.Tank).Unregister(this);
-                _ledger = substances.Ledger;
-            }
-
-            MatterSite tank = MatterSite.Tank(_ledger.Holders(MatterSiteKind.Tank).Register(this));
+            MatterSite tank = ServerSite;
             float share = Mathf.Min(moles, total) / total;
             float oxygen = _contents.OxygenMoles * share;
             float plasma = _contents.PlasmaMoles * share;
             _ledger.TransferNow(tank, MatterSite.External(to), CoreReagents.Oxygen, oxygen);
             _ledger.TransferNow(tank, MatterSite.External(to), CoreReagents.Plasma, plasma);
             _fill.Value = _capacity > 0f ? _contents.TotalMoles / _capacity : 0f;
+        }
+
+        /// <summary>Server: the tank's site on the ledger, registered on first use; none without a ledger.</summary>
+        public MatterSite ServerSite
+        {
+            get
+            {
+                MatterLedger ledger = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
+                if (!ReferenceEquals(_ledger, ledger))
+                {
+                    _ledger?.Holders(MatterSiteKind.Tank).Unregister(this);
+                    _ledger = ledger;
+                }
+
+                return _ledger != null ? MatterSite.Tank(_ledger.Holders(MatterSiteKind.Tank).Register(this)) : default;
+            }
         }
 
         public override void OnStopServer()

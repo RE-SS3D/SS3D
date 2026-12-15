@@ -63,7 +63,8 @@
 
         /// <summary>World speed scale while magboots hold (armor.md §3).</summary>
         public const float MagbootSpeedFactor = 0.6f;
-        public const float PlasmaToxinIntakeScale = 0.08f;
+        /// <summary>Moles of air one breath draws a tick (Decision 78); station air's fifth of it is the O₂ breath.</summary>
+        public const float BreathAirMolesPerTick = 0.25f;
         public const float ColdWarningTemperatureKelvin = 273.15f;
         public const float ColdDamageTemperatureKelvin = 260f;
         public const float FreezingTemperatureKelvin = 240f;

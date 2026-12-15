@@ -795,9 +795,8 @@ namespace SS3D.Systems.Health
             ApplyEnvironmentalExposure(_environment);
             ApplyBreathExchange(_environment);
 
-            float toxinIntake = HealthEnvironmentExposure.ToxinIntakeFromPlasma(
-                _environment.PlasmaMoleFraction);
-            TickHealth(_environment.AtmosphereBreathability, toxinIntake);
+            PlasmaBreath.Inhale(_environment, Transform.position, LungFunction01(), _evaGear != null ? _evaGear.ServerBreathingTank() : null, this);
+            TickHealth(_environment.AtmosphereBreathability);
         }
 
         /// <summary>

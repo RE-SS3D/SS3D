@@ -51,14 +51,33 @@ namespace SS3D.Systems.Health
                 po2);
         }
 
-        public static float ToxinIntakeFromPlasma(float plasmaMoleFraction)
+        /// <summary>
+        /// Moles of plasma a breath draws (2026-12_matter-model.md Decision 78): the breath's air, its plasma by mole fraction,
+        /// scaled by the lungs as the O₂ breath is (<see cref="BreathOxygenMoles"/>), breathable air or not.
+        /// </summary>
+        public static float InhaledPlasmaMoles(float plasmaMoleFraction, float lungFunction01)
         {
-            if (plasmaMoleFraction <= 0f)
+            if (plasmaMoleFraction <= 0f || lungFunction01 <= 0f)
             {
-                return HealthConstants.BaseToxinIntake;
+                return 0f;
             }
 
-            return plasmaMoleFraction * HealthConstants.PlasmaToxinIntakeScale;
+            return HealthConstants.BreathAirMolesPerTick * Mathf.Clamp01(plasmaMoleFraction) * Mathf.Min(1f, 2f * Mathf.Clamp01(lungFunction01));
+        }
+
+        /// <summary>
+        /// One breath's plasma from <paramref name="from"/> (the cell, or the tank on internals) into the blood through the
+        /// ledger, where plasma's body effect poisons (Decision 79). Returns the moles moved.
+        /// </summary>
+        public static float InhalePlasma(MatterLedger ledger, MatterSite from, MatterSite blood, float plasmaMoleFraction, float lungFunction01)
+        {
+            float moles = InhaledPlasmaMoles(plasmaMoleFraction, lungFunction01);
+            if (ledger == null || from.IsNone || blood.IsNone || moles <= 0f)
+            {
+                return 0f;
+            }
+
+            return ledger.TransferNow(from, blood, CoreReagents.Plasma, moles, BodyReagents.BodyKelvin, MatterAccount.Metabolism);
         }
 
         /// <summary>
