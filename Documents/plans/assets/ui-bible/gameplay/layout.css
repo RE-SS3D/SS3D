@@ -308,7 +308,7 @@
 .gp .storage-slot .inventory-slot__icon { width: 42px !important; height: 42px !important; }
 .gp .storage-slot .inventory-slot__open-button { width: 14px !important; height: 14px !important; top: 0 !important; right: 0 !important; }
 .gp .storage-slot .inventory-slot__open-button-icon { width: 10px !important; height: 10px !important; } /* a tenth bigger (owner, 2026-12-15) */
-.gp .storage-drag-ghost { width: 48px !important; height: 48px !important; border-width: var(--ui-hairline) !important; }
+.gp .storage-drag-ghost { width: 48px !important; height: 48px !important; border-width: 0 !important; }
 .gp[data-surface="storage"][data-state="drag"] .storage-drag-ghost { translate: -58px -139px !important; } /* web-only: the dumped pointer */
 
 /* ── Examine ── */

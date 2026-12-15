@@ -1135,7 +1135,8 @@
 .gp .storage-slot.is-hover:not(.storage-slot--empty) .inventory-slot__well { background-color: var(--ui-cell-filled-hover); }
 .gp .storage-slot.inventory-slot--pending .inventory-slot__well { border-color: var(--ui-text-dim); }
 .gp .storage-slot__stack-count { background-color: rgba(0, 0, 0, 0); color: var(--ui-text); text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
-.gp .storage-drag-ghost { background-color: var(--ui-float); border-width: var(--ui-hairline); border-color: var(--ui-line-active); border-radius: 7.2px; }
+/* Only the item's icon, no cell (owner, 2026-12-15). */
+.gp .storage-drag-ghost { background: none; border-width: 0; }
 
 /* ══════════════════════════════════════════════════════════════════════════
  * Examine

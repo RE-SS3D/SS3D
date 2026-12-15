@@ -283,17 +283,14 @@
     -unity-text-generator: standard;
 }
 
-/* ── The drag ghost: a floating cell with a white line, the item in it ── */
+/* ── The drag ghost: only the item's icon under the pointer, no cell around it (owner, 2026-12-15). One ghost for every
+   drag, from a storage panel or a HUD well (StoragePanelHost.BeginDrag). ── */
 .storage-drag-ghost {
     position: absolute;
     width: 48px;
     height: 48px;
     align-items: center;
     justify-content: center;
-    background-color: var(--ui-float);
-    border-width: var(--ui-hairline);
-    border-color: var(--ui-line-active);
-    border-radius: 7.2px;
 }
 
 .storage-drag-ghost__icon {

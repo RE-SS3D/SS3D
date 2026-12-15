@@ -5122,7 +5122,7 @@
                 ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a light track, 5 px'],
                 ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes. Empty: the outline alone; occupied: lit with the panel’s edge colour, half of it under the pointer (owner, 2026-12-14, after the original demo; the HUD’s slots too)'],
                 ['Place', 'Left edge at the slot that opened it', 'Centred over that slot, a tether in the panel’s edge colour from the slot to the panel; neighbours move apart; a nested box stacks above its parent. Dragged by its header, the panel stays put and the tether stretches (owner, 2026-12-14)'],
-                ['Drag ghost', 'Raised square', 'A floating square with a white line'],
+                ['Drag ghost', 'Raised square', 'Only the item’s icon under the pointer, no cell around it (owner, 2026-12-15; was a floating square with a white line); from the HUD’s wells too'],
             ],
             calls: [
                 'Cells are 48 px, not the specimen’s 37: gameplay UI draws at screen size, and 37 px would shrink the items.',
