@@ -157,7 +157,9 @@ Steps 1–4 are one playable slice (sit on any chair, animated, nice pose); 5 ca
 
 ## Validation
 
-`Testing/ui/validate.sh --steps compile,editmode`, the new PlayMode scenario, and `mppm:<sit scenario>` (a remote client watching someone roll and flop). `visual` for the seated pose. No nightly or weekly.
+`Testing/ui/validate.sh --steps compile,editmode`, the new PlayMode scenario, and `mppm:seat` (a remote client watching someone roll and flop). `visual` for the seated pose. No nightly or weekly.
+
+**mppm:seat (2026-12-15):** a remote client watches the host sit in an office chair, roll 2 m in it, get shoved out and get up, each on its own copies of the body and the chair, then rejoins and finds the host seated from the spawn copies (`SeatAutomation`, `Testing/multiplayer/mppm/seat-*.txt`). It passed between two built Windows players: the chair moved over 107 frames and rested where the server's did, the body 0.00 m from the sit point after the rejoin, and no error in either log.
 
 ## Owner decisions (2026-12-15)
 

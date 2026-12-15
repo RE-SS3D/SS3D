@@ -41,7 +41,7 @@ namespace SS3D.Systems.Testing
         private const float RestTolerance = 0.1f;
 
         /// <summary>The furniture the last <c>drag_furniture</c> pulled.</summary>
-        private static PlacedTileObject Dragged;
+        internal static PlacedTileObject Dragged;
 
         public bool Handles(string opcode) => opcode is "drag_furniture" or "assert_furniture_dragged"
             or "move_bolted_furniture" or "assert_furniture_bolted";
@@ -182,10 +182,10 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>Which way the last <see cref="Place"/> found open floor.</summary>
-        private static Vector3 PullDirection;
+        internal static Vector3 PullDirection;
 
         /// <summary>Server: places <paramref name="asset"/> at the start of a straight run of free floor near the host's body.</summary>
-        private static IEnumerator Place(string asset)
+        internal static IEnumerator Place(string asset)
         {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
             if (tiles.GetAsset(asset) is not TileObjectSo so)
@@ -272,7 +272,7 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>What the server wrote down about its copy at one point of the scenario.</summary>
-        private struct PlacedRecord
+        internal struct PlacedRecord
         {
             public int ObjectId;
             public Vector3 Position;
@@ -280,7 +280,7 @@ namespace SS3D.Systems.Testing
 
         private static string MarkPath(string asset, string moment) => Path.Combine(Path.GetTempPath(), $"ss3d-mppm-{asset}-{moment}.txt");
 
-        private static void Mark(string asset, string moment, PlacedTileObject placed)
+        internal static void Mark(string asset, string moment, PlacedTileObject placed)
         {
             Vector3 at = placed.transform.position;
             string path = MarkPath(asset, moment);
@@ -293,7 +293,7 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>The server's record, once this run has written it: one older than this peer's play session is another run's.</summary>
-        private static bool TryReadMark(string asset, string moment, out PlacedRecord record)
+        internal static bool TryReadMark(string asset, string moment, out PlacedRecord record)
         {
             record = default;
             string path = MarkPath(asset, moment);
@@ -306,14 +306,14 @@ namespace SS3D.Systems.Testing
             return true;
         }
 
-        private static Entity HostBody()
+        internal static Entity HostBody()
         {
             if (!SubSystems.Get<EntitySubSystem>().TryGetOwnedEntity(InstanceFinder.ClientManager.Connection, out Entity entity))
                 throw new InvalidOperationException("drag_furniture: the host has no body");
             return entity;
         }
 
-        private static float Planar(Vector3 offset) => new Vector2(offset.x, offset.z).magnitude;
+        internal static float Planar(Vector3 offset) => new Vector2(offset.x, offset.z).magnitude;
 
         private static IEnumerator Wait(Func<bool> condition, float timeoutSeconds, string label)
         {
