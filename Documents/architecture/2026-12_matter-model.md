@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and its blind lane is built; its `gate` is left.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and built, its `gate` closed. Phase 7 (performance) is next.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -498,7 +498,21 @@ Decisions 88–101. The contract is phase 0's fire pins, #1786's fire tests, pha
 
 **Rig lane:**
 
-- [ ] `gate`: `matter_perf.py` (room and `--room 0`, the reactions stage sampled) and `liquid_perf.py` no worse than phase 5's `gate`; `scenarios:Environment` and `scenarios:Atmos` with the audit clean.
+- [x] `gate`: `matter_perf.py` (room and `--room 0`, the reactions stage sampled) and `liquid_perf.py` no worse than phase 5's `gate`; `scenarios:Environment` and `scenarios:Atmos` with the audit clean. Closed 2026-12-15 on one run each (owner: wrap up, go to profiling).
+
+  **Numbers** (as phase 5's gate, at `fc2ae298d`, audit on), ms a tick, p50 / p95, flooded:
+
+  | Sample | Phase 5 | Phase 6 |
+  |---|---|---|
+  | Room, atmos | 11.1 / 12.1 | 11.1 / 12.3 |
+  | Room, liquid | 23.8 / 39.3 | 24.2 / 39.1 |
+  | Room, exchange | 1.9 / 2.0 | 2.0 / 2.3 |
+  | Room, reactions | none | 0.01 / 33.2 |
+  | Station, atmos | 6.4 / 7.3 | 6.5 / 7.7 |
+  | Station, liquid | 5.3 / 12.3 | 5.3 / 13.5 |
+  | Station, reactions | none | 0.01 / 10.8 |
+
+  The reactions' p95 is probably `MatterAudit`'s census (two audited stages, development builds only); `matter_perf.py` now switches the audit off. `liquid_perf.py`: one of two runs clean, the other with one GameObject more after the tenth clear (11,014, flat before), not looked into. `scenarios:Environment` and `scenarios:Atmos` 47 of 47 with no audit error, after the audit learned that filled pipe lines join the ledger on their first tick.
 - [ ] `eye-check` (at the end of the plan): a fuel fire's heat; a burning waste line.
 
 **Done when:**

@@ -31,7 +31,7 @@ namespace SS3D.Systems.Testing
         private static readonly PerfErrors Errors = new();
         private static string OutputPath;
 
-        public static bool Handles(string opcode) => opcode is "matter_output" or "matter_sample" or "matter_room" or "matter_flood" or "matter_breach";
+        public static bool Handles(string opcode) => opcode is "matter_output" or "matter_audit" or "matter_sample" or "matter_room" or "matter_flood" or "matter_breach";
 
         /// <summary>Runs one of the test script's matter budget opcodes, and signals it done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
@@ -44,6 +44,11 @@ namespace SS3D.Systems.Testing
                     OutputPath = instruction.ArgsJoined;
                     MatterPerfRoom.Floor.Clear();
                     Describe();
+                    break;
+
+                // on or off: the development-only census, which a release server doesn't run, in or out of the ticks' times.
+                case "matter_audit":
+                    MatterAudit.Enabled = args[0] == "on";
                     break;
 
                 // <side>: a side × side floor walled in space beside the station, its air settled.
