@@ -280,7 +280,6 @@ MonoBehaviour:
   _componentIndexCache: 5
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
-  _debugShowTransitItems: 0
 --- !u!114 &7469834619507746928
 MonoBehaviour:
   m_ObjectHideFlags: 0

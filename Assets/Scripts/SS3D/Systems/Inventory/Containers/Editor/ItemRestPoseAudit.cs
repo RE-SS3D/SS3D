@@ -32,7 +32,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 instance.transform.SetPositionAndRotation(Vector3.zero, ItemPlacement.WorldRotation(prefab, 0f));
-                instance.SetVisibility(true);
+                ItemPlacementApplier.ShowCopy(instance);
                 bool any = false;
                 Bounds bounds = default;
                 foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())

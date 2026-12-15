@@ -33,6 +33,54 @@ class Sample
         public void HonoursPragmaSuppression() =>
             Assert.Empty(Run("#pragma warning disable SS3D0001 // reason\nSubSystems.Get<Tiles>()?.Refresh();\n#pragma warning restore SS3D0001"));
 
+        private const string RendererHides = @"
+using UnityEngine;
+namespace SS3D.Rendering.URP
+{
+    static class RendererHiding
+    {
+        static void Set(Renderer r, bool hidden) { r.forceRenderingOff = hidden; }
+    }
+}
+namespace Game
+{
+    class Limb
+    {
+        void Sever(Renderer r, LineRenderer line) { r.forceRenderingOff = true; r.enabled = false; line.enabled = false; }
+    }
+}";
+
+        [Fact]
+        public void FlagsARendererHideOutsideRendererHiding() =>
+            Assert.Equal(new[] { "SS3D0009:14", "SS3D0009:14", "SS3D0009:14" },
+                Harness.Run(new SingleWriterAnalyzer(), RendererHides));
+
+        private const string LivePlacements = @"
+using UnityEngine;
+namespace SS3D.Systems.Tile
+{
+    interface IConstructionService { bool TryPlaceItem(object so, Vector3 at, GameObject existingItem = null, object setup = null); }
+}
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemLifecycle
+    {
+        static void Track(SS3D.Systems.Tile.IConstructionService c, GameObject item) { c.TryPlaceItem(null, default, item); }
+    }
+}
+namespace Game
+{
+    class Drop
+    {
+        void Editor(SS3D.Systems.Tile.IConstructionService c) { c.TryPlaceItem(null, default); c.TryPlaceItem(null, default, null, null); c.TryPlaceItem(null, default, setup: null); }
+        void Release(SS3D.Systems.Tile.IConstructionService c, GameObject item) { c.TryPlaceItem(null, default, item); c.TryPlaceItem(null, default, existingItem: item); }
+    }
+}";
+
+        [Fact]
+        public void FlagsALiveItemPutOnTheMapOutsideItemLifecycle() =>
+            Assert.Equal(new[] { "SS3D0009:19", "SS3D0009:19" }, Harness.Run(new SingleWriterAnalyzer(), LivePlacements));
+
         [Fact]
         public void IgnoresTests() =>
             Assert.Empty(Run("SubSystems.Get<Tiles>()?.Refresh();", Harness.TestPath));
@@ -399,5 +447,130 @@ class Sample : MonoBehaviour
             Assert.Empty(Run("System.Type _type = typeof(PreLateUpdateEvent);", Harness.EditorPath));
             Assert.Empty(Run("System.Type _type = typeof(PreLateUpdateEvent);", Harness.TestPath, "SS3D.Tests.EditMode"));
         }
+    }
+
+    public sealed class SingleWriterTests
+    {
+        private const string Owned = @"
+using System.Collections.Generic;
+using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
+namespace Game
+{
+    class Holder
+    {
+        [SingleWriter(""Game.Applier"")] public int Applied;
+        [SingleWriter(""Game.Applier"")] public List<int> Items { get; } = new List<int>();
+        [SingleWriter(""Game.Applier"")] public readonly SyncVar<int> Synced = new SyncVar<int>();
+        [SingleWriter(""Game.Applier"")] public void SetHolder(int value) { Applied = value; }
+        public void Own() { Applied = 1; Synced.Value = 2; }
+    }
+";
+
+        private static string[] Run(string writer, string path = Harness.RuntimePath) =>
+            Harness.Run(new SingleWriterAnalyzer(), Owned + writer + @"
+}", path);
+
+        [Fact]
+        public void AllowsTheOwnerAndTheDeclaringType() =>
+            Assert.Empty(Run(@"
+    class Applier
+    {
+        void M(Holder h) { h.Applied = 3; h.Applied++; h.Items.Add(1); h.Synced.Value = 4; h.SetHolder(5); Nested.Go(h); }
+        static class Nested { public static void Go(Holder h) { h.Applied += 1; } }
+    }"));
+
+        [Fact]
+        public void FlagsEveryOtherWrite() =>
+            Assert.Equal(new[] { "SS3D0009:20", "SS3D0009:21", "SS3D0009:22", "SS3D0009:23", "SS3D0009:24", "SS3D0009:25" }, Run(@"
+    class Intruder
+    {
+        void M(Holder h)
+        {
+            h.Applied = 3;
+            h.Applied++;
+            h.Items.Add(1);
+            h.Synced.Value = 4;
+            h.SetHolder(5);
+            System.Threading.Interlocked.Exchange(ref h.Applied, 6);
+        }
+    }"));
+
+        [Fact]
+        public void AllowsReads() =>
+            Assert.Empty(Run(@"
+    class Reader
+    {
+        int M(Holder h) { foreach (int i in h.Items) { } return h.Applied + h.Synced.Value + h.Items.Count; }
+    }"));
+
+        private const string Despawns = @"
+using SS3D.Systems.Inventory.Items;
+using UnityEngine;
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemLifecycle
+    {
+        static void ServerDelete(Item item) { item.ServerManager.Despawn(item.gameObject); }
+    }
+}
+namespace Game
+{
+    class Raw
+    {
+        void M(Item item, PowerCell cell, GameObject other)
+        {
+            item.ServerManager.Despawn(item.gameObject);
+            item.ServerManager.Despawn(cell.NetworkObject);
+            item.ServerManager.Despawn(item.GameObject);
+            cell.Despawn();
+            item.ServerManager.Despawn(other);
+        }
+    }
+}";
+
+        [Fact]
+        public void FlagsAnItemDespawnOutsideItemLifecycle() =>
+            Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20" },
+                Harness.Run(new SingleWriterAnalyzer(), Despawns));
+
+        private const string TransformSync = @"
+using FishNet.Component.Transforming;
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemPlacementApplier
+    {
+        static void Sync(NetworkTransform t) { t.SetSynchronizePosition(true); t.SetSynchronizeRotation(true); }
+    }
+}
+namespace Game
+{
+    class Raw
+    {
+        void M(NetworkTransform t) { t.SetSynchronizePosition(false); t.SetSynchronizeRotation(false); }
+    }
+}";
+
+        [Fact]
+        public void FlagsANetworkTransformSyncToggleOutsideTheApplier() =>
+            Assert.Equal(new[] { "SS3D0009:14", "SS3D0009:14" }, Harness.Run(new SingleWriterAnalyzer(), TransformSync));
+
+        [Fact]
+        public void IgnoresTests() =>
+            Assert.Empty(Run(@"
+    class Fixture
+    {
+        void M(Holder h) { h.Applied = 3; }
+    }", Harness.TestPath));
+
+        [Fact]
+        public void HonoursPragmaSuppression() =>
+            Assert.Empty(Run(@"
+    class Intruder
+    {
+#pragma warning disable SS3D0009 // reason
+        void M(Holder h) { h.Applied = 3; }
+#pragma warning restore SS3D0009
+    }"));
     }
 }

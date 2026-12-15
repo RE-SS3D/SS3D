@@ -8,7 +8,7 @@ namespace SS3D.Systems.Assembly
 {
     /// <summary>
     /// Server helpers for spawning and dropping assembly items cleanly onto the floor
-    /// (lifted with <see cref="ItemUtility.Place"/> and registered via <see cref="IConstructionService.TryPlaceItem"/>).
+    /// (lifted with <see cref="ItemUtility.Place"/> and put on the map through <see cref="ItemLifecycle"/>).
     /// </summary>
     public static class AssemblyItemSpawner
     {
@@ -40,7 +40,7 @@ namespace SS3D.Systems.Assembly
                 spawned.SetStackCount(count);
             }
 
-            PlaceOnFloor(spawned, itemSo, drop, tiles);
+            PlaceOnFloor(spawned, drop);
             return spawned;
         }
 
@@ -120,10 +120,12 @@ namespace SS3D.Systems.Assembly
                 }
             }
 
-            PlaceOnFloor(spawned, itemSo, drop, tiles);
+            PlaceOnFloor(spawned, drop);
         }
 
-        /// <summary>Server: places an already-spawned loose item cleanly at rest on the floor and tracks it on the tilemap.</summary>
+        /// <summary>
+        /// Server: lets an already-spawned item go at rest on the floor, out of any container it is in, and puts it on the map.
+        /// </summary>
         public static void PlaceLooseAt(Item item, Vector3 worldPosition)
         {
             if (item == null)
@@ -133,22 +135,12 @@ namespace SS3D.Systems.Assembly
 
             Vector3 drop = worldPosition + Vector3.up * DropLift;
             Quaternion rest = ItemPlacement.WorldRotation(item, 0f);
-            ItemUtility.Place(item, drop, rest);
-
-            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.Construction != null
-                && item.Asset != null && tiles.GetAsset(item.Asset) is ItemObjectSo itemSo)
-            {
-                tiles.Construction.TryPlaceItem(itemSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, drop, rest, onSurface: true, ignoreConditions: true);
         }
 
-        private static void PlaceOnFloor(Item item, ItemObjectSo itemSo, Vector3 drop, TileSubSystem tiles)
+        private static void PlaceOnFloor(Item item, Vector3 drop)
         {
-            ItemUtility.Place(item, drop, item.transform.rotation);
-            if (tiles.Construction != null)
-            {
-                tiles.Construction.TryPlaceItem(itemSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, drop, item.transform.rotation, onSurface: true);
         }
     }
 }

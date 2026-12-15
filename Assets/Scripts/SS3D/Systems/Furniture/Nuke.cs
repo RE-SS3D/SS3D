@@ -92,6 +92,8 @@ namespace SS3D.Systems.Furniture
 
         public override void OnStopServer()
         {
+            // The device is going: the disk falls out of the slot.
+            LetGoOfDisk();
             SceneRegistry<Nuke>.Unregister(this);
             base.OnStopServer();
         }
@@ -199,22 +201,18 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            if (disk.Container != null)
+            Bounds bounds = DeviceBounds();
+            if (!ItemLifecycle.ServerReleaseToWorld(disk, new Vector3(bounds.center.x, bounds.max.y, bounds.center.z),
+                    transform.rotation, onSurface: true))
             {
-                disk.Container.RemoveItem(disk);
-                if (disk.Container != null)
-                {
-                    return false;
-                }
+                return false;
             }
 
             disk.GiveOwnership(null);
-            Bounds bounds = DeviceBounds();
-            ItemUtility.Place(disk, new Vector3(bounds.center.x, bounds.max.y, bounds.center.z), transform.rotation);
             _slotPosition = disk.transform.position;
             _slotRotation = disk.transform.rotation;
             _disk = disk;
-            SetDiskKinematic(true);
+            disk.ServerSetHold(ItemHolds.NukeSlot, true);
             Apply(State.WithDisk(true));
             GamemodeEventLog.Write(this, "Nuke disk loaded into the nuke in {location}", LocationName());
             PlayAtDevice(NukeAudioTrackIds.DiskInsert, 8f);
@@ -350,49 +348,18 @@ namespace SS3D.Systems.Furniture
                 && Vector3.Distance(_disk.transform.position, _slotPosition) <= SlotTolerance;
             if (!seated)
             {
-                if (_disk.IsSpawned && _disk.Container == null)
-                {
-                    SetDiskKinematic(false);
-                }
-
+                LetGoOfDisk();
                 _disk = null;
                 Apply(State.WithDisk(false));
-                return;
-            }
-
-            // Leaving the hand unfreezes the item; hold it in the slot.
-            Rigidbody body = _disk.GetComponent<Rigidbody>();
-            if (body != null && !body.isKinematic)
-            {
-                SetDiskKinematic(true);
-                ItemUtility.SetWorldPose(_disk.transform, _slotPosition, _slotRotation);
             }
         }
 
-        private void SetDiskKinematic(bool kinematic)
+        /// <summary>Server: the slot no longer holds the disk. A stored disk was let go when it was stored.</summary>
+        private void LetGoOfDisk()
         {
-            if (_disk == null)
+            if (_disk != null && _disk.IsSpawned && _disk.Container == null)
             {
-                return;
-            }
-
-            if (kinematic)
-            {
-                Rigidbody body = _disk.GetComponent<Rigidbody>();
-                if (body != null)
-                {
-                    if (!body.isKinematic)
-                    {
-                        body.linearVelocity = Vector3.zero;
-                        body.angularVelocity = Vector3.zero;
-                    }
-
-                    body.isKinematic = true;
-                }
-            }
-            else
-            {
-                _disk.Unfreeze();
+                _disk.ServerSetHold(ItemHolds.NukeSlot, false);
             }
         }
 

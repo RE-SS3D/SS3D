@@ -7,6 +7,7 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -51,6 +52,12 @@ namespace SS3D.Systems.Admin.Inspector
                     throw new InspectRefusedException("The tile map couldn't clear " + name);
                 }
 
+                return "Deleted " + name;
+            }
+
+            if (root.TryGetComponent(out Item item))
+            {
+                ItemLifecycle.ServerDelete(item);
                 return "Deleted " + name;
             }
 

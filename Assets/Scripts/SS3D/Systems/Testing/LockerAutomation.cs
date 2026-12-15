@@ -244,7 +244,7 @@ namespace SS3D.Systems.Testing
 
         private static void CheckLoose(string step, Item item, Bounds locker)
         {
-            if (item.LocalHolder != null || !Shows(item))
+            if (item.AppliedHolder != null || !Shows(item))
                 throw new InvalidOperationException($"{step}: {item.name} isn't lying loose in sight");
 
             if (locker.Contains(item.transform.position) || item.transform.position.y > 0.6f)
