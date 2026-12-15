@@ -108,5 +108,21 @@ namespace SS3D.Systems.Liquids
 
         // A side's way out of the tile (0 +Z, 1 +X, 2 −Z, 3 −X).
         private static Vector2 Toward(int side) => side switch { 0 => Vector2.up, 1 => Vector2.right, 2 => Vector2.down, _ => Vector2.left };
+
+        /// <summary>How readily liquid crosses the edge between two tiles: fixed per edge, 0.5 to 1.5.</summary>
+        public static float Pace(TileCoord a, TileCoord b)
+        {
+            if (a.Grid.x > b.Grid.x || (a.Grid.x == b.Grid.x && a.Grid.y > b.Grid.y))
+            {
+                (a, b) = (b, a);
+            }
+
+            uint hash = (uint)a.Grid.x * 73856093u ^ (uint)a.Grid.y * 19349663u ^ (uint)b.Grid.x * 83492791u
+                        ^ (uint)b.Grid.y * 2654435761u;
+            hash ^= hash >> 15;
+            hash *= 2246822519u;
+            hash ^= hash >> 13;
+            return 0.5f + (hash % 1001u) / 1000f;
+        }
     }
 }

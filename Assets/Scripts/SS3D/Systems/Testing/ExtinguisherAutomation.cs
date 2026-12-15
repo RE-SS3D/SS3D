@@ -11,6 +11,7 @@ using SS3D.Systems.Firefighting;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -70,7 +71,8 @@ namespace SS3D.Systems.Testing
             FireExtinguisher extinguisher = Subject.Stored.GetComponent<FireExtinguisher>();
             AtmosSimulation air = SubSystems.Get<AtmosSubSystem>().Simulation;
             yield return Wait(() => extinguisher.SafetyOff, timeoutSeconds, "assert_extinguisher_used: the client to take the safety off");
-            air.SetTemperature(new TileCoord(air.MapId, Mathf.RoundToInt(HotSpot.x), Mathf.RoundToInt(HotSpot.z)), HeatKelvin);
+            SubSystems.Get<AtmosSubSystem>().LedgerSite.SetKelvinNow(
+                new TileCoord(air.MapId, Mathf.RoundToInt(HotSpot.x), Mathf.RoundToInt(HotSpot.z)), HeatKelvin, MatterAccount.Admin);
             yield return Wait(() => extinguisher.Water <= ExtinguisherSpray.MaxWater - (Sprays * ExtinguisherSpray.WaterPerSpray), timeoutSeconds,
                 "assert_extinguisher_used: the client to spray");
             air.TryGetCellTemperature(new TileCoord(air.MapId, Mathf.RoundToInt(HotSpot.x), Mathf.RoundToInt(HotSpot.z)), out float temperature);

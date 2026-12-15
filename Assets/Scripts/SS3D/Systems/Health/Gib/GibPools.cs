@@ -82,7 +82,8 @@ namespace SS3D.Systems.Health
                 Pool pool = Falling[i];
                 if (Time.time >= pool.When)
                 {
-                    liquids.ServerPour(pool.At, CoreReagents.Blood, pool.Litres, FloorLiquidTileHeat.BodyKelvin);
+                    liquids.Moves.Pour(pool.At, MatterSite.External(MatterAccount.Metabolism), CoreReagents.Blood, pool.Litres,
+                        FloorLiquidTileHeat.BodyKelvin);
                     Falling.RemoveAt(i);
                 }
             }

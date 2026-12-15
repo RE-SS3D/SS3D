@@ -1,17 +1,20 @@
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Pipes
 {
     /// <summary>
-    /// Server-side gas pipe network bulk simulation and turf interface transfers.
+    /// Server-side gas pipe network bulk simulation and turf interface transfers. Every move between a network and a cell goes
+    /// through the exchange ledger (2026-12_matter-model.md, Decision 73), the networks bound as <see cref="PipeReservoirs"/>.
     /// </summary>
     public sealed class AtmosPipeSimulation
     {
         private readonly GasPipeNetworkRegistry _registry;
+        private readonly AtmosLedgerSite _cells;
         private readonly AtmosSimulation _turf;
-        private readonly float[] _specificHeats;
+        private readonly PipeReservoirs _reservoirs;
+        private MatterLedger _boundTo;
         private readonly int _gasTypeCount;
         private readonly AtmosPipeObserver _observer;
 
@@ -25,15 +28,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public AtmosPipeSimulation(
             GasPipeNetworkRegistry registry,
-            AtmosSimulation turf,
-            float[] specificHeats,
+            AtmosLedgerSite cells,
             int gasTypeCount,
             AtmosPipeObserver observer,
             ulong? toxicGases = null)
         {
             _registry = registry;
-            _turf = turf;
-            _specificHeats = specificHeats;
+            _cells = cells;
+            _turf = cells.Simulation;
+            _reservoirs = new PipeReservoirs(registry, cells);
             _gasTypeCount = gasTypeCount;
             _observer = observer;
             ToxicGases = toxicGases ?? 1UL << AtmosConstants.Plasma.Value;
@@ -61,26 +64,37 @@ namespace SS3D.Systems.Atmospherics.Pipes
             out float actuallyMoved)
         {
             actuallyMoved = 0f;
+            MatterLedger ledger = BoundLedger();
+            ushort reagent = _cells.ReagentOf(gasId.Value);
             if (requestedMoles <= 0f
+                || ledger == null
+                || reagent == ReagentRegistry.None
                 || networkId.IsNone
                 || gasId.Value >= _gasTypeCount
-                || !_registry.TryGetNetwork(networkId, out GasPipeNetworkRecord network))
+                || !_registry.TryGetNetwork(networkId, out _)
+                || !_cells.TryGetSite(turfCell, out MatterSite cell))
             {
                 return false;
             }
 
-            if (!_turf.TryGetCellIndex(turfCell, out int cellIndex))
-                return false;
-
+            MatterSite pipe = PipeReservoirs.Network(networkId);
             switch (direction)
             {
                 case PipeTransferDirection.ToNetwork:
-                    return TransferTurfToNetwork(network, gasId, requestedMoles, turfCell, cellIndex, out actuallyMoved);
+                    actuallyMoved = ledger.TransferNow(cell, pipe, reagent, requestedMoles);
+                    break;
                 case PipeTransferDirection.ToTurf:
-                    return TransferNetworkToTurf(network, gasId, requestedMoles, turfCell, cellIndex, out actuallyMoved);
+                    actuallyMoved = ledger.TransferNow(pipe, cell, reagent, requestedMoles);
+                    break;
                 default:
                     return false;
             }
+
+            if (actuallyMoved <= 0f)
+                return false;
+
+            _turf.ActivateRegion(turfCell, 1);
+            return true;
         }
 
         public float GetTotalMolesAcrossNetworks()
@@ -92,78 +106,35 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return total;
         }
 
-        private bool TransferTurfToNetwork(
-            GasPipeNetworkRecord network,
-            GasId gasId,
-            float requestedMoles,
-            TileCoord turfCell,
-            int cellIndex,
-            out float actuallyMoved)
+        /// <summary>The ledger the cells use, with the networks bound to it (rebound when the ledger changes).</summary>
+        private MatterLedger BoundLedger()
         {
-            actuallyMoved = 0f;
-            if (!_turf.TryRemoveMoles(turfCell, gasId, requestedMoles, out float removed, out float sourceTemperature))
-                return false;
-
-            actuallyMoved = removed;
-            if (actuallyMoved <= 0f)
-                return false;
-
-            float specificHeat = GetSpecificHeat(gasId);
-            float currentCapacity = network.GetHeatCapacity(_specificHeats, _gasTypeCount);
-            network.Moles[gasId.Value] += actuallyMoved;
-            network.Temperature = AtmosPipeThermo.BlendTemperature(
-                network.Temperature,
-                currentCapacity,
-                actuallyMoved,
-                specificHeat,
-                sourceTemperature);
-
-            _turf.ActivateRegion(turfCell, 1);
-            return true;
-        }
-
-        private bool TransferNetworkToTurf(
-            GasPipeNetworkRecord network,
-            GasId gasId,
-            float requestedMoles,
-            TileCoord turfCell,
-            int cellIndex,
-            out float actuallyMoved)
-        {
-            actuallyMoved = 0f;
-            float available = network.Moles[gasId.Value];
-            if (available <= 0f)
-                return false;
-
-            actuallyMoved = Mathf.Min(requestedMoles, available);
-            if (actuallyMoved <= 0f)
-                return false;
-
-            float specificHeat = GetSpecificHeat(gasId);
-            float sourceTemperature = network.Temperature;
-            network.Moles[gasId.Value] -= actuallyMoved;
-
-            if (network.GetTotalMoles(_gasTypeCount) <= 0f)
-                network.Temperature = AtmosConstants.StandardTemperature;
-
-            if (!_turf.TryAddMolesAtTemperature(turfCell, gasId, actuallyMoved, sourceTemperature))
+            MatterLedger ledger = _cells.Ledger;
+            if (ledger != null && !ReferenceEquals(ledger, _boundTo))
             {
-                network.Moles[gasId.Value] += actuallyMoved;
-                return false;
+                ledger.Bind(MatterSiteKind.Pipe, _reservoirs);
+                _boundTo = ledger;
             }
 
-            _turf.ActivateRegion(turfCell, 1);
-            return true;
+            return ledger;
         }
 
+        // A removed segment's gas goes to its tile through the ledger; with no cell there it goes to space.
         private void ReleaseRemovedSegmentGas()
         {
             IReadOnlyList<PipeGasRelease> releases = _registry.PendingReleases;
-            for (int i = 0; i < releases.Count; i++)
+            MatterLedger ledger = BoundLedger();
+            for (int i = 0; i < releases.Count && ledger != null; i++)
             {
                 PipeGasRelease release = releases[i];
-                for (int gasId = 0; gasId < _gasTypeCount; gasId++)
-                    _turf.TryAddMolesAtTemperature(release.Coord, new GasId((ushort)gasId), release.Moles[gasId], release.Temperature);
+                MatterSite from = PipeReservoirs.Release(i);
+                MatterSite to = _cells.TryGetSite(release.Coord, out MatterSite cell) ? cell : MatterSite.External(MatterAccount.Space);
+                for (int gasId = 0; gasId < _gasTypeCount && gasId < release.Moles.Length; gasId++)
+                {
+                    ushort reagent = _cells.ReagentOf(gasId);
+                    if (release.Moles[gasId] > 0f && reagent != ReagentRegistry.None)
+                        ledger.TransferNow(from, to, reagent, release.Moles[gasId]);
+                }
 
                 _turf.ActivateRegion(release.Coord, 1);
             }
@@ -171,8 +142,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _registry.ClearPendingReleases();
         }
 
+        // A network takes the mean temperature of the tiles its segments run under: the pipe walls are the station's structure
+        // at the room's temperature, so the heat comes from or goes to the structure account through the ledger. An empty
+        // network holds no heat and just takes the reading.
         private void UpdateNetworkTemperatures()
         {
+            MatterLedger ledger = BoundLedger();
             foreach (GasPipeNetworkRecord record in _registry.NetworkRecords)
             {
                 if (record.Segments.Count == 0)
@@ -190,18 +165,26 @@ namespace SS3D.Systems.Atmospherics.Pipes
                     }
                 }
 
-                if (sampleCount > 0)
-                    record.Temperature = sumTemperature / sampleCount;
+                if (sampleCount == 0)
+                    continue;
+
+                float target = sumTemperature / sampleCount;
+                MatterSite pipe = PipeReservoirs.Network(record.Id);
+                if (!_reservoirs.TryGetHeat(pipe.Index, out float kelvin, out float capacity))
+                {
+                    record.Temperature = target;
+                    continue;
+                }
+
+                float joules = (target - kelvin) * capacity;
+                MatterSite structure = MatterSite.External(MatterAccount.Structure);
+                if (ledger == null)
+                    continue;
+                if (joules > 0f)
+                    ledger.HeatNow(structure, pipe, joules);
+                else if (joules < 0f)
+                    ledger.HeatNow(pipe, structure, -joules);
             }
-        }
-
-        private float GetSpecificHeat(GasId gasId)
-        {
-            if (_specificHeats == null || gasId.Value >= _specificHeats.Length)
-                return 1f;
-
-            float value = _specificHeats[gasId.Value];
-            return value > 0f ? value : 1f;
         }
     }
 }

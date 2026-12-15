@@ -1,6 +1,7 @@
 using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -81,6 +82,24 @@ namespace EditorTests.Atmospherics
             }
 
             return simulation;
+        }
+
+        /// <summary>
+        /// The simulation's cells bound to a fresh exchange ledger over the core reagent registry, as the server binds them
+        /// (2026-12_matter-model.md, Decision 63): every write into the cells goes through it.
+        /// </summary>
+        internal static AtmosLedgerSite Ledgered(AtmosSimulation simulation)
+        {
+            ReagentRegistry registry = UnityEditor.AssetDatabase.LoadAssetAtPath<ReagentRegistry>(
+                "Assets/Content/Systems/Substances/CoreReagentRegistry.asset");
+            registry.Initialize();
+            var ledger = new MatterLedger(registry.Count);
+            var cells = new AtmosLedgerSite(simulation, AtmosGasTable.SpecificHeats(registry), AtmosLedgerSite.GasSlots(registry))
+            {
+                Ledger = ledger,
+            };
+            ledger.Bind(MatterSiteKind.Cell, cells);
+            return cells;
         }
 
         internal static int InteriorOrigin => 1;

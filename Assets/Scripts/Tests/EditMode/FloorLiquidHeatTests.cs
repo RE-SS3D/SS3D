@@ -149,14 +149,19 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Water_AtItsBoilingPoint_BoilsAway()
+        public void Water_InAirPastItsBoilingPoint_BoilsAway_AsFastAsTheAirHeatsIt()
         {
             _terrain.Floor(0, 0, 0, 0);
             Pour(Tile(0, 0), 2f, Water);
             _air.Temperature = 400f;
             Feel(15);
 
-            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(0f), "boiled away");
+            // Boiling takes its latent heat (2026-12_matter-model.md Decision 69): held at 373 K, it boils off only as fast as
+            // the air's heat reaches it, not at the old 7 s.
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.GreaterThan(0f).And.LessThan(2f), "boiling");
+            Assert.That(_tiles.KelvinAt(Tile(0, 0)), Is.EqualTo(373.15f).Within(0.5f), "at its boiling point");
+            Feel(60);
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.LessThan(0.1f), "nearly boiled away: the last of it boils slower, as less of it takes the air's heat");
         }
 
         [Test]

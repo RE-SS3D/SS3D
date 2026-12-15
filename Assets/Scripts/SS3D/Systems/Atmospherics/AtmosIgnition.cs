@@ -1,5 +1,6 @@
 using System;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -37,8 +38,9 @@ namespace SS3D.Systems.Atmospherics
         /// True when the exposure set the cell alight; false when it can't burn, or is already past ignition and burns
         /// (or will) on its own.
         /// </summary>
-        public static bool TryExpose(AtmosSimulation simulation, TileCoord coord, float sourceTemperature)
+        public static bool TryExpose(AtmosLedgerSite cells, TileCoord coord, float sourceTemperature)
         {
+            AtmosSimulation simulation = cells?.Simulation;
             Exposed?.Invoke(simulation, coord, sourceTemperature);
             if (simulation == null || !simulation.TryGetCellTemperature(coord, out float cellTemperature)
                 || cellTemperature >= AtmosFluxConstants.PlasmaIgnitionTemperature)
@@ -53,8 +55,8 @@ namespace SS3D.Systems.Atmospherics
                 return false;
             }
 
-            simulation.SetTemperature(coord, sourceTemperature);
-            return true;
+            // The flame's heat comes from the fire account, through the ledger (Decision 67).
+            return cells.SetKelvinNow(coord, sourceTemperature, MatterAccount.Fire);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

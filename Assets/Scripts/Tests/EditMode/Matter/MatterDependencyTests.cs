@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using SS3D.Attributes;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode.Matter
@@ -12,7 +16,8 @@ namespace SS3D.Tests.EditMode.Matter
     /// matter tick (<c>Systems/Substances</c>) sit at the bottom and import no reservoir; atmos imports no other reservoir;
     /// floor liquid and bodies reach atmos, and bodies reach floor liquid, only from the files listed here, which may only
     /// shrink (phase 5 moves breathing and bleeding onto the ledger). It reads runtime source, outside <c>Editor/</c>, as G4
-    /// (<c>SystemsFolderCycleTests</c>) does.
+    /// (<c>SystemsFolderCycleTests</c>) does. And reservoir folders reach each other's matter only through Substances' ledger
+    /// (Decision 81 (3)): no reservoir's <c>[SingleWriter]</c> names a writer in another reservoir's folder.
     /// </summary>
     public sealed class MatterDependencyTests
     {
@@ -37,7 +42,7 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 "Health/AtmosAlertStackMapper.cs", "Health/AtmosScreenEffectMapper.cs", "Health/CharacterSootRules.cs",
                 "Health/HealthEnvironmentExposure.cs", "Health/HealthEnvironmentState.cs", "Health/HumanHealthController.cs",
-                // #1821's leaking tank, ticked by atmos as a canister is. Phase 5 moves its gas and heat onto the ledger.
+                // Ticked by atmos as a turf device, as a canister is; its gas and heat move on the ledger (Decision 87).
                 "Health/GasTankItemExtension.cs",
             },
             [("Health", "Liquids")] = new[]
@@ -85,6 +90,40 @@ namespace SS3D.Tests.EditMode.Matter
                 "Decision 60 (2): matter folders import Substances, not each other. Move what both need into Substances (an "
                 + "interface, a value type), or post to the exchange ledger (phase 5). New imports:\n  " + string.Join("\n  ", wrong));
             Assert.That(gone, Is.Empty, "Lock the gain in: remove these from MatterDependencyTests.Listed:\n  " + string.Join("\n  ", gone));
+        }
+
+        [Test]
+        public void ReservoirWriters_AreTheirOwnFolders_OrTheLedger()
+        {
+            var crossing = new List<string>();
+            foreach (Type reservoir in typeof(MatterLedger).Assembly.GetTypes().Where(type => type.IsDefined(typeof(MatterReservoirAttribute), false)))
+            {
+                string home = FolderOf(reservoir.Namespace);
+                Assert.That(Allowed.ContainsKey(home), Is.True, $"{reservoir.FullName} is a reservoir outside the matter folders");
+                foreach (MemberInfo member in reservoir.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public
+                    | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                {
+                    SingleWriterAttribute mark = member.GetCustomAttribute<SingleWriterAttribute>();
+                    foreach (string writer in mark?.Writers ?? Array.Empty<string>())
+                    {
+                        string folder = FolderOf(writer);
+                        if (folder != home && folder != "Substances")
+                        {
+                            crossing.Add($"{reservoir.Name}.{member.Name} names {writer}");
+                        }
+                    }
+                }
+            }
+
+            Assert.That(crossing, Is.Empty, "Decision 81 (3): one reservoir's matter is written by its own folder or through the "
+                + "ledger, never by another reservoir's code. Post a transfer instead:\n  " + string.Join("\n  ", crossing));
+        }
+
+        // SS3D.Systems.Liquids.FloorLiquidTiles → Liquids.
+        private static string FolderOf(string fullName)
+        {
+            string[] parts = (fullName ?? string.Empty).Split('.');
+            return parts.Length > 2 && parts[0] == "SS3D" && parts[1] == "Systems" ? parts[2] : string.Empty;
         }
 
         private static IEnumerable<(string File, string To)> Imports(string folder)

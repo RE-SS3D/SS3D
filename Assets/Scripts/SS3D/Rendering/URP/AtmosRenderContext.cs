@@ -21,6 +21,9 @@ namespace SS3D.Rendering.URP
             public Texture2D Pressure;
             public Texture2D Temperature;
             public Texture2D Composition;
+
+            /// <summary>Water vapour, R8 in steps of 0.1 mol (2026-12_matter-model.md Decision 74); null draws none.</summary>
+            public Texture2D Vapour;
             public Texture2D Flow;
             public Texture2D FireIntensity;
             public Texture2D Mask;

@@ -87,5 +87,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "Every reservoir and message names a reagent by its ushort registry index; string ids are for authoring and saves (matter model, Decision 60 (3)). A lookup by name in gameplay code is a dictionary walk on a hot path and a string waiting to reach the wire.",
             helpLinkUri: HelpBase + "ss3d0010");
+
+        public static readonly DiagnosticDescriptor MatterReservoir = new(
+            "SS3D0011",
+            "Matter stays in reservoirs",
+            "{0}",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Matter lives in reservoirs marked [MatterReservoir] and moves between them only through the exchange ledger (matter model, Decisions 72, 81). A mix held elsewhere, a writable view handed out, or an unmarked mutator would let a new system create or lose matter beside the ledger.",
+            helpLinkUri: HelpBase + "ss3d0011");
     }
 }

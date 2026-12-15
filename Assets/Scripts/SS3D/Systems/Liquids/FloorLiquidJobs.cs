@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Unity.Burst;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
 
@@ -174,6 +175,9 @@ namespace SS3D.Systems.Liquids
         // Side + 1).
         private const int Padded = Side + 3;
 
+        /// <summary>The cells one worker needs.</summary>
+        public const int ScratchCells = Padded * Padded;
+
         /// <summary>Per chunk: the ground slots of the 3 × 3 chunks round it, row by row from −X−Z, −1 where unsampled.</summary>
         [ReadOnly] public NativeArray<int> Around;
 
@@ -199,6 +203,15 @@ namespace SS3D.Systems.Liquids
         /// <summary>Per chunk: lowest and highest vertex, and the deepest.</summary>
         [NativeDisableParallelForRestriction] public NativeArray<float3> Extents;
 
+        /// <summary>
+        /// Every worker's cells, <see cref="ScratchCells"/> each, by <see cref="Worker"/>. Not <c>Allocator.Temp</c>: 20 KB taken
+        /// and freed a mesh on every worker at once went through Unity's shared heap, and a worker's cells were unmapped under
+        /// it as another released the heap's block (a SIGSEGV in the perf run, 2026-12-15; Unity 6000.3.28f1).
+        /// </summary>
+        [NativeDisableParallelForRestriction] public NativeArray<Cell> Scratch;
+
+        [NativeSetThreadIndex] public int Worker;
+
         public float PeakDepth;
         public float Lift;
         public float NormalExaggeration;
@@ -223,7 +236,7 @@ namespace SS3D.Systems.Liquids
         // so the level stays up against the wall rather than dipping at every tile's side.
         private const float HeldOverlap = 0.25f;
 
-        private struct Cell
+        internal struct Cell
         {
             public float Ground;
             public float Depth;
@@ -245,7 +258,7 @@ namespace SS3D.Systems.Liquids
 
         public void Execute(int index)
         {
-            NativeArray<Cell> cells = new(Padded * Padded, Allocator.Temp);
+            NativeArray<Cell> cells = Scratch.GetSubArray(Worker * ScratchCells, ScratchCells);
             float fallback = BaseY[index];
 
             for (int pz = 0; pz < Padded; pz++)
@@ -308,7 +321,6 @@ namespace SS3D.Systems.Liquids
             }
 
             Extents[index] = new float3(lowest, highest, deepest);
-            cells.Dispose();
         }
 
         // The liquid at a cell counted from this chunk's corner: the mounds of the blobs allowed on its tile.

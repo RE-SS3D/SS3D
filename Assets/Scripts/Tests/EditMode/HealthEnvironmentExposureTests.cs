@@ -261,7 +261,7 @@ namespace EditorTests
                 tankFill: 1f);
 
             Assert.AreEqual(0f, env.AtmosphereBreathability);
-            Assert.Greater(HealthEnvironmentExposure.ToxinIntakeFromPlasma(env.PlasmaMoleFraction), 0f);
+            Assert.Greater(HealthEnvironmentExposure.InhaledPlasmaMoles(env.PlasmaMoleFraction, 1f), 0f);
         }
 
         [Test]
@@ -272,7 +272,7 @@ namespace EditorTests
 
             HealthEnvironmentState env = HealthEnvironmentExposure.BreatheFromTank(room, OxygenTank, tankFill: 1f);
 
-            Assert.AreEqual(0f, HealthEnvironmentExposure.ToxinIntakeFromPlasma(env.PlasmaMoleFraction));
+            Assert.AreEqual(0f, HealthEnvironmentExposure.InhaledPlasmaMoles(env.PlasmaMoleFraction, 1f));
         }
 
         [Test]
@@ -284,7 +284,7 @@ namespace EditorTests
                 tankFill: 0f);
 
             Assert.AreEqual(0f, env.AtmosphereBreathability);
-            Assert.AreEqual(0f, HealthEnvironmentExposure.ToxinIntakeFromPlasma(env.PlasmaMoleFraction));
+            Assert.AreEqual(0f, HealthEnvironmentExposure.InhaledPlasmaMoles(env.PlasmaMoleFraction, 1f));
         }
 
         [Test]

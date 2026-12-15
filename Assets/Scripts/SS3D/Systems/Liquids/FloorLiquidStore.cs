@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System;
 using SS3D.Systems.Tile;
 using Unity.Collections;
@@ -7,6 +8,7 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>A floor tile as liquid keeps it (<see cref="FloorLiquidStore"/>): blittable, for the step's jobs.</summary>
+    [MatterState]
     internal struct FloorLiquidCell
     {
         public FloorLiquidMix Mix;
@@ -46,15 +48,17 @@ namespace SS3D.Systems.Liquids
     /// What left a tile in a step and what ran into it: the litres of that which were dry, the joules it brought, where it
     /// first came in, and the litres the wind drove in and where, by litres.
     /// </summary>
+    [MatterState]
     internal struct FloorLiquidChange
     {
-        public float Out;
+        // Litres of each kind that ran out, in the places the tile's mix has them.
+        public float4 Out;
+
+        // What runs into space of it, left on the tile for the ledger to take (FloorLiquidStepJob.Book).
+        public float Spilled;
         public FloorLiquidMix In;
         public float DryIn;
         public float HeatIn;
-
-        // The heat capacity of what ran in: In holds four kinds, and what runs in past them is named after its main kind.
-        public float CapacityIn;
         public bool HasArrival;
         public float FloorY;
         public Vector2 First;
@@ -64,7 +68,7 @@ namespace SS3D.Systems.Liquids
 
     /// <summary>
     /// A wet cell's ways out, cached with it: the cell on each side and past each corner (−1 where there is none), and each
-    /// edge's <see cref="FloorLiquidTiles.Pace"/>. Built when the cell gets wet, and for every wet cell when the grid grows.
+    /// edge's <see cref="FloorLiquidEdges.Pace"/>. Built when the cell gets wet, and for every wet cell when the grid grows.
     /// </summary>
     internal struct FloorLiquidLinks
     {
@@ -112,6 +116,7 @@ namespace SS3D.Systems.Liquids
     /// <see cref="Sync"/> keeps it on its grid: a grown grid grows the arrays and moves nothing; a new grid source moves every
     /// wet cell over by its tile, and drops one the new grid hasn't. Owns native memory: dispose it.
     /// </summary>
+    [MatterReservoir]
     internal sealed class FloorLiquidStore : IDisposable
     {
         private const int LeastCapacity = 256;
@@ -148,6 +153,7 @@ namespace SS3D.Systems.Liquids
 
         public int CellCount => _cellCount;
 
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public NativeArray<FloorLiquidCell> Cells => _cells;
 
         public NativeArray<FloorLiquidLinks> Links => _links;
@@ -160,6 +166,7 @@ namespace SS3D.Systems.Liquids
         public NativeArray<Vector2> Wind => _wind;
 
         /// <summary>The step's scratch: each cell's change, valid where its stamp is the step's.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public NativeArray<FloorLiquidChange> Changes => _changes;
 
         public NativeArray<int> ChangeStamps => _changeStamp;
@@ -188,6 +195,7 @@ namespace SS3D.Systems.Liquids
 
         public bool IsWet(int cell) => _wetSlot[cell] >= 0;
 
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public void SetCell(int cell, in FloorLiquidCell value) => _cells[cell] = value;
 
         public bool IsAwake(int cell) => _awakeSlot[cell] >= 0;
@@ -196,6 +204,7 @@ namespace SS3D.Systems.Liquids
         /// Puts the store on <paramref name="grid"/>, as it is now. Returns the wet cells the move dropped (a new source with no
         /// cell for their tile), or 0. A null grid keeps everything as it was.
         /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public int Sync(IFloorLiquidGrid grid)
         {
             if (grid == null)
@@ -221,6 +230,7 @@ namespace SS3D.Systems.Liquids
         public void AddWet(int cell) => FloorLiquidList.Add(_wet, _wetSlot, cell);
 
         /// <summary>Dries a cell: it leaves the wet and awake lists and holds nothing.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public void RemoveWet(int cell)
         {
             Sleep(cell);
@@ -249,6 +259,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Dries every cell, keeping the arrays and the grid.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public void Clear()
         {
             for (int i = 0; i < _wet.Length; i++)
@@ -299,11 +310,11 @@ namespace SS3D.Systems.Liquids
             for (int way = 0; way < 4; way++)
             {
                 links.Sides[way] = Grid.Beside(cell, way);
-                links.SidePace[way] = FloorLiquidTiles.Pace(coord, FloorLiquidTiles.Beside(coord, way));
+                links.SidePace[way] = FloorLiquidEdges.Pace(coord, FloorLiquidTiles.Beside(coord, way));
 
                 TileCoord past = FloorLiquidEdges.Diagonal(coord, way);
                 links.Corners[way] = Grid.TryGetIndex(past, out int corner) ? corner : -1;
-                links.CornerPace[way] = FloorLiquidTiles.Pace(coord, past);
+                links.CornerPace[way] = FloorLiquidEdges.Pace(coord, past);
             }
 
             return links;

@@ -26,7 +26,7 @@ MonoBehaviour:
   _bodyEffects: []
   _solidHeatCapacity: 47
   _liquidHeatCapacity: 85
-  _gasHeatCapacity: 3
+  _gasHeatCapacity: 3.802054
   _latentHeatOfFusion: 9020
   _latentHeatOfVaporisation: 16200
   _gasForm:

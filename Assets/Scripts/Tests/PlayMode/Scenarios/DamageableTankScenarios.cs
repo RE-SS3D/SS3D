@@ -198,7 +198,7 @@ namespace SS3D.Tests
             SubstanceContainer emptyContainer = emptyFuel.GetComponentInChildren<SubstanceContainer>(true);
             LiquidContainerDamageLink emptyLink = emptyFuel.GetComponent<LiquidContainerDamageLink>();
             LeakableLiquidContainer emptyLeak = emptyFuel.GetComponentInChildren<LeakableLiquidContainer>(true);
-            emptyContainer.Empty();
+            emptyContainer.Empty(MatterAccount.Admin);
 
             Atmos.ServerExposeHeat(emptyPos, 1000f);
             yield return Hold(0.2f);
@@ -259,7 +259,7 @@ namespace SS3D.Tests
 
             // 2. Taser (non-damaging) shooting a welding fuel puddle does NOT ignite it.
             Vector3 fuelPuddlePos = new(-1f, 0f, 1f);
-            Assert.IsTrue(Liquids.ServerPour(fuelPuddlePos, SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), 1.5f), "pour welding fuel puddle");
+            Assert.IsTrue(PourPuddle(fuelPuddlePos, ReagentIds.WeldingFuel), "pour welding fuel puddle");
             yield return Hold(0.25f);
 
             EmptyHands(Body);
@@ -291,7 +291,7 @@ namespace SS3D.Tests
 
             // 4. Damaging rifle shot into an oil puddle also ignites floor liquid fire (explicit SS3D /tg/ fuel_pool parity).
             Vector3 oilPuddlePos = new(1f, 0f, 1f);
-            Assert.IsTrue(Liquids.ServerPour(oilPuddlePos, SubstancesSubSystem.IndexOf(ReagentIds.Oil), 1.5f), "pour oil puddle");
+            Assert.IsTrue(PourPuddle(oilPuddlePos, ReagentIds.Oil), "pour oil puddle");
             yield return Hold(0.25f);
 
             for (int shot = 0; shot < 3 && !FloorLiquidFlames.ServerIsInFire(oilPuddlePos); shot++)
@@ -324,6 +324,9 @@ namespace SS3D.Tests
         }
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        private static bool PourPuddle(Vector3 at, string reagentId) =>
+            Liquids.Moves.Pour(at, MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf(reagentId), 1.5f);
 
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {

@@ -23,6 +23,7 @@
     <Compile Include="FindObjectAnalyzer.cs" />
     <Compile Include="FishNet3Analyzer.cs" />
     <Compile Include="LegacyUiAnalyzer.cs" />
+    <Compile Include="MatterReservoirAnalyzer.cs" />
     <Compile Include="NamingAnalyzer.cs" />
     <Compile Include="ReagentIdAnalyzer.cs" />
     <Compile Include="Scope.cs" />

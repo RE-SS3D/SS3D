@@ -48,7 +48,8 @@ namespace SS3D.Systems.Liquids
     /// order it was first written, and quiet tiles sleep. Every tile spreads from the step's start, so the order tiles are
     /// walked in moves no litre. A tile the step wets is listed in <see cref="FloorLiquidStore.NewWet"/>: its edges are the
     /// terrain's, filled in on the main thread before anything reads them. A tile's spread is held to what may run of what
-    /// it holds over its film (Decision 51), so a step makes no liquid.
+    /// it holds over its film (Decision 51), so a step makes no liquid. A kind with no place among the four of the tile beside
+    /// doesn't run there (Decision 85), so it turns none into another either.
     /// </summary>
     [BurstCompile]
     internal struct FloorLiquidStepJob : IJob
@@ -91,6 +92,17 @@ namespace SS3D.Systems.Liquids
         public NativeList<int> Gone;
         public NativeList<int> Touched;
         public NativeList<int> NewWet;
+
+        /// <summary>
+        /// What runs into space stays on its tile and goes into <see cref="Lost"/>, and a tile left with too little to lie
+        /// wet stays in <see cref="Gone"/>, for the ledger to take both (Decision 84); false takes them off here.
+        /// </summary>
+        public bool Book;
+
+        /// <summary>
+        /// Out, with <see cref="Book"/>: what runs into space, and traces that kept a place from a kind that would have run in.
+        /// </summary>
+        public NativeList<FloorLiquidLost> Lost;
 
         /// <summary>Out: [0] 1 if any tile changed, [1] litres the deepest wet tile holds over its film.</summary>
         public NativeArray<float> Result;
@@ -165,7 +177,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>Works out what a tile's mix makes of it, after the mix changed: its heat is left to the caller.</summary>
         public static void Measure(ref FloorLiquidCell tile, NativeArray<FloorLiquidKind> kinds, float filmLitres)
         {
-            tile.Mix.Tidy();
+            tile.Mix.DropEmpty();
             tile.Litres = tile.Mix.Total;
             float thickness = 0f;
             float flow = 0f;
@@ -292,9 +304,8 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                rest -= flow;
                 Vector2 from = way < 4 ? Toward((way + 2) % 4) : -FloorLiquidEdges.Corner(way - 4);
-                Give(cell, tile, next, toFloor, flow, from * EntryInset, false);
+                rest -= Give(cell, tile, next, toFloor, flow, from * EntryInset, false);
             }
 
             return rest;
@@ -333,15 +344,14 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                left -= flow;
-                if (flow > StillLitres)
+                // It comes in at the edge, in line with where it lay.
+                Vector2 across = new(Mathf.Abs(toward.y), Mathf.Abs(toward.x));
+                float gone = Give(cell, tile, next, toFloor, flow, -toward * BlownInset + tile.Entry * across, true);
+                left -= gone;
+                if (gone > StillLitres)
                 {
                     BlownStamps[cell] = Stamp;
                 }
-
-                // It comes in at the edge, in line with where it lay.
-                Vector2 across = new(Mathf.Abs(toward.y), Mathf.Abs(toward.x));
-                Give(cell, tile, next, toFloor, flow, -toward * BlownInset + tile.Entry * across, true);
             }
 
             at = new Vector2(Mathf.Clamp(at.x, -0.5f, 0.5f), Mathf.Clamp(at.y, -0.5f, 0.5f));
@@ -369,22 +379,41 @@ namespace SS3D.Systems.Liquids
         }
 
         // Writes down that some of a tile's mix runs into the one beside it, coming in at a place there; into space, it is gone.
-        private void Give(int from, in FloorLiquidCell tile, int to, bool toFloor, float litres, Vector2 at, bool isBlown)
+        // A kind with no place there stays (Decision 85). Returns the litres that go.
+        private float Give(int from, in FloorLiquidCell tile, int to, bool toFloor, float litres, Vector2 at, bool isBlown)
         {
-            FloorLiquidChange left = ChangeOf(from);
-            left.Out += litres;
-            Changes[from] = left;
+            FloorLiquidMix part = tile.Mix.Share(litres);
+            FloorLiquidChange left;
             if (!toFloor)
             {
-                return;
+                left = ChangeOf(from);
+                left.Out += Book ? float4.zero : part.Litres;
+                left.Spilled += Book ? litres : 0f;
+                Changes[from] = left;
+                for (int slot = 0; Book && slot < FloorLiquidMix.Slots; slot++)
+                {
+                    Lose(from, part.Kinds[slot], part.Litres[slot], FloorLiquidLoss.Spills);
+                }
+
+                return litres;
             }
 
+            FloorLiquidMix arrived = ChangeStamps[to] == Stamp ? Changes[to].In : default;
+            part.Litres = Placed(to, arrived, part);
+            float going = part.Total;
+            if (going <= 0f)
+            {
+                return 0f;
+            }
+
+            left = ChangeOf(from);
+            left.Out += part.Litres;
+            Changes[from] = left;
+
             FloorLiquidChange into = ChangeOf(to);
-            into.In.Add(tile.Mix.Share(litres));
-            into.DryIn += litres * tile.Dryness;
-            float share = litres / Mathf.Max(tile.Litres, 1e-6f);
-            into.HeatIn += tile.Heat * share;
-            into.CapacityIn += tile.Capacity * share;
+            into.In.Add(part);
+            into.DryIn += going * tile.Dryness;
+            into.HeatIn += tile.Heat * CapacityOf(part, Kinds) / Mathf.Max(tile.Capacity, 1e-6f);
             if (!into.HasArrival)
             {
                 into.HasArrival = true;
@@ -394,11 +423,54 @@ namespace SS3D.Systems.Liquids
 
             if (isBlown)
             {
-                into.BlownLitres += litres;
-                into.BlownAt += at * litres;
+                into.BlownLitres += going;
+                into.BlownAt += at * going;
             }
 
             Changes[to] = into;
+            return going;
+        }
+
+        // The litres of each kind in part that have a place on a tile, among what it held as the step began and what has run in
+        // since. A trace doesn't take the last place, and one that has it, where another needs it, dries off.
+        private float4 Placed(int to, FloorLiquidMix arrived, in FloorLiquidMix part)
+        {
+            FloorLiquidMix there = Cells[to].Mix;
+            float4 placed = part.Litres;
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                int kind = part.Kinds[slot];
+                if (kind == 0 || there.Holds(kind) || arrived.Holds(kind))
+                {
+                    continue;
+                }
+
+                int held = there.KindsWith(arrived);
+                if (held < FloorLiquidMix.Slots - 1 || (held < FloorLiquidMix.Slots && part.Litres[slot] >= FloorLiquidMix.Trace))
+                {
+                    arrived.TryAdd(kind, part.Litres[slot]);
+                    continue;
+                }
+
+                placed[slot] = 0f;
+                for (int other = 0; Book && part.Litres[slot] >= FloorLiquidMix.Trace && other < FloorLiquidMix.Slots; other++)
+                {
+                    if (there.Litres[other] < FloorLiquidMix.Trace)
+                    {
+                        Lose(to, there.Kinds[other], there.Litres[other], FloorLiquidLoss.Dries);
+                    }
+                }
+            }
+
+            return placed;
+        }
+
+        private void Lose(int cell, int kind, float litres, FloorLiquidLoss how)
+        {
+            if (kind != 0 && litres > 0f)
+            {
+                Lost.Add(new FloorLiquidLost { Cell = cell, Kind = (byte)kind, Litres = litres, How = how });
+            }
         }
 
         // Puts a step's change into a tile. True if it moved enough to count.
@@ -424,21 +496,19 @@ namespace SS3D.Systems.Liquids
                 }
             }
 
-            float left = Mathf.Max(tile.Litres - change.Out, 0f);
+            float4 kept = math.max(tile.Mix.Litres - change.Out, 0f);
+            float left = math.csum(kept);
             float into = change.In.Total;
             tile.Dryness = (left * tile.Dryness + change.DryIn) / Mathf.Max(left + into, 1e-6f);
-            float kept = tile.Litres > 0f ? left / tile.Litres : 0f;
-            float heat = tile.Heat * kept + change.HeatIn;
-            float capacity = tile.Capacity * kept + change.CapacityIn;
-            tile.Mix = tile.Mix.Share(left);
+            tile.Mix.Litres = kept;
+            float heat = tile.Capacity > 0f ? tile.Heat * CapacityOf(tile.Mix, Kinds) / tile.Capacity : 0f;
+            tile.Mix.DropEmpty();
             tile.Mix.Add(change.In);
             Measure(ref tile, Kinds, FilmLitres);
-
-            // A kind past the mix's four slots, or a trace, is counted as the main kind: it keeps its temperature, not its joules.
-            tile.Heat = capacity > 0f ? heat / capacity * tile.Capacity : 0f;
+            tile.Heat = heat + change.HeatIn;
 
             // As much may run in as out, and change what it is.
-            bool moved = Mathf.Max(into, change.Out) > StillLitres;
+            bool moved = Mathf.Max(into, math.csum(change.Out) + change.Spilled) > StillLitres;
             if (moved)
             {
                 tile.Quiet = 0;
@@ -480,7 +550,8 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                if (ChangeStamps[cell] == Stamp && Mathf.Max(Changes[cell].In.Total, Changes[cell].Out) > StillLitres)
+                if (ChangeStamps[cell] == Stamp
+                    && Mathf.Max(Changes[cell].In.Total, math.csum(Changes[cell].Out) + Changes[cell].Spilled) > StillLitres)
                 {
                     continue;
                 }
@@ -495,7 +566,11 @@ namespace SS3D.Systems.Liquids
 
             for (int i = 0; i < Gone.Length; i++)
             {
-                Remove(Gone[i]);
+                if (!Book)
+                {
+                    Remove(Gone[i]);
+                }
+
                 changed = true;
             }
 

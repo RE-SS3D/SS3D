@@ -28,7 +28,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         {
             new Subcommand("heat", "Add heat to your tile", PerformHeat, P.Float("kelvin")),
             new Subcommand("gas", "Add moles of a gas to your tile", PerformGas,
-                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma"), P.Float("moles")),
+                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour"), P.Float("moles")),
             new Subcommand("wake", "Wake atmos cells around your tile", PerformWake, P.Int("radius")),
         };
 
@@ -101,6 +101,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 "oxygen" => AtmosConstants.Oxygen,
                 "nitrogen" => AtmosConstants.Nitrogen,
                 "carbondioxide" => AtmosConstants.CarbonDioxide,
+                "watervapour" => AtmosConstants.WaterVapour,
                 _ => AtmosConstants.Plasma,
             };
         }

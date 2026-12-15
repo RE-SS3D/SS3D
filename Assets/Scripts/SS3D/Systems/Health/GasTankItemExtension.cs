@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -15,13 +17,15 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// A finite gas supply for internals and oxygen treatment (Documents/design/armor.md §3), extended with
-    /// structural leakage, thermal/pressure simulation, and rupture (/tg/ <c>tanks.dm</c>).
-    /// The server owns the moles, temperature, and puncture leaks; clients see fill, pressure, leak level, and holes.
-    /// Continues leaking onto the carrier's current tile while held, equipped, or dropped.
+    /// A finite gas supply for internals and oxygen treatment (Documents/design/armor.md §3), which leaks, warms and
+    /// bursts (/tg/ <c>tanks.dm</c>). The server owns the moles, temperature and holes; clients see fill, pressure, leak
+    /// level and holes. It leaks onto its carrier's tile while held, equipped or dropped.
+    /// A ledger holder (2026-12_matter-model.md, Decision 73): a breath, a leak, a burst and every joule it warms by go
+    /// through the exchange ledger. Nothing fills a tank yet, so its gas only leaves.
     /// </summary>
+    [MatterReservoir]
     public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IAtmosTurfDevice,
-        IGasLeakVfxSource, IAmbientLoopState
+        IGasLeakVfxSource, IAmbientLoopState, IMatterHolder
     {
         private const float BurstVolume = 0.85f;
         private const float BurstMinRange = 1.5f;
@@ -34,9 +38,6 @@ namespace SS3D.Systems.Health
         [Tooltip("Nominal internal gas volume in SS3D tile units (2.5 = 1 tile). Tuned so spawn moles match /tg/ pressures.")]
         private float _volume = HandheldTankRules.OxygenTankVolume;
 
-        [SerializeField]
-        private float _initialTemperatureK = AtmosConstants.StandardTemperature;
-
         private readonly SyncVar<float> _fill = new(1f);
         private readonly SyncVar<float> _pressureKpa = new();
         private readonly SyncVar<byte> _leakFlow = new();
@@ -45,8 +46,8 @@ namespace SS3D.Systems.Health
         private readonly SyncVar<bool> _dented = new();
         private readonly SyncList<CanisterHole> _holes = new();
 
+        private MatterLedger _ledger;
         private float _capacity;
-        private float _temperatureK = AtmosConstants.StandardTemperature;
         private float _casingIntegrity = 1f;
         private bool _initialized;
         private bool _registered;
@@ -69,9 +70,6 @@ namespace SS3D.Systems.Health
         /// <summary>Synced internal gas pressure in kPa.</summary>
         public float PressureKpa => _pressureKpa.Value;
 
-        /// <summary>Server: current internal gas temperature in Kelvin.</summary>
-        public float ServerTemperatureK => _temperatureK;
-
         public float Volume => _volume;
 
         public bool IsBurst => _burst.Value;
@@ -91,6 +89,12 @@ namespace SS3D.Systems.Health
         public Vector3 BurstOffset => Vector3.up * 0.12f;
 
         public bool IsLoopRunning => !_burst.Value && _leakFlow.Value > 0;
+
+        public int LedgerSlot { get; set; } = -1;
+
+        /// <summary>Server: the tank's site on the server's ledger, registered on first use; none without a ledger.</summary>
+        public MatterSite ServerSite =>
+            SubSystems.TryGet(out SubstancesSubSystem substances) ? SiteOn(substances.Ledger) : SiteOn(_ledger);
 
         private void Awake()
         {
@@ -116,10 +120,11 @@ namespace SS3D.Systems.Health
             }
 
             _registered = false;
+            SiteOn(null);
             base.OnStopServer();
         }
 
-        /// <summary>Server / EditMode: initializes capacity, temperature, dominant gas, and synced pressure.</summary>
+        /// <summary>Server / EditMode: initializes capacity, dominant gas, and synced pressure.</summary>
         public void ServerInitialize()
         {
             if (_initialized)
@@ -127,37 +132,23 @@ namespace SS3D.Systems.Health
 
             _initialized = true;
             _capacity = _contents.TotalMoles;
-            _temperatureK = _initialTemperatureK > 0f ? _initialTemperatureK : AtmosConstants.StandardTemperature;
             if (_volume <= 0f)
                 _volume = HandheldTankRules.OxygenTankVolume;
 
             SyncGasMetadata();
         }
 
-        /// <summary>Server / EditMode: draws <paramref name="moles"/> for internals breathing or oxygen treatment.</summary>
-        public void ServerDraw(float moles)
+        /// <summary>
+        /// Server / EditMode: draws <paramref name="moles"/> evenly across the tank's gases to <paramref name="to"/> (a breath
+        /// and oxygen treatment to metabolism) through the ledger.
+        /// </summary>
+        public void ServerDraw(float moles, MatterAccount to = MatterAccount.Metabolism)
         {
             if (!CanWrite() || _burst.Value || moles <= 0f)
                 return;
 
             ServerInitialize();
-            _contents = _contents.Without(moles);
-            SyncGasMetadata();
-        }
-
-        /// <summary>Server / EditMode: sets internal gas mix and temperature directly (e.g. heating/overpressure tests).</summary>
-        public void ServerSetGasState(GasTankMix mix, float temperatureK)
-        {
-            if (!CanWrite())
-                return;
-
-            ServerInitialize();
-            _contents = mix;
-            if (mix.TotalMoles > _capacity)
-                _capacity = mix.TotalMoles;
-
-            _temperatureK = Mathf.Max(AtmosConstants.SpaceTemperature, temperatureK);
-            SyncGasMetadata();
+            MoveGas(ServerSite, MatterSite.External(to), moles);
         }
 
         /// <summary>Server: updates casing integrity fraction (0–1) pushed from <c>GasTankDamageLink</c>.</summary>
@@ -181,19 +172,20 @@ namespace SS3D.Systems.Health
             });
         }
 
-        /// <summary>Server: applies a heat spike from flame, blast, or spark exposure on this tank's tile.</summary>
+        /// <summary>Server: a flame, blast or spark on this tank's tile warms its gas, from the fire account.</summary>
         public void ServerExposeHeat(float sourceTemperatureK)
         {
             if (_burst.Value || !CanWrite())
                 return;
 
             ServerInitialize();
-            float next = HandheldTankRules.ApplyHeatSpike(_temperatureK, sourceTemperatureK);
-            if (next > _temperatureK)
-            {
-                _temperatureK = next;
+            MatterSite tank = ServerSite;
+            if (tank.IsNone || !TryGetHeat(out float kelvin, out float capacity))
+                return;
+
+            float next = HandheldTankRules.ApplyHeatSpike(kelvin, sourceTemperatureK);
+            if (_ledger.HeatNow(MatterSite.External(MatterAccount.Fire), tank, (next - kelvin) * capacity) > 0f)
                 SyncPressure();
-            }
         }
 
         /// <summary>Server: resolves the tank's live world position even while held, equipped, or stored.</summary>
@@ -208,12 +200,8 @@ namespace SS3D.Systems.Health
             return transform.position;
         }
 
-        /// <summary>
-        /// Server: ruptures the tank once, marking it burst and queuing (or immediately releasing when
-        /// <paramref name="simulation"/> is supplied) all remaining gas into the atmosphere.
-        /// </summary>
-        public bool ServerBurst(out float releasedMoles, out float burstPressureKpa, AtmosSimulation simulation = null,
-            TileCoord coord = default)
+        /// <summary>Server: ruptures the tank once; its gas goes to its tile on the next atmos tick, never in the middle of the hit.</summary>
+        public bool ServerBurst(out float releasedMoles, out float burstPressureKpa)
         {
             releasedMoles = 0f;
             burstPressureKpa = 0f;
@@ -228,17 +216,7 @@ namespace SS3D.Systems.Health
             _leakFlow.Value = 0;
             _pressureKpa.Value = 0f;
             _fill.Value = 0f;
-
-            if (simulation != null)
-            {
-                ReleaseIntoAtmos(simulation, coord, _contents.TotalMoles);
-                simulation.ActivateRegion(coord, 1);
-                _dumpPending = false;
-            }
-            else if (releasedMoles > 0f)
-            {
-                _dumpPending = true;
-            }
+            _dumpPending = releasedMoles > 0f;
 
             if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
             {
@@ -249,113 +227,60 @@ namespace SS3D.Systems.Health
             return true;
         }
 
-        /// <summary>Atmos tick (5 Hz) on the server: conducts heat, checks overpressure, and leaks gas into current tile.</summary>
-        public void ServerTick(AtmosSimulation turfSimulation, float deltaTime)
+        /// <summary>Atmos tick (5 Hz) on the server: trades heat with the air, checks overpressure, and leaks gas into its tile.</summary>
+        public void ServerTick(AtmosLedgerSite cells, float deltaTime)
         {
-            if (turfSimulation == null || deltaTime <= 0f || !CanWrite())
+            // A burst tank that has let its gas go is done.
+            if (_burst.Value && !_dumpPending)
                 return;
 
-            ServerInitialize();
-
-            if (_burst.Value)
-            {
-                if (_dumpPending)
-                {
-                    _dumpPending = false;
-                    if (TryResolveCoord(out TileCoord dumpCoord) && turfSimulation.TryGetCellTemperature(dumpCoord, out _))
-                    {
-                        ReleaseIntoAtmos(turfSimulation, dumpCoord, _contents.TotalMoles);
-                        turfSimulation.ActivateRegion(dumpCoord, 1);
-                    }
-                    else
-                    {
-                        _contents = default;
-                    }
-                }
-
-                return;
-            }
-
-            if (!TryResolveCoord(out TileCoord coord) || !turfSimulation.TryGetCellTemperature(coord, out float roomTempK))
-                return;
-
-            float pressure = CurrentPressureKpa();
-            bool hasGas = _contents.TotalMoles > 0.0001f;
-
-            // Fast early-out: intact, unpunctured, non-overpressurized tank in normal room air does zero work.
-            if (_holes.Count == 0
-                && _casingIntegrity >= HandheldTankRules.LeakIntegrityThreshold
-                && pressure < HandheldTankRules.LeakPressureKpa
-                && roomTempK < HandheldTankRules.ThermalDamageStartK
-                && Mathf.Abs(roomTempK - _temperatureK) < AmbientDeadbandK)
-            {
-                if (_leakFlow.Value != 0)
-                    _leakFlow.Value = 0;
-
-                return;
-            }
-
-            _temperatureK = HandheldTankRules.ConductTemperature(_temperatureK, roomTempK, deltaTime);
-            pressure = CurrentPressureKpa();
-
-            if (HandheldTankRules.ShouldFragmentImmediately(pressure, _contents.TotalMoles))
-            {
-                OnServerOverpressureRupture?.Invoke(pressure, _contents.TotalMoles);
-                if (_burst.Value)
-                    return;
-            }
-
-            float stressPerSecond = HandheldTankRules.ComputeStressDamagePerSecond(pressure, roomTempK);
-            if (stressPerSecond > 0f)
-            {
-                OnServerStressDamage?.Invoke(stressPerSecond * deltaTime);
-                if (_burst.Value)
-                    return;
-            }
-
-            float leakRate = HandheldTankRules.ComputeLeakRate(_casingIntegrity, _holes.Count, pressure);
-            float released = 0f;
-            if (hasGas && leakRate > 0f)
-            {
-                float roomPressureKpa = turfSimulation.GetCellPressure(coord);
-                float toRelease = HandheldTankRules.ComputeLeakMoles(
-                    _contents.TotalMoles, pressure, roomPressureKpa, _temperatureK, leakRate, deltaTime);
-                if (toRelease > 0f)
-                {
-                    released = ReleaseIntoAtmos(turfSimulation, coord, toRelease);
-                    if (released > 0f)
-                        turfSimulation.ActivateRegion(coord, 1);
-                }
-            }
-
-            SetLeakFlow(released / deltaTime);
+            if (TryResolveCoord(out TileCoord coord))
+                ServerTickAt(cells, coord, deltaTime);
         }
 
-        /// <summary>EditMode / direct tick helper when the caller supplies the tile coordinate explicitly.</summary>
-        public float ServerTickAt(AtmosSimulation turfSimulation, TileCoord coord, float deltaTime)
+        /// <summary>One tick over <paramref name="coord"/>. Returns the moles that went into the cell.</summary>
+        public float ServerTickAt(AtmosLedgerSite cells, TileCoord coord, float deltaTime)
         {
-            if (turfSimulation == null || deltaTime <= 0f || !CanWrite())
+            if (cells?.Simulation == null || deltaTime <= 0f || !CanWrite())
                 return 0f;
 
             ServerInitialize();
+            AtmosSimulation air = cells.Simulation;
+            bool overCell = air.TryGetCellTemperature(coord, out float roomTempK) && cells.TryGetSite(coord, out _);
             if (_burst.Value)
             {
                 if (!_dumpPending)
                     return 0f;
 
+                // Off the map the rest is lost to space.
                 _dumpPending = false;
-                float dumped = ReleaseIntoAtmos(turfSimulation, coord, _contents.TotalMoles);
-                if (dumped > 0f)
-                    turfSimulation.ActivateRegion(coord, 1);
-                return dumped;
+                if (overCell)
+                    return Release(cells, coord, _contents.TotalMoles);
+
+                MoveGas(SiteOn(cells.Ledger), MatterSite.External(MatterAccount.Space), _contents.TotalMoles);
+                return 0f;
             }
 
-            if (!turfSimulation.TryGetCellTemperature(coord, out float roomTempK))
+            if (!overCell)
                 return 0f;
 
-            _temperatureK = HandheldTankRules.ConductTemperature(_temperatureK, roomTempK, deltaTime);
             float pressure = CurrentPressureKpa();
 
+            // An intact tank at its room's temperature does nothing.
+            if (_holes.Count == 0
+                && _casingIntegrity >= HandheldTankRules.LeakIntegrityThreshold
+                && pressure < HandheldTankRules.LeakPressureKpa
+                && roomTempK < HandheldTankRules.ThermalDamageStartK
+                && Mathf.Abs(roomTempK - _contents.Temperature) < AmbientDeadbandK)
+            {
+                if (_leakFlow.Value != 0)
+                    _leakFlow.Value = 0;
+
+                return 0f;
+            }
+
+            TradeHeat(cells, coord, deltaTime);
+            pressure = CurrentPressureKpa();
             if (HandheldTankRules.ShouldFragmentImmediately(pressure, _contents.TotalMoles))
             {
                 OnServerOverpressureRupture?.Invoke(pressure, _contents.TotalMoles);
@@ -372,22 +297,64 @@ namespace SS3D.Systems.Health
             }
 
             float leakRate = HandheldTankRules.ComputeLeakRate(_casingIntegrity, _holes.Count, pressure);
-            float released = 0f;
-            if (_contents.TotalMoles > 0.0001f && leakRate > 0f)
-            {
-                float roomPressureKpa = turfSimulation.GetCellPressure(coord);
-                float toRelease = HandheldTankRules.ComputeLeakMoles(
-                    _contents.TotalMoles, pressure, roomPressureKpa, _temperatureK, leakRate, deltaTime);
-                if (toRelease > 0f)
-                {
-                    released = ReleaseIntoAtmos(turfSimulation, coord, toRelease);
-                    if (released > 0f)
-                        turfSimulation.ActivateRegion(coord, 1);
-                }
-            }
-
+            float released = Release(cells, coord, HandheldTankRules.ComputeLeakMoles(
+                _contents.TotalMoles, pressure, air.GetCellPressure(coord), _contents.Temperature, leakRate, deltaTime));
             SetLeakFlow(released / deltaTime);
             return released;
+        }
+
+        public float Available(ushort reagent) =>
+            reagent == ReagentRegistry.None ? 0f
+            : reagent == CoreReagents.Oxygen ? _contents.OxygenMoles
+            : reagent == CoreReagents.Plasma ? _contents.PlasmaMoles
+            : 0f;
+
+        public bool Accepts(ushort reagent) => false;
+
+        public float Take(ushort reagent, float moles)
+        {
+            float taken = Mathf.Min(Mathf.Max(0f, moles), Available(reagent));
+            if (taken <= 0f)
+            {
+                return 0f;
+            }
+
+            if (reagent == CoreReagents.Oxygen)
+            {
+                _contents.OxygenMoles -= taken;
+            }
+            else
+            {
+                _contents.PlasmaMoles -= taken;
+            }
+
+            return HeatOf(reagent, taken, _contents.Temperature);
+        }
+
+        public void Put(ushort reagent, float moles, float joules)
+        {
+            // Nothing fills a tank: Accepts refuses every reagent, so the ledger never calls this.
+        }
+
+        public float HeatOf(ushort reagent, float moles, float kelvin)
+        {
+            ReagentDefinition definition = SubstancesSubSystem.CurrentRegistry?.Get(reagent);
+            return definition != null ? moles * definition.GasHeatCapacity * kelvin : 0f;
+        }
+
+        public bool TryGetHeat(out float kelvin, out float capacity)
+        {
+            kelvin = _contents.Temperature;
+            capacity = HeatOf(CoreReagents.Oxygen, _contents.OxygenMoles, 1f) + HeatOf(CoreReagents.Plasma, _contents.PlasmaMoles, 1f);
+            return capacity > 0f;
+        }
+
+        public void AddHeat(float joules)
+        {
+            if (TryGetHeat(out float kelvin, out float capacity))
+            {
+                _contents.Kelvin = kelvin + joules / capacity;
+            }
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -398,6 +365,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            // Level is fine print (examine.md §2/§7); below a quarter it reads as low.
             bool low = _fill.Value < ExamineTankKeys.LowFraction;
             int percent = Mathf.CeilToInt(_fill.Value * 100f);
             sections.Add(new ExamineSection(
@@ -426,28 +394,62 @@ namespace SS3D.Systems.Health
         }
 
         private float CurrentPressureKpa() =>
-            HandheldTankRules.ComputePressureKpa(_contents.TotalMoles, _temperatureK, _volume);
+            HandheldTankRules.ComputePressureKpa(_contents.TotalMoles, _contents.Temperature, _volume);
 
-        private float ReleaseIntoAtmos(AtmosSimulation simulation, TileCoord coord, float requestedMoles)
+        // The tank's site on a ledger, moving it off the one it was on; null takes it off.
+        private MatterSite SiteOn(MatterLedger ledger)
         {
-            float total = _contents.TotalMoles;
-            if (total <= 0f || requestedMoles <= 0f)
+            if (!ReferenceEquals(_ledger, ledger))
+            {
+                _ledger?.Holders(MatterSiteKind.Tank).Unregister(this);
+                _ledger = ledger;
+            }
+
+            return ledger != null ? MatterSite.Tank(ledger.Holders(MatterSiteKind.Tank).Register(this)) : default;
+        }
+
+        // Closes the gap at ThermalConductionRate a second, solved for both so a full tank in a small room stops where they meet.
+        private void TradeHeat(AtmosLedgerSite cells, TileCoord coord, float seconds)
+        {
+            MatterSite tank = SiteOn(cells.Ledger);
+            if (tank.IsNone || !cells.TryGetSite(coord, out MatterSite cell) || !TryGetHeat(out float kelvin, out float capacity)
+                || !_ledger.TryGetHeat(cell, out float airKelvin, out float airCapacity))
+            {
+                return;
+            }
+
+            float joules = ContainerHeat.ExchangeJoules(kelvin, capacity, airKelvin, airCapacity,
+                HandheldTankRules.ThermalConductionRate * capacity, seconds);
+            if (joules > 0f)
+                _ledger.HeatNow(tank, cell, joules);
+            else
+                _ledger.HeatNow(cell, tank, -joules);
+        }
+
+        private float Release(AtmosLedgerSite cells, TileCoord coord, float moles)
+        {
+            if (moles <= 0f || !cells.TryGetSite(coord, out MatterSite cell))
                 return 0f;
 
-            float take = Mathf.Min(requestedMoles, total);
-            float share = take / total;
-            float o2 = _contents.OxygenMoles * share;
-            float plasma = _contents.PlasmaMoles * share;
+            float released = MoveGas(SiteOn(cells.Ledger), cell, moles);
+            if (released > 0f)
+                cells.Simulation.ActivateRegion(coord, 1);
 
-            _contents = _contents.Without(take);
+            return released;
+        }
 
-            if (o2 > 0f)
-                simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Oxygen, o2, _temperatureK);
-            if (plasma > 0f)
-                simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Plasma, plasma, _temperatureK);
+        // Moves moles of the mix, each gas by its share, from the tank to a site.
+        private float MoveGas(MatterSite tank, MatterSite to, float moles)
+        {
+            float total = _contents.TotalMoles;
+            if (tank.IsNone || moles <= 0f || total <= 0f)
+                return 0f;
 
+            float share = Mathf.Min(moles, total) / total;
+            float moved = _ledger.TransferNow(tank, to, CoreReagents.Oxygen, _contents.OxygenMoles * share)
+                + _ledger.TransferNow(tank, to, CoreReagents.Plasma, _contents.PlasmaMoles * share);
             SyncGasMetadata();
-            return o2 + plasma;
+            return moved;
         }
 
         private void SyncGasMetadata()

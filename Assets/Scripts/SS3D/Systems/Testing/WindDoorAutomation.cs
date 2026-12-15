@@ -8,6 +8,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Screens;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System;
 using System.Collections;
@@ -489,6 +490,7 @@ namespace SS3D.Systems.Testing
         private static void RefillAirSide(AtmosSimulation simulation, Vector3 door, Vector3 away)
         {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            AtmosLedgerSite cells = SubSystems.Get<AtmosSubSystem>().LedgerSite;
             simulation.ForEachCell((coord, _) =>
             {
                 if (Vector3.Dot(tiles.QueryService.TileToWorld(coord) - door, away) > -0.5f)
@@ -500,12 +502,12 @@ namespace SS3D.Systems.Testing
                 float n2 = AtmosConstants.StationNitrogenMoles - simulation.GetMoles(coord, AtmosConstants.Nitrogen);
                 if (o2 > 0.01f)
                 {
-                    simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Oxygen, o2, RoomKelvin);
+                    cells.GiveGasNow(coord, AtmosConstants.Oxygen, o2, RoomKelvin, MatterAccount.Admin);
                 }
 
                 if (n2 > 0.01f)
                 {
-                    simulation.TryAddMolesAtTemperature(coord, AtmosConstants.Nitrogen, n2, RoomKelvin);
+                    cells.GiveGasNow(coord, AtmosConstants.Nitrogen, n2, RoomKelvin, MatterAccount.Admin);
                 }
             });
         }

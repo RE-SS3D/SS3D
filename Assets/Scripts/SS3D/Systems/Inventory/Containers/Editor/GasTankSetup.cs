@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using System.Linq;
 using SS3D.Data.AssetDatabases;
-using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Health;
@@ -80,7 +79,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_contents.OxygenMoles").floatValue = contents.OxygenMoles;
                 so.FindProperty("_contents.PlasmaMoles").floatValue = contents.PlasmaMoles;
                 so.FindProperty("_volume").floatValue = volume;
-                so.FindProperty("_initialTemperatureK").floatValue = AtmosConstants.StandardTemperature;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 var device = root.GetComponent<BreakableDevice>();

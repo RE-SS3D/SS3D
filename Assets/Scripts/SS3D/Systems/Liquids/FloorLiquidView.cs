@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using Unity.Mathematics;
 using Unity.Profiling;
@@ -84,6 +85,7 @@ namespace SS3D.Systems.Liquids
             public bool IsWiped;
 
             // What the server says lies here, and how far it has dried; its look is worked out when it is next drawn.
+            [MatterCopy("the client's picture of a tile")]
             public FloorLiquidMix Mix;
             public float Dryness;
             public float2 Heat;

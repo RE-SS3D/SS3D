@@ -107,7 +107,7 @@ namespace SS3D.Tests.EditMode
             Assert.That(WetFloor.SlipOf(Kinds, new FloorLiquidMix(Water, 0.01f), 0f), Is.EqualTo(FloorLiquidSlip.None));
 
             FloorLiquidMix mostlyBlood = new(Blood, 1f);
-            mostlyBlood.Add(Water, 0.1f);
+            mostlyBlood.TryAdd(Water, 0.1f);
             Assert.That(WetFloor.SlipOf(Kinds, mostlyBlood, 0f), Is.EqualTo(FloorLiquidSlip.None));
         }
 

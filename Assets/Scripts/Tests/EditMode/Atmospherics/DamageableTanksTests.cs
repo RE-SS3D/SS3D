@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
@@ -30,6 +31,7 @@ namespace EditorTests.Atmospherics
         private const string CoreReagentRegistryPath = "Assets/Content/Systems/Substances/CoreReagentRegistry.asset";
 
         private List<GameObject> _instantiated;
+        private SubstancesSubSystem _substances;
 
         [SetUp]
         public void SetUp() => _instantiated = new List<GameObject>();
@@ -37,6 +39,13 @@ namespace EditorTests.Atmospherics
         [TearDown]
         public void TearDown()
         {
+            if (_substances != null)
+            {
+                _substances.OnStopServer();
+                SubSystems.Unregister(_substances);
+                _substances = null;
+            }
+
             foreach (GameObject go in _instantiated)
             {
                 if (go != null)
@@ -196,11 +205,12 @@ namespace EditorTests.Atmospherics
             tank.ServerInitialize();
 
             using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
             float initialTankO2 = tank.Contents.OxygenMoles;
             float initialRoomO2 = turf.GetMoles(cell, AtmosConstants.Oxygen);
 
             // Intact tank releases nothing.
-            Assert.AreEqual(0f, tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval));
+            Assert.AreEqual(0f, tank.ServerTickAt(cells, cell, AtmosConstants.TickInterval));
             Assert.AreEqual(initialTankO2, tank.Contents.OxygenMoles, 1e-4f);
 
             // Shoot the tank: punches a hole and leaks real oxygen into the tile.
@@ -211,7 +221,7 @@ namespace EditorTests.Atmospherics
 
             float leaked = 0f;
             for (int i = 0; i < 10; i++)
-                leaked += tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+                leaked += tank.ServerTickAt(cells, cell, AtmosConstants.TickInterval);
 
             Assert.Greater(leaked, 0f, "punctured oxygen tank leaks into atmosphere");
             Assert.Greater(tank.LeakFlow, 0f, "synced leak flow drives jets");
@@ -237,6 +247,7 @@ namespace EditorTests.Atmospherics
             tank.ServerInitialize();
 
             using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
             float initialPlasma = tank.Contents.PlasmaMoles;
             Assert.Greater(initialPlasma, 10f);
 
@@ -246,12 +257,12 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(tank.IsBurst);
             Assert.IsTrue(tank.IsEmpty);
 
-            float dumped = tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+            float dumped = tank.ServerTickAt(cells, cell, AtmosConstants.TickInterval);
             Assert.AreEqual(initialPlasma, dumped, 0.01f, "all remaining plasma released on destruction");
             Assert.AreEqual(initialPlasma, turf.GetMoles(cell, AtmosConstants.Plasma), 0.01f);
 
             // Subsequent ticks release nothing more.
-            Assert.AreEqual(0f, tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval));
+            Assert.AreEqual(0f, tank.ServerTickAt(cells, cell, AtmosConstants.TickInterval));
             Assert.AreEqual(initialPlasma, turf.GetMoles(cell, AtmosConstants.Plasma), 0.01f);
         }
 
@@ -268,11 +279,14 @@ namespace EditorTests.Atmospherics
             tank.OnServerOverpressureRupture += (_, _) => overpressureFired = true;
 
             using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
             // Heat internal gas past fragmentation pressure (>40 atm on a 10 atm emergency tank at >1200 K).
-            tank.ServerSetGasState(tank.Contents, 1400f);
-            Assert.Greater(tank.PressureKpa, HandheldTankRules.FragmentPressureKpa);
+            MatterSite site = MatterSite.Tank(cells.Ledger.Holders(MatterSiteKind.Tank).Register(tank));
+            Assert.IsTrue(tank.TryGetHeat(out float kelvin, out float capacity));
+            cells.Ledger.HeatNow(MatterSite.External(MatterAccount.Admin), site, (1400f - kelvin) * capacity);
+            Assert.AreEqual(1400f, tank.Contents.Temperature, 0.5f);
 
-            tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+            tank.ServerTickAt(cells, cell, AtmosConstants.TickInterval);
             Assert.IsTrue(overpressureFired, "excessive internal pressure triggers overpressure rupture");
             Assert.IsTrue(tank.IsBurst);
             Assert.IsTrue(device.IsBroken);
@@ -287,8 +301,7 @@ namespace EditorTests.Atmospherics
             LeakableLiquidContainer leak = go.GetComponent<LeakableLiquidContainer>();
             go.GetComponent<LiquidContainerDamageLink>().Bind();
 
-            container.Init(5000f, false);
-            container.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 5000f);
+            Fill(container, 5000f, ReagentIds.Water, 5000f);
 
             // Puncture via ranged shot.
             Vector3 hitPoint = go.transform.position + new Vector3(0.25f, 0.35f, 0f);
@@ -312,16 +325,13 @@ namespace EditorTests.Atmospherics
 
             // Rupture once drains remaining contents; calling rupture again returns nothing (zero duplication).
             float beforeRupture = container.CurrentVolumeMl;
-            List<MixtureEntry> firstDump = leak.ServerRupture(1f);
-            float dumpedMl = 0f;
-            foreach (MixtureEntry e in firstDump)
-                dumpedMl += e.VolumeMl;
-            Assert.AreEqual(beforeRupture, dumpedMl, 0.05f, "rupture releases exact remaining volume");
+            Assert.AreEqual(beforeRupture, leak.ServerRupture(1f), 0.05f, "rupture releases exact remaining volume");
             Assert.IsTrue(container.IsEmpty);
             Assert.IsTrue(leak.IsRuptured);
 
-            List<MixtureEntry> secondDump = leak.ServerRupture(1f);
-            Assert.IsEmpty(secondDump, "ruptured empty tank cannot duplicate liquid");
+            Assert.AreEqual(0f, leak.ServerRupture(1f), "ruptured empty tank cannot duplicate liquid");
+            ushort water = _substances.Registry.IndexOf(ReagentIds.Water);
+            Assert.AreEqual(0d, _substances.Ledger.Census(water), 0.01d, "every mole that left is booked");
             Assert.IsFalse(leak.ServerStepLeak(1f), "empty ruptured tank stops ticking");
         }
 
@@ -331,15 +341,13 @@ namespace EditorTests.Atmospherics
             GameObject drainingGo = SpawnPrefab(WaterTankPath);
             SubstanceContainer drainingContents = drainingGo.GetComponentInChildren<SubstanceContainer>(true);
             LeakableLiquidContainer drainingLeak = drainingGo.GetComponent<LeakableLiquidContainer>();
-            drainingContents.Init(20f, false);
-            drainingContents.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 20f);
+            Fill(drainingContents, 20f, ReagentIds.Water, 20f);
             Assert.IsTrue(drainingLeak.ServerSetTapOpen(true));
 
             GameObject continuingGo = SpawnPrefab(WaterTankPath);
             SubstanceContainer continuingContents = continuingGo.GetComponentInChildren<SubstanceContainer>(true);
             LeakableLiquidContainer continuingLeak = continuingGo.GetComponent<LeakableLiquidContainer>();
-            continuingContents.Init(5000f, false);
-            continuingContents.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 5000f);
+            Fill(continuingContents, 5000f, ReagentIds.Water, 5000f);
             Assert.IsTrue(continuingLeak.ServerSetTapOpen(true));
 
             LiquidLeakRunner.StepActive(1f);
@@ -366,8 +374,7 @@ namespace EditorTests.Atmospherics
             SubstanceContainer meleeContainer = meleeGo.GetComponentInChildren<SubstanceContainer>(true);
             LeakableLiquidContainer meleeLeak = meleeGo.GetComponent<LeakableLiquidContainer>();
             meleeGo.GetComponent<LiquidContainerDamageLink>().Bind();
-            meleeContainer.Init(5000f, false);
-            meleeContainer.Add(SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), 5000f);
+            Fill(meleeContainer, 5000f, ReagentIds.WeldingFuel, 5000f);
 
             Assert.IsTrue(meleeDevice.ServerApplyDamage(4f, StructuralDamageSource.Melee,
                 meleeGo.transform.position + Vector3.right * 0.3f, Vector3.right, StructuralDamageKind.Slash));
@@ -381,8 +388,7 @@ namespace EditorTests.Atmospherics
             LeakableLiquidContainer fireLeak = fireGo.GetComponent<LeakableLiquidContainer>();
             LiquidContainerDamageLink fireLink = fireGo.GetComponent<LiquidContainerDamageLink>();
             fireLink.Bind();
-            fireContainer.Init(5000f, false);
-            fireContainer.Add(SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), 5000f);
+            Fill(fireContainer, 5000f, ReagentIds.WeldingFuel, 5000f);
 
             Assert.IsFalse(fireLink.ServerExposeHeat(310f, registry), "below welding fuel flash point (330 K)");
             Assert.IsTrue(fireLink.ServerExposeHeat(1000f, registry), "fire exposure detonates welding fuel tank");
@@ -418,9 +424,8 @@ namespace EditorTests.Atmospherics
             LiquidContainerDamageLink link = go.GetComponent<LiquidContainerDamageLink>();
             link.Bind();
 
-            container.Init(5000f, false);
-            container.Add(fuelId, 1500f, 300f);
-            container.Add(oilId, 500f, 300f);
+            Fill(container, 5000f, ReagentIds.WeldingFuel, 1500f, 300f);
+            container.Add(MatterAccount.Admin, oilId, 500f, 300f);
 
             float tempBeforeLeak = container.TemperatureKelvin;
             float heatCapBeforeLeak = container.HeatCapacity;
@@ -448,7 +453,7 @@ namespace EditorTests.Atmospherics
             SubstanceContainer.HazardOccurred += OnHazard;
             try
             {
-                container.Add(fuelId, 2000f, 500f);
+                container.Add(MatterAccount.Admin, fuelId, 2000f, 500f);
             }
             finally
             {
@@ -473,10 +478,10 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(kinds.TryGetKind(ReagentIds.Oil, out byte oilKind));
             Assert.IsTrue(kinds.TryGetKind(ReagentIds.Water, out byte waterKind));
 
-            FakeTerrain terrain = new();
+            FakeFloorTerrain terrain = new();
+            terrain.Floor(0, 0, 6, 0);
             FakeAir air = new();
-            FakeFloorLiquidGrid grid = new(new Vector2Int[] { new(0, 0), new(2, 0), new(4, 0), new(6, 0) }, null);
-            using FloorLiquidTiles tiles = new(terrain, grid, kinds.Traits, 1.2f, 0.12f);
+            FloorLiquidTiles tiles = new(terrain, new FakeFloorLiquidGrid(terrain), kinds.Traits, 1.2f, 0.12f);
             FloorLiquidHeat heat = new(tiles, kinds.Traits, kinds.Points, air);
 
             TileCoord fuelTile = new(0, 0, 0);
@@ -488,7 +493,7 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(tiles.Pour(oilTile, Vector2.zero, 0f, new FloorLiquidMix(oilKind, 1.0f)));
             Assert.IsTrue(tiles.Pour(waterTile, Vector2.zero, 0f, new FloorLiquidMix(waterKind, 1.0f)));
             FloorLiquidMix diluted = new(fuelKind, 0.4f);
-            diluted.Add(waterKind, 0.8f);
+            diluted.TryAdd(waterKind, 0.8f);
             Assert.IsTrue(tiles.Pour(dilutedTile, Vector2.zero, 0f, diluted));
 
             int atmosExposures = 0;
@@ -523,13 +528,6 @@ namespace EditorTests.Atmospherics
             Assert.IsFalse(RangedShotResolver.IsDamagingProjectile(RangedWeaponProfile.Taser), "non-damaging stun projectile does not ignite fuel");
         }
 
-        private sealed class FakeTerrain : IFloorLiquidTerrain
-        {
-            public FloorLiquidTileKind KindAt(TileCoord tile) => FloorLiquidTileKind.Floor;
-            public bool IsOpen(TileCoord tile, int side) => true;
-            public Vector2 WindAt(TileCoord tile) => Vector2.zero;
-        }
-
         private sealed class FakeAir : IFloorLiquidAir
         {
             public float TemperatureAt(TileCoord tile) => AtmosConstants.StandardTemperature;
@@ -537,6 +535,28 @@ namespace EditorTests.Atmospherics
             public float PressureAt(TileCoord tile) => AtmosConstants.StandardPressure;
             public Vector2 WindAt(TileCoord tile) => Vector2.zero;
             public void Burnt(TileCoord tile, float litres) { }
+        }
+
+        // A server's substances and ledger, then the container on it with its liquid from the admin account.
+        private void Fill(SubstanceContainer container, float capacityMl, string reagentId, float volumeMl, float kelvin = float.NaN)
+        {
+            if (_substances == null)
+            {
+                var holder = new GameObject("Substances");
+                _instantiated.Add(holder);
+                _substances = holder.AddComponent<SubstancesSubSystem>();
+                var serialized = new SerializedObject(_substances);
+                serialized.FindProperty("_registry").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                SubSystems.Register(_substances);
+                _substances.RebuildResolver();
+                _substances.OnStartServer();
+            }
+
+            container.Init(capacityMl, false);
+            _substances.RegisterContainer(container);
+            ushort reagent = _substances.Registry.IndexOf(reagentId);
+            Assert.AreEqual(volumeMl, container.Add(MatterAccount.Admin, reagent, volumeMl, kelvin), 0.1f, $"filled with {reagentId}");
         }
 
         private GameObject SpawnPrefab(string path)

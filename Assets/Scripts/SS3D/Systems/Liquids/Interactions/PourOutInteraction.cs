@@ -33,10 +33,9 @@ namespace SS3D.Systems.Liquids
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             if (TryGetContainer(interactionEvent, out SubstanceContainer container)
-                && SubSystems.TryGet(out FloorLiquidSubSystem liquids)
-                && liquids.ServerPour(interactionEvent.Point, container.Entries, container.TemperatureKelvin))
+                && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                container.Empty();
+                liquids.Moves.PourOut(interactionEvent.Point, container, container.CurrentVolumeMl);
             }
 
             return false;

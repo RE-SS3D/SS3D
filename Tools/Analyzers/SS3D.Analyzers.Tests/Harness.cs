@@ -160,7 +160,15 @@ namespace SS3D.Attributes
     {
         public SingleWriterAttribute(params string[] writers) { }
     }
+    public sealed class MatterReservoirAttribute : System.Attribute { }
+    public sealed class MatterStateAttribute : System.Attribute { }
+    public sealed class MatterCopyAttribute : System.Attribute { public MatterCopyAttribute(string why) { } }
 }
+namespace Unity.Collections
+{
+    public struct NativeArray<T> { public T this[int i] { get => default; set { } } public ReadOnly AsReadOnly() => default; public struct ReadOnly { } }
+}
+namespace Unity.Jobs { public interface IJob { void Execute(); } }
 ";
 
         public static string[] Run(DiagnosticAnalyzer analyzer, string source, string path = RuntimePath, string assemblyName = "SS3D.Systems")

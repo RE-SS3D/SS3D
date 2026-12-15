@@ -25,6 +25,7 @@ namespace SS3D.Tests.EditMode.Matter
         public void TheStages_FireInTheModelsOrder_WhicheverIsCreatedFirst()
         {
             var fired = new List<string>();
+            MatterTick.Exchange.Subscribe(() => fired.Add("exchange"));
             MatterTick.Liquids.Subscribe(() => fired.Add("liquids"));
             SimulationClock.GetOrCreate("unrelated", MatterTick.Seconds, pausedByWorldSuspension: true).Subscribe(() => fired.Add("unrelated"));
             MatterTick.Atmos.Subscribe(() => fired.Add("atmos"));
@@ -32,6 +33,8 @@ namespace SS3D.Tests.EditMode.Matter
             SimulationClock.Advance(MatterTick.Seconds);
 
             Assert.That(fired.IndexOf("atmos"), Is.LessThan(fired.IndexOf("liquids")), string.Join(", ", fired));
+            Assert.That(fired.IndexOf("liquids"), Is.LessThan(fired.IndexOf("exchange")), string.Join(", ", fired));
+            Assert.That(fired.IndexOf("exchange"), Is.LessThan(fired.IndexOf("unrelated")), string.Join(", ", fired));
         }
 
         [Test]

@@ -21,12 +21,14 @@ MonoBehaviour:
   _boilingPointKelvin: 400
   _freezingPointKelvin: 100
   _flashPointKelvin: 350
-  _metabolismRate: 0.05
+  _metabolismRate: 0.2
   _overdoseThresholdMl: 1000
-  _bodyEffects: []
+  _bodyEffects:
+  - Pool: 0
+    PerMlSecond: 0.003
   _solidHeatCapacity: 40
   _liquidHeatCapacity: 60
-  _gasHeatCapacity: 10
+  _gasHeatCapacity: 12.673513
   _latentHeatOfFusion: 4000
   _latentHeatOfVaporisation: 20000
   _gasForm:
@@ -44,6 +46,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4292243396
     _toxic: 1
+    _condenses: 0
   _floor:
     _hasColours: 0
     _deep: {r: 0.4, g: 0.6, b: 0.9, a: 0.75}

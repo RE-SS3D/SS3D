@@ -11,11 +11,15 @@ namespace SS3D.Systems.Liquids
         /// <summary>Water's, for a kind with no reagent.</summary>
         public static readonly FloorLiquidPoints Water = new(273.15f, 373.15f, float.PositiveInfinity);
 
-        public FloorLiquidPoints(float freezes, float boils, float catches)
+        /// <summary>Water's latent heat of vaporisation a litre: 40,650 J/mol × 55.6 mol.</summary>
+        public const float WaterLatentPerLitre = 40650f * 1000f / 18f;
+
+        public FloorLiquidPoints(float freezes, float boils, float catches, float latentPerLitre = WaterLatentPerLitre)
         {
             Freezes = freezes;
             Boils = boils;
             Catches = catches;
+            LatentPerLitre = latentPerLitre;
         }
 
         /// <summary>In air colder than this it freezes.</summary>
@@ -28,6 +32,9 @@ namespace SS3D.Systems.Liquids
         public float Catches { get; }
 
         public bool Burns => !float.IsPositiveInfinity(Catches);
+
+        /// <summary>Joules a litre takes to boil (Decision 69); 0 boils at the rate alone.</summary>
+        public float LatentPerLitre { get; }
     }
 
     /// <summary>What heat has made of the liquid on the tiles, as <see cref="FloorLiquidTiles"/> needs it.</summary>
@@ -96,11 +103,11 @@ namespace SS3D.Systems.Liquids
         private const float RunningWind = 2.5f;
         private const float ChillKpa = 50f;
 
-        // What boils loses this share of itself a second and these litres besides. What dries up loses up to WarmShare of
-        // itself a second more, the warmer the air from WarmFrom to its boiling point. /tg/: a wet floor dries faster from 0
-        // to 100 °C, and at once past it.
-        private const float BoilShare = 0.4f;
-        private const float BoilLitres = 0.1f;
+        // What boils loses this share of itself a second and these litres besides, at most what the heat above its boiling
+        // point turns to vapour (Decision 69). What dries up loses up to WarmShare of itself a second more, the warmer the air
+        // from WarmFrom to its boiling point. /tg/: a wet floor dries faster from 0 to 100 °C, and at once past it.
+        private const float BoilShare = MatterPhase.BoilShare;
+        private const float BoilLitres = MatterPhase.BoilLitres;
         private const float WarmFrom = 303.15f;
         private const float WarmShare = 0.1f;
 
@@ -187,7 +194,8 @@ namespace SS3D.Systems.Liquids
                 }
 
                 float air = _air.TemperatureAt(coord);
-                if (_air.PressureAt(coord) > 0f)
+                // With a ledger the tile trades heat with its air on the exchange stage instead (FloorLiquidAirLink).
+                if (_tiles.Losses == null && _air.PressureAt(coord) > 0f)
                 {
                     _tiles.FeelAir(coord, air, seconds);
                 }
@@ -264,16 +272,28 @@ namespace SS3D.Systems.Liquids
 
                 float burnt = Mathf.Min(fuel, (BurnLitres + BurnShare * fuel) * seconds);
                 FloorLiquidMix left = pool.Mix;
+                int cell = -1;
+                bool booked = _tiles.Losses != null && _tiles.TryCellOf(coord, out cell);
                 for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
                 {
                     int kind = left.Kinds[slot];
                     if (kind != 0 && _points[kind].Burns)
                     {
-                        left.Litres[slot] = Mathf.Max(left.Litres[slot] - left.Litres[slot] * burnt / burnable, 0f);
+                        float lost = left.Litres[slot] * burnt / burnable;
+                        if (booked)
+                        {
+                            _tiles.Losses.Lose(cell, (byte)kind, lost, FloorLiquidLoss.Burns);
+                        }
+
+                        left.Litres[slot] = Mathf.Max(left.Litres[slot] - lost, 0f);
                     }
                 }
 
-                _tiles.Spend(coord, left);
+                if (!booked)
+                {
+                    _tiles.Spend(coord, left);
+                }
+
                 _air.Burnt(coord, burnt);
                 fire.Alight += seconds;
                 byte strength = (byte)Mathf.Clamp(Mathf.CeilToInt(fuel / FullFire * 255f), 1, 255);
@@ -343,11 +363,18 @@ namespace SS3D.Systems.Liquids
             _tiles.Touch(coord);
         }
 
-        // Boils away what is at its boiling point, and dries what dries up faster in warm air. Ice doesn't boil.
+        // Boils away what is above its boiling point, as far as its heat there goes, and dries what dries up faster in warm air.
+        // Ice doesn't boil. With a ledger the vapour goes to the air (Decisions 68, 69); without one it is simply gone.
         private void Boil(TileCoord coord, in FloorLiquidPool pool, float temperature, float seconds)
         {
             FloorLiquidMix left = pool.Mix;
             float liquid = 1f - FrozenShare(coord);
+            if (liquid <= 0f || !_tiles.TryCellOf(coord, out int cell))
+            {
+                return;
+            }
+
+            bool booked = _tiles.Losses != null;
             bool isLost = false;
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
@@ -359,18 +386,41 @@ namespace SS3D.Systems.Liquids
                 }
 
                 FloorLiquidPoints points = _points[kind];
-                float share = temperature >= points.Boils ? BoilShare + BoilLitres / held
-                    : _kinds[kind].Drying == FloorLiquidDrying.DriesUp && temperature > WarmFrom
-                        ? WarmShare * Mathf.Clamp01((temperature - WarmFrom) / Mathf.Max(points.Boils - WarmFrom, 1f))
-                        : 0f;
-                if (share > 0f)
+                FloorLiquidLoss how = FloorLiquidLoss.Dries;
+                float lost = 0f;
+                if (temperature >= points.Boils)
                 {
-                    left.Litres[slot] = Mathf.Max(held - held * share * liquid * seconds, 0f);
-                    isLost = true;
+                    _tiles.TryGetHeat(cell, out float kelvin, out float capacity);
+                    lost = Mathf.Min(held, MatterPhase.BoilMoles((BoilShare * held + BoilLitres) * liquid * seconds, kelvin, points.Boils,
+                        capacity, points.LatentPerLitre));
+                    how = FloorLiquidLoss.Boils;
                 }
+                else if (_kinds[kind].Drying == FloorLiquidDrying.DriesUp && temperature > WarmFrom)
+                {
+                    lost = held * WarmShare * Mathf.Clamp01((temperature - WarmFrom) / Mathf.Max(points.Boils - WarmFrom, 1f)) * liquid * seconds;
+                }
+
+                if (lost <= 0f)
+                {
+                    continue;
+                }
+
+                if (booked)
+                {
+                    _tiles.Losses.Lose(cell, (byte)kind, lost, how);
+                    continue;
+                }
+
+                if (how == FloorLiquidLoss.Boils)
+                {
+                    _tiles.AddHeat(cell, -lost * points.LatentPerLitre);
+                }
+
+                left.Litres[slot] = Mathf.Max(held - lost, 0f);
+                isLost = true;
             }
 
-            if (isLost && liquid > 0f)
+            if (isLost)
             {
                 _tiles.Spend(coord, left);
             }

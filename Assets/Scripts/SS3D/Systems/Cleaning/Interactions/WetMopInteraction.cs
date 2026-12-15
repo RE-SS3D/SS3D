@@ -51,8 +51,8 @@ namespace SS3D.Systems.Cleaning
             if (interactionEvent.Target is Sink sink)
             {
                 // Whatever it was soaked in goes down the drain.
-                _mop.Container.Empty();
-                _mop.Container.Add(CoreReagents.Water, _mop.Container.RemainingVolumeMl);
+                _mop.Container.Empty(MatterAccount.Supply);
+                _mop.Container.Add(MatterAccount.Supply, CoreReagents.Water, _mop.Container.RemainingVolumeMl);
                 sink.ServerRun();
                 return false;
             }

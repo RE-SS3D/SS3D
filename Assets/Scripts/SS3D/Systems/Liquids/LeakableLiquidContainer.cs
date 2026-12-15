@@ -19,7 +19,9 @@ namespace SS3D.Systems.Liquids
     /// <summary>
     /// Generic, reusable leakage, wrench-operated tap, movement trail, and rupture splash controller for any
     /// <see cref="SubstanceContainer"/> (welding fuel tanks, water tanks, and future chemical storage vessels).
-    /// All liquid deposited onto the floor is strictly conserved from the underlying <see cref="SubstanceContainer"/>.
+    /// What leaves goes through the exchange ledger (2026-12_matter-model.md, Decision 87): onto the floor with
+    /// <see cref="FloorLiquidMoves.PourOut"/>, to space where there is no floor, and to the fire account when it detonates.
+    /// What the floor refuses stays in the vessel.
     /// Intact or empty vessels unregister from <see cref="LiquidLeakRunner"/> and cost zero per-frame work.
     /// </summary>
     public sealed class LeakableLiquidContainer : InteractionTargetNetworkBehaviour, IExamineContentProvider
@@ -202,10 +204,8 @@ namespace SS3D.Systems.Liquids
             {
                 RefreshLiquidColor();
                 // Immediate small splash burst from the puncture impact so the hit reads visibly right away.
-                float burstMl = Mathf.Min(container.CurrentVolumeMl, 60f);
-                List<MixtureEntry> burst = container.Take(burstMl);
                 Vector3 velocity = LiquidLeakRules.ComputePunctureVelocity(worldNormal, FillFraction) * 1.25f;
-                PourAndSplash(worldPoint, velocity, burst, 0.65f);
+                PourAndSplash(worldPoint, velocity, Mathf.Min(container.CurrentVolumeMl, 60f), 0.65f);
             }
 
             _lastPosition = transform.position;
@@ -215,15 +215,14 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Server / EditMode: ruptures the vessel once, draining all remaining contents (strictly conserved, zero
-        /// duplication). Unless <paramref name="splashShare"/> is zero, sprays the splashed portion onto nearby floor
-        /// tiles with visible splash droplets and audio.
+        /// Server / EditMode: ruptures the vessel once and empties it. <paramref name="splashShare"/> of it sprays onto the
+        /// floor round it; the rest, and what finds no floor, goes to <paramref name="rest"/> (a detonation's to fire).
+        /// Returns the mL that left.
         /// </summary>
-        public List<MixtureEntry> ServerRupture(float splashShare = 1f)
+        public float ServerRupture(float splashShare = 1f, MatterAccount rest = MatterAccount.Space)
         {
-            List<MixtureEntry> empty = new();
             if (!CanWrite() || _ruptured.Value)
-                return empty;
+                return 0f;
 
             _ruptured.Value = true;
             _tapOpen.Value = false;
@@ -232,24 +231,12 @@ namespace SS3D.Systems.Liquids
 
             SubstanceContainer container = ResolveContainer();
             if (container == null || container.IsEmpty)
-                return empty;
+                return 0f;
 
-            Color colour = ResolveDropColour(container.Entries);
-            List<MixtureEntry> allRemaining = container.Take(container.CurrentVolumeMl);
-            float totalMl = SumVolumeMl(allRemaining);
-            if (totalMl <= SubstanceConstants.VolumeEpsilonMl)
-                return allRemaining;
-
-            float clampedSplash = Mathf.Clamp01(splashShare);
-            if (clampedSplash > 0f)
-            {
-                List<MixtureEntry> toSplash = clampedSplash >= 0.999f
-                    ? allRemaining
-                    : TakeProportionalCopy(allRemaining, clampedSplash);
-                DistributeRuptureSplash(toSplash, colour);
-            }
-
-            return allRemaining;
+            float totalMl = container.CurrentVolumeMl;
+            DistributeRuptureSplash(container, totalMl * Mathf.Clamp01(splashShare), ResolveDropColour(container.Entries));
+            container.Empty(rest);
+            return totalMl - container.CurrentVolumeMl;
         }
 
         /// <summary>Server / EditMode: repairs puncture holes and structural wear.</summary>
@@ -269,7 +256,7 @@ namespace SS3D.Systems.Liquids
         /// Server / EditMode: advances leakage and open-tap pouring by <paramref name="deltaTime"/>.
         /// Returns false once the vessel is no longer actively leaking so <see cref="LiquidLeakRunner"/> unregisters it.
         /// </summary>
-        public bool ServerStepLeak(float deltaTime, FloorLiquidSubSystem explicitLiquids = null)
+        public bool ServerStepLeak(float deltaTime)
         {
             if (!CanWrite() || deltaTime <= 0f)
                 return false;
@@ -308,11 +295,7 @@ namespace SS3D.Systems.Liquids
             if (totalMlToRelease <= SubstanceConstants.VolumeEpsilonMl)
                 return true;
 
-            FloorLiquidSubSystem liquids = explicitLiquids != null
-                ? explicitLiquids
-                : SubSystems.GetOrNull<FloorLiquidSubSystem>();
-
-            PourAcrossOutlets(container, liquids, totalMlToRelease, totalRate);
+            PourAcrossOutlets(container, SubSystems.GetOrNull<FloorLiquidSubSystem>(), totalMlToRelease, totalRate);
 
             if (container.IsEmpty)
             {
@@ -361,96 +344,71 @@ namespace SS3D.Systems.Liquids
 
             if (tapRate > 0f && !container.IsEmpty)
             {
-                float tapMl = totalMl * (tapRate / totalRate);
-                List<MixtureEntry> taken = container.Take(tapMl);
                 Vector3 from = transform.TransformPoint(_tapLocalPoint);
                 Vector3 dir = transform.TransformDirection(_tapLocalDirection);
-                Vector3 velocity = LiquidLeakRules.ComputeTapVelocity(dir, fill);
-                PourAtLanding(liquids, from, velocity, taken);
+                PourAtLanding(liquids, from, LiquidLeakRules.ComputeTapVelocity(dir, fill), container, totalMl * (tapRate / totalRate));
             }
 
-            if (damageRate > 0f && !container.IsEmpty)
-            {
-                float damageMl = Mathf.Min(container.CurrentVolumeMl, totalMl * (damageRate / totalRate));
-                if (_holes.Count > 0)
-                {
-                    float perHoleMl = damageMl / _holes.Count;
-                    for (int i = 0; i < _holes.Count && !container.IsEmpty; i++)
-                    {
-                        LiquidLeakHole hole = _holes[i];
-                        List<MixtureEntry> taken = container.Take(perHoleMl);
-                        Vector3 from = transform.TransformPoint(hole.LocalPoint);
-                        Vector3 normal = transform.TransformDirection(hole.LocalNormal);
-                        Vector3 velocity = LiquidLeakRules.ComputePunctureVelocity(normal, fill);
-                        PourAtLanding(liquids, from, velocity, taken);
-                    }
-                }
-                else
-                {
-                    // Structural seam leak without a specific bullet hole drips out underneath the casing.
-                    List<MixtureEntry> taken = container.Take(damageMl);
-                    Vector3 from = transform.position + Vector3.up * 0.2f;
-                    PourAtLanding(liquids, from, Vector3.down * 0.4f, taken);
-                }
-            }
-        }
-
-        private void PourAtLanding(FloorLiquidSubSystem liquids, Vector3 from, Vector3 velocity, List<MixtureEntry> taken)
-        {
-            if (liquids == null || taken == null || taken.Count == 0)
+            if (damageRate <= 0f || container.IsEmpty)
                 return;
 
-            Vector3 landing = LiquidDrops.Land(from, velocity, out Vector3 hit, out _)
-                ? hit
-                : new Vector3(from.x, transform.position.y, from.z);
-            liquids.ServerPour(landing, taken);
+            float damageMl = Mathf.Min(container.CurrentVolumeMl, totalMl * (damageRate / totalRate));
+            if (_holes.Count == 0)
+            {
+                // Structural seam leak without a specific bullet hole drips out underneath the casing.
+                PourAtLanding(liquids, transform.position + Vector3.up * 0.2f, Vector3.down * 0.4f, container, damageMl);
+                return;
+            }
+
+            float perHoleMl = damageMl / _holes.Count;
+            for (int i = 0; i < _holes.Count && !container.IsEmpty; i++)
+            {
+                LiquidLeakHole hole = _holes[i];
+                Vector3 normal = transform.TransformDirection(hole.LocalNormal);
+                PourAtLanding(liquids, transform.TransformPoint(hole.LocalPoint),
+                    LiquidLeakRules.ComputePunctureVelocity(normal, fill), container, perHoleMl);
+            }
         }
 
-        private void DistributeRuptureSplash(List<MixtureEntry> entries, Color colour)
+        // Pours some of the vessel where a jet comes down; one that comes down nowhere falls into space.
+        private void PourAtLanding(FloorLiquidSubSystem liquids, Vector3 from, Vector3 velocity, SubstanceContainer container, float volumeMl)
         {
-            float totalMl = SumVolumeMl(entries);
-            if (totalMl <= SubstanceConstants.VolumeEpsilonMl)
+            if (liquids != null && LiquidDrops.Land(from, velocity, out Vector3 landing, out _))
+                liquids.Moves.PourOut(landing, container, volumeMl);
+            else
+                container.RemoveVolume(MatterAccount.Space, volumeMl);
+        }
+
+        private void DistributeRuptureSplash(SubstanceContainer container, float splashMl, Color colour)
+        {
+            if (splashMl <= SubstanceConstants.VolumeEpsilonMl)
                 return;
 
             FloorLiquidSubSystem liquids = SubSystems.GetOrNull<FloorLiquidSubSystem>();
             Vector3 origin = transform.position + Vector3.up * 0.45f;
             float[] weights = LiquidLeakRules.ComputeRuptureWeights(RuptureLobes);
-
-            for (int i = 0; i < RuptureLobes; i++)
+            for (int i = 0; i < RuptureLobes && liquids != null; i++)
             {
-                List<MixtureEntry> share = TakeProportionalCopy(entries, weights[i]);
-                if (liquids == null)
-                    continue;
-
-                Vector3 velocity = RuptureDirections[i] * _ruptureSplashSpeed;
-                Vector3 landing = i == 0
-                    ? transform.position
-                    : LiquidDrops.Land(origin, velocity, out Vector3 hit, out _) ? hit : transform.position;
-                liquids.ServerPour(landing, share);
+                Vector3 landing = i > 0 && LiquidDrops.Land(origin, RuptureDirections[i] * _ruptureSplashSpeed, out Vector3 hit, out _)
+                    ? hit
+                    : transform.position;
+                liquids.Moves.PourOut(landing, container, splashMl * weights[i]);
             }
 
             if (NetworkObject != null && NetworkObject.IsSpawned)
             {
-                ObserversRuptureSplash(origin, colour, totalMl * 0.001f, _ruptureSplashSpeed);
+                ObserversRuptureSplash(origin, colour, splashMl * 0.001f, _ruptureSplashSpeed);
             }
         }
 
-        private void PourAndSplash(Vector3 from, Vector3 velocity, List<MixtureEntry> taken, float spread)
+        private void PourAndSplash(Vector3 from, Vector3 velocity, float volumeMl, float spread)
         {
-            if (taken == null || taken.Count == 0)
-                return;
-
-            float litres = SumVolumeMl(taken) * 0.001f;
-            if (litres <= 0f)
-                return;
-
-            FloorLiquidSubSystem liquids = SubSystems.GetOrNull<FloorLiquidSubSystem>();
-            PourAtLanding(liquids, from, velocity, taken);
-
+            SubstanceContainer container = ResolveContainer();
+            Color colour = ResolveDropColour(container.Entries);
+            PourAtLanding(SubSystems.GetOrNull<FloorLiquidSubSystem>(), from, velocity, container, volumeMl);
             if (NetworkObject != null && NetworkObject.IsSpawned)
             {
-                Color colour = ResolveDropColour(taken);
-                ObserversPunctureSplash(from, velocity, colour, litres, spread);
+                ObserversPunctureSplash(from, velocity, colour, volumeMl * 0.001f, spread);
             }
         }
 
@@ -568,27 +526,6 @@ namespace SS3D.Systems.Liquids
             if (_container == null)
                 _container = GetComponentInChildren<SubstanceContainer>(true);
             return _container;
-        }
-
-        private static float SumVolumeMl(IReadOnlyList<MixtureEntry> entries)
-        {
-            float sum = 0f;
-            for (int i = 0; i < entries.Count; i++)
-                sum += entries[i].VolumeMl;
-            return sum;
-        }
-
-        private static List<MixtureEntry> TakeProportionalCopy(IReadOnlyList<MixtureEntry> entries, float share)
-        {
-            var copy = new List<MixtureEntry>(entries.Count);
-            for (int i = 0; i < entries.Count; i++)
-            {
-                float vol = entries[i].VolumeMl * share;
-                if (vol > 0f)
-                    copy.Add(new MixtureEntry(entries[i].Reagent, vol));
-            }
-
-            return copy;
         }
 
         private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
