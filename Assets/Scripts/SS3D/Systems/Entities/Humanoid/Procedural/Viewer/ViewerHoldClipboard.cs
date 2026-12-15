@@ -32,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             get
             {
                 ViewerHoldTarget target = _setup.Target;
-                return target.HasItem && (target.Tab == ViewerHoldTab.Grip || (target.PoseShared ? target.PoseEditable : _setup.Poses.HasOwnPose));
+                return target.HasItem && target.Tab != ViewerHoldTab.Objects && (target.Tab == ViewerHoldTab.Grip || (target.PoseShared ? target.PoseEditable : _setup.Poses.HasOwnPose));
             }
         }
 
@@ -47,6 +47,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (_clip == null)
                 {
                     return "NOTHING COPIED YET";
+                }
+
+                if (_setup.Tab == ViewerHoldTab.Objects)
+                {
+                    return "THE OBJECTS TAB HAS NO CLIPBOARD";
                 }
 
                 ViewerHoldTarget target = _setup.Target;

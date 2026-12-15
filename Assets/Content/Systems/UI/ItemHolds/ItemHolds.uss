@@ -1267,6 +1267,17 @@
     --ih-hue-edge: rgba(190, 130, 255, 0.55);
 }
 
+.ih-hue-objects {
+    --ih-hue: rgb(90, 200, 220);
+    --ih-hue-soft: rgba(90, 200, 220, 0.26);
+    --ih-hue-faint: rgba(90, 200, 220, 0.1);
+    --ih-hue-edge: rgba(90, 200, 220, 0.55);
+}
+
+.ih-seat-list {
+    margin: 0 0 6px 0;
+}
+
 /* A choice in a segmented row: its hue in the text, filled when on. */
 .ih-seg__item.ih-hued,
 .ih-seg__item.ih-hued:active {

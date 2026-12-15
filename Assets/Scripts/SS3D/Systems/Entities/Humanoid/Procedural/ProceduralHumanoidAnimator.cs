@@ -48,6 +48,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
         private readonly FloorLayer _floor = new();
+        private readonly SeatLayer _seat = new();
+        /// <summary>The body sat last frame: leaving the seat plants the feet afresh on the floor.</summary>
+        private bool _satLastFrame;
         /// <summary>
         /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
         /// with speed stays off, since the moving posture leans the walk and the run.
@@ -186,7 +189,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
             && _frame.State.Presentation == ProceduralPresentation.Standing
             && (!_frame.OverAnimator || _coverWeight >= 0.999f)
-            && string.IsNullOrEmpty(_previewPose);
+            && string.IsNullOrEmpty(_previewPose)
+            // Easing into or out of a seat changes every frame.
+            && !_seat.Moving;
 
         /// <summary>
         /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
@@ -483,6 +488,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void UpdateState(float dt)
         {
             TrackRoot(dt);
+            LeaveSeatOnFloor();
             if (_floor.Update(_frame, dt))
             {
                 HandBackToGait();
@@ -584,8 +590,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _look.TurnHead(_frame);
             _actions.Throw.LookAtTarget(_frame);
             _recoil.Apply(_frame, dt);
-            _reactions.Apply(_frame, dt);
+            // Seated, the seat poses the whole body, so a hit tips it after (owner, 2026-12-15: a hit sitter showed nothing).
+            bool seated = _seat.Active;
+            if (!seated)
+            {
+                _reactions.Apply(_frame, dt);
+            }
+
             _floor.Apply(_frame, dt);
+            _seat.Apply(_frame, dt);
+            if (seated)
+            {
+                _reactions.Apply(_frame, dt);
+            }
+
             ApplyTurnLean(dt);
         }
 
@@ -602,6 +620,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Blends.PlaceFloor(position.y);
             _frame.Gait.Reset(position, yaw, _probe);
             ResetSecondaryMotion();
+        }
+
+        /// <summary>
+        /// Out of a seat, the feet stand on the floor at once. A get-up moves the root, which plants them (<see cref="TrackRoot"/>),
+        /// but a seat destroyed under the body doesn't, and the gait plants a foot again only when it steps: the feet stayed on
+        /// the chair that was gone, and the body stood half a metre up in the air (owner, 2026-12-15).
+        /// </summary>
+        private void LeaveSeatOnFloor()
+        {
+            bool sits = _frame.State.Seated;
+            if (_satLastFrame && !sits)
+            {
+                _frame.Blends.PlaceFloor(transform.position.y);
+                _frame.Gait.Reset(transform.position, transform.eulerAngles.y, _probe);
+            }
+
+            _satLastFrame = sits;
         }
 
         /// <summary>Plants the gait's feet where the floor pose shows them now and settles the springs there.</summary>
@@ -640,7 +675,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _turnLeanLastRoot = transform.position;
             _turnLean.Step(transform.position, transform.forward, dt);
-            if (_floor.Timeline.Phase != ProceduralFloorPhase.None)
+            if (_floor.Timeline.Phase != ProceduralFloorPhase.None || _seat.Active)
             {
                 _turnLean.Settle();
                 return;
