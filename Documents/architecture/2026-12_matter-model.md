@@ -207,7 +207,7 @@ Phase numbers follow the build order (Decision 17). The phases ship as three PRs
 | **C: Matter tick** | 4, 5, 6 | The liquid port, ledger and reaction engine depend on each other and run in one tick, so they are profiled and reviewed together. |
 | **D: Performance** | 7 | Decision 59: the budget pass over all of C, measured on `matter_perf.py`'s room. |
 
-A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session.
+A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session. The networked checks (a remote client over MPPM, a dedicated server and a rejoin) run once at the end of the plan, over every phase, not per PR (owner, 2026-12-15): PR B (#1814) and phase 4's `gate` leave `mppm:gib` and the dedicated smoke line to that pass.
 
 ### Phase 0: baselines
 
