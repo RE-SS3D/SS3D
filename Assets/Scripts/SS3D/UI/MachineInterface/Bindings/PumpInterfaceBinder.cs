@@ -196,6 +196,8 @@ namespace SS3D.UI.MachineInterface.Bindings
                 return;
             }
 
+            // A thermomachine has no ID gate (/tg/ thermomachine.dm has no req_access): no reader to show.
+            _idReader.style.display = model.Regulation == PumpRegulation.Temperature ? DisplayStyle.None : DisplayStyle.Flex;
             _idReader.SetIdleSubline(model.IdReaderSubline);
             _idReader.SetGrantedSubline("Power and target pressure unlocked for this session");
             _idReader.SetAccessState(model.AccessScanning, model.AccessGranted, model.AccessDenied);

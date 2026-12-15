@@ -20,7 +20,7 @@ namespace SS3D.Systems.Atmospherics
         public float ScorchAt(TileCoord coord) => _scorch.Scorch.LevelAt(coord);
 
         /// <summary>Server: chars a cell further from a fire atmos doesn't run (burning liquid); it syncs with the rest.</summary>
-        public void ServerChar(TileCoord coord, float amount) => _scorch.Char(coord, amount);
+        public void ServerChar(TileCoord coord, float amount) => _scorch.Scorch.Char(coord, amount);
 
         /// <summary>Server: chars the cell at <paramref name="coord"/> to <paramref name="level"/> and syncs it now (automation).</summary>
         public void ServerScorch(TileCoord coord, float level) => _scorch.Set(coord, level, _scorchCells);
