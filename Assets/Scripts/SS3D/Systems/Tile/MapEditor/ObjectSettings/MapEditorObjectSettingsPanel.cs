@@ -6,6 +6,7 @@ using FishNet.Managing;
 using FishNet.Managing.Client;
 using FishNet.Transporting;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile.MapEditor.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,9 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
         /// <summary>Each number row's latest value, which its − and + step from.</summary>
         private readonly Dictionary<string, string> _values = new();
+
+        /// <summary>Held while a number box has focus, so typed digits don't switch tools (1–5) or reach other hotkeys.</summary>
+        private readonly InputTextEntryScope _textEntry = new();
         private ClientManager _client;
         private int _objectId = -1;
         private float _sinceRefresh;
@@ -65,6 +69,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
         public void Hide()
         {
+            // A focused box removed from the tree may never see its FocusOutEvent.
+            _textEntry.Exit();
             _objectId = -1;
             _renderedShape = null;
             _values.Clear();
@@ -88,6 +94,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
         public void Dispose()
         {
+            _textEntry.Exit();
             if (_client != null)
             {
                 _client.UnregisterBroadcast<ObjectSettingsReply>(HandleReply);
@@ -142,6 +149,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                 return;
 
             _renderedShape = shape;
+            _textEntry.Exit();
             _panel.Clear();
             _panel.style.display = DisplayStyle.Flex;
 
@@ -210,6 +218,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                     TextField value = new() { name = rowName + "-value", value = field.Value, isDelayed = true };
                     value.AddToClassList("map-editor-object-settings__value");
                     value.RegisterValueChangedCallback(evt => Send(field, evt.newValue.Trim()));
+                    value.RegisterCallback<FocusInEvent>(_ => _textEntry.Enter());
+                    value.RegisterCallback<FocusOutEvent>(_ => _textEntry.Exit());
                     stepper.Add(value);
                     stepper.Add(StepButton(field, "+", () => Current(field) + field.Step * Multiplier()));
                     stepper.Add(StepButton(field, "MAX", () => field.Max));
