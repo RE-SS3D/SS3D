@@ -234,13 +234,24 @@ namespace SS3D.Systems.Inventory.Items
             }
         }
 
-        /// <summary>A throwaway copy of an item (an icon, an editor preview): every renderer of its own drawn.</summary>
-        public static void ShowCopy(Item copy)
+        /// <summary>
+        /// A throwaway copy of an item (an icon, an editor preview): every renderer of its own drawn, in its folded form, or in
+        /// its worn form for a garment's worn icon (worn children start disabled, so inactive ones count too).
+        /// </summary>
+        public static void ShowCopy(Item copy, bool wornForm = false)
         {
-            ApplyWorldForm(copy);
-            foreach (Renderer renderer in copy.GetComponentsInChildren<Renderer>())
+            if (wornForm && copy.TryGetComponent(out ClothingItemPresentation clothing))
             {
-                if (!InteractionOutlineView.IsOutlineRenderer(renderer) && renderer.GetComponentInParent<Item>() == copy)
+                clothing.ApplyWornShapedForm();
+            }
+            else
+            {
+                ApplyWorldForm(copy);
+            }
+
+            foreach (Renderer renderer in copy.GetComponentsInChildren<Renderer>(wornForm))
+            {
+                if (!InteractionOutlineView.IsOutlineRenderer(renderer) && renderer.GetComponentInParent<Item>(true) == copy)
                 {
                     renderer.enabled = true;
                     renderer.forceRenderingOff = false;

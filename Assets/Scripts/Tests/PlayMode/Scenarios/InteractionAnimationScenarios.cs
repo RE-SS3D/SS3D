@@ -230,7 +230,7 @@ namespace SS3D.Tests
                 {
                     Assert.IsTrue(hand.Container.AddItem(wrench), "The wrench goes in the active hand");
                     yield return null;
-                    hand.Container.RemoveItem(wrench);
+                    ItemLifecycle.ServerReleaseInPlace(wrench);
                     yield return null;
                 }
 
@@ -458,7 +458,7 @@ namespace SS3D.Tests
             Assert.IsFalse(release.IsTossing(hand.Side), "Nor does letting go of it into the pocket");
             yield return Hold(0.3f);
             Assert.AreEqual(pocket, cutters.Container);
-            pocket.RemoveItem(cutters);
+            ItemLifecycle.ServerReleaseInPlace(cutters);
             yield return Hold(0.2f);
             Assert.That(Vector3.Distance(cutters.transform.lossyScale, size), Is.LessThan(1e-3f), "Its own size is unchanged");
             cutters.Delete();
@@ -624,7 +624,7 @@ namespace SS3D.Tests
 
                 hand.Container.AddItem(cutters);
                 yield return Hold(0.2f);
-                hand.Container.RemoveItem(cutters);
+                ItemLifecycle.ServerReleaseInPlace(cutters);
                 yield return Hold(0.2f);
                 Assert.That(Vector3.Distance(cutters.transform.lossyScale, ownScale), Is.LessThan(1e-3f),
                     $"The wirecutters keep their own size ({ownScale}), not {cutters.transform.lossyScale}");

@@ -798,22 +798,7 @@ namespace SS3D.Systems.Inventory.Items
                 presentation.PrepareIconPreview(useWornShapedForm);
             }
 
-            if (!useWornShapedForm || presentation == null)
-            {
-                ItemPlacementApplier.ShowCopy(this);
-                return;
-            }
-
-            // Not SetVisibility (it re-applies the folded form): worn children start disabled, a stored item's clone hidden.
-            presentation.ApplyWornShapedForm();
-            foreach (Renderer childRenderer in GetComponentsInChildren<Renderer>(true))
-            {
-                if (!SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
-                {
-                    childRenderer.enabled = true;
-                    childRenderer.forceRenderingOff = false;
-                }
-            }
+            ItemPlacementApplier.ShowCopy(this, wornForm: useWornShapedForm && presentation != null);
         }
 
         /// <summary>

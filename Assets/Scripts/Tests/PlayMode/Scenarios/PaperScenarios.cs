@@ -169,8 +169,7 @@ namespace SS3D.Tests
             PaperStack bin = Nearest<PaperStack>(s => s != null && !s.IsBundle && !oldStacks.Contains(s));
             yield return WaitFor(() => bin.Count == 15, "The bin fills with blank sheets", timeout: 3f);
             Item handStamp = hand.ItemInHand;
-            hand.Container.RemoveItem(handStamp);
-            handStamp.GetComponent<FishNet.Object.NetworkObject>().Despawn();
+            ItemLifecycle.ServerDelete(handStamp);
             yield return Hold(0.2f);
             bin.TakeTop(hand);
             yield return WaitFor(() => hand.ItemInHand != null, "A sheet comes out of the bin", timeout: 2f);

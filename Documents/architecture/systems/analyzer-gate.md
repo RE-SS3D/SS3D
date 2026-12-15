@@ -92,7 +92,7 @@ disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `Attac
 and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. `forceRenderingOff` is written through `RendererHiding`,
 plus a few components that own a renderer nothing else hides or reset a local copy. `enabled` is FishNet's on a host
 (`SetRenderersVisible`), so only components whose renderers no NetworkObject caches (outlines, wind, tracers, local copies,
-editor bakes), `PlacedTileObject` and the dedicated-server-only `ServerVisualsUtility` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
+editor bakes) and the dedicated-server-only `ServerVisualsUtility` and `EmissiveMaterialController` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
 `GameObject` or `NetworkObject` anywhere else is flagged, and a despawn through an untyped GameObject logs
 `[ItemLifecycle] … despawned without ItemLifecycle.ServerDelete` from `Item.OnStopServer` in editor and development builds.
 Releases go the same way: a `TryPlaceItem` on the map's construction service that passes a live item (`existingItem`) is a

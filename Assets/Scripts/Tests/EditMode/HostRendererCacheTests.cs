@@ -68,6 +68,35 @@ namespace EditorTests
             Assert.IsTrue(itemRenderer.enabled);
         }
 
+        // Guards: a tile's cache rebuilt while it is out of range (an adjacency mesh swap, the Map Editor) keeps the
+        // renderers it switched off, so showing it again shows them; PlacedTileObject used to switch them on itself.
+        [Test]
+        public void RebuildingTheCacheWhileHidden_StillShowsTheObjectAgain()
+        {
+            NetworkObject floor = Spawned("Floor", out MeshRenderer floorRenderer);
+            floor.UpdateRenderers(updateVisibility: false);
+            floor.SetRenderersVisible(false, force: true);
+
+            floor.UpdateRenderers(updateVisibility: false);
+            floor.SetRenderersVisible(true, force: true);
+
+            Assert.IsTrue(floorRenderer.enabled);
+        }
+
+        [Test]
+        public void RebuildingTheCacheWhileShown_LeavesARendererSwitchedOffElsewhereOff()
+        {
+            NetworkObject floor = Spawned("Floor", out MeshRenderer floorRenderer);
+            floor.UpdateRenderers(updateVisibility: false);
+            floor.SetRenderersVisible(true, force: true);
+            floorRenderer.enabled = false;
+
+            floor.UpdateRenderers(updateVisibility: false);
+            floor.SetRenderersVisible(true, force: true);
+
+            Assert.IsFalse(floorRenderer.enabled, "only renderers FishNet switched off itself come back");
+        }
+
         private NetworkObject Spawned(string name, out MeshRenderer renderer)
         {
             GameObject go = Track(new GameObject(name));

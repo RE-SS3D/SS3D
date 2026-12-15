@@ -52,32 +52,26 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Combat.BulletTracerVfx",
             "SS3D.Systems.Combat.Interactions.MagazineDrop",
             "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
-            "SS3D.Systems.Inventory.Items.Item",
             "SS3D.Systems.Inventory.Containers.Editor.ItemPoseRenderer");
 
         /// <summary>
         /// Who may switch a renderer off: on a host FishNet writes <c>enabled</c> on a NetworkObject's renderers when it shows
         /// the object, so SS3D hides those only through <c>RendererHiding</c> (Phase D, D-16, D-18). These own renderers no
         /// NetworkObject's cache holds (outlines, wind, tracers, local copies, editor bakes), or run on a dedicated server
-        /// only (<c>ServerVisualsUtility</c>), or re-enable a renderer FishNet's cache missed (<c>PlacedTileObject</c>).
+        /// only (<c>ServerVisualsUtility</c>, <c>EmissiveMaterialController</c>).
         /// </summary>
         private static readonly ImmutableArray<string> RendererEnabled = ImmutableArray.Create(
             "SS3D.Systems.Tile.ServerVisualsUtility",
-            "SS3D.Systems.Tile.PlacedTileObject",
             "SS3D.Rendering.EmissiveMaterialController",
             "SS3D.Systems.Interactions.InteractionOutlineView",
             "SS3D.Systems.Atmospherics.AtmosWindView",
             "SS3D.Systems.Combat.BulletTracerVfx",
             "SS3D.Systems.Combat.EnergyWeaponVfx",
             "SS3D.Systems.Firefighting.ExtinguisherSprayVfx",
-            "SS3D.Systems.Npc.NpcPetHeart",
-            "SS3D.Systems.Liquids.LiquidStream",
-            "SS3D.Systems.Testing.LiquidLookAutomation",
             "SS3D.Systems.Entities.Character.CharacterPreviewBooth",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHeldItem",
             "SS3D.Systems.Combat.Interactions.MagazineDrop",
             "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
-            "SS3D.Systems.Inventory.Items.Item",
             "SS3D.Systems.Entities.Editor.HumanBodyPartsPrefabSetup",
             "SS3D.Systems.Construction.Editor.GirderStageRecipe",
             "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
