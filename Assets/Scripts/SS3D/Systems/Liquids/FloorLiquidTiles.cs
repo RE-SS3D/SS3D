@@ -172,6 +172,20 @@ namespace SS3D.Systems.Liquids
             return isWet;
         }
 
+        /// <summary>Litres of a tile's liquid that are frozen (<see cref="FloorLiquidHeat"/>); set them with <see cref="Freeze"/>.</summary>
+        public float FrozenAt(TileCoord tile) => TryWet(tile, out int cell) ? _store.Cells[cell].Frozen : 0f;
+
+        /// <summary>Heat froze or thawed a wet tile: this many of its litres are frozen now, and stay where they lie.</summary>
+        public void Freeze(TileCoord tile, float litres)
+        {
+            if (TryWet(tile, out int cell))
+            {
+                FloorLiquidCell wet = _store.Cells[cell];
+                wet.Frozen = Mathf.Max(litres, 0f);
+                _store.SetCell(cell, wet);
+            }
+        }
+
         /// <summary>How far what stains on a tile has dried: 0 wet, 1 dry.</summary>
         public float DrynessAt(TileCoord tile)
         {
@@ -236,8 +250,8 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// Takes up to <paramref name="litres"/> of what is still wet on a tile, in the share it's mixed (scooped up into a
         /// container); what has dried or frozen stays. Nothing if the tile holds nothing wet. Only the dried litres go back
-        /// into <see cref="FloorLiquidCell.Dryness"/>: the ice is the heat's (<see cref="FloorLiquidHeat.FrozenLitres"/>) and
-        /// melts back to liquid, where counted as dried it would have stayed a stain for good once it thawed.
+        /// into <see cref="FloorLiquidCell.Dryness"/>: the ice (<see cref="FrozenAt"/>) melts back to liquid, where counted as
+        /// dried it would have stayed a stain for good once it thawed.
         /// </summary>
         public FloorLiquidMix Scoop(TileCoord tile, float litres)
         {
@@ -247,7 +261,7 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidCell wet = _store.Cells[cell];
-            float held = wet.Litres * (1f - Loose(tile, wet));
+            float held = wet.Litres * (1f - Loose(wet));
             float taken = Mathf.Min(litres, wet.Litres - held);
             if (taken < DryLitres)
             {
@@ -587,8 +601,8 @@ namespace SS3D.Systems.Liquids
         }
 
         // The share of a tile's liquid that may run: not what has dried or frozen.
-        private float Loose(TileCoord coord, in FloorLiquidCell tile) =>
-            (1f - tile.Dryness) * (Heat == null ? 1f : 1f - Mathf.Min(Heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f));
+        private static float Loose(in FloorLiquidCell tile) =>
+            (1f - tile.Dryness) * (1f - Mathf.Min(tile.Frozen / Mathf.Max(tile.Litres, 1e-6f), 1f));
 
         // How fast the wind over a tile drives its liquid: not at all in a breeze or once it has dried, slower the more
         // slowly it runs, and never over MostRun. A drain's pull counts as wind.
@@ -598,7 +612,7 @@ namespace SS3D.Systems.Liquids
             float speed = wind.magnitude;
             return speed <= _windFrom
                 ? Vector2.zero
-                : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun) * Mathf.Min(tile.Flow, 1f) * Loose(coord, tile));
+                : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun) * Mathf.Min(tile.Flow, 1f) * Loose(tile));
         }
 
         // The wind over every wet tile, sleeping ones too: one whose wind rose, fell or turned wakes. True if any did.
@@ -630,7 +644,7 @@ namespace SS3D.Systems.Liquids
         {
             float rest = tile.Litres;
             float head = tile.Litres - tile.Film;
-            float share = Mathf.Min(_flow * tile.Flow, MostFlow) * Loose(Coord(cell), tile);
+            float share = Mathf.Min(_flow * tile.Flow, MostFlow) * Loose(tile);
             FloorLiquidLinks links = _store.Links[cell];
             // The four sides, then the four corners, which it passes only through a pinch between two walls.
             for (int way = 0; way < 8 && head > 0f; way++)

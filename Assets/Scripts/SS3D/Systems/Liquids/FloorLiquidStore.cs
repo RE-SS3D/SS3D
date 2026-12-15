@@ -13,8 +13,9 @@ namespace SS3D.Systems.Liquids
         public float FloorY;
         public Vector2 Entry;
 
-        // How far what stains here has dried, 0 to 1.
+        // How far what stains here has dried, 0 to 1; and the litres of it heat froze (FloorLiquidHeat), which stay put.
         public float Dryness;
+        public float Frozen;
 
         // Of the mix: its litres, the film it lies in, and how readily it runs, in times the catalog's.
         public float Litres;

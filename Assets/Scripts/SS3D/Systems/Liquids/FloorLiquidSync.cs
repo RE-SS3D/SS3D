@@ -29,7 +29,7 @@ namespace SS3D.Systems.Liquids
                 Solid = tile.Solids,
                 RunX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.x / FloorLiquidTiles.MostRun, -1f, 1f) * 127f),
                 RunZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.y / FloorLiquidTiles.MostRun, -1f, 1f) * 127f),
-                Frozen = heat == null ? (byte)0 : (byte)Mathf.CeilToInt(Mathf.Min(heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f) * 255f),
+                Frozen = (byte)Mathf.CeilToInt(Mathf.Min(tile.Frozen / Mathf.Max(tile.Litres, 1e-6f), 1f) * 255f),
                 Burning = heat == null ? (byte)0 : heat.FireAt(coord),
             };
             snapshot.SetMix(tile.Mix);
