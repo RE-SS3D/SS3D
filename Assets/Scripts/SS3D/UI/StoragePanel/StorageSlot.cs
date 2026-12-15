@@ -25,7 +25,8 @@ namespace SS3D.UI.StoragePanel
     /// Documents/architecture/systems/inventory.md § Overview on why this is a
     /// new UITK implementation rather than the world-space InteractionTier.Combine grammar).
     /// A press becomes a drag once the pointer moves <see cref="DragThresholdPx"/>; a release before that is a
-    /// click (Documents/design/inventory-storage.md §6). A container item shows the shared corner open button
+    /// click (Documents/design/inventory-storage.md §6). On an empty cell there is nothing to drag, so that press drags
+    /// the panel instead (<see cref="PanelDragRequested"/>). A container item shows the shared corner open button
     /// (<see cref="InventorySlot.ShowOpenButton"/>) instead of the design's double-click, which proved unreliable.
     /// </summary>
     public class StorageSlot : InventorySlot
@@ -44,6 +45,12 @@ namespace SS3D.UI.StoragePanel
 
         /// <summary>Fired on a left click (press and release without dragging), bound or empty.</summary>
         public event Action<StorageSlot> Clicked;
+
+        /// <summary>
+        /// A press on an empty cell moved past <see cref="DragThresholdPx"/>: the slot has let the pointer go, and its
+        /// panel takes it with the pointer id and the press position (panel-space).
+        /// </summary>
+        public event Action<int, Vector2> PanelDragRequested;
 
         private readonly Label _stackLabel;
         private int _shownStackCount = -1;
@@ -65,7 +72,7 @@ namespace SS3D.UI.StoragePanel
             _stackLabel.pickingMode = PickingMode.Ignore;
             Add(_stackLabel);
 
-            Size = 72f;
+            Size = StoragePanelView.SlotSizePx;
             Unknown = false;
 
             RegisterCallback<PointerDownEvent>(OnPointerDown);
@@ -84,6 +91,8 @@ namespace SS3D.UI.StoragePanel
             RefreshStackCount();
 
             EnableInClassList("storage-slot--empty", item == null);
+            // Lit by the item, not its sprite: a stored item without one still fills its cell.
+            EnableInClassList("inventory-slot--filled", item != null);
         }
 
         /// <summary>
@@ -133,8 +142,17 @@ namespace SS3D.UI.StoragePanel
 
             if (!_dragging)
             {
-                if (BoundItem == null || ((Vector2)evt.position - _pressPosition).magnitude < DragThresholdPx)
+                if (((Vector2)evt.position - _pressPosition).magnitude < DragThresholdPx)
                 {
+                    return;
+                }
+
+                if (BoundItem == null)
+                {
+                    int pointerId = evt.pointerId;
+                    ResetPress();
+                    this.ReleasePointer(pointerId);
+                    PanelDragRequested?.Invoke(pointerId, _pressPosition);
                     return;
                 }
 
