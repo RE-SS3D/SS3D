@@ -205,14 +205,14 @@ namespace SS3D.Systems.Liquids
 
             using ProfilerMarker.AutoScope scope = StepMarker.Auto();
 
-            // The first liquid of a session may be the map's, and pouring it is what makes the tiles.
-            SpillLoadedBalls();
-            LandBalls();
-            if (!TryGetTiles(out _, out _))
+            // Liquid lies on atmos's cells: until they are up, even the map's own liquid waits to land.
+            if (!TryGetTiles(out FloorLiquidTiles tiles, out _) || tiles.Grid == null)
             {
                 return;
             }
 
+            SpillLoadedBalls();
+            LandBalls();
             if (++_steps % RecheckEvery == 0)
             {
                 // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
