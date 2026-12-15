@@ -17,6 +17,26 @@ namespace SS3D.Systems.Substances
         [SerializeField] private float _metabolismRate = 1f;
         [SerializeField] private float _overdoseThresholdMl = 50f;
 
+        [Header("Heat")]
+        [Tooltip("J per mole per kelvin while frozen.")]
+        [SerializeField] private float _solidHeatCapacity = 38f;
+
+        [Tooltip("J per mole per kelvin as a liquid.")]
+        [SerializeField] private float _liquidHeatCapacity = 75f;
+
+        [Tooltip("J per mole per kelvin as a gas. For a gas atmos carries this is its specific heat there, in atmos's tuned "
+                 + "units (oxygen 2, nitrogen 20), which keep the tuned fire; the liquid and solid ones are real.")]
+        [SerializeField] private float _gasHeatCapacity = 20f;
+
+        [Tooltip("J per mole taken to melt it, and given back when it freezes.")]
+        [SerializeField] private float _latentHeatOfFusion = 6000f;
+
+        [Tooltip("J per mole taken to boil it, and given back when it condenses.")]
+        [SerializeField] private float _latentHeatOfVaporisation = 40000f;
+
+        [Tooltip("What it is as a gas in a room's air, for a reagent atmos carries.")]
+        [SerializeField] private ReagentGasForm _gasForm = new();
+
         [Tooltip("How it looks and behaves once it lies on a floor.")]
         [SerializeField] private FloorLiquidTraits _floor = new();
 
@@ -33,6 +53,19 @@ namespace SS3D.Systems.Substances
         public float MetabolismRate => _metabolismRate;
         public float OverdoseThresholdMl => _overdoseThresholdMl;
         public FloorLiquidTraits Floor => _floor;
+        public float SolidHeatCapacity => _solidHeatCapacity;
+        public float LiquidHeatCapacity => _liquidHeatCapacity;
+        public float GasHeatCapacity => _gasHeatCapacity;
+        public float LatentHeatOfFusion => _latentHeatOfFusion;
+        public float LatentHeatOfVaporisation => _latentHeatOfVaporisation;
+
+        /// <summary>What it is as a gas, when atmos carries it; null for one it doesn't.</summary>
+        public ReagentGasForm GasForm => _gasForm != null && _gasForm.Enabled ? _gasForm : null;
+
+        public bool HasGasForm => GasForm != null;
+
+        /// <summary>Short name on machine panels: its gas symbol, else its name.</summary>
+        public string Symbol => GasForm != null && !string.IsNullOrEmpty(GasForm.Symbol) ? GasForm.Symbol : DisplayName;
 
         /// <summary>Whether it is a liquid in a room's air: what boils colder than that is a gas, and pools nowhere.</summary>
         public bool IsLiquidAtRoomTemperature => _boilingPointKelvin > SubstanceConstants.DefaultAmbientKelvin;

@@ -7,22 +7,20 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
-using SS3D.Systems.Atmospherics;
-using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
 {
     /// <summary>
-    /// Networked liquid vessel. Mixture entries sync via <see cref="SyncList{T}"/>; seed
-    /// <see cref="InitialMixture"/> on the server only.
+    /// Networked liquid vessel. Mixture entries sync via <see cref="SyncList{T}"/>, each by its reagent's registry index;
+    /// the prefab's <see cref="_initialMixture"/> names reagents by string id and is seeded on the server only.
     /// </summary>
     public class SubstanceContainer : InteractionTargetNetworkBehaviour
     {
         public static event Action<SubstanceContainer, HazardKind, Vector3> HazardOccurred;
 
         [SerializeField]
-        private List<MixtureEntry> _initialMixture = new();
+        private List<AuthoredMixtureEntry> _initialMixture = new();
 
         [SerializeField]
         private float _defaultVolumeMl = 100f;
@@ -104,9 +102,15 @@ namespace SS3D.Systems.Substances
                 {
                     for (int i = 0; i < _initialMixture.Count; i++)
                     {
-                        MixtureEntry entry = _initialMixture[i];
+                        AuthoredMixtureEntry entry = _initialMixture[i];
                         if (string.IsNullOrEmpty(entry.ReagentId) || entry.VolumeMl <= 0f)
                         {
+                            continue;
+                        }
+
+                        if (IndexOf(entry.ReagentId) == ReagentRegistry.None)
+                        {
+                            Log.Error(this, $"{name} starts with '{entry.ReagentId}', which isn't in the reagent registry: it starts without it.");
                             continue;
                         }
 
@@ -147,16 +151,20 @@ namespace SS3D.Systems.Substances
         [Server]
         public void ChangeCapacity(float newCapacityMl) => _capacityMl.Value = Mathf.Max(0f, newCapacityMl);
 
+        /// <summary>Server: adds some of a reagent by its id. Returns 0 for an id the registry doesn't hold.</summary>
         [Server]
-        public float Add(string reagentId, float volumeMl)
+        public float Add(string reagentId, float volumeMl) => Add(IndexOf(reagentId), volumeMl);
+
+        [Server]
+        public float Add(ushort reagent, float volumeMl)
         {
-            if (!CanTransfer || volumeMl <= 0f || string.IsNullOrEmpty(reagentId))
+            if (!CanTransfer || volumeMl <= 0f || reagent == ReagentRegistry.None)
             {
                 return 0f;
             }
 
             SyncWorkingFromNetworked();
-            float accepted = MixtureOperations.Add(_working, reagentId, volumeMl, RemainingVolumeMl);
+            float accepted = MixtureOperations.Add(_working, reagent, volumeMl, RemainingVolumeMl);
             if (accepted > 0f)
             {
                 PushWorkingToNetworked();
@@ -169,7 +177,10 @@ namespace SS3D.Systems.Substances
         }
 
         [Server]
-        public float Remove(string reagentId, float volumeMl)
+        public float Remove(string reagentId, float volumeMl) => Remove(IndexOf(reagentId), volumeMl);
+
+        [Server]
+        public float Remove(ushort reagent, float volumeMl)
         {
             if (!CanTransfer)
             {
@@ -177,7 +188,7 @@ namespace SS3D.Systems.Substances
             }
 
             SyncWorkingFromNetworked();
-            float removed = MixtureOperations.Remove(_working, reagentId, volumeMl);
+            float removed = MixtureOperations.Remove(_working, reagent, volumeMl);
             if (removed > 0f)
             {
                 PushWorkingToNetworked();
@@ -209,7 +220,7 @@ namespace SS3D.Systems.Substances
 
             for (int i = 0; i < removed.Count; i++)
             {
-                other.Add(removed[i].ReagentId, removed[i].VolumeMl);
+                other.Add(removed[i].Reagent, removed[i].VolumeMl);
             }
 
             OnContentsChanged();
@@ -260,11 +271,15 @@ namespace SS3D.Systems.Substances
             }
         }
 
-        public float GetVolume(string reagentId)
+        public float GetVolume(string reagentId) => GetVolume(IndexOf(reagentId));
+
+        public float GetVolume(ushort reagent)
         {
             SyncWorkingFromNetworked();
-            return MixtureOperations.GetVolume(_working, reagentId);
+            return MixtureOperations.GetVolume(_working, reagent);
         }
+
+        private static ushort IndexOf(string reagentId) => SubstancesSubSystem.IndexOf(reagentId);
 
         public Color GetBlendColor()
         {
@@ -408,20 +423,10 @@ namespace SS3D.Systems.Substances
 
         private float SampleAmbientKelvin()
         {
-            if (!SubSystems.TryGet(out TileSubSystem tile)
-                || tile.CurrentMap == null
-                || !SubSystems.TryGet(out AtmosSubSystem atmos))
-            {
-                return SubstanceConstants.DefaultAmbientKelvin;
-            }
-
-            TileCoord coord = tile.QueryService.WorldToTile(transform.position, tile.CurrentMap.MapId);
-            if (atmos.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info))
-            {
-                return info.Temperature;
-            }
-
-            return SubstanceConstants.DefaultAmbientKelvin;
+            ICellTemperatures cells = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellTemperatures : null;
+            return cells != null && cells.TryGetTemperatureAt(transform.position, out float kelvin)
+                ? kelvin
+                : SubstanceConstants.DefaultAmbientKelvin;
         }
     }
 }

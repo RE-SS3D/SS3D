@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace SS3D.Systems.Atmospherics
+namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// Authoring-time visual response for a gas in the GPU atmospherics passes.

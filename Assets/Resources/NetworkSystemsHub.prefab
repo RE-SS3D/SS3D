@@ -264,7 +264,7 @@ MonoBehaviour:
   _componentIndexCache: 4
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
-  _gasRegistry: {fileID: 11400000, guid: 0aee396c6f7001293acdb041245c13ef, type: 2}
+  _reagentRegistry: {fileID: 11400000, guid: 90298e5c25b841b1aefd96a97290f4b5, type: 2}
 --- !u!114 &5554236862455870120
 MonoBehaviour:
   m_ObjectHideFlags: 0

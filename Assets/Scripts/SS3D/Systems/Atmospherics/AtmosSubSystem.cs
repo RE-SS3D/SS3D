@@ -9,6 +9,7 @@ using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Area;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.WorldReadiness;
 using System;
@@ -32,8 +33,6 @@ namespace SS3D.Systems.Atmospherics
         // the station changes at once. Chunks over the cap wait their turn, oldest first.
         private const int MaxPatchesPerTick = 16;
 
-        [SerializeField] private GasRegistry _gasRegistry;
-
         private AtmosSimulation _simulation;
         private AtmosTileObserver _tileObserver;
         private AtmosPipeObserver _pipeObserver;
@@ -53,7 +52,8 @@ namespace SS3D.Systems.Atmospherics
 
         public bool IsReady { get; private set; }
 
-        public GasRegistry GasRegistry => _gasRegistry;
+        /// <summary>The station's substances; atmos's gases are its <see cref="ReagentRegistry.Gases"/>, by slot.</summary>
+        public ReagentRegistry Reagents => SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
         public float TickInterval => AtmosConstants.TickInterval;
         public AtmosSimulation Simulation => _simulation;
         public AtmosPipeSimulation PipeSimulation => _pipeSimulation;
@@ -170,6 +170,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 // Already initialized this epoch — still ensure gate is set after restore.
                 readiness.NotifyAtmosReady();
+                BindCellTemperatures(true);
                 if (!IsReady)
                 {
                     IsReady = true;
@@ -182,16 +183,18 @@ namespace SS3D.Systems.Atmospherics
             int gasTypeCount;
             float[] specificHeats = null;
             float[] molarMasses = null;
-            if (_gasRegistry != null)
+            ReagentRegistry reagents = Reagents;
+            if (reagents != null)
             {
-                _gasRegistry.Initialize();
-                gasTypeCount = _gasRegistry.GetSlotCount();
-                specificHeats = BuildSpecificHeats(_gasRegistry);
-                molarMasses = BuildMolarMasses(_gasRegistry);
+                gasTypeCount = AtmosGasTable.SlotCount(reagents);
+                specificHeats = AtmosGasTable.SpecificHeats(reagents);
+                molarMasses = AtmosGasTable.MolarMasses(reagents);
+                if (!AtmosGasTable.CoreSlotsMatch(reagents, out string problem))
+                    Log.Error(this, $"The reagent registry's gases are out of order: {problem}. Fire and breathing read the wrong gas.");
             }
             else
             {
-                Log.Warning(this, "No GasRegistry assigned; using built-in core gas defaults.");
+                Log.Warning(this, "No reagent registry (SubstancesSubSystem); using built-in core gas defaults.");
                 gasTypeCount = GasDefaults.CoreGasCount;
             }
 
@@ -217,7 +220,7 @@ namespace SS3D.Systems.Atmospherics
                 specificHeats,
                 gasTypeCount,
                 _pipeObserver,
-                _gasRegistry != null ? BuildToxicGases(_gasRegistry) : 1UL << AtmosConstants.Plasma.Value);
+                reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
 
             // Seed any chunks that were created before the observer registered.
             foreach (TileChunkRef chunkRef in tileSubSystem.CurrentMap.GetChunkRefs())
@@ -227,47 +230,12 @@ namespace SS3D.Systems.Atmospherics
 
             _visualizationBridge?.PublishSnapshot();
 
+            BindCellTemperatures(true);
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyAtmosReady();
 
             Log.Information(this, $"Atmos simulation started with {gasTypeCount} gas slots and {_simulation.CellCount} cells.");
-        }
-
-        private static float[] BuildSpecificHeats(GasRegistry registry)
-        {
-            var heats = new float[AtmosConstants.MaxGasTypes];
-            foreach (GasDefinition definition in registry.Definitions)
-            {
-                if (definition.Id < AtmosConstants.MaxGasTypes)
-                    heats[definition.Id] = definition.SpecificHeat;
-            }
-
-            return heats;
-        }
-
-        private static ulong BuildToxicGases(GasRegistry registry)
-        {
-            ulong toxic = 0UL;
-            foreach (GasDefinition definition in registry.Definitions)
-            {
-                if (definition.IsToxic)
-                    toxic |= 1UL << definition.Id;
-            }
-
-            return toxic;
-        }
-
-        private static float[] BuildMolarMasses(GasRegistry registry)
-        {
-            var masses = new float[AtmosConstants.MaxGasTypes];
-            foreach (GasDefinition definition in registry.Definitions)
-            {
-                if (definition.Id < AtmosConstants.MaxGasTypes)
-                    masses[definition.Id] = definition.MolarMass;
-            }
-
-            return masses;
         }
 
         protected override void OnDestroyed()
@@ -282,6 +250,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             Channel.Unsubscribe(HandleChannelTick);
+            BindCellTemperatures(false);
             UnregisterSystemsView();
             DisposeSimulation();
             _visualizationBridge = null;

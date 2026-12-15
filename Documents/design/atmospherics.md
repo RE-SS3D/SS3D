@@ -28,7 +28,7 @@ The rest of this doc builds on this layer.
 
 ## 3. The gas set
 
-The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), and **plasma** (toxic and flammable). Each has a real molar mass and specific heat.
+The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), **plasma** (toxic and flammable), and **water vapour** (what a hot spill or a boiling pot gives off; it condenses back into water on a cold floor and leaves it wet, as /tg/'s `water_vapor` does). Each has a real molar mass and specific heat. A gas is the gas form of a chemistry reagent (`chemistry.md` §2), so the same substance can be a puddle on the floor or vapour in the air.
 
 New gases join the set only when they bring something a player can do or must survive. A gas linked to a reagent (§1) is how chemistry's gas release lands in the room (`chemistry.md` §6): a reaction that releases a linked substance as gas adds that gas to the tile's mixture.
 
@@ -210,7 +210,7 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 ## 12. Out of scope for this pass
 
-- **Phase changes between liquid and gas** — reagents boiling into gas, gas condensing into puddles, and solid deposits. Liquid on the floor does freeze, thaw and boil away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. A later pass; it would also bring liquid plumbing and pipe clogs.
+- **Phase changes between liquid and gas** are designed now (§3, `chemistry.md` §2) and planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5, with water vapour. Until it lands, liquid on the floor freezes, thaws and boils away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. Solid deposits, liquid plumbing and pipe clogs stay a later pass.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.

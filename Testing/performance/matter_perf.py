@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""The matter model's server budget in a player build (Documents/architecture/2026-12_matter-model.md, Decision 18): what the
+atmos and floor liquid ticks cost and allocate in a normal round, with a 5,000-tile flood, and with a hull breach beside it.
+
+    python Testing/performance/matter_perf.py build
+    python Testing/performance/matter_perf.py run
+    python Testing/performance/matter_perf.py report <results folder>
+
+The player is the one procedural_perf.py builds. See Testing/performance/README.md, Matter budget.
+"""
+import argparse
+import os
+import signal
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import procedural_perf as shared  # noqa: E402  (the build, the player's path and waiting on it)
+
+# Decision 18. Today only the floor liquid's step counts toward the matter budget; the exchange and reactions join it in
+# phases 5 and 6. Phase 0 records these numbers; phase 4 makes them checks.
+NORMAL_BUDGET_MS = 1.0     # liquid + exchange + reactions a server tick, in a normal round
+FLOOD_BUDGET_MS = 2.0      # the same with a 5,000-tile flood and a breach
+ALLOCATION_BUDGET_BYTES = 0
+
+
+def scenario(result, args):
+    lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", f"use_station {args.station} Extended", "ready",
+             "start_round", "wait_round Ongoing",
+             "embark", "wait_seconds 15", f"matter_output {result.as_posix()}",
+             f"matter_sample normal {args.seconds}",
+             f"matter_flood {args.tiles} {args.litres}", f"wait_seconds {args.warmup}",
+             f"matter_sample flood {args.seconds}",
+             "matter_breach", "wait_seconds 2",
+             f"matter_sample breach {args.seconds}"]
+    return "\n".join(lines) + "\n"
+
+
+def run(args):
+    exe = Path(args.exe) if args.exe else shared.player_path(args.release)
+    if not exe.exists():
+        sys.exit(f"No player at {exe}; run the build step first")
+    out = Path(args.out).resolve() if args.out else shared.REPO / "Logs" / "perf" / "matter" / datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    result, script, log = out / "host.json", out / "host.txt", out / "host.log"
+    script.write_text(scenario(result, args), encoding="utf-8")
+    command = [str(exe), f"-testscript={script.as_posix()}", "-skipintro", "-logFile", str(log), "-host", "-port=1179",
+               "-ckey=hostingUser", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0"]
+    if args.gamescope:
+        # Linux: no window on the desktop. The budget is the server's ticks, which the GPU doesn't change.
+        command = ["gamescope", "--backend", "headless", "-W", "1920", "-H", "1080", "--", *command]
+    expected = 3 * (args.seconds + 2) + args.warmup + 120
+    print(f"Running the host (about {expected / 60:.0f} min); log: {log}")
+    log.unlink(missing_ok=True)
+    result.unlink(missing_ok=True)
+    # Its own process group, so stopping it also stops gamescope's reaper and the player under it.
+    process = subprocess.Popen(command, cwd=exe.parent, start_new_session=True)
+    try:
+        shared.wait(process, "host", log, expected * 2 + 300)
+    finally:
+        if hasattr(os, "killpg"):
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    write_report(out)
+
+
+def report(data):
+    rows = ["| Sample | Atmos ms/tick p50 / p95 / max | Liquid ms/tick p50 / p95 / max | Tick frames over quiet, bytes | "
+            "Active cells | Wet tiles | Errors |", "|---|---|---|---|---|---|---|"]
+    notes = []
+    for sample in data.get("samples", []):
+        atmos, liquids = sample["atmos"], sample["liquids"]
+        extra = max(0.0, sample["tickFrameBytes"] - sample["quietFrameBytes"])
+        rows.append(f"| {sample['label']} | {atmos['p50']:.2f} / {atmos['p95']:.2f} / {atmos['max']:.2f} "
+                    f"| {liquids['p50']:.2f} / {liquids['p95']:.2f} / {liquids['max']:.2f} | {extra:.0f} "
+                    f"| {sample['peakActiveCells']} | {sample['peakWetTiles']} | {sample['errors']} |")
+        budget = NORMAL_BUDGET_MS if sample["label"] == "normal" else FLOOD_BUDGET_MS
+        if liquids["p95"] > budget:
+            notes.append(f"- over budget: {sample['label']} liquid p95 {liquids['p95']:.2f} ms > {budget} ms")
+        if data.get("development") and extra > ALLOCATION_BUDGET_BYTES:
+            notes.append(f"- allocates: {sample['label']} tick frames allocate {extra:.0f} B more than quiet ones")
+    head = [f"Flooded {data.get('floodedTiles', 0)} tiles; breach {data.get('breachMetres', 0):.1f} m from the host. "
+            f"{'Development' if data.get('development') else 'Release'} player, {data.get('cpu', '?')}.", ""]
+    if not data.get("development"):
+        head += ["A release player has no allocation counter: the bytes column reads 0.", ""]
+    return head + rows + [""] + (["## Over Decision 18 (recorded, not yet enforced)", ""] + notes if notes else ["Within Decision 18."])
+
+
+def write_report(out):
+    data = shared.load(out / "host.json")
+    body = report(data) if data else ["No results."]
+    path = out / "report.md"
+    path.write_text("\n".join([f"# Matter budget, {out.name}", ""] + body) + "\n", encoding="utf-8")
+    print("\n".join(body))
+    print(f"\nReport: {path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    builder = commands.add_parser("build", help="build the player in a copy of the project (procedural_perf.py's)")
+    builder.add_argument("--release", action="store_true", help="a release player: no allocation counter")
+    builder.add_argument("--fresh-library", action="store_true", help="copy the import cache again")
+    runner = commands.add_parser("run", help="run the player as a host and write the report")
+    runner.add_argument("--release", action="store_true")
+    runner.add_argument("--exe", help="a player to run instead of the one the build step made")
+    runner.add_argument("--out", help="results folder (default Logs/perf/matter/<time>)")
+    runner.add_argument("--gamescope", action="store_true", help="Linux: run the player in a headless gamescope")
+    runner.add_argument("--station", default="Firststation", help="the map the round loads (a big one: the flood wants 5,000 floor tiles)")
+    runner.add_argument("--tiles", type=int, default=5000, help="floor tiles flooded round the host")
+    runner.add_argument("--litres", type=float, default=30, help="litres poured on each")
+    runner.add_argument("--warmup", type=float, default=8, help="seconds the flood spreads before it is sampled")
+    runner.add_argument("--seconds", type=float, default=20, help="seconds of each sample")
+    reporter = commands.add_parser("report", help="write the report again from a results folder")
+    reporter.add_argument("folder")
+    args = parser.parse_args()
+
+    if args.command == "build":
+        shared.build(args)
+    elif args.command == "run":
+        run(args)
+    else:
+        write_report(Path(args.folder).resolve())
+
+
+if __name__ == "__main__":
+    main()

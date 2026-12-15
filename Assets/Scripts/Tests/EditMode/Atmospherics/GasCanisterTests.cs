@@ -6,6 +6,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
 using UnityEditor;

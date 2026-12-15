@@ -16,7 +16,9 @@ Same recurring test as everything else in this project: does a mechanic trace to
 
 ## 2. Reagents
 
-A reagent record: name, category (medicinal, toxic, industrial/precursor, catalyst), physical state (liquid for this pass — see §13), a color (a real, always-visible property — see §7), an effect definition (which systemic pool(s) or organ function it touches, and how), a metabolism rate (how fast a dose in the bloodstream depletes), an overdose threshold, and a thermal profile — a reaction it participates in can be exothermic or endothermic, with a magnitude (see §5).
+A reagent record: name, category (medicinal, toxic, industrial/precursor, catalyst), physical state (liquid, gas or frozen — see below), a color (a real, always-visible property — see §7), an effect definition (which systemic pool(s) or organ function it touches, and how), a metabolism rate (how fast a dose in the bloodstream depletes), an overdose threshold, and a thermal profile — a reaction it participates in can be exothermic or endothermic, with a magnitude (see §5).
+
+**A reagent is one substance in every state.** Most reagents are liquids; some also have a gas form, and that gas is the same substance in the air (`atmospherics.md` §3), not a separate thing. A liquid above its boiling point boils into its gas, taking heat with it; its gas meets a cold enough room and condenses back onto the floor; a puddle that dries up goes into the air rather than vanishing, where the reagent has a gas form. Below its freezing point a liquid is frozen: it stays put and doesn't pour, but it's still the same reagent in the same container or on the same floor. This is /tg/'s precedent, where water vapour is a real gas that wets floors and condenses, and SS14's, where puddles evaporate. Only an open container lets its contents boil off or take in condensation; every container, open or sealed, trades heat with the room (§5). Boiling, condensing and drying into the air are planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5.
 
 **Color is diegetic partial information, not full identification.** A player can always see a beaker holds a clear blue liquid — that's a property of the world, not hidden — but "clear blue liquid" and "this is antitoxin" are two different facts. The first is free; the second needs §7.
 
@@ -36,7 +38,7 @@ Beakers, bottles, syringes, patches, and pill casings are the physical vessels r
 
 ## 5. Reaction thermodynamics
 
-Every reaction — fixed-ratio or condition-gated — carries a thermal profile: exothermic (releases heat) or endothermic (absorbs heat), with a magnitude. This is the mechanism that makes "needs heat" in §4 a real physical fact rather than a flavor label on a recipe.
+Every reaction — fixed-ratio or condition-gated — carries a thermal profile: exothermic (releases heat) or endothermic (absorbs heat), with a magnitude. The magnitude is an amount of heat per amount reacted, not a fixed temperature change: the same reaction warms a small vial far more than a large beaker, because there's less liquid to share the heat. This is the mechanism that makes "needs heat" in §4 a real physical fact rather than a flavor label on a recipe.
 
 **A container tracks its own temperature**, starting at ambient (whatever the local atmosphere already provides, per the same black-box treatment atmospherics gets everywhere else in this project) and shifting by a reaction's magnitude the moment that reaction fires. Left alone, it decays back toward ambient over time — a rate, not a design decision. This one real number is read by §4's condition gates, written by every reaction that fires, and read again by the consequences below — one shared value, several consumers, not a parallel heat system bolted on beside the recipe system.
 
@@ -61,7 +63,7 @@ The consequence is chosen by what's actually in the container, not a random roll
 | Consequence | What causes it | Where it plugs in |
 |---|---|---|
 | Corrosive foam | Certain incompatible pairs | Local area-of-effect; damages exposed limbs on contact using the existing brute/burn model |
-| Gas release | Volatile pairs, or an overheated condition-gated attempt — **only for reagents linked to a gas** in atmospherics' curated set (`atmospherics.md` §3) | Adds that gas to the tile's air (`atmospherics.md` §2), which reaches anyone breathing it the way any bad air does (`health.md` §2) |
+| Gas release | Volatile pairs, or an overheated condition-gated attempt — **only for reagents with a gas form** (§2; the gas set is `atmospherics.md` §3) | Adds that gas to the tile's air (`atmospherics.md` §2), which reaches anyone breathing it the way any bad air does (`health.md` §2) |
 | Ignition | Combustible reagents crossing their flash condition, including a correct exotherm's own container temperature crossing that same point (§5) | Burn damage on contact; if the air around can burn, it's fire's job from there (`atmospherics.md` §5) |
 | Flash-freeze | The cold mirror of ignition — an endothermic near-miss, or a flagged-incompatible cold pair, dropping container temperature hard enough to burst into frost | Local area-of-effect; a visible ice/frost burst, cold exposure on contact — cold exposure per `health.md` §2, not a new damage type |
 | Small blast | A narrow set of genuinely explosive combinations | A small blast at the container's tile, through the general blast model (`explosives-destruction.md` §2) with a small yield |
@@ -171,7 +173,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 - Blast physics itself — `explosives-destruction.md`
 - Gas diffusion/propagation specifics — assumed to already be atmospherics' domain (`area.md` §4), not redesigned here
 - Botany/plant growth and food preparation as reagent sources — the grinder assumes harvestable/cookable items already exist as objects, doesn't design where they come from
-- Gas and solid reagent states — this pass designs liquid only; a plausible future extension, not a hard limitation of the model
+- Solid reagents as items (powders, ice cubes) — reagents here are liquid, gas or frozen liquid (§2); solids as their own objects are a later content pass
 - IV furniture specifics (bed/rack attachment, drip rate UI) — the delivery method itself is defined in §9, the hardware isn't
 - Disease/infection interactions — designed in `virology.md`; cure reagents are ordinary recipes per this doc's §4, nothing further needed here
 - Chemist-specific job/access balancing (exactly which reagents which access level unlocks)

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using UnityEngine;
@@ -17,6 +18,9 @@ namespace SS3D.Systems.Substances
         private bool _hazardStubSubscribed;
 
         public ReagentRegistry Registry => _registry;
+
+        /// <summary>Server: the air temperature containers settle toward; null until atmos is up, when rooms are 20 °C.</summary>
+        public ICellTemperatures CellTemperatures { get; set; }
         public ReactionResolver Resolver => _resolver;
         public IReadOnlyList<RecipeDefinition> Recipes => _registry != null ? _registry.Recipes : Array.Empty<RecipeDefinition>();
 
@@ -94,6 +98,19 @@ namespace SS3D.Systems.Substances
 
             return _registry.TryGet(reagentId, out definition);
         }
+
+        /// <summary>The station's registry index for a reagent id; <see cref="ReagentRegistry.None"/> before substances are up.</summary>
+        public static ushort IndexOf(string reagentId) =>
+            CurrentRegistry != null ? CurrentRegistry.IndexOf(reagentId) : ReagentRegistry.None;
+
+        /// <summary>
+        /// The registry: the spawned subsystem's, or before it is up the hub prefab's (the same asset), so a container that
+        /// starts before the hub on a dedicated server still finds its contents.
+        /// </summary>
+        public static ReagentRegistry CurrentRegistry =>
+            SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Registry != null
+                ? substances.Registry
+                : ReagentContentHash.HubRegistry;
 
         public void RebuildResolver()
         {

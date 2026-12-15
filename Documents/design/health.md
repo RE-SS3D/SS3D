@@ -36,7 +36,7 @@ The environment damages the body directly, without a weapon:
 - **Heat and cold** — burn on every exposed zone while you stand in it, reduced by the environmental protection of what you wear (`armor.md` §1, §3).
 - **Low pressure** — oxy debt (nothing to breathe) plus damage to the lungs themselves. Pressure wears the lungs down only so far: someone pulled out of a breach still recovers in clean air, if more slowly. Only weapons take the lungs lower.
 - **Thin air** — below about 12 kPa of oxygen, breathing builds oxy debt; between that and normal air, you still recover, just more slowly.
-- **Toxic gas** — toxin, through the lungs.
+- **Toxic gas** — through the lungs into the bloodstream, where it becomes toxin as it metabolises, the same path as a poison you drink (`chemistry.md` §8). Toxin keeps building for a while after you leave the gas, and an antitoxin treats both the same way. (Planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5; until then plasma in the air raises toxin directly.)
 
 A sealed suit blocks the pressure effects on the lungs; internals supply breath and keep toxic gas out (`armor.md` §3).
 
