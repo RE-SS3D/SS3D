@@ -256,7 +256,8 @@ namespace SS3D.Tests.EditMode.Matter
         {
             TileMapTestUtilities.BuildWalledRoom(context, 0, 0, width, depth);
             map = context.Map.MapId;
-            var sim = new AtmosSimulation(context.Query, map, AtmosConstants.DefaultGasCount, _heats, AtmosGasTable.MolarMasses(_registry));
+            var sim = new AtmosSimulation(context.Query, map, AtmosConstants.DefaultGasCount, _heats, AtmosGasTable.MolarMasses(_registry),
+                AtmosGasReactions.From(new RecipeTable(_registry, _registry.Recipes), _registry));
             for (int chunkX = 0; chunkX * AtmosConstants.ChunkSize < width + 2; chunkX++)
             {
                 for (int chunkZ = 0; chunkZ * AtmosConstants.ChunkSize < depth + 2; chunkZ++)

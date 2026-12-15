@@ -41,6 +41,7 @@ namespace SS3D.Systems.Atmospherics
         private NativeList<int> _activeCells;
         private NativeList<int> _workingSet;
 
+        private readonly AtmosGasReactions _reactions;
         private int _cellCount;
 
         public int CellCount => _cellCount;
@@ -71,7 +72,8 @@ namespace SS3D.Systems.Atmospherics
         public NativeArray<AtmosEdgeFlow>.ReadOnly EdgeFlow =>
             _edgeFlow.IsCreated ? _edgeFlow.AsReadOnly() : default;
 
-        public AtmosSimulation(ITileQueryService query, int mapId, int gasTypeCount, float[] specificHeats = null, float[] molarMasses = null)
+        public AtmosSimulation(ITileQueryService query, int mapId, int gasTypeCount, float[] specificHeats = null, float[] molarMasses = null,
+            AtmosGasReactions reactions = null)
         {
             _query = query;
             _mapId = mapId;
@@ -80,6 +82,7 @@ namespace SS3D.Systems.Atmospherics
             _workingSet = new NativeList<int>(Allocator.Persistent);
             _specificHeats = BuildSpecificHeats(specificHeats);
             _molarMasses = BuildMolarMasses(molarMasses);
+            _reactions = reactions ?? AtmosGasReactions.PlasmaFireOnly();
         }
 
         private static NativeArray<float> BuildSpecificHeats(float[] overrides)
@@ -531,6 +534,7 @@ namespace SS3D.Systems.Atmospherics
             if (_edgeScratch.IsCreated) _edgeScratch.Dispose();
             if (_specificHeats.IsCreated) _specificHeats.Dispose();
             if (_molarMasses.IsCreated) _molarMasses.Dispose();
+            _reactions.Dispose();
             if (_activeCells.IsCreated) _activeCells.Dispose();
             if (_workingSet.IsCreated) _workingSet.Dispose();
             _pendingActivate.Clear();
@@ -844,26 +848,8 @@ namespace SS3D.Systems.Atmospherics
             job.Schedule().Complete();
         }
 
-        private void RunReactJob(float deltaTime)
-        {
-            var job = new ReactAtmosJob
-            {
-                ActiveCells = _activeCells.AsArray(),
-                SpecificHeat = _specificHeats,
-                Moles = _molesRead,
-                CellMeta = _cellMeta,
-                BurnIntensity = _burnIntensity,
-                MaxGasTypes = AtmosConstants.MaxGasTypes,
-                GasTypeCount = _gasTypeCount,
-                OxygenId = AtmosConstants.Oxygen.Value,
-                PlasmaId = AtmosConstants.Plasma.Value,
-                CarbonDioxideId = AtmosConstants.CarbonDioxide.Value,
-                DeltaTime = deltaTime,
-            };
-
-            // Reactions are local (single cell), so they run in place without buffer swaps.
-            job.Schedule().Complete();
-        }
+        private void RunReactJob(float deltaTime) => _reactions.Run(_activeCells.AsArray(), _molesRead, _cellMeta, _burnIntensity,
+            _specificHeats, _gasTypeCount, deltaTime);
 
         private void RunConductHeatJob(float deltaTime)
         {

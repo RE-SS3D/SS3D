@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Substances;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -72,6 +73,49 @@ namespace SS3D.Tests.EditMode.Matter
             }
 
             Assert.That(fire.Rate.RunsAt(373f), Is.False);
+        }
+
+        // Two fires after the same oxygen take turns, the second on what the first left: never more than there is.
+        [Test]
+        public void TwoGasRecipes_ShareTheirOxygen()
+        {
+            RecipeDefinition fire = _table.Gas[0].Recipe;
+            var table = new RecipeTable(_registry, new List<RecipeDefinition> { fire, fire });
+            const int slots = AtmosConstants.MaxGasTypes;
+            using var moles = new NativeArray<float>(slots, Allocator.TempJob);
+            using var meta = new NativeArray<AtmosCellMeta>(1, Allocator.TempJob);
+            using var burn = new NativeArray<float>(1, Allocator.TempJob);
+            using var active = new NativeArray<int>(1, Allocator.TempJob);
+            using var heats = new NativeArray<float>(AtmosGasTable.SpecificHeats(_registry), Allocator.TempJob);
+            using AtmosGasReactions reactions = AtmosGasReactions.From(table, _registry);
+            Cell(moles, meta, plasma: 100f, oxygen: 10f);
+
+            // Two seconds at 1,000 K would burn all the plasma in one go; the oxygen is enough for 5 mol.
+            reactions.Run(active, moles, meta, burn, heats, AtmosGasTable.SlotCount(_registry), 2f);
+
+            Assert.That(reactions.Count, Is.EqualTo(2));
+            Assert.That(moles[AtmosConstants.Oxygen.Value], Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(moles[AtmosConstants.Plasma.Value], Is.EqualTo(95f).Within(1e-3f));
+            Assert.That(moles[AtmosConstants.CarbonDioxide.Value], Is.EqualTo(5f).Within(1e-3f));
+
+            // Short steps: the second recipe burns the same share of what the first left, so two act as a faster one.
+            Cell(moles, meta, plasma: 10f, oxygen: 200f);
+            reactions.Run(active, moles, meta, burn, heats, AtmosGasTable.SlotCount(_registry), AtmosConstants.TickInterval);
+            float burned = 10f - moles[AtmosConstants.Plasma.Value];
+            Assert.That(200f - moles[AtmosConstants.Oxygen.Value], Is.EqualTo(2f * burned).Within(1e-3f));
+            Assert.That(moles[AtmosConstants.CarbonDioxide.Value], Is.EqualTo(burned).Within(1e-4f));
+        }
+
+        private static void Cell(NativeArray<float> moles, NativeArray<AtmosCellMeta> meta, float plasma, float oxygen)
+        {
+            for (int slot = 0; slot < moles.Length; slot++)
+            {
+                moles[slot] = 0f;
+            }
+
+            moles[AtmosConstants.Plasma.Value] = plasma;
+            moles[AtmosConstants.Oxygen.Value] = oxygen;
+            meta[0] = new AtmosCellMeta { Temperature = 1000f, Volume = AtmosConstants.CellVolume, State = AtmosCellState.Active };
         }
 
         [Test]

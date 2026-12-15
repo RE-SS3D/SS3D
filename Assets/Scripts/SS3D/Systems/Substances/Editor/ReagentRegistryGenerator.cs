@@ -286,7 +286,7 @@ namespace SS3D.Systems.Substances.Editor
             CreateRecipe("PlasmaFire", "plasma_fire", AtmosFluxConstants.FireEnergyPerMole,
                 new[] { Mol("plasma", 1f), Mol("oxygen", AtmosFluxConstants.OxygenPerPlasma) }, new[] { Mol("carbon_dioxide", 1f) },
                 AtmosFluxConstants.PlasmaIgnitionTemperature, HazardKind.None, RecipePlaces.Gas, share: AtmosFluxConstants.PlasmaBurnRate,
-                scaleAtMinimum: 0.25f, ramp: AtmosFluxConstants.PlasmaIgnitionTemperature),
+                scaleAtMinimum: AtmosFluxConstants.PlasmaScaleAtIgnition, ramp: AtmosFluxConstants.PlasmaIgnitionTemperature),
 
             // A litre burns 8 mol of oxygen; the joules are what its carbon dioxide brought at a flame's 1,000 K (Decision 97).
             CreateRecipe("FuelFire", "fuel_fire", 21500f, new[] { Ml(RecipeDefinition.AnyFlammable, 1000f), Mol("oxygen", 8f) },

@@ -203,7 +203,10 @@ namespace SS3D.Systems.Atmospherics
                 tileSubSystem.CurrentMap.MapId,
                 gasTypeCount,
                 specificHeats,
-                molarMasses);
+                molarMasses,
+                SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Table != null && reagents != null
+                    ? AtmosGasReactions.From(substances.Table, reagents)
+                    : null);
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
             tileSubSystem.RegisterTileMutationObserver(_tileObserver);
