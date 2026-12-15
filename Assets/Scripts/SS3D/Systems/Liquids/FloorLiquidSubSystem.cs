@@ -202,6 +202,7 @@ namespace SS3D.Systems.Liquids
             bool audited = false;
             if (++_steps % RecheckEvery == 0)
             {
+                audited = MatterAudit.Begin("SS3D.Liquids.Step", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
                 using (FloorLiquidMarkers.Recheck.Auto())
                 {
                     // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
@@ -211,7 +212,6 @@ namespace SS3D.Systems.Liquids
                     _terrain.Forget();
                 }
 
-                audited = MatterAudit.Begin("SS3D.Liquids.Step", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
                 using (FloorLiquidMarkers.Age.Auto())
                 {
                     _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);

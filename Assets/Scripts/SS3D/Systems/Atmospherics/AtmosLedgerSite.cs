@@ -238,7 +238,14 @@ namespace SS3D.Systems.Atmospherics
                 return false;
             }
 
-            capacity = HeatCapacity(coord);
+            // By the site's own index: the floor asks this of every wet tile, every tick.
+            NativeArray<float>.ReadOnly moles = _simulation.MolesRead;
+            int first = site * AtmosConstants.MaxGasTypes;
+            for (int gas = 0; gas < _simulation.GasTypeCount; gas++)
+            {
+                capacity += moles[first + gas] * SpecificHeat(gas);
+            }
+
             return capacity > MinimumHeatCapacity;
         }
 

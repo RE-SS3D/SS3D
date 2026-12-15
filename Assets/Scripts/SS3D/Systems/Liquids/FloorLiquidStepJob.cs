@@ -92,6 +92,14 @@ namespace SS3D.Systems.Liquids
         public NativeList<int> Touched;
         public NativeList<int> NewWet;
 
+        /// <summary>
+        /// What runs into space stays on its tile and goes into <see cref="Spilled"/>, and a tile left with too little to lie
+        /// wet stays in <see cref="Gone"/>, for the ledger to take both (Decision 84); false takes them off here.
+        /// </summary>
+        public bool Book;
+
+        public NativeList<FloorLiquidDried> Spilled;
+
         /// <summary>Out: [0] 1 if any tile changed, [1] litres the deepest wet tile holds over its film.</summary>
         public NativeArray<float> Result;
 
@@ -372,8 +380,22 @@ namespace SS3D.Systems.Liquids
         private void Give(int from, in FloorLiquidCell tile, int to, bool toFloor, float litres, Vector2 at, bool isBlown)
         {
             FloorLiquidChange left = ChangeOf(from);
-            left.Out += litres;
+            bool booked = !toFloor && Book;
+            left.Out += booked ? 0f : litres;
+            left.Spilled += booked ? litres : 0f;
             Changes[from] = left;
+            if (booked)
+            {
+                FloorLiquidMix spilled = tile.Mix.Share(litres);
+                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+                {
+                    if (spilled.Litres[slot] > 0f)
+                    {
+                        Spilled.Add(new FloorLiquidDried { Cell = from, Kind = (byte)spilled.Kinds[slot], Litres = spilled.Litres[slot] });
+                    }
+                }
+            }
+
             if (!toFloor)
             {
                 return;
@@ -438,7 +460,7 @@ namespace SS3D.Systems.Liquids
             tile.Heat = capacity > 0f ? heat / capacity * tile.Capacity : 0f;
 
             // As much may run in as out, and change what it is.
-            bool moved = Mathf.Max(into, change.Out) > StillLitres;
+            bool moved = Mathf.Max(into, change.Out + change.Spilled) > StillLitres;
             if (moved)
             {
                 tile.Quiet = 0;
@@ -480,7 +502,8 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                if (ChangeStamps[cell] == Stamp && Mathf.Max(Changes[cell].In.Total, Changes[cell].Out) > StillLitres)
+                if (ChangeStamps[cell] == Stamp
+                    && Mathf.Max(Changes[cell].In.Total, Changes[cell].Out + Changes[cell].Spilled) > StillLitres)
                 {
                     continue;
                 }
@@ -495,7 +518,11 @@ namespace SS3D.Systems.Liquids
 
             for (int i = 0; i < Gone.Length; i++)
             {
-                Remove(Gone[i]);
+                if (!Book)
+                {
+                    Remove(Gone[i]);
+                }
+
                 changed = true;
             }
 

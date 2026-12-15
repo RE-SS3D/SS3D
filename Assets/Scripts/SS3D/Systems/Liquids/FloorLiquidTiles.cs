@@ -487,8 +487,31 @@ namespace SS3D.Systems.Liquids
                 ChangeStamps = _store.ChangeStamps, BlownStamps = _store.BlownStamps, Order = _store.Order,
                 Changed = _store.Changed, Gone = _store.Gone, Touched = _store.Touched, NewWet = _store.NewWet,
                 Result = _result, Stamp = NextStamp(), Extra = extra, FilmLitres = _filmLitres, Flow = _flow,
-                WindFrom = _windFrom, WindPull = _windPull,
+                WindFrom = _windFrom, WindPull = _windPull, Book = Losses != null, Spilled = _dried,
             }.Run();
+            if (Losses == null)
+            {
+                return;
+            }
+
+            BookLost(FloorLiquidLoss.Spills);
+            foreach (int cell in _store.Gone)
+            {
+                _crumbs.Add(cell);
+            }
+
+            SweepCrumbs();
+        }
+
+        // What a job left on its tiles for the ledger to take.
+        private void BookLost(FloorLiquidLoss how)
+        {
+            foreach (FloorLiquidDried lost in _dried)
+            {
+                Losses.Lose(lost.Cell, lost.Kind, lost.Litres, how);
+            }
+
+            _dried.Clear();
         }
 
         // What the step wetted takes its edges from the terrain.
@@ -521,12 +544,7 @@ namespace SS3D.Systems.Liquids
                 Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
                 FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _dried,
             }.Run();
-            foreach (FloorLiquidDried dried in _dried)
-            {
-                Losses.Lose(dried.Cell, dried.Kind, dried.Litres, FloorLiquidLoss.Dries);
-            }
-
-            _dried.Clear();
+            BookLost(FloorLiquidLoss.Dries);
             SweepCrumbs();
             SendTouched();
         }
@@ -554,9 +572,10 @@ namespace SS3D.Systems.Liquids
 
                 FloorLiquidCell tile = _store.Cells[cell];
                 TileCoord coord = Coord(cell);
-                if (_terrain.KindAt(coord) != FloorLiquidTileKind.Floor)
+                FloorLiquidTileKind under = _terrain.KindAt(coord);
+                if (under != FloorLiquidTileKind.Floor)
                 {
-                    Remove(cell);
+                    LoseAll(cell, under == FloorLiquidTileKind.Space ? FloorLiquidLoss.Spills : FloorLiquidLoss.Buried);
                     WakeAround(cell);
                     changed = true;
                     continue;
@@ -730,27 +749,31 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                FloorLiquidMix mix = _store.Cells[cell].Mix;
-                if (mix.Total >= DryLitres)
+                if (_store.Cells[cell].Mix.Total < DryLitres)
                 {
-                    continue;
-                }
-
-                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-                {
-                    if (mix.Kinds[slot] != 0 && mix.Litres[slot] > 0f)
-                    {
-                        Losses.Lose(cell, (byte)mix.Kinds[slot], mix.Litres[slot], FloorLiquidLoss.Dries);
-                    }
-                }
-
-                if (_store.IsWet(cell) && _store.Cells[cell].Mix.Total <= 0f)
-                {
-                    Remove(cell);
+                    LoseAll(cell, FloorLiquidLoss.Dries);
                 }
             }
 
             _crumbs.Clear();
+        }
+
+        // Books all a tile holds as lost, and takes the tile away.
+        private void LoseAll(int cell, FloorLiquidLoss how)
+        {
+            FloorLiquidMix mix = _store.Cells[cell].Mix;
+            for (int slot = 0; Losses != null && slot < FloorLiquidMix.Slots; slot++)
+            {
+                if (mix.Kinds[slot] != 0 && mix.Litres[slot] > 0f)
+                {
+                    Losses.Lose(cell, (byte)mix.Kinds[slot], mix.Litres[slot], how);
+                }
+            }
+
+            if (_store.IsWet(cell))
+            {
+                Remove(cell);
+            }
         }
 
         private void Remove(int cell)

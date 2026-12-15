@@ -52,6 +52,9 @@ namespace SS3D.Systems.Liquids
     internal struct FloorLiquidChange
     {
         public float Out;
+
+        // What runs into space of it, left on the tile for the ledger to take (FloorLiquidStepJob.Book).
+        public float Spilled;
         public FloorLiquidMix In;
         public float DryIn;
         public float HeatIn;

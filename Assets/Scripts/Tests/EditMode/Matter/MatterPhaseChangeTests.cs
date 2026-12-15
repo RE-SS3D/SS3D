@@ -99,6 +99,40 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void WaterRunningIntoSpace_IsBookedToSpace_NotDropped()
+        {
+            // The room's east wall goes: what runs over that edge leaves the station.
+            for (int z = 1; z <= 5; z++)
+            {
+                _terrain.Kinds[new Vector2Int(6, z)] = FloorLiquidTileKind.Space;
+            }
+
+            Assert.That(_tiles.Pour(Floor(5, 3), Vector2.zero, 0f, new FloorLiquidMix(_water, 30f), 293.15f), Is.True);
+            double before = _ledger.Census(_waterReagent);
+            for (int i = 0; i < 50; i++)
+            {
+                _tiles.Step();
+            }
+
+            Assert.That(_ledger.AccountMoles(MatterAccount.Space, _waterReagent), Is.GreaterThan(100d), "it ran out into space");
+            Assert.That(_ledger.Census(_waterReagent), Is.EqualTo(before).Within(before * 1e-4d), "every mole is booked");
+        }
+
+        [Test]
+        public void AFloorThatGoes_TakesItsWaterToSpace()
+        {
+            TileCoord tile = Floor(3, 3);
+            Assert.That(_tiles.Pour(tile, Vector2.zero, 0f, new FloorLiquidMix(_water, 0.5f), 293.15f), Is.True);
+            double before = _ledger.Census(_waterReagent);
+
+            _terrain.Kinds[new Vector2Int(3, 3)] = FloorLiquidTileKind.Space;
+            _tiles.Recheck();
+
+            Assert.That(_tiles.LitresAt(tile), Is.Zero);
+            Assert.That(_ledger.AccountMoles(MatterAccount.Space, _waterReagent), Is.EqualTo(before).Within(before * 1e-4d));
+        }
+
+        [Test]
         public void ALitreInTheSealedRoom_DriesInItsPinnedTime_IntoTheAir_AndASecondToo()
         {
             TileCoord tile = Floor(3, 3);

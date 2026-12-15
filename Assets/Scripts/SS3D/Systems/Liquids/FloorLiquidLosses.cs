@@ -18,6 +18,12 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>A floor drain takes it: to the supply account.</summary>
         Drains,
+
+        /// <summary>It runs off the floor's edge, or the floor under it goes: to the space account.</summary>
+        Spills,
+
+        /// <summary>A wall is built over it: to the structure account.</summary>
+        Buried,
     }
 
     /// <summary>
@@ -82,6 +88,16 @@ namespace SS3D.Systems.Liquids
             if (how == FloorLiquidLoss.Drains)
             {
                 return MatterSite.External(MatterAccount.Supply);
+            }
+
+            if (how == FloorLiquidLoss.Spills)
+            {
+                return MatterSite.External(MatterAccount.Space);
+            }
+
+            if (how == FloorLiquidLoss.Buried)
+            {
+                return MatterSite.External(MatterAccount.Structure);
             }
 
             ICellAir air = _air?.Invoke();
