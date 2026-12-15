@@ -9,6 +9,9 @@ namespace SS3D.Systems.Health
         public float OxyDebt;
         public float ToxinConcentration;
 
+        /// <summary>The blood held something last tick that stops toxin recovery (<see cref="Substances.ReagentBodyEffect.StopsToxinRecovery"/>).</summary>
+        public bool ToxinRecoveryStopped;
+
         public static SystemicPools Default => new()
         {
             BloodVolumeRatio = 1f,

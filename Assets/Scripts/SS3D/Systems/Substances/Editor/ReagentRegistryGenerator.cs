@@ -139,9 +139,9 @@ namespace SS3D.Systems.Substances.Editor
             ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
             // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
             ["antitoxin"] = (0.05f, 30f, new[] { new ReagentBodyEffect(BodyPool.Toxin, -0.002f) }),
-            // Breathed in (Decisions 78–79): fitted to phase 0's exposure pins, 0.5 plasma air builds 0.6 toxin in a minute and
-            // pure 3.0, while a tenth never builds; it keeps rising a little after, until the liver clears it.
-            ["plasma"] = (0.2f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.003f) }),
+            // Breathed in (Decision 102): any plasma in the air builds, as in /tg/, as nothing recovers while it is in the blood.
+            // Critical in about 9 minutes at 5 % of the air, 2 at 22 %, 1 at half and half a minute pure.
+            ["plasma"] = (0.2f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.001f, stopsToxinRecovery: true) }),
         };
 
         public static void CreateCoreRegistry()
@@ -269,6 +269,7 @@ namespace SS3D.Systems.Substances.Editor
                 SerializedProperty element = array.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("Pool").enumValueIndex = (int)effects[i].Pool;
                 element.FindPropertyRelative("PerMlSecond").floatValue = effects[i].PerMlSecond;
+                element.FindPropertyRelative("StopsToxinRecovery").boolValue = effects[i].StopsToxinRecovery;
             }
         }
 

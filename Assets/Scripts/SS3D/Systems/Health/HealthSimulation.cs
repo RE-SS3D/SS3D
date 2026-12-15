@@ -131,7 +131,7 @@ namespace SS3D.Systems.Health
             // Hemorrhagic hypoxia scales continuously with blood lost — shock before empty.
             oxyDelta += (1f - pools.BloodVolumeRatio) * HealthConstants.LowBloodOxyDebtGainScale;
 
-            float toxinDelta = toxinIntake - LiverClearance(organs, pools.BloodVolumeRatio);
+            float toxinDelta = toxinIntake - (pools.ToxinRecoveryStopped ? 0f : LiverClearance(organs, pools.BloodVolumeRatio));
 
             return new SystemicPools
             {

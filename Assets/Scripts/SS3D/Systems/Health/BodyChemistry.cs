@@ -73,6 +73,7 @@ namespace SS3D.Systems.Health
 
             float liver = Math.Clamp(liverFunction01, 0f, 1f);
             int overdosed = 0;
+            pools.ToxinRecoveryStopped = false;
             for (int i = blood.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = blood[i];
@@ -87,6 +88,7 @@ namespace SS3D.Systems.Health
                 for (int e = 0; e < effects.Count; e++)
                 {
                     pools = Move(pools, effects[e].Pool, effects[e].PerMlSecond * entry.VolumeMl * seconds);
+                    pools.ToxinRecoveryStopped |= effects[e].StopsToxinRecovery;
                 }
 
                 if (entry.VolumeMl > reagent.OverdoseThresholdMl)
