@@ -445,6 +445,9 @@ namespace SS3D.Tests.EditMode.Matter
             }
         }
 
+        /// <summary>One value of a recording that isn't a room's cells (phase 6's burn, fuel-fire and recipe grids).</summary>
+        public void Value(string key, float value) => _values.Add((key, value));
+
         public void Line(string name, GasPipeNetworkRecord line)
         {
             _values.Add(($"{name}.K", line.Temperature));
