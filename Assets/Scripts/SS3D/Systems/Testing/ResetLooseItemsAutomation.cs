@@ -97,7 +97,9 @@ namespace SS3D.Systems.Testing
         /// <summary>Host: ends the round with a short end beat.</summary>
         private static IEnumerator EndRound()
         {
+#if UNITY_EDITOR
             SubSystems.Get<RoundSubSystem>().SetEndBeatSecondsForTesting(2);
+#endif
             InstanceFinder.ClientManager.Broadcast(new ChangeRoundStateMessage(false));
             yield return null;
         }
