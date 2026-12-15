@@ -6,6 +6,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// <summary>
     /// One connected gas pipe network with a well-mixed mole pool (design §6).
     /// </summary>
+    [MatterReservoir]
     public sealed class GasPipeNetworkRecord
     {
         public GasPipeNetworkId Id { get; }

@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -24,7 +25,9 @@ namespace SS3D.Systems.Cleaning
         private const float Dirtied = 0.5f;
         private const float Rinsed = 0.5f;
 
+        [MatterCopy("how strong its prints are, in shares of a print, not litres")]
         private FloorLiquidMix _wet;
+        [MatterCopy("how dirty it is, in shares, not litres")]
         private FloorLiquidMix _dirt;
 
         /// <summary>How strong its next print is, 0 to 1.</summary>

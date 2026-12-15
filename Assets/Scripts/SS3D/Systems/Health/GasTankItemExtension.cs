@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.Health
     /// Decision 73): a draw goes through the exchange ledger to the account that uses it. Its gas has one temperature
     /// (<see cref="GasTankMix.Temperature"/>); nothing fills a tank yet, so it only gives.
     /// </summary>
+    [MatterReservoir]
     public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IMatterHolder
     {
         [SerializeField] private GasTankMix _contents;

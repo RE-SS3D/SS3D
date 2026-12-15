@@ -11,7 +11,7 @@ namespace SS3D.Systems.Atmospherics
     /// <summary>
     /// Server-side turf gas grid. Owns native buffers and schedules ShareGasJob.
     /// </summary>
-    public sealed class AtmosSimulation : System.IDisposable
+    [SS3D.Attributes.MatterReservoir] public sealed class AtmosSimulation : System.IDisposable
     {
         // Moles or kelvin a held cell may drift before it is reset, so a settled chamber can sleep.
         private const float HoldTolerance = 0.01f;
@@ -297,7 +297,7 @@ namespace SS3D.Systems.Atmospherics
             return totalMoles;
         }
 
-        public void CreateChunk(TileChunkRef chunkRef)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
         {
             if (_chunkKeyToIndex.ContainsKey(chunkRef.ChunkKey))
                 return;
@@ -328,7 +328,7 @@ namespace SS3D.Systems.Atmospherics
             RebuildBordersAround(chunkRef);
         }
 
-        public void UpdateCell(TileCoord coord)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosTileObserver")] public void UpdateCell(TileCoord coord)
         {
             if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
                 return;
@@ -379,7 +379,7 @@ namespace SS3D.Systems.Atmospherics
             _pendingRefresh.Add(coord);
         }
 
-        public void Tick(float deltaTime)
+        [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem")] public void Tick(float deltaTime)
         {
             FlushPendingRefresh();
 

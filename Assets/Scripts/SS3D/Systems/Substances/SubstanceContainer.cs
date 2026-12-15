@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -17,6 +18,7 @@ namespace SS3D.Systems.Substances
     /// keeps its heat in joules (<see cref="ContainerHeat"/>) and syncs the temperature that follows from it; it trades heat
     /// with its cell's air on atmos's tick while it is more than a kelvin off, and sleeps otherwise.
     /// </summary>
+    [MatterReservoir]
     public class SubstanceContainer : InteractionTargetNetworkBehaviour
     {
         public static event Action<SubstanceContainer, HazardKind, Vector3> HazardOccurred;
@@ -85,6 +87,7 @@ namespace SS3D.Systems.Substances
         /// <summary>Server: its site in the exchange ledger.</summary>
         public MatterSite Site => MatterSite.Container(LedgerSlot);
 
+        [MatterCopy("scratch: the shares MoveShare hands the ledger")]
         private readonly List<MixtureEntry> _moving = new();
 
         /// <summary>
@@ -311,7 +314,7 @@ namespace SS3D.Systems.Substances
 
         /// <summary>Server: a pour's reactions, with its bad mixes (chemistry §4, §6).</summary>
         [Server]
-        public void ResolveReactionsAfterPour() => ResolveReactions(raiseHazards: true);
+        private void ResolveReactionsAfterPour() => ResolveReactions(raiseHazards: true);
 
         /// <summary>
         /// Server: reacts the mix at its temperature. A pour raises a near miss or a bad pair as a hazard; a heat step only
@@ -494,6 +497,7 @@ namespace SS3D.Systems.Substances
             }
         }
 
+        [MatterCopy("mirrors the synced list into the working list")]
         private void SyncWorkingFromNetworked()
         {
             _working.Clear();
@@ -605,6 +609,7 @@ namespace SS3D.Systems.Substances
         /// at once and returns false, to sleep; with no air under it, it sleeps as it is.
         /// </summary>
         [Server]
+        [SingleWriter("SS3D.Systems.Substances.SubstancesSubSystem")]
         internal bool PostHeat(MatterLedger ledger, ICellAir air, float deltaTime)
         {
             Vector3 position = transform.position;
@@ -671,6 +676,7 @@ namespace SS3D.Systems.Substances
         internal bool LedgerAccepts(ushort reagent) => CanTransfer && Registry != null && Registry.TryGet(reagent, out _);
 
         /// <summary>Server, for the ledger: takes out moles of a reagent and returns the joules they carried.</summary>
+        [SingleWriter("SS3D.Systems.Substances.ContainerReservoirs")]
         internal float LedgerTake(ushort reagent, float moles)
         {
             ReagentRegistry registry = Registry;
@@ -698,6 +704,7 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server, for the ledger: adds moles of a reagent carrying joules; it reacts as after a pour.</summary>
+        [SingleWriter("SS3D.Systems.Substances.ContainerReservoirs")]
         internal void LedgerPut(ushort reagent, float moles, float joules)
         {
             ReagentRegistry registry = Registry;
@@ -727,6 +734,7 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>Server, for the ledger: adds heat; a recipe waiting on its temperature tries again.</summary>
+        [SingleWriter("SS3D.Systems.Substances.ContainerReservoirs")]
         internal void LedgerAddHeat(float joules)
         {
             AddHeat(joules);

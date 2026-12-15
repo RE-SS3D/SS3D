@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System;
 
 namespace SS3D.Systems.Health
@@ -7,6 +8,7 @@ namespace SS3D.Systems.Health
     /// is a finite supply with a mix (armor.md §3).
     /// </summary>
     [Serializable]
+    [MatterState]
     public struct GasTankMix
     {
         public float OxygenMoles;

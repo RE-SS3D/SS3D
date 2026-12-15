@@ -582,6 +582,46 @@ namespace Game
             Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20", "SS3D0009:20" },
                 Harness.Run(new SingleWriterAnalyzer(), Elements));
 
+        private const string Reservoirs = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+using Unity.Collections;
+namespace SS3D.Systems.Sample
+{
+    [MatterState] public struct Mix { public float Litres; public void Add(float l) { Litres += l; } }
+    [MatterReservoir]
+    public sealed class Store
+    {
+        private readonly List<Mix> _mixes = new();
+        private NativeArray<Mix> _cells;
+        private float _flag;
+        public NativeArray<Mix> Cells => _cells;
+        public NativeArray<Mix>.ReadOnly Read => _cells.AsReadOnly();
+        [SingleWriter(""SS3D.Systems.Sample.Solver"")] public NativeArray<Mix> Writable => _cells;
+        public void Pour(Mix mix) { _mixes.Add(mix); }
+        public void Flag() { _flag = 1f; }
+        public void Launder() { Spill(); }
+        [SingleWriter(""SS3D.Systems.Sample.Solver"")] public void Step() { Spill(); }
+        private void Spill() { _cells[0] = default; }
+        internal void Grow(int i) { Mix m = _cells[i]; m.Add(1f); _cells[i] = m; }
+        public float Total() { Mirror(); return _mixes.Count; }
+        [MatterCopy(""the synced list's mirror"")] private void Mirror() { _mixes.Clear(); }
+    }
+    public sealed class Stash { private Mix _mine; [MatterCopy(""the view's copy"")] private Mix _shown; }
+    public struct Job : Unity.Jobs.IJob { public NativeArray<Mix> Cells; public void Execute() { } }
+}";
+
+        // Matter model Decision 81 (1): a mix outside a reservoir, a writable view handed out, an unmarked mutator (directly or
+        // through a helper of its own type) are flagged; a read-only view, marked members, a stated copy and a job are not.
+        [Fact]
+        public void FlagsMatterOutsideAReservoir_AWritableView_AndAnUnmarkedMutator() =>
+            Assert.Equal(new[] { "SS3D0011:14", "SS3D0011:17", "SS3D0011:19", "SS3D0011:22", "SS3D0011:26" },
+                Harness.Run(new MatterReservoirAnalyzer(), Reservoirs).OrderBy(d => int.Parse(d.Split(':')[1])).ToArray());
+
+        [Fact]
+        public void LeavesTestsAlone() =>
+            Assert.Empty(Harness.Run(new MatterReservoirAnalyzer(), Reservoirs, Harness.TestPath));
+
         private const string Despawns = @"
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;

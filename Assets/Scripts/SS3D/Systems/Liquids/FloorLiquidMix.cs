@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using Unity.Mathematics;
 
 namespace SS3D.Systems.Liquids
@@ -6,6 +7,7 @@ namespace SS3D.Systems.Liquids
     /// The liquids lying mixed on one floor tile: up to four kinds (<see cref="FloorLiquidKinds"/>) and the litres of each.
     /// Litres are never lost in it: one kind too many, or a trace of one, counts as more of whatever there is most of.
     /// </summary>
+    [MatterState]
     public struct FloorLiquidMix
     {
         public const int Slots = 4;

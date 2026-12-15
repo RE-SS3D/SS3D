@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities;
@@ -18,6 +19,7 @@ namespace SS3D.Systems.Health
     /// <see cref="BodyKelvin"/> (the difference to metabolism) and what leaves carries body heat.
     /// </para>
     /// </summary>
+    [MatterReservoir]
     public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier
     {
         /// <summary>A body's kelvin, what comes in is brought to and what leaves carries.</summary>

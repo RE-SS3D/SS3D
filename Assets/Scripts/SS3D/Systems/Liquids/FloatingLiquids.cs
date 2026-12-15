@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Mathematics;
@@ -18,9 +19,11 @@ namespace SS3D.Systems.Liquids
         public struct Ball
         {
             public Vector2Int Tile;
+            [MatterCopy("authored: the liquid placed on the map, poured as the map's seed when it lands")]
             public FloorLiquidMix Mix;
 
             /// <summary>How much of the mix has spilled on the floor this round.</summary>
+            [MatterCopy("authored: how much of it has landed this round")]
             public FloorLiquidMix Spilled;
 
             public float FloorY;

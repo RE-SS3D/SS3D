@@ -10,6 +10,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// (2026-12_matter-model.md, Decision 73): gas leaves it only through the exchange ledger, by atmos's specific heats
     /// (<see cref="Cells"/>, set when it registers).
     /// </summary>
+    [MatterReservoir]
     public sealed class CanisterContents : IMatterHolder
     {
         [SingleWriter()]

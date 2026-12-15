@@ -28,6 +28,7 @@ namespace SS3D.Systems.Liquids
     /// memory: dispose it.
     /// </para>
     /// </summary>
+    [MatterReservoir]
     public sealed class FloorLiquidTiles : IDisposable
     {
         /// <summary>A tile with less than this is dry, and liquid this little doesn't start a new tile.</summary>

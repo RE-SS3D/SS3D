@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace SS3D.Systems.Liquids
     /// lands at the tile's middle.
     /// </para>
     /// </summary>
+    [MatterReservoir]
     public sealed class FloorReservoirs : IMatterReservoirs
     {
         private readonly FloorLiquidTiles _tiles;
@@ -30,6 +32,7 @@ namespace SS3D.Systems.Liquids
         public FloorLiquidTiles Tiles => _tiles;
 
         /// <summary>From here until <see cref="CloseInbox"/>, what the ledger puts on <paramref name="cell"/> waits in the inbox.</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidMoves")]
         public void OpenInbox(int cell)
         {
             _inboxCell = cell;
@@ -38,6 +41,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Closes the inbox: what came, and the kelvin its joules give it (NaN for nothing).</summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidMoves")]
         public FloorLiquidMix CloseInbox(out float kelvin)
         {
             float capacity = CapacityOf(_inbox);

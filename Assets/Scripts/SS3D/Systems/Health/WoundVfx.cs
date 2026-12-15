@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using Coimbra;
 using SS3D.Core;
 using SS3D.Data;
@@ -70,6 +71,7 @@ namespace SS3D.Systems.Health
         private BodyZoneMask _keptIn;
         private HumanHealthController _health;
         private BodyReagents _bodyReagents;
+        [MatterCopy("which reagents ride with the blood: a request the ledger moves from the shed")]
         private readonly List<MixtureEntry> _carried = new();
         private float _dripTimer;
         private float _sinceDrip;
