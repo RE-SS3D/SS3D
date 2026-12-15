@@ -287,7 +287,21 @@ No assertion of #1786's suite, the heat tests or phase 0's pins is planned to ch
 - [x] `tile-heat`: `FloorLiquidTileHeat` and the frozen litres on the store; `FloorLiquidHeat.Feel` exchanges then freezes (Decisions 53–56). EditMode: freeze times as today, a deep pool lags, heat conserved through spread, wind and mixing, a pour carries its container's heat, no exchange over vacuum. Done 2026-12-15: each cell holds joules and its liquid heat capacity (`FloorLiquidKinds.HeatPerLitre`, from the registry); a flow carries the giver's joules by litres; drying, boiling, scooping and burning leave what stays at its temperature. The exchange is one body against the air (`exp(−G·t/C)`, `G` = ln 10 × a litre of water's J/K), since nothing goes back. Pours bring the container's temperature (`PourOutInteraction`, `Spillable`), 310 K from bodies (drips, `BodyWaste`, `GibPools`), the cell's air otherwise. One #1786 test changed a wait, not a setup line: `Water_InAirBelowFreezing_Freezes_AndStaysWhereItLies` pours 3 L at room temperature into 250 K air, which now takes about 3 s to cool first, so it feels 13 s, not 10. `FloorLiquidTileHeatTests`. Found on the way, not changed: a strong wind over a wide, thin floor loses liquid, since it strips upwind tiles below `DryLitres` and they're dropped (about 1 L of 26 over 100 s at 3 m/s on 10×10); it's today's behaviour and the breach pin rests on it.
 - [x] `facade`: `FloorLiquidTiles` over the store, `FloorLiquidSync` (sent, touched, `TakeChanges`, `Snapshot`); every caller (pour, scoop, mop, drains, floating, marks, wading, examine) unchanged. Done with `store`; `ServerPour` gained an optional temperature for `tile-heat`.
 - [x] `delete-old`: remove the `Dictionary<TileCoord, Tile>`, awake set and change map once every test and pin passes. No file over the class-size cap. Gone with `store` and `step-jobs`; `FloorLiquidTiles` is 659 lines.
-- [ ] `perf-big-room`: `MatterPerfAutomation` lays the walled 5,000-tile room, waits for its atmos to settle, floods it, then breaches it; runbook in `Testing/performance/README.md`.
+- [x] `perf-big-room`: `MatterPerfAutomation` lays the walled 5,000-tile room, waits for its atmos to settle, floods it, then breaches it; runbook in `Testing/performance/README.md`. Done 2026-12-15: `matter_room` (`MatterPerfRoom`) lays a 71 × 71 floor (5,041 tiles) 6 tiles east of the station, walls then floor in one frame, so it starts sealed with station air; `--room 0` floods the station as phase 0 did. `FloorLiquidMarkers` split `SS3D.Liquid.Step` into its stages. First numbers below: the step is far over Decision 58, and not where the Burst port worked.
+
+**Phase 4's first budget numbers** (development player, Ryzen 7 5700X, Firststation, `matter_perf.py run --gamescope`, 2026-12-15), liquid step ms a tick, p50 / p95:
+
+| Sample | 5,041-tile room | Station, 1,558 tiles (`--room 0`) | Phase 0, 1,558 tiles |
+|---|---|---|---|
+| Flood | 22.7 / 31.9 | 4.95 / 10.3 | 5.4 / 10.6 |
+| Breach | 23.4 / 32.5 | 5.1 / 10.1 | 6.0 / 11.1 |
+
+Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 (of it `FloorLiquidFloating.Find`'s `Physics.OverlapBoxNonAlloc`, one per deep tile, 5.2; the rest the floating search's and the half-second `FloorLiquidHeat.Feel`'s managed walks over every wet tile), the surge's extra passes 6.3 (its jobs 4.9, its touched tiles 1.4), `TakeChanges` 1.6, the main step job 1.25, recheck 0.8 every fifth step; wind, edges, age and send under 0.2 each. So:
+
+- A level 30 L flood never settles: every tile stays awake and the surge keeps its four extra passes, each a full pass over 5,041 tiles.
+- One Burst pass is about 0.25 µs a tile, 1.25 ms at 5,041: over the 1.0 ms on its own, before the surge.
+- Hazards, built before phase 4, walk every wet tile on the managed side each step and are the largest share.
+- Allocation: tick frames allocate 65–72 KB over quiet ones in every sample, the normal round included, so it isn't the liquid step's (it allocates under 0.02 ms of `GC.Alloc`); the atmos channel and the capture's other markers hold it.
 - [x] `docs`: cleaning.md §2 (done with this plan); liquids.md map (Overview, Start here, Pitfalls: native memory, ice, pinches; Tests); one line in the atmospherics map on what liquids reads and the remap rule. Done 2026-12-15: the ice and pinch pitfalls already stood and only their names changed; new ones cover native memory, new cells' edges after the job, and heat riding every litre.
 
 **Rig lane** (one visit, editor and player builds):

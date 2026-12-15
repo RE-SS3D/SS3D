@@ -4,6 +4,7 @@ using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -304,16 +305,40 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public bool Step(bool extra = false)
         {
-            if (!SyncGrid())
+            using (FloorLiquidMarkers.Grid.Auto())
             {
-                return false;
+                if (!SyncGrid())
+                {
+                    return false;
+                }
             }
 
             if (!extra)
             {
+                using ProfilerMarker.AutoScope wind = FloorLiquidMarkers.Wind.Auto();
                 FeelWind();
             }
 
+            using (FloorLiquidMarkers.Job.Auto())
+            {
+                RunStepJob(extra);
+            }
+
+            using (FloorLiquidMarkers.Edges.Auto())
+            {
+                GiveNewWetEdges();
+            }
+
+            using (FloorLiquidMarkers.Touched.Auto())
+            {
+                SendTouched();
+            }
+
+            return _result[0] > 0f;
+        }
+
+        private void RunStepJob(bool extra)
+        {
             new FloorLiquidStepJob
             {
                 Cells = _store.Cells, Links = _store.Links, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots,
@@ -323,8 +348,11 @@ namespace SS3D.Systems.Liquids
                 Result = _result, Stamp = NextStamp(), Extra = extra, FilmLitres = _filmLitres, Flow = _flow,
                 WindFrom = _windFrom, WindPull = _windPull,
             }.Run();
+        }
 
-            // What the step wetted takes its edges from the terrain, and what it changed is sent.
+        // What the step wetted takes its edges from the terrain.
+        private void GiveNewWetEdges()
+        {
             NativeList<int> wetted = _store.NewWet;
             for (int i = 0; i < wetted.Length; i++)
             {
@@ -338,8 +366,6 @@ namespace SS3D.Systems.Liquids
             }
 
             wetted.Clear();
-            SendTouched();
-            return _result[0] > 0f;
         }
 
         /// <summary>

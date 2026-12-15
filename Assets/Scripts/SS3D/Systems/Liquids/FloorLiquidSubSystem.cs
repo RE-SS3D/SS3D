@@ -211,23 +211,49 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            SpillLoadedBalls();
-            LandBalls();
+            using (FloorLiquidMarkers.Balls.Auto())
+            {
+                SpillLoadedBalls();
+                LandBalls();
+            }
+
             if (++_steps % RecheckEvery == 0)
             {
-                // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
-                _terrain.Remember();
-                _tiles.Recheck();
-                RecheckMarks();
-                _terrain.Forget();
-                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
+                using (FloorLiquidMarkers.Recheck.Auto())
+                {
+                    // The terrain remembers what it read until the map reports a change (TileFloorLiquidTerrain).
+                    _terrain.Remember();
+                    _tiles.Recheck();
+                    RecheckMarks();
+                    _terrain.Forget();
+                }
+
+                using (FloorLiquidMarkers.Age.Auto())
+                {
+                    _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
+                }
             }
 
             _tiles.Step();
-            FloorLiquidSurge.Spread(_tiles);
-            _hazards.Step(FloorLiquidTiles.StepSeconds);
-            if (_tiles.TakeChanges(_changes))
+            using (FloorLiquidMarkers.Surge.Auto())
             {
+                FloorLiquidSurge.Spread(_tiles);
+            }
+
+            using (FloorLiquidMarkers.Hazards.Auto())
+            {
+                _hazards.Step(FloorLiquidTiles.StepSeconds);
+            }
+
+            bool changed;
+            using (FloorLiquidMarkers.Changes.Auto())
+            {
+                changed = _tiles.TakeChanges(_changes);
+            }
+
+            if (changed)
+            {
+                using ProfilerMarker.AutoScope send = FloorLiquidMarkers.Send.Auto();
                 SentTiles += _changes.Count;
                 ObserversSync(_changes.ToArray());
             }
