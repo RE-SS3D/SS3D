@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Electricity/
 > Entry points: ElectricitySubSystem
 > Status: partial
-> Verified: d3230fadd — 2026-12-15
+> Verified: b67c04c74 — 2026-12-15
 
 # Electricity
 
@@ -107,6 +107,8 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - Powered-device init: await `ElectricityReady` / `WorldReady` (`IWorldReady` / `WorldReadinessSubSystem`) — obsolete `IsSetUp` is an `IsReady` shim only.
 
 ## Pitfalls
+
+- **Power-cell light meshes are refreshed by charge writes:** APC, circuit and charger updates can call `PowerCellItem.Publish` every 0.2 s even while the displayed charge band is unchanged. Use `Mesh.GetBlendShapeIndex` instead of scanning names, cache the last applied index per renderer and mesh, and return before writing weights when it has not changed.
 
 - **Every device on a cable run lists every other as a neighbour:** `ElectricNeighbourLookup` floods a run, so its neighbour lists are cliques. `ElectricGraph` only needs the joined groups, so it keeps a union-find over packed tile keys, not graph edges (storing the cliques as QuikGraph edges cost ~10 ms of a Firststation rebuild). Clearing a device from the map must not flood either: `ElectricAdjacencyConnector` implements `IAdjacencyClearNeighbours` with its near neighbours only ([tile](tile.md) pitfalls).
 - **A big blast holds the graph rebuild:** a Syndicate bomb's wreckage comes off the map a slice a frame for about two seconds ([explosives](structural-destruction-explosives.md)). Each slice dirtied the graph, and each electricity tick rebuilt it, at 55–140 ms a tick on Firststation. `StructuralDamageSubSystem` keeps a `TileMutationBatch` scope (`SS3D.Core`) open while removals are pending, and `HandleChannelTick` skips the whole circuits update while the graph is dirty and a batch is open, so power holds still until the last piece is gone, then rebuilds once. The circuits must wait too: until the rebuild they still list the devices the blast removed.
