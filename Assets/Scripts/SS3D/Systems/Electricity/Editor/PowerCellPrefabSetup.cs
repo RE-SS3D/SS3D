@@ -27,14 +27,14 @@ namespace SS3D.Systems.Electricity.Editor
 
         private const string CellFolder = "Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells";
         private const string CellModelPath = "Assets/Art/Models/Items/Functional/Parts/PowerCells.fbx";
+        private const string MegacellModelPath = "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx";
+        private const string MegacellLightModel = "MegaCellLight";
         private const string CellDataFolder = "Items/Functional/Parts/PowerCells";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/" + CellDataFolder;
         private const string TileItemFolder = "Assets/Content/Data/TileMap/Resources/" + CellDataFolder;
         private const string AssetReferenceFolder = "Assets/Content/Data/ObjectAssetReferences";
 
         private const float KjToKwh = 1f / 3600f;
-        private const float MegacellScale = 1.4f;
-
         /// <summary>/tg/ STANDARD_BATTERY_RATE, more than any APC asks: its 1% a second is the limit that counts.</summary>
         private const float MegacellChargeRateKw = 1000f;
 
@@ -54,7 +54,6 @@ namespace SS3D.Systems.Electricity.Editor
 
             public string Key { get; }
 
-            /// <summary>The node in PowerCells.fbx it wears.</summary>
             public string Model { get; }
 
             public float CapacityKwh { get; }
@@ -76,8 +75,7 @@ namespace SS3D.Systems.Electricity.Editor
         private const string MegacellItemName = "MegaCell";
 
         /// <summary>
-        /// Every other cell, each a variant of the standard one. There are no megacell models, so a megacell is the cell of
-        /// its tier at a bigger size.
+        /// Every other cell, each a variant of the standard one.
         /// </summary>
         public static readonly CellKind[] Variants =
         {
@@ -85,12 +83,12 @@ namespace SS3D.Systems.Electricity.Editor
             new("PowerCellSuper", "power_cell_super", "PowerCellSuper", 200f, false),
             new("PowerCellHyper", "power_cell_hyper", "PowerCellHyper", 300f, false),
             new("PowerCellBluespace", "power_cell_bluespace", "PowerCellBluespace", 400f, false),
-            new("Megacell", "megacell", "PowerCell", 1000f, true),
-            new(ApcCellName, "megacell_upgraded", "PowerCell", 2500f, true),
-            new("MegacellHigh", "megacell_high", "PowerCellHigh", 10000f, true),
-            new("MegacellSuper", "megacell_super", "PowerCellSuper", 20000f, true),
-            new("MegacellHyper", "megacell_hyper", "PowerCellHyper", 30000f, true),
-            new("MegacellBluespace", "megacell_bluespace", "PowerCellBluespace", 40000f, true),
+            new("Megacell", "megacell", "MegaCell", 1000f, true),
+            new(ApcCellName, "megacell_upgraded", "MegaCell", 2500f, true),
+            new("MegacellHigh", "megacell_high", "MegaCellHigh", 10000f, true),
+            new("MegacellSuper", "megacell_super", "MegaCellSuper", 20000f, true),
+            new("MegacellHyper", "megacell_hyper", "MegaCellHyper", 30000f, true),
+            new("MegacellBluespace", "megacell_bluespace", "MegaCellBluespace", 40000f, true),
         };
 
         private const string SlotName = "CellSlot";
@@ -194,7 +192,9 @@ namespace SS3D.Systems.Electricity.Editor
                 Object.DestroyImmediate(instance);
             }
 
-            Transform model = DB.LoadAssetAtPath<GameObject>(CellModelPath).transform.Find(kind.Model);
+            string modelPath = kind.IsMegacell ? MegacellModelPath : CellModelPath;
+            GameObject modelAsset = DB.LoadAssetAtPath<GameObject>(modelPath);
+            Transform model = modelAsset.transform.Find(kind.Model);
             Mesh mesh = model.GetComponent<MeshFilter>().sharedMesh;
             Material[] materials = model.GetComponent<MeshRenderer>().sharedMaterials;
             Object examine = EnsureTierExamine(name, kind.Key);
@@ -207,11 +207,29 @@ namespace SS3D.Systems.Electricity.Editor
                 {
                     filter.sharedMesh = mesh;
                     filter.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                    if (kind.IsMegacell)
+                    {
+                        filter.transform.localRotation = model.localRotation;
+                        filter.transform.localScale = model.localScale;
+                    }
                 }
 
                 foreach (MeshCollider meshCollider in root.GetComponentsInChildren<MeshCollider>(true))
                 {
                     meshCollider.sharedMesh = mesh;
+                }
+
+                if (kind.IsMegacell)
+                {
+                    SkinnedMeshRenderer sourceLight = modelAsset.transform.Find(MegacellLightModel).GetComponent<SkinnedMeshRenderer>();
+                    foreach (SkinnedMeshRenderer light in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        light.sharedMesh = sourceLight.sharedMesh;
+                        light.sharedMaterials = sourceLight.sharedMaterials;
+                        light.transform.localRotation = sourceLight.transform.localRotation;
+                        light.transform.localScale = sourceLight.transform.localScale;
+                        light.localBounds = BoundsInLocalSpace(sourceLight.bounds, sourceLight.transform);
+                    }
                 }
 
                 SerializedObject cell = new(root.GetComponent<PowerCellItem>());
@@ -223,7 +241,7 @@ namespace SS3D.Systems.Electricity.Editor
                 }
 
                 cell.ApplyModifiedPropertiesWithoutUndo();
-                root.transform.localScale = Vector3.one * (kind.IsMegacell ? MegacellScale : 1f);
+                root.transform.localScale = Vector3.one;
 
                 if (kind.IsMegacell)
                 {
@@ -251,6 +269,31 @@ namespace SS3D.Systems.Electricity.Editor
             }
 
             return 1;
+        }
+
+        private static Bounds BoundsInLocalSpace(Bounds worldBounds, Transform target)
+        {
+            Vector3 min = worldBounds.min;
+            Vector3 max = worldBounds.max;
+            Vector3[] corners =
+            {
+                new(min.x, min.y, min.z),
+                new(min.x, min.y, max.z),
+                new(min.x, max.y, min.z),
+                new(min.x, max.y, max.z),
+                new(max.x, min.y, min.z),
+                new(max.x, min.y, max.z),
+                new(max.x, max.y, min.z),
+                new(max.x, max.y, max.z)
+            };
+
+            Bounds localBounds = new(target.InverseTransformPoint(corners[0]), Vector3.zero);
+            for (int i = 1; i < corners.Length; i++)
+            {
+                localBounds.Encapsulate(target.InverseTransformPoint(corners[i]));
+            }
+
+            return localBounds;
         }
 
         private static Object EnsureTierExamine(string name, string key)
