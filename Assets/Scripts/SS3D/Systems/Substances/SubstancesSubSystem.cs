@@ -126,10 +126,15 @@ namespace SS3D.Systems.Substances
                 return;
             }
 
+            bool audited = MatterAudit.Begin("SS3D.Matter.Exchange", ledger);
             PostContainerHeat(ledger);
             ExchangePosting?.Invoke(ledger);
             ledger.Exchange();
             ExchangeGranted?.Invoke(ledger);
+            if (audited)
+            {
+                MatterAudit.End();
+            }
         }
 
         /// <summary>

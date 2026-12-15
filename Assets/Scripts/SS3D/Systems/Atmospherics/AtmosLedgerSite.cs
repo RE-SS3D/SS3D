@@ -1,3 +1,4 @@
+using Unity.Collections;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Jobs;
@@ -168,6 +169,26 @@ namespace SS3D.Systems.Atmospherics
             }
 
             return ReagentRegistry.None;
+        }
+
+        /// <inheritdoc/>
+        public double Total(ushort reagent)
+        {
+            int gas = GasOf(reagent);
+            if (gas < 0)
+            {
+                return 0d;
+            }
+
+            double total = 0d;
+            // Cell-major, a slot of MaxGasTypes a cell (GasMixture.GetMoleIndex).
+            NativeArray<float>.ReadOnly moles = _simulation.MolesRead;
+            for (int at = gas; at < moles.Length; at += AtmosConstants.MaxGasTypes)
+            {
+                total += moles[at];
+            }
+
+            return total;
         }
 
         public float Available(int site, ushort reagent)

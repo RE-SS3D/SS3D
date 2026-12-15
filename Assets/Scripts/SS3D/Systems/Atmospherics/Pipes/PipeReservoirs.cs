@@ -26,6 +26,29 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public static MatterSite Release(int pending) => MatterSite.Pipe(ReleaseBase + pending);
 
+        /// <inheritdoc/>
+        public double Total(ushort reagent)
+        {
+            int gas = _cells.GasOf(reagent);
+            double total = 0d;
+            if (gas < 0)
+            {
+                return total;
+            }
+
+            foreach (GasPipeNetworkRecord network in _registry.Networks.Values)
+            {
+                total += gas < network.Moles.Length ? network.Moles[gas] : 0f;
+            }
+
+            foreach (PipeGasRelease release in _registry.PendingReleases)
+            {
+                total += release.Moles != null && gas < release.Moles.Length ? release.Moles[gas] : 0f;
+            }
+
+            return total;
+        }
+
         public float Available(int site, ushort reagent)
         {
             int gas = _cells.GasOf(reagent);

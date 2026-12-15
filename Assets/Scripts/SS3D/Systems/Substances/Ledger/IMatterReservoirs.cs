@@ -29,6 +29,9 @@ namespace SS3D.Systems.Substances
         /// <summary>The site's temperature and heat capacity in J/K; false where it holds nothing that takes heat.</summary>
         bool TryGetHeat(int site, out float kelvin, out float capacity);
 
+        /// <summary>Moles of <paramref name="reagent"/> over every site of the kind, for <see cref="MatterAudit"/>'s census.</summary>
+        double Total(ushort reagent);
+
         /// <summary>Adds <paramref name="joules"/> of heat (negative takes it out).</summary>
         [SingleWriter("SS3D.Systems.Substances.MatterLedger", "SS3D.Systems.Substances.MatterHolderReservoirs")]
         void AddHeat(int site, float joules);

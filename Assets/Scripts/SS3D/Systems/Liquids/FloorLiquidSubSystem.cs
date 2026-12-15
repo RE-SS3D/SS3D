@@ -198,6 +198,8 @@ namespace SS3D.Systems.Liquids
 
             // Binds the floor to the ledger, so what dries, boils, burns and drains is booked (Decisions 68, 69).
             _ = Moves.Reservoirs;
+            // The step proper is audited (Decision 81 (4)); a recheck drops what a lost floor held, before it.
+            bool audited = false;
             if (++_steps % RecheckEvery == 0)
             {
                 using (FloorLiquidMarkers.Recheck.Auto())
@@ -209,6 +211,7 @@ namespace SS3D.Systems.Liquids
                     _terrain.Forget();
                 }
 
+                audited = MatterAudit.Begin("SS3D.Liquids.Step", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
                 using (FloorLiquidMarkers.Age.Auto())
                 {
                     _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
@@ -224,6 +227,11 @@ namespace SS3D.Systems.Liquids
             using (FloorLiquidMarkers.Hazards.Auto())
             {
                 _hazards.Step(FloorLiquidTiles.StepSeconds);
+            }
+
+            if (audited)
+            {
+                MatterAudit.End();
             }
 
             bool changed;

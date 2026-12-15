@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SS3D.Systems.Tile;
 using SS3D.Attributes;
 using SS3D.Systems.Substances;
 using UnityEngine;
@@ -19,6 +21,7 @@ namespace SS3D.Systems.Liquids
     {
         private readonly FloorLiquidTiles _tiles;
         private readonly FloorLiquidKinds _kinds;
+        private static readonly List<TileCoord> Wet = new();
         private int _inboxCell = -1;
         private FloorLiquidMix _inbox;
         private float _inboxJoules;
@@ -51,6 +54,22 @@ namespace SS3D.Systems.Liquids
             _inbox = default;
             _inboxJoules = 0f;
             return mix;
+        }
+
+        /// <inheritdoc/>
+        public double Total(ushort reagent)
+        {
+            double total = 0d;
+            _tiles.CopyCoords(Wet);
+            foreach (TileCoord coord in Wet)
+            {
+                if (_tiles.TryCellOf(coord, out int cell) && cell != _inboxCell)
+                {
+                    total += Available(cell, reagent);
+                }
+            }
+
+            return _inboxCell >= 0 ? total + Available(_inboxCell, reagent) : total;
         }
 
         public float Available(int site, ushort reagent)

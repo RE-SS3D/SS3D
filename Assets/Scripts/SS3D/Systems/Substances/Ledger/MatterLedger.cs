@@ -230,6 +230,38 @@ namespace SS3D.Systems.Substances
             _pending.Clear();
         }
 
+        /// <summary>Registry indices the ledger books (its accounts' width).</summary>
+        public int ReagentCount => _reagentCount;
+
+        /// <summary>
+        /// Moles of <paramref name="reagent"/> in every bound reservoir plus every account's balance: what no move through the
+        /// ledger changes (<see cref="MatterAudit"/>).
+        /// </summary>
+        public double Census(ushort reagent) => Census(reagent, out _);
+
+        /// <inheritdoc cref="Census(ushort)"/>
+        /// <param name="stock">The sum of every reservoir's and account's size, for a tolerance that scales with them.</param>
+        public double Census(ushort reagent, out double stock)
+        {
+            double total = 0d;
+            stock = 0d;
+            for (int kind = 0; kind < _reservoirs.Length; kind++)
+            {
+                double held = _reservoirs[kind]?.Total(reagent) ?? 0d;
+                total += held;
+                stock += Math.Abs(held);
+            }
+
+            for (int account = 0; account < MatterSite.AccountCount; account++)
+            {
+                double balance = AccountMoles((MatterAccount)account, reagent);
+                total += balance;
+                stock += Math.Abs(balance);
+            }
+
+            return total;
+        }
+
         /// <summary>Net moles of <paramref name="reagent"/> booked into <paramref name="account"/> (what left the reservoirs for it).</summary>
         public double AccountMoles(MatterAccount account, ushort reagent) =>
             reagent < _reagentCount ? _accountMoles[(int)account * _reagentCount + reagent] : 0d;

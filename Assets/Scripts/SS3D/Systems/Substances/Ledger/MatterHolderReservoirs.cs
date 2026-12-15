@@ -32,6 +32,7 @@ namespace SS3D.Systems.Substances
             }
 
             holder.LedgerSlot = slot;
+            MatterAudit.Joined(holder.Available, 1);
             return slot;
         }
 
@@ -40,11 +41,24 @@ namespace SS3D.Systems.Substances
             int slot = holder.LedgerSlot;
             if (slot >= 0 && slot < _slots.Count && ReferenceEquals(_slots[slot], holder))
             {
+                MatterAudit.Joined(holder.Available, -1);
                 _slots[slot] = null;
                 _free.Push(slot);
             }
 
             holder.LedgerSlot = -1;
+        }
+
+        /// <inheritdoc/>
+        public double Total(ushort reagent)
+        {
+            double total = 0d;
+            for (int site = 0; site < _slots.Count; site++)
+            {
+                total += Available(site, reagent);
+            }
+
+            return total;
         }
 
         public float Available(int site, ushort reagent) => TryGet(site, out IMatterHolder holder) ? holder.Available(reagent) : 0f;

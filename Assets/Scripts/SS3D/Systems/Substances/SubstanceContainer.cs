@@ -329,7 +329,9 @@ namespace SS3D.Systems.Substances
             }
 
             SyncWorkingFromNetworked();
+            MatterAudit.Declare(_working, Registry, -1);
             ReactionResult result = substances.Resolver.Resolve(_working, TemperatureKelvin);
+            MatterAudit.Declare(_working, Registry, 1);
             _awaitsTemperature = result.AwaitsTemperature;
             if (result.Outcome == ReactionOutcome.Success)
             {
