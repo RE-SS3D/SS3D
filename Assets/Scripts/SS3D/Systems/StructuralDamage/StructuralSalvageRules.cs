@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Assembly;
-using SS3D.Systems.Construction;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.StructuralDamage
@@ -23,8 +22,8 @@ namespace SS3D.Systems.StructuralDamage
     /// Pure rule table for items dropped when structural tiles, windows, floors, frames, machines, or furniture
     /// are destroyed by damage rather than cleanly dismantled.
     /// Derives from <see cref="AssemblyRecipes.Steps"/>, <see cref="AssemblyRecipes.Boards"/>, and
-    /// <see cref="ConstructionFloorTiles"/> with degraded yields (half rounded down, min 1) and material damage
-    /// substitutions (e.g. glass sheets shatter into <see cref="AssemblyNames.GlassShard"/>).
+    /// <see cref="AssemblyToolCheck.ResolveFloorTileItemForTurf"/> with degraded yields (half rounded down, min 1)
+    /// and material damage substitutions (e.g. glass sheets shatter into <see cref="AssemblyNames.GlassShard"/>).
     /// Plants, plastic chairs, hull plating (<see cref="TileLayer.Plenum"/>), and non-pryable floors yield nothing.
     /// </summary>
     public static class StructuralSalvageRules
@@ -272,7 +271,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
             }
 
-            string item = ConstructionFloorTiles.ItemFor(turfName);
+            string item = AssemblyToolCheck.ResolveFloorTileItemForTurf(turfName);
             if (string.IsNullOrEmpty(item))
             {
                 return false;
