@@ -82,6 +82,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// slower than a sitter's, so loose chairs take a while to settle.
         /// </summary>
         public const float LooseGlideDecayRate = 0.6f;
+
+        /// <summary>
+        /// A chair shoved with F starts at this speed, m/s, and slows at this rate, per second: about the shove's tile and a
+        /// little more, but at half a shoved body's speed (owner, 2026-12-15: shoved chairs moved a bit too quickly).
+        /// </summary>
+        public const float ShoveSpeed = 2.6f;
+        public const float ShoveDecayRate = 2.2f;
         public const float LooseSpinFriction = 90f;
 
         /// <summary>

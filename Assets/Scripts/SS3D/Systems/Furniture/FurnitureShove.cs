@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using UnityEngine;
 
@@ -39,10 +40,16 @@ namespace SS3D.Systems.Furniture
                 _sweep.Capture(_draggable.transform);
             }
 
-            _velocity = direction * ShoveRules.Speed;
             if (_draggable.TryGetComponent(out SeatAnchor seat))
             {
+                // A chair goes off slower and eases out over about the same way, on its own glide.
+                _glide = direction * SeatRules.ShoveSpeed;
+                _glideDecay = SeatRules.ShoveDecayRate;
                 seat.ServerShoved(direction);
+            }
+            else
+            {
+                _velocity = direction * ShoveRules.Speed;
             }
         }
 
