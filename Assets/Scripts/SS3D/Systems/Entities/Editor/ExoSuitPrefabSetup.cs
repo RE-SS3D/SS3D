@@ -31,10 +31,6 @@ namespace SS3D.Systems.Entities.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
                 AttachedContainer suitSlot = root.GetComponentsInChildren<AttachedContainer>(true).First(c => c.Type == ContainerType.ExoSuit);
-                foreach (JumpsuitStorageCondition condition in suitSlot.GetComponents<JumpsuitStorageCondition>())
-                {
-                    Object.DestroyImmediate(condition);
-                }
                 if (!root.GetComponentsInChildren<ClothedBodyPart>(true).Any(c => c.Type == ClothType.ExoSuit))
                 {
                     SkinnedMeshRenderer overwear = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "Overwear");
