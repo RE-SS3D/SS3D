@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs
 > Entry points: VisionSubSystem, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe
 > Status: partial
-> Verified: 4737edad8 — 2026-11-24
+> Verified: e1aee56e4 - 2026-12-15
 
 # Field of view
 
@@ -10,8 +10,8 @@
 Client fog of war per [fov.md](../../design/fov.md): what the local living body can see right now; everything else is solid black, nothing remembered. Built by [2026-11_fov-rework](../../archive/architecture/2026-11_fov-rework.md); the camera's lowest tilt is 30° (`CameraFollow.MinVerticalAngle`, raised from 10° after the rework, where low views read as a wall of black).
 
 - **Sight blockers** are boxes on the `VisionOccluder` physics layer (14), which collides with nothing; only queries use it. Every wall-type tile that blocks sight (steel, reinforced, plated girder; not windows or bare girders) carries a `VisionOccluder`: a centre block and one arm per connected cardinal neighbour, as thick as its mesh at eye height (1.5 m). `TileAdjacencyView` switches the arms when it swaps the mesh. Each leaf of a solid airlock carries a box the size of its mesh, so an opening door reveals the room as it opens; the external airlock's skinned leaf has its box under the `Blocker` that rides the sinking door's bone. Glass airlock skins (`blocksVision` off) carry none, like windows. Furniture, machines and people never block sight (fov.md §2).
-- **Cast.** `VisionSubSystem` schedules one batch per frame in `LateUpdate`: 1080 level rays (3 per degree) from `Entity.ViewPoint` against that layer, filled and post-processed by Burst jobs (`VisionCastJobs.cs`), completed at `RenderPipelineManager.beginContextRendering`. It writes `_VisionMap` (R16, per angular bin the distance to the first blocker) and `_VisionTiles` (R8, one texel per tile around the eye, set where a ray hit a blocker). Constants the CPU and shader share (`_VisionDepthEpsilon`, `_VisionNearBubble`) are shader globals the subsystem sets, not duplicated literals.
-- **Rule** (shader `VisionIsVisibleWorld`, CPU `IsVisible`): a point shows when the ray at its angle went at least that far, or when it is inside a wall tile a ray hit and above the body's feet + 0.08 m. Walls in view therefore draw whole, top and faces, and the black starts at their outline (fov.md §3); the floor of a door tile keeps the depth test, so nothing behind a closed leaf leaks.
+- **Cast.** `VisionSubSystem` schedules one batch of 1080 level rays (3 per degree) in `LateUpdate`. The origin takes its horizontal position from `Entity.ViewPoint` and its height from `StationBounds.DeckHeight + VisionOccluder.EyeHeight`. Burst jobs (`VisionCastJobs.cs`) fill and process the batch, which completes at `RenderPipelineManager.beginContextRendering`. It writes `_VisionMap` (R16, per angular bin the distance to the first blocker) and `_VisionTiles` (R8, one texel per tile around the eye, set where a ray hit a blocker). The subsystem publishes the shared CPU and shader constants `_VisionDepthEpsilon` and `_VisionNearBubble`.
+- **Rule** (shader `VisionIsVisibleWorld`, CPU `IsVisible`). A point shows when the ray at its angle went at least that far, or when it is inside a wall tile a ray hit and more than 0.08 m above the deck. Walls in view draw whole, and the black starts at their outline (fov.md §3). The floor of a door tile keeps the depth test, so a closed leaf still hides what is behind it.
 - **People, items, wall mounts** (fov.md §4): `VisionEntityCuller` shows each whole or hides it whole (`forceRenderingOff`, so no shadow). Bodies and loose items show when the middle or either side across the line of sight is visible; held and worn items follow their holder; wall mounts follow the floor tile they face. Loose items are tested in turns, half of them each frame (`ItemTurns`), so one can show or hide a frame late. Every renderer it tracks carries rendering layer `VisionEntity` (bit 2), and the mask pass shows those pixels, so a shown person is never cut by the edge. Lights they carry are untouched.
 - **Render.** `VisionRendererFeature`: an R8 mask at full resolution (`VisionMaskRenderPass`), a separable blur at half resolution, and a composite of colour × mask × blur into a new camera colour target (`VisionCompositeRenderPass`). The edge fades inward only, over 0.5 % of screen height; hidden stays black (fov.md §3). The composite runs at `BeforeRenderingPostProcessing + 1`, before post so bloom from hidden lights can't leak into view. Anything drawn into the scene colour has to come before it: the atmos scatter, glow and distortion passes run at `BeforeRenderingPostProcessing`. Until 2026-12-01 they ran after post, and gas showed through the darkness.
 - **State.** `VisionSubSystem.State` is `Off` (no living body: lobby, ghost, server), `Suppressed` (map editor, via `SetSuppressed`) or `Active`. It alone publishes `VisionRenderContext.Enabled`. `IsVisible` answers true unless `Active`. Ghosts: `Entity.HasFieldOfView`.
@@ -41,6 +41,8 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Pitfalls
 
+- **Raised viewpoints can miss sight blockers.** A body on furniture can lift its viewpoint above the wall or door boxes. Keep the sight rays and visible-wall height threshold relative to the station deck.
+
 - **Raycasts that hit the occluder boxes:** every query using all layers but the ceiling (`StationBounds.WithoutCeiling(~0)`) can hit a `VisionOccluder` box. Each sits inside the Default collider of the same wall or leaf, so from outside the outer collider is hit first, and the hit's parent is the same object; a `RaycastAll` just gets an extra hit. Keep new boxes inside their object's own collider.
 - **`GirderStageRecipe.KeepOnly` strips unknown children** of the plated girder; it keeps the `VisionOccluder` holder by name. Another recipe that rebuilds wall prefabs must do the same, or the audit fails.
 - **The entity bit must be a named rendering layer under 8.** URP sizes the rendering-layers texture by the number of *named* layers (R8_UInt with three) and masks every renderer's bits with the named ones, so an unnamed bit such as 31 never reaches the texture. Found in the P0 spike.
@@ -57,7 +59,7 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 ## Tests
 
 - EditMode `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
-- PlayMode `VisionScenarios` (`scenarios:Vision`) — hugging a wall, a point behind a wall, an airlock opening, a person half behind a jamb.
+- PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb.
 - `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings, into `artifacts/ui/vision-shots-<UTC>/`.
 
 ## Depends on / Used by
