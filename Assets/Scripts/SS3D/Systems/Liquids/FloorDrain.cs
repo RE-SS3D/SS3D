@@ -39,21 +39,27 @@ namespace SS3D.Systems.Liquids
             Vector2 pull = Vector2.zero;
             foreach (TileCoord drain in Drains.Keys)
             {
-                Vector2 toward = drain.Grid - tile.Grid;
-                float distance = toward.magnitude;
-                if (drain.MapId != tile.MapId || distance <= 0f || distance > PullReach)
-                {
-                    continue;
-                }
-
-                int side = Mathf.Abs(toward.x) >= Mathf.Abs(toward.y) ? (toward.x > 0f ? 1 : 3) : (toward.y > 0f ? 0 : 2);
-                if (terrain.IsOpen(tile, side))
-                {
-                    pull += toward / distance * (PullWind - PullFall * (distance - 1f));
-                }
+                pull += PullFrom(drain, tile, terrain);
             }
 
             return pull;
+        }
+
+        /// <summary>Tiles from a drain, along each axis, that its pull may reach.</summary>
+        internal const int ReachTiles = (int)PullReach;
+
+        /// <summary>Server: the pull of one drain on a tile's liquid (<see cref="PullAt"/>).</summary>
+        internal static Vector2 PullFrom(TileCoord drain, TileCoord tile, IFloorLiquidTerrain terrain)
+        {
+            Vector2 toward = drain.Grid - tile.Grid;
+            float distance = toward.magnitude;
+            if (drain.MapId != tile.MapId || distance <= 0f || distance > PullReach)
+            {
+                return Vector2.zero;
+            }
+
+            int side = Mathf.Abs(toward.x) >= Mathf.Abs(toward.y) ? (toward.x > 0f ? 1 : 3) : (toward.y > 0f ? 0 : 2);
+            return terrain.IsOpen(tile, side) ? toward / distance * (PullWind - PullFall * (distance - 1f)) : Vector2.zero;
         }
 
         public override void OnStartServer()

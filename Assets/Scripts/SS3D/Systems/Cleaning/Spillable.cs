@@ -130,7 +130,7 @@ namespace SS3D.Systems.Cleaning
                 Vector3 going = new(velocity.x * ThrowReach[i], velocity.y, velocity.z * ThrowReach[i]);
                 if (LiquidDrops.Land(mouth, going, out Vector3 landed, out _))
                 {
-                    liquids.ServerPour(landed + back, share);
+                    liquids.ServerPour(landed + back, share, _container.TemperatureKelvin);
                 }
             }
 
@@ -280,7 +280,7 @@ namespace SS3D.Systems.Cleaning
 
             if (LiquidDrops.Land(mouth, velocity, out Vector3 landed, out _))
             {
-                liquids.ServerPour(landed, spilled);
+                liquids.ServerPour(landed, spilled, _container.TemperatureKelvin);
             }
 
             ObserversSpill(mouth, velocity, LiquidDrops.ColourOf(FloorLiquidKinds.Current, spilled), litres, 0.9f, 0f);

@@ -87,14 +87,14 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Server: a drop of a reagent lands under <paramref name="point"/>, with <paramref name="carried"/> (mL by registry index:
-        /// a bleeding body's blood reagents) mixed in. It marks a dry floor; on a pool, or where
+        /// Server: a drop of a reagent at body heat lands under <paramref name="point"/>, with <paramref name="carried"/> (mL by
+        /// registry index: a bleeding body's blood reagents) mixed in. It marks a dry floor; on a pool, or where
         /// <see cref="MostDripsOnTile"/> lie already, it pours, so blood dripping on one spot becomes a pool.
         /// </summary>
-        public bool ServerDrip(Vector3 point, string reagentId, float litres, IReadOnlyList<Substances.MixtureEntry> carried = null)
+        public bool ServerDrip(Vector3 point, ushort reagent, float litres, IReadOnlyList<Substances.MixtureEntry> carried = null)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (!IsServerInitialized || litres <= 0f || kinds == null || !kinds.TryGetKind(reagentId, out byte kind))
+            if (!IsServerInitialized || litres <= 0f || kinds == null || !kinds.TryGetKind(reagent, out byte kind))
             {
                 return false;
             }
@@ -105,7 +105,7 @@ namespace SS3D.Systems.Liquids
             if (isPool)
             {
                 // Less than this doesn't wet a tile.
-                return ServerPour(point, mix.Share(Mathf.Max(mix.Total, FloorLiquidTiles.DryLitres)));
+                return ServerPour(point, mix.Share(Mathf.Max(mix.Total, FloorLiquidTiles.DryLitres)), FloorLiquidTileHeat.BodyKelvin);
             }
 
             // As wide as its litres cover, drops flung past the rim included.

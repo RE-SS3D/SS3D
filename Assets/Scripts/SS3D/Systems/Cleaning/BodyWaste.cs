@@ -113,7 +113,7 @@ namespace SS3D.Systems.Cleaning
             _streamPoured = 0f;
             _streamUntil = Time.time + PeeSeconds;
             Vector3 velocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
-            Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, Of(ReagentIds.Urine, 1f));
+            Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, Of(CoreReagents.Urine, 1f));
             ObserversStream(from, velocity, flight, colour, PeeSeconds);
             Narrate(aim.Into != null ? ActionMessageKeys.PeesInto : ActionMessageKeys.Pees, ActionVisibility.Public, aim.Into);
             CleaningSounds.ServerPlay(CleaningSounds.Pour, aim.Point, NetworkObject, 0.5f, 1.1f);
@@ -146,8 +146,8 @@ namespace SS3D.Systems.Cleaning
             Vector3 from = Hips() - Vector3.up * 0.12f;
             float flight = FlightTo(from, aim.Point);
             Vector3 velocity = ThrowRules.LaunchVelocity(from, aim.Point, Physics.gravity, flight);
-            List<MixtureEntry> mess = Of(ReagentIds.Feces, _bowel);
-            Put(aim, ReagentIds.Feces, _bowel);
+            List<MixtureEntry> mess = Of(CoreReagents.Feces, _bowel);
+            Put(aim, CoreReagents.Feces, _bowel);
             _bowel = 0f;
             ObserversSplash(from, velocity, 0.15f, LiquidDrops.ColourOf(FloorLiquidKinds.Current, mess), mess[0].VolumeMl * 0.001f, flight);
             Narrate(aim.Into != null ? ActionMessageKeys.PoopsInto : ActionMessageKeys.Poops, ActionVisibility.Public, aim.Into);
@@ -164,7 +164,7 @@ namespace SS3D.Systems.Cleaning
 
             Vector3 forward = Flat(transform.forward);
             Vector3 from = Head() + forward * 0.15f - Vector3.up * 0.08f;
-            Throw(ReagentIds.Vomit, VomitLitres, from, forward * 1.5f + Vector3.down * 0.3f, 0.45f);
+            Throw(CoreReagents.Vomit, VomitLitres, from, forward * 1.5f + Vector3.down * 0.3f, 0.45f);
             _nextVomit = Time.time + VomitGap;
             Narrate(ActionMessageKeys.ThrowsUp, ActionVisibility.Public);
             CleaningSounds.ServerPlay(CleaningSounds.Splat, from, NetworkObject, 0.8f);
@@ -197,7 +197,7 @@ namespace SS3D.Systems.Cleaning
                     float litres = Mathf.Min(_streamPoured, _bladder);
                     _bladder -= litres;
                     _streamPoured = 0f;
-                    Put(_streamAim, ReagentIds.Urine, litres);
+                    Put(_streamAim, CoreReagents.Urine, litres);
                 }
 
                 // The interaction ends it after PeeSeconds; the server ends it too, should that never come.
@@ -236,25 +236,25 @@ namespace SS3D.Systems.Cleaning
         }
 
         // Into the container, what it can take; the rest, or all of it on a floor, poured where it was aimed.
-        private static void Put(WasteAim aim, string reagentId, float litres)
+        private static void Put(WasteAim aim, ushort reagent, float litres)
         {
             if (aim.Into != null)
             {
-                litres -= aim.Into.Add(reagentId, litres * 1000f) * 0.001f;
+                litres -= aim.Into.Add(reagent, litres * 1000f) * 0.001f;
             }
 
             if (litres > 1e-4f && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.ServerPour(aim.Point, reagentId, litres);
+                liquids.ServerPour(aim.Point, reagent, litres, FloorLiquidTileHeat.BodyKelvin);
             }
         }
 
-        private void Throw(string reagentId, float litres, Vector3 from, Vector3 velocity, float spread)
+        private void Throw(ushort reagent, float litres, Vector3 from, Vector3 velocity, float spread)
         {
-            List<MixtureEntry> mess = Of(reagentId, litres);
+            List<MixtureEntry> mess = Of(reagent, litres);
             if (LiquidDrops.Land(from, velocity, out Vector3 landed, out _) && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.ServerPour(landed, mess);
+                liquids.ServerPour(landed, mess, FloorLiquidTileHeat.BodyKelvin);
             }
 
             ObserversSplash(from, velocity, spread, LiquidDrops.ColourOf(FloorLiquidKinds.Current, mess), litres, 0f);
@@ -310,8 +310,7 @@ namespace SS3D.Systems.Cleaning
             return forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
         }
 
-        private static List<MixtureEntry> Of(string reagentId, float litres) =>
-            new() { new MixtureEntry(SubstancesSubSystem.IndexOf(reagentId), litres * 1000f) };
+        private static List<MixtureEntry> Of(ushort reagent, float litres) => new() { new MixtureEntry(reagent, litres * 1000f) };
 
         private static Transform FindBone(Transform under, string name)
         {

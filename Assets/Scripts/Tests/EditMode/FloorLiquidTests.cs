@@ -45,8 +45,11 @@ namespace SS3D.Tests.EditMode
         public void SetUp()
         {
             _terrain = new FakeFloorTerrain();
-            _tiles = new FloorLiquidTiles(_terrain, Kinds, Film, Flow);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain), Kinds, Film, Flow);
         }
+
+        [TearDown]
+        public void TearDown() => _tiles.Dispose();
 
         [Test]
         public void Pour_OnSpaceOrWall_IsRefused()

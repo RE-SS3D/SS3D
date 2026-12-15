@@ -47,7 +47,7 @@ namespace SS3D.Systems.Health
         /// <summary>Whether a foot landing at <paramref name="foot"/> treads on guts, an organ, a chunk of meat or a tile bloody enough.</summary>
         public static bool IsUnderfoot(Vector3 foot)
         {
-            if (FloorLiquidView.WetLitresUnder(foot, ReagentIds.Blood) >= PoolLitres || GibChunks.LiesNear(foot, FootReach))
+            if (FloorLiquidView.WetLitresUnder(foot, CoreReagents.Blood) >= PoolLitres || GibChunks.LiesNear(foot, FootReach))
             {
                 return true;
             }

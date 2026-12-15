@@ -101,6 +101,18 @@ system's own plumbing; placing a new item from an asset, as the map editor does,
 altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
 It allows no suppression.
 
+#### SS3D0010
+
+Reagents go by registry index at runtime ([matter model](../2026-12_matter-model.md) Decision 60 (3)): every reservoir and
+network message names a reagent by its `ushort` index, and string ids are for authoring and saves. In SS3D runtime code, a
+call that passes a `string` to a parameter named `reagentId` is an error, unless it passes on the enclosing method's own
+`reagentId` (its callers are checked) or sits in a member or type marked `[ReagentIdBoundary("why")]`
+(`Systems/Substances/ReagentIdBoundaryAttribute.cs`): saves, authored data read at load (a container's starting contents,
+`ReactionResolver`'s recipes), console commands, the map editor's liquids (its files name them by id) and test automation
+that reads ids from a script. Gameplay code takes the core reagents' indices from `CoreReagents` (resolved once a
+registry); others resolve once at a boundary and keep the `ushort`. It landed with the conversion, with no suppressions:
+the boundary attribute is its only exception, so `AllowedSuppressions` has no entry.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
@@ -111,6 +123,7 @@ It allows no suppression.
 - `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
 - `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
 - `Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs` — `SingleWriterAttribute` (SS3D0009)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIdBoundaryAttribute.cs` — `ReagentIdBoundaryAttribute` (SS3D0010)
 - `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts (any category); every
   suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
   `SS3D.Systems` passes the analyzer DLL

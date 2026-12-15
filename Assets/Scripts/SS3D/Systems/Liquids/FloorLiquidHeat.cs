@@ -33,13 +33,10 @@ namespace SS3D.Systems.Liquids
     /// <summary>What heat has made of the liquid on the tiles, as <see cref="FloorLiquidTiles"/> needs it.</summary>
     public interface IFloorLiquidHeat
     {
-        /// <summary>Litres of a tile's liquid that are frozen: they stay where they lie.</summary>
-        float FrozenLitres(TileCoord tile);
-
         /// <summary>How strongly a tile burns, in 255ths; 0 when it doesn't.</summary>
         byte FireAt(TileCoord tile);
 
-        /// <summary>Forgets every tile's frost and fire: the floor was cleared.</summary>
+        /// <summary>Forgets every tile's fire: the floor was cleared.</summary>
         void Clear();
     }
 
@@ -63,9 +60,9 @@ namespace SS3D.Systems.Liquids
     }
 
     /// <summary>
-    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It freezes in air
-    /// colder than its freezing point, less in a wind and in thin air, and thaws again, boils away in air at its boiling point, and what dries up dries faster
-    /// in warm air. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
+    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It takes the
+    /// air's temperature over time (<see cref="FloorLiquidTileHeat"/>), freezes below its freezing point, less in a wind and
+    /// in thin air, and thaws again, boils away at its boiling point, and what dries up dries faster warm. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
     /// while there is oxygen over it, and after half a second sets the burnable liquid beside it alight. Where water or
     /// anything else that doesn't burn is half the liquid or more, it goes out.
     /// </summary>
@@ -127,7 +124,6 @@ namespace SS3D.Systems.Liquids
         private readonly IReadOnlyList<FloorLiquidTraits> _kinds;
         private readonly IReadOnlyList<FloorLiquidPoints> _points;
         private readonly IFloorLiquidAir _air;
-        private readonly Dictionary<TileCoord, float> _frozen = new();
         private readonly Dictionary<TileCoord, Fire> _fires = new();
         private readonly List<TileCoord> _order = new();
         private readonly List<TileCoord> _catching = new();
@@ -162,24 +158,24 @@ namespace SS3D.Systems.Liquids
             tiles.AddRange(_fires.Keys);
         }
 
-        public float FrozenLitres(TileCoord tile) => _frozen.TryGetValue(tile, out float litres) ? litres : 0f;
-
         public byte FireAt(TileCoord tile) => _fires.TryGetValue(tile, out Fire fire) ? fire.Strength : (byte)0;
 
         /// <summary>The share of a tile's liquid that is frozen, 0 to 1.</summary>
         public float FrozenShare(TileCoord tile)
         {
             float litres = _tiles.LitresAt(tile);
-            return litres > 0f ? Mathf.Min(FrozenLitres(tile) / litres, 1f) : 0f;
+            return litres > 0f ? Mathf.Min(_tiles.FrozenAt(tile) / litres, 1f) : 0f;
         }
 
         public void Clear()
         {
-            _frozen.Clear();
             _fires.Clear();
         }
 
-        /// <summary>Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: it freezes, thaws, boils or catches.</summary>
+        /// <summary>
+        /// Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: its liquid warms or cools toward the air
+        /// (none passes over vacuum), then freezes, thaws or boils at its own temperature, and catches in air hot enough.
+        /// </summary>
         public void Feel(float seconds)
         {
             _tiles.CopyCoords(_order);
@@ -190,16 +186,20 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                float temperature = _air.TemperatureAt(coord);
+                float air = _air.TemperatureAt(coord);
+                if (_air.PressureAt(coord) > 0f)
+                {
+                    _tiles.FeelAir(coord, air, seconds);
+                }
+
+                float temperature = _tiles.KelvinAt(coord);
                 Freeze(coord, pool, temperature, seconds);
                 Boil(coord, pool, temperature, seconds);
-                if (temperature >= CatchingAir)
+                if (air >= CatchingAir)
                 {
-                    Expose(coord, temperature);
+                    Expose(coord, air);
                 }
             }
-
-            Forget();
         }
 
         /// <summary>
@@ -215,7 +215,7 @@ namespace SS3D.Systems.Liquids
             }
 
             _fires[coord] = new Fire { Strength = 1 };
-            _frozen.Remove(coord);
+            _tiles.Freeze(coord, 0f);
             _tiles.Touch(coord);
             return true;
         }
@@ -323,7 +323,7 @@ namespace SS3D.Systems.Liquids
             }
 
             float wet = 1f - pool.Dryness;
-            float stored = FrozenLitres(coord);
+            float stored = _tiles.FrozenAt(coord);
             float frozen = Mathf.Min(stored, pool.Litres * wet);
             float pace = Mathf.Clamp(Mathf.Abs(temperature - point / Mathf.Max(pool.Litres, 1e-6f)) / FreezeKelvin, LeastFreeze, MostFreeze);
             if (below * wet > frozen)
@@ -338,14 +338,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            if (now <= 0f || _fires.ContainsKey(coord))
-            {
-                _frozen.Remove(coord);
-            }
-            else
-            {
-                _frozen[coord] = now;
-            }
+            _tiles.Freeze(coord, now <= 0f || _fires.ContainsKey(coord) ? 0f : now);
 
             _tiles.Touch(coord);
         }
@@ -402,24 +395,6 @@ namespace SS3D.Systems.Liquids
 
             float fuel = burnable * (1f - pool.Dryness) * (1f - FrozenShare(coord));
             return catches && burnable >= pool.Litres * LeastFuelShare && fuel >= FloorLiquidTiles.DryLitres ? fuel : 0f;
-        }
-
-        // Drops what was kept of tiles that have dried or been mopped.
-        private void Forget()
-        {
-            _order.Clear();
-            foreach (TileCoord coord in _frozen.Keys)
-            {
-                if (_tiles.LitresAt(coord) <= 0f)
-                {
-                    _order.Add(coord);
-                }
-            }
-
-            foreach (TileCoord coord in _order)
-            {
-                _frozen.Remove(coord);
-            }
         }
     }
 }

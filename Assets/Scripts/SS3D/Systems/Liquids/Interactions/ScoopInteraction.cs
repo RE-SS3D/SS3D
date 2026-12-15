@@ -61,10 +61,10 @@ namespace SS3D.Systems.Liquids
 
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
-                ReagentDefinition reagent = kinds.Reagent(scooped.Kinds[slot]);
-                if (reagent != null && scooped.Litres[slot] > 0f)
+                ushort reagent = FloorLiquidKinds.ReagentOf((byte)scooped.Kinds[slot]);
+                if (reagent != ReagentRegistry.None && scooped.Litres[slot] > 0f)
                 {
-                    container.Add(reagent.Id, scooped.Litres[slot] * 1000f);
+                    container.Add(reagent, scooped.Litres[slot] * 1000f);
                 }
             }
 

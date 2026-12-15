@@ -1,8 +1,5 @@
 using System.Collections.Generic;
-using SS3D.Core;
-using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Tile;
-using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
@@ -26,15 +23,9 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Whether liquid can pass between a tile and the one on its <paramref name="side"/> (0 +Z, 1 +X, 2 −Z, 3 −X).</summary>
         bool IsOpen(TileCoord tile, int side);
-
-        /// <summary>The wind over a tile, in metres per second: x along +X, y along +Z. A floor drain's pull counts as wind.</summary>
-        Vector2 WindAt(TileCoord tile);
     }
 
-    /// <summary>
-    /// The station's tilemap as liquid sees it, by atmos's rules: a wall or window closes a tile, a tile with no plenum is
-    /// space, and an edge is shut where either tile blocks it (a closed door blocks all four of its own).
-    /// </summary>
+    /// <summary>The station's tilemap as liquid sees it (<see cref="FloorLiquidOccupancy"/>).</summary>
     internal sealed class TileFloorLiquidTerrain : IFloorLiquidTerrain, ITileMutationObserver
     {
         // Passes a remembered tile lasts at most: the map's reports drop a changed tile at once, and this catches a change
@@ -135,17 +126,8 @@ namespace SS3D.Systems.Liquids
 
         public FloorLiquidTileKind KindAt(TileCoord tile)
         {
-            if (!TryGetOccupancy(tile, out TileOccupancy occupancy))
-            {
-                return FloorLiquidTileKind.Space;
-            }
-
-            if (occupancy.HasWall && !occupancy.IsDoor)
-            {
-                return FloorLiquidTileKind.Wall;
-            }
-
-            return occupancy.HasPlenum ? FloorLiquidTileKind.Floor : FloorLiquidTileKind.Space;
+            bool found = TryGetOccupancy(tile, out TileOccupancy occupancy);
+            return FloorLiquidOccupancy.KindOf(found, occupancy);
         }
 
         public bool IsOpen(TileCoord tile, int side)
@@ -155,14 +137,9 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            // Edge bits run N, E, S, W: the same order as the sides here.
-            if (TryGetOccupancy(tile, out TileOccupancy own) && (own.BlockedEdges & (1 << side)) != 0)
-            {
-                return false;
-            }
-
-            TileCoord next = FloorLiquidTiles.Beside(tile, side);
-            return !TryGetOccupancy(next, out TileOccupancy other) || (other.BlockedEdges & (1 << ((side + 2) % 4))) == 0;
+            bool ownFound = TryGetOccupancy(tile, out TileOccupancy own);
+            bool nextFound = TryGetOccupancy(FloorLiquidTiles.Beside(tile, side), out TileOccupancy next);
+            return FloorLiquidOccupancy.IsOpen(ownFound, own, nextFound, next, side);
         }
 
         private bool TryGetOccupancy(TileCoord tile, out TileOccupancy occupancy)
@@ -183,17 +160,6 @@ namespace SS3D.Systems.Liquids
             bool found = _rememberingIn.TryGetOccupancy(tile, out occupancy);
             _remembered[tile] = (found, occupancy);
             return found;
-        }
-
-        public Vector2 WindAt(TileCoord tile)
-        {
-            if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null)
-            {
-                return FloorDrain.PullAt(tile, this);
-            }
-
-            Vector3 wind = AtmosWind.Sample(atmos.Simulation, tile);
-            return new Vector2(wind.x, wind.z) + FloorDrain.PullAt(tile, this);
         }
     }
 }

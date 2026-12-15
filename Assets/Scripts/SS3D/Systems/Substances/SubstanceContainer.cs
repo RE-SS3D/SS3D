@@ -104,6 +104,7 @@ namespace SS3D.Systems.Substances
         /// Seed prefab <see cref="_initialMixture"/> on the server only.
         /// Writing SyncVars from Unity <c>Start</c> on pure clients hits the smoke denylist.
         /// </summary>
+        [ReagentIdBoundary("the prefab's authored starting contents, read once at spawn")]
         public override void OnStartServer()
         {
             base.OnStartServer();
@@ -126,13 +127,14 @@ namespace SS3D.Systems.Substances
                             continue;
                         }
 
-                        if (IndexOf(entry.ReagentId) == ReagentRegistry.None)
+                        ushort reagent = IndexOf(entry.ReagentId);
+                        if (reagent == ReagentRegistry.None)
                         {
                             Log.Error(this, $"{name} starts with '{entry.ReagentId}', which isn't in the reagent registry: it starts without it.");
                             continue;
                         }
 
-                        Add(entry.ReagentId, entry.VolumeMl);
+                        Add(reagent, entry.VolumeMl);
                     }
                 }
 
@@ -180,10 +182,6 @@ namespace SS3D.Systems.Substances
             KeepTemperatureThroughChange();
         }
 
-        /// <summary>Server: adds some of a reagent by its id, at the air's temperature. Returns 0 for an id the registry doesn't hold.</summary>
-        [Server]
-        public float Add(string reagentId, float volumeMl) => Add(IndexOf(reagentId), volumeMl);
-
         /// <summary>Server: adds some of a reagent at the temperature of the air around it, as from a tap or a sink.</summary>
         [Server]
         public float Add(ushort reagent, float volumeMl) => Add(reagent, volumeMl, SampleAirKelvin());
@@ -212,9 +210,6 @@ namespace SS3D.Systems.Substances
 
             return accepted;
         }
-
-        [Server]
-        public float Remove(string reagentId, float volumeMl) => Remove(IndexOf(reagentId), volumeMl);
 
         [Server]
         public float Remove(ushort reagent, float volumeMl)
@@ -322,8 +317,6 @@ namespace SS3D.Systems.Substances
                 RaiseHazard(result.Hazard);
             }
         }
-
-        public float GetVolume(string reagentId) => GetVolume(IndexOf(reagentId));
 
         public float GetVolume(ushort reagent)
         {

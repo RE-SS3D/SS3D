@@ -79,5 +79,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "State with one owner combines every request in one place; a second writer brings back the arrival-order and leftover-state bugs the owner removed (contributor-scale debt A6).",
             helpLinkUri: HelpBase + "ss3d0009");
+
+        public static readonly DiagnosticDescriptor ReagentId = new(
+            "SS3D0010",
+            "Reagents go by index at runtime",
+            "'{0}' finds a reagent by its string id; pass its registry index (ushort), resolved once where the id is read: a save, authored data at load, a console command or the handshake, marked [ReagentIdBoundary]",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "Every reservoir and message names a reagent by its ushort registry index; string ids are for authoring and saves (matter model, Decision 60 (3)). A lookup by name in gameplay code is a dictionary walk on a hot path and a string waiting to reach the wire.",
+            helpLinkUri: HelpBase + "ss3d0010");
     }
 }

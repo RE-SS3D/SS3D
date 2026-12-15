@@ -69,7 +69,7 @@ namespace SS3D.Systems.Atmospherics
         /// The atmos channel of <see cref="SimulationClock"/>: the simulation and anything that samples it per tick
         /// (air alarms). World suspension pauses it.
         /// </summary>
-        public static SimulationChannel Channel => SimulationClock.GetOrCreate("atmos", AtmosConstants.TickInterval, pausedByWorldSuspension: true);
+        public static SimulationChannel Channel => MatterTick.Atmos;
 
         /// <summary>The debug pause: holds the atmos channel, so no ticks build up while it's set.</summary>
         public bool SimulationPaused

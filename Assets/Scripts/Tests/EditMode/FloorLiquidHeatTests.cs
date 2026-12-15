@@ -49,12 +49,16 @@ namespace SS3D.Tests.EditMode
         {
             _terrain = new Terrain();
             _air = new Air();
-            _tiles = new FloorLiquidTiles(_terrain, Kinds, Film, Flow);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain.Floors, null), Kinds, Film, Flow);
             _heat = new FloorLiquidHeat(_tiles, Kinds, Points, _air);
         }
 
         [TearDown]
-        public void TearDown() => FloorDrain.ServerRemove(Tile(2, 0));
+        public void TearDown()
+        {
+            FloorDrain.ServerRemove(Tile(2, 0));
+            _tiles.Dispose();
+        }
 
         [Test]
         public void Water_InAirBelowFreezing_Freezes_AndStaysWhereItLies()
@@ -62,7 +66,9 @@ namespace SS3D.Tests.EditMode
             _terrain.Floor(0, 0, 4, 0);
             Pour(Tile(0, 0), 3f, Water);
             _air.Temperature = 250f;
-            Feel(10);
+
+            // Three litres poured at room temperature take about three seconds to cool to the air first (Decision 54).
+            Feel(13);
 
             Assert.That(_heat.FrozenShare(Tile(0, 0)), Is.EqualTo(1f).Within(1e-4f), "it froze");
             Steps(50);
@@ -259,7 +265,6 @@ namespace SS3D.Tests.EditMode
         public void ADrain_PullsTheLiquidRoundItIn_AndTakesItAway()
         {
             _terrain.Floor(0, 0, 4, 0);
-            _terrain.PullsToDrains = true;
             FloorDrain.ServerAdd(Tile(2, 0));
             Pour(Tile(0, 0), 2f, Water);
             Pour(Tile(4, 0), 2f, Water);
@@ -327,7 +332,7 @@ namespace SS3D.Tests.EditMode
         {
             private readonly HashSet<Vector2Int> _floors = new();
 
-            public bool PullsToDrains;
+            public ICollection<Vector2Int> Floors => _floors;
 
             public void Floor(int minX, int minY, int maxX, int maxY)
             {
@@ -344,8 +349,6 @@ namespace SS3D.Tests.EditMode
                 _floors.Contains(tile.Grid) ? FloorLiquidTileKind.Floor : FloorLiquidTileKind.Wall;
 
             public bool IsOpen(TileCoord tile, int side) => true;
-
-            public Vector2 WindAt(TileCoord tile) => PullsToDrains ? FloorDrain.PullAt(tile, this) : Vector2.zero;
         }
     }
 }

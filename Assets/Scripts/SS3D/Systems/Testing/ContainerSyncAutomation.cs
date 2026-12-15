@@ -16,6 +16,7 @@ namespace SS3D.Systems.Testing
     /// wire as the host fills and pours it, by registry index, and reads the same again from the spawn copy after it
     /// reconnects. That the client gets in at all is the content-hash handshake accepting a matching registry.
     /// </summary>
+    [ReagentIdBoundary("reads reagents' ids from the test script")]
     public sealed class ContainerSyncAutomation : IRemoteProofSteps
     {
         /// <summary>How far a reading may be off, in mL.</summary>
@@ -52,7 +53,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: adds mL of a reagent, by its id.</summary>
         private static IEnumerator Fill(string reagentId, float volumeMl)
         {
-            float added = Placed.Add(reagentId, volumeMl);
+            float added = Placed.Add(SubstancesSubSystem.IndexOf(reagentId), volumeMl);
             if (Mathf.Abs(added - volumeMl) > ToleranceMl)
                 throw new InvalidOperationException($"fill_mug: the mug took {added} of {volumeMl} mL of {reagentId}");
 

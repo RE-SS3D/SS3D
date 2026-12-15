@@ -101,7 +101,7 @@ namespace SS3D.Systems.Substances.Editor
             new("plasma", "Plasma", ReagentCategory.Element, new Color(0.85f, 0.2f, 0.85f, 0.4f), 78f, 22.4f, 400f, 100f, 350f, new Heat(40f, 60f, 10f, 4000f, 20000f)),
             new("water", "Water", ReagentCategory.Drink, new Color(0.4f, 0.6f, 0.9f, 0.35f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("blood", "Blood", ReagentCategory.Organic, new Color(0.45f, 0.05f, 0.08f, 0.9f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
-            new("welding_fuel", "Welding Fuel", ReagentCategory.Fuel, new Color(0.35f, 0.3f, 0.1f, 0.85f), 200f, 1f, 520f, 230f, 330f, new Heat(70f, 112f, 65f, 4900f, 38600f)),
+            new("welding_fuel", "Welding Fuel", ReagentCategory.Fuel, new Color(0.35f, 0.3f, 0.1f, 0.85f), 200f, 250f, 520f, 230f, 330f, new Heat(70f, 112f, 65f, 4900f, 38600f)),
             new("space_cola", "Space Cola", ReagentCategory.Drink, new Color(0.2f, 0.1f, 0.03f, 0.9f), 20f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
             new("precursor_a", "Precursor A", ReagentCategory.Precursor, new Color(0.7f, 0.85f, 0.3f, 0.5f), 30f, 20f, 400f, 250f, float.PositiveInfinity, TestHeat),
             new("precursor_b", "Precursor B", ReagentCategory.Precursor, new Color(0.3f, 0.5f, 0.9f, 0.5f), 30f, 20f, 400f, 250f, float.PositiveInfinity, TestHeat),

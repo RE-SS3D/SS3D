@@ -449,6 +449,53 @@ class Sample : MonoBehaviour
         }
     }
 
+    public sealed class ReagentIdTests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath, string assembly = "SS3D.Systems") =>
+            Harness.Run(new ReagentIdAnalyzer(), @"
+using SS3D.Systems.Substances;
+using UnityEngine;
+class Sample : MonoBehaviour
+{
+" + members + @"
+}", path, assembly);
+
+        [Fact]
+        public void FlagsALiteralAndAField() =>
+            Assert.Equal(new[] { "SS3D0010:6", "SS3D0010:7" }, Run(
+                "void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }\nvoid Fill(SubstanceContainer c) { c.Add(_id, 5f); }\n[SerializeField] private string _id;"));
+
+        [Fact]
+        public void FlagsAConstructor() =>
+            Assert.Equal(new[] { "SS3D0010:6" }, Run("object Make() => new SubstanceContainer(\"water\");"));
+
+        [Fact]
+        public void AllowsTheIndex() =>
+            Assert.Empty(Run("void Pour(SubstanceContainer c, ushort water) { c.Add(water, 5f); }"));
+
+        [Fact]
+        public void AllowsPassingOnItsOwnReagentId() =>
+            Assert.Empty(Run("float Pour(SubstanceContainer c, string reagentId) => c.Add(reagentId, 5f);"));
+
+        [Fact]
+        public void AllowsABoundaryMemberOrType()
+        {
+            Assert.Empty(Run("[ReagentIdBoundary(\"load\")] void Load(SubstanceContainer c) { System.Action a = () => c.Add(\"water\", 5f); }"));
+            Assert.Empty(Run("[ReagentIdBoundary(\"load\")] float Water => new SubstanceContainer().Add(\"water\", 5f);"));
+            Assert.Empty(Harness.Run(new ReagentIdAnalyzer(), @"
+using SS3D.Systems.Substances;
+[ReagentIdBoundary(""save"")]
+class Save { class Row { float Load(SubstanceContainer c) => c.Add(""water"", 5f); } }"));
+        }
+
+        [Fact]
+        public void IgnoresEditorAndTests()
+        {
+            Assert.Empty(Run("void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }", Harness.EditorPath));
+            Assert.Empty(Run("void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }", Harness.TestPath, "SS3D.Tests.EditMode"));
+        }
+    }
+
     public sealed class SingleWriterTests
     {
         private const string Owned = @"

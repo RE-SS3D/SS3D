@@ -101,6 +101,7 @@ namespace SS3D.Systems.Liquids
             return mix.Total > 0f;
         }
 
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerRestoreFloor(in MapEditorLiquidBall pool)
         {
             if (pool.Liquids == null)
@@ -110,7 +111,7 @@ namespace SS3D.Systems.Liquids
 
             foreach (MapEditorLiquidPortion portion in pool.Liquids)
             {
-                ServerPour(pool.Position, portion.LiquidId, portion.Litres);
+                ServerPour(pool.Position, SubstancesSubSystem.IndexOf(portion.LiquidId), portion.Litres);
             }
 
             SyncTilesNow();
