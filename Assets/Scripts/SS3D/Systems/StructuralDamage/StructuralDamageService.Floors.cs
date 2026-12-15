@@ -48,7 +48,7 @@ namespace SS3D.Systems.StructuralDamage
             StructuralMaterial material = StructuralMaterials.Resolve(so);
             ClearResult result = _construction.TryClearTile(world, layer, placed.Direction);
             if (result.Success && layer == TileLayer.Turf)
-                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, StructuralDamageSource.Blast, force);
+                _salvage.SpawnDestroyed(so, dropPosition, dropYaw, StructuralDamageSource.Blast, force, HasSurvivingPlenum(coord));
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
                     material, StructuralImpactCue.Break);

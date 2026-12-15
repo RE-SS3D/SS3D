@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
-using SS3D.Systems.Assembly;
-using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -17,7 +15,7 @@ namespace SS3D.Systems.StructuralDamage
         private readonly IConstructionService _construction;
         private readonly List<StructuralHitTarget> _pieces = new(3);
         private readonly List<PlacedTileObject> _visitors = new();
-        private readonly List<StructuralSalvageDrop> _salvageDrops = new(2);
+        private readonly StructuralSalvageSpawner _salvage = new();
 
         // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
         // state changed, told to atmos once each at the end.
@@ -30,18 +28,11 @@ namespace SS3D.Systems.StructuralDamage
         private bool _blastLooseIndexed;
 
         /// <summary>
-        /// Maximum salvage items spawned across a single blast demolition wave so large explosions
-        /// do not flood the server with networked item Rigidbodies. Non-blast destruction is uncapped.
-        /// </summary>
-        public const int MaxBlastSalvageSpawns = 24;
-
-        /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
         /// hundreds, and a log line each cost tens of milliseconds (the editor takes a stack trace per line), so the
         /// blast logs one summary instead.
         /// </summary>
         private int _blastDestroyed;
-        private int _blastSalvageSpawned;
 
         public int TakeBlastDestroyedCount()
         {
@@ -64,7 +55,7 @@ namespace SS3D.Systems.StructuralDamage
             _blastVisitors.Clear();
             _blastLooseDevices.Clear();
             if (_remaining == 0)
-                _blastSalvageSpawned = 0;
+                _salvage.ResetBlastBudget();
         }
 
         public void EndBlast()
@@ -263,7 +254,7 @@ namespace SS3D.Systems.StructuralDamage
             if (result.Instance != null && result.Instance.TryGetComponent(out PlacedTileObject empty))
                 empty.ServerSetIntegrity(frameLeft, StructuralIntegrityRules.StageFromRemaining(frameLeft, frameMax));
 
-            SpawnGlassBreakSalvage(glassSo, coord, dropPosition, dropYaw, source, force);
+            _salvage.SpawnGlassBreak(glassSo, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass, StructuralImpactCue.Break);
@@ -302,8 +293,11 @@ namespace SS3D.Systems.StructuralDamage
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             Vector3 world = _query.TileToWorld(coord);
 
-            if (TryDowngradeWallToGirder(placed, so, coord, world, dropPosition, dropYaw, breakPoint, material, source, force))
+            if (_salvage.TryDowngradeWallToGirder(_construction, placed, so, world, dropPosition, dropYaw,
+                    breakPoint, material, source, force, HasSurvivingPlenum(coord)))
+            {
                 return;
+            }
 
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
             if (!clear.Success)
@@ -314,79 +308,10 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             if (clear.Success)
-                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, source, force);
+                _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
-        }
-
-        /// <summary>
-        /// /tg/station wall destruction: non-devastating hits strip a steel wall down to a <see cref="AssemblyNames.Girder"/>
-        /// and drop its plating salvage, rather than leaving procedural rubble. Devastating blasts obliterate the girder too.
-        /// </summary>
-        private bool TryDowngradeWallToGirder(PlacedTileObject placed, TileObjectSo so, TileCoord coord, Vector3 world,
-            Vector3 dropPosition, float dropYaw, Vector3 breakPoint, StructuralMaterial material,
-            StructuralDamageSource source, float force)
-        {
-            if (_construction == null || !StructuralSalvageRules.ShouldDowngradeWallToGirder(so, source, force))
-                return false;
-
-            if (source == StructuralDamageSource.Blast && !HasSurvivingPlenum(coord))
-                return false;
-
-            if (!SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) || !tiles.IsServerInitialized
-                || tiles.GetAsset(AssemblyNames.Girder) is not TileObjectSo girderSo)
-            {
-                return false;
-            }
-
-            PlaceResult result = _construction.TryPlaceTile(girderSo, world, placed.Direction, replaceExisting: true,
-                skipBuildCheck: true);
-            if (!result.Success)
-                return false;
-
-            SpawnWallDowngradeSalvage(so, coord, dropPosition, dropYaw, source, force);
-            tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
-            return true;
-        }
-
-        private void SpawnDestroyedSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
-            StructuralDamageSource source, float force)
-        {
-            if (so == null || !CanSpawnSalvage(coord, source))
-                return;
-
-            _salvageDrops.Clear();
-            if (!StructuralSalvageRules.TryGetDrops(so, source, force, _salvageDrops))
-                return;
-
-            SpawnSalvageDrops(dropPosition, dropYaw, source);
-        }
-
-        private void SpawnWallDowngradeSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
-            StructuralDamageSource source, float force)
-        {
-            if (so == null || !CanSpawnSalvage(coord, source))
-                return;
-
-            _salvageDrops.Clear();
-            if (!StructuralSalvageRules.TryGetWallDowngradeDrops(so, source, force, _salvageDrops))
-                return;
-
-            SpawnSalvageDrops(dropPosition, dropYaw, source);
-        }
-
-        private void SpawnGlassBreakSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
-            StructuralDamageSource source, float force)
-        {
-            if (so == null || !CanSpawnSalvage(coord, source))
-                return;
-
-            _salvageDrops.Clear();
-            if (!StructuralSalvageRules.TryGetGlassBreakDrops(so, source, force, _salvageDrops))
-                return;
-
-            SpawnSalvageDrops(dropPosition, dropYaw, source);
         }
 
         private bool HasSurvivingPlenum(TileCoord coord)
@@ -394,38 +319,6 @@ namespace SS3D.Systems.StructuralDamage
             return _query != null
                 && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
                 && !PlenumAwaitsDemolition(coord);
-        }
-
-        private bool CanSpawnSalvage(TileCoord coord, StructuralDamageSource source)
-        {
-            if (source == StructuralDamageSource.Blast)
-            {
-                if (_blastSalvageSpawned >= MaxBlastSalvageSpawns || !HasSurvivingPlenum(coord))
-                    return false;
-            }
-
-            return SS3D.Core.SubSystems.TryGet(out ItemSubSystem items) && items.IsServerInitialized;
-        }
-
-        private void SpawnSalvageDrops(Vector3 dropPosition, float dropYaw, StructuralDamageSource source)
-        {
-            bool isBlast = source == StructuralDamageSource.Blast;
-            for (int i = 0; i < _salvageDrops.Count; i++)
-            {
-                if (isBlast && _blastSalvageSpawned >= MaxBlastSalvageSpawns)
-                    break;
-
-                StructuralSalvageDrop drop = _salvageDrops[i];
-                Item spawned = AssemblyItemSpawner.SpawnDropped(
-                    drop.AssetName,
-                    drop.Count,
-                    dropPosition,
-                    dropYaw,
-                    isLogged: !isBlast,
-                    snapToSurface: !isBlast);
-                if (isBlast && spawned != null)
-                    _blastSalvageSpawned++;
-            }
         }
 
         private void CountDestroyed(TileCoord coord, StructuralDamageSource source, float force, string what)

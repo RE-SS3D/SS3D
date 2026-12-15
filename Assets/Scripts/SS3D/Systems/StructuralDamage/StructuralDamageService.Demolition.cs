@@ -103,7 +103,7 @@ namespace SS3D.Systems.StructuralDamage
             _sortedUpTo = 0;
             _enqueued = 0;
             _remaining = 0;
-            _blastSalvageSpawned = 0;
+            _salvage.ResetBlastBudget();
             _drainFrames = 0;
             _drainMs = 0d;
         }
