@@ -49,6 +49,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly HitReactions _reactions = new();
         private readonly FloorLayer _floor = new();
         private readonly SeatLayer _seat = new();
+        /// <summary>The body sat last frame: leaving the seat plants the feet afresh on the floor.</summary>
+        private bool _satLastFrame;
         /// <summary>
         /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
         /// with speed stays off, since the moving posture leans the walk and the run.
@@ -486,6 +488,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void UpdateState(float dt)
         {
             TrackRoot(dt);
+            LeaveSeatOnFloor();
             if (_floor.Update(_frame, dt))
             {
                 HandBackToGait();
@@ -617,6 +620,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Blends.PlaceFloor(position.y);
             _frame.Gait.Reset(position, yaw, _probe);
             ResetSecondaryMotion();
+        }
+
+        /// <summary>
+        /// Out of a seat, the feet stand on the floor at once. A get-up moves the root, which plants them (<see cref="TrackRoot"/>),
+        /// but a seat destroyed under the body doesn't, and the gait plants a foot again only when it steps: the feet stayed on
+        /// the chair that was gone, and the body stood half a metre up in the air (owner, 2026-12-15).
+        /// </summary>
+        private void LeaveSeatOnFloor()
+        {
+            bool sits = _frame.State.Seated;
+            if (_satLastFrame && !sits)
+            {
+                _frame.Blends.PlaceFloor(transform.position.y);
+                _frame.Gait.Reset(transform.position, transform.eulerAngles.y, _probe);
+            }
+
+            _satLastFrame = sits;
         }
 
         /// <summary>Plants the gait's feet where the floor pose shows them now and settles the springs there.</summary>
