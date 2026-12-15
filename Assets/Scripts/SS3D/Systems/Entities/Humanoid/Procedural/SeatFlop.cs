@@ -40,16 +40,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Lays the flop over the seated pose, <paramref name="weight"/> of it (less while easing in or out of the seat).</summary>
-        public void Apply(ProceduralFrame frame, float dt, bool jumped, float weight)
+        public void Apply(ProceduralFrame frame, float dt, bool jumped, float weight) =>
+            Apply(frame.Rig, frame.Root, frame.Body, frame.State.SeatFacing, frame.Combat.Mode == HumanoidCombatMode.Peaceful, dt,
+                jumped, weight);
+
+        /// <summary>
+        /// The same, from plain values (the viewer's Roll preview): the body on <paramref name="rig"/> moving with
+        /// <paramref name="root"/>, sitting facing <paramref name="facing"/>.
+        /// </summary>
+        public void Apply(ProceduralRig rig, Transform root, ProceduralBodySettings settings, Quaternion facing, bool peaceful,
+            float dt, bool jumped, float weight)
         {
             if (dt <= 0f)
             {
                 return;
             }
 
-            Transform root = frame.Root;
-            ProceduralBodySettings settings = frame.Body;
-            Quaternion facing = frame.State.SeatFacing;
             Measure(root, dt, jumped);
 
             Vector3 local = Quaternion.Inverse(facing) * _acceleration;
@@ -78,10 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float lifted = planar.magnitude > settings.SeatFootLiftSpeed ? 1f : 0f;
             _lift = Mathf.MoveTowards(_lift, lifted, dt / Mathf.Max(0.01f, settings.SeatFootLiftSeconds));
 
-            bool peaceful = frame.Combat.Mode == HumanoidCombatMode.Peaceful;
             // In a combat stance the upper body holds the aim: only a little of the lean, and the arms stay where they are.
             float torsoWeight = weight * (peaceful ? 1f : 0.3f);
-            Pose(frame, facing, torsoWeight, peaceful ? weight : 0f, weight);
+            Pose(rig, settings, facing, torsoWeight, peaceful ? weight : 0f, weight);
         }
 
         private void Measure(Transform root, float dt, bool jumped)
@@ -113,10 +118,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             value += rate * dt;
         }
 
-        private void Pose(ProceduralFrame frame, Quaternion facing, float torsoWeight, float armWeight, float legWeight)
+        private void Pose(ProceduralRig rig, ProceduralBodySettings settings, Quaternion facing, float torsoWeight, float armWeight,
+            float legWeight)
         {
-            ProceduralRig rig = frame.Rig;
-            ProceduralBodySettings settings = frame.Body;
             Vector3 right = facing * Vector3.right;
             Vector3 forward = facing * Vector3.forward;
 

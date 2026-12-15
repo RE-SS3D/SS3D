@@ -51,6 +51,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private int _bone;
         private ViewerSeatPose _dragBefore;
         private bool _dragOpen;
+
+        // The Roll preview: the loop, the flop on top, and where the body stood when it started.
+        private readonly ViewerSeatRoll _roll = new();
+        private readonly SeatFlop _flop = new();
+        private bool _rolling;
+        private Vector3 _rollHome;
+        private Quaternion _rollHomeRotation;
         private ProceduralAnimationSettings _settings;
 
         internal ViewerSeatEdit(ViewerHoldSetup setup)
@@ -78,6 +85,34 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool CanUndo => _undo.Count > 0;
 
         internal bool CanRedo => _redo.Count > 0;
+
+        /// <summary>The Roll preview is driving the seat round its loop, the body flopping in it.</summary>
+        internal bool Rolling => _rolling;
+
+        /// <summary>Starts or stops the Roll preview; stopping puts the body back where it stood.</summary>
+        internal void SetRolling(bool on)
+        {
+            ProceduralRig rig = Rig;
+            if (on == _rolling || (on && (rig == null || _selected == null)))
+            {
+                return;
+            }
+
+            if (on)
+            {
+                _rollHome = rig.Root.position;
+                _rollHomeRotation = rig.Root.rotation;
+                _roll.Reset();
+                _flop.Reset();
+            }
+            else if (rig != null)
+            {
+                rig.Root.SetPositionAndRotation(_rollHome, _rollHomeRotation);
+            }
+
+            _rolling = on;
+            _setup.WakeBody();
+        }
 
         private ProceduralRig Rig => _setup.Viewer.ProceduralAnimator != null ? _setup.Viewer.ProceduralAnimator.Rig : null;
 
@@ -148,6 +183,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The tab closed or the mode left: the seat goes and the body stands again.</summary>
         internal void Hide()
         {
+            SetRolling(false);
             _shown = false;
             _gizmo.Cancel();
             _dragOpen = false;
@@ -157,6 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void Select(Seat seat)
         {
+            SetRolling(false);
             _selected = seat;
             DisposeCopy();
             if (seat == null || !_shown)
@@ -259,6 +296,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (_rolling)
+            {
+                // Each frame from where the body stood: the viewer may put the root back between frames.
+                _roll.Step(Time.deltaTime, _selected.Rolls, out Vector3 offset, out float yaw);
+                rig.Root.SetPositionAndRotation(_rollHome + (_rollHomeRotation * offset), _rollHomeRotation * Quaternion.Euler(0f, yaw, 0f));
+            }
+
             PlaceCopy();
             foreach (ViewerHoldHand hand in _setup.HandSlots)
             {
@@ -280,6 +324,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (TrySpot(out Vector3 spot, out Quaternion facing))
             {
                 rig.Hips.SetPositionAndRotation(spot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
+                if (_rolling && Settings != null)
+                {
+                    _flop.Apply(rig, rig.Root, Settings.Body, facing, true, Time.deltaTime, false, 1f);
+                }
             }
         }
 
@@ -726,7 +774,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 SpotYaw = forward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
                 Vector3 hips = root.InverseTransformPoint(seat.HipsPosition) - SpotPosition;
                 HipsFromSpot = Quaternion.Inverse(SpotYaw) * hips;
+                Rolls = seat.Rolls;
             }
+
+            /// <summary>The seat rolls on wheels (the Roll preview moves it about; one that doesn't only spins).</summary>
+            internal bool Rolls { get; }
 
             internal GameObject Prefab { get; }
 

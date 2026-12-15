@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The Item holds panel's Objects tab (<see cref="ViewerSeatEdit"/>): the seats to sit on, the pose id the one picked sits in
-    /// and whether it is saved, a chip per bone, and the picked bone's angles (and the hips' place).
+    /// and whether it is saved, the Roll preview's toggle, a chip per bone, and the picked bone's angles (and the hips' place).
     /// </summary>
     internal sealed class ViewerSeatPanel
     {
@@ -94,8 +94,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement head = El(body, "ih-row-head");
             Label title = Txt(head, string.Empty, "ih-part-title");
             Spacer(head);
+            // The Roll preview: the seat goes round a loop of starts, stops, spins and a spray's glide, the body flopping in it.
+            Label roll = Btn(head, "ROLL", () => Seats.SetRolling(!Seats.Rolling), "ih-btn--small", "ih-btn--toggle", "ih-hue-objects");
             Btn(head, "START POSE", () => Seats.ResetToStart(), "ih-btn--small");
             Label note = Txt(body, string.Empty, "ih-note");
+            _refreshers.Add(() =>
+            {
+                roll.EnableInClassList("is-on", Seats.Rolling);
+                roll.SetEnabled(Seats.Selected != null);
+            });
             _refreshers.Add(() =>
             {
                 ViewerSeatEdit.Seat seat = Seats.Selected;

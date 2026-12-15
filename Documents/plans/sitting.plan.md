@@ -22,7 +22,7 @@ todos:
     status: completed
   - id: flop
     content: "Seated flop: spine, neck, head lean against the seat's acceleration and spin on underdamped springs, arms swing loose, feet lift while rolling; tunables in ProceduralBodySettings, a Roll preview in the Objects tab"
-    status: in_progress
+    status: completed
   - id: shove-seat
     content: "Shove (F) an occupied office chair: it rolls off on the shove's slide with the sitter in it, flopping; BodyShove stops refusing seated bodies in rolling seats"
     status: pending
@@ -41,7 +41,7 @@ todos:
 
 > Status: in-progress
 
-**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop (without the Roll preview) and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the Roll preview, the shove, the booth, the PlayMode and mppm scenarios, docs.
+**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop with its Roll preview and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the shove, the booth, the PlayMode and mppm scenarios, docs.
 
 **Built differently from the design below (first slice):**
 - The seat's state (sitter, phase, turn) is three SyncVars on `SeatAnchor` (`Systems/Furniture/Seats/`), not body-timeline events: it is the seat's state, and analyzer SS3D0006 keeps SyncVars out of body code. The body reaches the seat only through `ISeat` and `SeatRegistry` (Entities), so Entities doesn't depend on Furniture.
@@ -103,7 +103,7 @@ Both are procedural transitions over the seat pose, like the get-ups and crawl s
 
 ### The flop
 
-**Built (2026-12-15):** `SeatFlop`, laid on by `SeatLayer` after the seated pose. It measures the root's smoothed velocity, acceleration and spin; torso (pitch, roll, twist, split over spine and chest), head lag (neck and head) and free arms (peaceful only) each on an underdamped spring; feet lift and shins kick out above a roll speed. In a combat stance the torso gets 30% of the lean and the arms none. Tunables under **Seated flop** in `ProceduralBodySettings`, from code defaults (the asset holds no seat fields yet). Not yet: the Roll preview.
+**Built (2026-12-15):** `SeatFlop`, laid on by `SeatLayer` after the seated pose. It measures the root's smoothed velocity, acceleration and spin; torso (pitch, roll, twist, split over spine and chest), head lag (neck and head) and free arms (peaceful only) each on an underdamped spring; feet lift and shins kick out above a roll speed. In a combat stance the torso gets 30% of the lean and the arms none. Tunables under **Seated flop** in `ProceduralBodySettings`, from code defaults (the asset holds no seat fields yet). **Roll preview:** the Objects tab's ROLL toggle (`ViewerSeatRoll`) drives the body's root, and the seat with it, round a ten-second loop on the game's rules (a roll forward and hard stop, a flick that coasts round on `SeatRules.Spin`, a roll home, two sprays' glide; a seat that doesn't roll only spins), and lays `SeatFlop` over the authored pose; stopping, picking another seat or leaving the tab puts the body back.
 
 **Extinguisher (owner, 2026-12-15):** a spray pushes a sitter in a rolling seat back (`FireExtinguisher.ServerPushBack`, as it coasts a floating body): an added shove, 1.6 m/s a spray up to 4 m/s (`SeatRules.SprayPush`, `MaxGlide`), that glides off at 0.8 per second in a rolling seat (`GlideDecayRate`) instead of a standing shove's 5. It rides the move step's shove, so the reconcile carries it.
 
