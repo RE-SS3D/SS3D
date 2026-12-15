@@ -8,15 +8,22 @@ namespace SS3D.Systems.Substances
     {
         public ReactionOutcome Outcome { get; }
         public HazardKind Hazard { get; }
-        public float TemperatureDeltaKelvin { get; }
+
+        /// <summary>Joules the reaction released into the mix (negative: took in), for the container's heat.</summary>
+        public float EnergyJoules { get; }
+
         public string RecipeId { get; }
 
-        public ReactionResult(ReactionOutcome outcome, HazardKind hazard, float temperatureDeltaKelvin, string recipeId)
+        /// <summary>A near miss only on temperature: the ratio is right, so warming or cooling the mix can still set it off.</summary>
+        public bool AwaitsTemperature { get; }
+
+        public ReactionResult(ReactionOutcome outcome, HazardKind hazard, float energyJoules, string recipeId, bool awaitsTemperature = false)
         {
             Outcome = outcome;
             Hazard = hazard;
-            TemperatureDeltaKelvin = temperatureDeltaKelvin;
+            EnergyJoules = energyJoules;
             RecipeId = recipeId;
+            AwaitsTemperature = awaitsTemperature;
         }
 
         public static ReactionResult Idle => new(ReactionOutcome.Idle, HazardKind.None, 0f, null);
@@ -130,14 +137,15 @@ namespace SS3D.Systems.Substances
                             ReactionOutcome.NearMiss,
                             recipe.NearMissHazard,
                             0f,
-                            recipe.Id);
+                            recipe.Id,
+                            awaitsTemperature: true);
                     }
 
-                    ApplyRecipe(mixture, compiled);
+                    float molesUsed = ApplyRecipe(mixture, compiled);
                     return new ReactionResult(
                         ReactionOutcome.Success,
                         HazardKind.None,
-                        recipe.ThermalDeltaKelvin,
+                        molesUsed * recipe.EnergyPerMole,
                         recipe.Id);
                 }
             }
@@ -298,7 +306,8 @@ namespace SS3D.Systems.Substances
             return true;
         }
 
-        private static void ApplyRecipe(List<MixtureEntry> mixture, Compiled compiled)
+        /// <summary>Runs the recipe as far as its ingredients go; returns the moles of ingredients it used.</summary>
+        private float ApplyRecipe(List<MixtureEntry> mixture, Compiled compiled)
         {
             float totalRelativeIn = 0f;
             for (int i = 0; i < compiled.Ingredients.Length; i++)
@@ -319,15 +328,20 @@ namespace SS3D.Systems.Substances
 
             if (float.IsInfinity(limitingBatches) || limitingBatches <= SubstanceConstants.VolumeEpsilonMl)
             {
-                return;
+                return 0f;
             }
 
             // Consume ingredients proportional to one "batch" volume of the mixture of ingredients.
             float consumeVolume = limitingBatches;
+            float molesUsed = 0f;
             for (int i = 0; i < compiled.Ingredients.Length; i++)
             {
                 float fraction = compiled.IngredientAmounts[i] / totalRelativeIn;
-                MixtureOperations.Remove(mixture, compiled.Ingredients[i], consumeVolume * fraction);
+                float removed = MixtureOperations.Remove(mixture, compiled.Ingredients[i], consumeVolume * fraction);
+                if (_registry.TryGet(compiled.Ingredients[i], out ReagentDefinition ingredient))
+                {
+                    molesUsed += ingredient.VolumeMlToMoles(removed);
+                }
             }
 
             float totalRelativeOut = 0f;
@@ -338,7 +352,7 @@ namespace SS3D.Systems.Substances
 
             if (totalRelativeOut <= 0f)
             {
-                return;
+                return molesUsed;
             }
 
             for (int i = 0; i < compiled.Results.Length; i++)
@@ -346,6 +360,8 @@ namespace SS3D.Systems.Substances
                 float fraction = compiled.ResultAmounts[i] / totalRelativeOut;
                 MixtureOperations.Add(mixture, compiled.Results[i], consumeVolume * fraction, float.PositiveInfinity);
             }
+
+            return molesUsed;
         }
 
         private static string BuildKey(ushort[] reagents)

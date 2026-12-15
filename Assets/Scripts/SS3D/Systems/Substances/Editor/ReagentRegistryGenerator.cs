@@ -162,7 +162,8 @@ namespace SS3D.Systems.Substances.Editor
                 catalyst: null,
                 tMin: float.NegativeInfinity,
                 tMax: float.PositiveInfinity,
-                thermalDelta: 5f,
+                // 5 mol of precursors make 100 mL of product C (375 J/K): +5 K, as the flat +5 K it had before phase 2.
+                energyPerMole: 375f,
                 nearMiss: HazardKind.Foam);
 
             RecipeDefinition heatProduct = CreateRecipe(
@@ -173,7 +174,8 @@ namespace SS3D.Systems.Substances.Editor
                 catalyst: null,
                 tMin: 350f,
                 tMax: float.PositiveInfinity,
-                thermalDelta: 40f,
+                // 2.5 mol of precursor and 2.78 of water make 100 mL of heat product (375 J/K): +40 K, as the flat +40 K before.
+                energyPerMole: 2842.1f,
                 nearMiss: HazardKind.GasRelease);
 
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
@@ -252,7 +254,7 @@ namespace SS3D.Systems.Substances.Editor
             string catalyst,
             float tMin,
             float tMax,
-            float thermalDelta,
+            float energyPerMole,
             HazardKind nearMiss)
         {
             RecipeDefinition recipe = AssetDatabase.LoadAssetAtPath<RecipeDefinition>(assetPath);
@@ -269,7 +271,7 @@ namespace SS3D.Systems.Substances.Editor
             serialized.FindProperty("_catalystReagentId").stringValue = catalyst ?? string.Empty;
             serialized.FindProperty("_minimumTemperatureKelvin").floatValue = tMin;
             serialized.FindProperty("_maximumTemperatureKelvin").floatValue = tMax;
-            serialized.FindProperty("_thermalDeltaKelvin").floatValue = thermalDelta;
+            serialized.FindProperty("_energyPerMole").floatValue = energyPerMole;
             serialized.FindProperty("_nearMissHazard").enumValueIndex = (int)nearMiss;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return recipe;

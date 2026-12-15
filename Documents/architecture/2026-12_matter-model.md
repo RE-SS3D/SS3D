@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phase 2 next, in PR B. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
+**Progress:** Phases 0 and 1 done on `feature/matter-model` (PR A, the foundation; Decisions 23–30 were taken during phase 1 with the owner away and await their review). Phase 2 done on `feature/matter-model-heat` (PR B, stacked on PR A); Decisions 32–37 were taken while building it and await review. Phase 3 next, in PR B. #1786 (floor liquids for every reagent) merged on 2026-12-15, so phase 4 is unblocked.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -145,8 +145,23 @@ Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to
 | 26 | A gas index is a reagent's place among the gas reagents in registry order. The core four come first, in `AtmosConstants`' order, as fire and breathing read them by constant; atmos logs an error at start if they don't. Carbon dioxide's freezing and boiling points are both 195 K: it sublimes. |
 | 27 | Gas marker saves keep their fractions by slot and gain the reagent id of each slot (`gasIds`), so a map loads alike after the gases are reordered; a map saved before has the core order. Map-editor liquid balls already save string ids and stay that way on the wire, as editor traffic. |
 | 28 | The registry hash travels in its own broadcast before the hello, like the identity, since the hello and result can't gain fields. A client refused at its own protocol reads it as a content mismatch. |
-| 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures`, which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
+| 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures` (phase 2's `ICellAir`), which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
 | 30 | String ids stay on the container's API at the edges (`Add(string, …)`), for code that names a reagent by `ReagentIds`; the mix, the SyncList and the resolver go by index. |
+
+| # | Decision |
+|---|---|
+| 31 | Heat units until phase 5 (owner, 2026-12-15, option 1): containers keep real joules, and heat converts to atmos's tuned scale where it crosses into a cell. The rate is station air's heat capacity in atmos's units over its real one at constant volume (5/2 R a mole): 0.789. A joule a beaker loses warms a station cell as much as it would warm real air of the same moles. `AtmosCellAir` does it; phase 5 puts both on one scale and removes it. |
+
+Taken while building phase 2 (2026-12-15); each is cheap to revisit before PR B merges.
+
+| # | Decision |
+|---|---|
+| 32 | The vessel holds heat too: 0.3 J/K per mL it can hold, glass's. Without it the same recipe warms any amount of its own mix by the same kelvin, since its energy and its products both scale with the batch; with it, 5 mL reacting warms a vial about 4.6 K and a 500 mL beaker 0.6 K. An empty container still has a temperature. |
+| 33 | A recipe's energy is per mole of ingredients used, positive when it releases heat. Product C is 375 J/mol and heat product 2,842.1 J/mol, so a 100 mL batch's own liquid warms by the 5 K and 40 K it did; in a 100 mL vessel it warms by 4.6 K and 37 K. Products come out at the mix's temperature before the energy lands. |
+| 34 | A container trades heat with its cell by Newton's law, solved exactly for the two bodies so neither overshoots, through a conductance that grows with the vessel's surface (capacity to the 2/3), 22.4 W/K for 100 mL: a full mug settles at the 5 % a second it did. Within 1 K of the air it settles the rest at once and sleeps; a fifth of the sleeping containers are checked each tick for air that changed under them. Over a cell with no gas it keeps its heat. Atmos calls the step after its own tick, standing in for the matter tick's exchange stage until phase 5. Contents count their liquid heat capacity whatever their temperature; phase 5 brings phases into it. |
+| 35 | A heat step reacts only a mix that matched a recipe but for its temperature, and raises no hazard: near misses and bad pairs stay pour events, so a mix sitting off a recipe isn't a hazard every tick. |
+| 36 | `ICellTemperatures` became `ICellAir`: the air's temperature and heat capacity, heat in and out, gas in, and a flame. Gas release puts the mix's gas-form reagents into the cell at the mix's temperature; a mix with none releases nothing until water vapour joins in phase 5. Ignition is a 1,000 K flame on the cell (a spark's, through `AtmosIgnition`), so floor fuel catches too. Flash-freeze takes 200 J a mL from the contents and as much from the air, about 9 K off a station cell for 100 mL. Small blast is the blast model at yield 45, falloff 30, half a minibomb. Foam still only logs. |
+| 37 | `AtmosSimulation` (1,027 lines) and `AtmosSubSystem` (937) are over the class-size cap (G3), so the heat seam reads and writes cells through their public calls from `AtmosCellAir`, and the partial shrank to a binding. |
 
 ## Phases
 
@@ -199,12 +214,12 @@ Decision 18 asks at most 1 ms in a normal round, 2 ms with a 5,000-tile flood an
 
 ### Phase 2: real heat in containers
 
-- [ ] A container stores heat; temperature is heat ÷ heat capacity of its contents.
-- [ ] Recipes release energy per mole instead of `_thermalDeltaKelvin`. Convert the two existing recipes so a 100 mL batch matches today's change in Kelvin.
-- [ ] Containers leave `SubstancesSubSystem.Update`: they react on change and exchange heat with their cell on the matter tick while more than 1 K off, posting the heat to the cell (venting, chemistry §5).
-- [ ] Wire the hazards (Decision 20): gas release, ignition, flash-freeze, small blast.
+- [x] A container stores heat; temperature is heat ÷ heat capacity of its contents and vessel (Decision 32).
+- [x] Recipes release energy per mole instead of `_thermalDeltaKelvin`. Convert the two existing recipes so a 100 mL batch matches today's change in Kelvin (Decision 33).
+- [x] Containers leave `SubstancesSubSystem.Update`: they react on change and exchange heat with their cell on the matter tick while more than 1 K off, posting the heat to the cell (venting, chemistry §5). Decisions 31, 34, 35.
+- [x] Wire the hazards (Decision 20): gas release, ignition, flash-freeze, small blast (Decision 36).
 
-**Checks:** EditMode (the same reaction warms a 5 mL vial more than a 500 mL beaker; a hot container warms its cell by the same energy it loses; an exotherm past the flash point ignites the cell). `scenarios:Environment`.
+**Checks:** EditMode (the same reaction warms a 5 mL vial more than a 500 mL beaker; a hot container warms its cell by the same energy it loses; an exotherm past the flash point ignites the cell). `scenarios:Environment`. `MatterContainerHeatTests` covers the three, the air scale, the hazards' effect on a cell and a vacuum cell.
 
 ### Phase 3: stomach, blood, metabolism
 

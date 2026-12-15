@@ -71,7 +71,7 @@ public class SubstanceContainerTests
             new[] { Comp("precursor_a", 1f), Comp("not_a_reagent", 1f) },
             new[] { Comp("product_c", 1f) },
             tMin: float.NegativeInfinity,
-            thermal: 5f);
+            energyPerMole: 900f);
 
         UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("never reacts"));
         var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
@@ -82,7 +82,7 @@ public class SubstanceContainerTests
     }
 
     [Test]
-    public void ExactRecipeProducesYieldAndThermalDelta()
+    public void ExactRecipeProducesYieldAndEnergy()
     {
         ReagentRegistry registry = _reagents.Registry;
         RecipeDefinition recipe = CreateRecipe(
@@ -90,7 +90,7 @@ public class SubstanceContainerTests
             new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f) },
             new[] { Comp("product_c", 1f) },
             tMin: float.NegativeInfinity,
-            thermal: 5f);
+            energyPerMole: 900f);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
         var mixture = new List<MixtureEntry>
@@ -101,7 +101,8 @@ public class SubstanceContainerTests
 
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
         Assert.AreEqual(ReactionOutcome.Success, result.Outcome);
-        Assert.AreEqual(5f, result.TemperatureDeltaKelvin);
+        // 20 mL at the default 18 mL a mole is 1.11 mol used, at 900 J a mole.
+        Assert.AreEqual(1000f, result.EnergyJoules, 0.01f);
         Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_a"]), 0.01f);
         Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_b"]), 0.01f);
         Assert.Greater(MixtureOperations.GetVolume(mixture, _reagents["product_c"]), 0f);
@@ -116,7 +117,7 @@ public class SubstanceContainerTests
             new[] { Comp("heat_precursor", 1f), Comp("water", 1f) },
             new[] { Comp("heat_product", 1f) },
             tMin: 350f,
-            thermal: 40f,
+            energyPerMole: 2842.1f,
             nearMiss: HazardKind.GasRelease);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
@@ -129,6 +130,7 @@ public class SubstanceContainerTests
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
         Assert.AreEqual(ReactionOutcome.NearMiss, result.Outcome);
         Assert.AreEqual(HazardKind.GasRelease, result.Hazard);
+        Assert.IsTrue(result.AwaitsTemperature, "the ratio is right: warming it still sets it off");
     }
 
     [Test]
@@ -165,7 +167,7 @@ public class SubstanceContainerTests
         RecipeDefinition.RecipeComponent[] ingredients,
         RecipeDefinition.RecipeComponent[] results,
         float tMin,
-        float thermal,
+        float energyPerMole,
         HazardKind nearMiss = HazardKind.Foam)
     {
         RecipeDefinition recipe = ScriptableObject.CreateInstance<RecipeDefinition>();
@@ -174,7 +176,7 @@ public class SubstanceContainerTests
         SetField(recipe, "_results", results);
         SetField(recipe, "_minimumTemperatureKelvin", tMin);
         SetField(recipe, "_maximumTemperatureKelvin", float.PositiveInfinity);
-        SetField(recipe, "_thermalDeltaKelvin", thermal);
+        SetField(recipe, "_energyPerMole", energyPerMole);
         SetField(recipe, "_nearMissHazard", nearMiss);
         return recipe;
     }
