@@ -40,6 +40,9 @@ namespace SS3D.Systems.Electricity
         private float _storedEnergyKwh;
         private bool _initialized;
         private SkinnedMeshRenderer _chargeLight;
+        private Mesh _chargeLightMesh;
+        private SkinnedMeshRenderer _lastChargeLightRenderer;
+        private int _lastAppliedChargeLightIndex = -1;
 
         public bool IsMegacell => _isMegacell;
 
@@ -219,6 +222,14 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
+            Mesh mesh = _chargeLight.sharedMesh;
+            if (_chargeLight != _lastChargeLightRenderer || mesh != _chargeLightMesh)
+            {
+                _lastChargeLightRenderer = _chargeLight;
+                _chargeLightMesh = mesh;
+                _lastAppliedChargeLightIndex = -1;
+            }
+
             string activeShape = percent switch
             {
                 >= 80 => "Blue",
@@ -229,25 +240,18 @@ namespace SS3D.Systems.Electricity
                 _ => "Black"
             };
 
-            int activeIndex = -1;
-            for (int i = 0; i < _chargeLight.sharedMesh.blendShapeCount; i++)
-            {
-                if (_chargeLight.sharedMesh.GetBlendShapeName(i) == activeShape)
-                {
-                    activeIndex = i;
-                    break;
-                }
-            }
-
-            if (activeIndex < 0)
+            int activeIndex = mesh.GetBlendShapeIndex(activeShape);
+            if (activeIndex < 0 || activeIndex == _lastAppliedChargeLightIndex)
             {
                 return;
             }
 
-            for (int i = 0; i < _chargeLight.sharedMesh.blendShapeCount; i++)
+            for (int i = 0; i < mesh.blendShapeCount; i++)
             {
                 _chargeLight.SetBlendShapeWeight(i, i == activeIndex ? 100f : 0f);
             }
+
+            _lastAppliedChargeLightIndex = activeIndex;
         }
     }
 }
