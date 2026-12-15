@@ -105,7 +105,7 @@ namespace SS3D.Systems.Liquids
                 }
 
                 float got = ledger.TransferNow(MatterSite.Floor(cell), into, reagent, definition.VolumeMlToMoles(share.Litres[slot] * 1000f));
-                moved.Add(kind, definition.MolesToVolumeMl(got) * 0.001f);
+                moved.TryAdd(kind, definition.MolesToVolumeMl(got) * 0.001f);
             }
 
             return moved;
@@ -132,7 +132,7 @@ namespace SS3D.Systems.Liquids
                 if (definition != null && mix.Litres[slot] > 0f)
                 {
                     float got = ledger.TransferNow(MatterSite.Floor(cell), MatterSite.External(to), reagent, ledger.AvailableAt(MatterSite.Floor(cell), reagent));
-                    moved.Add(kind, definition.MolesToVolumeMl(got) * 0.001f);
+                    moved.TryAdd(kind, definition.MolesToVolumeMl(got) * 0.001f);
                 }
             }
 

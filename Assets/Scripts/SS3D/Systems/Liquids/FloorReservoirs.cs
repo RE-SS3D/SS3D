@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Systems.Tile;
 using SS3D.Attributes;
 using SS3D.Systems.Substances;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -13,7 +14,7 @@ namespace SS3D.Systems.Liquids
     /// <para>
     /// A pour opens an inbox on its tile (<see cref="OpenInbox"/>): what the ledger puts there waits in it, so a container's
     /// whole mix lands as one pool or one mark, where it fell and at the temperature its joules give. Put with no inbox open
-    /// lands at the tile's middle.
+    /// lands at the tile's middle. A tile refuses a fifth kind (Decision 85), so it stays with whoever poured it.
     /// </para>
     /// </summary>
     [MatterReservoir]
@@ -84,7 +85,8 @@ namespace SS3D.Systems.Liquids
         }
 
         public bool Accepts(int site, ushort reagent) =>
-            TryKind(reagent, out _, out _) && (site == _inboxCell || _tiles.HasFloorAt(site));
+            TryKind(reagent, out byte kind, out _) && (site == _inboxCell || _tiles.HasFloorAt(site))
+            && HasPlace(site, kind);
 
         public float Take(int site, ushort reagent, float moles)
         {
@@ -106,7 +108,7 @@ namespace SS3D.Systems.Liquids
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
                 byte other = (byte)_inbox.Kinds[slot];
-                left.Add(other, other == kind ? _inbox.Litres[slot] - taken : _inbox.Litres[slot]);
+                left.TryAdd(other, other == kind ? _inbox.Litres[slot] - taken : _inbox.Litres[slot]);
             }
 
             _inbox = left;
@@ -124,7 +126,7 @@ namespace SS3D.Systems.Liquids
             float litres = definition.MolesToVolumeMl(moles) * 0.001f;
             if (site == _inboxCell)
             {
-                _inbox.Add(kind, litres);
+                _inbox.TryAdd(kind, litres);
                 _inboxJoules += joules;
                 return;
             }
@@ -153,6 +155,15 @@ namespace SS3D.Systems.Liquids
             }
 
             return capacity;
+        }
+
+        // Whether a kind has a place on a tile beside what waits in its inbox; a trace there gives its up.
+        private bool HasPlace(int site, byte kind)
+        {
+            FloorLiquidMix waiting = site == _inboxCell ? _inbox : default;
+            FloorLiquidMix there = _tiles.MixAt(_tiles.CoordOf(site));
+            there.Kinds = math.select(there.Kinds, int4.zero, there.Litres < FloorLiquidMix.Trace);
+            return there.Holds(kind) || waiting.Holds(kind) || there.KindsWith(waiting) < FloorLiquidMix.Slots;
         }
 
         private bool TryKind(ushort reagent, out byte kind, out ReagentDefinition definition)

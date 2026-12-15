@@ -51,16 +51,14 @@ namespace SS3D.Systems.Liquids
     [MatterState]
     internal struct FloorLiquidChange
     {
-        public float Out;
+        // Litres of each kind that ran out, in the places the tile's mix has them.
+        public float4 Out;
 
         // What runs into space of it, left on the tile for the ledger to take (FloorLiquidStepJob.Book).
         public float Spilled;
         public FloorLiquidMix In;
         public float DryIn;
         public float HeatIn;
-
-        // The heat capacity of what ran in: In holds four kinds, and what runs in past them is named after its main kind.
-        public float CapacityIn;
         public bool HasArrival;
         public float FloorY;
         public Vector2 First;
@@ -70,7 +68,7 @@ namespace SS3D.Systems.Liquids
 
     /// <summary>
     /// A wet cell's ways out, cached with it: the cell on each side and past each corner (−1 where there is none), and each
-    /// edge's <see cref="FloorLiquidTiles.Pace"/>. Built when the cell gets wet, and for every wet cell when the grid grows.
+    /// edge's <see cref="FloorLiquidEdges.Pace"/>. Built when the cell gets wet, and for every wet cell when the grid grows.
     /// </summary>
     internal struct FloorLiquidLinks
     {
@@ -312,11 +310,11 @@ namespace SS3D.Systems.Liquids
             for (int way = 0; way < 4; way++)
             {
                 links.Sides[way] = Grid.Beside(cell, way);
-                links.SidePace[way] = FloorLiquidTiles.Pace(coord, FloorLiquidTiles.Beside(coord, way));
+                links.SidePace[way] = FloorLiquidEdges.Pace(coord, FloorLiquidTiles.Beside(coord, way));
 
                 TileCoord past = FloorLiquidEdges.Diagonal(coord, way);
                 links.Corners[way] = Grid.TryGetIndex(past, out int corner) ? corner : -1;
-                links.CornerPace[way] = FloorLiquidTiles.Pace(coord, past);
+                links.CornerPace[way] = FloorLiquidEdges.Pace(coord, past);
             }
 
             return links;

@@ -22,7 +22,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>It runs off the floor's edge, or the floor under it goes: to the space account.</summary>
         Spills,
 
-        /// <summary>A wall is built over it: to the structure account.</summary>
+        /// <summary>A wall is built over it, or it makes way for another kind (Decision 85): to the structure account.</summary>
         Buried,
     }
 

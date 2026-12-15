@@ -10,11 +10,12 @@ namespace SS3D.Systems.Liquids
     /// Drying on the floor (<see cref="FloorLiquidTiles.Age"/>), in Burst over every wet tile, asleep or not: what dries up
     /// goes, and what stains dries where it lies, though not while something that stays wet lies with it.
     /// </summary>
-    /// <summary>Litres of a kind that dried off a tile, for the ledger to book (<see cref="FloorLiquidAgeJob.Book"/>).</summary>
-    internal struct FloorLiquidDried
+    /// <summary>Litres of a kind a job left on a tile for the ledger to take off it, and how it goes (<see cref="FloorLiquidAgeJob.Book"/>).</summary>
+    internal struct FloorLiquidLost
     {
         public int Cell;
         public byte Kind;
+        public FloorLiquidLoss How;
         public float Litres;
         public float Held;
     }
@@ -49,7 +50,7 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public bool Book;
 
-        public NativeList<FloorLiquidDried> Dried;
+        public NativeList<FloorLiquidLost> Dried;
 
         public void Execute()
         {
@@ -84,9 +85,12 @@ namespace SS3D.Systems.Liquids
                     {
                         float film = traits.Thickness * FilmLitres;
                         float lost = (Mathf.Min(litres, film) + LeastDrying * film) * held / litres * DryTimes * Seconds / traits.DrySeconds;
+
+                        // A trace goes whole: a share of it each time would never end.
+                        lost = held - lost < FloorLiquidMix.Trace ? held : lost;
                         if (Book)
                         {
-                            Dried.Add(new FloorLiquidDried { Cell = cell, Kind = (byte)kind, Litres = Mathf.Min(lost, held), Held = held });
+                            Dried.Add(new FloorLiquidLost { Cell = cell, Kind = (byte)kind, How = FloorLiquidLoss.Dries, Litres = Mathf.Min(lost, held), Held = held });
                             bookedLitres += Mathf.Min(lost, held);
                             continue;
                         }
@@ -101,7 +105,7 @@ namespace SS3D.Systems.Liquids
                 {
                     for (int entry = booked; entry < Dried.Length; entry++)
                     {
-                        FloorLiquidDried whole = Dried[entry];
+                        FloorLiquidLost whole = Dried[entry];
                         whole.Litres = whole.Held;
                         Dried[entry] = whole;
                     }

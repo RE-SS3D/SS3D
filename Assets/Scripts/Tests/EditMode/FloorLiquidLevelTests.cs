@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Systems.Liquids;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Jobs.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -199,6 +200,7 @@ namespace SS3D.Tests.EditMode
             NativeArray<float> ground = new(FloorLiquidCells.CellCount * 2, Allocator.TempJob);
             NativeArray<FloorLiquidVertex> vertices = new(FloorLiquidMeshJob.VertexCount, Allocator.TempJob);
             NativeArray<float3> extents = new(1, Allocator.TempJob);
+            NativeArray<FloorLiquidMeshJob.Cell> scratch = new(JobsUtility.ThreadIndexCount * FloorLiquidMeshJob.ScratchCells, Allocator.TempJob);
             try
             {
                 // Over space the tiles round it are space too, but for those with a pool; else they are left unsampled,
@@ -247,6 +249,7 @@ namespace SS3D.Tests.EditMode
                     Ground = ground,
                     Vertices = vertices,
                     Extents = extents,
+                    Scratch = scratch,
                     PeakDepth = 0.0025f,
                     LevelFrom = 0.6f,
                     NormalExaggeration = 10f,
@@ -271,6 +274,7 @@ namespace SS3D.Tests.EditMode
                 ground.Dispose();
                 vertices.Dispose();
                 extents.Dispose();
+                scratch.Dispose();
             }
         }
 

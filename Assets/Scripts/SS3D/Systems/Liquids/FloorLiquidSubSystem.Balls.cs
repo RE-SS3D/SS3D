@@ -211,8 +211,8 @@ namespace SS3D.Systems.Liquids
                 }
                 else if (portion.Litres > 0f)
                 {
-                    put.Mix.Add(kind, Mathf.Min(portion.Litres, MapEditorLiquids.MostLitres - put.Mix.Total));
-                    put.Spilled.Add(kind, portion.Spilled);
+                    put.Mix.TryAdd(kind, Mathf.Min(portion.Litres, MapEditorLiquids.MostLitres - put.Mix.Total));
+                    put.Spilled.TryAdd(kind, portion.Spilled);
                 }
             }
 

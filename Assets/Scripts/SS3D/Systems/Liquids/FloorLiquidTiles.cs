@@ -48,7 +48,7 @@ namespace SS3D.Systems.Liquids
         private readonly IFloorLiquidTerrain _terrain;
         private readonly NativeArray<FloorLiquidKind> _kindTable;
         private readonly NativeArray<float> _result = new(2, Allocator.Persistent);
-        private NativeList<FloorLiquidDried> _dried = new(Allocator.Persistent);
+        private NativeList<FloorLiquidLost> _lost = new(Allocator.Persistent);
         private readonly List<int> _crumbs = new();
         private readonly float _filmLitres;
         private readonly float _flow;
@@ -126,22 +126,6 @@ namespace SS3D.Systems.Liquids
         {
             Vector2Int step = Sides[side];
             return new TileCoord(tile.MapId, tile.Grid + step);
-        }
-
-        /// <summary>How readily liquid crosses the edge between two tiles: fixed per edge, 0.5 to 1.5.</summary>
-        public static float Pace(TileCoord a, TileCoord b)
-        {
-            if (a.Grid.x > b.Grid.x || (a.Grid.x == b.Grid.x && a.Grid.y > b.Grid.y))
-            {
-                (a, b) = (b, a);
-            }
-
-            uint hash = (uint)a.Grid.x * 73856093u ^ (uint)a.Grid.y * 19349663u ^ (uint)b.Grid.x * 83492791u
-                        ^ (uint)b.Grid.y * 2654435761u;
-            hash ^= hash >> 15;
-            hash *= 2246822519u;
-            hash ^= hash >> 13;
-            return 0.5f + (hash % 1001u) / 1000f;
         }
 
         public float LitresAt(TileCoord tile)
@@ -227,6 +211,7 @@ namespace SS3D.Systems.Liquids
                 return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix, kelvin);
             }
 
+            MakeRoom(cell, mix);
             at = new Vector2(Mathf.Clamp(at.x, -0.45f, 0.45f), Mathf.Clamp(at.y, -0.45f, 0.45f));
             FloorLiquidCell wet;
             if (_store.IsWet(cell))
@@ -244,14 +229,27 @@ namespace SS3D.Systems.Liquids
 
             float added = FloorLiquidStepJob.CapacityOf(mix, _kindTable);
             float heat = wet.Heat + added * (float.IsNaN(kelvin) ? AirKelvin(cell) : kelvin);
-            float capacity = wet.Capacity + added;
             wet.Mix.Add(mix);
             Measure(ref wet);
-            wet.Heat = capacity > 0f ? heat / capacity * wet.Capacity : 0f;
+            wet.Heat = heat;
             wet.Quiet = 0;
             Store(cell, wet);
             WakeAround(cell);
             return true;
+        }
+
+        // What there is least of on a tile soaks away where a pour would bring it a fifth kind (Decision 85). The ledger refuses
+        // such a pour (FloorReservoirs.Accepts), so this is for a trace in its way and what a shut door pushes out.
+        private void MakeRoom(int cell, in FloorLiquidMix arriving)
+        {
+            while (_store.IsWet(cell) && _store.Cells[cell].Mix.TryFindCrowded(arriving, out int least))
+            {
+                FloorLiquidMix mix = _store.Cells[cell].Mix;
+                if (Losses == null || Losses.Lose(cell, (byte)mix.Kinds[least], mix.Litres[least], FloorLiquidLoss.Buried) <= 0f)
+                {
+                    TakeAt(cell, (byte)mix.Kinds[least], mix.Litres[least]);
+                }
+            }
         }
 
         /// <summary>Takes all the liquid off a tile (it is mopped); a deeper pool beside it runs in again. False if it was dry.</summary>
@@ -487,14 +485,14 @@ namespace SS3D.Systems.Liquids
                 ChangeStamps = _store.ChangeStamps, BlownStamps = _store.BlownStamps, Order = _store.Order,
                 Changed = _store.Changed, Gone = _store.Gone, Touched = _store.Touched, NewWet = _store.NewWet,
                 Result = _result, Stamp = NextStamp(), Extra = extra, FilmLitres = _filmLitres, Flow = _flow,
-                WindFrom = _windFrom, WindPull = _windPull, Book = Losses != null, Spilled = _dried,
+                WindFrom = _windFrom, WindPull = _windPull, Book = Losses != null, Lost = _lost,
             }.Run();
             if (Losses == null)
             {
                 return;
             }
 
-            BookLost(FloorLiquidLoss.Spills);
+            BookLost();
             foreach (int cell in _store.Gone)
             {
                 _crumbs.Add(cell);
@@ -504,14 +502,14 @@ namespace SS3D.Systems.Liquids
         }
 
         // What a job left on its tiles for the ledger to take.
-        private void BookLost(FloorLiquidLoss how)
+        private void BookLost()
         {
-            foreach (FloorLiquidDried lost in _dried)
+            foreach (FloorLiquidLost lost in _lost)
             {
-                Losses.Lose(lost.Cell, lost.Kind, lost.Litres, how);
+                Losses.Lose(lost.Cell, lost.Kind, lost.Litres, lost.How);
             }
 
-            _dried.Clear();
+            _lost.Clear();
         }
 
         // What the step wetted takes its edges from the terrain.
@@ -542,9 +540,9 @@ namespace SS3D.Systems.Liquids
             {
                 Cells = _store.Cells, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots, Wet = _store.Wet,
                 Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
-                FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _dried,
+                FilmLitres = _filmLitres, DryTimes = DryTimes, Book = Losses != null, Dried = _lost,
             }.Run();
-            BookLost(FloorLiquidLoss.Dries);
+            BookLost();
             SweepCrumbs();
             SendTouched();
         }
@@ -663,9 +661,9 @@ namespace SS3D.Systems.Liquids
         public void Dispose()
         {
             _store.Dispose();
-            if (_dried.IsCreated)
+            if (_lost.IsCreated)
             {
-                _dried.Dispose();
+                _lost.Dispose();
             }
 
             if (_kindTable.IsCreated)

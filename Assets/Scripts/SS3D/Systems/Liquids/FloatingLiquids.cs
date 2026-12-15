@@ -40,7 +40,7 @@ namespace SS3D.Systems.Liquids
                     for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
                     {
                         byte kind = (byte)Mix.Kinds[slot];
-                        floating.Add(kind, Mix.Litres[slot] - Spilled.LitresOf(kind));
+                        floating.TryAdd(kind, Mix.Litres[slot] - Spilled.LitresOf(kind));
                     }
 
                     return floating;
@@ -88,13 +88,11 @@ namespace SS3D.Systems.Liquids
 
             float room = MapEditorLiquids.MostLitres - ball.Mix.Total;
             float added = Mathf.Min(litres, room);
-            bool hasPlace = ball.Mix.LitresOf(kind) > 0f || math.any(ball.Mix.Kinds == 0);
-            if (kind == 0 || !hasPlace || !(added >= FloorLiquidTiles.DryLitres))
+            if (kind == 0 || !(added >= FloorLiquidTiles.DryLitres) || !ball.Mix.TryAdd(kind, added))
             {
                 return 0f;
             }
 
-            ball.Mix.Add(kind, added);
             Store(ball);
             return added;
         }

@@ -106,7 +106,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>The registry index of a kind, or <see cref="ReagentRegistry.None"/> for no kind.</summary>
         public static ushort ReagentOf(byte kind) => kind == 0 ? ReagentRegistry.None : (ushort)(kind - 1);
 
-        /// <summary>What a container's contents make on a floor: their litres, without the gases.</summary>
+        /// <summary>What a container's contents look like on a floor: their litres, without the gases. A picture, not matter.</summary>
         public FloorLiquidMix MixOf(IReadOnlyList<MixtureEntry> contents)
         {
             FloorLiquidMix mix = default;
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Liquids
             {
                 if (TryGetKind(entry.Reagent, out byte kind))
                 {
-                    mix.Add(kind, entry.VolumeMl * 0.001f);
+                    mix.Blend(kind, entry.VolumeMl * 0.001f);
                 }
             }
 

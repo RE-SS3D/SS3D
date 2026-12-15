@@ -140,9 +140,8 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_tiles.KelvinAt(Tile(0, 0)), Is.EqualTo(330f).Within(1e-2f));
         }
 
-        // A mix holds four kinds: a fifth runs in under the main kind's name, and a trace folds into it. Either way the litres
-        // change what they are, not how hot they are (found with the perf run's 9 kinds, 2026-12-15: lube with a little
-        // welding fuel cooled 50 K in warm air and froze).
+        // A mix holds four kinds: what a fifth pushes out or is kept from leaves the rest as warm as it was (found with the perf
+        // run's 9 kinds, 2026-12-15: lube with a little welding fuel cooled 50 K in warm air and froze).
         [Test]
         public void KindsPastTheSlots_KeepTheTemperature_PouredOrRunIn()
         {

@@ -40,8 +40,8 @@ namespace SS3D.Systems.Cleaning
         public void TreadIn(in FloorLiquidMix pool, IReadOnlyList<FloorLiquidTraits> kinds)
         {
             FloorLiquidMix wet = _wet.Share(Wetness * (1f - Renewed));
-            wet.Add(pool.Share(1f - wet.Total));
-            wet.Tidy();
+            wet.Blend(pool.Share(1f - wet.Total));
+            wet.BlendTraces();
             _wet = wet;
 
             FloorLiquidMix part = pool.Share(1f);
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (kinds[part.Kinds[slot]].Drying != FloorLiquidDrying.DriesUp)
                 {
-                    _dirt.Add(part.Kinds[slot], part.Litres[slot] * Dirtied);
+                    _dirt.Blend(part.Kinds[slot], part.Litres[slot] * Dirtied);
                 }
             }
 
