@@ -178,6 +178,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Weapons/M4", SizeClass.Normal, 3.5f),
             new("Weapons/M16A1", SizeClass.Normal, 3.5f),
             new("Weapons/C20R", SizeClass.Normal, 2.4f),
+            // The debug double-barrel and its shells (DoubleBarrelShotgunPrefabSetup). /tg/ makes shotguns bulky, but every weapon here fits the backpack (TileMapTests), so Normal like the M4.
+            new("Weapons/DoubleBarrelShotgun", SizeClass.Normal, 3.4f),
+            new("Weapons/ShotgunShell", SizeClass.Tiny, 0.1f),
+            new("Weapons/ShotgunShellSpent", SizeClass.Tiny, 0.1f),
             new("Weapons/Stechkin", SizeClass.Small, 0.8f),
             new("Weapons/SecurityPistol", SizeClass.Small, 0.8f),
             new("Weapons/Flamethrower", SizeClass.Normal, 3.5f),

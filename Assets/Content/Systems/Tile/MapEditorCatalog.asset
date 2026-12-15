@@ -687,6 +687,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DoubleBarrelShotgun
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -2869,6 +2878,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: ShotgunShell
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
+  - AssetName: ShotgunShellSpent
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: Sink
     Mode: 0
     Subcategory: 104

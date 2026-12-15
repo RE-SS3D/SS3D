@@ -12,6 +12,8 @@ namespace SS3D.Systems.Combat.Interactions
     /// <summary>
     /// Dedicated hitscan firearm on a held item. Mag/recoil/cooldown/reload are authoritative on
     /// the server instance of this component; owner clients mirror via InteractionController TargetRpcs.
+    /// A gun with an <see cref="IManualFeed"/> (the debug double-barrel) takes its rounds from that instead: it never starts a
+    /// timed reload, and each round it fires is the feed's.
     /// </summary>
     public class RangedWeaponItemExtension : MonoBehaviour, IInteractionSourceExtension, ICombatReadout
     {
@@ -51,6 +53,8 @@ namespace SS3D.Systems.Combat.Interactions
         private bool _initialized;
         private NetworkObject _networkObject;
         private RangedWeaponRoundsReadout _readout;
+        /// <summary>The gun's hand-loaded action, when it has one (set in Awake; null in edit-mode tests).</summary>
+        private IManualFeed _feed;
 
         public RangedWeaponProfile Profile => _profile;
 
@@ -72,7 +76,10 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Carried magazine rotation in the left hand bone's local space.</summary>
         public Quaternion MagazineHandRotation => Quaternion.Euler(_magazineHandEuler);
 
-        public int RoundsRemaining => _rounds;
+        public int RoundsRemaining => _feed != null ? _feed.ReadyRounds : _rounds;
+
+        /// <summary>Loaded by hand (<see cref="IManualFeed"/>): no timed reload, no reload verb.</summary>
+        public bool IsManuallyFed => _feed != null;
 
         /// <summary>
         /// The rounds as this peer can see them: the server's own count, and on a client the one <see cref="RangedWeaponRoundsReadout"/>
@@ -84,6 +91,11 @@ namespace SS3D.Systems.Combat.Interactions
             get
             {
                 EnsureInitialized();
+                if (_feed != null)
+                {
+                    return _feed.ReadyRounds;
+                }
+
                 if (!IsServerAuthority() && (_readout != null || TryGetComponent(out _readout)) && _readout.PublishedRounds >= 0)
                 {
                     return _readout.PublishedRounds;
@@ -164,6 +176,7 @@ namespace SS3D.Systems.Combat.Interactions
         private void Awake()
         {
             _networkObject = GetComponent<NetworkObject>();
+            TryGetComponent(out _feed);
             EnsureInitialized();
         }
 
@@ -196,14 +209,14 @@ namespace SS3D.Systems.Combat.Interactions
         {
             EnsureInitialized();
             TryCompleteReloadIfDue();
-            return !IsBusy && _rounds > 0;
+            return !IsBusy && RoundsRemaining > 0;
         }
 
         public bool CanStartReload()
         {
             EnsureInitialized();
             TryCompleteReloadIfDue();
-            return !IsReloading && _rounds < MagazineSize;
+            return _feed == null && !IsReloading && _rounds < MagazineSize;
         }
 
         public void BeginLocalFireCooldown()
@@ -238,13 +251,24 @@ namespace SS3D.Systems.Combat.Interactions
             EnsureInitialized();
             TryCompleteReloadIfDue();
             float now = Time.time;
-            if (IsReloading || _rounds <= 0 || now < _cooldownUntil - ServerFireGraceSeconds)
+            if (IsReloading || RoundsRemaining <= 0 || now < _cooldownUntil - ServerFireGraceSeconds)
             {
                 return false;
             }
 
-            _rounds--;
-            PublishRounds();
+            if (_feed != null)
+            {
+                if (!_feed.ServerTryFireRound())
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                _rounds--;
+                PublishRounds();
+            }
+
             _recoilStacks = RecoilStacks + Mathf.Max(0f, _profile.RecoilPerShot);
             _recoilSince = now;
             float cooldown = Mathf.Max(0.01f, _profile.FireCooldownSeconds);

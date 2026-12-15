@@ -33,6 +33,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return peak > 0f ? 1f / peak : 0f;
         }
 
+        /// <summary>A gun's kick multiple (<see cref="ProceduralCombatState.ShotKickScale"/>): unset (0 or less) is 1.</summary>
+        public static float KickScale(float scale) => scale > 0f ? scale : 1f;
+
         /// <summary>Kicks the spring for each new shot, moves it on, and kicks the arms (and for a rifle the chest) by it.</summary>
         internal void Apply(ProceduralFrame frame, float dt)
         {
@@ -47,7 +50,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _shotSequence = frame.Combat.ShotSequence;
                 if (frame.HoldsGun)
                 {
-                    _shotKick.Kick(KickSpeed(frame.Body.ShotKick));
+                    _shotKick.Kick(KickSpeed(frame.Body.ShotKick) * KickScale(frame.Combat.ShotKickScale));
                 }
             }
 
