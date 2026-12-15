@@ -207,6 +207,11 @@ namespace SS3D.Systems.Electricity.Editor
                 {
                     filter.sharedMesh = mesh;
                     filter.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                    if (kind.IsMegacell)
+                    {
+                        filter.transform.localRotation = model.localRotation;
+                        filter.transform.localScale = model.localScale;
+                    }
                 }
 
                 foreach (MeshCollider meshCollider in root.GetComponentsInChildren<MeshCollider>(true))
@@ -221,6 +226,9 @@ namespace SS3D.Systems.Electricity.Editor
                     {
                         light.sharedMesh = sourceLight.sharedMesh;
                         light.sharedMaterials = sourceLight.sharedMaterials;
+                        light.transform.localRotation = sourceLight.transform.localRotation;
+                        light.transform.localScale = sourceLight.transform.localScale;
+                        light.localBounds = BoundsInLocalSpace(sourceLight.bounds, sourceLight.transform);
                     }
                 }
 
@@ -261,6 +269,31 @@ namespace SS3D.Systems.Electricity.Editor
             }
 
             return 1;
+        }
+
+        private static Bounds BoundsInLocalSpace(Bounds worldBounds, Transform target)
+        {
+            Vector3 min = worldBounds.min;
+            Vector3 max = worldBounds.max;
+            Vector3[] corners =
+            {
+                new(min.x, min.y, min.z),
+                new(min.x, min.y, max.z),
+                new(min.x, max.y, min.z),
+                new(min.x, max.y, max.z),
+                new(max.x, min.y, min.z),
+                new(max.x, min.y, max.z),
+                new(max.x, max.y, min.z),
+                new(max.x, max.y, max.z)
+            };
+
+            Bounds localBounds = new(target.InverseTransformPoint(corners[0]), Vector3.zero);
+            for (int i = 1; i < corners.Length; i++)
+            {
+                localBounds.Encapsulate(target.InverseTransformPoint(corners[i]));
+            }
+
+            return localBounds;
         }
 
         private static Object EnsureTierExamine(string name, string key)

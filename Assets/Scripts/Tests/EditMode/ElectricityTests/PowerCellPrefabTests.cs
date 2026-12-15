@@ -44,10 +44,21 @@ namespace EditorTests
             Assert.AreEqual(Vector3.one, prefab.transform.localScale);
             if (megacell)
             {
+                GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx");
+                Transform sourceBody = source.transform.Find(model);
+                MeshFilter body = prefab.GetComponentInChildren<MeshFilter>();
+                Assert.AreEqual(sourceBody.localRotation, body.transform.localRotation);
+                Assert.AreEqual(sourceBody.localScale, body.transform.localScale);
+
                 SkinnedMeshRenderer light = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 Assert.IsNotNull(light);
                 Assert.AreEqual("MegaCellLight", light.sharedMesh.name);
                 Assert.AreEqual(6, light.sharedMesh.blendShapeCount);
+                Transform sourceLight = source.transform.Find("MegaCellLight");
+                Assert.AreEqual(sourceLight.localRotation, light.transform.localRotation);
+                Assert.AreEqual(sourceLight.localScale, light.transform.localScale);
+                Assert.Less(light.localBounds.extents.magnitude, 0.01f);
             }
 
             ObjectAssetReference reference = AssetDatabase.LoadAssetAtPath<ObjectAssetReference>(References + name + ".asset");
