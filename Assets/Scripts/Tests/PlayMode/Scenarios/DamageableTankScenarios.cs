@@ -122,8 +122,10 @@ namespace SS3D.Tests
             yield return WaitFor(() => Liquids.ServerLitresAt(movedPos) > 0.01f, "open tap leaves a real puddle trail when moved", 3f);
             Assert.Greater(Liquids.ServerLitresAt(startPos), 0.01f, "starting tile also received tap liquid");
 
-            // Close tap, then puncture via ranged hit -> leaks real puddle at puncture landing.
-            leak.ServerSetTapOpen(false);
+            refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
+                container.gameObject, container.transform.position + Vector3.up * 0.3f, "ToggleTap", IntentType.Help);
+            Assert.IsNull(refusal, $"wrench should close tank tap: {refusal}");
+            yield return WaitFor(() => !leak.IsTapOpen, "wrench closes water tank tap", 3f);
             Liquids.ServerClear();
             float beforePuncture = container.CurrentVolumeMl;
             Assert.IsTrue(device.ServerApplyDamage(6.8f, StructuralDamageSource.Ranged,

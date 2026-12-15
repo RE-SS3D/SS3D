@@ -67,7 +67,6 @@ namespace SS3D.Systems.Liquids
         private float _travelled;
         private float _elapsedSincePour;
         private bool _registeredActive;
-        private ToggleTapInteraction _tapInteraction;
 
         public SubstanceContainer Container => _container != null ? _container : ResolveContainer();
 
@@ -143,8 +142,7 @@ namespace SS3D.Systems.Liquids
             if (!_hasTap || _ruptured.Value)
                 return Array.Empty<IInteraction>();
 
-            _tapInteraction ??= new ToggleTapInteraction(this);
-            return new IInteraction[] { _tapInteraction };
+            return new IInteraction[] { new ToggleTapInteraction(this) };
         }
 
         /// <summary>Server / EditMode: opens or closes the manual tap.</summary>
