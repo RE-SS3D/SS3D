@@ -71,6 +71,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>True while ragdolled (collapsed or dead). A Downed body crawls and is not knocked down.</summary>
         public bool IsKnockedDown => _presentation.IsRagdolled();
 
+        /// <summary>Server: a shoved body's arms are bracing its fall (<see cref="RagdollMuscles"/>).</summary>
+        public bool IsBracing => _muscles.IsBracing;
+
+        /// <summary>Server: the ragdoll has lain still, its bones kinematic until something wakes it.</summary>
+        public bool IsResting => _muscles.IsResting;
+
         /// <summary>Downed: on the floor, crawling under the animator (health.md §4).</summary>
         public bool IsDowned => _presentation == BodyPresentationState.Downed;
 
