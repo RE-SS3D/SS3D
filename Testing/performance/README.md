@@ -211,3 +211,49 @@ people wading through them are not.
 - The dummies have no input: the script moves them and their procedural bodies step, so they track prints and stir, but
   they never run, slip or fall.
 - GPU time is not separated: a frame's time includes it while the GPU is the slower side.
+
+## Matter budget
+
+`matter_perf.py` measures the server's side of the [matter model](../../Documents/architecture/2026-12_matter-model.md)
+(Decision 18): what the atmos and floor liquid ticks cost and allocate in a normal round, with 5,000 floor tiles flooded,
+and with a hull breach beside the flood. It runs the player `procedural_perf.py build` makes, as a host playing a round:
+
+```
+python Testing/performance/matter_perf.py build
+python Testing/performance/matter_perf.py run --gamescope
+```
+
+- `run` takes about 3 minutes and writes `Logs/perf/matter/<time>/` with `report.md`, `host.json`, the player's log and,
+  in a development player, a 1.5 s Profiler capture after each sample (`matter_<sample>.raw`).
+- `--gamescope` (Linux) runs the player in a headless gamescope, with no window on the desktop: the budget is the server's
+  ticks, which the GPU doesn't change. Without it, leave the window visible.
+- `--tiles`, `--litres`, `--warmup` and `--seconds` change the flood and the samples. `--release` gives tick times only.
+- `report <folder>` rewrites the report from a folder's JSON.
+
+### What it measures
+
+The test script's `matter_output`, `matter_sample`, `matter_flood` and `matter_breach` opcodes (`MatterPerfAutomation`) run
+on the host, round its own body.
+
+- **normal:** 20 s of the round as it loads.
+- **flood:** the nearest 5,000 floor tiles round the host (within 60 tiles) take 30 L of water each, spread for 8 s, then
+  20 s are sampled. The report says how many tiles there were: Firststation, the default `--station`, has 1,558.
+- **breach:** the hull wall nearest the host is cleared to space, as destruction does, and 20 s are sampled while the air
+  and the flood run out.
+
+Each sample gives the `atmos` and `liquids` `SimulationClock` channels' milliseconds a tick (p50, p95, max; from
+`SimulationChannel.FireMs`, which every build has), the most active atmos cells and wet tiles, and the bytes a frame a tick
+fired in allocated over a frame with no tick (the `GC Allocated In Frame` counter: development players only). The capture
+names what allocates: look under the `SS3D.Clock.*` markers.
+
+### Checks
+
+None yet. Decision 18's numbers are recorded, not enforced, until phase 4 of the effort: the floor liquid's step at most
+1 ms a tick in the normal sample and 2 ms with the flood and breach, and no bytes allocated a tick. The report lists each
+sample over them. Today the step is the floor liquid's alone; the exchange and the reactions join it in phases 5 and 6.
+
+### What it does not cover
+
+- Only the host, which is also a client: its frames carry the client's drawing, but the ticks measured are the server's.
+- Frames, and with them a tick's allocations, are shared by both channels when they fire together; the capture splits them.
+- One station, one flood of water: mixes, fire and phase changes are not in it yet.

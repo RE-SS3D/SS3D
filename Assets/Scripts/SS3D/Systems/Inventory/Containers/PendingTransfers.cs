@@ -25,7 +25,7 @@ namespace SS3D.Systems.Inventory.Containers
                 From = from;
                 To = to;
                 Until = until;
-                _left = item.LocalHolder != to;
+                _left = item.AppliedHolder != to;
             }
 
             public Item Item { get; }
@@ -44,7 +44,7 @@ namespace SS3D.Systems.Inventory.Containers
                     return false;
                 }
 
-                if (Item.LocalHolder != To)
+                if (Item.AppliedHolder != To)
                 {
                     _left = true;
                     return true;

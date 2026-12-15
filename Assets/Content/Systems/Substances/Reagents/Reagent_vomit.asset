@@ -21,8 +21,29 @@ MonoBehaviour:
   _boilingPointKelvin: 373.15
   _freezingPointKelvin: 273.15
   _flashPointKelvin: Infinity
-  _metabolismRate: 1
-  _overdoseThresholdMl: 50
+  _metabolismRate: 0.05
+  _overdoseThresholdMl: 1000
+  _bodyEffects: []
+  _solidHeatCapacity: 38
+  _liquidHeatCapacity: 75.3
+  _gasHeatCapacity: 33.6
+  _latentHeatOfFusion: 6010
+  _latentHeatOfVaporisation: 40650
+  _gasForm:
+    _enabled: 0
+    _visualProfile:
+      ScatterColor: {r: 0, g: 0, b: 0, a: 0}
+      ScatterStrength: 0
+      EmissionColor: {r: 0, g: 0, b: 0, a: 0}
+      EmissionIntensity: 0
+      DistortionScale: 0
+      TurbulenceScale: 0
+      GroundPool: 0
+    _symbol: 
+    _panelColor:
+      serializedVersion: 2
+      rgba: 4287794570
+    _toxic: 0
   _floor:
     _hasColours: 1
     _deep: {r: 0.92, g: 0.88, b: 0.44, a: 1}

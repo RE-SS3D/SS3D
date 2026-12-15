@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using SS3D.Systems.Health;
+using SS3D.Systems.Substances;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -79,6 +81,24 @@ namespace SS3D.UI.MachineInterface
             }
 
             return snapshot;
+        }
+
+        /// <summary>
+        /// Fills the scan's bloodstream list from a body's blood mix (<see cref="BodyReagents.Blood"/>): every reagent by its
+        /// display name, most first.
+        /// </summary>
+        public static void SetBloodstream(ref HealthScanSnapshot snapshot, IReadOnlyList<MixtureEntry> blood, ReagentRegistry registry)
+        {
+            var entries = new List<MixtureEntry>(blood ?? (IReadOnlyList<MixtureEntry>)System.Array.Empty<MixtureEntry>());
+            entries.Sort((a, b) => b.VolumeMl.CompareTo(a.VolumeMl));
+            snapshot.BloodReagentNames = new string[entries.Count];
+            snapshot.BloodReagentMl = new float[entries.Count];
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ReagentDefinition reagent = registry != null ? registry.Get(entries[i].Reagent) : null;
+                snapshot.BloodReagentNames[i] = reagent != null ? reagent.DisplayName : "Unknown";
+                snapshot.BloodReagentMl[i] = entries[i].VolumeMl;
+            }
         }
     }
 }

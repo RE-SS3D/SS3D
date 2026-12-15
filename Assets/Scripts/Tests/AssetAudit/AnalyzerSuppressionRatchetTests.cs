@@ -21,6 +21,7 @@ namespace SS3D.Tests.AssetAudit
         /// files. SS3D0005: third-party RuntimePreviewGenerator.
         /// SS3D0006 has no entry, so it allows none: body network state Phase 2 left no body channel to grandfather.
         /// SS3D0007 has no entry either: the FishNet 4 port left no FishNet 3 pattern behind.
+        /// SS3D0008 and SS3D0009 have none: each owner in SS3D0009 lands with its other writers gone (contributor-scale debt A6).
         /// </summary>
         private static readonly Dictionary<string, int> AllowedSuppressions = new()
         {

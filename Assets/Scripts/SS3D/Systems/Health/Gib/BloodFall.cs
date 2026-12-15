@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using UnityEngine;
@@ -73,7 +74,8 @@ namespace SS3D.Systems.Health
             body.Places.Clear();
             foreach (SkinnedMeshRenderer skin in from.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                if (!skin.enabled || skin.sharedMesh == null || skin.GetComponentInParent<Item>() != null)
+                if (!skin.enabled || RendererHiding.IsHidden(skin, RendererHiding.Gone) || skin.sharedMesh == null
+                    || skin.GetComponentInParent<Item>() != null)
                 {
                     continue;
                 }

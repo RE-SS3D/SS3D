@@ -14,7 +14,7 @@ That has a direct mechanical consequence this doc treats as load-bearing, not ae
 
 Three rules fall out of this:
 
-1. **No ambient fallback "sun."** Base light level is near zero by default. What a player sees, they see because something in the world is actually lit — a fixture, a tool, a fire.
+1. **No ambient fallback "sun."** Base light level is near zero by default. What a player sees, they see because something in the world is actually lit — a fixture, a tool, a fire. Outside the hull, the sky itself lights what is out in space (§9).
 2. **Light sources map to something physical and powered**, the same "everything on screen maps to something physical" rule the hacking interface already established for its panels. A light exists because a fixture exists, on a circuit, on an Area's APC.
 3. **Darkness is diegetic information, not an absence of information.** A dead or emergency-lit room is telling the player something (power's out, something's wrong) the same way a dark alert chip or a bleeding wound already do elsewhere in this project — it doesn't need a HUD icon layered on top to say "the power is out here," the room already says it.
 
@@ -74,7 +74,7 @@ A room's light is a **colour temperature**, not its department's colour: medbay 
 | Sodium | Maintenance | Deep orange, and greys the view (§8) |
 | Neutral | Hallways, and any room with no department | The fixtures' own white |
 
-The profile only colours fixtures in Normal. Emergency keeps its red and Dark stays dark (§4). Exact colours and strengths are tuning (§11).
+The profile only colours fixtures in Normal. Emergency keeps its red and Dark stays dark (§4). Exact colours and strengths are tuning (§12).
 
 ## 7. Shadows
 
@@ -94,7 +94,26 @@ With no directional sun, shadows are primarily cast by Key-tier fixture lights (
 - **Ambient Occlusion** — mostly moot now rather than just de-prioritized. AO's job is softening gradient darkening in corners of an otherwise-lit scene; a lot of the station is now going to *be* dark rather than dimly gradient-shaded, so there's often no ambient light there for AO to gradient in the first place.
 - **Outlines** — a renderer feature (inverted hull or normal/depth edge detection), not strictly post-processing, but belongs in this stack. Reinforces silhouette read at low-poly, which has a real gameplay payoff beyond aesthetics: it directly helps the zone-targeting reticle system (`main-hud.md` §6) read a character's silhouette clearly, including in the darker rooms this doc now assumes exist.
 
-## 9. Integration notes
+## 9. Space and starlight
+
+Owner request, 2026-12-14: a different sky every round, drawn in the game's own style rather than a fixed texture, with something big in it (a gas giant, a star, a planet), and some light from space on what is out in it: lattices, catwalks, the outside of the hull and its doors.
+
+**Every round has its own sky.** /tg/ picks a random parallax layer for each round (a gas cloud in a random colour, an asteroid field, or nothing), and some maps add a planet. SS3D does the same in 3D. The sky is rolled from the round, so everyone in a round sees the same one and the next round gets a new one. It doesn't change during a round. A sky is:
+
+- a starfield, a faint nebula in one of several colour pairs, and a band of the galaxy across it;
+- one body, or none: a gas giant (the most common; banded, sometimes with a storm, a ring or a moon), a nearby star, a rocky world (desert, ice, molten, green or bare rock, sometimes with a moon), or nothing but nebula;
+- set at a random bearing, always below the deck, between about 25° and 62° under the horizon. The camera looks down on the station, so space shows only through the gaps in and around it. A body above the deck would never be seen, and one near the horizon would sit behind the hull at most camera angles.
+
+The sky is drawn per pixel, not from a texture, so it stays sharp at any resolution, and it uses the station's look: flat colour bands and soft terminators, no photographic detail. It is fixed to the world: turning the camera turns the view, not the sky.
+
+**Space is a light source, the only one outside the station.** This is the one exception to §1's "no sun", and it keeps §1's second rule: the light comes from something in the world, the sky. /tg/ gives every space tile starlight (range 2, a pale blue-violet, tinted by some station traits) so the hull and the lattices out in space can be seen, and that light reaches a couple of tiles past the edge of space, through windows too. SS3D does the same:
+
+- Whatever is out in space (lattices, catwalks, the hull's outer faces, an airlock's outer door) takes the sky's light: cool starlight from above (from the body's side when the body is a star), a faint fill from the body in its colour (planetshine), and a dim wash tinted by the nebula.
+- It spreads up to two tiles in from open space across floors and through windows and glass doors, fading tile by tile, so a window lets a little starlight into a room, as in /tg/.
+- Walls and solid doors stop it. Rooms away from space stay lit by their fixtures alone, so §4's Dark still means dark; a dark room with a window keeps a faint starlight by the glass, as it does in /tg/.
+- It only changes how things look: nothing in the game reads it. It is not real global illumination: no bounced light and no lightmaps (§12).
+
+## 10. Integration notes
 
 | Rendering element | Touches existing / needed system |
 |---|---|
@@ -105,8 +124,9 @@ With no directional sun, shadows are primarily cast by Key-tier fixture lights (
 | Shadow-slot budget | Existing light-budget/tiering manager (room-graph distance, shadow-slot cap, reevaluate interval) |
 | Departmental color | Area's existing per-area ambience-track field (`area.md` §5), extended per §6 here |
 | Outline pass | Zone-targeting reticle legibility (`main-hud.md` §6) |
+| Space light, §9 | The tile map: which tiles are open to space (no floor, or only a lattice or catwalk), which let light through (floors, windows, glass doors) and which stop it (walls, solid doors). The round's sky comes from the round itself, with nothing extra sent to players |
 
-## 10. Worked example — Engineering bay loses power mid-fire
+## 11. Worked example — Engineering bay loses power mid-fire
 
 | Step | What happens | Lighting state |
 |---|---|---|
@@ -118,11 +138,11 @@ With no directional sun, shadows are primarily cast by Key-tier fixture lights (
 | 6 | A crew member arrives with a flashlight | Hero-tier personal light is now the only other source in the room, cutting a real cone through real darkness |
 | 7 | Power is restored | Area transitions back to Normal; fixtures return to their authored color/intensity |
 
-## 11. Out of scope for this pass
+## 12. Out of scope for this pass
 
 - Exact numeric light intensities, color values, and shadow-tint values (a lighting/tuning pass, not a design decision)
-- Global illumination / lightmapping strategy for static geometry
+- Global illumination / lightmapping strategy for static geometry (§9's space light is a stand-in, not GI)
 - Volumetric fog parameters for gas/smoke interaction with dynamic lights (flagged as worth it in earlier light-budget discussion, not detailed here)
 - Any planetside/exterior station variant that would reintroduce a real directional sun — this doc assumes a space station interior throughout
-- Weather or exterior lighting of any kind
+- Weather, and exterior lighting beyond §9's space light: no day and night, no body moving across the sky during a round, no eclipses
 

@@ -1341,6 +1341,20 @@ table.port th {
     }
 }
 
+/* A storage panel in a specimen drags (the game's header drag). */
+/* The #vitals specimen: a row per chip, a cell per state under its caption. */
+/* Under .ui, whose every element is a flex column (components.css). */
+.ui .vitals-spec { row-gap: 16px; padding: 18px 24px; }
+.ui .vitals-spec__row { flex-direction: row; align-items: flex-start; column-gap: 12px; }
+.ui .vitals-spec__title { flex: 0 0 78px; padding-top: 25px; font: 11px var(--ui-font-label), monospace; color: var(--ui-text-dim); text-transform: uppercase; }
+.ui .vitals-spec__cell { align-items: center; row-gap: 6px; width: 104px; }
+.ui .vitals-spec__cap { font: 11px var(--ui-font-text), monospace; color: var(--ui-text-dim); text-align: center; white-space: nowrap; }
+
+.anchor-root .storage-panel[data-anchor] {
+    cursor: grab;
+    touch-action: none;
+}
+
 /* ── Stand-ins for things the game renders (3D preview, hair thumbnails) ─ */
 .anchored {
     position: absolute !important;

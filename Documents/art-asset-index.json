@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-14T23:22:58.949312+00:00",
+  "generated_at": "2026-12-15T03:17:00.698591+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5926
+      "file_count": 5973
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2521
+      "file_count": 2517
     }
   },
   "summary": {
-    "in_game_files": 5926,
-    "ss3d_art_files": 2521,
-    "unique_assets": 8134,
-    "imported": 313,
-    "in_game_only": 5623,
-    "ss3d_art_only": 2198,
-    "available_for_import": 1983,
+    "in_game_files": 5973,
+    "ss3d_art_files": 2517,
+    "unique_assets": 8114,
+    "imported": 376,
+    "in_game_only": 5607,
+    "ss3d_art_only": 2131,
+    "available_for_import": 1916,
     "artwork_only": 215
   },
   "categories": [
@@ -82,18 +82,18 @@
     {
       "path": "Sound",
       "in_game": 408,
-      "ss3d_art": 256,
+      "ss3d_art": 252,
       "imported": 89,
       "in_game_only": 319,
-      "ss3d_art_only": 167
+      "ss3d_art_only": 163
     },
     {
       "path": "Textures",
-      "in_game": 180,
+      "in_game": 227,
       "ss3d_art": 579,
-      "imported": 96,
-      "in_game_only": 90,
-      "ss3d_art_only": 483
+      "imported": 159,
+      "in_game_only": 74,
+      "ss3d_art_only": 420
     },
     {
       "path": "Videos",
@@ -2580,10 +2580,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 7,
+      "ss3d_art": 6,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2692,10 +2692,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 4,
+      "ss3d_art": 1,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -3066,22 +3066,6 @@
       "ss3d_art_only": 2
     },
     {
-      "path": "Textures/Items/Functional/Generic/Posters/Horizontal",
-      "in_game": 0,
-      "ss3d_art": 3,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 3
-    },
-    {
-      "path": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game": 0,
-      "ss3d_art": 60,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 60
-    },
-    {
       "path": "Textures/Items/Functional/Generic/Stamps",
       "in_game": 0,
       "ss3d_art": 17,
@@ -3107,18 +3091,18 @@
     },
     {
       "path": "Textures/Items/Generic/Posters/Horizontal",
-      "in_game": 1,
-      "ss3d_art": 0,
-      "imported": 0,
-      "in_game_only": 1,
+      "in_game": 3,
+      "ss3d_art": 3,
+      "imported": 3,
+      "in_game_only": 0,
       "ss3d_art_only": 0
     },
     {
       "path": "Textures/Items/Generic/Posters/Vertical",
-      "in_game": 4,
-      "ss3d_art": 0,
-      "imported": 0,
-      "in_game_only": 4,
+      "in_game": 60,
+      "ss3d_art": 60,
+      "imported": 60,
+      "in_game_only": 0,
       "ss3d_art_only": 0
     },
     {
@@ -3243,10 +3227,10 @@
     },
     {
       "path": "Textures/World/Skybox/Purple",
-      "in_game": 6,
+      "in_game": 1,
       "ss3d_art": 6,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 1,
       "ss3d_art_only": 6
     },
     {
@@ -3259,10 +3243,10 @@
     },
     {
       "path": "Textures/World/Skybox/Regular",
-      "in_game": 6,
+      "in_game": 0,
       "ss3d_art": 6,
       "imported": 0,
-      "in_game_only": 6,
+      "in_game_only": 0,
       "ss3d_art_only": 6
     },
     {
@@ -3436,11 +3420,11 @@
   ],
   "extensions": {
     "svg": 4258,
-    "png": 2173,
+    "png": 2157,
     "blend": 656,
     "fbx": 395,
     "ogg": 357,
-    "wav": 200,
+    "wav": 196,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -82521,17 +82505,6 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "AR Charging (Edited).wav",
-      "stem": "ar charging (edited)",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AR-15",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "status": "ss3d_art_only"
-    },
-    {
       "name": "AR Charging.wav",
       "stem": "ar charging",
       "extension": "wav",
@@ -83553,39 +83526,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
-    },
-    {
-      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "stem": "emergency station alarm (alarm 1) loop-able",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
-      "stem": "emergency station alert (alarm 1) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
-      "stem": "emergency station alert (alarm 2) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",
@@ -86668,699 +86608,6 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "PosterCult.png",
-      "stem": "postercult",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Horizontal",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterCult.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterCult.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Horizontal/PosterCult.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterDunkChips.png",
-      "stem": "posterdunkchips",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Horizontal",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterDunkChips.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterDunkChips.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Horizontal/PosterDunkChips.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterRebels.png",
-      "stem": "posterrebels",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Horizontal",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Poster12Gauge.png",
-      "stem": "poster12gauge",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/Poster12Gauge.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/Poster12Gauge.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/Poster12Gauge.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterAI.png",
-      "stem": "posterai",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterAI.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterAI.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterAI.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterArf.png",
-      "stem": "posterarf",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterArf.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterArf.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterArf.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterBless.png",
-      "stem": "posterbless",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBless.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBless.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterBless.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterBuild.png",
-      "stem": "posterbuild",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBuild.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBuild.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterBuild.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterCC64K.png",
-      "stem": "postercc64k",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCC64K.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCC64K.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterCC64K.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterChemicals.png",
-      "stem": "posterchemicals",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterChemicals.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterChemicals.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterChemicals.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterClean.png",
-      "stem": "posterclean",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterClean.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterClean.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterClean.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterCohiba.png",
-      "stem": "postercohiba",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCohiba.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCohiba.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterCohiba.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterCola.png",
-      "stem": "postercola",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCola.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCola.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterCola.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterColaNitro.png",
-      "stem": "postercolanitro",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColaNitro.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColaNitro.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterColaNitro.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterColoroid1.png",
-      "stem": "postercoloroid1",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid1.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid1.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid1.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterColoroid2.png",
-      "stem": "postercoloroid2",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid2.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid2.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid2.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterColoroid3.png",
-      "stem": "postercoloroid3",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid3.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid3.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid3.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterComrade.png",
-      "stem": "postercomrade",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterComrade.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterComrade.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterComrade.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterDiagram1.png",
-      "stem": "posterdiagram1",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDiagram1.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDiagram1.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterDiagram1.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterDonk.png",
-      "stem": "posterdonk",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDonk.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDonk.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterDonk.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterEat.png",
-      "stem": "postereat",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterEat.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterEat.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterEat.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterED.png",
-      "stem": "postered",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterED.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterED.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterED.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterERPNo.png",
-      "stem": "postererpno",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPNo.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPNo.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPNo.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterERPYes.png",
-      "stem": "postererpyes",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPYes.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPYes.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPYes.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterFunPolice.png",
-      "stem": "posterfunpolice",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterFunPolice.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterFunPolice.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterFunPolice.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterGauss.png",
-      "stem": "postergauss",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGauss.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGauss.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterGauss.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterGloves.png",
-      "stem": "postergloves",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGloves.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGloves.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterGloves.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterGlovesVandalized.png",
-      "stem": "posterglovesvandalized",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGlovesVandalized.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGlovesVandalized.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterGlovesVandalized.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterGreyTide.png",
-      "stem": "postergreytide",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterHonk.png",
-      "stem": "posterhonk",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonk.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonk.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonk.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterHonkMother.png",
-      "stem": "posterhonkmother",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonkMother.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonkMother.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonkMother.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterKC13DOESNOTEXIST.png",
-      "stem": "posterkc13doesnotexist",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterLove.png",
-      "stem": "posterlove",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLove.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLove.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterLove.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterLustyXeno.png",
-      "stem": "posterlustyxeno",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterMind.png",
-      "stem": "postermind",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterMind2.png",
-      "stem": "postermind2",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind2.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind2.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind2.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterMissingGloves.png",
-      "stem": "postermissinggloves",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterNanotrasen.png",
-      "stem": "posternanotrasen",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterNanotrasen2.png",
-      "stem": "posternanotrasen2",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen2.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen2.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen2.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterNanotrasen3.png",
-      "stem": "posternanotrasen3",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen3.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen3.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen3.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterNanotrasen4.png",
-      "stem": "posternanotrasen4",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen4.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen4.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen4.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterNTPDA1000.png",
-      "stem": "posterntpda1000",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNTPDA1000.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNTPDA1000.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterNTPDA1000.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterObey.png",
-      "stem": "posterobey",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterObey.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterObey.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterObey.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterPodLeft.png",
-      "stem": "posterpodleft",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodLeft.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodLeft.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodLeft.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterPodRight.png",
-      "stem": "posterpodright",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodRight.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodRight.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodRight.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterPuff.png",
-      "stem": "posterpuff",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPuff.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPuff.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterPuff.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterPunch.png",
-      "stem": "posterpunch",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPunch.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPunch.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterPunch.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterQuestion.png",
-      "stem": "posterquestion",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterQuestion.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterQuestion.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterQuestion.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterRedRum.png",
-      "stem": "posterredrum",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRedRum.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRedRum.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterRedRum.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterRevolution.png",
-      "stem": "posterrevolution",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRevolution.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRevolution.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterRevolution.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterRobots.png",
-      "stem": "posterrobots",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRobots.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRobots.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterRobots.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSafe.png",
-      "stem": "postersafe",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSafe.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSafe.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSafe.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterScience.png",
-      "stem": "posterscience",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterScience.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterScience.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterScience.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSmoke.png",
-      "stem": "postersmoke",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSpaceLeft.png",
-      "stem": "posterspaceleft",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceLeft.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceLeft.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceLeft.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSpaceRight.png",
-      "stem": "posterspaceright",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceRight.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceRight.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceRight.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSpessman.png",
-      "stem": "posterspessman",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpessman.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpessman.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpessman.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PostersRock.png",
-      "stem": "postersrock",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSS13.png",
-      "stem": "posterss13",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS13.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS13.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS13.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSS14.png",
-      "stem": "posterss14",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS14.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS14.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS14.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterSyndicateRecruitment.png",
-      "stem": "postersyndicaterecruitment",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterTakeMeHome.png",
-      "stem": "postertakemehome",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTakeMeHome.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTakeMeHome.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterTakeMeHome.png",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "PosterTheCaptainNeedsYou!.png",
-      "stem": "posterthecaptainneedsyou!",
-      "extension": "png",
-      "category": "Textures/Items/Functional/Generic/Posters/Vertical",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png",
-      "import_target_path": "Assets/Art/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png",
-      "status": "ss3d_art_only"
-    },
-    {
       "name": "Approve.png",
       "stem": "approve",
       "extension": "png",
@@ -87581,15 +86828,37 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "PosterCult.png",
+      "stem": "postercult",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Horizontal",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/PosterCult.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterCult.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterCult.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/PosterCult.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterDunkChips.png",
+      "stem": "posterdunkchips",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Horizontal",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/PosterDunkChips.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterDunkChips.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterDunkChips.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/PosterDunkChips.png",
+      "status": "imported"
+    },
+    {
       "name": "Rebels.png",
       "stem": "rebels",
       "extension": "png",
       "category": "Textures/Items/Generic/Posters/Horizontal",
       "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/Rebels.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Horizontal/PosterRebels.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Horizontal/Rebels.png",
+      "status": "imported"
     },
     {
       "name": "GreyTide.png",
@@ -87597,10 +86866,10 @@
       "extension": "png",
       "category": "Textures/Items/Generic/Posters/Vertical",
       "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/GreyTide.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGreyTide.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/GreyTide.png",
+      "status": "imported"
     },
     {
       "name": "LustyXeno.png",
@@ -87608,10 +86877,10 @@
       "extension": "png",
       "category": "Textures/Items/Generic/Posters/Vertical",
       "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/LustyXeno.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLustyXeno.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/LustyXeno.png",
+      "status": "imported"
     },
     {
       "name": "Missing.png",
@@ -87619,10 +86888,626 @@
       "extension": "png",
       "category": "Textures/Items/Generic/Posters/Vertical",
       "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Missing.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMissingGloves.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Missing.png",
+      "status": "imported"
+    },
+    {
+      "name": "Poster12Gauge.png",
+      "stem": "poster12gauge",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Poster12Gauge.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/Poster12Gauge.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/Poster12Gauge.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Poster12Gauge.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterAI.png",
+      "stem": "posterai",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterAI.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterAI.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterAI.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterAI.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterArf.png",
+      "stem": "posterarf",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterArf.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterArf.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterArf.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterArf.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterBless.png",
+      "stem": "posterbless",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterBless.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBless.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBless.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterBless.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterBuild.png",
+      "stem": "posterbuild",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterBuild.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBuild.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterBuild.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterBuild.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterCC64K.png",
+      "stem": "postercc64k",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCC64K.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCC64K.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCC64K.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCC64K.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterChemicals.png",
+      "stem": "posterchemicals",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterChemicals.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterChemicals.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterChemicals.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterChemicals.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterClean.png",
+      "stem": "posterclean",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterClean.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterClean.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterClean.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterClean.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterCohiba.png",
+      "stem": "postercohiba",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCohiba.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCohiba.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCohiba.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCohiba.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterCola.png",
+      "stem": "postercola",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCola.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCola.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterCola.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterCola.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterColaNitro.png",
+      "stem": "postercolanitro",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColaNitro.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColaNitro.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColaNitro.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColaNitro.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterColoroid1.png",
+      "stem": "postercoloroid1",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid1.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid1.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid1.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid1.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterColoroid2.png",
+      "stem": "postercoloroid2",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid2.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid2.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid2.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid2.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterColoroid3.png",
+      "stem": "postercoloroid3",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid3.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid3.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterColoroid3.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterColoroid3.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterComrade.png",
+      "stem": "postercomrade",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterComrade.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterComrade.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterComrade.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterComrade.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterDiagram1.png",
+      "stem": "posterdiagram1",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterDiagram1.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDiagram1.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDiagram1.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterDiagram1.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterDonk.png",
+      "stem": "posterdonk",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterDonk.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDonk.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterDonk.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterDonk.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterEat.png",
+      "stem": "postereat",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterEat.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterEat.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterEat.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterEat.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterED.png",
+      "stem": "postered",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterED.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterED.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterED.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterED.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterERPNo.png",
+      "stem": "postererpno",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterERPNo.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPNo.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPNo.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterERPNo.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterERPYes.png",
+      "stem": "postererpyes",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterERPYes.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPYes.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterERPYes.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterERPYes.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterFunPolice.png",
+      "stem": "posterfunpolice",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterFunPolice.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterFunPolice.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterFunPolice.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterFunPolice.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterGauss.png",
+      "stem": "postergauss",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGauss.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGauss.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGauss.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGauss.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterGloves.png",
+      "stem": "postergloves",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGloves.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGloves.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGloves.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGloves.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterGlovesVandalized.png",
+      "stem": "posterglovesvandalized",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGlovesVandalized.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGlovesVandalized.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterGlovesVandalized.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterGlovesVandalized.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterHonk.png",
+      "stem": "posterhonk",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterHonk.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonk.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonk.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterHonk.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterHonkMother.png",
+      "stem": "posterhonkmother",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterHonkMother.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonkMother.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterHonkMother.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterHonkMother.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterKC13DOESNOTEXIST.png",
+      "stem": "posterkc13doesnotexist",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterKC13DOESNOTEXIST.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterLove.png",
+      "stem": "posterlove",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterLove.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLove.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterLove.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterLove.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterMind.png",
+      "stem": "postermind",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterMind.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterMind.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterMind2.png",
+      "stem": "postermind2",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterMind2.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind2.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterMind2.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterMind2.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterNanotrasen.png",
+      "stem": "posternanotrasen",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterNanotrasen2.png",
+      "stem": "posternanotrasen2",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen2.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen2.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen2.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen2.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterNanotrasen3.png",
+      "stem": "posternanotrasen3",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen3.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen3.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen3.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen3.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterNanotrasen4.png",
+      "stem": "posternanotrasen4",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen4.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen4.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNanotrasen4.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNanotrasen4.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterNTPDA1000.png",
+      "stem": "posterntpda1000",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNTPDA1000.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNTPDA1000.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterNTPDA1000.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterNTPDA1000.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterObey.png",
+      "stem": "posterobey",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterObey.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterObey.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterObey.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterObey.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterPodLeft.png",
+      "stem": "posterpodleft",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPodLeft.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodLeft.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodLeft.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPodLeft.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterPodRight.png",
+      "stem": "posterpodright",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPodRight.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodRight.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPodRight.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPodRight.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterPuff.png",
+      "stem": "posterpuff",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPuff.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPuff.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPuff.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPuff.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterPunch.png",
+      "stem": "posterpunch",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPunch.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPunch.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterPunch.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterPunch.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterQuestion.png",
+      "stem": "posterquestion",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterQuestion.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterQuestion.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterQuestion.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterQuestion.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterRedRum.png",
+      "stem": "posterredrum",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRedRum.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRedRum.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRedRum.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRedRum.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterRevolution.png",
+      "stem": "posterrevolution",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRevolution.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRevolution.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRevolution.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRevolution.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterRobots.png",
+      "stem": "posterrobots",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRobots.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRobots.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterRobots.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRobots.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterRock.png",
+      "stem": "posterrock",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRock.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PostersRock.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterRock.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSafe.png",
+      "stem": "postersafe",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSafe.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSafe.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSafe.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSafe.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterScience.png",
+      "stem": "posterscience",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterScience.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterScience.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterScience.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterScience.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSpaceLeft.png",
+      "stem": "posterspaceleft",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpaceLeft.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceLeft.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceLeft.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpaceLeft.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSpaceRight.png",
+      "stem": "posterspaceright",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpaceRight.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceRight.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpaceRight.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpaceRight.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSpessman.png",
+      "stem": "posterspessman",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpessman.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpessman.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSpessman.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSpessman.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSS13.png",
+      "stem": "posterss13",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSS13.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS13.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS13.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSS13.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSS14.png",
+      "stem": "posterss14",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSS14.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS14.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSS14.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSS14.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterSyndicateRecruitment.png",
+      "stem": "postersyndicaterecruitment",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterSyndicateRecruitment.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterTakeMeHome.png",
+      "stem": "postertakemehome",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterTakeMeHome.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTakeMeHome.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTakeMeHome.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterTakeMeHome.png",
+      "status": "imported"
+    },
+    {
+      "name": "PosterTheCaptainNeedsYou.png",
+      "stem": "posterthecaptainneedsyou",
+      "extension": "png",
+      "category": "Textures/Items/Generic/Posters/Vertical",
+      "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterTheCaptainNeedsYou.png",
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterTheCaptainNeedsYou!.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/PosterTheCaptainNeedsYou.png",
+      "status": "imported"
     },
     {
       "name": "Smoke.png",
@@ -87630,10 +87515,10 @@
       "extension": "png",
       "category": "Textures/Items/Generic/Posters/Vertical",
       "in_game_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Smoke.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Items/Functional/Generic/Posters/Vertical/PosterSmoke.png",
+      "import_target_path": "Assets/Art/Textures/Items/Generic/Posters/Vertical/Smoke.png",
+      "status": "imported"
     },
     {
       "name": "Approve.png",
@@ -89418,66 +89303,11 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "PurpleBack.png",
-      "stem": "purpleback",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleBack.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleBottom.png",
-      "stem": "purplebottom",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleBottom.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleFront.png",
-      "stem": "purplefront",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleFront.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
       "name": "PurpleLeft.png",
       "stem": "purpleleft",
       "extension": "png",
       "category": "Textures/World/Skybox/Purple",
       "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleLeft.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleRight.png",
-      "stem": "purpleright",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleRight.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "PurpleTop.png",
-      "stem": "purpletop",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Purple",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Purple/PurpleTop.png",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -89636,72 +89466,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/Skybox/PurpleNebula/SkyboxPurpleNebulaTop.png",
       "import_target_path": "Assets/Art/Textures/World/Skybox/PurpleNebula/SkyboxPurpleNebulaTop.png",
       "status": "ss3d_art_only"
-    },
-    {
-      "name": "RegularBack.png",
-      "stem": "regularback",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularBack.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularBottom.png",
-      "stem": "regularbottom",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularBottom.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularFront.png",
-      "stem": "regularfront",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularFront.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularLeft.png",
-      "stem": "regularleft",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularLeft.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularRight.png",
-      "stem": "regularright",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularRight.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
-    },
-    {
-      "name": "RegularTop.png",
-      "stem": "regulartop",
-      "extension": "png",
-      "category": "Textures/World/Skybox/Regular",
-      "in_game_path": "Assets/Art/Textures/World/Skybox/Regular/RegularTop.png",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
     },
     {
       "name": "SkyboxRegularBack.png",

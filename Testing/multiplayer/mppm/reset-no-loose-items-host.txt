@@ -1,0 +1,18 @@
+# Guards: a round reset takes away every item a round let go (aimed drop, dropped hand, dumped toolbox, destroyed locker) on the host and on a remote client, and lets no stored item go on the way, so no cell turns physical inside its machine and flies (contributor-scale debt Phase D, step 2) · Not cheaper because: a remote client only loses what the server despawns, and only a second process shows what it was sent during the unload
+# Main editor (host) side. Player2 runs scenarios/reset-no-loose-items-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+stage_loose_releases
+wait_seconds 4
+end_round_quickly
+assert_reset_clean
+wait_seconds 4

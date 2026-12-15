@@ -2,6 +2,7 @@ using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using SS3D.Tests;
 using SS3D.UI.MachineInterface;
 using System.Collections.Generic;
@@ -170,14 +171,18 @@ namespace EditorTests
         }
 
         [Test]
-        public void Rows_ComeFromTheGasDefinitions()
+        public void Rows_ComeFromTheGasReagents()
         {
-            GasDefinition plasma = ScriptableObject.CreateInstance<GasDefinition>();
+            ReagentDefinition plasma = ScriptableObject.CreateInstance<ReagentDefinition>();
+            plasma.name = "plasma";
+            TestReagentRegistry.SetField(plasma, "_gasForm", new ReagentGasForm(default, "Pl", new Color32(1, 2, 3, 255), toxic: true));
             try
             {
                 GasPanelRow[] rows = GasPanelReadings.BuildRows(new[] { plasma });
                 Assert.AreEqual(1, rows.Length);
-                Assert.AreEqual(plasma.Symbol, rows[0].Symbol);
+                Assert.AreEqual("Pl", rows[0].Symbol);
+                Assert.AreEqual(0, rows[0].Id);
+                Assert.IsTrue(rows[0].Toxic);
             }
             finally
             {

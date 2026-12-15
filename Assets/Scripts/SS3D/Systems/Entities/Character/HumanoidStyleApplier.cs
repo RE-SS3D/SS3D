@@ -1,4 +1,5 @@
 using Coimbra;
+using SS3D.Rendering.URP;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Character
@@ -166,11 +167,8 @@ namespace SS3D.Systems.Entities.Character
                 return;
             }
 
-            Renderer renderer = target.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                renderer.enabled = false;
-            }
+            // A reason, not Renderer.enabled: FishNet writes enabled back when it shows the body on a host.
+            RendererHiding.Set(target.GetComponent<Renderer>(), RendererHiding.Reason.StyleOff, true);
         }
 
         private static void ClearChildren(Transform socket)

@@ -98,6 +98,11 @@
                             <ui:Label text="ORGAN FUNCTION" class="health-scan-label font-body" />
                             <ui:VisualElement name="organ-list" class="health-scan-organs__list" />
                         </ui:VisualElement>
+
+                        <ui:VisualElement class="health-scan-organs">
+                            <ui:Label text="BLOODSTREAM" class="health-scan-label font-body" />
+                            <ui:Label name="bloodstream-value" text="NONE" class="health-scan-small font-terminal" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                 </ui:VisualElement>
