@@ -57,8 +57,7 @@ namespace SS3D.UI.MainHud
     /// GameObject - hand-editing scene/prefab YAML outside the Unity Editor isn't safe.
     /// </para>
     /// <para>
-    /// Divergence from design: the hold-to-self-examine panel (main-hud.md §5/§15) is not implemented here —
-    /// examine-self belongs with the general examine surface, not permanent HUD chrome.
+    /// The vitals column (main-hud.md §5) reads the body via the view's <c>VitalsHud</c>; its body icon opens self-examine.
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -243,6 +242,7 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
+            _view.RefreshVitals(_localPlayer);
             RefreshActiveHand();
             RefreshIntent();
             RefreshZoneReticle();

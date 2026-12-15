@@ -2,6 +2,7 @@
 @import url("../Tokens/ss3d-typography.uss");
 @import url("../Tokens/ui-tokens.uss");
 @import url("../MachineInterface/Tokens/diegetic-tokens.uss");
+@import url("Components/Vitals.uss");
 
 .main-hud {
     position: absolute;
@@ -66,6 +67,13 @@
     right: var(--ss3d-space-5);
     flex-direction: column;
     align-items: flex-end;
+}
+
+/* The vitals column (Vitals.uss, main-hud.md §5): its right edge on the help/harm toggle's, its foot 126 px over the
+ * toggle (20 + 34 + 126), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
+.main-hud__zone--vitals {
+    bottom: 180px;
+    right: var(--ss3d-space-5);
 }
 
 /* Icon wells only — design #161616. Scoped so Machine Interface slots keep diegetic tokens.
