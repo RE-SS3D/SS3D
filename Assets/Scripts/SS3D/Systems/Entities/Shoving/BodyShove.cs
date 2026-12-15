@@ -50,8 +50,8 @@ namespace SS3D.Systems.Entities.Shoving
             switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction)))
             {
                 case ShoveOutcome.KnockDown:
-                    // Toppling away from the shover, into what blocked it (KnockdownPush).
-                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
+                    // Toppling away from the shover, into what blocked it, the arms bracing the fall (RagdollPush).
+                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position, brace: true);
                     break;
                 case ShoveOutcome.PushAndDisarm:
                     DropSelectedHandItem();

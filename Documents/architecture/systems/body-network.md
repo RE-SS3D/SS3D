@@ -33,6 +33,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **Ragdolls (server-simulated).** `Ragdoll.IsRagdollPhysicsAuthority()` is the server for every body, living or dead.
   Every client's bones stay kinematic and show `RagdollPoseSnapshot`s at the render tick. The get-up's root and
   zero-G coast reach the owner in the next reconcile.
+  Every peer swaps the prefab's `CharacterJoint`s for soft `ConfigurableJoint`s at Awake (`RagdollMuscles`), but only the
+  server's joints act: the posture drive, the brace, the rest (kinematic bones once still) and every push and wake are
+  server-side, and nothing about them is on the wire. Clients see their result in the pose stream.
 - **The timeline.** `BodyTimeline` is the one component that replicates a body's state: tick-stamped events (presentation,
   one-shots with hit direction, drag, packed animation state, injury weights) and continuous streams (motion, pose).
 

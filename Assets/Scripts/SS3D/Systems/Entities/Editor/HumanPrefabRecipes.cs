@@ -49,6 +49,7 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -70,6 +71,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyReagents (stomach and blood): {(bodyReagentsWired ? "wired" : "already wired")}.\n" +
                 $"Body waste (vomit, pee, poop): {(wasteWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
+                $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -97,6 +99,7 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -117,6 +120,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyReagents {(bodyReagentsWired ? "wired" : "already wired")}; " +
                 $"body waste {(wasteWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
+                $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)
