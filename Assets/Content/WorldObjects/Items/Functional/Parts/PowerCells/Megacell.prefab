@@ -18,15 +18,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1660963557818230072, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1660963557818230072, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1660963557818230072, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1660963557818230072, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_LocalPosition.x
@@ -84,6 +84,10 @@ PrefabInstance:
       propertyPath: _maxChargeRateKw
       value: 1000
       objectReference: {fileID: 0}
+    - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: -6023539833107504395, guid: 40d80b85ef8116007b2ca935372ce9f2, type: 3}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _name
       value: MegaCell
@@ -92,6 +96,10 @@ PrefabInstance:
       propertyPath: _asset
       value: 
       objectReference: {fileID: 11400000, guid: 303466d61eda64f45b031d333b640b5e, type: 2}
+    - target: {fileID: 8788904099966297929, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 5299109131269967495, guid: 40d80b85ef8116007b2ca935372ce9f2, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

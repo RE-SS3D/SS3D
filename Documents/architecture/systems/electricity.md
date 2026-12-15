@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Electricity/
 > Entry points: ElectricitySubSystem
 > Status: partial
-> Verified: e03d3fca9 — 2026-11-15
+> Verified: 24637de1d — 2026-12-15
 
 # Electricity
 
@@ -46,7 +46,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 
 **Cell charger:** `PowerCellCharger : MachinePowerConsumer, IGridOnlyConsumer, IPowerCellSocket` on the Equipment channel, idle 0.01 kW and 2.5 kW while a cell fills. Charging is booked inside the same `PowerAreaConsumers` pass through `ServerOnFunded`, with no `OnTick` handler. `isIdle` is written server-side at three edges only: a cell goes in (idle if full), a cell comes out, a cell tops up. It takes cells, not megacells, with or without power, and refuses one only when broken or occupied (`PowerCellRules.ChargerAcceptsCell`). A broken charger stops charging the cell it holds and idles (`ServerOnFunded`), as /tg/'s `cell_charger` does. Its slot is the visible one: the cell stands at the model's `PowerCellSlot` marker and `OnItemAttached` squares it up (attaching sets position only). The model's leads (`PowerCellChargerWires`) are inactive in the prefab and switched on by the slot's change event while a cell is in. Grid-only funding allows a 0.0001 kW slack, because the leftover is a difference of float sums and a 10 W share that exactly fits can come out short.
 
-**Variants:** the other four cells and all six megacells are prefab variants of `PowerCell`, made by `PowerCellPrefabSetup.Variants`. There are no megacell models, so a megacell wears its tier's cell mesh at 1.4×.
+**Variants:** the other four cells and all six megacells are prefab variants of `PowerCell`, made by `PowerCellPrefabSetup.Variants`. Small cells use `PowerCells.fbx`; megacells use the matching body mesh and shared color screen from `MegaCells.fbx` at native model scale.
 
 **SMES cells:** `SmesBattery` spawns five `MegacellHigh` into its hidden `CellBank` on the server (`PackStartingCells`). Its synced capacity and charge are their totals; every write to the charge refills the cells one after another (`OnStoredEnergyChanged`). Nothing takes a cell out, and the totals are only counted when they are packed, so an upgrade path has to recount them.
 
