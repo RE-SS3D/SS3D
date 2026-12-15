@@ -22,4 +22,7 @@ wait_seconds 3
 supply_assembly_client Capacitor
 supply_assembly_client Wrench FrameAllParts
 supply_assembly_client ScrewdriverBlue FrameBolted
-wait_seconds 20
+supply_assembly_client SteelSheet ChargerDone
+supply_assembly_client ScrewdriverBlue TableSteelBuilt
+supply_assembly_client Wrench TableTopRemoved
+wait_seconds 25

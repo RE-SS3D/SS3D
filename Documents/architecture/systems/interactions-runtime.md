@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Interactions/
 > Entry points: InteractionController, InteractionDiscovery, InteractionDispatch, RadialInteractionSubSystem, ArmedInteractionSubSystem
 > Status: shipped
-> Verified: 1e18e5ae4 — 2026-12-01
+> Verified: 76b8e7bb4 — 2026-12-14
 
 # Interactions (runtime)
 
@@ -32,10 +32,13 @@ It is a **click menu** (owner request 2026-12-05): a right click opens it and it
 
 | Input while it is up | Effect |
 |---|---|
-| Left click on a verb | Picks it. The whole slice of the band is the button, not the icon's box; `RadialInteractionMenuView` takes the pointer itself and the petals draw only |
-| Left click on the hub or off the wheel | Closes it |
+| Left click on a leaf verb | Picks it (follows existing Instant / Targeted / Combine routing). The whole slice of the band is the button, not the icon's box; `RadialInteractionMenuView` takes the pointer itself and the petals draw only |
+| Left click on a category petal | Opens that submenu in place on the same wheel (no second overlapping wheel, no RPC, no animation, no material consumption). Category petals show a CSS chevron (`>`). |
+| Left click on the hub or off the wheel | Inside a submenu: returns up one level (`RadialMenuNavigator.TryGoBack`). At the root: closes the wheel. |
 | Right button again | Cancels it: `RadialMenuFlow.TryCancel` (→ `RadialInteractionSubSystem.TryCancel`), called first in `InteractionController.HandleView` (before the over-the-interface check, since the open menu covers the screen) |
 | M (Metabolism) | Cancels it, as the right button does. With no wheel up, M opens one at the cursor with only the `IMetabolismInteraction`s there, Pee and Poop ([cleaning](cleaning.md)); `HandleMetabolism`. Every other menu and the plain click leave those out (`InteractionDispatch.FilterRadialInteractions`) |
+
+**Generic nested categories (`RadialMenuTreeBuilder` / `RadialMenuNavigator`):** interactions may opt into client-side presentation grouping by implementing `IRadialCategoryProvider` ([interactions-framework](interactions-framework.md)) and returning a path of `RadialCategorySegment`s (stable ID, display name, icon ID, sort order). Categories are pure presentation nodes — never fake executable interactions — and never run an RPC. `RadialMenuTreeBuilder.Build` prunes empty categories, flattens single-leaf categories directly to that leaf (carrying the collapsed category's explicit order), hoists single-subcategory wrappers (keeping the outer category label/icon, e.g. root `Build`), and preserves unrelated ungrouped verbs at the root. Inside a submenu, the central hub shows the active category name above the held-item preview and a `< BACK` cue below it. Leaf items whose provider sets `UsesPreviewIcon` render larger (`40×40`) untinted 3D item preview sprites. `RadialInteractionSubSystem` snapshots the acting hand and held item on open (`IsHeldContextStillValid`) and closes safely if the target despawns or the held item changes mid-navigation.
 
 A right press held past `RadialWheelRules.ClickSeconds` (0.2 s, equal to the head look's `HeadLookRules.HoldSeconds` and the gun's `AimHold.HoldSeconds`, which `HeadLookRulesTests` checks) is the look, not a click, unless a wielded gun's aim hold has the press: the menu still opens on the press and closes on the release, as the hold-to-peek menu did. With a wielded gun the tap opens it on the release, as before. While it is up the left button is suppressed (`SuppressBinding`, taken inside `ShowInteractionsMenu` so a menu that fails to open can't leave the button dead), so a pick or a dismissal never also clicks the world.
 
@@ -94,8 +97,9 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.Animation.cs` — interaction clips, held loops (`SetServerHold`), `ServerBeginStepAnimation` for construction cell steps, and the replaceable actions that move items about the body (`BeginOwnerReplaceableAction`, `ServerRunReplaceableAction`); helpers `PendingHandAction` (server's one pending action), `OwnerActionGate` (the owner's mirror) and `InteractionFacing` (where the hand goes, turning toward it)
 - `Assets/Scripts/SS3D/Systems/Interactions/RadialMenuFlow.cs` — the radial menu's input flow for the controller: open on a list of entries, route the pick (arm or run), one pending pick, `TryCancel` / `Close`
 - `Assets/Scripts/SS3D/Systems/Interactions/RadialInteractionSubSystem.cs` — the radial menu's open state: opens on the right button, stays up on a click, `TryCancel` / `Close`, the left-button suppression, the hub's held item
-- `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionMenuView.cs` — the wheel (UI Toolkit): picks, hover wedge, placement; `RadialInteractionMenu.uss` styles it from `ui-tokens.uss`
-- `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionPetal.cs` — one verb's icon over its name (draws only)
+- `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionMenuView.cs` — the wheel (UI Toolkit): picks, in-place submenu transitions, hub back-navigation, hover wedge, placement; `RadialInteractionMenu.uss` styles it from `ui-tokens.uss`
+- `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialMenuNode.cs` / `RadialMenuNavigator.cs` — pure nested radial tree builder (empty pruning, single-leaf flattening, single-subcategory hoisting, deterministic ordering) and navigation stack
+- `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialInteractionPetal.cs` — one node's icon (standard glyph or 3D item preview) over its name plus optional submenu chevron (draws only)
 - `Assets/Scripts/SS3D/Systems/Interactions/UI/RadialWheelRules.cs` / `RadialWedgeElement.cs` — pure wheel geometry and click rules; the Painter2D wedge
 - `Assets/Scripts/SS3D/Systems/Interactions/UI/ArmedInteractionOverlayView.cs` — reticle, chip, and target highlight overlay
 - `Assets/Scripts/SS3D/Systems/Interactions/ArmedInteractionSubSystem.cs` — armed-mode interaction overlay
@@ -156,11 +160,13 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - **Flat meshes draw no hull outline:** the hull extrudes along screen-projected normals, and a floor's normals face the camera, so nothing drew. `InteractionOutlineView` gives flat meshes the fill material instead; a new outline mode must handle flat geometry too.
 - **UI holding a despawned target:** the radial menu and examine overlay outlive their target, and through an interface a destroyed object isn't C#-null: `Component.gameObject` throws, and an `Actor` hands back its cached, destroyed GameObject. Code that keeps an event or target across frames (the radial menu, the armed overlay's label, the examine overlay) reads it with `GetGameObject()` / `GetGameObjectOrNull()` (`GameObjectProviderExtensions`), not `provider.GameObject`; new code should do the same. Older casts remain in server-side `CanInteract` / `Start`, which only see a live event. The radial menu closes once `RadialInteractionSubSystem.CanRunSelection` turns false. Hit by four players 2026-12-06; `DestroyedInteractionTargetTests` covers the lookups.
 
+- **Radial `Hide()` / `ResetInteractionsMenu()` race and caller list mutation:** `ResetInteractionsMenu()` must assign `_interactions = null;` rather than `_interactions?.Clear()` (which mutates the caller's list in place), and both `RadialInteractionMenuView.Hide` and `RadialInteractionSubSystem.Disappear` guard their close-completion callbacks with `if (IsShown)` / `if (!IsOpen)` so an interrupted hide tween cannot clear a freshly reopened menu.
+
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,interaction-overlay` checks radial/armed CPR overlay geometry at 1.5 and 0.75 panel scales and near screen edges, with screenshots.
-- EditMode: `InteractionPipelineTests` (including `HasViableInteraction_*`), `InteractionDispatchTests`, `RadialWheelRulesTests` (the wheel's layout, what a point on it is, the click-or-hold rule), `HoverHandRulesTests`, `PlaceCursorRulesTests`, `CursorConfirmRulesTests`, `GameCursorRulesTests`. Nothing drives the wheel through the Input System and a panel: check by right-clicking an item (it stays up), left-clicking a verb, right-clicking again (cancels), left-clicking the hub or empty space (closes), and holding the right button (peek and look, closes on release). Nothing exercises the probes against a real scene, and a screenshot doesn't include the OS cursor, so check by hovering an item (open hand), holding Ctrl over a draggable (closed hand), and, with an item in hand, hovering the floor and a table, holding Q, and pressing R (cross); then the confirmations: pick an item up (closed hand shakes), Ctrl+click a drag off (open hand shakes), and put an item down, throw it and release an aimed drop (cross presses in). For the finger: hover a vending machine or a console (finger), click it (the finger jabs up as the panel opens); hover and click an airlock, a locker, a crate and a light switch (finger, jab); open a locker and hover it empty-handed (no finger if the click would take an item out). For the wrench: hold a crowbar over an unpowered airlock and a crate, a welder over an airlock, a screwdriver over a maintenance hatch (wrench), click (it twists), and a crowbar over a powered airlock (no wrench).
-- PlayMode scenarios (`Assets/Scripts/Tests/PlayMode/Scenarios/`): `MedicalScenarios` (Bandage) and `AccessScenarios` (door) dispatch real verbs through `RunInteractionForTesting`, so the server revalidates range, intent and gates; run with `--steps scenarios:<category>`.
+- EditMode: `InteractionPipelineTests` (including `HasViableInteraction_*`), `InteractionDispatchTests`, `RadialWheelRulesTests` (the wheel's layout, what a point on it is, the click-or-hold rule), `RadialMenuNavigationTests` (nested grouping, flattening, single-subcategory collapse, empty pruning, deterministic order, navigation/back, Instant/Targeted/Combine preservation, view show/hide, stale held-item context), `HoverHandRulesTests`, `PlaceCursorRulesTests`, `CursorConfirmRulesTests`, `GameCursorRulesTests`.
+- PlayMode scenarios (`Assets/Scripts/Tests/PlayMode/Scenarios/`): `MedicalScenarios` (Bandage), `AccessScenarios` (door), and `FurnitureAndCraftingAssemblyScenarios` (nested radial navigation, in-hand radial stack conversions, and multi-scale `0.75`/`1.0`/`1.5` nested radial geometry & 3D preview icon checks).
 
 ## Depends on / Used by
 

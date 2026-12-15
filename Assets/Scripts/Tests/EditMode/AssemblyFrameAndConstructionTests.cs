@@ -305,5 +305,113 @@ namespace EditorTests
                 }
             }
         }
+
+        [Test]
+        public void NestedRadialTree_ClearFloorWithSteel_StartsWithBuildThenOrderedCategoriesAndSubcategories()
+        {
+            List<AssemblyStepRule> clearSteps = new();
+            AssemblyRecipes.StepsFrom(AssemblyNodes.ClearFloor, clearSteps);
+
+            List<SS3D.Interactions.Interfaces.IInteraction> viable = new();
+            foreach (AssemblyStepRule step in clearSteps)
+            {
+                if (step.Requirement == AssemblyRequirementKind.Item
+                    && step.ItemAssetName == AssemblyNames.SteelSheet)
+                {
+                    viable.Add(AssemblyStepInteraction.Create(null, step));
+                }
+            }
+
+            SS3D.Systems.Interactions.UI.RadialMenuNode root =
+                SS3D.Systems.Interactions.UI.RadialMenuTreeBuilder.Build(viable, null);
+
+            // First level is just Build with the Construct icon.
+            Assert.AreEqual(1, root.Children.Count);
+            SS3D.Systems.Interactions.UI.RadialMenuNode build = root.Children[0];
+            Assert.IsTrue(build.IsCategory);
+            Assert.AreEqual(AssemblyRadialCategories.Build.Id, build.Id);
+            Assert.AreEqual("Build", build.Label);
+
+            // Second level: flattened Steel girder (Structures, Order 10), Furniture (Order 20), flattened Machine frame (Machines, Order 30).
+            Assert.AreEqual(3, build.Children.Count);
+            Assert.IsFalse(build.Children[0].IsCategory);
+            Assert.AreEqual("Steel girder", build.Children[0].Label);
+
+            SS3D.Systems.Interactions.UI.RadialMenuNode furniture = build.Children[1];
+            Assert.IsTrue(furniture.IsCategory);
+            Assert.AreEqual(AssemblyRadialCategories.Furniture.Id, furniture.Id);
+            Assert.AreEqual("Furniture", furniture.Label);
+
+            Assert.IsFalse(build.Children[2].IsCategory);
+            Assert.AreEqual("Machine frame", build.Children[2].Label);
+
+            // Furniture level contains Table frame, Office chairs (subcategory), Locker, Dinner booth.
+            SS3D.Systems.Interactions.UI.RadialMenuNode chairs = furniture.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.OfficeChairs.Id);
+            Assert.IsNotNull(chairs);
+            Assert.IsTrue(chairs.IsCategory);
+            Assert.AreEqual(3, chairs.Children.Count);
+            Assert.IsTrue(chairs.Children.All(c => !c.IsCategory));
+            // Every leaf buildable step declares a non-empty ResultAssetName for live 3D item preview icons.
+            Assert.IsTrue(chairs.Children.All(c => c.Interaction is AssemblyStepInteraction step && !string.IsNullOrEmpty(step.Step.ResultAssetName)));
+        }
+
+        [Test]
+        public void FurnitureAssemblyExamine_ReportsBuildAndDismantleHints()
+        {
+            GameObject go = new("FurnitureExamineTest");
+            try
+            {
+                go.AddComponent<PlacedTileObject>();
+                FurnitureAssembly furniture = go.AddComponent<FurnitureAssembly>();
+                var nodeField = typeof(FurnitureAssembly).GetField("_nodeOverride",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                nodeField.SetValue(furniture, AssemblyNodes.TableFrameSteel);
+                List<ExamineSection> sections = new();
+                furniture.AppendSections(null, sections);
+                Assert.IsTrue(sections.Any(s => s.Text.Contains("steel") && s.Text.Contains("glass")));
+
+                sections.Clear();
+                nodeField.SetValue(furniture, AssemblyNodes.TableFrameWood);
+                furniture.AppendSections(null, sections);
+                Assert.IsTrue(sections.Any(s => s.Text.Contains("wood plank")));
+
+                sections.Clear();
+                nodeField.SetValue(furniture, AssemblyNodes.Locker);
+                furniture.AppendSections(null, sections);
+                Assert.IsTrue(sections.Any(s => s.Text.Contains("welder")));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void FurnitureAndCraftingSteps_MapToStandingInteractionAnimations()
+        {
+            string[] wallWorkSteps =
+            {
+                "AssemblyBuildSteelTableFrame",
+                "AssemblyTableAddSteelTop",
+                "AssemblyTableRemoveSteelTop",
+                "AssemblyDismantleGlassTable",
+                "AssemblyBuildWoodTableFrame",
+                "AssemblyBuildOfficeChair",
+                "AssemblyBuildLocker",
+                "AssemblyDismantleLocker",
+                "AssemblyBuildDinnerBooth",
+                "AssemblyCraftSteelRods",
+                "AssemblyWeldRodsToSteel",
+                "AssemblyChopWoodLog",
+            };
+
+            foreach (string stepName in wallWorkSteps)
+            {
+                Assert.AreEqual(SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.WallWork,
+                    SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip(stepName),
+                    stepName);
+            }
+        }
     }
 }

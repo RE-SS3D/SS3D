@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Interactions/
 > Entry points: IInteraction, IInteractionSource, IInteractionTarget, InteractionPipeline, InteractionIdentifier
 > Status: shipped
-> Verified: 1e18e5ae4 — 2026-12-01
+> Verified: 76b8e7bb4 — 2026-12-14
 
 # Interactions (framework)
 
@@ -27,6 +27,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - `Assets/Scripts/SS3D/Interactions/InteractionEvent.cs` — source/target/`HasPoint`/point/normal; `WithTarget` / `WithSource`; hot-path `SetResolvedHit` / `ClearResolvedHit` (outline reuse)
 - `Assets/Scripts/SS3D/Interactions/InteractionTier.cs` — instant / targeted / folder tiers for radial menu
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionTierProvider.cs` — per-interaction tier override
+- `Assets/Scripts/SS3D/Interactions/RadialCategorySegment.cs` / `Interfaces/IRadialCategoryProvider.cs` — optional client-side radial category path metadata (`Id`, `DisplayName`, `IconId`, `Order`) and `UsesPreviewIcon` hint; keeps domain systems decoupled from radial UI
 - `Assets/Scripts/SS3D/Interactions/Extensions/InteractionExtensions.cs` — `RangeCheck` (uses `HasPoint`; the overload takes a horizontal reach scale, which pickup uses at 0.5; without a point it measures to `NearestReachPoint`, which `Hand.CanInteract` uses too), `GetInteractionTier()`
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionOriginProvider.cs` — `InteractionOrigin`, where swings and aim rays start, and `ReachOrigin`, where every reach is measured from (a hand's shoulder, so the reach doesn't change with the arm; [interactions-runtime](interactions-runtime.md) Hand reach). `RangeCheck` reads `ReachOrigin`
 - `Assets/Scripts/SS3D/Interactions/Extensions/GameObjectProviderExtensions.cs` — `GetGameObjectOrNull`, the destroy-safe read of an `IGameObjectProvider` that `GetGameObject()` / `GetComponent<T>()` on targets and sources use; a destroyed provider reads as null. `InteractionEvent.HasDestroyedParticipant` builds on it
@@ -44,6 +45,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - Implement `IInteraction` (or subclass `DelayedInteraction`) on a `NetworkBehaviour` for new interaction types.
 - Add `InteractionTargetBehaviour` (or `InteractionTargetNetworkBehaviour`) to world objects that should receive interactions.
 - Implement `IInteractionTierProvider` to control radial menu tier (instant vs armed targeted).
+- Implement `IRadialCategoryProvider` to group related verbs into nested radial menu categories without adding a dependency on `Systems/Interactions/UI`.
 - Use `Requirement` and `IInteractionRangeLimit` / `RangeLimit` for gating.
 - Register interaction icons via generated `InteractionIcons` asset refs ([data-codegen](data-codegen.md)); that DB is `AddressablesAsync` (warm-preloaded). Expose named helpers on `InteractionIconLookup` when shared. Do not add another one-shot icon rebuild `MenuItem` — see [TECH_DEBT.md](../TECH_DEBT.md) §1.5.
 - Replicated state changes in `Start()` must go through networked components (`NetworkedOpenable.SetOpenState`, `SyncVar` toggles), not local-only animator writes.

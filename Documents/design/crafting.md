@@ -34,16 +34,24 @@ Forcing both into one interaction model would either make simple assembly needle
 
 **Tool gating:** some steps require a specific tool in hand (screwdriver to secure, welder to seal). This reuses the existing tool-interaction convention rather than introducing a crafting-specific tool-check system.
 
-## 2a. Hand assembly: the first recipes
+## 2a. Hand assembly and material conversions
 
-The first pass of §2, under the note at the top. **Use the item in your hand on another item.** No menu and no drag grammar. The item being worked on can lie on the floor or sit in your other hand. Each step is timed and interruptible, and nothing is used up until it finishes (`construction.md` §3). A recipe is a chain of steps, so what you use, and in what order, decides what comes out: a part-built item is a real item you can carry.
+The first pass of §2, under the note at the top. **Use the item in your hand on another item**, or right-click a held material stack to open its nested **Build** radial for stack conversions (menu-only, so plain Use never spends stock by accident). The item being worked on can lie on the floor or sit in your other hand. Each step is timed and interruptible, and nothing is used up until it finishes (`construction.md` §3). Floor crafting drops the output physically at the target; in-hand crafting merges into compatible stacks or fills a free hand before spilling to the floor.
 
 | On | Use | Time | Gives | /tg/ precedent |
 |---|---|---|---|---|
 | Steel rod | 15 cable | 2 s | Wired rod | `/datum/crafting_recipe/wireprod` (`code/datums/components/crafting/melee_weapon.dm`) |
 | Wired rod | Glass shard | at once | Makeshift spear | `/obj/item/wireprod` (`code/game/objects/items/weaponry/melee/spear.dm`) |
+| Steel sheet (in hand, menu-only) | 1 steel sheet | 0.5 s | 2 steel rods | `sheet_types.dm` (`iron`, 1 → 2 rods) |
+| Steel sheet (in hand, menu-only) | 1 steel sheet | 0.5 s | 4 floor tiles | `sheet_types.dm` (`iron`, 1 → 4 floor tiles) |
+| Steel rods (stack ≥ 2) | Welder | 1 s | 1 steel sheet | `rods.dm` (`welder_act`, 2 rods → 1 sheet; exact 1:2 conservation) |
+| Wood plank (in hand, menu-only) | 1 wood plank | 0.5 s | 4 wooden floor tiles | `sheet_types.dm` (`wood`, 1 → 4 wood tiles) |
+| Glass sheet / Steel rod | 1 steel rod / 1 glass sheet | 1 s | 1 reinforced glass sheet | `glass.dm` (1 glass + 1 rod → 1 rglass, works either way) |
+| Wood log | Hatchet | 2 s | 2 wood planks | `/tg/` `grown/log.dm` (chopping log into planks) |
 
-/tg/ ties the rod with cable restraints, which cost 15 cable. SS3D has no restraints item, so the cable goes straight on. The spear is swung one-handed. Machine frames follow the same idea on a placed object (`construction.md` §9a).
+/tg/ ties the rod with cable restraints, which cost 15 cable. SS3D has no restraints item, so the cable goes straight on. The spear is swung one-handed. Machine frames and freestanding furniture follow the same assembly graph (`construction.md` §9a–§9b).
+
+**Exclusions:** `Paper` → `PaperBundle` is already handled by `PaperStack` (preserving written text) and is not duplicated here; `SteelReinforcedSheet` (plasteel) requires solid plasma sheets and smelting that do not exist yet.
 
 ## 3. Fabricators / machines
 

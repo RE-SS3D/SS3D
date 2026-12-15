@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -48,26 +49,112 @@ namespace EditorTests
             }
         }
 
-        private sealed class FakeHost : IAssemblyHost
+        private sealed class FakeHost : ITileAssemblyHost
         {
             public readonly Dictionary<string, int> Stored = new(StringComparer.Ordinal);
             public readonly List<(string Asset, int Count)> Released = new();
+            public readonly List<(string Asset, int Count)> Crafted = new();
+            public readonly List<(string Asset, int Count)> TileReturned = new();
 
             public string Node { get; set; } = AssemblyNodes.FrameEmpty;
             public string BoardAssetName { get; set; } = string.Empty;
             public bool Anchored { get; set; }
             public bool PanelOpen { get; set; }
+            public bool IsOpen { get; set; } = true;
+            public bool IsLocked { get; set; }
+            public bool IsSurfaceClear { get; set; } = true;
+            public bool IsRunning { get; set; }
+            public int HostStackCount { get; set; } = 1;
             public Vector3 Position => Vector3.zero;
             public Item HostItem => null;
 
             public bool AllowStore { get; set; } = true;
             public bool AllowReplace { get; set; } = true;
             public bool FailActualReplace { get; set; }
+            public bool AllowTileStep { get; set; } = true;
 
             public string ReplacedWith { get; private set; }
             public AssemblyBoardRecipe TornDownBoard { get; private set; }
+            public string LastPlacedTile { get; private set; }
+            public bool TileRemoved { get; private set; }
 
             public bool IsInHandsOf(IInteractionSource source) => false;
+
+            public bool TryDryRunCraftStack(string resultAssetName, int resultCount, int hostConsumeCount) =>
+                AllowReplace && !string.IsNullOrEmpty(resultAssetName) && resultCount > 0 && hostConsumeCount > 0 && HostStackCount >= hostConsumeCount;
+
+            public bool TryCraftStack(string resultAssetName, int resultCount, int hostConsumeCount, Hand actorHand)
+            {
+                if (!TryDryRunCraftStack(resultAssetName, resultCount, hostConsumeCount) || FailActualReplace)
+                {
+                    return false;
+                }
+
+                HostStackCount -= hostConsumeCount;
+                Crafted.Add((resultAssetName, resultCount));
+                return true;
+            }
+
+            public bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input) => AllowTileStep;
+
+            public bool TryPlaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand)
+            {
+                if (!AllowTileStep || FailActualReplace)
+                {
+                    return false;
+                }
+
+                LastPlacedTile = step.ResultAssetName;
+                Node = step.ResultAssetName;
+                return true;
+            }
+
+            public bool TryReplaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand)
+            {
+                if (!AllowTileStep || FailActualReplace)
+                {
+                    return false;
+                }
+
+                ReplacedWith = step.ResultAssetName;
+                Node = step.ResultAssetName;
+                if (!string.IsNullOrEmpty(step.ReturnAssetName) && step.ReturnCount > 0)
+                {
+                    TileReturned.Add((step.ReturnAssetName, step.ReturnCount));
+                }
+
+                if (!string.IsNullOrEmpty(step.SecondaryReturnAssetName) && step.SecondaryReturnCount > 0)
+                {
+                    TileReturned.Add((step.SecondaryReturnAssetName, step.SecondaryReturnCount));
+                }
+
+                return true;
+            }
+
+            public bool TryRemoveTile(AssemblyStepRule step, Hand actorHand)
+            {
+                if (!AllowTileStep || FailActualReplace)
+                {
+                    return false;
+                }
+
+                TileRemoved = true;
+                if (!string.IsNullOrEmpty(step.ReturnAssetName) && step.ReturnCount > 0)
+                {
+                    TileReturned.Add((step.ReturnAssetName, step.ReturnCount));
+                }
+
+                if (!string.IsNullOrEmpty(step.SecondaryReturnAssetName) && step.SecondaryReturnCount > 0)
+                {
+                    TileReturned.Add((step.SecondaryReturnAssetName, step.SecondaryReturnCount));
+                }
+
+                return true;
+            }
+
+            public bool TryRepairTile(AssemblyStepRule step) => AllowTileStep && !FailActualReplace;
+
+            public bool TryClearWreckage(AssemblyStepRule step, Hand actorHand) => AllowTileStep && !FailActualReplace;
 
             public int GetStoredCount(string assetName) =>
                 !string.IsNullOrEmpty(assetName) && Stored.TryGetValue(assetName, out int count) ? count : 0;
@@ -183,7 +270,11 @@ namespace EditorTests
                 AssemblyNodes.WindowFrame,
                 AssemblyNodes.WindowFrameReinforced,
                 AssemblyNodes.FrameEmpty,
+                AssemblyNodes.SteelSheet,
                 AssemblyNodes.SteelRod,
+                AssemblyNodes.GlassSheet,
+                AssemblyNodes.WoodLog,
+                AssemblyNodes.WoodPlank,
                 AssemblyNodes.MachineFinished,
             };
 
@@ -421,6 +512,242 @@ namespace EditorTests
             Assert.AreEqual(AssemblyNodes.FrameWired, charger.Node);
             Assert.IsNotNull(charger.TornDownBoard);
             Assert.AreEqual(AssemblyNames.CellChargerBoard, charger.TornDownBoard.BoardAssetName);
+        }
+
+        [Test]
+        public void SteelTableChain_BuildsSwapsTabletopAndDismantlesWithMaterialConservation()
+        {
+            FakeHost cell = new() { Node = AssemblyNodes.ClearFloor };
+            FakeInput steel = new(AssemblyNames.SteelSheet, 5);
+            FakeInput glass = new(AssemblyNames.GlassSheet, 2);
+            FakeInput screwdriver = new("Screwdriver", 1, AssemblyToolKind.Screwdriver);
+            FakeInput wrench = new("Wrench", 1, AssemblyToolKind.Wrench);
+
+            // 2 steel sheets -> TableFrameSteel.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyBuildSteelTableFrame"), steel));
+            Assert.AreEqual(3, steel.Count);
+            Assert.AreEqual(AssemblyNodes.TableFrameSteel, cell.Node);
+
+            // 1 steel sheet on frame -> TableSteel.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableAddSteelTop"), steel));
+            Assert.AreEqual(2, steel.Count);
+            Assert.AreEqual(AssemblyNodes.TableSteel, cell.Node);
+
+            // Surface clutter blocks tabletop removal and dismantling.
+            cell.IsSurfaceClear = false;
+            Assert.IsFalse(AssemblyEngine.CanRun(cell, StepNamed("AssemblyTableRemoveSteelTop"), screwdriver.Info, out _));
+            Assert.IsFalse(AssemblyEngine.CanRun(cell, StepNamed("AssemblyDismantleSteelTable"), wrench.Info, out _));
+            cell.IsSurfaceClear = true;
+
+            // Screwdriver removes steel top -> TableFrameSteel + 1 steel sheet returned.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableRemoveSteelTop"), screwdriver));
+            Assert.AreEqual(AssemblyNodes.TableFrameSteel, cell.Node);
+            Assert.AreEqual((AssemblyNames.SteelSheet, 1), cell.TileReturned[0]);
+            cell.TileReturned.Clear();
+
+            // 1 glass sheet on frame -> TableGlass.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableAddGlassTop"), glass));
+            Assert.AreEqual(1, glass.Count);
+            Assert.AreEqual(AssemblyNodes.TableGlass, cell.Node);
+
+            // Wrench dismantles glass table -> returns 1 glass sheet + 2 steel sheets.
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyDismantleGlassTable"), wrench));
+            Assert.IsTrue(cell.TileRemoved);
+            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.GlassSheet, 1)));
+            Assert.IsTrue(cell.TileReturned.Contains((AssemblyNames.SteelSheet, 2)));
+        }
+
+        [Test]
+        public void WoodTableChain_BuildsRemovesTopAndDismantlesConservingPlanks()
+        {
+            FakeHost cell = new() { Node = AssemblyNodes.ClearFloor };
+            FakeInput planks = new(AssemblyNames.WoodPlank, 3);
+            FakeInput screwdriver = new("Screwdriver", 1, AssemblyToolKind.Screwdriver);
+            FakeInput wrench = new("Wrench", 1, AssemblyToolKind.Wrench);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyBuildWoodTableFrame"), planks));
+            Assert.AreEqual(1, planks.Count);
+            Assert.AreEqual(AssemblyNodes.TableFrameWood, cell.Node);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableAddWoodTop"), planks));
+            Assert.AreEqual(0, planks.Count);
+            Assert.AreEqual(AssemblyNodes.TableWood, cell.Node);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyTableRemoveWoodTop"), screwdriver));
+            Assert.AreEqual(AssemblyNodes.TableFrameWood, cell.Node);
+            Assert.AreEqual((AssemblyNames.WoodPlank, 1), cell.TileReturned[0]);
+            cell.TileReturned.Clear();
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed("AssemblyDismantleWoodTableFrame"), wrench));
+            Assert.IsTrue(cell.TileRemoved);
+            Assert.AreEqual((AssemblyNames.WoodPlank, 2), cell.TileReturned[0]);
+        }
+
+        [Test]
+        public void OfficeChairsAndDinnerBooth_ConserveSteelOnBuildAndDismantle()
+        {
+            FakeInput wrench = new("Wrench", 1, AssemblyToolKind.Wrench);
+            (string BuildStep, string DismantleStep)[] chairPairs =
+            {
+                ("AssemblyBuildOfficeChair", "AssemblyDismantleOfficeChair"),
+                ("AssemblyBuildOfficeChairBlue", "AssemblyDismantleOfficeChairBlue"),
+                ("AssemblyBuildOfficeChairGrey", "AssemblyDismantleOfficeChairGrey"),
+            };
+
+            foreach ((string buildStep, string dismantleStep) in chairPairs)
+            {
+                FakeHost cell = new() { Node = AssemblyNodes.ClearFloor };
+                FakeInput steel = new(AssemblyNames.SteelSheet, 5);
+                Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed(buildStep), steel), buildStep);
+                Assert.AreEqual(0, steel.Count);
+
+                Assert.IsTrue(AssemblyEngine.TryExecute(cell, StepNamed(dismantleStep), wrench), dismantleStep);
+                Assert.IsTrue(cell.TileRemoved);
+                Assert.AreEqual((AssemblyNames.SteelSheet, 5), cell.TileReturned[0]);
+            }
+
+            FakeHost booth = new() { Node = AssemblyNodes.ClearFloor };
+            FakeInput boothSteel = new(AssemblyNames.SteelSheet, 2);
+            Assert.IsTrue(AssemblyEngine.TryExecute(booth, StepNamed("AssemblyBuildDinnerBooth"), boothSteel));
+            Assert.AreEqual(0, boothSteel.Count);
+            Assert.AreEqual(AssemblyNodes.DinnerBooth, booth.Node);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(booth, StepNamed("AssemblyDismantleDinnerBooth"), wrench));
+            Assert.AreEqual((AssemblyNames.SteelSheet, 2), booth.TileReturned[0]);
+        }
+
+        [Test]
+        public void Locker_RequiresOpenUnlockedEmptyAndUnboltedBeforeWelderDismantle()
+        {
+            FakeHost locker = new() { Node = AssemblyNodes.ClearFloor };
+            FakeInput steel = new(AssemblyNames.SteelSheet, 2);
+            FakeInput welder = new("Welder", 1, AssemblyToolKind.Welder);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(locker, StepNamed("AssemblyBuildLocker"), steel));
+            Assert.AreEqual(0, steel.Count);
+            Assert.AreEqual(AssemblyNodes.Locker, locker.Node);
+
+            AssemblyStepRule dismantle = StepNamed("AssemblyDismantleLocker");
+
+            locker.IsOpen = false;
+            locker.IsLocked = false;
+            locker.Anchored = false;
+            Assert.IsFalse(AssemblyEngine.CanRun(locker, dismantle, welder.Info, out _));
+
+            locker.IsOpen = true;
+            locker.IsLocked = true;
+            Assert.IsFalse(AssemblyEngine.CanRun(locker, dismantle, welder.Info, out _));
+
+            locker.IsLocked = false;
+            locker.Anchored = true;
+            Assert.IsFalse(AssemblyEngine.CanRun(locker, dismantle, welder.Info, out _));
+
+            locker.Anchored = false;
+            Assert.IsTrue(AssemblyEngine.TryExecute(locker, dismantle, welder));
+            Assert.IsTrue(locker.TileRemoved);
+            Assert.AreEqual((AssemblyNames.SteelSheet, 2), locker.TileReturned[0]);
+        }
+
+        [Test]
+        public void NewMachineBoards_CompleteFrameAssemblyAndRefuseTeardownWhileRunning()
+        {
+            FakeInput cable = new(AssemblyNames.ElectricalCable, 30);
+            FakeInput screwdriver = new("Screwdriver", 1, AssemblyToolKind.Screwdriver);
+            FakeInput crowbar = new("Crowbar", 1, AssemblyToolKind.Crowbar);
+
+            (string Board, string Machine)[] machines =
+            {
+                (AssemblyNames.JukeboxBoard, AssemblyNames.JukeboxBlueGreen),
+                (AssemblyNames.PacManGeneratorBoard, AssemblyNames.PacManGenerator),
+                (AssemblyNames.CargoPadBoard, AssemblyNames.CargoPad),
+            };
+
+            foreach ((string boardName, string machineName) in machines)
+            {
+                Assert.IsTrue(AssemblyRecipes.TryGetBoard(boardName, out AssemblyBoardRecipe recipe), boardName);
+                Assert.AreEqual(machineName, recipe.MachineAssetName);
+
+                FakeHost frame = new() { Anchored = true };
+                Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyWireFrame"), new FakeInput(AssemblyNames.ElectricalCable, 30)));
+                Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInstallBoard"), new FakeInput(boardName, 1)));
+                foreach (AssemblyPartRequirement part in recipe.Parts)
+                {
+                    Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInsertPart"), new FakeInput(part.AssetName, part.Count)),
+                        $"{machineName} missing part {part.AssetName}");
+                }
+
+                Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyFinishFrame"), screwdriver));
+                Assert.AreEqual(machineName, frame.ReplacedWith);
+
+                FakeHost finished = new()
+                {
+                    Node = AssemblyNodes.MachineFinished,
+                    BoardAssetName = boardName,
+                    PanelOpen = true,
+                    IsRunning = true,
+                };
+                Assert.IsFalse(AssemblyEngine.CanRun(finished, StepNamed("AssemblyTeardownMachine"), crowbar.Info, out _),
+                    $"{machineName} must refuse teardown while running");
+
+                finished.IsRunning = false;
+                Assert.IsTrue(AssemblyEngine.TryExecute(finished, StepNamed("AssemblyTeardownMachine"), crowbar));
+                Assert.AreEqual(AssemblyNodes.FrameWired, finished.Node);
+                Assert.AreEqual(boardName, finished.TornDownBoard.BoardAssetName);
+            }
+        }
+
+        [Test]
+        public void MaterialStackConversions_ConserveMaterialsAndRejectShortStacks()
+        {
+            FakeHost steelStack = new() { Node = AssemblyNodes.SteelSheet, HostStackCount = 5 };
+            FakeInput selfSteel = new(AssemblyNames.SteelSheet, 5);
+            Assert.IsTrue(AssemblyEngine.TryExecute(steelStack, StepNamed("AssemblyCraftSteelRods"), selfSteel));
+            Assert.AreEqual(4, steelStack.HostStackCount);
+            Assert.AreEqual((AssemblyNames.SteelRod, 2), steelStack.Crafted[0]);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(steelStack, StepNamed("AssemblyCraftFloorTiles"), selfSteel));
+            Assert.AreEqual(3, steelStack.HostStackCount);
+            Assert.AreEqual((AssemblyNames.FloorTileItem, 4), steelStack.Crafted[1]);
+
+            FakeHost rodStack = new() { Node = AssemblyNodes.SteelRod, HostStackCount = 1 };
+            FakeInput welder = new("Welder", 1, AssemblyToolKind.Welder);
+            Assert.IsFalse(AssemblyEngine.CanRun(rodStack, StepNamed("AssemblyWeldRodsToSteel"), welder.Info, out _));
+            rodStack.HostStackCount = 3;
+            Assert.IsTrue(AssemblyEngine.TryExecute(rodStack, StepNamed("AssemblyWeldRodsToSteel"), welder));
+            Assert.AreEqual(1, rodStack.HostStackCount);
+            Assert.AreEqual((AssemblyNames.SteelSheet, 1), rodStack.Crafted[0]);
+
+            FakeHost glassStack = new() { Node = AssemblyNodes.GlassSheet, HostStackCount = 4 };
+            FakeInput rodInput = new(AssemblyNames.SteelRod, 2);
+            Assert.IsTrue(AssemblyEngine.TryExecute(glassStack, StepNamed("AssemblyReinforceGlassWithRod"), rodInput));
+            Assert.AreEqual(3, glassStack.HostStackCount);
+            Assert.AreEqual(1, rodInput.Count);
+            Assert.AreEqual((AssemblyNames.GlassReinforcedSheet, 1), glassStack.Crafted[0]);
+
+            FakeHost rodsForGlass = new() { Node = AssemblyNodes.SteelRod, HostStackCount = 3 };
+            FakeInput glassInput = new(AssemblyNames.GlassSheet, 2);
+            Assert.IsTrue(AssemblyEngine.TryExecute(rodsForGlass, StepNamed("AssemblyReinforceRodWithGlass"), glassInput));
+            Assert.AreEqual(2, rodsForGlass.HostStackCount);
+            Assert.AreEqual(1, glassInput.Count);
+            Assert.AreEqual((AssemblyNames.GlassReinforcedSheet, 1), rodsForGlass.Crafted[0]);
+
+            FakeHost logHost = new() { Node = AssemblyNodes.WoodLog, HostStackCount = 1 };
+            FakeInput hatchet = new("Hatchet", 1, AssemblyToolKind.Hatchet);
+            Assert.IsTrue(AssemblyEngine.TryExecute(logHost, StepNamed("AssemblyChopWoodLog"), hatchet));
+            Assert.AreEqual(0, logHost.HostStackCount);
+            Assert.AreEqual((AssemblyNames.WoodPlank, 2), logHost.Crafted[0]);
+
+            FakeHost plankHost = new() { Node = AssemblyNodes.WoodPlank, HostStackCount = 2 };
+            FakeInput selfPlank = new(AssemblyNames.WoodPlank, 2);
+            Assert.IsTrue(AssemblyEngine.TryExecute(plankHost, StepNamed("AssemblyCraftWoodFloorTiles"), selfPlank));
+            Assert.AreEqual(1, plankHost.HostStackCount);
+            Assert.AreEqual((AssemblyNames.FloorTileWood, 4), plankHost.Crafted[0]);
+
+            FakeHost blocked = new() { Node = AssemblyNodes.GlassSheet, HostStackCount = 2, AllowReplace = false };
+            FakeInput untouchedRod = new(AssemblyNames.SteelRod, 2);
+            Assert.IsFalse(AssemblyEngine.TryExecute(blocked, StepNamed("AssemblyReinforceGlassWithRod"), untouchedRod));
+            Assert.AreEqual(2, blocked.HostStackCount);
+            Assert.AreEqual(2, untouchedRod.Count);
         }
     }
 }
