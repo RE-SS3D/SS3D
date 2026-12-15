@@ -7,12 +7,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// The seated body flopping with its seat (Documents/plans/sitting.plan.md, "The flop"): read from the root's motion on
     /// every peer, so it needs no network data. The torso leans against the seat's acceleration and twists behind its spin,
     /// the head lags the torso, free arms swing and fling out on a spin, and the feet lift and dangle while the seat rolls.
-    /// Each on an underdamped spring, so it overshoots and wobbles back. Cartoony, not physical: no ragdoll joints.
+    /// Each on an underdamped <see cref="SecondOrderVector"/>, so it overshoots and wobbles back. Cartoony, not physical: no ragdoll joints.
     /// </summary>
     internal sealed class SeatFlop
     {
-        /// <summary>Longest spring step, seconds: a slow frame is stepped in pieces so the springs never blow up.</summary>
-        private const float MaxSpringStep = 1f / 120f;
         /// <summary>How quickly the measured velocity and acceleration follow the root, per second (ticks step the root unevenly).</summary>
         private const float MeasureSmoothing = 14f;
 
@@ -24,10 +22,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _spinRate;
 
         // Springs: torso (pitch, roll, twist), head (the same, following the torso), arms (forward swing, side swing, fling).
-        private Vector3 _torso, _torsoRate;
-        private Vector3 _head, _headRate;
-        private Vector3 _arms, _armsRate;
+        private SecondOrderVector _torso;
+        private SecondOrderVector _head;
+        private SecondOrderVector _arms;
         private float _lift;
+
+        public SeatFlop() => Reset();
 
         /// <summary>Back at rest, measuring afresh next time (the body left its seat, or the root jumped).</summary>
         public void Reset()
@@ -35,7 +35,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _hasLast = false;
             _velocity = _acceleration = Vector3.zero;
             _spinRate = 0f;
-            _torso = _torsoRate = _head = _headRate = _arms = _armsRate = Vector3.zero;
+            _torso.Reset(Vector3.zero);
+            _head.Reset(Vector3.zero);
+            _arms.Reset(Vector3.zero);
             _lift = 0f;
         }
 
@@ -65,20 +67,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Mathf.Clamp(-local.z * lean, -maxLean, maxLean),
                 Mathf.Clamp(local.x * lean, -maxLean, maxLean),
                 Mathf.Clamp(-_spinRate * settings.SeatFlopTwistPerSpin, -maxLean, maxLean));
-            Vector3 headTarget = _torso * settings.SeatFlopHeadFollow;
+            Vector3 headTarget = _torso.Value * settings.SeatFlopHeadFollow;
             float maxArm = settings.SeatFlopArmMax;
             Vector3 armsTarget = new(
                 Mathf.Clamp(local.z * settings.SeatFlopArmSwingPerAccel, -maxArm, maxArm),
                 Mathf.Clamp(-local.x * settings.SeatFlopArmSwingPerAccel, -maxArm, maxArm),
                 Mathf.Clamp(Mathf.Abs(_spinRate) * settings.SeatFlopArmSpinFling, 0f, maxArm));
 
-            for (float left = dt; left > 0f; left -= MaxSpringStep)
-            {
-                float step = Mathf.Min(left, MaxSpringStep);
-                Spring(ref _torso, ref _torsoRate, torsoTarget, settings.SeatFlopFrequency, settings.SeatFlopDamping, step);
-                Spring(ref _head, ref _headRate, headTarget, settings.SeatFlopHeadFrequency, settings.SeatFlopDamping, step);
-                Spring(ref _arms, ref _armsRate, armsTarget, settings.SeatFlopArmFrequency, settings.SeatFlopDamping, step);
-            }
+            // Response 0: each eases toward its target and overshoots it (damping below 1), with no kick from the target's own jumps.
+            _torso.Update(torsoTarget, dt, new SpringShape(settings.SeatFlopFrequency, settings.SeatFlopDamping, 0f));
+            _head.Update(headTarget, dt, new SpringShape(settings.SeatFlopHeadFrequency, settings.SeatFlopDamping, 0f));
+            _arms.Update(armsTarget, dt, new SpringShape(settings.SeatFlopArmFrequency, settings.SeatFlopDamping, 0f));
 
             Vector3 planar = new(_velocity.x, 0f, _velocity.z);
             float lifted = planar.magnitude > settings.SeatFootLiftSpeed ? 1f : 0f;
@@ -110,14 +109,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _lastYaw = yaw;
         }
 
-        /// <summary>One step of an underdamped spring toward <paramref name="target"/> (frequency in hertz, damping below 1 overshoots).</summary>
-        private static void Spring(ref Vector3 value, ref Vector3 rate, Vector3 target, float frequency, float damping, float dt)
-        {
-            float omega = 2f * Mathf.PI * Mathf.Max(0.05f, frequency);
-            rate += ((omega * omega * (target - value)) - (2f * damping * omega * rate)) * dt;
-            value += rate * dt;
-        }
-
         private void Pose(ProceduralRig rig, ProceduralBodySettings settings, Quaternion facing, float torsoWeight, float armWeight,
             float legWeight)
         {
@@ -125,10 +116,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 forward = facing * Vector3.forward;
 
             // The torso bends half at the spine, half at the chest; the head's lag behind it at the neck and head.
-            Quaternion torsoHalf = Turn(_torso * (0.5f * torsoWeight), right, forward);
+            Vector3 torso = _torso.Value;
+            Quaternion torsoHalf = Turn(torso * (0.5f * torsoWeight), right, forward);
             Rotate(rig.Spine, torsoHalf);
             Rotate(rig.Chest, torsoHalf);
-            Quaternion headHalf = Turn((_head - _torso) * (0.5f * torsoWeight), right, forward);
+            Quaternion headHalf = Turn((_head.Value - torso) * (0.5f * torsoWeight), right, forward);
             Rotate(rig.Neck, headHalf);
             Rotate(rig.Head, headHalf);
 
@@ -142,7 +134,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 // Knees up and the shins swinging out in front, trailing the seat's acceleration like the arms.
                 float thigh = -_lift * settings.SeatFootLiftDegrees * legWeight;
-                float shin = (-_lift * settings.SeatFootKickDegrees) + (_arms.x * 0.5f * _lift);
+                float shin = (-_lift * settings.SeatFootKickDegrees) + (_arms.Value.x * 0.5f * _lift);
                 LiftLeg(rig.LegLeft, right, thigh, shin * legWeight);
                 LiftLeg(rig.LegRight, right, thigh, shin * legWeight);
             }
@@ -156,8 +148,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             // Positive about right swings the hand back; positive about forward swings it to the right.
-            float swing = _arms.x * weight;
-            float sideways = (_arms.y + (side * _arms.z)) * weight;
+            Vector3 arms = _arms.Value;
+            float swing = arms.x * weight;
+            float sideways = (arms.y + (side * arms.z)) * weight;
             Quaternion turn = Quaternion.AngleAxis(sideways, forward) * Quaternion.AngleAxis(swing, right);
             arm.Upper.rotation = turn * arm.Upper.rotation;
         }
