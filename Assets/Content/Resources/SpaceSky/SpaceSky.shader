@@ -331,8 +331,11 @@ Shader "SS3D/Space Sky"
                 }
 
                 float u = (rho - _RingParams.x) / (_RingParams.y - _RingParams.x);
-                float bands = SpaceSky_ValueNoise(float3(u * _RingParams.w, _SkySeed, 0.5));
-                float fine = SpaceSky_ValueNoise(float3(u * _RingParams.w * 4.3, _SkySeed + 3.0, 1.5));
+                // The seed goes in as its own vector: written inside the float3(), HLSLcc copies the scalar uniform into a
+                // float2 temp without a splat, which glslang rejects, and the sky then fails to compile on Vulkan.
+                float3 seed = float3(0.0, _SkySeed, 0.0);
+                float bands = SpaceSky_ValueNoise(float3(u * _RingParams.w, 0.0, 0.5) + seed);
+                float fine = SpaceSky_ValueNoise(float3(u * _RingParams.w * 4.3, 3.0, 1.5) + seed);
                 float density = saturate(0.5 + 0.8 * bands * (0.65 + 0.35 * fine));
                 density *= smoothstep(0.015, 0.04, abs(u - _RingParams.z));
                 density *= smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.85, u);
