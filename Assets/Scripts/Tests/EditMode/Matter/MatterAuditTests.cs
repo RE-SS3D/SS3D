@@ -82,7 +82,53 @@ namespace SS3D.Tests.EditMode.Matter
             MatterAudit.End();
             MatterAudit.Due = false;
 
-            Assert.That(MatterAudit.Begin("test.soon", _ledger), Is.False, "one stage every 5 s");
+            Assert.That(MatterAudit.Begin("test.first", _ledger), Is.False, "a stage once every 5 s");
+        }
+
+        // The first stage of every tick used to be able to take the one shared turn each time (Decision 99).
+        [Test]
+        public void EveryStageOfATick_GetsItsTurn()
+        {
+            var turns = new MatterAuditTurns(5f);
+            string[] stages = { "atmos", "liquids", "exchange", "reactions" };
+            var audits = new Dictionary<string, int>();
+            for (float now = 0f; now < 60f; now += 0.2f)
+            {
+                int inThisTick = 0;
+                foreach (string stage in stages)
+                {
+                    if (turns.IsDue(stage, now))
+                    {
+                        turns.Taken(stage, now);
+                        audits[stage] = audits.GetValueOrDefault(stage) + 1;
+                        inThisTick++;
+                    }
+                }
+
+                Assert.That(inThisTick, Is.LessThanOrEqualTo(1), "censuses don't stack in a frame");
+            }
+
+            foreach (string stage in stages)
+            {
+                Assert.That(audits.GetValueOrDefault(stage), Is.InRange(10, 12), stage);
+            }
+        }
+
+        // What a recipe should have converted is booked, not what a reservoir did, so a wrong conversion drifts (Decision 98).
+        [Test]
+        public void ARecipeBookedButNotRun_IsLogged()
+        {
+            var registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
+            RecipeRow fire = new RecipeTable(registry, registry.Recipes).Gas[0];
+            Assert.That(MatterAudit.Begin("test.wrong", _ledger), Is.True);
+            _ledger.Converted(fire, 4f);
+
+            for (int gas = 0; gas < 3; gas++)
+            {
+                LogAssert.Expect(LogType.Error, new Regex(@"test\.wrong changed reagent \d+'s moles"));
+            }
+
+            Assert.That(MatterAudit.End(), Is.EqualTo(3), "plasma, oxygen and carbon dioxide");
         }
     }
 }

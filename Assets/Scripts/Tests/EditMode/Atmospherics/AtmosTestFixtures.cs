@@ -53,13 +53,14 @@ namespace EditorTests.Atmospherics
             TileMapTestUtilities.MapContext context,
             int width,
             int depth,
-            out int mapId)
+            out int mapId,
+            AtmosGasReactions reactions = null)
         {
             const int origin = 0;
             TileMapTestUtilities.BuildWalledRoom(context, origin, origin, width, depth);
 
             mapId = context.Map.MapId;
-            var simulation = new AtmosSimulation(context.Query, mapId, AtmosConstants.DefaultGasCount);
+            var simulation = new AtmosSimulation(context.Query, mapId, AtmosConstants.DefaultGasCount, reactions: reactions);
             int outerWidth = width + 2;
             int outerDepth = depth + 2;
             for (int chunkX = 0; chunkX * AtmosConstants.ChunkSize < outerWidth; chunkX++)

@@ -138,6 +138,11 @@ namespace SS3D.Systems.Substances
             }
 
             Resolve(recipe.Results, flammable, out RecipeRow.Part[] results);
+            if (recipe.Mode == RecipeMode.Instant)
+            {
+                YieldTheVolumeUsed(ingredients, results);
+            }
+
             if (recipe.RequiresCatalyst)
             {
                 if (!_registry.TryGetIndex(recipe.CatalystReagentId, out ushort catalyst))
@@ -176,6 +181,28 @@ namespace SS3D.Systems.Substances
 
             _rows.Add(row);
             return null;
+        }
+
+        // An instant recipe's results share out the volume it uses, so a container never overflows or shrinks by a reaction.
+        private static void YieldTheVolumeUsed(RecipeRow.Part[] ingredients, RecipeRow.Part[] results)
+        {
+            float used = 0f;
+            float made = 0f;
+            foreach (RecipeRow.Part part in ingredients)
+            {
+                used += part.Millilitres;
+            }
+
+            foreach (RecipeRow.Part part in results)
+            {
+                made += part.Millilitres;
+            }
+
+            for (int i = 0; i < results.Length && made > 0f; i++)
+            {
+                float share = used / made;
+                results[i] = new RecipeRow.Part(results[i].Reagent, results[i].Millilitres * share, results[i].Moles * share);
+            }
         }
 
         private static IEnumerable<RecipeRow.Part> AllParts(RecipeRow row)

@@ -43,6 +43,9 @@ namespace SS3D.Systems.Atmospherics
         public NativeArray<AtmosCellMeta> CellMeta;
         public NativeArray<float> BurnIntensity;
 
+        /// <summary>Adds the batches each reaction ran, so the ledger can book them.</summary>
+        public NativeArray<double> Ran;
+
         public void Execute()
         {
             int cellCount = MaxGasTypes > 0 ? Moles.Length / MaxGasTypes : 0;
@@ -93,6 +96,7 @@ namespace SS3D.Systems.Atmospherics
             if (fuelBurned < ReactionRate.LeastMoles)
                 return;
 
+            Ran[reactionIndex] += batches;
             float energy = AtmosThermo.HeatCapacity(Moles, SpecificHeat, cell, MaxGasTypes, gasCount) * meta.Temperature
                 + batches * reaction.JoulesPerBatch;
             for (int gas = 0; gas < gasCount; gas++)

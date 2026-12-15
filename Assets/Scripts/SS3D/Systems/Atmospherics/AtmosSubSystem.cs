@@ -204,9 +204,7 @@ namespace SS3D.Systems.Atmospherics
                 gasTypeCount,
                 specificHeats,
                 molarMasses,
-                SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Table != null && reagents != null
-                    ? AtmosGasReactions.From(substances.Table, reagents)
-                    : null);
+                AtmosGasReactions.ForServer(reagents));
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
             tileSubSystem.RegisterTileMutationObserver(_tileObserver);
@@ -334,11 +332,13 @@ namespace SS3D.Systems.Atmospherics
 
         private void SimTick()
         {
+            bool audited = MatterAudit.Begin("SS3D.Atmos.Tick", LedgerSite?.Ledger);
             float started = Time.realtimeSinceStartup;
 
             using (SimPerformanceMarker.Auto())
             {
                 _simulation.Tick(AtmosConstants.TickInterval);
+                LedgerSite?.BookOutstanding();
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
@@ -347,6 +347,8 @@ namespace SS3D.Systems.Atmospherics
                 TickWind();
                 TickScorch();
             }
+
+            if (audited) MatterAudit.End();
 
             using (UploadPerformanceMarker.Auto())
             {

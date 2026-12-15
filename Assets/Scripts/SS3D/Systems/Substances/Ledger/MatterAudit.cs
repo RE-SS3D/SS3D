@@ -5,19 +5,19 @@ namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// The run-time net under SS3D0009 and SS3D0011 (2026-12_matter-model.md Decision 81 (4)). In the editor and development
-    /// builds, once every <see cref="IntervalSeconds"/>, a stage that must conserve matter is wrapped in a census: every
+    /// builds, once every <see cref="IntervalSeconds"/> each (<see cref="MatterAuditTurns"/>), a stage that must conserve matter is wrapped in a census: every
     /// reagent's moles in every bound reservoir plus every account's balance (<see cref="MatterLedger.Census"/>), before and
     /// after. A drift past float tolerance logs an error naming the stage and the reagent, so a write that escaped the static
     /// checks (reflection, a missed type, a helper handed a raw array) fails a PlayMode scenario instead of a player's round.
     /// <para>
-    /// Audited: the exchange stage (containers' heat post, the reservoirs' posts, the grant, condensation) and the floor's
-    /// step. Atmos's own tick is not: its fire converts gases in a Burst job off the ledger until phase 6's reaction engine.
-    /// A container's recipe converts reagents the same way, so it declares what it converted (<see cref="Declare"/>).
+    /// Audited: atmos's tick, the floor's step and the exchange stage (containers' heat post, the reservoirs' posts, the
+    /// grant, condensation). A recipe is booked by what it should convert (<see cref="MatterLedger.Converted"/>), so a
+    /// reservoir that runs it wrongly drifts too.
     /// </para>
     /// </summary>
     public static class MatterAudit
     {
-        /// <summary>Seconds between audited stages.</summary>
+        /// <summary>Seconds between one stage's audits.</summary>
         public const float IntervalSeconds = 5f;
 
         // Tolerance: an absolute floor for empty maps, and a share of the reagent's whole stock for float rounding in the cells.
@@ -25,11 +25,11 @@ namespace SS3D.Systems.Substances
         private const double DriftShare = 1e-5d;
 
         private static readonly List<double> Before = new();
-        private static readonly List<double> Reacted = new();
+        private static readonly List<double> JoinedMoles = new();
+        private static readonly MatterAuditTurns Turns = new(IntervalSeconds);
         private static readonly List<double> Stock = new();
         private static MatterLedger Auditing;
         private static string StageName;
-        private static float NextAudit;
 
         /// <summary>
         /// Off in release players; tests switch it on and set <see cref="Due"/> to audit every stage. Compile symbols, not
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Substances
         private const bool EditorOrDevelopment = false;
 #endif
 
-        /// <summary>When set, every stage is audited, not one every <see cref="IntervalSeconds"/> (tests).</summary>
+        /// <summary>When set, every stage is audited, each time (tests).</summary>
         public static bool Due { get; set; }
 
         /// <summary>Whether a stage is being audited now.</summary>
@@ -54,7 +54,7 @@ namespace SS3D.Systems.Substances
         /// </summary>
         public static bool Begin(string stage, MatterLedger ledger)
         {
-            if (!Enabled || ledger == null || Auditing != null || (!Due && Time.realtimeSinceStartup < NextAudit))
+            if (!Enabled || ledger == null || Auditing != null || (!Due && !Turns.IsDue(stage, Time.realtimeSinceStartup)))
             {
                 return false;
             }
@@ -62,10 +62,10 @@ namespace SS3D.Systems.Substances
             Auditing = ledger;
             StageName = stage;
             Take(ledger, Before, Stock);
-            Reacted.Clear();
+            JoinedMoles.Clear();
             for (int reagent = 0; reagent < ledger.ReagentCount; reagent++)
             {
-                Reacted.Add(0d);
+                JoinedMoles.Add(0d);
             }
 
             return true;
@@ -81,12 +81,12 @@ namespace SS3D.Systems.Substances
             }
 
             Auditing = null;
-            NextAudit = Time.realtimeSinceStartup + IntervalSeconds;
+            Turns.Taken(StageName, Time.realtimeSinceStartup);
             int drifted = 0;
             for (int reagent = 0; reagent < ledger.ReagentCount && reagent < Before.Count; reagent++)
             {
                 double after = ledger.Census((ushort)reagent);
-                double drift = after - Before[reagent] - Reacted[reagent];
+                double drift = after - Before[reagent] - JoinedMoles[reagent];
                 double tolerance = LeastDrift + DriftShare * Stock[reagent];
                 if (drift > tolerance || drift < -tolerance)
                 {
@@ -101,27 +101,6 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>
-        /// Declares a mix's moles before (<paramref name="sign"/> −1) and after (+1) a conversion the ledger doesn't see yet
-        /// (a container's recipe, until phase 6), while a stage is audited.
-        /// </summary>
-        public static void Declare(IReadOnlyList<MixtureEntry> mix, ReagentRegistry registry, int sign)
-        {
-            if (Auditing == null || mix == null || registry == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < mix.Count; i++)
-            {
-                MixtureEntry entry = mix[i];
-                if (entry.Reagent < Reacted.Count && registry.TryGet(entry.Reagent, out ReagentDefinition definition))
-                {
-                    Reacted[entry.Reagent] += sign * (double)definition.VolumeMlToMoles(entry.VolumeMl);
-                }
-            }
-        }
-
-        /// <summary>
         /// A reservoir joining (<paramref name="sign"/> +1) or leaving (−1) the ledger while a stage is audited: what it holds
         /// enters or leaves the census without moving, so it is declared.
         /// </summary>
@@ -132,9 +111,9 @@ namespace SS3D.Systems.Substances
                 return;
             }
 
-            for (int reagent = 0; reagent < Reacted.Count; reagent++)
+            for (int reagent = 0; reagent < JoinedMoles.Count; reagent++)
             {
-                Reacted[reagent] += sign * (double)available((ushort)reagent);
+                JoinedMoles[reagent] += sign * (double)available((ushort)reagent);
             }
         }
 

@@ -10,23 +10,29 @@ namespace SS3D.Systems.Substances
         public HazardKind Hazard { get; }
 
         /// <summary>Joules the reaction released into the mix (negative: took in), for the container's heat.</summary>
-        public float EnergyJoules { get; }
+        public float EnergyJoules => Row != null ? Batches * Row.JoulesPerBatch : 0f;
 
-        public string RecipeId { get; }
+        public string RecipeId => Row?.Recipe.Id;
+
+        /// <summary>The recipe it ran or nearly ran, or null.</summary>
+        public RecipeRow Row { get; }
+
+        /// <summary>How many batches of it ran.</summary>
+        public float Batches { get; }
 
         /// <summary>A near miss only on temperature: the ratio is right, so warming or cooling the mix can still set it off.</summary>
         public bool AwaitsTemperature { get; }
 
-        public ReactionResult(ReactionOutcome outcome, HazardKind hazard, float energyJoules, string recipeId, bool awaitsTemperature = false)
+        public ReactionResult(ReactionOutcome outcome, HazardKind hazard, RecipeRow row = null, float batches = 0f, bool awaitsTemperature = false)
         {
             Outcome = outcome;
             Hazard = hazard;
-            EnergyJoules = energyJoules;
-            RecipeId = recipeId;
+            Row = row;
+            Batches = batches;
             AwaitsTemperature = awaitsTemperature;
         }
 
-        public static ReactionResult Idle => new(ReactionOutcome.Idle, HazardKind.None, 0f, null);
+        public static ReactionResult Idle => new(ReactionOutcome.Idle, HazardKind.None);
     }
 
     /// <summary>
@@ -70,7 +76,7 @@ namespace SS3D.Systems.Substances
 
             if (TryFindIncompatible(mixture, out HazardKind incompatibleHazard))
             {
-                return new ReactionResult(ReactionOutcome.Incompatible, incompatibleHazard, 0f, null);
+                return new ReactionResult(ReactionOutcome.Incompatible, incompatibleHazard);
             }
 
             IReadOnlyList<RecipeRow> rows = _table.Container;
@@ -86,11 +92,10 @@ namespace SS3D.Systems.Substances
                 {
                     if (!row.Rate.RunsAt(temperatureKelvin))
                     {
-                        return new ReactionResult(ReactionOutcome.NearMiss, row.Recipe.NearMissHazard, 0f, row.Recipe.Id, awaitsTemperature: true);
+                        return new ReactionResult(ReactionOutcome.NearMiss, row.Recipe.NearMissHazard, row, awaitsTemperature: true);
                     }
 
-                    float batches = Apply(mixture, row);
-                    return new ReactionResult(ReactionOutcome.Success, HazardKind.None, batches * row.JoulesPerBatch, row.Recipe.Id);
+                    return new ReactionResult(ReactionOutcome.Success, HazardKind.None, row, Apply(mixture, row));
                 }
             }
 
@@ -102,7 +107,7 @@ namespace SS3D.Systems.Substances
                     && RatiosMatch(mixture, row, SubstanceConstants.NearMissRatioEpsilon)
                     && !RatiosMatch(mixture, row, SubstanceConstants.RecipeRatioEpsilon))
                 {
-                    return new ReactionResult(ReactionOutcome.NearMiss, row.Recipe.NearMissHazard, 0f, row.Recipe.Id);
+                    return new ReactionResult(ReactionOutcome.NearMiss, row.Recipe.NearMissHazard, row);
                 }
             }
 
@@ -192,7 +197,7 @@ namespace SS3D.Systems.Substances
             return true;
         }
 
-        /// <summary>Runs the recipe as far as its ingredients go, yielding the volume it uses; returns the batches it ran.</summary>
+        /// <summary>Runs the recipe as far as its ingredients go; returns the batches it ran.</summary>
         private static float Apply(List<MixtureEntry> mixture, RecipeRow row)
         {
             float batches = float.PositiveInfinity;
@@ -201,8 +206,7 @@ namespace SS3D.Systems.Substances
                 batches = Mathf.Min(batches, MixtureOperations.GetVolume(mixture, row.Ingredients[i].Reagent) / row.Ingredients[i].Millilitres);
             }
 
-            float used = batches * TotalMl(row.Ingredients);
-            if (used <= SubstanceConstants.VolumeEpsilonMl)
+            if (batches * TotalMl(row.Ingredients) <= SubstanceConstants.VolumeEpsilonMl)
             {
                 return 0f;
             }
@@ -212,10 +216,9 @@ namespace SS3D.Systems.Substances
                 MixtureOperations.Remove(mixture, row.Ingredients[i].Reagent, batches * row.Ingredients[i].Millilitres);
             }
 
-            float made = TotalMl(row.Results);
             for (int i = 0; i < row.Results.Count; i++)
             {
-                MixtureOperations.Add(mixture, row.Results[i].Reagent, used * row.Results[i].Millilitres / made, float.PositiveInfinity);
+                MixtureOperations.Add(mixture, row.Results[i].Reagent, batches * row.Results[i].Millilitres, float.PositiveInfinity);
             }
 
             return batches;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Substances
         private readonly IMatterReservoirs[] _reservoirs = new IMatterReservoirs[(int)MatterSiteKind.External + 1];
         private readonly int _reagentCount;
         private readonly double[] _accountMoles;
+        private readonly double[] _converted;
         private readonly double[] _accountJoules = new double[MatterSite.AccountCount];
 
         private readonly List<Entry> _pending = new();
@@ -57,6 +59,7 @@ namespace SS3D.Systems.Substances
         {
             _reagentCount = Mathf.Max(1, reagentCount);
             _accountMoles = new double[MatterSite.AccountCount * _reagentCount];
+            _converted = new double[_reagentCount];
             _byGroup = CompareGroups;
         }
 
@@ -201,6 +204,40 @@ namespace SS3D.Systems.Substances
         public float HeatNow(MatterSite from, MatterSite to, float joules) => ApplyHeat(from, to, joules);
 
         /// <summary>
+        /// Books <paramref name="batches"/> of a recipe that a reservoir ran on its own contents (a container's mix, the cells'
+        /// fire). The moles come from the recipe, not from what the caller did, so one that converts anything else fails the
+        /// audit (Decision 98).
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Substances.SubstanceContainer", "SS3D.Systems.Atmospherics.AtmosLedgerSite")]
+        public void Converted(RecipeRow row, float batches)
+        {
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                _converted[row.Ingredients[i].Reagent] -= (double)batches * row.Ingredients[i].Moles;
+            }
+
+            for (int i = 0; i < row.Results.Count; i++)
+            {
+                _converted[row.Results[i].Reagent] += (double)batches * row.Results[i].Moles;
+            }
+        }
+
+        /// <summary>
+        /// Books matter or heat that already left the cells for <paramref name="account"/>, or came from it when negative: what
+        /// atmos's jobs vent and what a wall or floor change empties (Decision 99). Nothing else moves beside the ledger.
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")]
+        public void BookLoss(MatterAccount account, ushort reagent, double moles, double joules)
+        {
+            if (reagent < _reagentCount)
+            {
+                _accountMoles[(int)account * _reagentCount + reagent] += moles;
+            }
+
+            _accountJoules[(int)account] += joules;
+        }
+
+        /// <summary>
         /// The exchange stage (Decision 64): matter against the stage's starting state, scaled where a (site, reagent) is short,
         /// in a stable (site, reagent) order; then heat, one pair after another against each pair's current state.
         /// </summary>
@@ -234,8 +271,8 @@ namespace SS3D.Systems.Substances
         public int ReagentCount => _reagentCount;
 
         /// <summary>
-        /// Moles of <paramref name="reagent"/> in every bound reservoir plus every account's balance: what no move through the
-        /// ledger changes (<see cref="MatterAudit"/>).
+        /// Moles of <paramref name="reagent"/> in every bound reservoir plus every account's balance, less what recipes made of
+        /// it: what no move through the ledger and no booked recipe changes (<see cref="MatterAudit"/>).
         /// </summary>
         public double Census(ushort reagent) => Census(reagent, out _);
 
@@ -259,7 +296,7 @@ namespace SS3D.Systems.Substances
                 stock += Math.Abs(balance);
             }
 
-            return total;
+            return reagent < _reagentCount ? total - _converted[reagent] : total;
         }
 
         /// <summary>Net moles of <paramref name="reagent"/> booked into <paramref name="account"/> (what left the reservoirs for it).</summary>

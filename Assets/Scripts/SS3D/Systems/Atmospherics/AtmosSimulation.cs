@@ -41,7 +41,8 @@ namespace SS3D.Systems.Atmospherics
         private NativeList<int> _activeCells;
         private NativeList<int> _workingSet;
 
-        private readonly AtmosGasReactions _reactions;
+        public AtmosLosses Losses { get; } = new();
+        public AtmosGasReactions Reactions { get; }
         private int _cellCount;
 
         public int CellCount => _cellCount;
@@ -82,7 +83,7 @@ namespace SS3D.Systems.Atmospherics
             _workingSet = new NativeList<int>(Allocator.Persistent);
             _specificHeats = BuildSpecificHeats(specificHeats);
             _molarMasses = BuildMolarMasses(molarMasses);
-            _reactions = reactions ?? AtmosGasReactions.PlasmaFireOnly();
+            Reactions = reactions ?? AtmosGasReactions.PlasmaFireOnly();
         }
 
         private static NativeArray<float> BuildSpecificHeats(float[] overrides)
@@ -337,6 +338,7 @@ namespace SS3D.Systems.Atmospherics
                 return;
 
             AtmosCellMeta previous = _cellMeta[cellIndex];
+            Losses.CellChanges(_molesRead, _specificHeats, cellIndex, previous.Temperature, 1);
             bool wasOpen = previous.Volume > 0f && previous.State is not (AtmosCellState.Blocked or AtmosCellState.Vacuum);
             if (!wasOpen || !IsOpenTile(coord))
                 InitCell(cellIndex, coord);
@@ -347,6 +349,7 @@ namespace SS3D.Systems.Atmospherics
             if (previous.State == AtmosCellState.Blocked && _cellMeta[cellIndex].State is not (AtmosCellState.Blocked or AtmosCellState.Vacuum))
                 LevelWithNeighbours(cellIndex);
 
+            Losses.CellChanges(_molesRead, _specificHeats, cellIndex, _cellMeta[cellIndex].Temperature, -1);
             ActivateRegion(coord, 1);
         }
 
@@ -534,7 +537,8 @@ namespace SS3D.Systems.Atmospherics
             if (_edgeScratch.IsCreated) _edgeScratch.Dispose();
             if (_specificHeats.IsCreated) _specificHeats.Dispose();
             if (_molarMasses.IsCreated) _molarMasses.Dispose();
-            _reactions.Dispose();
+            Reactions.Dispose();
+            Losses.Dispose();
             if (_activeCells.IsCreated) _activeCells.Dispose();
             if (_workingSet.IsCreated) _workingSet.Dispose();
             _pendingActivate.Clear();
@@ -838,6 +842,7 @@ namespace SS3D.Systems.Atmospherics
                 BurnIntensity = _burnIntensity,
                 EdgeFlow = _edgeFlow,
                 EdgeScratch = _edgeScratch,
+                Vented = Losses.Vented,
                 MaxGasTypes = AtmosConstants.MaxGasTypes,
                 GasTypeCount = _gasTypeCount,
                 DeltaTime = deltaTime,
@@ -848,7 +853,7 @@ namespace SS3D.Systems.Atmospherics
             job.Schedule().Complete();
         }
 
-        private void RunReactJob(float deltaTime) => _reactions.Run(_activeCells.AsArray(), _molesRead, _cellMeta, _burnIntensity,
+        private void RunReactJob(float deltaTime) => Reactions.Run(_activeCells.AsArray(), _molesRead, _cellMeta, _burnIntensity,
             _specificHeats, _gasTypeCount, deltaTime);
 
         private void RunConductHeatJob(float deltaTime)

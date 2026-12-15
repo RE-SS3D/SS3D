@@ -1,4 +1,5 @@
 using System;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Substances;
 using Unity.Collections;
@@ -19,6 +20,8 @@ namespace SS3D.Systems.Atmospherics
         private NativeArray<GasReaction> _reactions;
         private NativeArray<float> _uses;
         private NativeArray<float> _makes;
+        private NativeArray<double> _ran;
+        private readonly RecipeRow[] _rows;
 
         private AtmosGasReactions(int count, float coldestKelvin)
         {
@@ -26,9 +29,17 @@ namespace SS3D.Systems.Atmospherics
             _reactions = new NativeArray<GasReaction>(count, Allocator.Persistent);
             _uses = new NativeArray<float>(count * Slots, Allocator.Persistent);
             _makes = new NativeArray<float>(count * Slots, Allocator.Persistent);
+            _ran = new NativeArray<double>(count, Allocator.Persistent);
+            _rows = new RecipeRow[count];
         }
 
         public int Count => _reactions.Length;
+
+        /// <summary>The server's gas recipes, or the plasma fire alone where no registry is loaded.</summary>
+        public static AtmosGasReactions ForServer(ReagentRegistry registry) =>
+            registry != null && SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Table != null
+                ? From(substances.Table, registry)
+                : PlasmaFireOnly();
 
         /// <summary>The registry's gas recipes. One without the plasma fire is an error: nothing would burn.</summary>
         public static AtmosGasReactions From(RecipeTable table, ReagentRegistry registry)
@@ -38,6 +49,7 @@ namespace SS3D.Systems.Atmospherics
             for (int i = 0; i < table.Gas.Count; i++)
             {
                 RecipeRow row = table.Gas[i];
+                reactions._rows[i] = row;
                 foreach (RecipeRow.Part part in row.Ingredients)
                     reactions._uses[i * Slots + SlotOf(registry, part)] += part.Moles;
 
@@ -94,7 +106,27 @@ namespace SS3D.Systems.Atmospherics
                 Moles = moles,
                 CellMeta = cellMeta,
                 BurnIntensity = burnIntensity,
+                Ran = _ran,
             }.Schedule().Complete();
+        }
+
+        /// <summary>Moles of gas slot <paramref name="gas"/> the cells' reactions made, less used, that the ledger hasn't booked yet.</summary>
+        public double Unbooked(int gas)
+        {
+            double net = 0d;
+            for (int i = 0; i < _ran.Length; i++)
+                net += _ran[i] * (_makes[i * Slots + gas] - _uses[i * Slots + gas]);
+
+            return net;
+        }
+
+        /// <summary>Batches recipe <paramref name="reaction"/> ran since last taken, and its row (null for the built-in plasma fire).</summary>
+        public float TakeRan(int reaction, out RecipeRow row)
+        {
+            row = _rows[reaction];
+            var batches = (float)_ran[reaction];
+            _ran[reaction] = 0d;
+            return batches;
         }
 
         public void Dispose()
@@ -102,6 +134,7 @@ namespace SS3D.Systems.Atmospherics
             if (_reactions.IsCreated) _reactions.Dispose();
             if (_uses.IsCreated) _uses.Dispose();
             if (_makes.IsCreated) _makes.Dispose();
+            if (_ran.IsCreated) _ran.Dispose();
         }
 
         private static int SlotOf(ReagentRegistry registry, RecipeRow.Part part) =>
