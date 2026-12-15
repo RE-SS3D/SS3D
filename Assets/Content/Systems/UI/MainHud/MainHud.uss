@@ -69,8 +69,8 @@
     align-items: flex-end;
 }
 
-/* The vitals column (Vitals.uss, main-hud.md §5): its right edge on the help/harm toggle's, its foot 126 px over the
- * toggle (20 + 34 + 126), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
+/* The vitals column (Vitals.uss, main-hud.md §5): its right edge on the intent square's, its foot 116 px over the
+ * square (20 + 44 + 116), so its top is at 588 on a 1080 screen, under the OOC column's docked tab. */
 .main-hud__zone--vitals {
     bottom: 180px;
     right: var(--ss3d-space-5);
@@ -250,16 +250,37 @@
     border-color: var(--ui-line-active);
 }
 
-/* An item on its way elsewhere: half opacity and a dim-white line. */
-.main-hud .inventory-slot--pending .inventory-slot__well {
+/* The selected hand also wears the bible's halo, held at its peak instead of pulsing (owner, 2026-12-15: "keep it
+   always on"): 4 px of faint white just outside its 2 px line, the inner corner on the well's 6 px. */
+.main-hud .hands-gear-strip__hands .inventory-slot--active-hand .inventory-slot__halo {
+    display: flex;
+    left: -6px;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    border-width: 4px;
+    border-color: rgba(242, 242, 240, 0.22);
+    border-radius: 10px;
+}
+
+/* An item on its way elsewhere: half opacity and a dim-white line; the line's shadow fades with it. */
+.main-hud .inventory-slot--pending .inventory-slot__well,
+.main-hud .inventory-slot--pending .inventory-slot__line-shadow {
     opacity: 0.5;
+}
+
+.main-hud .inventory-slot--pending .inventory-slot__well {
     border-color: var(--ui-text-dim);
 }
 
 /* Off-hand reserved by a two-hand firearm: faded, with a neutral ban badge, not a warning colour (it is unavailable,
    not wrong). */
-.main-hud .inventory-slot--reserved .inventory-slot__well {
+.main-hud .inventory-slot--reserved .inventory-slot__well,
+.main-hud .inventory-slot--reserved .inventory-slot__line-shadow {
     opacity: 0.55;
+}
+
+.main-hud .inventory-slot--reserved .inventory-slot__well {
     border-color: var(--ui-cell-edge);
 }
 

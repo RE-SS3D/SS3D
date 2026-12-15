@@ -560,7 +560,20 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
-        all(root, '.intent-toggle__segment:not(.gp-icononly)').forEach(e => swap(e, /help/i.test(textOf(e)) ? 'palm' : 'fist'));
+        // One square for the intent there is (owner, 2026-12-15): the captured halves go, both icons stack in the square,
+        // and the one not shown waits in its morph look (skin.css). A click flips it, to try the morph.
+        all(root, '.intent-toggle').forEach(t => {
+            if (t.querySelector(':scope > .intent-toggle__icon')) return;
+            const harm = !!t.querySelector('.intent-toggle__segment--harm.intent-toggle__segment--active');
+            all(t, '.intent-toggle__segment').forEach(hide);
+            t.classList.add(harm ? 'intent-toggle--harm' : 'intent-toggle--help');
+            t.append(icon('palm', 'intent-toggle__icon intent-toggle__icon--help'), icon('fist', 'intent-toggle__icon intent-toggle__icon--harm'));
+            t.addEventListener('click', () => {
+                const toHarm = !t.classList.contains('intent-toggle--harm');
+                t.classList.toggle('intent-toggle--harm', toHarm);
+                t.classList.toggle('intent-toggle--help', !toHarm);
+            });
+        });
         // No key hints by the intent module (owner, 2026-12-12); the dumped tree still has them until it is dumped again.
         all(root, '.intent-module__hints').forEach(h => h.remove());
         mark(root.querySelector('.main-hud-notice'), 'ban');

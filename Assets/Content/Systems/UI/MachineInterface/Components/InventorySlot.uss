@@ -24,6 +24,37 @@
     bottom: 0;
 }
 
+/* The soft dark shadow under the slot's line and under its item, for contrast over the world, in every host (owner,
+   2026-12-15). Each is a black copy that InventorySlot keeps on the well's or the icon's box, with 8 px of room around
+   it, blurred here: the line's copy is a ring on the line, under the well; the item's is its sprite in black, under the
+   icon. Hosts may soften or drop them. */
+.inventory-slot__line-shadow {
+    position: absolute;
+    filter: blur(3px);
+}
+
+.inventory-slot__line-shadow-ring {
+    position: absolute;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0.7);
+}
+
+.inventory-slot__item-shadow {
+    position: absolute;
+    filter: blur(2.5px);
+    opacity: 0.8;
+}
+
+.inventory-slot__item-shadow-image {
+    position: absolute;
+}
+
+/* The selected look's outer ring, just outside the line; hosts show and place it (MainHud.uss: the selected hand). */
+.inventory-slot__halo {
+    position: absolute;
+    display: none;
+}
+
 .inventory-slot--valid-drop .inventory-slot__fill,
 .inventory-slot--invalid-drop .inventory-slot__fill,
 .inventory-slot--taking .inventory-slot__fill {

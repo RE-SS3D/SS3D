@@ -19,7 +19,17 @@ namespace SS3D.UI.MachineInterface.Components
         /// </summary>
         public event Action<Vector2> ContextRequested;
 
+        /// <summary>
+        /// Room around each shadow copy for its blur: a USS filter draws only inside its element, so the element is this
+        /// much bigger than what it blurs.
+        /// </summary>
+        private const float ShadowRoom = 8f;
+
         private readonly VisualElement _well;
+        private readonly VisualElement _lineShadow;
+        private readonly VisualElement _lineShadowRing;
+        private readonly VisualElement _itemShadow;
+        private readonly Image _itemShadowImage;
         private readonly VisualElement _openButton;
         private readonly VisualElement _openButtonIcon;
         private Sprite _openButtonSprite;
@@ -50,6 +60,34 @@ namespace SS3D.UI.MachineInterface.Components
             fill.AddToClassList("inventory-slot__fill");
             fill.pickingMode = PickingMode.Ignore;
             _well.Add(fill);
+
+            // The selected look's outer ring, just outside the well's line; hidden unless a host's USS shows it (the main
+            // HUD's selected hand).
+            VisualElement halo = new();
+            halo.AddToClassList("inventory-slot__halo");
+            halo.pickingMode = PickingMode.Ignore;
+            _well.Add(halo);
+
+            // A soft dark shadow under the slot's line and under the item, for contrast over the world (owner, 2026-12-15:
+            // "can be faked"). USS has no box-shadow or drop-shadow, so each is a black copy blurred by a USS filter
+            // (InventorySlot.uss), kept on the well's and the icon's layout (FollowWell, FollowIcon). The line's copy is
+            // drawn before the well, so the line stays on top; the item's is in the well, over the fill and under the icon.
+            _lineShadow = new VisualElement();
+            _lineShadow.AddToClassList("inventory-slot__line-shadow");
+            _lineShadow.pickingMode = PickingMode.Ignore;
+            _lineShadowRing = new VisualElement();
+            _lineShadowRing.AddToClassList("inventory-slot__line-shadow-ring");
+            _lineShadowRing.pickingMode = PickingMode.Ignore;
+            _lineShadow.Add(_lineShadowRing);
+
+            _itemShadow = new VisualElement();
+            _itemShadow.AddToClassList("inventory-slot__item-shadow");
+            _itemShadow.pickingMode = PickingMode.Ignore;
+            _itemShadow.style.display = DisplayStyle.None;
+            _itemShadowImage = new Image { tintColor = Color.black, pickingMode = PickingMode.Ignore };
+            _itemShadowImage.AddToClassList("inventory-slot__item-shadow-image");
+            _itemShadow.Add(_itemShadowImage);
+            _well.Add(_itemShadow);
 
             _unknownGlyph = new Label("?");
             _unknownGlyph.AddToClassList("inventory-slot__unknown-glyph");
@@ -115,8 +153,12 @@ namespace SS3D.UI.MachineInterface.Components
             _label.pickingMode = PickingMode.Ignore;
             _labelHost.Add(_label);
 
+            Add(_lineShadow);
             Add(_well);
             Add(_labelHost);
+
+            _well.RegisterCallback<GeometryChangedEvent>(_ => FollowWell());
+            _icon.RegisterCallback<GeometryChangedEvent>(_ => FollowIcon());
 
             ApplySize(_size);
             ApplyUnknown(_unknown);
@@ -330,6 +372,56 @@ namespace SS3D.UI.MachineInterface.Components
             _well.Add(mark);
         }
 
+        /// <summary>The line's shadow on the well: the same box and corners, with room for the blur all round.</summary>
+        private void FollowWell()
+        {
+            Rect well = _well.layout;
+            if (float.IsNaN(well.width))
+            {
+                return;
+            }
+
+            IResolvedStyle wellStyle = _well.resolvedStyle;
+            PlaceAround(_lineShadow, well.x - resolvedStyle.borderLeftWidth, well.y - resolvedStyle.borderTopWidth, well.size);
+            _lineShadowRing.style.left = ShadowRoom;
+            _lineShadowRing.style.top = ShadowRoom;
+            _lineShadowRing.style.width = well.width;
+            _lineShadowRing.style.height = well.height;
+            _lineShadowRing.style.borderTopLeftRadius = wellStyle.borderTopLeftRadius;
+            _lineShadowRing.style.borderTopRightRadius = wellStyle.borderTopRightRadius;
+            _lineShadowRing.style.borderBottomLeftRadius = wellStyle.borderBottomLeftRadius;
+            _lineShadowRing.style.borderBottomRightRadius = wellStyle.borderBottomRightRadius;
+        }
+
+        /// <summary>The item's shadow on the icon: the same box, so the sprite scales and centres the same way.</summary>
+        private void FollowIcon()
+        {
+            Rect icon = _icon.layout;
+            if (float.IsNaN(icon.width))
+            {
+                return;
+            }
+
+            IResolvedStyle wellStyle = _well.resolvedStyle;
+            PlaceAround(_itemShadow, icon.x - wellStyle.borderLeftWidth, icon.y - wellStyle.borderTopWidth, icon.size);
+            _itemShadowImage.style.left = ShadowRoom;
+            _itemShadowImage.style.top = ShadowRoom;
+            _itemShadowImage.style.width = icon.width;
+            _itemShadowImage.style.height = icon.height;
+        }
+
+        /// <summary>
+        /// Puts an absolute shadow element over a box at (<paramref name="left"/>, <paramref name="top"/>) in its parent's
+        /// padding box, <see cref="ShadowRoom"/> bigger on every side.
+        /// </summary>
+        private static void PlaceAround(VisualElement shadow, float left, float top, Vector2 size)
+        {
+            shadow.style.left = left - ShadowRoom;
+            shadow.style.top = top - ShadowRoom;
+            shadow.style.width = size.x + (2f * ShadowRoom);
+            shadow.style.height = size.y + (2f * ShadowRoom);
+        }
+
         private void ApplyUnknown(bool unknown)
         {
             EnableInClassList("inventory-slot--unknown", unknown);
@@ -345,7 +437,10 @@ namespace SS3D.UI.MachineInterface.Components
         private void ApplyIcon()
         {
             // Beside the icon's placeholder class: a slot showing an item has its fill on.
-            EnableInClassList("inventory-slot--filled", !_unknown && _itemIcon != null);
+            bool showsItem = !_unknown && _itemIcon != null;
+            EnableInClassList("inventory-slot--filled", showsItem);
+            _itemShadowImage.sprite = showsItem ? _itemIcon : null;
+            _itemShadow.style.display = showsItem ? DisplayStyle.Flex : DisplayStyle.None;
             if (_unknown)
             {
                 _icon.style.display = DisplayStyle.None;
