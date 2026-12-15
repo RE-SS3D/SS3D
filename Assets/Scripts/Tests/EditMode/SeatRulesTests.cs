@@ -153,7 +153,7 @@ namespace SS3D.Tests.EditMode
             Assert.That(hitAfter, Is.GreaterThan(hitterAfter), "the one hit goes off faster than the one that hit it");
             Assert.That(hitAfter - hitterAfter, Is.EqualTo(SeatRules.BumpRestitution * 2f).Within(1e-4f), "they part at the bounce's share of the closing speed");
             Assert.That(hitterAfter, Is.InRange(0f, 0.5f), "the one that hit is stopped short, as one ball hits another");
-            Assert.That(spin, Is.GreaterThan(0f).And.AtMost(SeatRules.ShoveSwivelSpin));
+            Assert.That(spin, Is.GreaterThan(0f).And.AtMost(SeatRules.BumpMaxSpin));
         }
 
         [Test]

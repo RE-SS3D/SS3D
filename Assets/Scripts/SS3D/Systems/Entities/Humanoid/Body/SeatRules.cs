@@ -61,10 +61,28 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const float SpraySpin = 320f;
 
         /// <summary>How much of two seats' closing speed comes back out of a bump (0 stops dead, 1 bounces fully).</summary>
-        public const float BumpRestitution = 0.7f;
+        public const float BumpRestitution = 0.85f;
 
-        /// <summary>Spin a bump gives, degrees a second per m/s of kick and sideways graze, up to <see cref="ShoveSwivelSpin"/>.</summary>
-        public const float BumpSpinPerSpeed = 150f;
+        /// <summary>Spin a bump gives, degrees a second per m/s of kick and sideways graze, up to <see cref="BumpMaxSpin"/>.</summary>
+        public const float BumpSpinPerSpeed = 260f;
+        public const float BumpMaxSpin = 720f;
+
+        /// <summary>
+        /// A bump's chaos (owner, 2026-12-15: "a bit more chaotic"): its kick turned off line by up to this many degrees either
+        /// way, and its strength and spin scaled within these ranges; a spin turns the other way one bump in four.
+        /// </summary>
+        public const float BumpScatterDegrees = 25f;
+        public const float BumpKickMin = 0.85f;
+        public const float BumpKickMax = 1.3f;
+        public const float BumpSpinMin = 0.7f;
+        public const float BumpSpinMax = 1.6f;
+
+        /// <summary>
+        /// An empty seat's slide and spin after a bump or a shove die away at these, per second and degrees a second per second:
+        /// slower than a sitter's, so loose chairs take a while to settle.
+        /// </summary>
+        public const float LooseGlideDecayRate = 0.6f;
+        public const float LooseSpinFriction = 90f;
 
         /// <summary>
         /// One seat running into another (<c>SeatBump</c>), as equal masses with some bounce: the kick and the spin a bump at
@@ -74,7 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static (Vector3 Kick, float Spin) Bump(Vector3 normal, float closing, float graze)
         {
             float kick = closing * (1f + BumpRestitution) * 0.5f;
-            return (normal * kick, Mathf.Min(BumpSpinPerSpeed * (kick + graze), ShoveSwivelSpin));
+            return (normal * kick, Mathf.Min(BumpSpinPerSpeed * (kick + graze), BumpMaxSpin));
         }
 
         /// <summary>

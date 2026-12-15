@@ -119,8 +119,14 @@ namespace SS3D.Systems.Furniture
 
             Vector3 tangent = relative - (normal * closing);
             (Vector3 kick, float spin) = SeatRules.Bump(normal, closing, tangent.magnitude);
-            other.ServerKick(kick, spin * SeatRules.SpinFromPush(other.SitTransform.forward, kick + tangent));
-            _seat.ServerKick(-kick, 0.5f * spin * SeatRules.SpinFromPush(_seat.SitTransform.forward, -kick - tangent));
+
+            // Chaos: the kick a little off line and of a varied strength, the spins varied and now and then the other way.
+            kick = Quaternion.AngleAxis(Random.Range(-SeatRules.BumpScatterDegrees, SeatRules.BumpScatterDegrees), Vector3.up) * kick
+                * Random.Range(SeatRules.BumpKickMin, SeatRules.BumpKickMax);
+            float theirSpin = Scatter(spin) * SeatRules.SpinFromPush(other.SitTransform.forward, kick + tangent);
+            float ourSpin = 0.5f * Scatter(spin) * SeatRules.SpinFromPush(_seat.SitTransform.forward, -kick - tangent);
+            other.ServerKick(kick, theirSpin, theirs.Velocity);
+            _seat.ServerKick(-kick, ourSpin, Velocity);
 
             // The measured speeds take the kick at once, so the pair doesn't bump again before the moves show it.
             Velocity -= kick;
@@ -130,6 +136,9 @@ namespace SS3D.Systems.Furniture
             theirs._partner = _seat;
             theirs._bumpedAt = Time.time;
         }
+
+        private static float Scatter(float spin) =>
+            spin * Random.Range(SeatRules.BumpSpinMin, SeatRules.BumpSpinMax) * (Random.value < 0.25f ? -1f : 1f);
 
         private bool Recent(SeatAnchor other) => _partner == other && Time.time - _bumpedAt < Cooldown;
 
@@ -167,8 +176,10 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
+            // The box's corner, not its side: a shove's slide stops the box 2 cm short of what it meets (DeckSweep), and at an
+            // angle that is its corner, further out than the legs reach.
             _centre = bounds.center - turns.position;
-            _radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            _radius = new Vector2(bounds.extents.x, bounds.extents.z).magnitude;
             _hasShape = true;
             return true;
         }

@@ -303,10 +303,10 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Server: a bump from another seat (<see cref="SeatBump"/>): <paramref name="kick"/> m/s and <paramref name="spin"/>
-        /// degrees a second. Empty, the seat slides (gliding on wheels) and spins; a sitter in a rolling seat glides and spins
-        /// with it; a fixed seat with someone in it holds.
+        /// degrees a second, on the seat moving at <paramref name="measured"/>. Empty, the seat slides (gliding on wheels) and
+        /// spins; a sitter in a rolling seat glides and spins with it; a fixed seat with someone in it holds.
         /// </summary>
-        internal void ServerKick(Vector3 kick, float spin)
+        internal void ServerKick(Vector3 kick, float spin, Vector3 measured)
         {
             if (_phase.Value == SeatPhase.Seated && _sitter != null)
             {
@@ -324,8 +324,10 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            float decay = _rolls ? SeatRules.GlideDecayRate : ShoveRules.DecayRate;
-            if (draggable.ServerPushSlide(kick, decay, SeatRules.MaxGlide) && _rolls)
+            // A slide its sweep stopped at the other seat has lost its speed already: it goes on at what the bump leaves it.
+            Vector3 push = draggable.ServerSliding ? kick : measured + kick;
+            float decay = _rolls ? SeatRules.LooseGlideDecayRate : ShoveRules.DecayRate;
+            if (draggable.ServerPushSlide(push, decay, SeatRules.MaxGlide) && _rolls)
             {
                 _baseSpin += 0.6f * spin;
                 ObserversSpinSwivel(_swivelSpin + spin);
@@ -409,13 +411,13 @@ namespace SS3D.Systems.Furniture
             if (_baseSpin != 0f && IsServerInitialized)
             {
                 Turns.rotation = Quaternion.AngleAxis(_baseSpin * deltaTime, Vector3.up) * Turns.rotation;
-                _baseSpin = Mathf.MoveTowards(_baseSpin, 0f, SeatRules.SpinFriction * deltaTime);
+                _baseSpin = Mathf.MoveTowards(_baseSpin, 0f, SeatRules.LooseSpinFriction * deltaTime);
             }
 
             if (_swivelSpin != 0f && _swivel != null)
             {
                 _swivel.localRotation = Quaternion.AngleAxis(_swivelSpin * deltaTime, Vector3.up) * _swivel.localRotation;
-                _swivelSpin = Mathf.MoveTowards(_swivelSpin, 0f, SeatRules.SpinFriction * deltaTime);
+                _swivelSpin = Mathf.MoveTowards(_swivelSpin, 0f, SeatRules.LooseSpinFriction * deltaTime);
                 if (_swivelSpin == 0f && IsServerInitialized)
                 {
                     ServerKeepRest();

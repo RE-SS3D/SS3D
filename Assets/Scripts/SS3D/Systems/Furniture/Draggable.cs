@@ -118,6 +118,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// <summary>The shove's slide (server), built at first use.</summary>
     private FurnitureShove Shove => _shove ??= new FurnitureShove(this);
 
+    /// <summary>Server: the furniture is sliding from a shove or a hit.</summary>
+    public bool ServerSliding => _shove != null && _shove.IsSliding;
+
     /// <summary>
     /// Server: slides the furniture with <paramref name="velocity"/> from a hit (a chair bumped by another,
     /// <see cref="SeatAnchor"/>), slowing at <paramref name="decayRate"/> a second, held to <paramref name="cap"/> m/s; false
