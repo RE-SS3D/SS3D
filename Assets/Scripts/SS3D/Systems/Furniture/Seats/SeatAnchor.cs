@@ -149,13 +149,13 @@ namespace SS3D.Systems.Furniture
         public override void OnStopNetwork()
         {
             base.OnStopNetwork();
-            SetSitter(null);
+            SetSitter(null, false);
         }
 
         protected override void OnDestroyed()
         {
             base.OnDestroyed();
-            SetSitter(null);
+            SetSitter(null, false);
         }
 
         /// <summary>Sit, for a standing body in reach of a free seat; Stand up, for its sitter.</summary>
@@ -260,8 +260,12 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Keeps the registry, and lets the sitter's controller pass through the seat's colliders while it sits.</summary>
-        private void SetSitter(GameObject sitter)
+        /// <summary>
+        /// Keeps the registry, and lets the sitter's controller pass through the seat's colliders while it sits. A seat going
+        /// away (<paramref name="restoreCollisions"/> false) leaves them ignored: its sitter is still inside it, and the
+        /// controller would climb onto it the moment it moved.
+        /// </summary>
+        private void SetSitter(GameObject sitter, bool restoreCollisions = true)
         {
             if (_sitter == sitter)
             {
@@ -270,7 +274,11 @@ namespace SS3D.Systems.Furniture
 
             if (_sitter != null)
             {
-                IgnoreSeatColliders(_sitter, false);
+                if (restoreCollisions)
+                {
+                    IgnoreSeatColliders(_sitter, false);
+                }
+
                 SeatRegistry.Clear(_sitter, this);
             }
 

@@ -86,6 +86,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     _seat.ServerRelease();
                 }
 
+                // On the floor it sat down from: a body at rest doesn't fall, so one lifted onto the seat as it went would
+                // float there (owner, 2026-12-15).
+                Transform root = _body.transform;
+                BodyMover.ServerTeleport(_body.gameObject, OnFloor(root.position), root.rotation);
                 _seat = null;
                 return true;
             }
