@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using SS3D.Data.AssetDatabases;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -100,6 +101,28 @@ namespace SS3D.Systems.Tile
                 }
             }
             return gridOffsetList;
+        }
+
+        // Reading a Unity object's name builds a new string each time, and every look at a wall's tile asks this.
+        [System.NonSerialized]
+        private ObjectAssetReference _windowKnownFor;
+
+        [System.NonSerialized]
+        private bool _isWindow;
+
+        /// <summary>A window or its frame, by its name (<see cref="TileOccupancyEvaluator.IsWindowName"/>).</summary>
+        public bool IsWindow
+        {
+            get
+            {
+                if (_windowKnownFor is null || !ReferenceEquals(_windowKnownFor, PrefabAsset))
+                {
+                    _isWindow = TileOccupancyEvaluator.IsWindowName(NameString);
+                    _windowKnownFor = PrefabAsset;
+                }
+
+                return _isWindow;
+            }
         }
     }
 }

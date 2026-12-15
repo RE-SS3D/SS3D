@@ -15,6 +15,12 @@ namespace SS3D.Systems.Tile
     public static class TileHelper
     {
         private static TileLayer[] TileLayers;
+
+        // By Direction. Shared, as tuples can't change: every look at a tile's neighbours asks for up to eight.
+        private static readonly Tuple<int, int>[] CardinalVectors =
+        {
+            new(0, 1), new(1, 1), new(1, 0), new(1, -1), new(0, -1), new(-1, -1), new(-1, 0), new(-1, 1),
+        };
         
         /// <summary>
         /// Get a direction 90 degree clockwise from the one passed in parameter.
@@ -118,10 +124,7 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public static Tuple<int, int> ToCardinalVector(Direction direction)
         {
-            return new Tuple<int, int>(
-                (direction > Direction.North && direction < Direction.South) ? 1 : (direction > Direction.South) ? -1 : 0,
-                (direction > Direction.East && direction < Direction.West) ? -1 : (direction == Direction.East || direction == Direction.West) ? 0 : 1
-            );
+            return CardinalVectors[(int)direction];
         }
 
         /// <summary>
@@ -273,7 +276,7 @@ namespace SS3D.Systems.Tile
 
         public static bool IsCardinal(Direction dir)
         {
-            return CardinalDirections().Contains(dir);
+            return ((int)dir & 1) == 0;
         }
 
         /// <summary>

@@ -123,6 +123,30 @@ namespace SS3D.Systems.Tile.Connections
         }
 
         /// <summary>
+        /// <see cref="ComputeAdjacencyMap"/>'s four sides as bits (0 north, then clockwise), with nothing allocated for a
+        /// one-cell object: what stands on a tile is asked every tick (firelocks, a flood's edges).
+        /// </summary>
+        public static byte CardinalConnections(PlacedTileObject tile, IConnectionRule rule, TileMap map)
+        {
+            bool isMultiTile = tile.tileObjectSO != null && tile.tileObjectSO.IsMultiTile;
+            AdjacencyMap footprint = isMultiTile ? ComputeFootprintAdjacencyMap(tile, rule, map) : null;
+            Vector3 position = tile.transform.position;
+            byte connections = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                Direction direction = (Direction)(side * 2);
+                bool connected = isMultiTile
+                    ? footprint.HasConnection(direction)
+                    : rule.IsConnected(tile, TileNeighbours.Of(map, tile.Layer, position, direction))
+                        || (rule is ICrossLayerConnectionRule crossLayer && crossLayer.IsConnectedAcrossLayers(tile, direction, map));
+                if (connected)
+                    connections |= (byte)(1 << side);
+            }
+
+            return connections;
+        }
+
+        /// <summary>
         /// A multi-cell object connects toward a direction when anything outside its footprint, next to any of its
         /// cells that way, does: a wide door has a wall at each end, each beside a different cell.
         /// </summary>

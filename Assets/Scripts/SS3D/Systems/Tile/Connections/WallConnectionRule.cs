@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SS3D.Systems.Tile.Connections
 {
     /// <summary>
@@ -45,9 +47,10 @@ namespace SS3D.Systems.Tile.Connections
             if (_map == null || self == null)
                 return false;
 
-            PlacedTileObject[] neighbours = _map.GetNeighbourPlacedObjects(self.Layer, self.transform.position);
-            foreach (PlacedTileObject neighbour in neighbours)
+            Vector3 position = self.transform.position;
+            for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
+                PlacedTileObject neighbour = TileNeighbours.Of(_map, self.Layer, position, direction);
                 if (neighbour == null || !neighbour.TryGetComponent(out DoorAdjacencyConnector _))
                     continue;
 
