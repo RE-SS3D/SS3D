@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>Captures the falls, the lying and crawl loops and the get-ups from the twin into the action library.</summary>
+    /// <summary>Captures the lying and crawl loops and the get-ups from the twin into the action library.</summary>
     public sealed class ViewerDownedCapture
     {
         private readonly ProceduralAnimationViewer _viewer;
@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public bool IsCapturing => _downedCapture != null;
 
-        /// <summary>Starts capturing the three falls (with their travel), the lying and crawl loops and both get-ups from the twin.</summary>
+        /// <summary>Starts capturing the lying and crawl loops and both get-ups from the twin.</summary>
         public void CaptureDownedFromTwin()
         {
             if (_downedCapture != null || _viewer.ActionCapture.IsCapturing || _viewer.InjuryCapture.IsCapturing || _viewer.ActionLibrary == null || _viewer.Twin.Body == null
@@ -34,9 +34,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// Standing in Peaceful: each fall as a whole-body action on Full Body Override with its root path (the clip's root motion,
-        /// stepped through), the belly-down still pose and the crawl at full crawl speed (the Crawl tree at Speed 0 and at the walk
-        /// value) as loops, and both get-ups on the Base Layer as the controller plays them (2.5×), leaving at
+        /// Standing in Peaceful: the belly-down still pose and the crawl at full crawl speed (the Crawl tree at Speed 0 and at the
+        /// walk value) as loops on Full Body Override, and both get-ups on the Base Layer as the controller plays them (2.5×), leaving at
         /// 80% over the rest. Saves the action library.
         /// </summary>
         private IEnumerator CaptureDowned()
@@ -59,21 +58,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _downedCaptureStatus = "The twin settles...";
                 yield return new WaitForSeconds(0.5f);
                 Transform hips = ViewerScene.FindDeep(_viewer.Twin.Body.transform, HumanoidBoneNames.Hips);
-                foreach (DownedAnimation.Clip fall in DownedAnimation.Falls)
-                {
-                    // Set before each capture: the viewer drives the twin's layers every frame in between.
-                    PrepareTwinForFloorCapture(true, 0f);
-                    float length = _viewer.Twin.ClipLength(fall.ClipName, (fall.LastFrame - fall.FirstFrame) / 30f);
-                    ViewerCaptureSpec spec = ViewerCaptureSpec.Floor(fall.StateName, fall.StateName, length, ActionBodyPart.WholeBody, ViewerTwinFloor.FullBodyOverrideLayer, 0.15f, length, 0f);
-                    HumanoidAction action = _viewer.ClipCapture.CaptureAction(spec, hips, ViewerClipCapture.MiddleFingerEnd, out int keys, out float worst, out _);
-                    Vector3[] path = CaptureRootPath(fall.StateName, ViewerTwinFloor.FullBodyOverrideLayer, length);
-                    action.SetRootPath(path);
-                    _viewer.ActionLibrary.SetAction(action);
-                    Vector3 end = path[path.Length - 1];
-                    captured.Add($"{fall.StateName} {keys} keys (worst {worst * 100f:F1} cm), travels {end.magnitude:F2} m");
-                    yield return null;
-                }
-
                 (string Name, string State, float Speed)[] loops =
                 {
                     (FloorTimeline.DownedStillActionName, DownedAnimation.CrawlState, 0f),
@@ -81,6 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 };
                 foreach ((string loopName, string state, float speed) in loops)
                 {
+                    // Set before each capture: the viewer drives the twin's layers every frame in between.
                     PrepareTwinForFloorCapture(true, speed);
                     float length = TwinStateLength(state, ViewerTwinFloor.FullBodyOverrideLayer);
                     ViewerCaptureSpec spec = ViewerCaptureSpec.Floor(loopName, state, length, ActionBodyPart.Loop, ViewerTwinFloor.FullBodyOverrideLayer, 0f, length, 0f);
@@ -131,30 +116,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.Twin.Animator.SetFloat(Animations.Humanoid.MovementSpeed, speed);
         }
 
-        /// <summary>
-        /// A state's root travel, stepped through from its start at 60 per second: the root's distance from where it started, in
-        /// its starting frame, at evenly spread moments from 0 to <paramref name="length"/> (what <c>Ragdoll.OnAnimatorMove</c> applies).
-        /// </summary>
-        private Vector3[] CaptureRootPath(string stateName, int layer, float length)
-        {
-            int steps = Mathf.Max(2, Mathf.CeilToInt(length * 60f));
-            Vector3[] path = new Vector3[steps + 1];
-            _viewer.Twin.Animator.Play(Animator.StringToHash(stateName), layer, 0f);
-            _viewer.Twin.Animator.Update(0f);
-            _viewer.TwinFloor.Sink.Take();
-            Quaternion inverse = Quaternion.Inverse(_viewer.Twin.Body.transform.rotation);
-            Vector3 total = Vector3.zero;
-            for (int i = 1; i <= steps; i++)
-            {
-                _viewer.Twin.Animator.Update(length / steps);
-                total += _viewer.TwinFloor.Sink.Take();
-                Vector3 local = inverse * total;
-                path[i] = new Vector3(local.x, 0f, local.z);
-            }
-
-            return path;
-        }
-
         /// <summary>A state's length as the twin plays it now (a blend tree's at its parameters), seconds.</summary>
         private float TwinStateLength(string stateName, int layer)
         {
@@ -167,7 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void DrawSection()
         {
             GUI.enabled = !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !IsCapturing && !_viewer.TimingCheck.IsRunning && _viewer.ActionLibrary != null;
-            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture the falls, lying, crawl and get-ups from the twin"))
+            if (GUILayout.Button(IsCapturing ? "Capturing..." : "Capture lying, crawl and get-ups from the twin"))
             {
                 CaptureDownedFromTwin();
             }

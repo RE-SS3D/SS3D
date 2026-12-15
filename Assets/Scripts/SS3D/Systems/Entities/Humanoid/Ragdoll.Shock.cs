@@ -30,7 +30,7 @@ namespace SS3D.Systems.Entities.Humanoid
             HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg,
         };
 
-        private CharacterJoint[] _shockJoints;
+        private ConfigurableJoint[] _shockJoints;
         private SoftJointLimit[] _shockSavedLimits;
         private bool _shockLimbsLocked;
         private float _shockStart = -1f;
@@ -134,6 +134,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             float kick = stiff ? 1f : ShockTwitchShare * strength;
+            ServerWakeRagdoll();
             foreach (Transform part in _ragdollParts)
             {
                 Rigidbody body = part.GetComponent<Rigidbody>();
@@ -161,7 +162,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _shockLimbsLocked = locked;
             for (int i = 0; i < _shockJoints.Length; i++)
             {
-                CharacterJoint joint = _shockJoints[i];
+                ConfigurableJoint joint = _shockJoints[i];
                 if (joint == null)
                 {
                     continue;
@@ -169,18 +170,18 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 if (locked)
                 {
-                    _shockSavedLimits[i * 3] = joint.lowTwistLimit;
-                    _shockSavedLimits[(i * 3) + 1] = joint.highTwistLimit;
-                    _shockSavedLimits[(i * 3) + 2] = joint.swing1Limit;
-                    joint.lowTwistLimit = WithAngle(joint.lowTwistLimit, -ShockLockDegrees);
-                    joint.highTwistLimit = WithAngle(joint.highTwistLimit, ShockLockDegrees);
-                    joint.swing1Limit = WithAngle(joint.swing1Limit, ShockLockDegrees);
+                    _shockSavedLimits[i * 3] = joint.lowAngularXLimit;
+                    _shockSavedLimits[(i * 3) + 1] = joint.highAngularXLimit;
+                    _shockSavedLimits[(i * 3) + 2] = joint.angularYLimit;
+                    joint.lowAngularXLimit = WithAngle(joint.lowAngularXLimit, -ShockLockDegrees);
+                    joint.highAngularXLimit = WithAngle(joint.highAngularXLimit, ShockLockDegrees);
+                    joint.angularYLimit = WithAngle(joint.angularYLimit, ShockLockDegrees);
                 }
                 else
                 {
-                    joint.lowTwistLimit = _shockSavedLimits[i * 3];
-                    joint.highTwistLimit = _shockSavedLimits[(i * 3) + 1];
-                    joint.swing1Limit = _shockSavedLimits[(i * 3) + 2];
+                    joint.lowAngularXLimit = _shockSavedLimits[i * 3];
+                    joint.highAngularXLimit = _shockSavedLimits[(i * 3) + 1];
+                    joint.angularYLimit = _shockSavedLimits[(i * 3) + 2];
                 }
             }
         }
@@ -193,13 +194,13 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             EnsureAnimatorCached();
-            System.Collections.Generic.List<CharacterJoint> joints = new();
+            System.Collections.Generic.List<ConfigurableJoint> joints = new();
             if (_animator != null && _animator.isHuman)
             {
                 foreach (HumanBodyBones bone in ShockLockedBones)
                 {
                     Transform boneTransform = _animator.GetBoneTransform(bone);
-                    if (boneTransform != null && boneTransform.TryGetComponent(out CharacterJoint joint))
+                    if (boneTransform != null && boneTransform.TryGetComponent(out ConfigurableJoint joint))
                     {
                         joints.Add(joint);
                     }

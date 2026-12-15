@@ -3,8 +3,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// Draws the floor states of <see cref="FloorTimeline"/> on the bones: the fall, the bone blends, the lying loops laid
-    /// along the floor, the get-ups and a ragdoll's held pose. Its blends (into a fall, onto the floor, into a get-up)
+    /// Draws the floor states of <see cref="FloorTimeline"/> on the bones: the bone blends, the lying loops laid along the
+    /// floor, the get-ups and a ragdoll's held pose. Its blends (onto the floor, into a get-up)
     /// ease in and out, and play on the motion the pose they start from had (<see cref="PoseCarry"/>).
     /// </summary>
     public sealed class FloorPoser
@@ -231,15 +231,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Quaternion fromHipsRotation = _floorFromHipsRotation;
             switch (timeline.Phase)
             {
-                case ProceduralFloorPhase.Falling:
-                    SampleWhole(frame, timeline.OneShot, timeline.Clock, _floorPose, out hips, out hipsRotation);
-                    if (timeline.SnapshotWeight > 0f)
-                    {
-                        _carry.PlayOn(_floorFrom, _floorMix, ref fromHips, ref fromHipsRotation);
-                        MixInto(_floorPose, _floorMix, timeline.EasedSnapshotWeight, ref hips, ref hipsRotation, fromHips, fromHipsRotation);
-                    }
-
-                    break;
                 case ProceduralFloorPhase.BlendingDown:
                 case ProceduralFloorPhase.BlendingUp:
                     // RagdollPoseBlend lerps every bone's local pose, linearly: this one eases in and out.
@@ -311,18 +302,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 pose[b] = channels[b] >= 0 ? action.Scratch[channels[b]] : whole[b].localRotation;
             }
-        }
-
-        private static void MixInto(Quaternion[] pose, Quaternion[] other, float t, ref Vector3 hips, ref Quaternion hipsRotation, Vector3 otherHips,
-            Quaternion otherHipsRotation)
-        {
-            for (int b = 0; b < pose.Length; b++)
-            {
-                pose[b] = Quaternion.Slerp(pose[b], other[b], t);
-            }
-
-            hips = Vector3.Lerp(hips, otherHips, t);
-            hipsRotation = Quaternion.Slerp(hipsRotation, otherHipsRotation, t);
         }
 
         private void SampleLying(ProceduralFrame frame, FloorTimeline timeline, out Vector3 hips, out Quaternion hipsRotation)

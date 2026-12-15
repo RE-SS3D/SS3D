@@ -5,7 +5,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The twin's ragdoll: only the twin is simulated. Its bones' rigidbodies and colliders turn back on (viewer only) and it
-    /// runs as the game's <c>Ragdoll</c> does: the push from the movement and the root following the hips (<c>AlignToHips</c>).
+    /// runs as the game's <c>Ragdoll</c> does: the same joints (<see cref="RagdollMuscles"/>: soft limits, the posture drive and
+    /// the sleep), the push from the movement and the root following the hips (<c>AlignToHips</c>).
     /// While it lies, its root and pose are copied onto the procedural body, which shows them and writes none of its own; both
     /// bodies then get up from the same pose, each its own way.
     /// </summary>
@@ -38,6 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Transform _proceduralHipsBone;
         private float _ragdollCopyWeight;
         private int _floorSupportMask = -1;
+        private readonly RagdollMuscles _muscles = new();
 
         /// <summary>The twin has ragdoll parts to simulate.</summary>
         internal bool HasParts => _twinParts != null && _twinParts.Length > 0;
@@ -61,6 +63,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _twinParts = parts.ToArray();
             _twinPartColliders = colliders.ToArray();
+
+            // As Ragdoll.Awake, while the twin still holds the prefab's pose: the game's joints.
+            Transform[] partBones = new Transform[_twinParts.Length];
+            for (int i = 0; i < _twinParts.Length; i++)
+            {
+                partBones[i] = _twinParts[i].transform;
+            }
+
+            _muscles.Build(partBones, _viewer.Twin.Animator);
             if (_viewer.TwinFloor.Hips == null)
             {
                 return;
@@ -117,6 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Simulate(bool push)
         {
             SetPhysics(true);
+            _muscles.Activate();
             _twinWasRagdolled = true;
             _ragdollCopyWeight = 0f;
             if (!push)
@@ -143,6 +155,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Follow()
         {
             EnsureRagdollCopy();
+            Rigidbody hipsBody = _viewer.TwinFloor.Hips.GetComponent<Rigidbody>();
+            _muscles.Tick(Time.deltaTime, hipsBody != null ? hipsBody.linearVelocity.magnitude : 0f);
             Vector3 proceduralHips = _proceduralHipsBone != null ? _proceduralHipsBone.position : Vector3.zero;
             Quaternion proceduralHipsRotation = _proceduralHipsBone != null ? _proceduralHipsBone.rotation : Quaternion.identity;
             TwinAlignToHips();

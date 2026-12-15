@@ -15,7 +15,7 @@ namespace EditorTests
         private const float SettleSpeed = 0.3f;
         private const float Dt = 0.1f;
 
-        private static DownedRagdollFall Fall(bool enabled = true) => new(enabled, MinSeconds, MaxSeconds, SettleSpeed);
+        private static DownedRagdollFall Fall() => new(MinSeconds, MaxSeconds, SettleSpeed);
 
         [Test]
         public void StandingBodyGoingDowned_RagdollsFirst_ThenLiesDownOnceItsHipsSettle()
@@ -62,7 +62,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void OtherWrites_EndTheFall_AndABodyNotStandingOrWithItOff_GoesDownedAsBefore()
+        public void OtherWrites_EndTheFall_AndABodyNotStanding_GoesDownedAsBefore()
         {
             DownedRagdollFall fall = Fall();
             BodyPresentationState state = BodyPresentationState.Downed;
@@ -83,12 +83,6 @@ namespace EditorTests
             BodyPresentationState fromTheFloor = BodyPresentationState.Downed;
             Assert.IsTrue(fall.Redirect(ref fromTheFloor, standing: false));
             Assert.AreEqual(BodyPresentationState.Downed, fromTheFloor, "A body already on the floor ragdolled.");
-
-            DownedRagdollFall off = Fall(enabled: false);
-            BodyPresentationState clip = BodyPresentationState.Downed;
-            Assert.IsTrue(off.Redirect(ref clip, standing: true));
-            Assert.AreEqual(BodyPresentationState.Downed, clip, "With the ragdoll fall off, the body did not play the clip fall.");
-            Assert.IsFalse(off.Falling);
         }
     }
 }
