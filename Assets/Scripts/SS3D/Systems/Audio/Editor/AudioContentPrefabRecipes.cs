@@ -55,6 +55,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FloorTileKitchen", ItemCollisionMaterial.Metal },
             { "FloorTileBar", ItemCollisionMaterial.Metal },
             { "FloorTileWood", ItemCollisionMaterial.Wood },
+            { "FloorTileCarpet", ItemCollisionMaterial.Wood },
             { "Hatchet", ItemCollisionMaterial.Metal },
             { "KitchenKnife", ItemCollisionMaterial.Metal },
             { "M4", ItemCollisionMaterial.Metal },

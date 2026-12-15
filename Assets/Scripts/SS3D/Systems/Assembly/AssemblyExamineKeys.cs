@@ -50,7 +50,7 @@ namespace SS3D.Systems.Assembly
         public const string TableFrameSteelHintFallback = "A steel table frame. Apply a steel or glass sheet to fit a tabletop, or use a wrench to dismantle it.";
 
         public const string TableFrameWoodHint = "examine.assembly.table_frame_wood";
-        public const string TableFrameWoodHintFallback = "A wooden table frame. Apply a wood plank to fit a tabletop, or use a wrench to dismantle it.";
+        public const string TableFrameWoodHintFallback = "A wooden table frame. Apply a wood plank or carpet tile to fit a tabletop, or use a wrench to dismantle it.";
 
         public const string TableDeconstructHint = "examine.assembly.table_deconstruct";
         public const string TableDeconstructHintFallback = "The top is screwed on, and the frame bolts are visible. Use a screwdriver to remove the top, or a wrench to dismantle it.";
@@ -75,6 +75,11 @@ namespace SS3D.Systems.Assembly
         public const string AssemblyFrameName = "Machine frame";
         public const string AssemblyFrameDescKey = "furniture.machines.assembly_frame.desc";
         public const string AssemblyFrameDesc = "A bare steel machine chassis waiting for wiring, a circuit board and parts.";
+
+        public const string CargoPadNameKey = "furniture.machines.cargo_pad.name";
+        public const string CargoPadName = "Cargo pad";
+        public const string CargoPadDescKey = "furniture.machines.cargo_pad.desc";
+        public const string CargoPadDesc = "A heavy receiving pad for station cargo deliveries.";
 
         public const string CellChargerBoardNameKey = "items.parts.circuit_boards.cell_charger.name";
         public const string CellChargerBoardName = "Cell charger circuit board";
@@ -141,6 +146,8 @@ namespace SS3D.Systems.Assembly
             (LockerBoltedHint, LockerBoltedHintFallback),
             (AssemblyFrameNameKey, AssemblyFrameName),
             (AssemblyFrameDescKey, AssemblyFrameDesc),
+            (CargoPadNameKey, CargoPadName),
+            (CargoPadDescKey, CargoPadDesc),
             (CellChargerBoardNameKey, CellChargerBoardName),
             (CellChargerBoardDescKey, CellChargerBoardDesc),
             (MicrowaveBoardNameKey, MicrowaveBoardName),

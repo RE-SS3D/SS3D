@@ -3761,6 +3761,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Key: entities.fauna.space_carp.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Key: examine.liquid.splash
     m_Metadata:
@@ -3843,6 +3845,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Key: entities.fauna.hostile_rat.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309152950315458560
     m_Key: examine.liquid.prints
     m_Metadata:
@@ -4325,6 +4329,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Key: furniture.storage.lockers.lockerfreezerreinforced.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309177131715338240
     m_Key: items.tools.mop.name
     m_Metadata:
@@ -4463,6 +4469,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310358040999530500
     m_Key: items.parts.circuit_boards.cargo_pad.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172141481984
+    m_Key: furniture.machines.cargo_pad.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172367974400
+    m_Key: furniture.machines.cargo_pad.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

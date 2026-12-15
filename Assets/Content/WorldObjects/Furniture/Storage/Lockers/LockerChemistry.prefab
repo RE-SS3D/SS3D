@@ -470,6 +470,7 @@ GameObject:
   - component: {fileID: 6560592725322706622}
   - component: {fileID: 1025677086997295765}
   - component: {fileID: 6698551014906754902}
+  - component: {fileID: 2539408344669498744}
   m_Layer: 0
   m_Name: LockerChemistry
   m_TagString: Untagged
@@ -825,3 +826,17 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3500457644059174434}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &2539408344669498744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8418978367144641918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0

@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 8200191131437300733}
   - component: {fileID: 7161134865610900943}
   - component: {fileID: 7847279795288679614}
+  - component: {fileID: 5890863877615055704}
   m_Layer: 0
   m_Name: CargoPad
   m_TagString: Untagged
@@ -208,6 +209,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Selection.Selectable
+--- !u!114 &5890863877615055704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658310835758749969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38640bf88ae0c29409092a258bd36878, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
+  key: {fileID: 11400000, guid: a451f140d8d26a24cb8b546581663dd6, type: 2}
 --- !u!1 &6146240278044364555
 GameObject:
   m_ObjectHideFlags: 0

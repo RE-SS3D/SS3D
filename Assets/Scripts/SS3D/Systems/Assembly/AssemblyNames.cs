@@ -39,6 +39,7 @@ namespace SS3D.Systems.Assembly
         public const string TableGlass = "TableGlass";
         public const string TableFrameWood = "TableFrameWood";
         public const string TableWood = "TableWood";
+        public const string TablePoker = "TablePoker";
         public const string OfficeChair = "OfficeChair";
         public const string OfficeChairBlue = "OfficeChairBlue";
         public const string OfficeChairGrey = "OfficeChairGrey";
@@ -52,6 +53,7 @@ namespace SS3D.Systems.Assembly
         public const string HatchetItem = "Hatchet";
         public const string FloorTileItem = "FloorTile";
         public const string FloorTileWood = "FloorTileWood";
+        public const string FloorTileCarpet = "FloorTileCarpet";
         public const string ElectricalCable = "ElectricalCable";
         public const string GlassSheet = "GlassSheet";
         public const string GlassReinforcedSheet = "GlassReinforcedSheet";
@@ -83,6 +85,7 @@ namespace SS3D.Systems.Assembly
                 WoodPlank => count == 1 ? "wood plank" : "wood planks",
                 FloorTileItem => count == 1 ? "floor tile" : "floor tiles",
                 FloorTileWood => count == 1 ? "wood floor tile" : "wood floor tiles",
+                FloorTileCarpet => count == 1 ? "carpet tile" : "carpet tiles",
                 Capacitor => count == 1 ? "capacitor" : "capacitors",
                 MicroLaser => count == 1 ? "micro laser" : "micro lasers",
                 MatterBin => count == 1 ? "matter bin" : "matter bins",
@@ -101,6 +104,7 @@ namespace SS3D.Systems.Assembly
                 TableGlass => "glass table",
                 TableFrameWood => "wood table frame",
                 TableWood => "wooden table",
+                TablePoker => "poker table",
                 OfficeChair => "office chair",
                 OfficeChairBlue => "blue office chair",
                 OfficeChairGrey => "grey office chair",

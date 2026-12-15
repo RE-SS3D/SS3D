@@ -32,6 +32,7 @@ namespace SS3D.Systems.Assembly
         public const string TableGlass = AssemblyNames.TableGlass;
         public const string TableFrameWood = AssemblyNames.TableFrameWood;
         public const string TableWood = AssemblyNames.TableWood;
+        public const string TablePoker = AssemblyNames.TablePoker;
         public const string OfficeChair = AssemblyNames.OfficeChair;
         public const string OfficeChairBlue = AssemblyNames.OfficeChairBlue;
         public const string OfficeChairGrey = AssemblyNames.OfficeChairGrey;

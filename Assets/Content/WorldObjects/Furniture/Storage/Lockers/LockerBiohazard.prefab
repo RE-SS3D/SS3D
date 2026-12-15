@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 1382314924633316155}
   - component: {fileID: 8429358960804803382}
   - component: {fileID: 832146680620009014}
+  - component: {fileID: 7981599414247425114}
   m_Layer: 0
   m_Name: LockerBiohazard
   m_TagString: Untagged
@@ -379,6 +380,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4848218332962930831}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &7981599414247425114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1332167931840853357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &2384738135303375797
 GameObject:
   m_ObjectHideFlags: 0

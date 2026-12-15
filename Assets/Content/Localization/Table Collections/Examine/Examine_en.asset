@@ -3878,6 +3878,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Localized: There's a splash of {0} on it.
     m_Metadata:
@@ -3961,6 +3963,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Localized: They're a nasty, ugly, evil, disease-ridden rodent with anger issues.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309152950315458560
     m_Localized: There are footprints in {0} on it.
     m_Metadata:
@@ -4449,6 +4453,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Localized: A cabinet for storing equipment.
+    m_Metadata:
+      m_Items: []
   - m_Id: 309177131715338240
     m_Localized: Mop
     m_Metadata:
@@ -4539,8 +4545,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310358040995336193
-    m_Localized: A wooden table frame. Apply a wood plank to fit a tabletop, or use
-      a wrench to dismantle it.
+    m_Localized: A wooden table frame. Apply a wood plank or carpet tile to fit a
+      tabletop, or use a wrench to dismantle it.
     m_Metadata:
       m_Items: []
   - m_Id: 310358040995336194
@@ -4590,6 +4596,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310358040999530500
     m_Localized: A machine circuit board for building a cargo delivery pad.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172141481984
+    m_Localized: Cargo pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310400172367974400
+    m_Localized: A heavy receiving pad for station cargo deliveries.
     m_Metadata:
       m_Items: []
   references:

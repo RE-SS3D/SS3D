@@ -16,6 +16,7 @@ namespace SS3D.Systems.Construction.Editor
         public const string GlassSheetPath = "Assets/Content/WorldObjects/Items/Functional/Materials/GlassSheet.prefab";
         public const string FloorTilePath = "Assets/Content/WorldObjects/Items/Functional/Generic/FloorTile.prefab";
         public const string WoodPlankPath = "Assets/Content/WorldObjects/Items/Functional/Materials/WoodPlank.prefab";
+        public const string SteelRodPath = "Assets/Content/WorldObjects/Items/Functional/Materials/SteelRod.prefab";
         public const string WelderPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Welder.prefab";
         public const string CrowbarPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Crowbar.prefab";
 
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Construction.Editor
             (GlassSheetPath, ConstructionMaterialKind.GlassSheet, 50, 20),
             (FloorTilePath, ConstructionMaterialKind.FloorTile, 20, 10),
             (WoodPlankPath, ConstructionMaterialKind.WoodPlank, 50, 1),
+            (SteelRodPath, ConstructionMaterialKind.SteelRod, 50, 1),
         };
 
         public static readonly (string Path, ConstructionToolKind Kind)[] Tools =

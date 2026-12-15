@@ -96,7 +96,9 @@ namespace SS3D.Systems.Assembly
 
         public static bool IsWoodAsset(string assetName) =>
             !string.IsNullOrEmpty(assetName)
-            && assetName.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0;
+            && (assetName.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0
+                || assetName.IndexOf("Poker", StringComparison.OrdinalIgnoreCase) >= 0
+                || assetName.IndexOf("Carpet", StringComparison.OrdinalIgnoreCase) >= 0);
 
         private static bool IsGlassAsset(string assetName) =>
             !string.IsNullOrEmpty(assetName)

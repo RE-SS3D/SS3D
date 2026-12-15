@@ -4,110 +4,34 @@ using SS3D.Systems.Tile;
 namespace SS3D.Systems.Assembly
 {
     /// <summary>
-    /// Declarative construction and deconstruction steps for freestanding furniture: steel and wooden
-    /// table chains, office chairs, lockers, and dinner booths. Concatenated into <see cref="AssemblyRecipes.Steps"/>.
+    /// Declarative construction and deconstruction steps for freestanding furniture:
+    /// material-driven steel, glass, wood, and poker table chains (/tg/ <c>table_frames.dm</c> +
+    /// <c>tables_racks.dm</c>), concatenated with all declarative furniture families and variants
+    /// from <see cref="AssemblyFurnitureFamilies"/>.
     /// </summary>
     public static class AssemblyFurnitureRecipes
     {
-        public static readonly IReadOnlyList<AssemblyStepRule> Steps = new[]
+        public static readonly IReadOnlyList<AssemblyStepRule> TableSteps = new[]
         {
-            // Clear-floor furniture construction (Build -> Furniture / Office chairs).
+            // Steel table frame from 2 steel rods (/tg/ rods.dm + table_frames.dm).
             new AssemblyStepRule
             {
                 GenericName = "AssemblyBuildSteelTableFrame",
                 Verb = "Steel table frame",
                 FromNode = AssemblyNodes.ClearFloor,
                 Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
+                ItemAssetName = AssemblyNames.SteelRod,
                 Count = 2,
                 Seconds = 2f,
                 Outcome = AssemblyOutcomeKind.PlaceTile,
                 ResultAssetName = AssemblyNames.TableFrameSteel,
                 Layer = TileLayer.FurnitureBase,
-                Priority = 33,
+                Priority = 35,
                 FacesBuilder = true,
                 CategoryPath = AssemblyRadialCategories.BuildFurniture,
             },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyBuildLocker",
-                Verb = "Locker",
-                FromNode = AssemblyNodes.ClearFloor,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
-                Count = 2,
-                Seconds = 1.5f,
-                Outcome = AssemblyOutcomeKind.PlaceTile,
-                ResultAssetName = AssemblyNames.Locker,
-                Layer = TileLayer.FurnitureBase,
-                Priority = 32,
-                FacesBuilder = true,
-                CategoryPath = AssemblyRadialCategories.BuildFurniture,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyBuildOfficeChair",
-                Verb = "Office chair",
-                FromNode = AssemblyNodes.ClearFloor,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
-                Count = 5,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.PlaceTile,
-                ResultAssetName = AssemblyNames.OfficeChair,
-                Layer = TileLayer.FurnitureBase,
-                Priority = 31,
-                FacesBuilder = true,
-                CategoryPath = AssemblyRadialCategories.BuildFurnitureOfficeChairs,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyBuildOfficeChairBlue",
-                Verb = "Blue chair",
-                FromNode = AssemblyNodes.ClearFloor,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
-                Count = 5,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.PlaceTile,
-                ResultAssetName = AssemblyNames.OfficeChairBlue,
-                Layer = TileLayer.FurnitureBase,
-                Priority = 30,
-                FacesBuilder = true,
-                CategoryPath = AssemblyRadialCategories.BuildFurnitureOfficeChairs,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyBuildOfficeChairGrey",
-                Verb = "Grey chair",
-                FromNode = AssemblyNodes.ClearFloor,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
-                Count = 5,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.PlaceTile,
-                ResultAssetName = AssemblyNames.OfficeChairGrey,
-                Layer = TileLayer.FurnitureBase,
-                Priority = 29,
-                FacesBuilder = true,
-                CategoryPath = AssemblyRadialCategories.BuildFurnitureOfficeChairs,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyBuildDinnerBooth",
-                Verb = "Dinner booth",
-                FromNode = AssemblyNodes.ClearFloor,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.SteelSheet,
-                Count = 2,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.PlaceTile,
-                ResultAssetName = AssemblyNames.DinnerBooth,
-                Layer = TileLayer.FurnitureBase,
-                Priority = 28,
-                FacesBuilder = true,
-                CategoryPath = AssemblyRadialCategories.BuildFurniture,
-            },
+
+            // Wooden table frame from 2 wood planks (/tg/ sheet_types.dm + table_frames.dm).
             new AssemblyStepRule
             {
                 GenericName = "AssemblyBuildWoodTableFrame",
@@ -125,7 +49,7 @@ namespace SS3D.Systems.Assembly
                 CategoryPath = AssemblyRadialCategories.BuildFurniture,
             },
 
-            // Steel table reversible chain (/tg/ table_frames.dm + tables_racks.dm).
+            // Steel table reversible chain (2 steel rods + 1 steel or glass sheet).
             new AssemblyStepRule
             {
                 GenericName = "AssemblyTableAddSteelTop",
@@ -166,7 +90,7 @@ namespace SS3D.Systems.Assembly
                 Seconds = 3f,
                 Outcome = AssemblyOutcomeKind.RemoveTile,
                 Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
+                ReturnAssetName = AssemblyNames.SteelRod,
                 ReturnCount = 2,
                 RequiresClearSurface = true,
                 Priority = 36,
@@ -198,7 +122,9 @@ namespace SS3D.Systems.Assembly
                 Outcome = AssemblyOutcomeKind.RemoveTile,
                 Layer = TileLayer.FurnitureBase,
                 ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 3,
+                ReturnCount = 1,
+                SecondaryReturnAssetName = AssemblyNames.SteelRod,
+                SecondaryReturnCount = 2,
                 RequiresClearSurface = true,
                 Priority = 36,
             },
@@ -230,13 +156,13 @@ namespace SS3D.Systems.Assembly
                 Layer = TileLayer.FurnitureBase,
                 ReturnAssetName = AssemblyNames.GlassSheet,
                 ReturnCount = 1,
-                SecondaryReturnAssetName = AssemblyNames.SteelSheet,
+                SecondaryReturnAssetName = AssemblyNames.SteelRod,
                 SecondaryReturnCount = 2,
                 RequiresClearSurface = true,
                 Priority = 36,
             },
 
-            // Wooden table reversible chain (/tg/ sheet_types.dm + table_frames.dm + tables_racks.dm).
+            // Wooden & poker table reversible chains (2 wood planks + 1 wood plank or 1 red carpet tile).
             new AssemblyStepRule
             {
                 GenericName = "AssemblyTableAddWoodTop",
@@ -248,6 +174,21 @@ namespace SS3D.Systems.Assembly
                 Seconds = 2f,
                 Outcome = AssemblyOutcomeKind.ReplaceTile,
                 ResultAssetName = AssemblyNames.TableWood,
+                Layer = TileLayer.FurnitureBase,
+                RequiresClearSurface = true,
+                Priority = 36,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "AssemblyTableAddPokerTop",
+                Verb = "Add carpet top",
+                FromNode = AssemblyNodes.TableFrameWood,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.FloorTileCarpet,
+                Count = 1,
+                Seconds = 2f,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.TablePoker,
                 Layer = TileLayer.FurnitureBase,
                 RequiresClearSurface = true,
                 Priority = 36,
@@ -298,85 +239,49 @@ namespace SS3D.Systems.Assembly
                 RequiresClearSurface = true,
                 Priority = 36,
             },
-
-            // Chairs & booths (/tg/ chair.dm: wrench dismantles into buildstack).
             new AssemblyStepRule
             {
-                GenericName = "AssemblyDismantleOfficeChair",
-                Verb = "Dismantle chair",
-                FromNode = AssemblyNodes.OfficeChair,
+                GenericName = "AssemblyTableRemovePokerTop",
+                Verb = "Remove carpet top",
+                FromNode = AssemblyNodes.TablePoker,
                 Requirement = AssemblyRequirementKind.Tool,
-                Tool = AssemblyToolKind.Wrench,
+                Tool = AssemblyToolKind.Screwdriver,
                 Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.RemoveTile,
+                Outcome = AssemblyOutcomeKind.ReplaceTile,
+                ResultAssetName = AssemblyNames.TableFrameWood,
                 Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 5,
+                ReturnAssetName = AssemblyNames.FloorTileCarpet,
+                ReturnCount = 1,
+                RequiresClearSurface = true,
                 Priority = 36,
             },
             new AssemblyStepRule
             {
-                GenericName = "AssemblyDismantleOfficeChairBlue",
-                Verb = "Dismantle chair",
-                FromNode = AssemblyNodes.OfficeChairBlue,
+                GenericName = "AssemblyDismantlePokerTable",
+                Verb = "Dismantle table",
+                FromNode = AssemblyNodes.TablePoker,
                 Requirement = AssemblyRequirementKind.Tool,
                 Tool = AssemblyToolKind.Wrench,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.RemoveTile,
-                Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 5,
-                Priority = 36,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyDismantleOfficeChairGrey",
-                Verb = "Dismantle chair",
-                FromNode = AssemblyNodes.OfficeChairGrey,
-                Requirement = AssemblyRequirementKind.Tool,
-                Tool = AssemblyToolKind.Wrench,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.RemoveTile,
-                Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 5,
-                Priority = 36,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyDismantleDinnerBooth",
-                Verb = "Dismantle booth",
-                FromNode = AssemblyNodes.DinnerBooth,
-                Requirement = AssemblyRequirementKind.Tool,
-                Tool = AssemblyToolKind.Wrench,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.RemoveTile,
-                Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 2,
-                Priority = 36,
-            },
-
-            // Ordinary locker deconstruction (/tg/ closets.dm: welder on open, unlocked, empty, unbolted locker, 4 s -> 2 steel).
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyDismantleLocker",
-                Verb = "Weld apart",
-                FromNode = AssemblyNodes.Locker,
-                Requirement = AssemblyRequirementKind.Tool,
-                Tool = AssemblyToolKind.Welder,
                 Seconds = 4f,
                 Outcome = AssemblyOutcomeKind.RemoveTile,
                 Layer = TileLayer.FurnitureBase,
-                ReturnAssetName = AssemblyNames.SteelSheet,
-                ReturnCount = 2,
-                RequiresOpen = true,
-                RequiresUnlocked = true,
-                RequiresEmptyStorage = true,
-                RequiresUnanchored = true,
-                UsesWorkCue = true,
+                ReturnAssetName = AssemblyNames.FloorTileCarpet,
+                ReturnCount = 1,
+                SecondaryReturnAssetName = AssemblyNames.WoodPlank,
+                SecondaryReturnCount = 2,
+                RequiresClearSurface = true,
                 Priority = 36,
             },
         };
+
+        public static readonly IReadOnlyList<AssemblyStepRule> Steps = BuildAllSteps();
+
+        private static AssemblyStepRule[] BuildAllSteps()
+        {
+            List<AssemblyStepRule> all = new(TableSteps.Count + 64);
+            all.AddRange(TableSteps);
+            all.AddRange(AssemblyFurnitureFamilies.ExpandSteps());
+            return all.ToArray();
+        }
     }
 }

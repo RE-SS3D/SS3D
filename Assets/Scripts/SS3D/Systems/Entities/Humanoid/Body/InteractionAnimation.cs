@@ -294,38 +294,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "AssemblyFinishFrame":
                 case "AssemblyTeardownMachine":
                 case "AssemblyWireRod":
-                // Furniture assembly and deconstruction steps.
-                case "AssemblyBuildSteelTableFrame":
-                case "AssemblyBuildLocker":
-                case "AssemblyBuildOfficeChair":
-                case "AssemblyBuildOfficeChairBlue":
-                case "AssemblyBuildOfficeChairGrey":
-                case "AssemblyBuildDinnerBooth":
-                case "AssemblyBuildWoodTableFrame":
-                case "AssemblyTableAddSteelTop":
-                case "AssemblyTableAddGlassTop":
-                case "AssemblyDismantleSteelTableFrame":
-                case "AssemblyTableRemoveSteelTop":
-                case "AssemblyDismantleSteelTable":
-                case "AssemblyTableRemoveGlassTop":
-                case "AssemblyDismantleGlassTable":
-                case "AssemblyTableAddWoodTop":
-                case "AssemblyDismantleWoodTableFrame":
-                case "AssemblyTableRemoveWoodTop":
-                case "AssemblyDismantleWoodTable":
-                case "AssemblyDismantleOfficeChair":
-                case "AssemblyDismantleOfficeChairBlue":
-                case "AssemblyDismantleOfficeChairGrey":
-                case "AssemblyDismantleDinnerBooth":
-                case "AssemblyDismantleLocker":
-                // Material crafting and stack conversion steps.
-                case "AssemblyCraftSteelRods":
-                case "AssemblyCraftFloorTiles":
-                case "AssemblyCraftWoodFloorTiles":
-                case "AssemblyWeldRodsToSteel":
-                case "AssemblyReinforceGlassWithRod":
-                case "AssemblyReinforceRodWithGlass":
-                case "AssemblyChopWoodLog":
                 // Wall panelling (WallPanels): fitting or prying a panel is wall work too.
                 case "WallPanelFit":
                 case "WallPanelFitSplit":
@@ -335,6 +303,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "NukeCutWires":
                     return WallWork;
                 default:
+                    // Declarative furniture family/variant, table, and material crafting steps.
+                    if (genericName.StartsWith("AssemblyBuild", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyDismantle", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyTable", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyCraft", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyReinforce", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyWeldRods", System.StringComparison.Ordinal)
+                        || genericName.StartsWith("AssemblyChopWood", System.StringComparison.Ordinal))
+                    {
+                        return WallWork;
+                    }
+
                     return None;
             }
         }

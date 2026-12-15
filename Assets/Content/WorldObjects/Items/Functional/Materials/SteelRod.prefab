@@ -129,6 +129,7 @@ GameObject:
   - component: {fileID: 7829680980916556598}
   - component: {fileID: 7781417181019158998}
   - component: {fileID: 2632315729323383200}
+  - component: {fileID: 398239002671270047}
   m_Layer: 10
   m_Name: SteelRod
   m_TagString: Untagged
@@ -365,6 +366,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.ItemAssembly
   _nodeOverride: 
+--- !u!114 &398239002671270047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ded81d8b6058635f0b8f04b6295b4143, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.ConstructionMaterial
+  _kind: 4
 --- !u!1 &8648817992091836969
 GameObject:
   m_ObjectHideFlags: 0

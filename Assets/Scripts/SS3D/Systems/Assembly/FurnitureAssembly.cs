@@ -56,7 +56,7 @@ namespace SS3D.Systems.Assembly
                     _placed = GetComponent<PlacedTileObject>();
                 }
 
-                return _placed != null ? _placed.NameString : string.Empty;
+                return _placed != null && _placed.tileObjectSO != null ? _placed.NameString : name;
             }
         }
 
@@ -250,6 +250,7 @@ namespace SS3D.Systems.Assembly
                 case AssemblyNodes.TableSteel:
                 case AssemblyNodes.TableGlass:
                 case AssemblyNodes.TableWood:
+                case AssemblyNodes.TablePoker:
                     sections.Add(new ExamineSection(ExamineText.Get(
                         AssemblyExamineKeys.TableDeconstructHint, AssemblyExamineKeys.TableDeconstructHintFallback)));
                     if (!IsSurfaceClear)
@@ -266,26 +267,29 @@ namespace SS3D.Systems.Assembly
                     sections.Add(new ExamineSection(ExamineText.Get(
                         AssemblyExamineKeys.WrenchDismantleHint, AssemblyExamineKeys.WrenchDismantleHintFallback)));
                     break;
-                case AssemblyNodes.Locker:
-                    if (!IsOpen)
+                default:
+                    if (_locker != null || node.StartsWith("Locker", StringComparison.Ordinal) || node == "SecurityLocker")
                     {
-                        return;
-                    }
+                        if (!IsOpen)
+                        {
+                            return;
+                        }
 
-                    if (!IsStorageEmpty)
-                    {
-                        sections.Add(new ExamineSection(ExamineText.Get(
-                            AssemblyExamineKeys.LockerNotEmptyHint, AssemblyExamineKeys.LockerNotEmptyHintFallback)));
-                    }
-                    else if (Anchored)
-                    {
-                        sections.Add(new ExamineSection(ExamineText.Get(
-                            AssemblyExamineKeys.LockerBoltedHint, AssemblyExamineKeys.LockerBoltedHintFallback)));
-                    }
-                    else if (!IsLocked)
-                    {
-                        sections.Add(new ExamineSection(ExamineText.Get(
-                            AssemblyExamineKeys.LockerDismantleHint, AssemblyExamineKeys.LockerDismantleHintFallback)));
+                        if (!IsStorageEmpty)
+                        {
+                            sections.Add(new ExamineSection(ExamineText.Get(
+                                AssemblyExamineKeys.LockerNotEmptyHint, AssemblyExamineKeys.LockerNotEmptyHintFallback)));
+                        }
+                        else if (Anchored)
+                        {
+                            sections.Add(new ExamineSection(ExamineText.Get(
+                                AssemblyExamineKeys.LockerBoltedHint, AssemblyExamineKeys.LockerBoltedHintFallback)));
+                        }
+                        else if (!IsLocked)
+                        {
+                            sections.Add(new ExamineSection(ExamineText.Get(
+                                AssemblyExamineKeys.LockerDismantleHint, AssemblyExamineKeys.LockerDismantleHintFallback)));
+                        }
                     }
 
                     break;
