@@ -20,6 +20,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("Each held item's grip (HeldItemPoses.asset).")]
         public HeldItemPoseLibrary HeldItemPoses;
 
+        [Tooltip("The whole-body poses on seats, by the seat's pose id (HumanSeatPoses.asset), authored in the viewer's Objects tab.")]
+        public SeatPoseLibrary SeatPoses;
+
         [Tooltip("The server turns the procedural body on for every humanoid that spawns.")]
         public bool OnByDefault;
 

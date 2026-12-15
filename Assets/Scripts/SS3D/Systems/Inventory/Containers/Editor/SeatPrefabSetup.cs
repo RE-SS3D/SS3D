@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Furniture;
 using UnityEditor;
 using UnityEngine;
@@ -15,31 +16,65 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     {
         private const string Chairs = "Assets/Content/WorldObjects/Furniture/Generic/Seats/Chairs/";
         private const string SitPointName = "SitPoint";
+        private const string SeatPosesPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanSeatPoses.asset";
 
         /// <summary>Each base chair and its seat's surface: height, and how far toward the front, metres (from <c>Chairs.fbx</c>).</summary>
-        private static readonly (string Path, Vector3 Spot)[] Seats =
+        private static readonly (string Path, Vector3 Spot, string PoseId)[] Seats =
         {
-            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f)),
-            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f)),
+            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f), "OfficeChair"),
+            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f), "Chair"),
         };
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.SeatPrefabSetup.RunBatch</c>.</summary>
         public static void RunBatch()
         {
-            Debug.Log($"[SeatPrefabSetup] Seats: updated {SetupAll()} prefab(s).");
+            Debug.Log($"[SeatPrefabSetup] Seats: updated {SetupAll()} prefab(s); seat pose library {(EnsureSeatPoses() ? "added" : "already set")}.");
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Makes the seat pose library (<c>HumanSeatPoses.asset</c>, which the viewer's Objects tab saves into) and sets it on the
+        /// procedural animation settings, unless they have one; true when it set one.
+        /// </summary>
+        public static bool EnsureSeatPoses()
+        {
+            string[] found = AssetDatabase.FindAssets("t:" + nameof(ProceduralAnimationSettings));
+            if (found.Length == 0)
+            {
+                Debug.LogWarning("[SeatPrefabSetup] No ProceduralAnimationSettings asset: the seat pose library is not set.");
+                return false;
+            }
+
+            ProceduralAnimationSettings settings = AssetDatabase.LoadAssetAtPath<ProceduralAnimationSettings>(AssetDatabase.GUIDToAssetPath(found[0]));
+            if (settings == null || settings.SeatPoses != null)
+            {
+                return false;
+            }
+
+            SeatPoseLibrary library = AssetDatabase.LoadAssetAtPath<SeatPoseLibrary>(SeatPosesPath);
+            if (library == null)
+            {
+                library = ScriptableObject.CreateInstance<SeatPoseLibrary>();
+                AssetDatabase.CreateAsset(library, SeatPosesPath);
+            }
+
+            SerializedObject serialized = new(settings);
+            serialized.FindProperty(nameof(ProceduralAnimationSettings.SeatPoses)).objectReferenceValue = library;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(settings);
+            return true;
         }
 
         /// <summary>How many prefabs it changed.</summary>
         public static int SetupAll()
         {
             int changed = 0;
-            foreach ((string path, Vector3 spot) in Seats)
+            foreach ((string path, Vector3 spot, string poseId) in Seats)
             {
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    if (!Apply(root, spot))
+                    if (!Apply(root, spot, poseId))
                     {
                         continue;
                     }
@@ -56,8 +91,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return changed;
         }
 
-        /// <summary>Makes <paramref name="root"/> a seat with its spot at <paramref name="spot"/>; false when it already was.</summary>
-        public static bool Apply(GameObject root, Vector3 spot)
+        /// <summary>
+        /// Makes <paramref name="root"/> a seat with its spot at <paramref name="spot"/>, sitting in pose <paramref name="poseId"/>;
+        /// false when it already was.
+        /// </summary>
+        public static bool Apply(GameObject root, Vector3 spot, string poseId)
         {
             bool changed = false;
             Transform sitPoint = root.transform.Find(SitPointName);
@@ -79,6 +117,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SerializedObject serialized = new(anchor);
             changed |= SetReference(serialized, "_sitTransform", sitPoint);
             changed |= SetReference(serialized, "_turns", root.transform);
+            SerializedProperty pose = serialized.FindProperty("_poseId");
+            if (pose.stringValue != poseId)
+            {
+                pose.stringValue = poseId;
+                changed = true;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return changed;
         }

@@ -24,6 +24,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Grip,
         /// <summary>The hold style's hand pose (arm, wrist, fingers, grip point): shared by every item held that way.</summary>
         Pose,
+        /// <summary>The body's pose on an object (a seat), by the object's pose id (<see cref="ViewerSeatEdit"/>).</summary>
+        Objects,
     }
 
     /// <summary>What a status line says, for its colour.</summary>

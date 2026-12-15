@@ -115,7 +115,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private static ViewerGizmo.Pointer ReadPointer()
+        internal static ViewerGizmo.Pointer ReadPointer()
         {
             Mouse mouse = Mouse.current;
             if (mouse == null)

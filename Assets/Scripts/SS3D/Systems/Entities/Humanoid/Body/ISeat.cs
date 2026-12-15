@@ -24,6 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The object that turns with the sitter (the chair).</summary>
         Transform Turns { get; }
 
+        /// <summary>Which whole-body pose the sitter takes (an entry of the seat pose library); the procedural pose when it has none.</summary>
+        string PoseId { get; }
+
         /// <summary>Where the hips go, world.</summary>
         Vector3 HipsPosition { get; }
 

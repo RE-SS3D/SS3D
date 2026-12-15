@@ -34,6 +34,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private VisualElement _gripBody;
         private VisualElement _poseBody;
+        private VisualElement _seatBody;
+        private readonly ViewerSeatPanel _seats;
 
         internal ViewerHoldEditorPanel(ViewerHoldSetup setup, ViewerHoldWidgets ui)
         {
@@ -41,6 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ui = ui;
             _refreshers = ui.Refreshers;
             _pose = new ViewerHoldPosePanel(setup, ui);
+            _seats = new ViewerSeatPanel(setup, ui);
         }
 
         /// <summary>Builds the editor plate on <paramref name="root"/>.</summary>
@@ -53,6 +56,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement tabs = El(plate, "ih-tabs");
             Tab(tabs, "ITEM GRIP", ViewerHoldTab.Grip, () => _setup.Edit != null && _setup.Edit.GripsDirty, "ih-hue-grip");
             Tab(tabs, "HAND POSE", ViewerHoldTab.Pose, () => _setup.HandPose.AnyDirty || (_setup.Edit != null && _setup.Edit.HandPosesDirty), "ih-hue-pose");
+            Tab(tabs, "OBJECTS", ViewerHoldTab.Objects, () => _setup.Seats.DirtyCount() > 0, "ih-hue-objects");
             BuildClipboard(plate);
 
             ScrollView scroll = new(ScrollViewMode.Vertical);
@@ -60,13 +64,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             plate.Add(scroll);
             _gripBody = El(scroll.contentContainer, "ih-body");
             _poseBody = El(scroll.contentContainer, "ih-body");
+            _seatBody = El(scroll.contentContainer, "ih-body");
             BuildGrip(_gripBody);
             _pose.Build(_poseBody);
+            _seats.Build(_seatBody);
             _refreshers.Add(() =>
             {
                 SetShown(_gripBody, _setup.Tab == ViewerHoldTab.Grip);
                 SetShown(_poseBody, _setup.Tab == ViewerHoldTab.Pose);
-                scroll.EnableInClassList("is-locked", !_setup.Target.Editing);
+                SetShown(_seatBody, _setup.Tab == ViewerHoldTab.Objects);
+                scroll.EnableInClassList("is-locked", !_setup.Target.Editing && _setup.Tab != ViewerHoldTab.Objects);
             });
 
             BuildActions(plate);
@@ -130,7 +137,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label banner = Txt(plate, string.Empty, "ih-note", "ih-note--warn", "ih-banner");
             _refreshers.Add(() =>
             {
-                string text = _setup.Target.EditBlock;
+                string text = _setup.Tab == ViewerHoldTab.Objects ? null : _setup.Target.EditBlock;
                 SetShown(banner, text != null);
                 if (text != null && banner.text != text)
                 {
@@ -143,6 +150,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildClipboard(VisualElement plate)
         {
             VisualElement clip = El(plate, "ih-clip");
+            _refreshers.Add(() => SetShown(clip, _setup.Tab != ViewerHoldTab.Objects));
             Label copy = Btn(clip, "COPY", () => _setup.Clipboard.Copy(), "ih-btn--small", "ih-hue-copy");
             Label paste = Btn(clip, "PASTE", () => _setup.Clipboard.Paste(), "ih-btn--small", "ih-hue-paste");
             Label text = Txt(clip, string.Empty, "ih-clip__text");
@@ -610,8 +618,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label compareNote = Txt(plate, string.Empty, "ih-note", "ih-compare__note");
             _refreshers.Add(() =>
             {
+                SetShown(compare, _setup.Tab != ViewerHoldTab.Objects);
                 bool nothing = _setup.DirtyCount() == 0;
-                bool carry = _setup.Target.Context == ViewerHoldContext.Carry;
+                bool carry = _setup.Target.Context == ViewerHoldContext.Carry || _setup.Tab == ViewerHoldTab.Objects;
                 seg.EnableInClassList("is-locked", !carry);
                 string text = !carry ? "COMPARE IS FOR THE CARRY HOLD"
                     : _setup.Stage.Compare == ViewerHoldCompare.Pending ? string.Empty
@@ -636,8 +645,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 bool grip = _setup.Tab == ViewerHoldTab.Grip;
                 bool dirty = _setup.Saving.CurrentDirty;
-                revert.text = grip ? "REVERT ITEM" : "REVERT POSE";
-                save.text = grip ? "SAVE ITEM" : "SAVE POSE";
+                bool seat = _setup.Tab == ViewerHoldTab.Objects;
+                revert.text = grip ? "REVERT ITEM" : seat ? "REVERT SEAT" : "REVERT POSE";
+                save.text = grip ? "SAVE ITEM" : seat ? "SAVE SEAT" : "SAVE POSE";
                 revert.EnableInClassList("is-off", !dirty);
                 save.EnableInClassList("is-off", !dirty);
                 int count = _setup.DirtyCount();

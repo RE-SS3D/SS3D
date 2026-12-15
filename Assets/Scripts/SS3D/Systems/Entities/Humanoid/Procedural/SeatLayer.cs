@@ -1,12 +1,16 @@
+using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// Sitting (catalog U23), laid over the posed body. Seated, the hips go to the seat (<see cref="ProceduralBodyState.SeatHips"/>),
-    /// tipped back a little, the legs bend so the feet rest on the floor in front of it, and free hands rest on the thighs.
-    /// Everything above the hips keeps what the body posed (the aim, a held item, the look).
+    /// Sitting (catalog U23), laid over the posed body. A seat with an authored pose (<see cref="SeatPoseLibrary"/>, the
+    /// viewer's Objects tab) puts every bone it names in that pose, the hips placed from the seat's spot; aiming or in a
+    /// combat stance, the upper body keeps what the body posed. A seat without one sits procedurally: the hips go to the seat
+    /// (<see cref="ProceduralBodyState.SeatHips"/>), tipped back a little, the legs bend so the feet rest on the floor in
+    /// front of it, and free hands rest on the thighs; everything above the hips keeps what the body posed (the aim, a held
+    /// item, the look).
     /// <para>
     /// Sitting down and getting up are never snapped (owner, 2026-12-15). The server moves the root at once, so whenever the
     /// body takes or leaves a seat, or its root jumps while it does, this layer starts from the pose the body showed last
@@ -31,6 +35,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Vector3 _fromHips;
         private Quaternion _fromHipsRotation;
         private bool _hasShown;
+        /// <summary>Each authored pose's bones on this rig, by the pose's bone order (null where the rig has none).</summary>
+        private readonly Dictionary<HumanoidKeyPose, Transform[]> _poseBones = new();
+        private HashSet<Transform> _upperBody;
         private bool _wasSeated;
         private Vector3 _lastRoot;
         private float _lastYaw;
@@ -104,6 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _bones = rig.WholeBodyBones();
+            _upperBody = new HashSet<Transform>(rig.UpperBodyBones());
             _shown = new Quaternion[_bones.Length];
             _from = new Quaternion[_bones.Length];
         }
@@ -144,8 +152,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Hips on the seat, the legs bent to the floor in front of it, the hands on the thighs when they are free.</summary>
-        private static void PoseSeated(ProceduralFrame frame)
+        private void PoseSeated(ProceduralFrame frame)
         {
+            if (frame.State.SeatPose != null)
+            {
+                PoseAuthored(frame, frame.State.SeatPose);
+                return;
+            }
+
             ProceduralRig rig = frame.Rig;
             ProceduralBodySettings settings = frame.Body;
             Transform root = frame.Root;
@@ -170,6 +184,38 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 RestHand(frame, rig.ArmLeft, rig.LegLeft, facing, -1f, settings);
                 RestHand(frame, rig.ArmRight, rig.LegRight, facing, 1f, settings);
             }
+        }
+
+        /// <summary>
+        /// The seat's authored pose: every bone it names, and the hips from the seat's spot. In a combat stance the spine, chest
+        /// and arms keep what the body posed, so the aim and the gun hold still work seated.
+        /// </summary>
+        private void PoseAuthored(ProceduralFrame frame, HumanoidKeyPose pose)
+        {
+            ProceduralRig rig = frame.Rig;
+            if (!_poseBones.TryGetValue(pose, out Transform[] bones))
+            {
+                bones = new Transform[pose.BoneCount];
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    bones[i] = rig.FindBone(pose.GetBoneName(i));
+                }
+
+                _poseBones[pose] = bones;
+            }
+
+            bool keepsUpperBody = frame.Combat.Mode != HumanoidCombatMode.Peaceful;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                Transform bone = bones[i];
+                if (bone != null && bone != rig.Hips && !(keepsUpperBody && _upperBody.Contains(bone)))
+                {
+                    bone.localRotation = pose.GetLocalRotation(i);
+                }
+            }
+
+            Quaternion facing = frame.State.SeatFacing;
+            rig.Hips.SetPositionAndRotation(frame.State.SeatSpot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
         }
 
         private static void PlaceFoot(TwoBoneChain leg, Vector3 floor, Quaternion facing, float side, float ankleHeight,

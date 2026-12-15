@@ -203,6 +203,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.Seated = seat.Phase is SeatPhase.SittingDown or SeatPhase.Seated;
                 state.SeatHips = seat.HipsPosition;
                 state.SeatFacing = seat.Facing;
+                state.SeatSpot = seat.SitTransform.position;
+                state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
             }
 
             _procedural.BodyState = state;

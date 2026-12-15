@@ -59,6 +59,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 SeatHips;
         /// <summary>The way the seat faces, about up.</summary>
         public Quaternion SeatFacing;
+        /// <summary>The seat's spot (its surface under the hips), world: what an authored seat pose's hips are relative to.</summary>
+        public Vector3 SeatSpot;
+        /// <summary>The seat's authored whole-body pose (<see cref="SeatPoseLibrary"/>); null sits in the procedural pose.</summary>
+        public HumanoidKeyPose SeatPose;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

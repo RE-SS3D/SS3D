@@ -21,7 +21,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockers = LockerPrefabSetup.SetupAll();
             int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
-            int seats = SeatPrefabSetup.SetupAll();
+            int seats = SeatPrefabSetup.SetupAll() + (SeatPrefabSetup.EnsureSeatPoses() ? 1 : 0);
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int janitor = JanitorPrefabSetup.SetupAll();
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockers = LockerPrefabSetup.SetupAll();
             int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
-            int seats = SeatPrefabSetup.SetupAll();
+            int seats = SeatPrefabSetup.SetupAll() + (SeatPrefabSetup.EnsureSeatPoses() ? 1 : 0);
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int janitor = JanitorPrefabSetup.SetupAll();

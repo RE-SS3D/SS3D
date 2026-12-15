@@ -16,7 +16,7 @@ todos:
     status: completed
   - id: objects-tab
     content: "Pose viewer: Objects tab beside Item holds; lists seat prefabs, sits the body in one, edits the whole-body pose (bone gizmo, hips offset, mirror, seed from the Animator Sit clip), saves to SeatPoseLibrary with undo and dirty marks"
-    status: pending
+    status: completed
   - id: rolling-seat
     content: "Office chairs: seated movement at scoot speed with swivel; the chair follows the body on every peer while occupied; dragging an occupied seat drags its sitter through the body drag path"
     status: pending
@@ -41,12 +41,13 @@ todos:
 
 > Status: in-progress
 
-**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. Not yet: the Objects tab, rolling, the flop, the shove, the booth, the PlayMode and mppm scenarios, docs.
+**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab followed the same day (see below). Not yet: rolling, the flop, the shove, the booth, the PlayMode and mppm scenarios, docs.
 
 **Built differently from the design below (first slice):**
 - The seat's state (sitter, phase, turn) is three SyncVars on `SeatAnchor` (`Systems/Furniture/Seats/`), not body-timeline events: it is the seat's state, and analyzer SS3D0006 keeps SyncVars out of body code. The body reaches the seat only through `ISeat` and `SeatRegistry` (Entities), so Entities doesn't depend on Furniture.
 - The sit-down doesn't walk to the seat with the gait. The server puts the root on the seat at once (reach 1.5 m); every peer's `SeatLayer` eases from the pose it showed into the seated one over the sit-down, the torso leaning over the knees on the way, and restarts from what it shows if the root's jump reaches it after the seat's change. The get-up runs the same way to the exit spot.
-- Until the Objects tab exists, the seated pose is procedural: hips on the seat (`SeatAnchor._hipsOffset`), legs bent by IK to the floor, free hands on the thighs; tunables under Body → Seated (`SeatHipsTilt`, `SeatFootForward`, `SeatFootSpread`, `SeatHand*`, `SeatTransitionLean`). The Objects tab will author a whole-body pose over it.
+- The Objects tab (Item holds panel, third tab) edits a whole-body pose per seat **pose id** (`SeatAnchor._poseId`: Chair, OfficeChair), not per prefab, so variants and same-shaped seats share one. It sits the viewer body on a mesh copy of the seat picked from every `ISeat` prefab under Assets/Content; rings turn the picked bone (click a dot or a chip), arrows move the hips (TOOL MOVE), the panel types angles and the hips' place; START POSE, RESET BONE, REVERT, SAVE and its own Ctrl+Z steps. SAVE writes `HumanSeatPoses.asset` (`SeatPoseLibrary`, on `ProceduralAnimationSettings.SeatPoses`); the game's `SeatLayer` puts a seat with a saved pose in it (hips from the seat's spot; in a combat stance the upper body keeps the aim), and one without in the procedural pose below. A pose id with nothing saved starts from the idle pose with the legs bent over the seat.
+- Without a saved pose the seated pose is procedural: hips on the seat (`SeatAnchor._hipsOffset`), legs bent by IK to the floor, free hands on the thighs; tunables under Body → Seated (`SeatHipsTilt`, `SeatFootForward`, `SeatFootSpread`, `SeatHand*`, `SeatTransitionLean`). The Objects tab will author a whole-body pose over it.
 - Move keys turn the seat in 45° steps (`SeatRules.TurnStepDegrees`); every peer turns the chair toward the replicated yaw at 300°/s. The turned chair isn't saved with the map yet.
 > Catalog: [U23 Buckle to a chair or bed](../milestones/expected-content.md) (expected, Unscheduled)
 > /tg/: `code/game/objects/buckling.dm` `buckle_mob`, `code/game/objects/structures/beds_chairs/chair.dm` `/obj/structure/chair`, `/obj/structure/chair/office`

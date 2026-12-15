@@ -25,6 +25,10 @@ namespace SS3D.Systems.Furniture
         [Tooltip("Nudges the hips from the seat's spot, in the spot's frame (x right, y up, z forward), metres.")]
         [SerializeField] private Vector3 _hipsOffset = new(0f, 0.08f, 0f);
 
+        [Tooltip("The whole-body pose the sitter takes, by its id in the seat pose library (the viewer's Objects tab authors it). "
+            + "Seats that sit alike share one.")]
+        [SerializeField] private string _poseId = "Chair";
+
         [Tooltip("The object a move key turns while someone sits (the chair's root). The seat's network object when unset.")]
         [SerializeField] private Transform _turns;
 
@@ -46,6 +50,8 @@ namespace SS3D.Systems.Furniture
         public bool Exists => this != null;
 
         public SeatPhase Phase => _phase.Value;
+
+        public string PoseId => _poseId;
 
         /// <summary>The body that sits here, or is getting in or out; null when empty.</summary>
         public GameObject Sitter => _sitter;

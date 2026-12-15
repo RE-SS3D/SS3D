@@ -57,6 +57,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Framing = new ViewerHoldFraming(this);
             Clipboard = new ViewerHoldClipboard(this);
             Outfit = new ViewerHoldOutfit(viewer);
+            Seats = new ViewerSeatEdit(this);
         }
 
         /// <summary>What the last save, scan or refusal said, for the panel.</summary>
@@ -143,6 +144,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>What the body wears while the mode runs.</summary>
         internal ViewerHoldOutfit Outfit { get; }
 
+        /// <summary>The Objects tab: the body's pose on a seat.</summary>
+        internal ViewerSeatEdit Seats { get; }
+
         internal ViewerHoldCatalog Catalog => _catalog;
 
         internal ViewerHandPose HandPose => _handPose;
@@ -179,6 +183,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 if (_target.Tab != value)
                 {
+                    bool seats = value == ViewerHoldTab.Objects;
+                    if (seats || _target.Tab == ViewerHoldTab.Objects)
+                    {
+                        Gizmos.Cancel();
+                        if (seats && _active)
+                        {
+                            Seats.Show();
+                        }
+                        else
+                        {
+                            Seats.Hide();
+                        }
+                    }
+
                     _target.Tab = value;
                     PicksChanged();
                 }
@@ -370,6 +388,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 Revert();
             }
+            else if (Tab == ViewerHoldTab.Objects)
+            {
+                Seats.Revert();
+            }
             else
             {
                 Poses.RevertPose();
@@ -487,7 +509,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // The panel guards each of its parts itself.
             _view?.Tick();
-            Guard(Gizmos.Update, "The gizmo");
+            Guard(Tab == ViewerHoldTab.Objects ? Seats.Tick : Gizmos.Update, "The gizmo");
             Guard(Arm.Tick, "The arm's follow");
             Guard(Framing.Tick, "The camera");
             Guard(Stage.Tick, "The point or the pause");
@@ -499,7 +521,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal void PoseHolds()
         {
-            if (_active && _edit != null)
+            if (_active && Tab == ViewerHoldTab.Objects)
+            {
+                Guard(Seats.Pose, "Posing the seat");
+            }
+            else if (_active && _edit != null)
             {
                 Guard(Posing.Pose, "Posing the hold");
             }
@@ -508,7 +534,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The item's outline and the hand axes at each shown hand, the gizmo, and the joints of the hand pose, unless hidden.</summary>
         internal void DrawGizmos()
         {
-            if (_active && _edit != null && Gizmos.Shown)
+            if (_active && Tab == ViewerHoldTab.Objects)
+            {
+                Guard(Seats.Draw, "Drawing the seat gizmo");
+            }
+            else if (_active && _edit != null && Gizmos.Shown)
             {
                 Guard(Gizmos.Draw, "Drawing the gizmo");
             }
@@ -538,15 +568,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // Undo and redo -----------------------------------------------------------------------------------------------------
 
         /// <summary>There is an edit to undo.</summary>
-        public bool CanUndo => _history.CanUndo;
+        public bool CanUndo => Tab == ViewerHoldTab.Objects ? Seats.CanUndo : _history.CanUndo;
 
         /// <summary>There is an undone edit to redo.</summary>
-        public bool CanRedo => _history.CanRedo;
+        public bool CanRedo => Tab == ViewerHoldTab.Objects ? Seats.CanRedo : _history.CanRedo;
 
         /// <summary>Ctrl+Z: puts back the state before the last edit (switching to its item when it was on another).</summary>
         public void Undo()
         {
-            if (_history.TryUndo(out ViewerHoldSnapshot restore, out string label))
+            if (Tab == ViewerHoldTab.Objects)
+            {
+                Seats.Undo();
+            }
+            else if (_history.TryUndo(out ViewerHoldSnapshot restore, out string label))
             {
                 Restore(restore);
                 Say($"Undid {label}.", ViewerStatusKind.Info);
@@ -560,7 +594,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Ctrl+Y or Ctrl+Shift+Z: does the last undone edit again.</summary>
         public void Redo()
         {
-            if (_history.TryRedo(out ViewerHoldSnapshot restore, out string label))
+            if (Tab == ViewerHoldTab.Objects)
+            {
+                Seats.Redo();
+            }
+            else if (_history.TryRedo(out ViewerHoldSnapshot restore, out string label))
             {
                 Restore(restore);
                 Say($"Redid {label}.", ViewerStatusKind.Info);
@@ -731,6 +769,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             Stage.ModeChanged();
             Framing.Frame();
+            if (Tab == ViewerHoldTab.Objects)
+            {
+                Seats.Show();
+            }
         }
 
         private void Leave()
@@ -738,6 +780,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _active = false;
             TargetChanged();
             Gizmos.Cancel();
+            Seats.Hide();
             _view?.Hide();
             DisposeCopies();
             Outfit.Strip();
