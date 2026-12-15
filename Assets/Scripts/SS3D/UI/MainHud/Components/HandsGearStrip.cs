@@ -6,11 +6,16 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
-    /// Bottom-center gear strip (belt/ID/pocket/back) + the two hand slots, active hand marked with the
-    /// accent-rust border wrapper from the mockup.
+    /// The two hand wells at the bottom centre, with belt, ID and back hanging off their left and the pocket off their
+    /// right (the UI bible's hands strip, HandsGearStrip.uss): the hands alone make up the strip's layout, so its centre
+    /// is theirs. Each hand is a wide 110 x 80 well with L or R in its inner top corner; the gear wells are 64 px.
     /// </summary>
     public class HandsGearStrip : VisualElement
     {
+        private const float GearWellSize = 64f;
+        private const float HandWellWidth = 110f;
+        private const float HandWellHeight = 80f;
+
         public enum GearSlot
         {
             Belt,
@@ -58,27 +63,31 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>The two hand wells; readouts about what the hands hold (the disk pinpointer chip) hang above it.</summary>
         public VisualElement HandsGroup { get; }
 
+        /// <summary>What hangs off the hands' right: the pocket, then the EVA switches (MainHudView adds them).</summary>
+        public VisualElement SideGroup { get; }
+
         public HandsGearStrip(MainHudIconSet icons)
         {
             AddToClassList("hands-gear-strip");
 
-            _belt = CreateGearSlot(GearSlot.Belt, "Belt", icons.Belt, 64);
-            _id = CreateGearSlot(GearSlot.Id, "ID", icons.Id, 64);
-            _pocket = CreateGearSlot(GearSlot.Pocket, "Pocket", icons.Pocket, 64);
-            _back = CreateGearSlot(GearSlot.Back, "Back", icons.Back, 64);
+            _belt = CreateGearSlot(GearSlot.Belt, "Belt", icons.Belt, GearWellSize);
+            _id = CreateGearSlot(GearSlot.Id, "ID", icons.Id, GearWellSize);
+            _pocket = CreateGearSlot(GearSlot.Pocket, "Pocket", icons.Pocket, GearWellSize);
+            _back = CreateGearSlot(GearSlot.Back, "Back", icons.Back, GearWellSize);
 
             VisualElement gear = new();
             gear.AddToClassList("hands-gear-strip__gear");
             gear.Add(_belt);
             gear.Add(_id);
-            gear.Add(_pocket);
             gear.Add(_back);
 
-            VisualElement divider = new();
-            divider.AddToClassList("hands-gear-strip__divider");
+            // The pocket on the hands' right (owner, 2026-12-15).
+            SideGroup = new VisualElement();
+            SideGroup.AddToClassList("hands-gear-strip__side");
+            SideGroup.Add(_pocket);
 
-            _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft, 96);
-            _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight, 96);
+            _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft);
+            _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight);
 
             HandsGroup = new VisualElement();
             HandsGroup.AddToClassList("hands-gear-strip__hands");
@@ -92,8 +101,8 @@ namespace SS3D.UI.MainHud.Components
             HandsGroup.Add(dualLink);
 
             Add(gear);
-            Add(divider);
             Add(HandsGroup);
+            Add(SideGroup);
 
             SetActiveHand(leftIsActive: true);
         }
@@ -114,12 +123,11 @@ namespace SS3D.UI.MainHud.Components
                 return;
             }
 
-            inventorySlot.ItemIcon = itemIcon;
-            inventorySlot.SlotLabel = string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
+            // The pocket is only its glyph (owner, 2026-12-15): what is in it shows in its panel, never on the well.
+            bool pocket = slot == GearSlot.Pocket;
+            inventorySlot.ItemIcon = pocket ? null : itemIcon;
+            inventorySlot.SlotLabel = pocket || string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
         }
-
-        /// <summary>Panel-space bounds of a gear slot, used to anchor its storage panel near the click.</summary>
-        public Rect GetGearSlotWorldBound(GearSlot slot) => GetGearSlot(slot).worldBound;
 
         public InventorySlot GetGearInventorySlot(GearSlot slot) => GetGearSlot(slot);
 
@@ -165,7 +173,7 @@ namespace SS3D.UI.MainHud.Components
             InventorySlot inventorySlot = GetGearSlot(slot);
             if (inventorySlot != null)
             {
-                inventorySlot.StackCount = count;
+                inventorySlot.StackCount = slot == GearSlot.Pocket ? 0 : count;
             }
         }
 
@@ -216,6 +224,7 @@ namespace SS3D.UI.MainHud.Components
         private InventorySlot CreateGearSlot(GearSlot slot, string label, Sprite emptyIcon, float size)
         {
             InventorySlot inventorySlot = CreateSlot(label, emptyIcon, size);
+            inventorySlot.AddToClassList("hands-gear-strip__slot--" + slot.ToString().ToLowerInvariant());
             inventorySlot.RegisterCallback<ClickEvent>(_ =>
             {
                 if (_dragMoved)
@@ -239,10 +248,13 @@ namespace SS3D.UI.MainHud.Components
             return inventorySlot;
         }
 
-        private InventorySlot CreateHandSlot(HandSlot slot, string label, Sprite emptyIcon, float size)
+        private InventorySlot CreateHandSlot(HandSlot slot, string label, Sprite emptyIcon)
         {
-            InventorySlot inventorySlot = CreateSlot(label, emptyIcon, size);
+            InventorySlot inventorySlot = CreateSlot(label, emptyIcon, HandWellHeight);
             bool left = slot == HandSlot.Left;
+            inventorySlot.SetWellSize(HandWellWidth, HandWellHeight);
+            inventorySlot.AddToClassList("inventory-slot--wide");
+            inventorySlot.ShowHandMark(left);
             inventorySlot.RegisterCallback<ClickEvent>(_ =>
             {
                 if (_dragMoved)

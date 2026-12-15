@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _definitions:
   - {fileID: 11400000, guid: d99e98a85a454aa78e8ba7c97cd24aac, type: 2}
+  - {fileID: 11400000, guid: bb24967d334c84fc19e7fa535a5ad4ae, type: 2}
+  - {fileID: 11400000, guid: 6a83f7f53288f1778b1bea0eed881e2f, type: 2}
   - {fileID: 11400000, guid: a87e4464db394d5f8654200fb1ff86b5, type: 2}
   - {fileID: 11400000, guid: 3811b090211345b4a26e045f79fff852, type: 2}
   - {fileID: 11400000, guid: 73d3a657fbd843ca9322010b37e41b65, type: 2}

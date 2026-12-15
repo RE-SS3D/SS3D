@@ -181,7 +181,7 @@ namespace SS3D.Systems.Testing
             return hole ?? throw new InvalidOperationException($"breach_hull: {candidates} hull walls between air and space, none cleared");
         }
 
-        private static bool IsHullBetweenAirAndSpace(AtmosSimulation simulation, TileCoord coord, int index)
+        internal static bool IsHullBetweenAirAndSpace(AtmosSimulation simulation, TileCoord coord, int index)
         {
             if (simulation.CellMeta[index].State != AtmosCellState.Blocked) return false;
             return IsAirAcross(simulation, coord, 1, 0) || IsAirAcross(simulation, coord, 0, 1);

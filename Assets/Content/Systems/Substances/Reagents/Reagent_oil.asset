@@ -23,12 +23,33 @@ MonoBehaviour:
   _flashPointKelvin: 480
   _metabolismRate: 1
   _overdoseThresholdMl: 50
+  _solidHeatCapacity: 400
+  _liquidHeatCapacity: 500
+  _gasHeatCapacity: 300
+  _latentHeatOfFusion: 30000
+  _latentHeatOfVaporisation: 70000
+  _gasForm:
+    _enabled: 0
+    _visualProfile:
+      ScatterColor: {r: 0, g: 0, b: 0, a: 0}
+      ScatterStrength: 0
+      EmissionColor: {r: 0, g: 0, b: 0, a: 0}
+      EmissionIntensity: 0
+      DistortionScale: 0
+      TurbulenceScale: 0
+      GroundPool: 0
+    _symbol: 
+    _panelColor:
+      serializedVersion: 2
+      rgba: 4287794570
+    _toxic: 0
   _floor:
     _hasColours: 1
     _deep: {r: 0.035, g: 0.03, b: 0.025, a: 1}
     _thin: {r: 0.1, g: 0.085, b: 0.06, a: 0.95}
     _gloss: 1
     _lumps: 0
+    _speckle: 0
     _glow: 0
     _sheen: 1
     _fizz: 0
