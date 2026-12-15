@@ -37,6 +37,7 @@ namespace SS3D.Systems.Liquids
         {
             _tiles = tiles;
             _heat = new FloorLiquidHeat(tiles, kinds.Traits, kinds.Points, new AtmosFloorLiquidAir());
+            MatterTick.Reactions.Subscribe(OnReactions);
             AtmosIgnition.Exposed += OnHeatExposed;
             RangedShotResolver.ServerSurfaceProjectileImpact += OnSurfaceProjectileImpact;
             _floating = new GameObject(nameof(FloorLiquidFloating)).AddComponent<FloorLiquidFloating>();
@@ -76,8 +77,16 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        /// <summary>The reactions stage: fires burn and spread.</summary>
-        public void React(float seconds) => _heat.Burn(seconds);
+        /// <summary>One reactions stage: fires burn and spread, under the audit.</summary>
+        public void Burn()
+        {
+            bool audited = MatterAudit.Begin("SS3D.Liquids.Fire", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
+            _heat.Burn(MatterTick.Seconds);
+            if (audited)
+            {
+                MatterAudit.End();
+            }
+        }
 
         /// <summary>Every step: the air's heat is felt, drains drain, bodies in a burning pool catch, and items float.</summary>
         public void Step(float seconds)
@@ -108,6 +117,7 @@ namespace SS3D.Systems.Liquids
 
         public void Dispose()
         {
+            MatterTick.Reactions.Unsubscribe(OnReactions);
             AtmosIgnition.Exposed -= OnHeatExposed;
             RangedShotResolver.ServerSurfaceProjectileImpact -= OnSurfaceProjectileImpact;
             if (_floating != null)
@@ -118,6 +128,15 @@ namespace SS3D.Systems.Liquids
             if (Server == this)
             {
                 Server = null;
+            }
+        }
+
+        // The floor's fires are held while its liquid is.
+        private void OnReactions()
+        {
+            if (!MatterTick.Liquids.Paused)
+            {
+                Burn();
             }
         }
 

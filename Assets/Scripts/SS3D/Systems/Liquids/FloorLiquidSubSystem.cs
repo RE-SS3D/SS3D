@@ -65,13 +65,11 @@ namespace SS3D.Systems.Liquids
         {
             base.OnStartServer();
             Channel.Subscribe(TickServer);
-            MatterTick.Reactions.Subscribe(ReactServer);
         }
 
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
-            MatterTick.Reactions.Unsubscribe(ReactServer);
             _tiles?.Dispose();
             _tiles = null;
             _terrain?.StopWatching();
@@ -175,30 +173,6 @@ namespace SS3D.Systems.Liquids
             float floorY = FloorLiquidGround.TryFloorUnder(point, out float floor) ? floor : point.y;
             Vector2 at = new(point.x - tile.Grid.x, point.z - tile.Grid.y);
             return tiles.Pour(tile, at, floorY, mix, kelvin);
-        }
-
-        // The reactions stage: the floor's fires, held while the liquid is.
-        private void ReactServer()
-        {
-            if (!Channel.Paused)
-            {
-                BurnFloor();
-            }
-        }
-
-        private void BurnFloor()
-        {
-            if (!IsServerInitialized || _hazards == null)
-            {
-                return;
-            }
-
-            bool audited = MatterAudit.Begin("SS3D.Liquids.Fire", SubSystems.TryGet(out SubstancesSubSystem matter) ? matter.Ledger : null);
-            _hazards.React(MatterTick.Seconds);
-            if (audited)
-            {
-                MatterAudit.End();
-            }
         }
 
         private void TickServer()
