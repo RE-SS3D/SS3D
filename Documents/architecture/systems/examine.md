@@ -23,7 +23,7 @@ Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `Examinable
 - **Shift (hold)** → name + presented job (others) + `ExamineData` details + health lines (`CharacterExamineDetail`). Tier 0 (self + others): state + one consolidated appearance sentence (`I` vs `he`). Tier 1 (self only): short feel lines (`I feel dizzy`), then "You are presenting: Name, Job". Quiet when healthy. Health rebuilds each frame while held. Does not open the paperdoll.
 - **Shift, no target** → nothing (design §2: nothing under the cursor never means yourself).
 - **Search** (radial petal or **Shift+Click** shortcut) → persistent paperdoll on **other** characters only. Same Discover/`CmdRunInteraction` path; client opens UI via `SearchClientInteraction` → `ExamineSubSystem.RequestCharacterWindow`.
-- **Click-to-take** — `TakeFromCharacterInteraction` on anyone in reach: 1.5 s dead/unconscious, 3 s open, 4.5 s blind into a hidden slot; a conscious victim gets `TakeFromCharacterWarning` (private feed line; becomes a target-only action line in Phase 5). The window closes out of reach.
+- **Click-to-take** — `TakeFromCharacterInteraction` on anyone in reach: 1.5 s dead/unconscious, 3 s open, 4.5 s blind into a hidden slot; a conscious victim gets `TakeFromCharacterWarning` (private feed line; becomes a target-only action line in Phase 5). The window closes out of reach. A click on an **empty** slot while the active hand holds something puts it on (`PutOnCharacterInteraction`, same windups and warning, `action.put_on`); `CharacterExamineWindowView.HoldingItem` gates that click, and the server picks take or put in `CharacterSlotInteractions.TryCreate`.
 - **Hidden slots** — on a conscious target, pockets and suit storage show occupied (`InventorySlot.Unknown`, "?") or empty (`BuildSlots(inventory, revealHidden)`). UI-only: the SyncList still reaches every client ([TECH_DEBT](../TECH_DEBT.md) §1.31). Clothing covering other slots is not modelled. Slot↔`ContainerType`: `CharacterExamineSlotContainerMap`.
 
 **Editor:** **SS3D → Data → Rebuild All UI Catalogs** (the Examine builder runs inside the umbrella). Hand Search wiring: `HandsPrefabSetup.Wire` / `HumanPrefabRecipes`.
@@ -50,7 +50,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/IdentificationCardExaminable.cs` (owner/role lines) / `StructuralIntegrityExaminable.cs` (damaged/cracked lines for walls, windows and tables; added by `StructuralIntegrityPrefabSetup`) — content-provider examples
 - `Examine/Editor/` — localization JSON export/import menus; `ExamineIdentificationKeySetup` seeds keys (no menu): `AddExamineFeedbackKeys` writes every tagged and new key from its fallback constant
 - `Inventory/Interactions/SearchInteraction.cs` / `HandSearchExtension.cs` — paperdoll open as Help Instant
-- `Inventory/Containers/CharacterLootUtility.cs` / `Inventory/Interactions/TakeFromCharacterInteraction.cs`
+- `Inventory/Containers/CharacterLootUtility.cs` / `Inventory/Interactions/TakeFromCharacterInteraction.cs` / `Inventory/Interactions/PutOnCharacterInteraction.cs` / `Interactions/CharacterSlotInteractions.cs`
 - UITK examine is `SS3D.UI.Examine` (avoids Systems↔MachineInterface cycle)
 
 ## Extension points

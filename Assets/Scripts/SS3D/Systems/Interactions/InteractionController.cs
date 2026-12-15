@@ -488,32 +488,26 @@ namespace SS3D.Systems.Interactions
                 takerInventory = GetComponentInChildren<HumanInventory>();
             }
 
+            // A filled slot is a take, an empty one with something in hand a put (inventory-storage.md §9).
             if (victimInventory == null
                 || !CharacterLootUtility.IsOtherCharacter(takerInventory, victimInventory)
-                || !CharacterExamineContentBuilder.TryGetItemInSlot(victimInventory, slot, out Item item))
+                || !CharacterSlotInteractions.TryCreate(hand, victimInventory, slot, out CharacterSlotInteractions.Request request))
             {
                 TargetRejectTakeFromCharacter(Owner);
                 return;
             }
 
-            // Anyone in reach (inventory-storage.md §9); an alert victim takes longer and is warned.
-            bool incapacitated = CharacterLootUtility.IsLootable(victimInventory);
-            bool blind = !incapacitated && CharacterExamineContentBuilder.IsHiddenWhileAlert(slot);
-            Vector3 point = victimInventory.transform.position;
-            InteractionEvent interactionEvent = new(hand, item, point, Vector3.up);
-            TakeFromCharacterInteraction interaction = new(
-                victimInventory, slot, item, CharacterLootUtility.TakeSeconds(incapacitated, blind));
-
-            if (!interaction.CanInteract(interactionEvent) || !hand.CanExecuteInteraction(interaction))
+            InteractionEvent interactionEvent = new(hand, request.Item, victimInventory.transform.position, Vector3.up);
+            if (!request.Interaction.CanInteract(interactionEvent) || !hand.CanExecuteInteraction(request.Interaction))
             {
                 TargetRejectTakeFromCharacter(Owner);
                 return;
             }
 
-            InteractionReference reference = hand.Interact(interactionEvent, interaction);
-            TrackActiveInteraction(hand, reference, interaction);
-            TargetTakeFromCharacterStarted(Owner, (byte)slot, interaction.DelaySeconds, reference.Id);
-            TakeFromCharacterWarning.ServerWarn(NetworkObject, victimInventory, blind, item);
+            InteractionReference reference = hand.Interact(interactionEvent, request.Interaction);
+            TrackActiveInteraction(hand, reference, request.Interaction);
+            TargetTakeFromCharacterStarted(Owner, (byte)slot, request.Interaction.ClientDelay, reference.Id);
+            TakeFromCharacterWarning.ServerWarn(NetworkObject, victimInventory, request.Blind, request.Item, request.IsPut);
         }
 
         [TargetRpc]
