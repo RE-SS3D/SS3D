@@ -53,7 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Whether the body runs with the run toggle at <paramref name="toggle"/>: boots, health and a drag can stop it.</summary>
         private bool RunsWith(bool toggle) => toggle && (_evaGear == null || !_evaGear.MagbootsAnchored)
-            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging;
+            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging && !SeatRegistry.TryGetSeatOf(gameObject, out _);
 
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
@@ -263,8 +263,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
                 : 1f;
 
+            float rollFactor = SeatRegistry.IsRolling(gameObject) ? SeatRules.RollSpeedFactor : 1f;
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor;
+                   * WadeSpeedFactor * rollFactor;
         }
 
         /// <summary>

@@ -23,7 +23,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         /// <summary>A root that moves further than this in a frame, metres (squared), or turns more than <see cref="JumpDegrees"/>, jumped.</summary>
         private const float JumpDistanceSquared = 0.04f;
-        private const float JumpDegrees = 20f;
+        /// <remarks>Above a spinning seat's turn in a slow frame (540°/s at 9 fps), which is a turn, not a jump.</remarks>
+        private const float JumpDegrees = 60f;
         /// <summary>A root jump that arrives after the seat's change gets at least this long to ease, seconds.</summary>
         private const float ShortestCarrySeconds = 0.3f;
 

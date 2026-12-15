@@ -29,13 +29,14 @@ namespace SS3D.Systems.Furniture
             + "Seats that sit alike share one.")]
         [SerializeField] private string _poseId = "Chair";
 
-        [Tooltip("The object a move key turns while someone sits (the chair's root). The seat's network object when unset.")]
+        [Tooltip("The object that follows the sitter round, and along when it rolls (the chair's root). The seat's network object when unset.")]
         [SerializeField] private Transform _turns;
+
+        [Tooltip("The seat rolls (an office chair): the sitter's move keys move it, the chair following the body, instead of spinning in place.")]
+        [SerializeField] private bool _rolls;
 
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
-        /// <summary>The yaw a move key turned the seat to, degrees; every peer turns <see cref="Turns"/> toward it while someone sits.</summary>
-        private readonly SyncVar<float> _turnYaw = new();
 
         private GameObject _sitter;
         private float _phaseStartedAt;
@@ -52,6 +53,8 @@ namespace SS3D.Systems.Furniture
         public SeatPhase Phase => _phase.Value;
 
         public string PoseId => _poseId;
+
+        public bool Rolls => _rolls;
 
         /// <summary>The body that sits here, or is getting in or out; null when empty.</summary>
         public GameObject Sitter => _sitter;
@@ -114,7 +117,6 @@ namespace SS3D.Systems.Furniture
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         public void ServerOccupy(NetworkObject body)
         {
-            _turnYaw.Value = Turns.eulerAngles.y;
             _occupant.Value = body;
             _phase.Value = SeatPhase.SittingDown;
         }
@@ -128,16 +130,7 @@ namespace SS3D.Systems.Furniture
             _occupant.Value = null;
         }
 
-        /// <summary>Server: a move key turns the seat to <paramref name="yaw"/> degrees.</summary>
-        public void ServerTurnTo(float yaw) => _turnYaw.Value = yaw;
 
-        /// <summary>Where the seat's spot will be once <see cref="Turns"/> has turned to <paramref name="yaw"/>.</summary>
-        public Vector3 SpotAtYaw(float yaw)
-        {
-            Transform turns = Turns;
-            Quaternion by = Quaternion.Euler(0f, yaw - turns.eulerAngles.y, 0f);
-            return turns.position + (by * (SitTransform.position - turns.position));
-        }
 
         private void HandleOccupantChanged(NetworkObject previous, NetworkObject next, bool asServer)
         {
@@ -193,27 +186,40 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>
+        /// A seat follows its sitter on every peer once they're down (a fixed seat spins with them, a rolling one rolls too), after the body's root is drawn for the frame and before the body poses
+        /// (<c>ProceduralGameBody</c>, order 5): the spot under the root, facing the way the body faces. The server's place is the
+        /// one its network transform sends, where the seat stays when the sitter gets up.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (_sitter == null || _phase.Value != SeatPhase.Seated)
+            {
+                return;
+            }
+
+            Transform turns = Turns;
+            Transform body = _sitter.transform;
+            Vector3 forward = Vector3.ProjectOnPlane(body.forward, Vector3.up);
+            if (forward.sqrMagnitude < 1e-6f)
+            {
+                return;
+            }
+
+            // Turn the seat so its spot faces the body's way, then move it so the spot is over the root.
+            Vector3 spotForward = Vector3.ProjectOnPlane(SitTransform.forward, Vector3.up);
+            float turn = spotForward.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(spotForward, forward, Vector3.up) : 0f;
+            turns.rotation = Quaternion.AngleAxis(turn, Vector3.up) * turns.rotation;
+            Vector3 offset = body.position - SitTransform.position;
+            turns.position += new Vector3(offset.x, 0f, offset.z);
+        }
+
         private void HandleUpdate(ref EventContext context, in UpdateEvent e)
         {
             if (IsServerInitialized && _phase.Value != SeatPhase.Empty && _occupant.Value == null)
             {
                 // The sitter despawned (left the round, was gibbed): the seat is free.
                 ServerRelease();
-            }
-
-            if (_sitter == null)
-            {
-                return;
-            }
-
-            // Every peer turns the seat toward the yaw a move key set, at the same rate, while someone sits.
-            Transform turns = Turns;
-            float yaw = turns.eulerAngles.y;
-            float target = _turnYaw.Value;
-            if (Mathf.Abs(Mathf.DeltaAngle(yaw, target)) > 0.01f)
-            {
-                float next = Mathf.MoveTowardsAngle(yaw, target, SeatRules.TurnRate * Time.deltaTime);
-                turns.rotation = Quaternion.Euler(turns.eulerAngles.x, next, turns.eulerAngles.z);
             }
         }
     }

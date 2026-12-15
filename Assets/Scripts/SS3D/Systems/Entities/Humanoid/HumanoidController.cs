@@ -315,11 +315,16 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             EnsureInputReady();
             SubscribeToInput();
-            if (_bodyStateMachine != null && !_bodyStateMachine.Capabilities.CanMove)
+            if (_bodyStateMachine != null && _bodyStateMachine.Snapshot.State == BodyState.Seated)
+            {
+                // Seated, holding the run key stands up; the move keys spin a fixed seat or roll a rolling one, in the step
+                // (owner, 2026-12-15).
+                _bodyStateMachine.OwnerSeatedInput(InputToWorld(MovementControls.Movement.ReadValue<Vector2>()), RunKeyHeld, Time.deltaTime);
+            }
+
+            if (_bodyStateMachine != null && !_bodyStateMachine.Capabilities.CanMove && !_bodyStateMachine.Capabilities.CanRotate)
             {
                 OnSpeedChanged(0);
-                // Seated, a move key turns the seat and holding the run key stands up (owner, 2026-12-15).
-                _bodyStateMachine.OwnerSeatedInput(InputToWorld(MovementControls.Movement.ReadValue<Vector2>()), RunKeyHeld, Time.deltaTime);
                 return false;
             }
 

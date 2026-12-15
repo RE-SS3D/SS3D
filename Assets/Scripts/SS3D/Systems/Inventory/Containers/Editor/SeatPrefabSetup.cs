@@ -8,7 +8,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): makes the chairs seats (catalog U23). Adds a
-    /// <c>SitPoint</c> child on the seat's surface, facing the way the chair faces (+Z: the backrest is at -Z in
+    /// <c>SitPoint</c> child on the seat's surface (the office chair rolls), facing the way the chair faces (+Z: the backrest is at -Z in
     /// <c>Chairs.fbx</c>), and a <see cref="SeatAnchor"/> on the root that turns the whole chair. The colour variants inherit
     /// both. Idempotent: an existing sit point keeps its place, so a hand-tuned one survives a rerun.
     /// </summary>
@@ -19,10 +19,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string SeatPosesPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanSeatPoses.asset";
 
         /// <summary>Each base chair and its seat's surface: height, and how far toward the front, metres (from <c>Chairs.fbx</c>).</summary>
-        private static readonly (string Path, Vector3 Spot, string PoseId)[] Seats =
+        private static readonly (string Path, Vector3 Spot, string PoseId, bool Rolls)[] Seats =
         {
-            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f), "OfficeChair"),
-            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f), "Chair"),
+            (Chairs + "Office/OfficeChair.prefab", new Vector3(0f, 0.46f, -0.03f), "OfficeChair", true),
+            (Chairs + "Plastic/PlasticChair.prefab", new Vector3(0f, 0.42f, -0.03f), "Chair", false),
         };
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.SeatPrefabSetup.RunBatch</c>.</summary>
@@ -69,12 +69,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public static int SetupAll()
         {
             int changed = 0;
-            foreach ((string path, Vector3 spot, string poseId) in Seats)
+            foreach ((string path, Vector3 spot, string poseId, bool rolls) in Seats)
             {
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    if (!Apply(root, spot, poseId))
+                    if (!Apply(root, spot, poseId, rolls))
                     {
                         continue;
                     }
@@ -92,10 +92,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
-        /// Makes <paramref name="root"/> a seat with its spot at <paramref name="spot"/>, sitting in pose <paramref name="poseId"/>;
-        /// false when it already was.
+        /// Makes <paramref name="root"/> a seat with its spot at <paramref name="spot"/>, sitting in pose <paramref name="poseId"/>,
+        /// rolling on the sitter's move keys when <paramref name="rolls"/>; false when it already was.
         /// </summary>
-        public static bool Apply(GameObject root, Vector3 spot, string poseId)
+        public static bool Apply(GameObject root, Vector3 spot, string poseId, bool rolls)
         {
             bool changed = false;
             Transform sitPoint = root.transform.Find(SitPointName);
@@ -121,6 +121,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             if (pose.stringValue != poseId)
             {
                 pose.stringValue = poseId;
+                changed = true;
+            }
+
+            SerializedProperty rolling = serialized.FindProperty("_rolls");
+            if (rolling.boolValue != rolls)
+            {
+                rolling.boolValue = rolls;
                 changed = true;
             }
 

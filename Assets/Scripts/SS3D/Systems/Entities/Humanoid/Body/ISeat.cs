@@ -21,8 +21,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The seat's spot: on its surface under the hips, facing the way the sitter faces.</summary>
         Transform SitTransform { get; }
 
-        /// <summary>The object that turns with the sitter (the chair).</summary>
+        /// <summary>The object that follows the sitter round and along (the chair).</summary>
         Transform Turns { get; }
+
+        /// <summary>The seat rolls (an office chair): the move keys move it with the sitter; a fixed one spins in place.</summary>
+        bool Rolls { get; }
 
         /// <summary>Which whole-body pose the sitter takes (an entry of the seat pose library); the procedural pose when it has none.</summary>
         string PoseId { get; }
@@ -33,9 +36,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The way the sitter faces, about up.</summary>
         Quaternion Facing { get; }
 
-        /// <summary>Where the spot will be once <see cref="Turns"/> has turned to <paramref name="yaw"/> degrees.</summary>
-        Vector3 SpotAtYaw(float yaw);
-
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         void ServerOccupy(NetworkObject body);
 
@@ -43,8 +43,5 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>Server: the sitter has gone.</summary>
         void ServerRelease();
-
-        /// <summary>Server: a move key turns the seat to <paramref name="yaw"/> degrees.</summary>
-        void ServerTurnTo(float yaw);
     }
 }

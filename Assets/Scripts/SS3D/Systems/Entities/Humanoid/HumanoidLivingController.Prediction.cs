@@ -373,7 +373,17 @@ namespace SS3D.Systems.Entities.Humanoid
             if (enabled && !RootIsRagdolls)
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
-                if (input.Has(BodyMoveFlags.Halt))
+                bool spins = SeatRegistry.IsSpinning(gameObject);
+                if (!spins)
+                {
+                    _move.SeatSpin = 0f;
+                }
+
+                if (spins && !input.Has(BodyMoveFlags.Halt))
+                {
+                    SpinStep(input, sideEffects, deltaTime);
+                }
+                else if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
                 }
@@ -539,6 +549,30 @@ namespace SS3D.Systems.Entities.Humanoid
             // moved, see MovedShare).
             PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             return sprint;
+        }
+
+        /// <summary>
+        /// Seated in a fixed seat: the body stays put and spins (<see cref="SeatRules.Spin"/>), toward a held move key, else toward
+        /// what it looks or aims at (holding the look, right mouse), else coasting; the seat follows (<c>SeatAnchor</c>).
+        /// </summary>
+        private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        {
+            Vector3 keys = new(input.Intent.x, 0f, input.Intent.z);
+            bool held = keys.sqrMagnitude > 0.01f
+                || input.Facing is BodyFacing.Look or BodyFacing.Aim or BodyFacing.Held or BodyFacing.Throw;
+            float heldYaw = keys.sqrMagnitude > 0.01f ? Quaternion.LookRotation(keys, Vector3.up).eulerAngles.y : input.FacingYaw;
+            float yaw = SeatRules.Spin(transform.eulerAngles.y, ref _move.SeatSpin, held, heldYaw, deltaTime);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            _move.Rotation = transform.rotation;
+            _move.Position = transform.position;
+            _move.Movement = Vector3.zero;
+            if (sideEffects)
+            {
+                IntendedMovement = Vector3.zero;
+                TargetMovement = Vector3.zero;
+                PlaceMovementTarget();
+                PublishLocomotionVelocity(Vector3.zero, 0f);
+            }
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>

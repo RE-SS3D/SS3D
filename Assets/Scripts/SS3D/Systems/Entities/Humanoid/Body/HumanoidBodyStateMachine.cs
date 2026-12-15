@@ -79,7 +79,14 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
 
         public BodyAnimationSnapshot Snapshot => _snapshot;
-        public BodyCapabilities Capabilities => BodyCapabilities.ForState(_snapshot.State);
+        /// <summary>
+        /// What the state allows. Seated, the body turns once down (spinning a fixed seat), and moves too in a rolling one;
+        /// the seat follows it (<c>SeatAnchor</c>).
+        /// </summary>
+        public BodyCapabilities Capabilities => _snapshot.State != BodyState.Seated ? BodyCapabilities.ForState(_snapshot.State)
+            : SeatRegistry.IsRolling(gameObject) ? BodyCapabilities.RollingSeat()
+            : SeatRegistry.IsSpinning(gameObject) ? BodyCapabilities.SpinningSeat()
+            : BodyCapabilities.ForState(BodyState.Seated);
         public HumanoidCombatMode CombatMode => _snapshot.CombatMode;
 
         /// <summary>How many one-shot events this peer has applied, wrapping: what <c>mppm:body-timeline</c> watches.</summary>
@@ -671,31 +678,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        internal void RequestTurnSeat(float yaw)
-        {
-            if (IsServerInitialized)
-            {
-                _seating.ServerTurn(yaw);
-            }
-            else
-            {
-                CmdTurnSeat(yaw);
-            }
-        }
-
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
         private void CmdStandFromSeat() => ServerTryStand();
-
-        [AuthorityCheck(AuthorityKind.Revalidated)]
-        [ServerRpc]
-        private void CmdTurnSeat(float yaw)
-        {
-            if (RpcInput.IsFinite(yaw))
-            {
-                _seating.ServerTurn(Mathf.Repeat(yaw, 360f));
-            }
-        }
 
         [Server]
         public void ApplyStagger(float duration = -1f, Vector3? hitFrom = null)

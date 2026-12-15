@@ -20,12 +20,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>How long the run key (Space) is held to stand up; a tap doesn't (owner, 2026-12-15).</summary>
         public const float HoldToStandSeconds = 0.35f;
 
-        /// <summary>A seat turns in steps of this many degrees toward a held move key (owner, 2026-12-15; /tg/'s <c>handle_rotation</c>).</summary>
-        public const float TurnStepDegrees = 45f;
-
-        /// <summary>How fast a seat turns to the new step, degrees a second.</summary>
-        public const float TurnRate = 300f;
-
         /// <summary>How far from the seat's spot the body steps off when it gets up, metres.</summary>
         public const float ExitDistance = 0.6f;
 
@@ -38,8 +32,55 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Only a body that has finished sitting down gets up; one still lowering finishes first.</summary>
         public static bool MayStand(SeatPhase phase) => phase == SeatPhase.Seated;
 
-        /// <summary>A move key turns the seat only once its sitter is down.</summary>
-        public static bool MayTurn(SeatPhase phase) => phase == SeatPhase.Seated;
+        /// <summary>
+        /// A rolling seat (an office chair) moves on the move keys with its sitter, at this share of the walk, and never runs: the
+        /// run key stands up (owner, 2026-12-15; /tg/ office chairs move only when pushed, recorded as a departure).
+        /// </summary>
+        public const float RollSpeedFactor = 0.6f;
+
+        /// <summary>The fastest a seat spins, degrees a second.</summary>
+        public const float SpinMaxRate = 540f;
+
+        /// <summary>How fast a held direction speeds the spin up or slows it toward that direction, degrees a second squared.</summary>
+        public const float SpinAcceleration = 1080f;
+
+        /// <summary>How fast a spin nobody holds dies away, degrees a second squared: let go early and the seat coasts round.</summary>
+        public const float SpinFriction = 180f;
+
+        /// <summary>The spin a held direction asks for per degree still to turn, a second: it settles on the direction without passing it.</summary>
+        public const float SpinSettleGain = 4f;
+
+        /// <summary>The sitter spins the seat: a fixed (not rolling) seat, once the sitter has finished sitting down.</summary>
+        public static bool Spins(SeatPhase phase, bool rollingSeat) => !rollingSeat && phase == SeatPhase.Seated;
+
+        /// <summary>
+        /// One step of a seat's spin (owner, 2026-12-15): a held direction (a move key, the look) turns the seat toward it and
+        /// settles there; with none held the spin carries on and dies away (<see cref="SpinFriction"/>), so letting go part way
+        /// spins the seat round. Returns the new yaw, degrees; <paramref name="rate"/> is the spin, degrees a second.
+        /// </summary>
+        public static float Spin(float yaw, ref float rate, bool held, float heldYaw, float deltaTime)
+        {
+            if (held)
+            {
+                float left = Mathf.DeltaAngle(yaw, heldYaw);
+                float wanted = Mathf.Clamp(left * SpinSettleGain, -SpinMaxRate, SpinMaxRate);
+                rate = Mathf.MoveTowards(rate, wanted, SpinAcceleration * deltaTime);
+                if (Mathf.Abs(left) < 0.5f && Mathf.Abs(rate) < 10f)
+                {
+                    rate = 0f;
+                    return Mathf.Repeat(heldYaw, 360f);
+                }
+            }
+            else
+            {
+                rate = Mathf.MoveTowards(rate, 0f, SpinFriction * deltaTime);
+            }
+
+            return Mathf.Repeat(yaw + (rate * deltaTime), 360f);
+        }
+
+        /// <summary>The sitter rolls the seat: it rolls, and the sitter has finished sitting down.</summary>
+        public static bool Rolls(SeatPhase phase, bool rollingSeat) => rollingSeat && phase == SeatPhase.Seated;
 
         /// <summary>How far through a phase that started <paramref name="elapsed"/> seconds ago, 0–1; a seated or empty seat is through.</summary>
         public static float Progress(SeatPhase phase, float elapsed)
@@ -52,13 +93,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             };
 
             return length <= 0f ? 1f : Mathf.Clamp01(elapsed / length);
-        }
-
-        /// <summary>The yaw a move key turns the seat to: the move's direction, to the nearest <see cref="TurnStepDegrees"/>.</summary>
-        public static float StepYaw(Vector3 worldMove)
-        {
-            float yaw = Mathf.Atan2(worldMove.x, worldMove.z) * Mathf.Rad2Deg;
-            return Mathf.Repeat(Mathf.Round(yaw / TurnStepDegrees) * TurnStepDegrees, 360f);
         }
 
         /// <summary>

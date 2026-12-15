@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// down puts the body's root on the seat's spot at once and the seat counts the sit-down's time (<see cref="SeatPhase"/>);
     /// getting up puts the root where it steps off and counts the get-up's. Every peer's procedural body animates from the pose
     /// it showed into the new one over the same time (<c>SeatLayer</c>), so the root's jump never shows. On the owner it reads
-    /// the seated controls: a held move key turns the seat, holding the run key stands up (owner, 2026-12-15).
+    /// the seated control that isn't movement: holding the run key stands up (owner, 2026-12-15).
     /// </summary>
     internal sealed class BodySeating
     {
@@ -22,7 +22,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         // The owner's controls.
         private float _runHeldFor;
         private bool _standSent;
-        private float _turnSent = float.NaN;
         /// <summary>The frame the controls were last read: a living body asks from its frame and from its tick.</summary>
         private int _readFrame = -1;
 
@@ -65,25 +64,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _seat.ServerSetPhase(SeatPhase.GettingUp);
             BodyMover.ServerTeleport(_body.gameObject, exit, _seat.Facing);
             return true;
-        }
-
-        /// <summary>Server: a move key turns the seat to the step nearest <paramref name="yaw"/> degrees, the sitter with it.</summary>
-        public void ServerTurn(float yaw)
-        {
-            if (_seat == null || !_seat.Exists || !SeatRules.MayTurn(_seat.Phase))
-            {
-                return;
-            }
-
-            yaw = Mathf.Repeat(Mathf.Round(yaw / SeatRules.TurnStepDegrees) * SeatRules.TurnStepDegrees, 360f);
-            if (Mathf.Abs(Mathf.DeltaAngle(_seat.Turns.eulerAngles.y, yaw)) < 1f)
-            {
-                return;
-            }
-
-            Vector3 spot = OnFloor(_seat.SpotAtYaw(yaw));
-            _seat.ServerTurnTo(yaw);
-            BodyMover.ServerTeleport(_body.gameObject, spot, Quaternion.Euler(0f, yaw, 0f));
         }
 
         /// <summary>
@@ -134,8 +114,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
-        /// The owner, while its body can't move: a move key turns the seat (sent when the step it points to changes), and the
-        /// run key held for <see cref="SeatRules.HoldToStandSeconds"/> stands up (sent once per hold).
+        /// The owner, seated: the run key held for <see cref="SeatRules.HoldToStandSeconds"/> stands up (sent once per hold). The
+        /// move keys spin or roll the seat in the body's own step (<see cref="SeatRules.Spin"/>).
         /// </summary>
         public void OwnerInput(Vector3 worldMove, bool runHeld, float deltaTime)
         {
@@ -149,7 +129,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             {
                 _runHeldFor = 0f;
                 _standSent = false;
-                _turnSent = float.NaN;
                 return;
             }
 
@@ -163,22 +142,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 _standSent = true;
                 _body.RequestStand();
             }
-
-            worldMove.y = 0f;
-            if (worldMove.sqrMagnitude < 0.04f)
-            {
-                _turnSent = float.NaN;
-                return;
-            }
-
-            float yaw = SeatRules.StepYaw(worldMove);
-            if (yaw.Equals(_turnSent) || Mathf.Abs(Mathf.DeltaAngle(seat.Turns.eulerAngles.y, yaw)) < 1f)
-            {
-                return;
-            }
-
-            _turnSent = yaw;
-            _body.RequestTurnSeat(yaw);
         }
 
         private Vector3 OnFloor(Vector3 point) => new(point.x, _floorY, point.z);

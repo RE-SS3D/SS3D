@@ -30,24 +30,64 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void OnlyASeatedBodyStandsOrTurns()
+        public void OnlyASeatedBodyStands()
         {
             Assert.IsTrue(SeatRules.MayStand(SeatPhase.Seated));
             Assert.IsFalse(SeatRules.MayStand(SeatPhase.SittingDown), "still sitting down");
             Assert.IsFalse(SeatRules.MayStand(SeatPhase.GettingUp), "already getting up");
-            Assert.IsTrue(SeatRules.MayTurn(SeatPhase.Seated));
-            Assert.IsFalse(SeatRules.MayTurn(SeatPhase.SittingDown));
         }
 
-        [TestCase(0f, 1f, 0f)]
-        [TestCase(1f, 0f, 90f)]
-        [TestCase(0f, -1f, 180f)]
-        [TestCase(-1f, 0f, 270f)]
-        [TestCase(1f, 1f, 45f)]
-        [TestCase(1f, 0.2f, 90f)]
-        public void MoveKeyTurnsToNearestStep(float x, float z, float yaw)
+        [Test]
+        public void HeldDirectionSpinsTheSeatRoundAndSettlesOnIt()
         {
-            Assert.AreEqual(yaw, SeatRules.StepYaw(new Vector3(x, 0f, z)), 0.001f);
+            float yaw = 0f;
+            float rate = 0f;
+            for (int i = 0; i < 200; i++)
+            {
+                yaw = SeatRules.Spin(yaw, ref rate, true, 180f, 0.02f);
+            }
+
+            Assert.AreEqual(180f, yaw, 0.5f, "settles on the held direction");
+            Assert.AreEqual(0f, rate, 0.01f);
+        }
+
+        [Test]
+        public void HeldDirectionNeverOvershootsFar()
+        {
+            float yaw = 0f;
+            float rate = 0f;
+            float furthest = 0f;
+            for (int i = 0; i < 200; i++)
+            {
+                yaw = SeatRules.Spin(yaw, ref rate, true, 90f, 0.02f);
+                furthest = Mathf.Max(furthest, Mathf.DeltaAngle(0f, yaw));
+            }
+
+            Assert.Less(furthest, 95f);
+        }
+
+        [Test]
+        public void LettingGoPartWayCoastsTheSeatRound()
+        {
+            float yaw = 0f;
+            float rate = 0f;
+            for (int i = 0; i < 15; i++)
+            {
+                yaw = SeatRules.Spin(yaw, ref rate, true, 180f, 0.02f);
+            }
+
+            float atRelease = rate;
+            float turned = 0f;
+            for (int i = 0; i < 400; i++)
+            {
+                float before = yaw;
+                yaw = SeatRules.Spin(yaw, ref rate, false, 0f, 0.02f);
+                turned += Mathf.Abs(Mathf.DeltaAngle(before, yaw));
+            }
+
+            Assert.Greater(atRelease, 100f, "it was spinning when let go");
+            Assert.AreEqual(0f, rate, 0.01f, "the spin dies away");
+            Assert.Greater(turned, atRelease * atRelease / (2f * SeatRules.SpinFriction) * 0.9f, "it coasts on by the spin's own momentum");
         }
 
         [Test]
@@ -67,6 +107,28 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(Vector3.left * SeatRules.ExitDistance, spots[1]);
             Assert.AreEqual(Vector3.right * SeatRules.ExitDistance, spots[2]);
             Assert.AreEqual(Vector3.back * SeatRules.ExitDistance, spots[3]);
+        }
+
+        [Test]
+        public void OnlyASeatedSitterRollsARollingSeat()
+        {
+            Assert.IsTrue(SeatRules.Rolls(SeatPhase.Seated, true));
+            Assert.IsFalse(SeatRules.Rolls(SeatPhase.Seated, false), "a fixed seat turns instead");
+            Assert.IsFalse(SeatRules.Rolls(SeatPhase.SittingDown, true), "not while sitting down");
+            Assert.IsFalse(SeatRules.Rolls(SeatPhase.GettingUp, true), "not while getting up");
+        }
+
+        [Test]
+        public void RollingSeatMovesAndTurnsButNeverRuns()
+        {
+            BodyCapabilities rolling = BodyCapabilities.RollingSeat();
+            BodyCapabilities seated = BodyCapabilities.ForState(BodyState.Seated);
+
+            Assert.IsTrue(rolling.CanMove && rolling.CanRotate);
+            Assert.IsFalse(rolling.CanRun);
+            Assert.AreEqual(seated.CanUseHands, rolling.CanUseHands);
+            Assert.IsFalse(seated.CanMove, "a fixed seat holds the body still");
+            Assert.That(SeatRules.RollSpeedFactor, Is.InRange(0.1f, 1f));
         }
     }
 }

@@ -414,6 +414,7 @@ MonoBehaviour:
   _hipsOffset: {x: 0, y: 0.08, z: 0}
   _poseId: OfficeChair
   _turns: {fileID: 8213111319263450463}
+  _rolls: 1
 --- !u!1 &5218468364695561986
 GameObject:
   m_ObjectHideFlags: 0
