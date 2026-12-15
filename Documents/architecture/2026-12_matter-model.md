@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is planned (Decisions 62–80), not built.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95).
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -413,7 +413,21 @@ Decisions 62–80, planned 2026-12-15 in a self-grill with a blind questioner (t
 
 **Rig lane** (one visit, editor and player builds):
 
-- [ ] `gate`: `matter_perf.py` (room and `--room 0`): the liquid step no worse than phase 4's `gate`, the atmos tick no worse but vapour's share, and the first `SS3D.Matter.Exchange` numbers, recorded with no budget (Decision 59); `liquid_perf.py` no worse; atlas bytes and patch bandwidth before and after; `scenarios:Environment` and `scenarios:Atmos`.
+- [x] `gate`: `matter_perf.py` (room and `--room 0`): the liquid step no worse than phase 4's `gate`, the atmos tick no worse but vapour's share, and the first `SS3D.Matter.Exchange` numbers, recorded with no budget (Decision 59); `liquid_perf.py` no worse; atlas bytes and patch bandwidth before and after; `scenarios:Environment` and `scenarios:Atmos`.
+
+**Phase 5 `gate`'s numbers** (development players in headless gamescope, Ryzen 7 5700X, 2026-12-15, at `3872fcaf0`). `matter_perf.py`, ms a tick, p50 / p95, flooded:
+
+| Sample | Phase 4 | Phase 5 without vapour | Phase 5, before Decision 85 | Phase 5 |
+|---|---|---|---|---|
+| Room, atmos | 5.5 / 6.1 | 5.8 / 6.2 | 11.1 / 12.0 | 11.1 / 12.1 |
+| Room, liquid | 22.3 / 32.3 | p95 34.4 | 21.7 / 35.9 | 23.8 / 39.3 |
+| Room, exchange | none | not recorded | 1.6 / 2.0 | 1.9 / 2.0 |
+| Station, atmos | 4.9 / 5.5 | 5.3 / 5.9 | 6.5 / 7.4 | 6.4 / 7.3 |
+| Station, liquid | 5.2 / 10.3 | p95 11.3 | 5.1 / 12.7 | 5.3 / 12.3 |
+| Station, exchange | none | not recorded | 0.7 / 0.8 | 0.5 / 0.7 |
+
+The atmos tick grows by vapour's share, as allowed. **Missed: the liquid step is slower than phase 4's**, its p95 by 22 % in the room (one run; Decision 85 looks like about half of it) and 19 % on the station. The exchange's worst tick is 36 ms in the room. Both go to phase 7 with Decision 58's budget. `liquid_perf.py` passed every check in two headless runs: 514 tiles 0.21 ms a frame, 20 wading 0.39, 9 kinds settled 0.32 and spreading 0.91 / 0.90, pouring 9 kinds 23.5 / 20.1 ms. No `[MatterAudit]` error and no crash in any of them. A chunk's atmos patch goes from 3,084 to 3,340 bytes (computed). On the merge with develop: `scenarios:Atmos` 10 of 10 (#1821's tanks among them), `scenarios:Environment` 37 of 37, EditMode 11,262 passed with only the 14 that need a graphics device failing.
+
 - [ ] `eye-check` (at the end of the plan, with phase 4's): steam over a boiling pot and a fire put out by a flood; a cold room fogging its floor; the toxin's feel after a plasma leak.
 
 **Done when:**
