@@ -280,6 +280,9 @@ namespace SS3D.UI.Lobby
             }
             if (!visible)
             {
+                // Hidden, the view rests: opening it refreshes all of it first. The refresh that hides it still runs through,
+                // as it closes what a spawn ends (the Join picker).
+                if (_inWorld) return;
                 _shellView.SetVisible(false);
                 _window.SetVisible(false);
                 _preview?.SetActive(false);
