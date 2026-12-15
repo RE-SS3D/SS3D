@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using FishNet.Component.Transforming;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
@@ -37,6 +38,14 @@ namespace SS3D.Systems.Furniture
 
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
+
+        /// <summary>
+        /// Where the sitter left the seat (world position and yaw of <see cref="Turns"/>), once a sitter has moved it: a seat
+        /// without a network transform of its own (a plastic chair) is put there on every client, late joiners too.
+        /// </summary>
+        private readonly SyncVar<Vector3> _restPosition = new();
+        private readonly SyncVar<float> _restYaw = new();
+        private readonly SyncVar<bool> _hasRest = new();
 
         private GameObject _sitter;
         private float _phaseStartedAt;
@@ -86,6 +95,15 @@ namespace SS3D.Systems.Furniture
             base.OnAwake();
             _occupant.OnChange += HandleOccupantChanged;
             _phase.OnChange += HandlePhaseChanged;
+            _restPosition.OnChange += HandleRestChanged;
+            _restYaw.OnChange += HandleRestChanged;
+            _hasRest.OnChange += HandleRestChanged;
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ApplyRest();
         }
 
         protected override void OnStart()
@@ -121,13 +139,64 @@ namespace SS3D.Systems.Furniture
             _phase.Value = SeatPhase.SittingDown;
         }
 
-        public void ServerSetPhase(SeatPhase phase) => _phase.Value = phase;
+        public void ServerSetPhase(SeatPhase phase)
+        {
+            if (_phase.Value == SeatPhase.Seated && phase != SeatPhase.Seated)
+            {
+                ServerKeepRest();
+            }
+
+            _phase.Value = phase;
+        }
 
         /// <summary>Server: the sitter has gone.</summary>
         public void ServerRelease()
         {
+            if (_phase.Value == SeatPhase.Seated)
+            {
+                ServerKeepRest();
+            }
+
             _phase.Value = SeatPhase.Empty;
             _occupant.Value = null;
+        }
+
+        /// <summary>
+        /// Server: the seat stops following its sitter here (<see cref="LateUpdate"/>), so this is where it stays. A seat whose
+        /// network transform sends its place needs nothing more.
+        /// </summary>
+        private void ServerKeepRest()
+        {
+            Transform turns = Turns;
+            if (turns.TryGetComponent(out NetworkTransform _))
+            {
+                return;
+            }
+
+            _restPosition.Value = turns.position;
+            _restYaw.Value = turns.eulerAngles.y;
+            _hasRest.Value = true;
+        }
+
+        private void HandleRestChanged<T>(T previous, T next, bool asServer)
+        {
+            if (!asServer)
+            {
+                ApplyRest();
+            }
+        }
+
+        /// <summary>A client (not the server, whose seat is the source): the seat goes where its last sitter left it, unless someone sits in it now.</summary>
+        private void ApplyRest()
+        {
+            if (IsServerInitialized || !_hasRest.Value || _phase.Value == SeatPhase.Seated)
+            {
+                return;
+            }
+
+            Transform turns = Turns;
+            Vector3 euler = turns.eulerAngles;
+            turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
         }
 
 
@@ -143,6 +212,12 @@ namespace SS3D.Systems.Furniture
             if (previous != next)
             {
                 _phaseStartedAt = Time.time;
+            }
+
+            // The place the sitter left it may have arrived first, while the seat still followed them.
+            if (!asServer && next != SeatPhase.Seated)
+            {
+                ApplyRest();
             }
         }
 
