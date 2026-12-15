@@ -12,16 +12,12 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Interactions.UI
 {
     /// <summary>
-    /// UI Toolkit view for the radial interaction menu: the UI bible's <c>#radial</c> wheel. A black ring carries the verbs
-    /// evenly round it, each an icon over its name; a white wedge turns to the verb the pointer points at, which is a matter
-    /// of the angle it sits at from the wheel's centre, not of where it is (so it can be far off the ring); a left click picks
-    /// that verb, and the hole in the middle, which shows the held item and points at none, closes the wheel.
-    /// <para>
-    /// The wheel is a click menu: it stays up once opened until a verb is picked or something dismisses it, so the view takes
-    /// the pointer itself (<see cref="RadialWheelRules.VerbAt"/> says which verb a point means) and reports
-    /// <see cref="InteractionSelected"/> or <see cref="CloseRequested"/>. Opening and closing it on the right button is the
-    /// subsystem's.
-    /// </para>
+    /// UI Toolkit view for the radial interaction menu: the UI bible's <c>#radial</c> wheel with generic nested
+    /// category navigation. A black ring carries the current level's petals evenly round it, each an icon over its name;
+    /// a white wedge turns to the petal the pointer points at. Clicking a category replaces the wheel's contents in place
+    /// and displays the current category + back navigation cue in the hub without obscuring the held-item preview;
+    /// clicking the hub returns to the parent level (or closes the wheel at the root); clicking a leaf fires
+    /// <see cref="InteractionSelected"/>.
     /// </summary>
     public sealed class RadialInteractionMenuView : IUiSurface
     {
@@ -29,6 +25,9 @@ namespace SS3D.Systems.Interactions.UI
         private const float ShowDuration = 0.2f;
         private const float TurnDuration = 0.16f;
         private const string WedgeOnClass = "radial-interaction-menu__wedge--on";
+        private const string HubSubmenuClass = "radial-interaction-menu__hub--submenu";
+        private const string HubBackHoverClass = "radial-interaction-menu__hub--back-hover";
+        private const string HubItemSubmenuClass = "radial-interaction-menu__hub-item--submenu";
 
         private readonly StyleSheet _menuStyleSheet;
         private readonly Sprite _missingIcon;
@@ -43,16 +42,21 @@ namespace SS3D.Systems.Interactions.UI
         });
 
         private readonly List<RadialInteractionPetal> _petalPool = new();
+        private readonly RadialMenuNavigator _navigator = new();
 
         private VisualElement _overlayRoot;
         private VisualElement _menuRoot;
+        private VisualElement _hub;
         private VisualElement _hubItem;
+        private Label _hubCategory;
+        private Label _hubBack;
         private RadialWedgeElement _wedge;
         private Tweener _turn;
         private int _count;
         private Vector2 _centre;
         private int _pointed = -1;
         private float _wedgeAngle;
+        private bool _hoveringHub;
 
         public RadialInteractionMenuView(StyleSheet menuStyleSheet, Sprite missingIcon, int maxPetals = 12)
         {
@@ -68,6 +72,57 @@ namespace SS3D.Systems.Interactions.UI
 
         /// <summary>The wheel is up: set by <see cref="Show"/>, cleared as <see cref="Hide"/> starts (before its animation ends).</summary>
         public bool IsShown { get; private set; }
+
+        /// <summary>Current submenu depth (0 at root).</summary>
+        public int NavigationDepth => _navigator.Depth;
+
+        /// <summary>Label of the active category while inside a submenu, or empty at root.</summary>
+        public string CurrentCategoryLabel => _navigator.CurrentCategoryLabel;
+
+        /// <summary>Presentation nodes currently displayed on the wheel.</summary>
+        public IReadOnlyList<RadialMenuNode> CurrentNodes => _navigator.CurrentNodes;
+
+        /// <summary>Activates petal <paramref name="index"/> using the same selection path as a left-click.</summary>
+        public bool TrySelectIndexForTesting(int index)
+        {
+            if (!IsShown || index < 0 || index >= _count)
+            {
+                return false;
+            }
+
+            RadialSelectResult result = _navigator.Select(index);
+            if (result.Kind == RadialSelectKind.OpenedCategory)
+            {
+                SwitchSubmenuLevel(Vector2.zero);
+                return true;
+            }
+
+            if (result.Kind == RadialSelectKind.SelectedInteraction && result.Interaction != null)
+            {
+                InteractionSelected?.Invoke(result.Interaction);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Clicks the central hub: navigates back one level in a submenu, or requests close at root.</summary>
+        public bool TryClickHubForTesting()
+        {
+            if (!IsShown)
+            {
+                return false;
+            }
+
+            if (_navigator.TryGoBack())
+            {
+                SwitchSubmenuLevel(Vector2.zero);
+                return true;
+            }
+
+            CloseRequested?.Invoke();
+            return true;
+        }
 
         public void Attach(VisualElement layerRoot)
         {
@@ -100,8 +155,12 @@ namespace SS3D.Systems.Interactions.UI
             KillTurn();
             _animator.CancelImmediate();
             IsShown = false;
+            _navigator.Clear();
             _menuRoot = null;
+            _hub = null;
             _hubItem = null;
+            _hubCategory = null;
+            _hubBack = null;
             _wedge = null;
             _petalPool.Clear();
             _overlayRoot?.RemoveFromHierarchy();
@@ -111,14 +170,23 @@ namespace SS3D.Systems.Interactions.UI
         /// <param name="heldItemIcon">The held item, drawn in the hub; null leaves the hub empty (empty hands).</param>
         public void Show(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent, Vector2 screenPosition, Sprite heldItemIcon = null)
         {
-            if (_menuRoot == null)
+            RadialMenuNode root = RadialMenuTreeBuilder.Build(interactions, interactionEvent);
+            ShowTree(root, screenPosition, heldItemIcon);
+        }
+
+        /// <summary>Shows a pre-built nested <see cref="RadialMenuNode"/> tree at <paramref name="screenPosition"/>.</summary>
+        public void ShowTree(RadialMenuNode root, Vector2 screenPosition, Sprite heldItemIcon = null)
+        {
+            if (_menuRoot == null || root == null || root.Children.Count == 0)
             {
                 return;
             }
 
             IsShown = true;
-            PopulatePetals(interactions, interactionEvent);
+            _navigator.Reset(root);
             _hubItem.style.backgroundImage = heldItemIcon != null ? new StyleBackground(heldItemIcon) : StyleKeyword.None;
+
+            RenderCurrentLevel();
 
             Vector2 pointerOffset = PositionAt(screenPosition);
             SetOverlayInteractive(true);
@@ -132,16 +200,25 @@ namespace SS3D.Systems.Interactions.UI
         {
             IsShown = false;
             Point(-1);
+            SetHubHover(false);
 
             if (_menuRoot == null)
             {
+                _navigator.Clear();
                 onComplete?.Invoke();
                 return;
             }
 
             _animator.PlayClose(_menuRoot, onComplete: () =>
             {
+                if (IsShown)
+                {
+                    return;
+                }
+
+                _navigator.Clear();
                 ClearPetals();
+                UpdateHubState();
                 SetOverlayInteractive(false);
                 onComplete?.Invoke();
             });
@@ -160,47 +237,75 @@ namespace SS3D.Systems.Interactions.UI
 
             _wedge = new RadialWedgeElement();
 
-            VisualElement hub = new();
-            hub.AddToClassList("radial-interaction-menu__hub");
-            hub.pickingMode = PickingMode.Ignore;
+            _hub = new VisualElement();
+            _hub.AddToClassList("radial-interaction-menu__hub");
+            _hub.pickingMode = PickingMode.Ignore;
 
             _hubItem = new VisualElement();
             _hubItem.AddToClassList("radial-interaction-menu__hub-item");
             _hubItem.pickingMode = PickingMode.Ignore;
-            hub.Add(_hubItem);
+
+            _hubCategory = new Label();
+            _hubCategory.AddToClassList("radial-interaction-menu__hub-category");
+            _hubCategory.pickingMode = PickingMode.Ignore;
+            _hubCategory.style.display = DisplayStyle.None;
+
+            _hubBack = new Label("< BACK");
+            _hubBack.AddToClassList("radial-interaction-menu__hub-back");
+            _hubBack.pickingMode = PickingMode.Ignore;
+            _hubBack.style.display = DisplayStyle.None;
+
+            _hub.Add(_hubCategory);
+            _hub.Add(_hubItem);
+            _hub.Add(_hubBack);
 
             _menuRoot.Add(disc);
             _menuRoot.Add(_wedge);
-            _menuRoot.Add(hub);
+            _menuRoot.Add(_hub);
             _overlayRoot.Add(_menuRoot);
         }
 
-        private void PopulatePetals(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent)
+        private void RenderCurrentLevel()
         {
             ClearPetals();
 
-            int count = Mathf.Min(interactions.Count, _maxPetals);
+            IReadOnlyList<RadialMenuNode> nodes = _navigator.CurrentNodes;
+            int count = Mathf.Min(nodes.Count, _maxPetals);
             _count = count;
             _wedge.Spread = RadialWheelRules.Spread(count);
             float half = MenuDiameter * 0.5f;
 
             for (int i = 0; i < count; i++)
             {
-                IInteraction interaction = interactions[i];
-                Sprite icon = interaction.GetIcon(interactionEvent);
-                if (icon == null)
-                {
-                    icon = _missingIcon;
-                }
-
                 RadialInteractionPetal petal = GetOrCreatePetal(i);
-                petal.SetInteraction(interaction, icon, interaction.GetName(interactionEvent));
+                petal.SetNode(nodes[i], _missingIcon);
 
                 // The petal's own margins centre its box on this point (see the USS).
                 Vector2 offset = RadialWheelRules.PetalOffset(i, count);
                 petal.style.left = half + offset.x;
                 petal.style.top = half + offset.y;
                 _menuRoot.Add(petal);
+            }
+
+            UpdateHubState();
+        }
+
+        private void UpdateHubState()
+        {
+            if (_hub == null)
+            {
+                return;
+            }
+
+            bool inSubmenu = !_navigator.IsAtRoot;
+            _hub.EnableInClassList(HubSubmenuClass, inSubmenu);
+            _hubItem.EnableInClassList(HubItemSubmenuClass, inSubmenu);
+            _hubCategory.text = inSubmenu ? _navigator.CurrentCategoryLabel : string.Empty;
+            _hubCategory.style.display = inSubmenu ? DisplayStyle.Flex : DisplayStyle.None;
+            _hubBack.style.display = inSubmenu ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!inSubmenu)
+            {
+                SetHubHover(false);
             }
         }
 
@@ -242,19 +347,41 @@ namespace SS3D.Systems.Interactions.UI
 
             evt.StopPropagation();
 
-            // Whatever is lit is what the click picks, wherever on screen it lands; in the hub nothing is, so it closes.
-            int verb = RadialWheelRules.VerbAt(OffsetFromCentre(evt.position), _count);
+            Vector2 offset = OffsetFromCentre(evt.position);
+            int verb = RadialWheelRules.VerbAt(offset, _count);
             if (verb >= 0)
             {
-                IInteraction interaction = _petalPool[verb].Interaction;
-                if (interaction != null)
+                RadialSelectResult result = _navigator.Select(verb);
+                if (result.Kind == RadialSelectKind.OpenedCategory)
                 {
-                    InteractionSelected?.Invoke(interaction);
+                    SwitchSubmenuLevel(offset);
+                    return;
+                }
+
+                if (result.Kind == RadialSelectKind.SelectedInteraction && result.Interaction != null)
+                {
+                    InteractionSelected?.Invoke(result.Interaction);
                     return;
                 }
             }
 
+            // Hub click: navigate up one level inside submenus, or close at the root.
+            if (_navigator.TryGoBack())
+            {
+                SwitchSubmenuLevel(offset);
+                return;
+            }
+
             CloseRequested?.Invoke();
+        }
+
+        private void SwitchSubmenuLevel(Vector2 pointerOffset)
+        {
+            KillTurn();
+            _pointed = -1;
+            _wedge?.EnableInClassList(WedgeOnClass, false);
+            RenderCurrentLevel();
+            PointAt(pointerOffset);
         }
 
         /// <summary>
@@ -267,7 +394,20 @@ namespace SS3D.Systems.Interactions.UI
         /// <summary>Lights the verb that <paramref name="offset"/> (from the wheel's centre) points at, or none in the hub.</summary>
         private void PointAt(Vector2 offset)
         {
-            Point(RadialWheelRules.VerbAt(offset, _count));
+            int verb = RadialWheelRules.VerbAt(offset, _count);
+            Point(verb);
+            SetHubHover(verb < 0 && !_navigator.IsAtRoot);
+        }
+
+        private void SetHubHover(bool hovering)
+        {
+            if (_hoveringHub == hovering)
+            {
+                return;
+            }
+
+            _hoveringHub = hovering;
+            _hub?.EnableInClassList(HubBackHoverClass, hovering);
         }
 
         /// <summary>
