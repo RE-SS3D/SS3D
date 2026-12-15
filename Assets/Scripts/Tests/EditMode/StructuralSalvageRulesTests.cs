@@ -533,6 +533,53 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void SalvageSpawner_CapsBlastDropsAtBudgetAndResets()
+        {
+            List<(string asset, int count, bool logged, bool snap)> spawned = new();
+            StructuralSalvageSpawner spawner = new((asset, count, _, _, logged, snap) =>
+            {
+                spawned.Add((asset, count, logged, snap));
+                return true;
+            });
+
+            TileObjectSo table = CreateTileSo(AssemblyNames.TableSteel, TileLayer.FurnitureBase, TileObjectGenericType.Table);
+            table.specificType = TileObjectSpecificType.Steel;
+            try
+            {
+                // Spawn up to the blast budget; the 25th moderate blast drop must be skipped.
+                for (int i = 0; i < StructuralSalvageSpawner.MaxBlastSalvageSpawns + 5; i++)
+                {
+                    spawner.SpawnDestroyed(table, Vector3.zero, 0f, StructuralDamageSource.Blast, 20f, hasSurvivingPlenum: true);
+                }
+
+                Assert.AreEqual(StructuralSalvageSpawner.MaxBlastSalvageSpawns, spawned.Count);
+                foreach (var entry in spawned)
+                {
+                    Assert.AreEqual(AssemblyNames.SteelSheet, entry.asset);
+                    Assert.AreEqual(1, entry.count);
+                    Assert.IsFalse(entry.logged, "Bulk blast salvage skips per-item spawn logs.");
+                    Assert.IsFalse(entry.snap, "Bulk blast salvage skips per-item Physics.SyncTransforms surface snapping.");
+                }
+
+                // Non-blast destruction remains uncapped even after the blast budget is exhausted.
+                spawned.Clear();
+                spawner.SpawnDestroyed(table, Vector3.zero, 0f, StructuralDamageSource.Melee, 20f, hasSurvivingPlenum: true);
+                Assert.AreEqual(2, spawned.Count);
+                Assert.IsTrue(spawned[0].logged && spawned[0].snap);
+
+                // ResetBlastBudget restores the blast spawn cap for the next demolition wave.
+                spawned.Clear();
+                spawner.ResetBlastBudget();
+                spawner.SpawnDestroyed(table, Vector3.zero, 0f, StructuralDamageSource.Blast, 20f, hasSurvivingPlenum: true);
+                Assert.AreEqual(1, spawned.Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(table);
+            }
+        }
+
         private static TileObjectSo CreateTileSo(string name, TileLayer layer, TileObjectGenericType genericType, bool reinforced = false)
         {
             TileObjectSo so = ScriptableObject.CreateInstance<TileObjectSo>();

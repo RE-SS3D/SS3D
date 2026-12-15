@@ -54,6 +54,7 @@ namespace SS3D.Systems.StructuralDamage
             _blastLooseIndexed = false;
             _blastVisitors.Clear();
             _blastLooseDevices.Clear();
+            // Reset only when no demolition is pending so overlapping/chained blasts share one cap of 24.
             if (_remaining == 0)
                 _salvage.ResetBlastBudget();
         }

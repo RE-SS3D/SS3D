@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Assembly;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.StructuralDamage
     /// Spawns salvage items and handles /tg/station wall-to-girder downgrades when structural tiles break,
     /// enforcing per-blast entity caps and skipping surface-snapping/logging during bulk blast demolition.
     /// </summary>
-    internal sealed class StructuralSalvageSpawner
+    public sealed class StructuralSalvageSpawner
     {
         /// <summary>
         /// Maximum salvage items spawned across a single blast demolition wave so large explosions
@@ -20,7 +21,13 @@ namespace SS3D.Systems.StructuralDamage
         public const int MaxBlastSalvageSpawns = 24;
 
         private readonly List<StructuralSalvageDrop> _drops = new(3);
+        private readonly Func<string, int, Vector3, float, bool, bool, bool> _spawnOverride;
         private int _blastSalvageSpawned;
+
+        public StructuralSalvageSpawner(Func<string, int, Vector3, float, bool, bool, bool> spawnOverride = null)
+        {
+            _spawnOverride = spawnOverride;
+        }
 
         public void ResetBlastBudget() => _blastSalvageSpawned = 0;
 
@@ -110,6 +117,9 @@ namespace SS3D.Systems.StructuralDamage
                     return false;
             }
 
+            if (_spawnOverride != null)
+                return true;
+
             return SubSystems.TryGet(out ItemSubSystem items) && items.IsServerInitialized;
         }
 
@@ -122,14 +132,16 @@ namespace SS3D.Systems.StructuralDamage
                     break;
 
                 StructuralSalvageDrop drop = _drops[i];
-                Item spawned = AssemblyItemSpawner.SpawnDropped(
-                    drop.AssetName,
-                    drop.Count,
-                    dropPosition,
-                    dropYaw,
-                    isLogged: !isBlast,
-                    snapToSurface: !isBlast);
-                if (isBlast && spawned != null)
+                bool spawned = _spawnOverride != null
+                    ? _spawnOverride(drop.AssetName, drop.Count, dropPosition, dropYaw, !isBlast, !isBlast)
+                    : AssemblyItemSpawner.SpawnDropped(
+                        drop.AssetName,
+                        drop.Count,
+                        dropPosition,
+                        dropYaw,
+                        isLogged: !isBlast,
+                        snapToSurface: !isBlast) != null;
+                if (isBlast && spawned)
                     _blastSalvageSpawned++;
             }
         }

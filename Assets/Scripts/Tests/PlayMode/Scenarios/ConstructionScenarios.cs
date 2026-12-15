@@ -156,7 +156,7 @@ namespace SS3D.Tests
             }
         }
 
-        // Guards: a destroyed wall leaves wreckage that blocks building, "Clear wreckage" and "Construct girder" on its plating, and girder → plated → welded seals the rooms apart again (S4) · Not cheaper because: needs wreckage records, networked stage prefabs and atmos edges on a live host
+        // Guards: a non-devastating hit strips a wall to a standing girder + plating salvage, a second hit clears the girder, and girder → plated → welded seals the rooms apart again (S4) · Not cheaper because: needs networked stage prefabs, salvage drops, and atmos edges on a live host
         [UnityTest]
         public IEnumerator DestroyedWall_ClearedAndRebuilt_SealsTheRoomsApart()
         {
@@ -167,25 +167,26 @@ namespace SS3D.Tests
                 Vector3 wall = FindDividingWall();
                 TileCoord coord = Coord(wall);
                 StructuralDamageSubSystem damage = SubSystems.Get<StructuralDamageSubSystem>();
-                for (int hit = 0; hit < 20 && TryGetTurf(wall, out _); hit++)
+
+                // First non-blast hit strips the steel wall down to a standing SteelGirder (/tg/station breakup).
+                damage.TryApplyStructuralDamage(coord, 1000f, StructuralDamageSource.Console);
+                Assert.IsTrue(TurfNamed(wall, ConstructionNames.Girder), "A non-devastating hit strips a steel wall to a girder");
+                Assert.IsFalse(Tiles.HasWreckage(coord, TileLayer.Turf), "Wall breakup no longer spawns procedural steel wreckage");
+                Assert.IsTrue(Tiles.QueryService.TryGetOccupancy(coord, out TileOccupancy strippedGirder) && strippedGirder.BlockedEdges == 0,
+                    "Air passes the stripped girder");
+
+                // Second hit clears the girder completely so we also verify rebuilding from bare plating.
+                for (int hit = 0; hit < 10 && TryGetTurf(wall, out _); hit++)
                 {
                     damage.TryApplyStructuralDamage(coord, 1000f, StructuralDamageSource.Console);
                 }
 
-                Assert.IsFalse(TryGetTurf(wall, out _), "The wall is destroyed");
-                Assert.IsTrue(Tiles.HasWreckage(coord, TileLayer.Turf), "A steel wall leaves wreckage");
+                Assert.IsFalse(TryGetTurf(wall, out _), "The girder is cleared");
                 yield return Hold(0.5f);
 
                 yield return StandBeside(wall);
-                Hand hand = HoldNew(Crowbar);
-                yield return Hold(0.3f);
-                yield return RunObjectStep(Plenum(wall).gameObject, "ConstructionClearWreckage");
-                yield return WaitFor(() => !Tiles.HasWreckage(coord, TileLayer.Turf), "the crowbar clears the wreckage",
-                    ConstructionRecipes.Get(ConstructionStep.ClearWreckage).Seconds + 3f);
-
-                hand.ItemInHand.Delete();
-                yield return Hold(0.3f);
-                Item sheets = HoldNew(SteelSheet).ItemInHand;
+                Hand hand = HoldNew(SteelSheet);
+                Item sheets = hand.ItemInHand;
                 yield return Hold(0.3f);
                 int sheetsHeld = sheets.StackCount;
                 yield return RunObjectStep(Plenum(wall).gameObject, "ConstructionPlaceGirder");
