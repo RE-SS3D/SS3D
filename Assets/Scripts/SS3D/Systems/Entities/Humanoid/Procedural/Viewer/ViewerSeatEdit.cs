@@ -306,7 +306,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (_rolling)
             {
                 // Each frame from where the body stood: the viewer may put the root back between frames.
-                _roll.Step(rollStep, _selected.Rolls, out Vector3 offset, out float yaw);
+                _roll.Step(rollStep, _selected.Rolls, _selected.Spins, out Vector3 offset, out float yaw);
                 rig.Root.SetPositionAndRotation(_rollHome + (_rollHomeRotation * offset), _rollHomeRotation * Quaternion.Euler(0f, yaw, 0f));
             }
 
@@ -819,7 +819,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Vector3 hips = root.InverseTransformPoint(seat.HipsPosition) - SpotPosition;
                 HipsFromSpot = Quaternion.Inverse(SpotYaw) * hips;
                 Rolls = seat.Rolls;
+                Spins = seat.Spins;
             }
+
+            /// <summary>The seat turns under its sitter; a booth holds still.</summary>
+            internal bool Spins { get; }
 
             /// <summary>The seat rolls on wheels (the Roll preview moves it about; one that doesn't only spins).</summary>
             internal bool Rolls { get; }

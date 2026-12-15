@@ -164,5 +164,13 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(grazing, Is.GreaterThan(headOn));
         }
+
+        [Test]
+        public void ABoothHoldsStill_AChairSpins()
+        {
+            Assert.IsTrue(SeatRules.Spins(SeatPhase.Seated, false, true), "a chair turns under its sitter");
+            Assert.IsFalse(SeatRules.Spins(SeatPhase.Seated, false, false), "a booth doesn't");
+            Assert.IsFalse(SeatRules.Rolls(SeatPhase.Seated, false), "nor does it roll");
+        }
     }
 }

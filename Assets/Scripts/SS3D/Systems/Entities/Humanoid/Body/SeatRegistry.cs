@@ -18,7 +18,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsRolling(GameObject body) => TryGetSeatOf(body, out ISeat seat) && SeatRules.Rolls(seat.Phase, seat.Rolls);
 
         /// <summary><paramref name="body"/> sits in a fixed seat and spins it (<see cref="SeatRules.Spins"/>).</summary>
-        public static bool IsSpinning(GameObject body) => TryGetSeatOf(body, out ISeat seat) && SeatRules.Spins(seat.Phase, seat.Rolls);
+        public static bool IsSpinning(GameObject body) => TryGetSeatOf(body, out ISeat seat) && SeatRules.Spins(seat.Phase, seat.Rolls, seat.Spins);
 
         public static void Set(GameObject body, ISeat seat) => SeatsByBody[body] = seat;
 

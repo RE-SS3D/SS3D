@@ -151,7 +151,6 @@ Transform:
   m_Children:
   - {fileID: 254666270778612133}
   - {fileID: 8414326144691496247}
-  - {fileID: 3901577815140771201}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5640352947892099654
@@ -306,6 +305,9 @@ MonoBehaviour:
   _sitTransform: {fileID: 3901577815140771201}
   _hipsOffset: {x: 0, y: 0.08, z: 0}
   _turns: {fileID: 8213111319263450463}
+  _swivel: {fileID: 254666270778612133}
+  _baseTurnRate: 0
+  _spins: 1
 --- !u!1 &5218468364695561986
 GameObject:
   m_ObjectHideFlags: 0
@@ -337,7 +339,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 3901577815140771201}
   m_Father: {fileID: 8213111319263450463}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &588915473966038515
@@ -448,5 +451,5 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8213111319263450463}
+  m_Father: {fileID: 254666270778612133}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

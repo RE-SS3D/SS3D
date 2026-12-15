@@ -45,6 +45,9 @@ namespace SS3D.Systems.Furniture
         [Tooltip("With a swivel, how fast the base turns after the sitter, degrees a second: the seat turns further than the wheels.")]
         [SerializeField] private float _baseTurnRate = 90f;
 
+        [Tooltip("The seat turns under its sitter (a chair). Off, it holds still and so does the sitter (a booth, a bench).")]
+        [SerializeField] private bool _spins = true;
+
         private readonly SyncVar<NetworkObject> _occupant = new();
         private readonly SyncVar<SeatPhase> _phase = new();
 
@@ -84,6 +87,13 @@ namespace SS3D.Systems.Furniture
         public string PoseId => _poseId;
 
         public bool Rolls => _rolls;
+
+        public bool Spins => _spins;
+
+        /// <summary>Server: a bump can move this seat (an empty one free to slide, or a rolling one with its sitter); otherwise it is a wall.</summary>
+        internal bool Movable => _phase.Value == SeatPhase.Seated
+            ? _rolls && _sitter != null
+            : _phase.Value == SeatPhase.Empty && TryGetComponent(out Draggable draggable) && !draggable.Dragged && !draggable.IsLocked;
 
         /// <summary>The body that sits here, or is getting in or out; null when empty.</summary>
         public GameObject Sitter => _sitter;
@@ -337,7 +347,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Every peer: a seated sitter's seat turns and moves with them.</summary>
         private void FollowSitter()
         {
-            if (_sitter == null || _phase.Value != SeatPhase.Seated)
+            if (_sitter == null || _phase.Value != SeatPhase.Seated || (!_rolls && !_spins))
             {
                 return;
             }
@@ -366,8 +376,12 @@ namespace SS3D.Systems.Furniture
                 turns.rotation = Quaternion.AngleAxis(turn, Vector3.up) * turns.rotation;
             }
 
-            Vector3 offset = body.position - SitTransform.position;
-            turns.position += new Vector3(offset.x, 0f, offset.z);
+            // Only a rolling seat goes where the sitter goes; a fixed one's spot just turns in place under them.
+            if (_rolls)
+            {
+                Vector3 offset = body.position - SitTransform.position;
+                turns.position += new Vector3(offset.x, 0f, offset.z);
+            }
         }
 
         /// <summary>The turn about up, degrees, that faces the spot along <paramref name="forward"/>.</summary>

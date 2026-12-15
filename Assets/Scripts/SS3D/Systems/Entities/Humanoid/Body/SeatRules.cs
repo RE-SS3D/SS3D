@@ -117,8 +117,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The spin a held direction asks for per degree still to turn, a second: it settles on the direction without passing it.</summary>
         public const float SpinSettleGain = 4f;
 
-        /// <summary>The sitter spins the seat: a fixed (not rolling) seat, once the sitter has finished sitting down.</summary>
-        public static bool Spins(SeatPhase phase, bool rollingSeat) => !rollingSeat && phase == SeatPhase.Seated;
+        /// <summary>
+        /// The sitter spins the seat: a fixed (not rolling) seat that turns (<paramref name="turningSeat"/>: a chair, not a
+        /// booth), once the sitter has finished sitting down.
+        /// </summary>
+        public static bool Spins(SeatPhase phase, bool rollingSeat, bool turningSeat = true) =>
+            turningSeat && !rollingSeat && phase == SeatPhase.Seated;
 
         /// <summary>
         /// One step of a seat's spin (owner, 2026-12-15): a held direction (a move key, the look) turns the seat toward it and

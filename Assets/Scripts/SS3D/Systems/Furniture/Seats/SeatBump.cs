@@ -87,7 +87,7 @@ namespace SS3D.Systems.Furniture
             for (int i = 0; i < count; i++)
             {
                 SeatAnchor other = Hits[i] != null ? Hits[i].GetComponentInParent<SeatAnchor>() : null;
-                if (other != null && other != _seat)
+                if (other != null && other != _seat && other.Movable)
                 {
                     TryBump(other);
                 }

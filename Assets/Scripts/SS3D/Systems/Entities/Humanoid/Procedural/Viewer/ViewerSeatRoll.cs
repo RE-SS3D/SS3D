@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// flop shows best, so it can be tuned live against the settings asset. It runs the game's seat rules
     /// (<see cref="SeatRules.Spin"/>, the spray's glide), not a recording: a roll forward and a hard stop, a flick that spins the
     /// seat round on its inertia, a roll back home that turns it to face the way, and two sprays' glide. A seat that doesn't
-    /// roll only spins.
+    /// roll only spins, and one that holds still (a booth) does neither: its sitter's flop shows alone.
     /// </summary>
     internal sealed class ViewerSeatRoll
     {
@@ -40,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// Steps the loop <paramref name="dt"/> seconds. <paramref name="offset"/> is the seat's place from home (in the axes the
         /// body faced at the start), <paramref name="yaw"/> its turn from there, degrees.
         /// </summary>
-        public void Step(float dt, bool rolls, out Vector3 offset, out float yaw)
+        public void Step(float dt, bool rolls, bool spins, out Vector3 offset, out float yaw)
         {
             _time = Mathf.Repeat(_time + dt, LoopSeconds);
             Vector3 home = -_offset;
@@ -61,7 +61,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool flick = _time is >= 2.2f and < 2.45f;
             bool held = flick || keys != Vector3.zero;
             float heldYaw = flick ? _yaw + 180f : keys != Vector3.zero ? Quaternion.LookRotation(keys).eulerAngles.y : _yaw;
-            _yaw = SeatRules.Spin(_yaw, ref _spin, held, heldYaw, dt);
+            if (rolls || spins)
+            {
+                _yaw = SeatRules.Spin(_yaw, ref _spin, held, heldYaw, dt);
+            }
 
             if (rolls)
             {

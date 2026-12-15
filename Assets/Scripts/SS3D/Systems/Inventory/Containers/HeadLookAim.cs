@@ -148,7 +148,12 @@ namespace SS3D.Systems.Inventory.Containers
             if (SeatRegistry.TryGetSeatOf(body.gameObject, out ISeat seat) && seat.Phase == SeatPhase.Seated)
             {
                 // Seated, holding the look turns the seat round to face the cursor (owner, 2026-12-15): the step spins or
-                // swivels to it.
+                // swivels to it. A seat that holds still (a booth) keeps the sitter facing the way it does.
+                if (!seat.Rolls && !seat.Spins)
+                {
+                    return;
+                }
+
                 controller.FaceLook(Quaternion.LookRotation(flat, Vector3.up).eulerAngles.y, HeadLookRules.BodyTurnHoldSeconds);
                 return;
             }

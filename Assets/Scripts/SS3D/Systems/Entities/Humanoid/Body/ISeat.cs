@@ -27,6 +27,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>The seat rolls (an office chair): the move keys move it with the sitter; a fixed one spins in place.</summary>
         bool Rolls { get; }
 
+        /// <summary>The seat turns under its sitter (a chair, its top on a swivel); a booth or a bench holds still, and so does the sitter.</summary>
+        bool Spins { get; }
+
         /// <summary>Which whole-body pose the sitter takes (an entry of the seat pose library); the procedural pose when it has none.</summary>
         string PoseId { get; }
 
