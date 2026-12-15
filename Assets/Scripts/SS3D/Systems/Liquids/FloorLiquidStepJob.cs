@@ -3,6 +3,7 @@ using SS3D.Systems.Substances;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -38,7 +39,8 @@ namespace SS3D.Systems.Liquids
     /// holds over its film to lower neighbours and the wind drives a share of the rest downwind, then each change lands in the
     /// order it was first written, and quiet tiles sleep. Every tile spreads from the step's start, so the order tiles are
     /// walked in moves no litre. A tile the step wets is listed in <see cref="FloorLiquidStore.NewWet"/>: its edges are the
-    /// terrain's, filled in on the main thread before anything reads them.
+    /// terrain's, filled in on the main thread before anything reads them. A tile's spread is held to what may run of what
+    /// it holds over its film (Decision 51), so a step makes no liquid.
     /// </summary>
     [BurstCompile]
     internal struct FloorLiquidStepJob : IJob
@@ -201,15 +203,24 @@ namespace SS3D.Systems.Liquids
                 : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - WindFrom) * WindPull, FloorLiquidTiles.MostRun) * Mathf.Min(tile.Flow, 1f) * Loose(tile));
         }
 
-        // Gives what a tile holds over its film to the tiles beside it that hold less over theirs. Returns what is left.
+        // Gives what a tile holds over its film to the tiles beside it that hold less over theirs, all of it scaled to what
+        // may run of that, as atmos scales a cell's outflows, so no tile gives more than it has. Returns what is left.
         private float Spread(int cell, in FloorLiquidCell tile)
         {
             float rest = tile.Litres;
             float head = tile.Litres - tile.Film;
-            float share = Mathf.Min(Flow * tile.Flow, MostFlow) * Loose(tile);
+            if (head <= 0f)
+            {
+                return rest;
+            }
+
+            float loose = Loose(tile);
+            float share = Mathf.Min(Flow * tile.Flow, MostFlow) * loose;
             FloorLiquidLinks links = Links[cell];
+            float4 sides = float4.zero;
+            float4 corners = float4.zero;
             // The four sides, then the four corners, which it passes only through a pinch between two walls.
-            for (int way = 0; way < 8 && head > 0f; way++)
+            for (int way = 0; way < 8; way++)
             {
                 int bit = 1 << (way & 3);
                 if (way < 4 ? (tile.Floors & bit) == 0 && (tile.Spills & bit) == 0 : (tile.Pinches & bit) == 0)
@@ -221,13 +232,35 @@ namespace SS3D.Systems.Liquids
                 int next = way < 4 ? links.Sides[way] : links.Corners[way - 4];
                 bool toFloor = next >= 0 && (way >= 4 || (tile.Floors & bit) != 0);
                 bool nextWet = toFloor && WetSlots[next] >= 0;
-                FloorLiquidCell other = nextWet ? Cells[next] : default;
-                float nextHead = nextWet ? Mathf.Max(other.Litres - other.Film, 0f) : 0f;
+                float nextHead = nextWet ? Mathf.Max(Cells[next].Litres - Cells[next].Film, 0f) : 0f;
                 float pace = way < 4 ? links.SidePace[way] : links.CornerPace[way - 4];
-                float flow = share * pace * (head - nextHead);
+                float flow = Mathf.Max(share * pace * (head - nextHead), 0f);
+                if (way < 4)
+                {
+                    sides[way] = flow;
+                }
+                else
+                {
+                    corners[way - 4] = flow;
+                }
+            }
+
+            float total = math.csum(sides) + math.csum(corners);
+            float scale = total > head * loose ? head * loose / total : 1f;
+            for (int way = 0; way < 8; way++)
+            {
+                float flow = (way < 4 ? sides[way] : corners[way - 4]) * scale;
+                if (flow <= 0f)
+                {
+                    continue;
+                }
+
+                int bit = 1 << (way & 3);
+                int next = way < 4 ? links.Sides[way] : links.Corners[way - 4];
+                bool toFloor = next >= 0 && (way >= 4 || (tile.Floors & bit) != 0);
 
                 // Too little to wet a dry tile: it stays where it is, and the tile can settle.
-                if (flow <= 0f || (toFloor && !nextWet && flow < FloorLiquidTiles.DryLitres))
+                if (toFloor && WetSlots[next] < 0 && flow < FloorLiquidTiles.DryLitres)
                 {
                     continue;
                 }

@@ -37,11 +37,8 @@ namespace SS3D.Systems.Liquids
         /// <summary>Metres per second: the fastest wind drives liquid.</summary>
         public const float MostRun = 2f;
 
-        // What dries up loses a share of itself, at most of a full film (it dries off its surface, so a deep pool lasts: owner,
-        // 2026-12-13, a flood was half gone in 40 s), and this share of a full film besides, so the last of it goes too. The
-        // rate is such that a full film takes its DrySeconds.
-        private const float LeastDrying = 0.15f;
-        private static readonly float DryTimes = Mathf.Log(1f + 1f / LeastDrying);
+        // The pace of drying up (FloorLiquidAgeJob.LeastDrying): a full film takes its DrySeconds.
+        private static readonly float DryTimes = Mathf.Log(1f + 1f / FloorLiquidAgeJob.LeastDrying);
 
         private static readonly Vector2Int[] Sides = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
 
@@ -310,13 +307,7 @@ namespace SS3D.Systems.Liquids
             }
 
             wetted.Clear();
-            NativeList<int> touched = _store.Touched;
-            for (int i = 0; i < touched.Length; i++)
-            {
-                _sync.Touch(Coord(touched[i]));
-            }
-
-            touched.Clear();
+            SendTouched();
             return _result[0] > 0f;
         }
 
@@ -326,55 +317,13 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public void Age(float seconds)
         {
-            _store.CopyWet(_order);
-            foreach (int cell in _order)
+            new FloorLiquidAgeJob
             {
-                FloorLiquidCell tile = _store.Cells[cell];
-                float litres = tile.Litres;
-                float stains = 0f;
-                float drying = 0f;
-                bool dried = false;
-                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
-                {
-                    int kind = tile.Mix.Kinds[slot];
-                    float held = tile.Mix.Litres[slot];
-                    if (kind == 0 || held <= 0f)
-                    {
-                        continue;
-                    }
-
-                    FloorLiquidKind traits = _kindTable[kind];
-                    if (traits.Drying == FloorLiquidDrying.Stains)
-                    {
-                        stains += held;
-                        drying += held / litres * seconds / traits.DrySeconds;
-                    }
-                    else if (traits.Drying == FloorLiquidDrying.DriesUp)
-                    {
-                        float film = traits.Thickness * _filmLitres;
-                        float lost = (Mathf.Min(litres, film) + LeastDrying * film) * held / litres * DryTimes * seconds / traits.DrySeconds;
-                        tile.Mix.Litres[slot] = Mathf.Max(held - lost, 0f);
-                        dried = true;
-                    }
-                }
-
-                float most = stains / litres;
-                float dryness = Mathf.Max(tile.Dryness, Mathf.Min(tile.Dryness + drying, most));
-                if (!dried && dryness == tile.Dryness)
-                {
-                    continue;
-                }
-
-                tile.Dryness = dryness;
-                Measure(ref tile);
-                if (tile.Litres < DryLitres)
-                {
-                    Remove(cell);
-                    continue;
-                }
-
-                Store(cell, tile);
-            }
+                Cells = _store.Cells, WetSlots = _store.WetSlots, AwakeSlots = _store.AwakeSlots, Wet = _store.Wet,
+                Awake = _store.Awake, Kinds = _kindTable, Order = _store.Order, Touched = _store.Touched, Seconds = seconds,
+                FilmLitres = _filmLitres, DryTimes = DryTimes,
+            }.Run();
+            SendTouched();
         }
 
         /// <summary>
@@ -573,6 +522,18 @@ namespace SS3D.Systems.Liquids
         private void Measure(ref FloorLiquidCell tile) => FloorLiquidStepJob.Measure(ref tile, _kindTable, _filmLitres);
 
         private static float Loose(in FloorLiquidCell tile) => FloorLiquidStepJob.Loose(tile);
+
+        // What a job changed is looked at for sending.
+        private void SendTouched()
+        {
+            NativeList<int> touched = _store.Touched;
+            for (int i = 0; i < touched.Length; i++)
+            {
+                _sync.Touch(Coord(touched[i]));
+            }
+
+            touched.Clear();
+        }
 
         private int NextStamp()
         {
