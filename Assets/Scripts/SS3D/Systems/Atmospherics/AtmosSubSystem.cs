@@ -170,7 +170,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 // Already initialized this epoch — still ensure gate is set after restore.
                 readiness.NotifyAtmosReady();
-                BindCellAir(true);
+                BindCellAir(_cellAir);
                 if (!IsReady)
                 {
                     IsReady = true;
@@ -230,8 +230,7 @@ namespace SS3D.Systems.Atmospherics
 
             _visualizationBridge?.PublishSnapshot();
 
-            _cellAir = new AtmosCellAir(_simulation, tileSubSystem.QueryService, reagents, specificHeats);
-            BindCellAir(true);
+            BindCellAir(new AtmosCellAir(new AtmosLedgerSite(_simulation, specificHeats, AtmosLedgerSite.GasSlots(reagents)), tileSubSystem.QueryService));
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyAtmosReady();
@@ -276,7 +275,7 @@ namespace SS3D.Systems.Atmospherics
 
             _gasMarkers?.Dispose();
             _gasMarkers = null;
-            BindCellAir(false);
+            BindCellAir(null);
             _simulation?.Dispose();
             _simulation = null;
             ResetScorch();
@@ -320,18 +319,14 @@ namespace SS3D.Systems.Atmospherics
 
         public void DebugAddGas(TileCoord coord, GasId gasId, float moles)
         {
-            if (!IsServerInitialized || _simulation == null)
-                return;
-
-            _simulation.DebugAddMoles(coord, gasId, moles);
+            if (IsServerInitialized && LedgerSite != null)
+                LedgerSite.GiveGasNow(coord, gasId, moles, 0f, MatterAccount.Admin);
         }
 
         public void DebugAddHeat(TileCoord coord, float deltaKelvin)
         {
-            if (!IsServerInitialized || _simulation == null)
-                return;
-
-            _simulation.DebugAddHeat(coord, deltaKelvin);
+            if (IsServerInitialized && LedgerSite != null && _simulation.TryGetCellTemperature(coord, out float kelvin))
+                LedgerSite.SetKelvinNow(coord, Mathf.Max(0f, kelvin + deltaKelvin), MatterAccount.Admin);
         }
 
         private void SimTick()
@@ -345,10 +340,9 @@ namespace SS3D.Systems.Atmospherics
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
                 TickTurfDevices();
-                _gasMarkers?.HoldSources(_simulation);
+                if (LedgerSite != null) _gasMarkers?.HoldSources(LedgerSite);
                 TickWind();
                 TickScorch();
-                TickContainerHeat();
             }
 
             using (UploadPerformanceMarker.Auto())

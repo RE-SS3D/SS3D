@@ -44,7 +44,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(sim.TryGetCellDebugInfo(cell, out AtmosCellDebugInfo before), Is.True);
 
             float request = HealthEnvironmentExposure.BreathOxygenMoles(atmosphereBreathability: 1f, lungFunction01: 1f);
-            float taken = HealthEnvironmentExposure.ExchangeBreath(sim, cell, request);
+            float taken = HealthEnvironmentExposure.ExchangeBreath(AtmosTestFixtures.Ledgered(sim), cell, request);
 
             Assert.That(sim.TryGetCellDebugInfo(cell, out AtmosCellDebugInfo after), Is.True);
             MatterPin.Within("breath.request", request, 0.05f, 1e-6f);

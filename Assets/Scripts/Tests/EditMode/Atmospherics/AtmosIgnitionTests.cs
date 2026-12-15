@@ -45,7 +45,7 @@ namespace EditorTests.Atmospherics
             float plasmaBefore = AtmosTestFixtures.SumGas(simulation, mapId, RoomSize, AtmosConstants.Plasma);
             float carbonDioxideBefore = AtmosTestFixtures.SumGas(simulation, mapId, RoomSize, AtmosConstants.CarbonDioxide);
 
-            Assert.IsTrue(AtmosIgnition.TryExpose(simulation, center, Sparks.Temperature));
+            Assert.IsTrue(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, Sparks.Temperature));
             for (int tick = 0; tick < 50; tick++)
                 simulation.Tick(AtmosConstants.TickInterval);
 
@@ -65,7 +65,7 @@ namespace EditorTests.Atmospherics
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 0.4f, out _, out TileCoord center);
             simulation.TryGetCellTemperature(center, out float before);
 
-            Assert.IsFalse(AtmosIgnition.TryExpose(simulation, center, Sparks.Temperature));
+            Assert.IsFalse(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, Sparks.Temperature));
             simulation.TryGetCellTemperature(center, out float after);
             Assert.AreEqual(before, after);
         }
@@ -75,7 +75,7 @@ namespace EditorTests.Atmospherics
         {
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
 
-            Assert.IsFalse(AtmosIgnition.TryExpose(simulation, center, 300f));
+            Assert.IsFalse(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, 300f));
         }
 
         [Test]
@@ -84,7 +84,7 @@ namespace EditorTests.Atmospherics
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
             simulation.SetTemperature(center, 900f);
 
-            Assert.IsFalse(AtmosIgnition.TryExpose(simulation, center, Sparks.Temperature));
+            Assert.IsFalse(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, Sparks.Temperature));
             simulation.TryGetCellTemperature(center, out float after);
             Assert.AreEqual(900f, after, "a cell already past ignition is left to burn as it is");
         }

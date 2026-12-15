@@ -89,7 +89,7 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 Assert.That(air.TryGetAir(cell, out airKelvin, out airCapacity), Is.True);
                 float joules = ContainerHeat.ExchangeJoules(heat / capacity, capacity, airKelvin, airCapacity, conductance, AtmosConstants.TickInterval);
-                Assert.That(air.TryAddHeat(cell, joules), Is.True);
+                Assert.That(AddHeat(air, cell, joules), Is.True);
                 heat -= joules;
                 lost += joules;
             }
@@ -127,7 +127,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(sim.TryRemoveMoles(empty, AtmosConstants.Nitrogen, 1000f, out float _, out float _), Is.True);
 
             Assert.That(air.TryGetAir(empty, out float _, out float _), Is.False);
-            Assert.That(air.TryAddHeat(empty, 1000f), Is.False);
+            Assert.That(AddHeat(air, empty, 1000f), Is.False);
         }
 
         [Test]
@@ -154,8 +154,8 @@ namespace SS3D.Tests.EditMode.Matter
             using AtmosSimulation sim = StationAirRoom(out TileCoord cell, out AtmosCellAir air);
             float before = sim.GetMoles(cell, AtmosConstants.Plasma);
 
-            Assert.That(air.TryAddGas(cell, _registry.IndexOf("plasma"), 2f, RoomKelvin), Is.True);
-            Assert.That(air.TryAddGas(cell, _registry.IndexOf("welding_fuel"), 2f, RoomKelvin), Is.False, "atmos doesn't carry welding fuel");
+            Assert.That(AddGas(air, cell, "plasma", 2f), Is.True);
+            Assert.That(AddGas(air, cell, "welding_fuel", 2f), Is.False, "atmos doesn't carry welding fuel");
             Assert.That(sim.GetMoles(cell, AtmosConstants.Plasma) - before, Is.EqualTo(2f).Within(1e-4f));
         }
 
@@ -166,7 +166,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(air.TryGetAir(cell, out float before, out float capacity), Is.True);
             float joules = SubstanceConstants.FlashFreezeJoulesPerMl * 100f;
 
-            Assert.That(air.TryAddHeat(cell, -joules), Is.True);
+            Assert.That(AddHeat(air, cell, -joules), Is.True);
             Assert.That(air.TryGetAir(cell, out float after, out float _), Is.True);
             TestContext.WriteLine($"[matter] 100 mL flash-freeze: cell {before:0.0} K -> {after:0.0} K");
             Assert.That(before - after, Is.EqualTo(joules / capacity).Within(0.01f));
@@ -179,11 +179,27 @@ namespace SS3D.Tests.EditMode.Matter
             cell = AtmosTestFixtures.InteriorCoord(map, 5);
             // Every floor cell starts with station air at room temperature.
             Assert.That(sim.GetMoles(cell, AtmosConstants.Nitrogen), Is.EqualTo(AtmosConstants.StationNitrogenMoles).Within(1e-3f));
-            air = new AtmosCellAir(sim, query: null, _registry, specificHeats: null);
+            air = new AtmosCellAir(AtmosTestFixtures.Ledgered(sim), query: null);
             return sim;
         }
 
         private ReactionResolver Resolver() => new(_registry, _registry.Recipes);
+
+        // Heat into (or out of) a cell through the ledger, from the structure account, as a container's posts arrive.
+        private static bool AddHeat(AtmosCellAir air, TileCoord cell, float joules)
+        {
+            if (!air.Site.TryGetSite(cell, out MatterSite site))
+            {
+                return false;
+            }
+
+            MatterSite structure = MatterSite.External(MatterAccount.Structure);
+            return (joules >= 0f ? air.Site.Ledger.HeatNow(structure, site, joules) : air.Site.Ledger.HeatNow(site, structure, -joules)) > 0f;
+        }
+
+        private bool AddGas(AtmosCellAir air, TileCoord cell, string reagent, float moles) =>
+            air.Site.TryGetSite(cell, out MatterSite site)
+            && air.Site.Ledger.TransferNow(MatterSite.External(MatterAccount.Admin), site, _registry.IndexOf(reagent), moles, RoomKelvin) > 0f;
 
         private MixtureEntry Entry(string id, float volumeMl) => new(_registry.IndexOf(id), volumeMl);
 

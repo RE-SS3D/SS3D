@@ -8,9 +8,9 @@ namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// The registry, the reaction resolver, the exchange ledger and every server container's heat. Containers react when they
-    /// change; their heat trades with the air on <see cref="TickContainerHeat"/>, which atmos calls after its own tick (the
-    /// matter tick's exchange stage, Decision 9). Only containers off their air's temperature are awake; the rest are checked
-    /// a few a tick. The ledger (<see cref="Ledger"/>) grants what the reservoirs posted on <see cref="MatterTick.Exchange"/>.
+    /// change; the ledger (<see cref="Ledger"/>) grants what the reservoirs posted on <see cref="MatterTick.Exchange"/>, where
+    /// each awake container posts its heat link with its air (Decision 67). Only containers off their air's temperature are
+    /// awake; the rest are checked a few a tick.
     /// </summary>
     public sealed class SubstancesSubSystem : NetworkSubSystem
     {
@@ -23,6 +23,7 @@ namespace SS3D.Systems.Substances
         private ReactionResolver _resolver;
         private readonly List<SubstanceContainer> _containers = new();
         private readonly List<SubstanceContainer> _awake = new();
+        private readonly ContainerReservoirs _containerSites = new();
         private int _sleepCursor;
 
         public ReagentRegistry Registry => _registry;
@@ -55,6 +56,7 @@ namespace SS3D.Systems.Substances
             base.OnStartServer();
             _registry?.Initialize();
             Ledger = new MatterLedger(_registry != null ? _registry.Count : 1);
+            Ledger.Bind(MatterSiteKind.Container, _containerSites);
             MatterTick.Exchange.Subscribe(RunExchange);
         }
 
@@ -62,20 +64,21 @@ namespace SS3D.Systems.Substances
         {
             MatterTick.Exchange.Unsubscribe(RunExchange);
             Ledger = null;
+            _containerSites.Clear();
             _containers.Clear();
             _awake.Clear();
             base.OnStopServer();
         }
 
         /// <summary>
-        /// Server: one step of container heat, <paramref name="deltaTime"/> seconds long. Awake containers trade heat with
-        /// their air and go to sleep once they are within a kelvin of it; a share of the sleeping ones are checked for air
-        /// that has warmed or cooled under them since.
+        /// Server, on the exchange stage before the grant: awake containers post their heat links with their air and go to
+        /// sleep once they are within a kelvin of it; a share of the sleeping ones are checked for air that has warmed or
+        /// cooled under them since.
         /// </summary>
-        public void TickContainerHeat(float deltaTime)
+        private void PostContainerHeat(MatterLedger ledger)
         {
             ICellAir air = CellAir;
-            if (!IsServerInitialized || air == null)
+            if (air == null)
             {
                 return;
             }
@@ -83,7 +86,7 @@ namespace SS3D.Systems.Substances
             for (int i = _awake.Count - 1; i >= 0; i--)
             {
                 SubstanceContainer container = _awake[i];
-                if (container != null && container.TickHeat(air, deltaTime))
+                if (container != null && container.PostHeat(ledger, air, MatterTick.Seconds))
                 {
                     continue;
                 }
@@ -118,6 +121,7 @@ namespace SS3D.Systems.Substances
                 return;
             }
 
+            PostContainerHeat(ledger);
             ExchangePosting?.Invoke(ledger);
             ledger.Exchange();
             ExchangeGranted?.Invoke(ledger);
@@ -131,12 +135,14 @@ namespace SS3D.Systems.Substances
             }
 
             _containers.Add(container);
+            _containerSites.Register(container);
             WakeContainer(container);
         }
 
         public void UnregisterContainer(SubstanceContainer container)
         {
             _containers.Remove(container);
+            _containerSites.Unregister(container);
             _awake.Remove(container);
             container.HeatAwake = false;
         }

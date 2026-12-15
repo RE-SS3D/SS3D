@@ -1,3 +1,4 @@
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.GasMarkers;
 using System;
@@ -57,13 +58,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
         }
 
-        public void HoldSources(AtmosSimulation simulation)
+        /// <summary>Holds every source marker's cell at its mix, from the admin account through the ledger (Decision 72).</summary>
+        public void HoldSources(AtmosLedgerSite cells)
         {
             if (_heldDirty)
                 RebuildHeld();
 
             foreach (HeldCell held in _held)
-                simulation.HoldCell(held.Coord, held.Moles, AtmosConstants.StandardTemperature);
+                cells.HoldNow(held.Coord, held.Moles, AtmosConstants.StandardTemperature, MatterAccount.Admin);
         }
 
         private void RebuildHeld()

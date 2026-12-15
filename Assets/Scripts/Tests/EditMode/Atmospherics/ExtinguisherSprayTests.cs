@@ -79,7 +79,8 @@ namespace EditorTests.Atmospherics
                 }
             }
 
-            Assert.IsTrue(AtmosIgnition.TryExpose(simulation, AtmosTestFixtures.InteriorCoord(mapId, RoomSize), Sparks.Temperature));
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(simulation);
+            Assert.IsTrue(AtmosIgnition.TryExpose(cells, AtmosTestFixtures.InteriorCoord(mapId, RoomSize), Sparks.Temperature));
             for (int tick = 0; tick < 10; tick++)
                 simulation.Tick(AtmosConstants.TickInterval);
 
@@ -87,7 +88,7 @@ namespace EditorTests.Atmospherics
             int between = Mathf.CeilToInt(ExtinguisherSpray.CooldownSeconds / AtmosConstants.TickInterval);
             for (int spray = 0; spray < 3; spray++)
             {
-                room.ForEach(coord => ExtinguisherSpray.Cool(simulation, coord));
+                room.ForEach(coord => ExtinguisherSpray.Cool(cells, coord));
                 for (int tick = 0; tick < between; tick++)
                     simulation.Tick(AtmosConstants.TickInterval);
             }

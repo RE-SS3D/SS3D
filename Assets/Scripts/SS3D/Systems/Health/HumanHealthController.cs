@@ -1000,7 +1000,7 @@ namespace SS3D.Systems.Health
             }
 
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
-            HealthEnvironmentExposure.ExchangeBreath(atmos.Simulation, coord, request);
+            HealthEnvironmentExposure.ExchangeBreath(atmos.LedgerSite, coord, request);
         }
 
         [Server]

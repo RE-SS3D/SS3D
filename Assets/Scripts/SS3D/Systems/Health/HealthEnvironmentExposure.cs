@@ -1,6 +1,7 @@
 using System;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -204,20 +205,23 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// One breath: takes up to <paramref name="oxygenMoles"/> of O₂ from the cell and gives the same moles of CO₂ back at
-        /// the temperature they left at. Returns the moles taken (0 off the grid or with no oxygen there).
+        /// One breath, a linked swap through the ledger (Decision 67): up to <paramref name="oxygenMoles"/> of O₂ from the cell
+        /// to metabolism, and as many moles of CO₂ as were taken from metabolism to the cell at its temperature. Returns the
+        /// moles taken (0 off the grid or with no oxygen there).
         /// </summary>
-        public static float ExchangeBreath(AtmosSimulation simulation, TileCoord coord, float oxygenMoles)
+        public static float ExchangeBreath(AtmosLedgerSite cells, TileCoord coord, float oxygenMoles)
         {
-            if (simulation == null
-                || oxygenMoles <= 0f
-                || !simulation.TryRemoveMoles(coord, AtmosConstants.Oxygen, oxygenMoles, out float removed, out float sourceTemperature)
-                || removed <= 0f)
+            if (cells == null || oxygenMoles <= 0f)
             {
                 return 0f;
             }
 
-            simulation.TryAddMolesAtTemperature(coord, AtmosConstants.CarbonDioxide, removed, sourceTemperature);
+            float removed = cells.TakeGasNow(coord, AtmosConstants.Oxygen, oxygenMoles, MatterAccount.Metabolism);
+            if (removed > 0f)
+            {
+                cells.GiveGasNow(coord, AtmosConstants.CarbonDioxide, removed, 0f, MatterAccount.Metabolism);
+            }
+
             return removed;
         }
     }

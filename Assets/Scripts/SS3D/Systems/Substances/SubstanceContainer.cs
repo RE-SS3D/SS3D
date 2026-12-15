@@ -73,6 +73,12 @@ namespace SS3D.Systems.Substances
         /// <summary>Server: whether <see cref="SubstancesSubSystem"/> trades its heat on the matter tick.</summary>
         internal bool HeatAwake { get; set; }
 
+        /// <summary>Server: its slot among the ledger's containers (<see cref="ContainerReservoirs"/>); -1 while unregistered.</summary>
+        internal int LedgerSlot { get; set; } = -1;
+
+        /// <summary>Server: its site in the exchange ledger.</summary>
+        public MatterSite Site => MatterSite.Container(LedgerSlot);
+
         /// <summary>
         /// Live read of mixture. Prefer iterating once; do not call hot paths that allocate.
         /// </summary>
@@ -332,6 +338,9 @@ namespace SS3D.Systems.Substances
         private static ICellAir CellAir =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
 
+        private static MatterLedger Ledger =>
+            SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
+
         public Color GetBlendColor()
         {
             SyncWorkingFromNetworked();
@@ -410,36 +419,29 @@ namespace SS3D.Systems.Substances
             Log.Information(this, "Substance hazard {hazard} at {pos}", Logs.Generic, hazard, position);
         }
 
-        /// <summary>Server: what in the mix has a gas form goes into the cell's air, at the mix's temperature.</summary>
+        /// <summary>
+        /// Server: what in the mix has a gas form goes into the cell's air through the ledger, at the mix's temperature; the
+        /// heat between the liquid that left and the gas that arrives is the structure's (Decision 67).
+        /// </summary>
         [Server]
         private void ReleaseGases(ICellAir air, Vector3 position)
         {
             ReagentRegistry registry = Registry;
-            if (air == null || registry == null)
+            MatterLedger ledger = Ledger;
+            if (air == null || registry == null || ledger == null || LedgerSlot < 0 || !air.TryGetSite(position, out MatterSite cell))
             {
                 return;
             }
 
             SyncWorkingFromNetworked();
             float kelvin = TemperatureKelvin;
-            bool released = false;
             for (int i = _working.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = _working[i];
-                if (registry.TryGet(entry.Reagent, out ReagentDefinition definition) && definition.HasGasForm
-                    && air.TryAddGas(position, entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl), kelvin))
+                if (registry.TryGet(entry.Reagent, out ReagentDefinition definition) && definition.HasGasForm)
                 {
-                    _working.RemoveAt(i);
-                    released = true;
+                    ledger.TransferNow(Site, cell, entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl), kelvin);
                 }
-            }
-
-            if (released)
-            {
-                PushWorkingToNetworked();
-                RecalculateVolume();
-                KeepTemperatureThroughChange();
-                OnContentsChanged();
             }
         }
 
@@ -450,9 +452,18 @@ namespace SS3D.Systems.Substances
         [Server]
         private void FlashFreeze(ICellAir air, Vector3 position)
         {
+            MatterLedger ledger = Ledger;
+            if (ledger == null || LedgerSlot < 0)
+            {
+                return;
+            }
+
             float joules = SubstanceConstants.FlashFreezeJoulesPerMl * CurrentVolumeMl;
-            AddHeat(-joules);
-            air?.TryAddHeat(position, -joules);
+            ledger.HeatNow(Site, MatterSite.External(MatterAccount.Structure), joules);
+            if (air != null && air.TryGetSite(position, out MatterSite cell))
+            {
+                ledger.HeatNow(cell, MatterSite.External(MatterAccount.Structure), joules);
+            }
         }
 
         private void HandleEntriesChanged(SyncListOperation op, int index, MixtureEntry oldItem, MixtureEntry newItem, bool asServer)
@@ -570,42 +581,101 @@ namespace SS3D.Systems.Substances
         }
 
         /// <summary>
-        /// Server, on the matter tick: trades heat with the cell's air for <paramref name="deltaTime"/> seconds, posting what
-        /// it loses there (chemistry §5's venting). Within <see cref="ContainerHeat.SleepKelvin"/> of the air it settles the
-        /// rest at once and returns false, to sleep; with no air under it, it sleeps as it is.
+        /// Server, on the exchange stage: posts its heat link with the cell's air for <paramref name="deltaTime"/> seconds
+        /// (chemistry §5's venting; Decision 67). Within <see cref="ContainerHeat.SleepKelvin"/> of the air it settles the rest
+        /// at once and returns false, to sleep; with no air under it, it sleeps as it is.
         /// </summary>
         [Server]
-        internal bool TickHeat(ICellAir air, float deltaTime)
+        internal bool PostHeat(MatterLedger ledger, ICellAir air, float deltaTime)
         {
             Vector3 position = transform.position;
-            if (air == null || !air.TryGetAir(position, out float airKelvin, out float airCapacity) || airCapacity <= 0f)
+            if (ledger == null || LedgerSlot < 0 || air == null || !air.TryGetSite(position, out MatterSite cell)
+                || !air.TryGetAir(position, out float airKelvin, out float airCapacity) || airCapacity <= 0f)
             {
                 return false;
             }
 
-            float kelvin = TemperatureKelvin;
-            bool settle = Mathf.Abs(kelvin - airKelvin) <= ContainerHeat.SleepKelvin;
-            float joules = settle
-                ? ContainerHeat.SettleJoules(kelvin, _heatCapacity, airKelvin, airCapacity)
-                : ContainerHeat.ExchangeJoules(kelvin, _heatCapacity, airKelvin, airCapacity,
-                    ContainerHeat.Conductance(_capacityMl.Value), deltaTime);
+            bool settle = Mathf.Abs(TemperatureKelvin - airKelvin) <= ContainerHeat.SleepKelvin;
+            ledger.PostHeatLink(Site, cell, ContainerHeat.Conductance(_capacityMl.Value), deltaTime, settle);
+            return !settle;
+        }
 
-            if (joules != 0f && air.TryAddHeat(position, joules))
+        /// <summary>Server, for the ledger: the moles of <paramref name="reagent"/> it holds.</summary>
+        internal float LedgerAvailable(ushort reagent)
+        {
+            ReagentRegistry registry = Registry;
+            return registry != null && registry.TryGet(reagent, out ReagentDefinition definition)
+                ? definition.VolumeMlToMoles(GetVolume(reagent))
+                : 0f;
+        }
+
+        /// <summary>Server, for the ledger: whether it takes <paramref name="reagent"/> at all; the poster keeps to its room.</summary>
+        internal bool LedgerAccepts(ushort reagent) => CanTransfer && Registry != null && Registry.TryGet(reagent, out _);
+
+        /// <summary>Server, for the ledger: takes out moles of a reagent and returns the joules they carried.</summary>
+        internal float LedgerTake(ushort reagent, float moles)
+        {
+            ReagentRegistry registry = Registry;
+            if (registry == null || !registry.TryGet(reagent, out ReagentDefinition definition) || moles <= 0f)
             {
-                _heatJoules -= joules;
-                if (_heatCapacity > 0f)
-                {
-                    _temperatureKelvin.Value = _heatJoules / _heatCapacity;
-                }
-
-                MaybeIgniteFromFlash();
-                if (_awaitsTemperature)
-                {
-                    ResolveReactions(raiseHazards: false);
-                }
+                return 0f;
             }
 
-            return !settle;
+            float kelvin = TemperatureKelvin;
+            SyncWorkingFromNetworked();
+            float removed = MixtureOperations.Remove(_working, reagent, definition.MolesToVolumeMl(moles));
+            if (removed <= 0f)
+            {
+                return 0f;
+            }
+
+            float joules = ContainerHeat.HeatCapacityOf(registry, reagent, removed) * kelvin;
+            PushWorkingToNetworked();
+            RecalculateVolume();
+            _heatJoules -= joules;
+            RecalculateHeatCapacity();
+            PublishTemperature();
+            OnContentsChanged();
+            return joules;
+        }
+
+        /// <summary>Server, for the ledger: adds moles of a reagent carrying joules; it reacts as after a pour.</summary>
+        internal void LedgerPut(ushort reagent, float moles, float joules)
+        {
+            ReagentRegistry registry = Registry;
+            if (registry == null || !registry.TryGet(reagent, out ReagentDefinition definition) || moles <= 0f)
+            {
+                return;
+            }
+
+            SyncWorkingFromNetworked();
+            MixtureOperations.Add(_working, reagent, definition.MolesToVolumeMl(moles), float.MaxValue);
+            PushWorkingToNetworked();
+            RecalculateVolume();
+            _heatJoules += joules;
+            RecalculateHeatCapacity();
+            PublishTemperature();
+            OnContentsChanged();
+            ResolveReactionsAfterPour();
+        }
+
+        /// <summary>Server, for the ledger: the joules moles of a reagent hold here, as a liquid, at <paramref name="kelvin"/>.</summary>
+        internal float LedgerHeatOf(ushort reagent, float moles, float kelvin)
+        {
+            ReagentRegistry registry = Registry;
+            return registry != null && registry.TryGet(reagent, out ReagentDefinition definition)
+                ? ContainerHeat.HeatCapacityOf(registry, reagent, definition.MolesToVolumeMl(moles)) * kelvin
+                : 0f;
+        }
+
+        /// <summary>Server, for the ledger: adds heat; a recipe waiting on its temperature tries again.</summary>
+        internal void LedgerAddHeat(float joules)
+        {
+            AddHeat(joules);
+            if (_awaitsTemperature)
+            {
+                ResolveReactions(raiseHazards: false);
+            }
         }
 
         /// <summary>Server: whether it sits more than <see cref="ContainerHeat.SleepKelvin"/> off the air under it.</summary>

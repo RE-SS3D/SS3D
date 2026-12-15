@@ -100,8 +100,8 @@ namespace SS3D.Editor.Automation
             Require(found, "Station has a breathable cell for the reset regression");
             // Freeze diffusion so this cell remains depleted until the next restore.
             atmos.SimulationPaused = true;
-            PreviousAtmos.DebugAddMoles(DepletedAtmosCoord, AtmosConstants.Oxygen,
-                -PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen));
+            atmos.LedgerSite.TakeGasNow(DepletedAtmosCoord, AtmosConstants.Oxygen,
+                PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen), MatterAccount.Admin);
             Require(PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
                 "Oxygen is depleted before round reset");
 

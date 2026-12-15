@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -173,12 +174,15 @@ namespace SS3D.Systems.Liquids
             return new Vector2(wind.x, wind.z);
         }
 
+        // The floor fire's swap, through the ledger (Decision 67): the oxygen it burns to the fire account, as many moles of
+        // CO2 back from it at the flame's temperature, until phase 6's floor recipe.
         public void Burnt(TileCoord tile, float litres)
         {
-            AtmosSimulation air = Air();
-            if (air != null && air.TryRemoveMoles(tile, AtmosConstants.Oxygen, litres * OxygenPerLitre, out float taken, out float _))
+            AtmosLedgerSite cells = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.LedgerSite : null;
+            float taken = cells != null ? cells.TakeGasNow(tile, AtmosConstants.Oxygen, litres * OxygenPerLitre, MatterAccount.Fire) : 0f;
+            if (taken > 0f)
             {
-                air.TryAddMolesAtTemperature(tile, AtmosConstants.CarbonDioxide, taken, FloorLiquidHeat.FlameKelvin);
+                cells.GiveGasNow(tile, AtmosConstants.CarbonDioxide, taken, FloorLiquidHeat.FlameKelvin, MatterAccount.Fire);
             }
         }
 
