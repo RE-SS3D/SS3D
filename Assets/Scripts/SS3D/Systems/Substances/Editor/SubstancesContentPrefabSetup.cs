@@ -36,8 +36,6 @@ namespace SS3D.Systems.Substances.Editor
             new("Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Mug.prefab", 100f, null, 0f, true),
             new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanGeneric.prefab", 330f, "space_cola", 330f, true),
             new("Assets/Content/WorldObjects/Items/Consumable/Food/Drinks/Soda/SodaCanCannedAir.prefab", 330f, "oxygen", 330f),
-            new("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab", 1000f, "oxygen", 1000f),
-            new("Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab", 1000f, "plasma", 1000f),
             new("Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab", 5000f, "welding_fuel", 5000f),
         };
 
