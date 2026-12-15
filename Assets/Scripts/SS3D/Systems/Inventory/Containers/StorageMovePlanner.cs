@@ -103,7 +103,7 @@ namespace SS3D.Systems.Inventory.Containers
                 }
 
                 Item holder = slot.GetComponentInParent<Item>();
-                slot = holder == null ? null : asServer ? holder.Container : holder.LocalHolder;
+                slot = holder == null ? null : asServer ? holder.Container : holder.AppliedHolder;
             }
 
             spot = StorageSpot.World;

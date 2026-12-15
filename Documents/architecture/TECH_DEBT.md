@@ -1,6 +1,6 @@
 # Technical debt tracker
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-15 (§1.21 resolved and §1.40's item rows fixed by contributor-scale Phase D)
 
 Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
 issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
@@ -41,7 +41,7 @@ Since 2026-12-04, ranked by how fast each item grows with more contributors, in
 1. **Guardrails that hold** ([§1.36](#136-guardrails-erode-instead-of-holding), [§1.37](#137-bundled-prs-pass-review)) and
    **merge gates for every PR** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks)).
 2. **Extend by adding files** ([§1.33](#133-features-extend-through-central-files)).
-3. **Single owners** ([§1.40](#140-state-with-no-single-owner)): items first ([§1.21](#121-item-holder-and-visibility-are-written-by-many-classes)),
+3. **Single owners** ([§1.40](#140-state-with-no-single-owner)): items (done, [§1.21](#121-item-holder-and-visibility-are-written-by-many-classes--resolved-2026-12-15)),
    then input focus, knockdown, HUD and property blocks; the body root went with [body network state](../archive/architecture/2026-12_body-network-state.md)
    Phase 4. Alongside, **session scope and start order** ([§1.34](#134-no-session-scope-or-start-order-contract)).
 4. **Hand actions and pose** ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner)), **outer layers out of Systems**
@@ -429,43 +429,9 @@ declare their own animation hint; the server fires one-shots after validating; I
 upper-body model; the procedural pose writers run in one ordered pipeline; the orchestrator is the only
 Animator writer (M–L). Scheduled as [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase F (the November P4.1–P4.3, P4.5).
 
-### 1.21 Item holder and visibility are written by many classes
+### 1.21 Item holder and visibility are written by many classes — resolved 2026-12-15
 
-**Blast radius: medium — trend: recurring bugs (henkhooft/SS3D#203, #208)**
-
-Where an item is held and whether it renders is set by `AttachedContainer` (add/remove plus
-NetworkTransform toggles, `:338-432`), `ContainerItemDisplay` (`:105-122`, `:171-197`),
-`DisposalSubSystem` (`:199-352`) and `DisposalOutlet` (`:143-146`). Release-to-world exists three
-times: `Hand.PlaceHeldItemOutOfHand` (`:213-232`, registers TileMap tracking even for a throw),
-`HumanInventory.ServerPlaceItemInWorld` (`:429-438`), and `Hand.Dump` (`:193-199`, **skips** tracking).
-The henkhooft/SS3D#208 fix guards out-of-order network arrival with a per-peer `Item.LocalHolder`
-(`AttachedContainer.cs:368`) instead of one replicated holder. RE-SS3D/SS3D#1536 (a quick hand → back → hand
-round trip dropped the item while it stayed in hand) added a second order fix: a host skips its client replay of
-container changes, and a client's late remove hands the item back to a container that still lists it
-(`Item.LocalHolders`). Each fix covers one more arrival order. `Item.Container` is already a replicated SyncVar;
-nothing on a client reads it for presentation yet. By 2026-12-04, `LocalHolder` is read in 6 files (2 in November:
-`PendingTransfers`, `StorageMovePlanner`, `HumanoidHandRelease` joined), there are 4 runtime `forceRenderingOff` writers,
-and `ServerManager.Despawn` calls bypass TileMap tracking (`614056cd6`). The FishNet 4 port it waited for merged
-2026-12-04: scheduled as [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D.
-
-Renderer visibility has the same problem one level down. Stored items are parented under their
-container, so every hierarchy-wide renderer writer also reaches them: `Item.SetVisibility`, FishNet's
-client-host `NetworkObject.SetRenderersVisible` (a renderer list cached once and replayed on every
-view-range change), `PlacedTileObject.EnableAllChildRenderers`, `TileUnderfloorVisibility`
-cover-hide, `ClothesDisplayer` occlusion, `InteractionOutlineView` and the icon preview. On a host,
-FishNet re-enabled stored items when the player walked back into range (a filled medkit in a locker
-showed its gauze loose in the locker). The current guard hides stored items through
-`forceRenderingOff`, which FishNet never writes, and the two tile helpers skip renderers under an
-`Item`. That holds only while every new hierarchy-wide writer knows the convention, and
-`forceRenderingOff` now has three writers of its own.
-
-Since then `RendererHiding` (`Rendering/URP/RendererHiding.cs`) has become the owner of `forceRenderingOff`,
-combining four hide reasons. `Renderer.enabled` still has no owner (§1.40).
-
-**Fix:** [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D: a replicated holder applied by one routine on every peer (D1); one
-`ServerReleaseToWorld` and one `ServerDelete` (D2); `RendererHiding` owning `Renderer.enabled` too, with FishNet
-`UpdateHostVisibility` off and `OnHostVisibilityUpdated` feeding the view-range reason (D3); ref-counted physics holds
-(D4); and `[SingleWriter]` locks on each (D5).
+See §6.
 
 ### 1.22 Map Editor trusts the client's partial map and assumes every command succeeded
 
@@ -686,10 +652,10 @@ direct writers, and the last one to write wins:
 
 | State | Writers | Evidence | Owner after the fix |
 |---|---|---|---|
-| Item holder and parent | `StoredItemPlacement` (for `AttachedContainer` and an open locker's `LockerContents`), `ContainerItemDisplay` `:151-218`, Disposal; `LocalHolder` in 6 files | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | §1.21; contributor-scale D1 |
-| Item physics (`isKinematic`, colliders) | `Item.Freeze` is a plain bool; Nuke, SyndicateBomb, TimedCharge, throw, vending and `Item:335` write `isKinematic` over it; dead `FrozenItem.cs` | `ca91e01dc` (a C4 charge floated after its wall broke) | D4: hold reasons |
-| Item release and despawn | 6 release-to-world paths, some untracked (`AttachedContainer.Dump` `:769`, `ReleaseForDestruction` `:782`, outlet, vending; `LockerSpill` tracks what it drops); 6 raw `ServerManager.Despawn` calls | `614056cd6`, `ca91e01dc` | D2 |
-| `Renderer.enabled` | `Item.SetVisibility`, `PaperForm`, FishNet `SetRenderersVisible`, `PlacedTileObject.EnableAllChildRenderers`, `ServerVisualsUtility`, `HumanoidStyleApplier`, `AnatomyNode`; `Item` and `PaperForm` both own the `Stored` reason | `417fafc1e` | D3: `RendererHiding` owns `enabled` too |
+| Item holder and parent | **Fixed in Phase D step 1:** the replicated `Item.Holder`, applied by `ItemPlacementApplier` on every peer; `LocalHolder` is gone | RE-SS3D/SS3D#1536, henkhooft/SS3D#208, `5e7bb867d` | `ItemPlacementApplier` (§1.21) |
+| Item physics (`isKinematic`, colliders) | **Fixed in Phase D step 3:** named holds (`ItemHolds`: `WallMount`, `Bolted`, `NukeSlot`) combined in `ItemPhysics`, not per-frame re-asserts | `ca91e01dc` (a C4 charge floated after its wall broke) | `ItemPhysics` (D4) |
+| Item release and despawn | **Fixed in Phase D step 2:** every release and delete goes through `ItemLifecycle`, which tracks loose items on the map; SS3D0009 flags an Item despawn or a live-item `TryPlaceItem` elsewhere, tests included | `614056cd6`, `ca91e01dc` | `ItemLifecycle` (D2) |
+| `Renderer.enabled` | **Fixed in Phase D step 4:** FishNet owns `enabled` on a NetworkObject's renderers; SS3D hides them only through `RendererHiding` (new `Severed`, `Gibbed`, `StyleOff` reasons, later `EffectIdle` and `Staged`), and SS3D0009 lists who may write either property. `PlacedTileObject` no longer re-enables tile renderers: FishNet's cache keeps the ones it switched off | `417fafc1e` | `RendererHiding` (D-16, D-18) |
 | Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, the Downed fall, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile | `16b9f5041`, `ce342326b` | the get-up as a step request; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |
@@ -976,3 +942,22 @@ contributor reads its own payload type. No schema change.
 ### 1.32 Recipes copy FishNet's behaviour-list rebuild — 2026-12-03
 
 - **Closed by:** the FishNet 4 port ([body network state](../archive/architecture/2026-12_body-network-state.md) Phase 3). FishNet 4 lists a NetworkObject's behaviours at runtime, so the eight `RebuildNetworkBehaviours` copies and the `ManagedObjects.InitializePrefab(nob, -1)` calls had nothing left to write and were removed.
+
+### 1.21 Item holder and visibility — 2026-12-15
+
+- **Was:** where an item is held and whether it renders were written by `AttachedContainer`, `ContainerItemDisplay`,
+  Disposal and three release-to-world copies, each guarding one more network arrival order with a per-peer
+  `Item.LocalHolder` (henkhooft/SS3D#203, #208, RE-SS3D/SS3D#1536). On 2026-12-14 the dedicated server showed it twice:
+  machine cells loose at the world origin for clients out of the machine's range, and a client despawning an
+  out-of-range locker destroyed the items under it.
+- **Closed by:** [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase D, one PR in five steps. FishNet's host
+  renderer cache keeps to each object's own renderers and keeps the ones it switched off across a rebuild (step 0,
+  `SS3D patch` in `NetworkObject.InitializeRendererCollection`). A replicated holder (`Item.Holder`) that
+  `ItemPlacementApplier` applies the same way on every peer; `LocalHolder` is gone (step 1). Every release and delete
+  through `ItemLifecycle`, which tracks loose items on the map (step 2). Named physics holds (`ItemHolds`) instead of
+  per-frame re-asserts (step 3). `RendererHiding` reasons for every hide on a NetworkObject's renderers, so FishNet alone
+  writes their `enabled` (step 4, then the pet heart, liquid stream, icon clone, test automation and `PlacedTileObject`
+  moved off `enabled`). SS3D0009 locks each owner; `ItemPlacementCheck` logs a peer whose placement diverged.
+- **Still open:** the owner's hand check (locker, medkit, throw, quick equip, host and remote); the
+  `[ItemPlacement] diverged` line in `known_unity_bad.patterns` a week after merge (D-23); NetworkTransform sync is still
+  toggled on every peer, not server-only as D-21 planned; `HumanHandLeft` isn't severed with its arm (pre-existing).

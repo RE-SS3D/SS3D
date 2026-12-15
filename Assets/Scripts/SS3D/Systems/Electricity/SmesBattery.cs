@@ -61,7 +61,7 @@ namespace SS3D.Systems.Electricity
             // An SMES that leaves its floor takes its cells with it.
             if (InstanceFinder.IsServerStarted)
             {
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                ItemLifecycle.ServerDeleteContents(gameObject);
             }
 
             base.OnStopServer();

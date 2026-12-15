@@ -85,6 +85,13 @@ namespace SS3D.Systems.StructuralDamage
                 new WrenchInteraction(this), new OpenPanelInteraction(this), new CutWiresInteraction(this),
             };
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            // A bomb restored bolted down is held from the start.
+            HoldBolted();
+        }
+
         private void Update()
         {
             if (!GetComponent<NetworkObject>().IsSpawned)
@@ -94,7 +101,6 @@ namespace SS3D.Systems.StructuralDamage
 
             if (IsServerInitialized)
             {
-                KeepBolted();
                 if (State.ShouldDetonate(Now))
                 {
                     Detonate();
@@ -106,20 +112,6 @@ namespace SS3D.Systems.StructuralDamage
             {
                 TickBeep();
             }
-        }
-
-        /// <summary>Server: bolted down, the body ignores wind and shoves; loose, it is an ordinary heavy item.</summary>
-        private void KeepBolted()
-        {
-            Rigidbody body = GetComponent<Rigidbody>();
-            if (body == null || !_anchored.Value || body.isKinematic)
-            {
-                return;
-            }
-
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
-            body.isKinematic = true;
         }
 
         /// <summary>Client: beep and flash the lamp while armed, faster toward zero, from the synced deadline.</summary>
@@ -211,14 +203,6 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             Apply(state.WithAnchored(anchored));
-            if (anchored)
-            {
-                KeepBolted();
-            }
-            else
-            {
-                GetComponent<Item>().Unfreeze();
-            }
 
             PlayAtBomb(_wrenchSoundId, 8f);
             return true;
@@ -295,11 +279,21 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
+        /// <summary>Server: bolted down, the bomb is held in place, so wind and shoves don't move it; loose, it is an ordinary heavy item.</summary>
+        private void HoldBolted()
+        {
+            if (IsServerInitialized)
+            {
+                GetComponent<Item>().ServerSetHold(ItemHolds.Bolted, _anchored.Value);
+            }
+        }
+
         private void Apply(SyndicateBombState state)
         {
             _armed.Value = state.Armed;
             _panelOpen.Value = state.PanelOpen;
             _anchored.Value = state.Anchored;
+            HoldBolted();
             _spent.Value = state.Spent;
             _deadline.Value = state.Deadline;
             _timerSeconds.Value = state.TimerSeconds;

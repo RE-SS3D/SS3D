@@ -1,0 +1,10 @@
+# Client side of mppm:reset-no-loose-items: watches every item's holder through the round's end and the unload, then
+# checks no Item is left as a scene root.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+ready
+embark
+assert_embarked
+assert_reset_clean
+disconnect

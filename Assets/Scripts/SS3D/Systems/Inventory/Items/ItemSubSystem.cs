@@ -113,6 +113,9 @@ namespace SS3D.Systems.Inventory.Items
             Item itemInstance = Instantiate(itemPrefab, position, rotation);
             ServerManager.Spawn(itemInstance.GameObject);
 
+            // Loose in the world, it goes on the map so a reset takes it away; storing it takes it off again.
+            ItemLifecycle.ServerTrack(itemInstance);
+
             if (isLogged)
             {
                 Log.Information(this, "Item {itemInstance} spawned at {position}", Logs.ServerOnly, itemInstance.name, position);
@@ -175,13 +178,15 @@ namespace SS3D.Systems.Inventory.Items
         [Server]
         public Item SpawnItemInContainer(GameObject item, AttachedContainer attachedContainer, bool logSpawn = true)
         {
-            Item itemInstance = Instantiate(item, Vector3.zero, Quaternion.identity).GetComponent<Item>();
+            // At the container, not the world origin: a client that never hears of the container still has it nearby.
+            Transform at = attachedContainer.transform;
+            Item itemInstance = Instantiate(item, at.position, at.rotation).GetComponent<Item>();
             ServerManager.Spawn(itemInstance.GameObject);
             if (!attachedContainer.AddItem(itemInstance))
             {
                 // Don't leave a refused item lying at the spawn point (the world origin).
                 Log.Warning(this, "Item {item} does not fit in container {container}", Logs.ServerOnly, itemInstance.name, attachedContainer.ContainerName);
-                ServerManager.Despawn(itemInstance.GameObject);
+                ItemLifecycle.ServerDelete(itemInstance);
                 return null;
             }
 

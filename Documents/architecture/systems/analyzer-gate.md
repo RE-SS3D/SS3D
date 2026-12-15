@@ -78,6 +78,31 @@ Coimbra's `UpdateEvent`, `LateUpdateEvent` and `FixedUpdateEvent` come from Mono
 code and tests are out of scope. It landed with the fix, with no suppressions, and allows none.
 
 #### SS3D0009
+State with one owner is written only by its owner (contributor-scale debt A6). A field, property or method marked
+`[SingleWriter("Full.Type.Name", …)]` (`Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs`) may be written only from
+its declaring type, the named writer types and types nested in them: an assignment, `ref`/`out`, increment or compound
+assignment, a mutating call (`Value`, `Add`, `Remove`, `Clear`, `Dirty`, …) on a SyncType or collection the member holds, or
+any call of a marked method, so a public mutator can't launder the write. Writers are full type names rather than `typeof`,
+so naming one adds no reference between folders. Unity and FishNet members with the same convention go in the analyzer's
+`Table`, since they can't carry the attribute. SS3D code (game and editor) is in scope; tests set state through reflection.
+Owners so far, from Phase D: the item holder (`Item.SetHolder`, its writers the containers, `ItemLifecycle` and the
+disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`),
+`Item.Deleting`, and the holds (`Item.ServerSetHold`: `TimedCharge`, `SyndicateBomb`, the `Nuke` and `ItemLifecycle`). The
+`Table` holds FishNet's `NetworkTransform.SetSynchronizePosition` and `SetSynchronizeRotation`, writer `ItemPlacementApplier`,
+and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. `forceRenderingOff` is written through `RendererHiding`,
+plus a few components that own a renderer nothing else hides or reset a local copy. `enabled` is FishNet's on a host
+(`SetRenderersVisible`), so only components whose renderers no NetworkObject caches (outlines, wind, tracers, local copies,
+editor bakes) and the dedicated-server-only `ServerVisualsUtility` and `EmissiveMaterialController` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
+`GameObject` or `NetworkObject` anywhere else is flagged, and a despawn through an untyped GameObject logs
+`[ItemLifecycle] … despawned without ItemLifecycle.ServerDelete` from `Item.OnStopServer` in editor and development builds.
+Releases go the same way: a `TryPlaceItem` on the map's construction service that passes a live item (`existingItem`) is a
+hand-rolled release (take it out of its container, pose it, track it) and is flagged outside `ItemLifecycle` and the tile
+system's own plumbing; placing a new item from an asset, as the map editor does, passes none. A release that skips the map
+altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
+It allows no suppression.
+
+#### SS3D0010
+
 Reagents go by registry index at runtime ([matter model](../2026-12_matter-model.md) Decision 60 (3)): every reservoir and
 network message names a reagent by its `ushort` index, and string ids are for authoring and saves. In SS3D runtime code, a
 call that passes a `string` to a parameter named `reagentId` is an error, unless it passes on the enclosing method's own
@@ -97,6 +122,8 @@ the boundary attribute is its only exception, so `AllowedSuppressions` has no en
   `-- rename [--dry-run] [--kind static|instance|const|event] [--as Type.field=NewName]` renames SS3D0005 sites by symbol
 - `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
 - `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
+- `Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs` — `SingleWriterAttribute` (SS3D0009)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIdBoundaryAttribute.cs` — `ReagentIdBoundaryAttribute` (SS3D0010)
 - `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts (any category); every
   suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
   `SS3D.Systems` passes the analyzer DLL

@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using FishNet;
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Screens;
@@ -383,10 +384,7 @@ namespace SS3D.Systems.Testing
             {
                 foreach (Renderer renderer in _body)
                 {
-                    if (renderer != null)
-                    {
-                        renderer.enabled = shown;
-                    }
+                    RendererHiding.Set(renderer, RendererHiding.Reason.Staged, !shown);
                 }
             }
         }

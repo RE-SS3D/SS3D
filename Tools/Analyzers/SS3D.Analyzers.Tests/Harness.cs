@@ -40,9 +40,11 @@ namespace UnityEngine
     {
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => null;
     }
-    public class Component : Object { public T GetComponent<T>() => default; }
+    public class Component : Object { public T GetComponent<T>() => default; public GameObject gameObject => null; }
     public class Behaviour : Component { }
     public class MonoBehaviour : Behaviour { }
+    public class Renderer : Component { public bool enabled { get; set; } public bool forceRenderingOff { get; set; } }
+    public class LineRenderer : Renderer { }
     [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
     public sealed class RequireComponent : System.Attribute { public RequireComponent(System.Type t) { } }
     public struct Vector3 { }
@@ -58,6 +60,9 @@ namespace FishNet.Object
     public class NetworkObject : UnityEngine.MonoBehaviour { }
     public class NetworkBehaviour : UnityEngine.MonoBehaviour
     {
+        public NetworkObject NetworkObject => null;
+        public FishNet.Managing.Server.ServerManager ServerManager => null;
+        public void Despawn() { }
         [System.Obsolete(""Use IsServerInitialized. Note the difference between IsServerInitialized and IsServerStarted."")]
         public bool IsServer => IsServerInitialized;
         public bool IsServerInitialized => false;
@@ -66,6 +71,19 @@ namespace FishNet.Object
     public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
     [System.AttributeUsage(System.AttributeTargets.Method)]
     public class ReplicateAttribute : System.Attribute { }
+}
+namespace FishNet.Managing.Server
+{
+    public class ServerManager
+    {
+        public void Despawn(UnityEngine.GameObject go) { }
+        public void Despawn(FishNet.Object.NetworkObject nob) { }
+    }
+}
+namespace SS3D.Systems.Inventory.Items
+{
+    public class Item : FishNet.Object.NetworkBehaviour { public UnityEngine.GameObject GameObject => null; }
+    public class PowerCell : Item { }
 }
 namespace FishNet.Serializing
 {
@@ -85,7 +103,14 @@ namespace FishNet.Object.Synchronizing
     }
     public class SyncList<T> { }
 }
-namespace FishNet.Component.Transforming { public class NetworkTransform : FishNet.Object.NetworkBehaviour { } }
+namespace FishNet.Component.Transforming
+{
+    public class NetworkTransform : FishNet.Object.NetworkBehaviour
+    {
+        public void SetSynchronizePosition(bool value) { }
+        public void SetSynchronizeRotation(bool value) { }
+    }
+}
 namespace FishNet.Component.Animating { public class NetworkAnimator : FishNet.Object.NetworkBehaviour { } }
 namespace Coimbra.Services.Events
 {
@@ -130,6 +155,10 @@ namespace SS3D.Attributes
     public sealed class AuthorityCheckAttribute : System.Attribute
     {
         public AuthorityCheckAttribute(AuthorityKind kind, string reason) { }
+    }
+    public sealed class SingleWriterAttribute : System.Attribute
+    {
+        public SingleWriterAttribute(params string[] writers) { }
     }
 }
 ";

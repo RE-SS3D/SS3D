@@ -2,7 +2,7 @@ namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// The registry indices of the reagents gameplay code names (<see cref="ReagentIds"/>), resolved once for the registry in
-    /// use and again only when it changes: runtime code passes these, never the ids (analyzer rule SS3D0009). Each is
+    /// use and again only when it changes: runtime code passes these, never the ids (analyzer rule SS3D0010). Each is
     /// <see cref="ReagentRegistry.None"/> before substances are up.
     /// </summary>
     [ReagentIdBoundary("resolves the core reagents' ids once a registry")]

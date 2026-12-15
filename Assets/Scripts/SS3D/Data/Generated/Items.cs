@@ -91,6 +91,7 @@ namespace SS3D.Data.Generated
         public const string DisposalPipes = "12a989ad41a83a3468d1ae9aff9628d3";
         public const string DonkPocket = "56b1aff2041026242bed0f064dee56bb";
         public const string Doodad = "f6528d8afa18fa14998a0158260ef26c";
+        public const string DoubleBarrelShotgun = "74a20ef2c17fffa4aa10c5dc9a31ff4f";
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";
         public const string DualGridGlassPanelWindow = "267e053defcc6c6458a3b3bdb88235aa";
         public const string DualGridGrille = "24b778f3fac2bb346b61bd0fa8058195";
@@ -386,6 +387,8 @@ namespace SS3D.Data.Generated
         public const string ShoeJackboots = "535ed7c02b5cbdc43ae2b234a963c5cc";
         public const string ShoeSyndicateBoots = "4fae3e9ea97833b8aba377e30c78b086";
         public const string ShoeWorkBoots = "4afde6296256106e6a85c6c5b574b6ca";
+        public const string ShotgunShell = "3b1e1a732b53e794e8c9c4aa72b0da44";
+        public const string ShotgunShellSpent = "13b6cb69f622a0846b97591259da85a2";
         public const string Sink = "1e0936c2ffa28eb419deda61c5c1cb8a";
         public const string SleeperBed = "d27600b4734eb3a4284be037a2f9d02b";
         public const string SlotMachine = "9f028e95d4196b141acf363c01d24806";

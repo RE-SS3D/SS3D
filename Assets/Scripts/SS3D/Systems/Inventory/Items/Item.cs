@@ -12,7 +12,6 @@ using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
-using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
@@ -79,14 +78,6 @@ namespace SS3D.Systems.Inventory.Items
 
         [SerializeField] private Rigidbody _rigidbody;
 
-        /// <summary>
-        /// How often a loose server-simulated item re-checks floor support to decide whether it
-        /// should fall. Items rest for long stretches, so this does not need to run per frame.
-        /// </summary>
-        private const float SupportCheckInterval = 0.25f;
-
-        private float _nextSupportCheckTime;
-
         private Sprite _sprite;
 
         [Header("Attachment settings")]
@@ -118,10 +109,14 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         private readonly SyncList<Trait> _traits = new();
 
-        /// <summary>
-        /// Where the item is stored
-        /// </summary>
-        private readonly SyncVar<AttachedContainer> _container = new();
+        /// <summary>What holds the item: the one replicated source for where every peer presents it (<see cref="ItemPlacementApplier"/>).</summary>
+        private readonly SyncVar<ItemHolder> _holder = new();
+
+        /// <summary>Whether any hold keeps the item in place; <see cref="ServerSetHold"/> writes both.</summary>
+        private readonly SyncVar<bool> _anchored = new();
+
+        /// <summary>Server physics: holds, launches and floor support (<see cref="ItemPhysics"/>).</summary>
+        private readonly ItemPhysics _physics = new();
 
         /// <summary>The body dragging this item on a rope, and the rope's hand: replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
         private readonly SyncVar<NetworkObject> _draggerObject = new();
@@ -176,24 +171,28 @@ namespace SS3D.Systems.Inventory.Items
 
         public ReadOnlyCollection<Trait> Traits => ((List<Trait>) _traits.Collection).AsReadOnly();
 
-        /// <summary>
-        /// Where the item is stored
-        /// </summary>
-        public AttachedContainer Container => _container.Value;
+        /// <summary>What holds the item, replicated on the item itself. Only the server sets it (<see cref="SetHolder"/>).</summary>
+        public ItemHolder Holder => _holder.Value;
 
         /// <summary>
-        /// On this peer, the container whose add callback last took the item in (hid, froze and parented it).
-        /// <see cref="Container"/> is server-only, and on a client the two containers' callbacks for one move
-        /// arrive in either order, so a late remove from the old container checks this before undoing anything.
+        /// The container that stores the item, from its own replicated <see cref="Holder"/>: every peer agrees once the
+        /// holder arrives, whatever order the containers' own messages come in. Null while loose or in a pipe, and on a client
+        /// that hasn't spawned the container (out of range), until it does.
         /// </summary>
-        public AttachedContainer LocalHolder { get; internal set; }
+        public AttachedContainer Container => ItemPlacementApplier.ContainerOf(_holder.Value, Placement);
 
-        /// <summary>
-        /// On this peer, the containers whose add callback ran for the item without a remove since, oldest first.
-        /// A quick round trip (hand → shoe slot → hand) can replay on a client as hand remove, hand add, slot add,
-        /// slot remove; the slot's late remove then hands the item back to the hand instead of dropping it.
-        /// </summary>
-        internal List<AttachedContainer> LocalHolders { get; } = new();
+        /// <summary>On this peer, the container the item is presented in now (parented, frozen, hidden as it keeps items).</summary>
+        public AttachedContainer AppliedHolder => Placement.Applied;
+
+        /// <summary>On this peer, whether the item is in plain view: not stored out of sight, pending or in a pipe.</summary>
+        public bool IsShown => Placement.Shown;
+
+        /// <summary>What this peer last applied for the item; <see cref="ItemPlacementApplier"/> owns it.</summary>
+        internal AppliedPlacement Placement { get; } = new();
+
+        /// <summary>Server: <see cref="ItemLifecycle.ServerDelete"/> is taking this item off the network.</summary>
+        [SingleWriter("SS3D.Systems.Inventory.Items.ItemLifecycle")]
+        internal bool Deleting { get; set; }
 
         private bool _initialised = false;
         
@@ -294,6 +293,14 @@ namespace SS3D.Systems.Inventory.Items
             base.OnAwake();
             _restScale.Record(transform);
             _draggerObject.OnChange += (previous, next, _) => DragRegistry.OnDraggerChanged(this, previous, next);
+            // Every client, the host's included (a no-op there: the server applied it as it set it).
+            _holder.OnChange += (_, _, asServer) =>
+            {
+                if (!asServer)
+                {
+                    ItemPlacementApplier.Apply(this);
+                }
+            };
         }
 
         protected override void OnEnabled()
@@ -366,11 +373,27 @@ namespace SS3D.Systems.Inventory.Items
         public override void OnStopServer()
         {
             if (_rigidbody != null) AtmosLooseBodies.Unregister(_rigidbody);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // An item leaves the network through ItemLifecycle.ServerDelete; a despawn of an untyped GameObject escapes the
+            // analyzer (SS3D0009), so it is caught here. A server shutting down or a scene unloading despawns everything and is
+            // left out.
+            if (!Deleting && ServerManager != null && ServerManager.Started && gameObject.scene.isLoaded)
+            {
+                Log.Warning(this, "[ItemLifecycle] {item} was despawned without ItemLifecycle.ServerDelete", Logs.ServerOnly, name);
+            }
+#endif
             base.OnStopServer();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ItemPlacementApplier.Apply(this);
         }
 
         public override void OnStopNetwork()
         {
+            ItemPlacementApplier.Forget(this);
             DragRegistry.Forget(this);
             base.OnStopNetwork();
         }
@@ -386,66 +409,17 @@ namespace SS3D.Systems.Inventory.Items
             // A dragged item is an ordinary rigidbody pulled by its rope (ItemDrag), so the support checks below still apply.
             _drag.Tick(this, Time.deltaTime);
 
-            // The timer first: it turns most of a station's items away each frame, and asking a rigidbody costs more.
-            float now = Time.time;
-            if (now < _nextSupportCheckTime || !IsServerInitialized || _rigidbody == null || _rigidbody.isKinematic)
+            if (IsServerInitialized)
             {
-                return;
+                _physics.ServerTick(this, _rigidbody);
             }
-
-            _nextSupportCheckTime = now + SupportCheckInterval;
-            KeepInStation();
-            ApplySupportGravity();
-        }
-
-        /// <summary>A loose item above the ceiling or below the deck goes back onto the nearest floor.</summary>
-        [Server]
-        private void KeepInStation()
-        {
-            Vector3 position = transform.position;
-            if (!StationBoundsRescue.IsOutOfBounds(position)
-                || !StationBoundsRescue.TryGetRescuePosition(position, out Vector3 rescue))
-            {
-                return;
-            }
-
-            StationBoundsRescue.LogRescue(this, position, _rigidbody.linearVelocity, rescue);
-            _rigidbody.linearVelocity = Vector3.zero;
-            _rigidbody.angularVelocity = Vector3.zero;
-            ItemUtility.Place(this, rescue, transform.rotation);
         }
 
         /// <summary>
         /// Loose items follow the same zero-g rule as ragdolls: gravity only over floor support.
         /// Unknown support (no map yet / AOI lag) leaves the current setting alone.
         /// </summary>
-        public static bool? UseGravityForSupport(HumanoidSupportState support) => support switch
-        {
-            HumanoidSupportState.Supported => true,
-            HumanoidSupportState.Unsupported => false,
-            _ => null,
-        };
-
-        [Server]
-        private void ApplySupportGravity()
-        {
-            bool? useGravity = UseGravityForSupport(HumanoidSpaceSupport.GetSupportAt(transform.position));
-            if (!useGravity.HasValue || _rigidbody.useGravity == useGravity.Value)
-            {
-                return;
-            }
-
-            if (!useGravity.Value)
-            {
-                // Do not carry deck-settling fall speed into zero-g drift.
-                Vector3 velocity = _rigidbody.linearVelocity;
-                velocity.y = 0f;
-                _rigidbody.linearVelocity = velocity;
-            }
-
-            _rigidbody.useGravity = useGravity.Value;
-        }
-
+        public static bool? UseGravityForSupport(HumanoidSupportState support) => ItemPhysics.UseGravityForSupport(support);
 
         [ServerOrClient]
         private Sprite InventorySprite()
@@ -461,62 +435,67 @@ namespace SS3D.Systems.Inventory.Items
         /// Destroys this item
         /// </summary>
         [Server]
-        public void Delete()
-        {
-            // A loose item (dropped, thrown, map-placed) has no container to leave.
-            if (Container != null)
-            {
-                Container.ServerForceRemoveItem(this);
-            }
-
-            if (GameObject != null)
-            {
-                ServerManager.Despawn(GameObject);
-            }
-        }
+        public void Delete() => ItemLifecycle.ServerDelete(this);
 
         /// <summary>
-        /// Freezes the item, making it not move or collide
+        /// Stored or in a pipe (<see cref="ItemPlacementApplier"/>): no physics and no colliders. On a client the body is
+        /// kinematic anyway, as the server simulates.
         /// </summary>
         [ServerOrClient]
-        public void Freeze()
+        internal void Freeze()
         {
-            if (_rigidbody != null)
-            {
-                // Clients keep items kinematic (server simulates). Setting velocity on a
-                // kinematic body warns every SyncList add — only clear when physics is live.
-                if (!_rigidbody.isKinematic)
-                {
-                    _rigidbody.linearVelocity = Vector3.zero;
-                    _rigidbody.angularVelocity = Vector3.zero;
-                }
-
-                _rigidbody.isKinematic = true;
-            }
+            ItemPhysics.Stop(_rigidbody);
             ToggleCollider(false);
             _restScale.ApplyIfLoose(transform);
         }
 
         /// <summary>
-        /// Unfreezes the item, restoring normal functionality
+        /// Loose again: colliders back on every peer, and on the server physics unless a hold keeps it in place. The host's
+        /// own pass over the same holder lands here too and keeps the hold.
         /// </summary>
         [ServerOrClient]
-        public void Unfreeze()
+        internal void Unfreeze()
         {
-            if (_rigidbody != null)
-            {
-                if (IsServerInitialized)
-                {
-                    _rigidbody.isKinematic = false;
-                    // Take effect on the first physics step, before the item can start falling
-                    // through deep space; Update's throttled check keeps it current afterwards.
-                    ApplySupportGravity();
-                    _nextSupportCheckTime = Time.time + SupportCheckInterval;
-                }
-            }
+            ServerApplyHolds();
             ToggleCollider(true);
         }
-        
+
+        /// <summary>Replicated: a hold keeps this loose item in place (<see cref="ItemHolds"/>). Clients read it, as only the server simulates.</summary>
+        public bool Anchored => _anchored.Value;
+
+        /// <summary>Server: the holds on this item now.</summary>
+        public ItemHolds Holds => _physics.Holds;
+
+        /// <summary>Server: sets or lets go of <paramref name="hold"/>; physics follows at once. Only the hold's owner calls it.</summary>
+        [Server]
+        [SingleWriter("SS3D.Systems.StructuralDamage.TimedCharge", "SS3D.Systems.StructuralDamage.SyndicateBomb",
+            "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle")]
+        public void ServerSetHold(ItemHolds hold, bool held)
+        {
+            if (_physics.SetHold(hold, held))
+            {
+                _anchored.Value = _physics.Holds != ItemHolds.None;
+                ServerApplyHolds();
+            }
+        }
+
+        /// <summary>
+        /// Server: sends a loose, unheld item flying (a throw, an aimed drop, a gib); an authored-kinematic one turns
+        /// physical first. False when something holds it.
+        /// </summary>
+        [Server]
+        public bool ServerLaunch(Vector3 velocity, Vector3 spin, bool continuous = false) =>
+            _holder.Value.Kind == HolderKind.None && _physics.Launch(this, _rigidbody, velocity, spin, continuous);
+
+        private void ServerApplyHolds()
+        {
+            // The rigidbody first: an item with none needn't ask, and an offline one (EditMode) can't.
+            if (_rigidbody != null && IsServerInitialized)
+            {
+                _physics.Apply(this, _rigidbody, _holder.Value.Kind != HolderKind.None);
+            }
+        }
+
         /// <summary>
         /// Enable or disable all colliders related to the item. Does not touch any colliders that would belong to stored items (if there are any).
         /// TODO : might want to replace GetComponentsInChildren with a manual setup of the container list.
@@ -530,73 +509,6 @@ namespace SS3D.Systems.Inventory.Items
             }
         }
         
-        /// <param name="visible">Should the item be visible</param>
-        [ServerOrClient]
-        public void SetVisibility(bool visible)
-        {
-            // Re-assert folded world form before enabling renderers so unequip/drop shows the pile,
-            // not the body-shaped child (ClothingItemPresentation / ClothesDisplayer).
-            if (visible && TryGetComponent(out ClothingItemPresentation clothingPresentation))
-            {
-                clothingPresentation.ApplyWorldForm();
-            }
-
-            // TODO: Make this handle multiple renderers, with different states
-            Renderer[] renderers = GetComponentsInChildren<Renderer>();
-            foreach (Renderer childRenderer in renderers)
-            {
-                // Interaction outline shells manage their own visibility (see InteractionOutlineView);
-                // toggling them here would leave them stuck visible when the outline is meant to be hidden.
-                if (SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
-                {
-                    continue;
-                }
-
-                // Hiding takes everything stored inside along. Showing must not: stored items sit at their
-                // container's position, so re-enabling them piled every nested toolbox's contents on top
-                // of the dropped one. They come back below only if their container shows its items.
-                if (visible && childRenderer.GetComponentInParent<Item>() != this)
-                {
-                    continue;
-                }
-
-                childRenderer.enabled = visible;
-                // FishNet's host view range also writes Renderer.enabled: an item cached as visible at spawn
-                // came back on inside its locker or medkit when the host walked into range. It never touches
-                // forceRenderingOff, so that is what keeps a stored item hidden (TileUnderfloorVisibility does
-                // the same for cover-hidden tiles). RendererHiding keeps the field of view from clearing it.
-                RendererHiding.Set(childRenderer, RendererHiding.Reason.Stored, !visible);
-            }
-
-            if (!visible)
-            {
-                return;
-            }
-
-            foreach (AttachedContainer container in GetComponentsInChildren<AttachedContainer>())
-            {
-                if (container.HideItems || container.GetComponentInParent<Item>() != this)
-                {
-                    continue;
-                }
-
-                foreach (Item storedItem in container.Items)
-                {
-                    if (storedItem != null)
-                    {
-                        storedItem.SetVisibility(true);
-                    }
-                }
-            }
-        }
-
-        public bool IsVisible()
-        {
-            // TODO: Make this handle multiple renderers
-            Renderer component = GetComponent<Renderer>();
-            return component != null && component.enabled && !RendererHiding.IsHidden(component, RendererHiding.Reason.Stored);
-        }
-
         public virtual IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             // Pickup needs an empty hand; Add to stack is for the matching stack in hand. Drag (Ctrl+click), Shove (F, Harm)
@@ -647,7 +559,7 @@ namespace SS3D.Systems.Inventory.Items
         [ServerOrClient]
         public bool IsInContainer()
         {
-            return _container.Value != null;
+            return _holder.Value.Kind == HolderKind.Container;
         }
 
         /// <summary>
@@ -661,7 +573,7 @@ namespace SS3D.Systems.Inventory.Items
             {
                 traits += trait.Name + " ";
             }
-            return $"{Name}, weight = {_weight}, traits = {traits}, container is {_container.Value?.ContainerName}";
+            return $"{Name}, weight = {_weight}, traits = {traits}, held by {_holder.Value}";
         }
 
         /// <summary>
@@ -693,13 +605,32 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Modify the container of this item, can pass null to make this item not depending on any container.
+        /// Server (or offline): what holds the item now. The server puts it there at once (reach, hit zones and line of
+        /// sight see the parent), and every client from the replicated holder.
         /// </summary>
-        [Server]
-        public void SetContainer(AttachedContainer newContainer)
+        [SingleWriter("SS3D.Systems.Inventory.Containers.AttachedContainer", "SS3D.Systems.Inventory.Items.ItemLifecycle",
+            "SS3D.Systems.Furniture.Disposal.DisposalSubSystem")]
+        public void SetHolder(ItemHolder holder)
         {
-            _container.Value = newContainer;
+            if (NetworkObject != null && NetworkObject.IsSpawned && !IsServerInitialized)
+            {
+                Log.Warning(this, "A client tried to set the holder of {item}", Logs.Generic, name);
+                return;
+            }
+
+            _holder.Value = holder;
+            if (holder.Kind != HolderKind.None && _physics.SetHold(_physics.Holds, false))
+            {
+                // Stored or piped, nothing holds it in the world any more.
+                _anchored.Value = false;
+            }
+
+            ItemPlacementApplier.Apply(this);
         }
+
+        /// <summary>Server: sends the holder again, for a container that spawned after the item was stored in it.</summary>
+        [Server]
+        internal void ServerResendHolder() => _holder.DirtyAll();
 
         /// <summary>
         /// Whether this item and <paramref name="other"/> are the same stackable definition and could
@@ -867,22 +798,7 @@ namespace SS3D.Systems.Inventory.Items
                 presentation.PrepareIconPreview(useWornShapedForm);
             }
 
-            if (!useWornShapedForm || presentation == null)
-            {
-                SetVisibility(true);
-                return;
-            }
-
-            // Not SetVisibility (it re-applies the folded form): worn children start disabled, a stored item's clone hidden.
-            presentation.ApplyWornShapedForm();
-            foreach (Renderer childRenderer in GetComponentsInChildren<Renderer>(true))
-            {
-                if (!SS3D.Systems.Interactions.InteractionOutlineView.IsOutlineRenderer(childRenderer))
-                {
-                    childRenderer.enabled = true;
-                    childRenderer.forceRenderingOff = false;
-                }
-            }
+            ItemPlacementApplier.ShowCopy(this, wornForm: useWornShapedForm && presentation != null);
         }
 
         /// <summary>

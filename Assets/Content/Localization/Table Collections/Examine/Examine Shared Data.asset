@@ -3761,6 +3761,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309081249408118784
     m_Key: entities.fauna.space_carp.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Key: examine.liquid.splash
     m_Metadata:
@@ -3843,6 +3845,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309497776021151745
     m_Key: entities.fauna.hostile_rat.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309152950315458560
     m_Key: examine.liquid.prints
     m_Metadata:
@@ -4325,6 +4329,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310322178006687745
     m_Key: furniture.storage.lockers.lockerfreezerreinforced.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309177131715338240
     m_Key: items.tools.mop.name
     m_Metadata:
@@ -4403,6 +4409,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309469928406196224
     m_Key: furniture.drain.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436692237557760
+    m_Key: items.weapons.shotgunshellspent.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436692296278016
+    m_Key: items.weapons.shotgunshellspent.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225600
+    m_Key: items.weapons.shotgunshell.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436694691225601
+    m_Key: items.weapons.shotgunshell.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999104
+    m_Key: items.weapons.doublebarrelshotgun.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310436696477999105
+    m_Key: items.weapons.doublebarrelshotgun.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062695264256
+    m_Key: examine.weapon.shells
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310437062737207296
+    m_Key: examine.weapon.broken_open
     m_Metadata:
       m_Items: []
   m_Metadata:

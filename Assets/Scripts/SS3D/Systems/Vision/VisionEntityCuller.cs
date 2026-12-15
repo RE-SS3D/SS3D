@@ -208,7 +208,7 @@ namespace SS3D.Systems.Vision
                 renderer.renderingLayerMask = VisionRenderingLayers.WithEntity(renderer.renderingLayerMask);
                 _owners[renderer] = target;
                 RendererHiding.Set(renderer, RendererHiding.Reason.OutOfSight, target.Hidden);
-                if (!renderer.enabled || renderer is ParticleSystemRenderer)
+                if (!renderer.enabled || RendererHiding.IsHidden(renderer, RendererHiding.Gone) || renderer is ParticleSystemRenderer)
                     continue;
 
                 if (hasBounds)

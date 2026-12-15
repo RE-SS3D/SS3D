@@ -20,7 +20,7 @@ namespace SS3D.Systems.Furniture
     /// </para>
     /// </summary>
     [RequireComponent(typeof(AttachedContainer))]
-    public sealed class LockerContents : MonoBehaviour, IOpenStorage
+    public sealed class LockerContents : MonoBehaviour, IOpenStorage, IItemPresenter
     {
         /// <summary>The room the pile has, in the locker's axes: between its sides and back, from its floor to under its shelf, behind its door.</summary>
         public static readonly Bounds Inside = FromEdges(new Vector3(-0.235f, 0.075f, -0.185f), new Vector3(0.235f, 1.29f, 0.19f));
@@ -95,9 +95,7 @@ namespace SS3D.Systems.Furniture
         {
             _container = GetComponent<AttachedContainer>();
             _door = GetComponentInParent<LockerDoor>();
-            _container.OnItemAttached += HandleItemAttached;
-            _container.OnItemDetached += HandleItemDetached;
-            _container.OnContentsChanged += HandleContentsChanged;
+            _container.SetPresenter(this);
             if (_door != null)
             {
                 _door.Shut += Hide;
@@ -108,13 +106,6 @@ namespace SS3D.Systems.Furniture
 
         private void OnDestroy()
         {
-            if (_container != null)
-            {
-                _container.OnItemAttached -= HandleItemAttached;
-                _container.OnItemDetached -= HandleItemDetached;
-                _container.OnContentsChanged -= HandleContentsChanged;
-            }
-
             if (_door != null)
             {
                 _door.Shut -= Hide;
@@ -154,9 +145,9 @@ namespace SS3D.Systems.Furniture
             _showing = true;
             _preparing = true;
             _appeared = instantly;
-            foreach (Item item in _container.Items)
+            foreach (Item item in _container.AppliedItems)
             {
-                if (item != null && item.LocalHolder == _container)
+                if (item != null)
                 {
                     _waiting.Add(item);
                 }
@@ -196,12 +187,11 @@ namespace SS3D.Systems.Furniture
 
                 Item item = _waiting[0];
                 _waiting.RemoveAt(0);
-                if (item != null && item.LocalHolder == _container)
+                if (item != null && item.AppliedHolder == _container)
                 {
-                    // Its own look only while the heap takes its shape: it has no place to be seen in yet.
-                    item.SetVisibility(true);
+                    // Its own look (a garment's folded form), for the heap takes its shape from it.
+                    ItemPlacementApplier.ApplyWorldForm(item);
                     AddToPile(item);
-                    item.SetVisibility(false);
                 }
             }
 
@@ -211,7 +201,7 @@ namespace SS3D.Systems.Furniture
         private void ShowAll()
         {
             _preparing = false;
-            foreach (Item item in _container.Items)
+            foreach (Item item in _container.AppliedItems.ToArray())
             {
                 if (item != null && _pile != null && _pile.TryGetPlace(item, out _, out _))
                 {
@@ -254,8 +244,15 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private void HandleItemAttached(object sender, Item item)
+        /// <inheritdoc />
+        public bool Shows(Item item) => Find(item) != null;
+
+        bool IItemPresenter.IsMoving(Item item) => IsMoving;
+
+        /// <summary>Hung inside at the locker's own spot, out of sight; an open locker drops it on its heap.</summary>
+        public void Present(Item item, AttachedContainer from)
         {
+            ItemPlacementApplier.PlaceAtOffset(_container, item);
             if (!_showing || item == null || Find(item) != null)
             {
                 return;
@@ -269,7 +266,7 @@ namespace SS3D.Systems.Furniture
 
             bool fromHand = ItemStorageHistory.TryGetPlaceBefore(item, out Pose before) && CameFromOutside(before.position);
             // First its own look back (a garment's folded form), for the pile takes its shape from it.
-            item.SetVisibility(true);
+            ItemPlacementApplier.ApplyWorldForm(item);
             AddToPile(item);
             Slot slot = Show(item);
             if (_appearedOn == Time.frameCount)
@@ -285,7 +282,8 @@ namespace SS3D.Systems.Furniture
             Present();
         }
 
-        private void HandleItemDetached(object sender, Item item)
+        /// <inheritdoc />
+        public void Release(Item item, AttachedContainer to)
         {
             Slot slot = Find(item);
             if (slot == null)
@@ -311,26 +309,6 @@ namespace SS3D.Systems.Furniture
             return !overFloor && local.sqrMagnitude < FarthestFlight * FarthestFlight;
         }
 
-        /// <summary>Clears out what left without saying so: items destroyed where they lay, and a container emptied at once.</summary>
-        private void HandleContentsChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
-        {
-            if (type != ContainerChangeType.Remove || _pile == null)
-            {
-                return;
-            }
-
-            for (int i = _slots.Count - 1; i >= 0; i--)
-            {
-                if (_slots[i].Item == null || !container.FindItem(_slots[i].Item, out int _))
-                {
-                    Release(_slots[i]);
-                }
-            }
-
-            _pile.RemoveWhere(item => item == null || !container.FindItem(item, out int _));
-            enabled = true;
-        }
-
         private void AddToPile(Item item)
         {
             if (_pile == null || !_pile.IsAlive)
@@ -348,10 +326,13 @@ namespace SS3D.Systems.Furniture
         {
             Transform pivot = new GameObject(PivotName).transform;
             pivot.SetParent(transform, false);
-            StoredItemPlacement.Display(item, pivot);
+            ItemStorageHistory.Forget(item);
+            item.transform.SetParent(pivot, false);
+            item.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             Slot slot = new() { Item = item, Pivot = pivot, Scale = 1f, FromScale = 1f };
             _slots.Add(slot);
+            ItemPlacementApplier.Reapply(item);
             enabled = true;
             return slot;
         }
@@ -367,7 +348,7 @@ namespace SS3D.Systems.Furniture
         private bool Release(Slot slot)
         {
             _slots.Remove(slot);
-            bool held = StoredItemPlacement.LetGo(slot.Item, slot.Pivot);
+            bool held = ItemPlacementApplier.LetGo(slot.Item, slot.Pivot);
             if (slot.Pivot != null)
             {
                 slot.Pivot.gameObject.Dispose(true);
@@ -393,8 +374,9 @@ namespace SS3D.Systems.Furniture
                 Item item = slot.Item;
                 if (Release(slot))
                 {
-                    StoredItemPlacement.PutAway(_container, item);
+                    ItemPlacementApplier.PlaceAtOffset(_container, item);
                     item.ApplyRestScale();
+                    ItemPlacementApplier.Reapply(item);
                 }
             }
 

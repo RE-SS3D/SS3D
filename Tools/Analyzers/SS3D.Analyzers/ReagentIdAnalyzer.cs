@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace SS3D.Analyzers
 {
     /// <summary>
-    /// SS3D0009: reagents go by registry index at runtime (matter model, Decision 60 (3)). A call that hands a reagent's string
+    /// SS3D0010: reagents go by registry index at runtime (matter model, Decision 60 (3)). A call that hands a reagent's string
     /// id to a <c>string reagentId</c> parameter resolves it by name, so runtime code may make one only inside a member or type
     /// marked <c>[ReagentIdBoundary]</c>: saves, authored data read at load, console commands and the connect handshake.
     /// Passing on the enclosing method's own <c>reagentId</c> parameter is allowed: its callers are checked instead.

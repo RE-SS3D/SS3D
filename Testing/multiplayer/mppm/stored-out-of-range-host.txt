@@ -1,0 +1,33 @@
+# Guards: stored items reach a client before their container does (the container's GridCondition keeps it out of range, the item has none), stay hidden until it arrives, sit in it once it does, hide again when it leaves, and the same after a rejoin near and far (contributor-scale debt Phase D, step 1: the SMES megacells drawn at the origin) · Not cheaper because: only a second process has an observer range that leaves the container out while its items arrive
+# Main editor (host) side. Player2 runs scenarios/stored-out-of-range-client.txt, as the built smoke's client does.
+# testroom: the storage goes 150 m out in space, past the HashGrid's reach from the room.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+place_far_storage
+wait_seconds 12
+move_client_to_storage
+wait_seconds 12
+move_client_home
+wait_seconds 12
+move_client_to_storage
+wait_remote_clients 0
+wait_remote_clients 1
+wait_client_settled
+wait_seconds 8
+move_client_home
+wait_remote_clients 0
+wait_remote_clients 1
+wait_client_settled
+wait_seconds 8
+move_client_to_storage
+wait_seconds 12
+clear_far_storage

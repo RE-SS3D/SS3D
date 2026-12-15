@@ -14,8 +14,7 @@ namespace SS3D.Systems.Construction.Editor
 {
     /// <summary>
     /// Tier-B recipe for the wall ladder's stage tiles (D1/D2 of 2026-11_construction-mvp1). A stage
-    /// prefab contains only the meshes it shows, so <c>PlacedTileObject.EnableAllChildRenderers</c> cannot
-    /// reveal hidden layers:
+    /// prefab contains only the meshes it shows, so no hidden layer can be switched on with the rest of its renderers:
     /// <list type="bullet">
     /// <item><c>SteelGirderPlated</c>: <c>GirderShape</c> + <c>SteelWallSheets</c>, copied from the girder
     /// before it is stripped, with its own reference, tile asset, Addressables entry and database row.</item>

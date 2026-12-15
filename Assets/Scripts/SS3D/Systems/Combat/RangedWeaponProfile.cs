@@ -22,6 +22,8 @@ namespace SS3D.Systems.Combat
         Smg = 1,
         Pistol = 2,
         ServicePistol = 3,
+        /// <summary>The debug double-barrel shotgun: /tg/'s shotgun report.</summary>
+        Shotgun = 4,
     }
 
     /// <summary>
@@ -193,6 +195,33 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Operative sidearm: one-handed, hits harder per round than the security pistol.</summary>
+        /// <summary>
+        /// The debug double-barrel shotgun (<c>BreakActionShotgun</c>): a shell per barrel, loaded by hand, each shot one heavy,
+        /// short-ranged hit with a big kick. Not /tg/'s shotgun balance: a debug weapon (design combat.md §3).
+        /// </summary>
+        public static RangedWeaponProfile DoubleBarrelShotgun
+        {
+            get
+            {
+                RangedWeaponProfile profile = M4;
+                profile.BruteDamage = 40f;
+                profile.BaseSpreadDegrees = 0.8f;
+                profile.RecoilClimbDegrees = 1.5f;
+                profile.RecoilPerShot = 3f;
+                profile.RecoilDecayPerSecond = 3f;
+                profile.FalloffStartMeters = 8f;
+                profile.FalloffEndMeters = 20f;
+                profile.FalloffExtraSpreadDegrees = 3f;
+                profile.MaxRangeMeters = 25f;
+                profile.FireCooldownSeconds = 0.25f;
+                profile.MagazineSize = BreakActionChambers.Barrels;
+                profile.StaminaCost = 6f;
+                profile.HasAutoFire = false;
+                profile.SoundSet = FirearmSoundSet.Shotgun;
+                return profile;
+            }
+        }
+
         public static RangedWeaponProfile Stechkin => Pistol(18f, 8, 0.3f, FirearmSoundSet.Pistol);
 
         /// <summary>Security sidearm: one-handed, the crew's standard lethal option before the armory M4.</summary>
