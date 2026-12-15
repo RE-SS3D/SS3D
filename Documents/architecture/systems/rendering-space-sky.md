@@ -1,0 +1,62 @@
+> Parent map: [rendering.md](rendering.md)
+> Code paths: Assets/Scripts/SS3D/Systems/SpaceSky/, Assets/Content/Resources/SpaceSky/, Assets/Content/Resources/Simple Toon/Shaders/StationFlatLighting.hlsl
+> Entry points: SpaceSkySubSystem, SpaceSkyRecipe, SpaceExposureBuilder
+> Status: partial
+> Verified: 4c1b9e21a — 2026-12-14
+
+# Rendering: space sky and starlight
+
+## Overview
+
+The round's procedural sky and the light it puts on whatever is open to space ([design §9](../../design/rendering-lighting.md#9-space-and-starlight)). Client only: `SystemsBootstrap` adds `SpaceSkySubSystem` outside `UNITY_SERVER`, and nothing is sent over the network. Every client rolls the same sky from `SpaceSkyRecipe.RoundSeed(ServerSettingsService.ServerStarted, RoundSubSystem.RoundId)`, which both already sync, so a new round (or a new server) gives a new sky with no protocol change.
+
+`SpaceSkyRecipe.Roll(seed, tuning, forcedBody)` is pure and deterministic. It draws from four PCG streams (body, light, nebula, extras), so adding a draw to one stream leaves the others' results alone. It returns a `SpaceSkyLook`: the nebula colours, the galactic band, one body (`SpaceBodyKind`: none, gas giant, star, rocky) with its direction always below the deck, its frame, palette, storm, ring and moon, and the space light's key, fill and ambient colours. `SpaceSkyMaterial.Apply` writes the look into a runtime material on `SS3D/Space Sky` (`Resources/SpaceSky/SpaceSky.shader` + `SpaceSkyNoise.hlsl`), which the subsystem sets as `RenderSettings.skybox` while the Game scene is active. The old static skybox materials in `Content/WorldObjects/World/Skybox/` are still in `Game.unity`, but the runtime material replaces them.
+
+The shader draws per pixel from the view direction: warped fbm nebula and band, three star layers on a cube-face grid (one star per cell at most, sized in screen pixels from `fwidth(dir)`), then the body by exact ray-sphere hits (gas giant bands and storm, rocky height zones with a polar cap and glowing cracks, a star's limb and corona, a ring plane with the planet's shadow, a small moon).
+
+**Space light.** `SpaceExposureBuilder.Fill` classifies every tile of the map (bounds from `TileMap.GetAllChunks()` plus a 2-tile margin) into a `SpaceExposureField`: no turf, or a grating plenum (lattice, catwalk) is Open; a floor, window, girder or glass door is Passable; a wall or door that blocks vision is Opaque. `Propagate` spreads exposure from Open tiles through Passable ones (`SpillRange` tiles, `SpillFalloff` per tile); Opaque tiles stay 0 and stop it. The subsystem rebuilds when `TileMap.StructureVersion` changes, at most every 0.3 s, uploads it as an R8 texture and `SpaceLightGlobals` publishes `_SS3DSpaceExposure`, `_SS3DSpaceExposureRect`, the key (`_SS3DSpaceKey`, w = on), fill and ambient. `StationFlatLighting.hlsl`'s `Station_SpaceLight` adds wrapped key and fill plus the ambient, times the exposure, to the station lights after the contrast curve and before rolloff, only where `lightStrength > 0`. So every shader on `Station_ShadeSpecular` gets it, and the unlit preview booth doesn't.
+
+Tuning (body weights, depression range, radii, chances, palettes, light strengths, spill) is `SpaceSkyTuning` on the `SpaceSkySettings` asset (`Assets/Settings/SpaceSkySettings.asset`, **Project Settings › SS3D › Rendering › Space Sky**, preloaded). Editing it re-rolls the sky and rebuilds the field live.
+
+Not built: the old skybox assets and the unused `SkyboxController` are still in the project; the lobby and other scenes keep their own skybox; no performance capture of the sky shader yet (it only runs on sky pixels).
+
+## Start here
+
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceSkySubSystem.cs` — the round's seed, roll, skybox swap, exposure rebuilds; `Preview(seed, body)` / `EndPreview()` for the console
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceSkyRecipe.cs` — `RoundSeed`, `Roll`, the PCG streams, planetshine and ambient, `Describe`
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceSkyTuning.cs` — every tunable value and the palettes; `SpaceSkySettings.cs` holds it as a Coimbra `ScriptableSettings`
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceSkyLook.cs` + `SpaceSkyMaterial.cs` — one rolled sky, and how it maps onto shader properties
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceExposureField.cs` + `SpaceExposureBuilder.cs` — tile classes and the spill
+- `Assets/Scripts/SS3D/Systems/SpaceSky/SpaceLightGlobals.cs` — the shader globals the station reads
+- `Assets/Content/Resources/SpaceSky/SpaceSky.shader` + `SpaceSkyNoise.hlsl` — the sky
+- `Assets/Content/Resources/Simple Toon/Shaders/StationFlatLighting.hlsl` — `Station_SpaceExposure`, `Station_SpaceLight`
+- `Assets/Scripts/SS3D/Systems/IngameConsoleSystem/Commands/SkyCommand.cs` — `sky info | roll | body <none|gas|star|rocky> | seed <n> | round`, a local preview on this client only
+
+## Extension points
+
+- New body kind: add it to `SpaceBodyKind`, give it a weight in `SpaceSkyTuning`, roll its parameters in `SpaceSkyRecipe` from the extras stream, and a draw function in the shader's `_BodyKind` switch. Keep its direction from `PickBody` so the existing kinds keep their seeds' skies.
+- Anything that should stop or pass starlight: `SpaceExposureBuilder.BlocksStarlight` (turfs) and the plenum check. A tile object type counts only through its turf or plenum today.
+- Shader code inside a body branch must not call `ddx`/`ddy`/`fwidth`: pass `pixelAngle` down and widen edges by it (`SpaceSky_Ring`).
+
+## Pitfalls
+
+- **Stars hashed on a 3D grid of directions draw rings:** looking along an axis (straight down from the station camera) the grid's cells line up into concentric circles of stars. Stars sit on a cube-face grid instead, one jittered star per cell, kept a quarter-cell from the cell edge so none is cut off, with the chance scaled by the face's solid-angle stretch so the corners don't crowd. Hit 2026-12-14.
+- **Forcing a body must not skip its draw:** `Roll(seed, tuning, forced)` still runs `PickBody` and then overrides the kind. Skipping the draw shifted the body's direction, so `sky body gas` moved the body to another side than the round's. `ForcingTheBodyKeepsTheRoundsNebulaAndSide` guards it.
+- **Off the field counts as open space:** `SpaceExposureField.LightAt` returns 1 outside the field, which is right past the station's edge but wrong in a test field: a one-row test corridor took starlight from the rows above and below it. The tests wall their corridor in.
+- **Wall tops take no starlight:** the shader samples the field half a tile out along the surface normal, so a hull wall's outer face reads the space tile beside it and its inner face the room. An upward face samples its own tile, which is Opaque for a wall, so the hull's top stays dark and its outline comes from the side faces.
+- **The tuning asset must stay preloaded:** `SpaceSkySettings.Current` falls back to the code defaults when no asset is loaded, with no warning, so a build without it in Player Settings' preloaded assets ignores every value tuned in the asset.
+- **`line` is a reserved word in HLSL:** a variable named `line` fails the sky shader's compile with "unexpected token 'line'" far from the cause.
+
+## Tests
+
+- `Assets/Scripts/Tests/EditMode/SpaceSkyTests.cs` — determinism, a seed per round and server, the body always below the deck and the key light above it, every kind comes up with gas giants the most common, forcing a body, a star body lighting from its side, open space and the spill, walls stopping it, windows passing it, only sight-blocking walls and doors blocking.
+- Visual: a look-dev round (**SS3D/Testing/Start Station Look-Dev Round**) shows the rolled sky and the light; set `_SS3DSpaceKey` to zero from an eval for an off/on capture, and `EndPreview()` publishes it again. `sky body <kind>` and `sky seed <n>` preview other skies.
+
+## Depends on / Used by
+
+- **Depends on:** [tile](tile.md) (`TileMap`, `StructureVersion`, turf and plenum assets, `BuildChecker.IsGrating`), [rounds-lobby](rounds-lobby.md) (`RoundId`), `ServerSettingsService.ServerStarted`, [rendering](rendering.md) (the station lighting model)
+- **Used by:** every shader that lights through `StationFlatLighting.hlsl`; [ingame-console](ingame-console.md) (`sky`)
+
+## Related docs
+
+- Design: [rendering-lighting §9](../../design/rendering-lighting.md#9-space-and-starlight)
