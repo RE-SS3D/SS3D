@@ -36,7 +36,7 @@ namespace SS3D.Systems.Liquids
         private FloorLiquidHazards _hazards;
         private int _steps;
 
-        private static SimulationChannel Channel => SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
+        private static SimulationChannel Channel => MatterTick.Liquids;
 
         public override void OnStartNetwork()
         {

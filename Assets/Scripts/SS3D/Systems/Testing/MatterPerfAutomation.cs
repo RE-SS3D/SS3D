@@ -188,7 +188,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Sample(string label, float seconds)
         {
             SimulationChannel atmos = AtmosSubSystem.Channel;
-            SimulationChannel liquids = SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
+            SimulationChannel liquids = MatterTick.Liquids;
             using ProfilerRecorder allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             var atmosMs = new List<float>();
             var liquidMs = new List<float>();

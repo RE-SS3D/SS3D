@@ -33,7 +33,7 @@ namespace SS3D.Systems.Liquids
         public const float DryLitres = 0.01f;
 
         /// <summary>Seconds a step stands for.</summary>
-        public const float StepSeconds = 0.2f;
+        public const float StepSeconds = MatterTick.Seconds;
 
         /// <summary>Metres per second: the fastest wind drives liquid.</summary>
         public const float MostRun = 2f;

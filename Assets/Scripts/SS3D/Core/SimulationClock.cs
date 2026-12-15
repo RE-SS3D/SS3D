@@ -21,28 +21,37 @@ namespace SS3D.Core
         private static readonly List<SimulationChannel> Order = new();
         private static TimeManager CachedTimeManager;
 
-        /// <summary>Every channel, in creation order (budget logs).</summary>
+        /// <summary>Every channel, in the order they fire: by <see cref="SimulationChannel.Order"/>, then creation.</summary>
         public static IReadOnlyList<SimulationChannel> All => Order;
 
         /// <summary>
         /// Returns the channel called <paramref name="name"/>, creating it the first time. Every caller of one name must
-        /// agree on its interval and pausing; a mismatch is a bug, so it throws.
+        /// agree on its interval, pausing and order; a mismatch is a bug, so it throws. Channels fire by
+        /// <paramref name="order"/>, lowest first, and those of one order as they were created: give an order only where one
+        /// channel must run before another (the matter tick's stages, <c>MatterTick</c>).
         /// </summary>
-        public static SimulationChannel GetOrCreate(string name, float intervalSeconds, bool pausedByWorldSuspension)
+        public static SimulationChannel GetOrCreate(string name, float intervalSeconds, bool pausedByWorldSuspension, int order = 0)
         {
             if (Channels.TryGetValue(name, out SimulationChannel existing))
             {
-                if (!Mathf.Approximately(existing.IntervalSeconds, intervalSeconds) || existing.PausedByWorldSuspension != pausedByWorldSuspension)
+                if (!Mathf.Approximately(existing.IntervalSeconds, intervalSeconds) || existing.PausedByWorldSuspension != pausedByWorldSuspension
+                    || existing.Order != order)
                 {
-                    throw new InvalidOperationException($"Simulation channel \"{name}\" already exists with a different interval or pausing");
+                    throw new InvalidOperationException($"Simulation channel \"{name}\" already exists with a different interval, pausing or order");
                 }
 
                 return existing;
             }
 
-            var channel = new SimulationChannel(name, intervalSeconds, pausedByWorldSuspension);
+            var channel = new SimulationChannel(name, intervalSeconds, pausedByWorldSuspension, order);
             Channels.Add(name, channel);
-            Order.Add(channel);
+            int at = Order.Count;
+            while (at > 0 && Order[at - 1].Order > order)
+            {
+                at--;
+            }
+
+            Order.Insert(at, channel);
             return channel;
         }
 
@@ -105,7 +114,7 @@ namespace SS3D.Core
         private double _elapsed;
         private bool _wasSuspended;
 
-        internal SimulationChannel(string name, float intervalSeconds, bool pausedByWorldSuspension)
+        internal SimulationChannel(string name, float intervalSeconds, bool pausedByWorldSuspension, int order = 0)
         {
             if (intervalSeconds <= 0f)
             {
@@ -116,9 +125,13 @@ namespace SS3D.Core
             _marker = new ProfilerMarker($"SS3D.Clock.{name}");
             IntervalSeconds = intervalSeconds;
             PausedByWorldSuspension = pausedByWorldSuspension;
+            Order = order;
         }
 
         public string Name { get; }
+
+        /// <summary>Where it fires among the channels: lowest first, ties in creation order.</summary>
+        public int Order { get; }
 
         public float IntervalSeconds { get; }
 
