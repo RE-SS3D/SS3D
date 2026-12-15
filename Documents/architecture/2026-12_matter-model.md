@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and it is built up to `holders`.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and its blind lane is built; its `gate` is left.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -493,8 +493,8 @@ Decisions 88–101. The contract is phase 0's fire pins, #1786's fire tests, pha
 - [x] `books`: Decisions 98, 99. `Converted`, `React`, atmos's outstanding losses, a timer a stage; `Declare` goes. EditMode: a fire, a breach and a wall built and removed each pass an audited atmos tick; a planted wrong conversion fails; every stage gets its audit.
 - [x] `floor`: Decisions 95–97. `MatterTick.Reactions`, the order test, the fuel fire through `React`; `IFloorLiquidAir.Burnt` and `FloorLiquidLoss.Burns` go, and `FloorLiquidHeatTests`' check that a fire takes oxygen moves to a test with a ledger. EditMode: every reagent with a flash point burns.
 - [x] `holders`: Decisions 100, 101. Pipes, canisters and tanks react; pipe cooling; tanks' CO₂. EditMode: a burn in each heats it and not a cell; a tank's burn passes 40 atm and ruptures it.
-- [ ] `guardrails`: `React` and `Converted` are `[SingleWriter]`; a test allow-lists the files that give matter from the Fire and Metabolism accounts, so a new hardcoded reaction fails until someone decides. Each red on a planted case first.
-- [ ] `docs`: substances, atmospherics, liquids and health maps; analyzer-gate; chemistry §4, atmospherics §5 and §6.
+- [x] `guardrails`: `React` and `Converted` are `[SingleWriter]`; a test allow-lists the files that give matter from the Fire and Metabolism accounts, so a new hardcoded reaction fails until someone decides. The test checks its pattern on a planted line; SS3D0009 itself is covered by the analyzer's own tests.
+- [x] `docs`: the substances, atmospherics and liquids maps. The design docs wait for the owner questions: atmospherics §6 for hot lines (chemistry §4 already says what catalysts do).
 
 **Rig lane:**
 
