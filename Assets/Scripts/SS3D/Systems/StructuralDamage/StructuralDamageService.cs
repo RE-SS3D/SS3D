@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
+using SS3D.Systems.Assembly;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -15,6 +17,7 @@ namespace SS3D.Systems.StructuralDamage
         private readonly IConstructionService _construction;
         private readonly List<StructuralHitTarget> _pieces = new(3);
         private readonly List<PlacedTileObject> _visitors = new();
+        private readonly List<StructuralSalvageDrop> _salvageDrops = new(2);
 
         // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
         // state changed, told to atmos once each at the end.
@@ -261,11 +264,11 @@ namespace SS3D.Systems.StructuralDamage
         {
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             CountDestroyed(coord, source, force, "structural tile");
-            if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure))
-                RemoveDestroyed(placed, coord);
+            if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure, source))
+                RemoveDestroyed(placed, coord, source);
         }
 
-        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord)
+        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source)
         {
             if (placed.Layer == TileLayer.FurnitureBase)
             {
@@ -276,9 +279,12 @@ namespace SS3D.Systems.StructuralDamage
                         container.ReleaseForDestruction();
                 }
             }
+            TileObjectSo so = placed.tileObjectSO;
+            Vector3 dropPosition = placed.transform.position;
+            float dropYaw = placed.transform.eulerAngles.y;
             SteelWreckageRecord wreckage = SteelWreckageRecord.Capture(placed, coord);
-            StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
-            Vector3 breakPoint = placed.transform.position + Vector3.up;
+            StructuralMaterial material = StructuralMaterials.Resolve(so);
+            Vector3 breakPoint = dropPosition + Vector3.up;
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             Vector3 world = _query.TileToWorld(coord);
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
@@ -289,6 +295,9 @@ namespace SS3D.Systems.StructuralDamage
                     Logs.Generic, coord);
             }
 
+            if (clear.Success)
+                SpawnDestroyedSalvage(so, coord, dropPosition, dropYaw, source);
+
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
             {
                 // Steel's breakup carries its break sound. Anything else has no message of its
@@ -297,6 +306,35 @@ namespace SS3D.Systems.StructuralDamage
                     tiles.ServerAddSteelWreckage(wreckage);
                 else
                     tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+            }
+        }
+
+        private void SpawnDestroyedSalvage(TileObjectSo so, TileCoord coord, Vector3 dropPosition, float dropYaw,
+            StructuralDamageSource source)
+        {
+            if (so == null || so.layer != TileLayer.FurnitureBase)
+                return;
+
+            // A blast that also blew out the hull plating leaves a hole to space rather than salvage on the deck.
+            if (source == StructuralDamageSource.Blast
+                && (_query == null
+                    || !_query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
+                    || PlenumAwaitsDemolition(coord)))
+            {
+                return;
+            }
+
+            if (!SS3D.Core.SubSystems.TryGet(out ItemSubSystem items) || !items.IsServerInitialized)
+                return;
+
+            _salvageDrops.Clear();
+            if (!StructuralSalvageRules.TryGetDrops(so, _salvageDrops))
+                return;
+
+            for (int i = 0; i < _salvageDrops.Count; i++)
+            {
+                StructuralSalvageDrop drop = _salvageDrops[i];
+                AssemblyItemSpawner.SpawnDropped(drop.AssetName, drop.Count, dropPosition, dropYaw);
             }
         }
 
