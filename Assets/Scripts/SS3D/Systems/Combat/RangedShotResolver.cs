@@ -131,6 +131,12 @@ namespace SS3D.Systems.Combat
             {
                 stop += LightFixtureBulb.WallInset;
             }
+            else if (hasImpact)
+            {
+                // Pad past the impact surface so BreakableDeviceResolver does not miss non-structural
+                // devices (canisters, liquid tanks, loose handheld tanks) due to float surface rounding.
+                stop += 0.05f;
+            }
 
             float start = Mathf.Clamp(Vector3.Dot(firePosition - aimRay.origin, shotDirection), 0f, stop);
             Ray shot = new(aimRay.origin + shotDirection * start, shotDirection);

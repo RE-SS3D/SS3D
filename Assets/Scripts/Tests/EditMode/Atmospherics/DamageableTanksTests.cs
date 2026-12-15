@@ -1,0 +1,381 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Audio;
+using SS3D.Systems.Health;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace EditorTests.Atmospherics
+{
+    /// <summary>
+    /// Unit, prefab, conservation, and integration EditMode coverage for damageable handheld gas tanks and
+    /// liquid storage tanks (welding fuel tank, water tank).
+    /// </summary>
+    public sealed class DamageableTanksTests
+    {
+        private const string OxygenTankPath = "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab";
+        private const string EmergencyTankPath = "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/EmergencyOxygenTank.prefab";
+        private const string PlasmaTankPath = "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab";
+        private const string FuelTankPath = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab";
+        private const string WaterTankPath = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/WaterTank.prefab";
+        private const string CoreReagentRegistryPath = "Assets/Content/Systems/Substances/CoreReagentRegistry.asset";
+
+        private List<GameObject> _instantiated;
+
+        [SetUp]
+        public void SetUp() => _instantiated = new List<GameObject>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (GameObject go in _instantiated)
+            {
+                if (go != null)
+                    Object.DestroyImmediate(go);
+            }
+
+            _instantiated.Clear();
+        }
+
+        [Test]
+        public void HandheldTankRules_LeaksBelowHalfIntegrity_AndEscalatesWithDamageAndPunctures()
+        {
+            Assert.AreEqual(0f, HandheldTankRules.ComputeLeakRate(1f, 0, 600f), "intact unpunctured tank holds");
+            Assert.AreEqual(0f, HandheldTankRules.ComputeLeakRate(0.5f, 0, 600f), "holds at exactly 50% integrity");
+
+            float belowHalf = HandheldTankRules.ComputeLeakRate(0.4f, 0, 600f);
+            float critical = HandheldTankRules.ComputeLeakRate(0.1f, 0, 600f);
+            Assert.Greater(belowHalf, 0f, "begins leaking below 50% integrity (/tg/ tanks.dm)");
+            Assert.Greater(critical, belowHalf, "leak rate increases as integrity deteriorates");
+
+            float oneHole = HandheldTankRules.ComputeLeakRate(0.9f, 1, 600f);
+            float threeHoles = HandheldTankRules.ComputeLeakRate(0.9f, 3, 600f);
+            float wornThreeHoles = HandheldTankRules.ComputeLeakRate(0.2f, 3, 600f);
+            Assert.Greater(oneHole, 0f, "puncture causes immediate directional leak");
+            Assert.Greater(threeHoles, oneHole, "multiple punctures increase leakage");
+            Assert.Greater(wornThreeHoles, threeHoles, "worsening integrity amplifies puncture leakage");
+        }
+
+        [Test]
+        public void HandheldTankRules_OverpressureAndHeatStress_AndExplosiveThresholds()
+        {
+            Assert.AreEqual(0f, HandheldTankRules.ComputeStressDamagePerSecond(600f, 293.15f), "safe at room conditions");
+            Assert.Greater(HandheldTankRules.ComputeStressDamagePerSecond(600f, 900f), 0f, "high heat damages casing");
+            Assert.Greater(HandheldTankRules.ComputeStressDamagePerSecond(HandheldTankRules.LeakPressureKpa + 100f, 293.15f), 0f,
+                "overpressure above 30 atm stresses casing");
+
+            Assert.IsFalse(HandheldTankRules.ShouldExplodeOnDestroy(600f, 50f), "normal pressure destruction is non-explosive");
+            Assert.IsTrue(HandheldTankRules.ShouldExplodeOnDestroy(HandheldTankRules.RupturePressureKpa + 50f, 50f),
+                "overpressurized destruction causes explosive rupture");
+            Assert.IsFalse(HandheldTankRules.ShouldExplodeOnDestroy(HandheldTankRules.FragmentPressureKpa + 500f, 0f),
+                "empty tank cannot explosively rupture");
+
+            Assert.IsTrue(HandheldTankRules.ShouldFragmentImmediately(HandheldTankRules.FragmentPressureKpa + 10f, 20f));
+            Assert.IsFalse(HandheldTankRules.ShouldFragmentImmediately(HandheldTankRules.FragmentPressureKpa + 10f, 0f));
+
+            HandheldTankRules.ComputeExplosiveRuptureBlast(HandheldTankRules.FragmentPressureKpa, 100f,
+                out float yield, out float falloff, out _);
+            Assert.Greater(yield, 35f);
+            Assert.Greater(falloff, 0f);
+        }
+
+        [Test]
+        public void LiquidLeakRules_ScalesWithPuncturesIntegrityAndFuelVolume()
+        {
+            Assert.AreEqual(0f, LiquidLeakRules.ComputeTotalRateMlPerSecond(1f, 0, false, false), "intact closed tank holds");
+            Assert.AreEqual(0f, LiquidLeakRules.ComputeTotalRateMlPerSecond(0.1f, 4, true, true), "ruptured tank stops leaking");
+
+            float oneHole = LiquidLeakRules.ComputeTotalRateMlPerSecond(0.8f, 1, false, false);
+            float twoHoles = LiquidLeakRules.ComputeTotalRateMlPerSecond(0.8f, 2, false, false);
+            float damagedTwoHoles = LiquidLeakRules.ComputeTotalRateMlPerSecond(0.2f, 2, false, false);
+            float withTap = LiquidLeakRules.ComputeTotalRateMlPerSecond(0.2f, 2, true, false);
+            Assert.Greater(oneHole, 0f);
+            Assert.Greater(twoHoles, oneHole);
+            Assert.Greater(damagedTwoHoles, twoHoles);
+            Assert.Greater(withTap, damagedTwoHoles);
+
+            float[] weights = LiquidLeakRules.ComputeRuptureWeights(5);
+            float sum = 0f;
+            for (int i = 0; i < weights.Length; i++)
+                sum += weights[i];
+            Assert.AreEqual(1f, sum, 1e-5f, "rupture weights conserve 100% of volume");
+
+            ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
+            Assert.IsNotNull(registry);
+            registry.Initialize();
+
+            float fuelMl = LiquidLeakRules.ComputeFlammableVolumeMl(
+                new[] { new MixtureEntry(ReagentIds.WeldingFuel, 3000f) }, registry, out float totalFuel, out float flashK);
+            Assert.AreEqual(3000f, fuelMl, 0.01f);
+            Assert.AreEqual(3000f, totalFuel, 0.01f);
+            Assert.Less(flashK, 400f);
+            Assert.IsTrue(LiquidLeakRules.CanExplodeOnIgnition(fuelMl, totalFuel));
+
+            float waterMl = LiquidLeakRules.ComputeFlammableVolumeMl(
+                new[] { new MixtureEntry(ReagentIds.Water, 5000f) }, registry, out float totalWater, out float waterFlash);
+            Assert.AreEqual(0f, waterMl);
+            Assert.IsTrue(float.IsPositiveInfinity(waterFlash));
+            Assert.IsFalse(LiquidLeakRules.CanExplodeOnIgnition(waterMl, totalWater));
+            Assert.IsFalse(LiquidLeakRules.CanExplodeOnIgnition(50f, 50f), "below minimum explosive fuel threshold");
+            Assert.IsFalse(LiquidLeakRules.CanExplodeOnIgnition(500f, 5000f), "water-diluted mix does not explode");
+
+            LiquidLeakRules.ComputeFuelBlast(500f, out float smallYield, out _, out bool smallSound);
+            LiquidLeakRules.ComputeFuelBlast(5000f, out float fullYield, out _, out bool fullSound);
+            Assert.Greater(fullYield, smallYield, "explosion strength depends on remaining fuel quantity");
+            Assert.IsTrue(smallSound);
+            Assert.IsFalse(fullSound);
+        }
+
+        [TestCase(OxygenTankPath)]
+        [TestCase(EmergencyTankPath)]
+        [TestCase(PlasmaTankPath)]
+        public void HandheldTankPrefabs_AreWiredForDamageLeakageAndAudio(string prefabPath)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, prefabPath);
+            Assert.IsNotNull(prefab.GetComponent<GasTankItemExtension>(), $"{prefabPath}: GasTankItemExtension");
+            Assert.IsNotNull(prefab.GetComponent<BreakableDevice>(), $"{prefabPath}: BreakableDevice");
+            Assert.IsNotNull(prefab.GetComponent<GasTankDamageLink>(), $"{prefabPath}: GasTankDamageLink");
+            Assert.IsNotNull(prefab.GetComponent<CanisterLeakVfx>(), $"{prefabPath}: CanisterLeakVfx");
+            AmbientLoopSource loop = prefab.GetComponent<AmbientLoopSource>();
+            Assert.IsNotNull(loop, $"{prefabPath}: AmbientLoopSource");
+            Assert.AreEqual(AmbientLoopKind.GasLeak, loop.Kind);
+        }
+
+        [TestCase(FuelTankPath, ReagentIds.WeldingFuel)]
+        [TestCase(WaterTankPath, ReagentIds.Water)]
+        public void LiquidTankPrefabs_AreWiredForDamageLeakageTapAndReagent(string prefabPath, string expectedReagent)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, prefabPath);
+            Assert.IsNotNull(prefab.GetComponent<BreakableDevice>(), $"{prefabPath}: BreakableDevice");
+            Assert.IsNotNull(prefab.GetComponent<LiquidContainerDamageLink>(), $"{prefabPath}: LiquidContainerDamageLink");
+
+            SubstanceContainer container = prefab.GetComponentInChildren<SubstanceContainer>(true);
+            Assert.IsNotNull(container, $"{prefabPath}: SubstanceContainer");
+            Assert.IsNotNull(prefab.GetComponent<LeakableLiquidContainer>(), $"{prefabPath}: LeakableLiquidContainer on root");
+            Assert.IsNotNull(prefab.GetComponent<LiquidLeakVfx>(), $"{prefabPath}: LiquidLeakVfx on root");
+            Assert.IsNotNull(container.GetComponent<LiquidTapTargetForwarder>(), $"{prefabPath}: LiquidTapTargetForwarder on Body child");
+
+            SerializedObject so = new(container);
+            SerializedProperty initial = so.FindProperty("_initialMixture");
+            Assert.GreaterOrEqual(initial.arraySize, 1);
+            Assert.AreEqual(expectedReagent, initial.GetArrayElementAtIndex(0).FindPropertyRelative("ReagentId").stringValue);
+        }
+
+        [Test]
+        public void HandheldOxygenTank_ShotPuncture_LeaksConservedOxygen_AndPreservesBreathing()
+        {
+            GameObject go = SpawnPrefab(OxygenTankPath);
+            GasTankItemExtension tank = go.GetComponent<GasTankItemExtension>();
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            go.GetComponent<GasTankDamageLink>().Bind();
+            tank.ServerInitialize();
+
+            using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            float initialTankO2 = tank.Contents.OxygenMoles;
+            float initialRoomO2 = turf.GetMoles(cell, AtmosConstants.Oxygen);
+
+            // Intact tank releases nothing.
+            Assert.AreEqual(0f, tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval));
+            Assert.AreEqual(initialTankO2, tank.Contents.OxygenMoles, 1e-4f);
+
+            // Shoot the tank: punches a hole and leaks real oxygen into the tile.
+            Vector3 hitPoint = go.transform.position + new Vector3(0.1f, 0.2f, 0f);
+            Assert.IsTrue(device.ServerApplyDamage(6.8f, StructuralDamageSource.Ranged, hitPoint, Vector3.right,
+                StructuralDamageKind.Piercing));
+            Assert.AreEqual(1, tank.Holes.Count);
+
+            float leaked = 0f;
+            for (int i = 0; i < 10; i++)
+                leaked += tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+
+            Assert.Greater(leaked, 0f, "punctured oxygen tank leaks into atmosphere");
+            Assert.Greater(tank.LeakFlow, 0f, "synced leak flow drives jets");
+            Assert.IsTrue(tank.IsLoopRunning, "hiss loop runs while leaking");
+
+            float roomO2Delta = turf.GetMoles(cell, AtmosConstants.Oxygen) - initialRoomO2;
+            float tankO2Delta = initialTankO2 - tank.Contents.OxygenMoles;
+            Assert.AreEqual(tankO2Delta, roomO2Delta, 0.01f, "oxygen moles strictly conserved between tank and tile");
+
+            // Breathing still draws from the leaking tank while gas remains.
+            float beforeBreath = tank.Contents.OxygenMoles;
+            tank.ServerDraw(0.5f);
+            Assert.AreEqual(beforeBreath - 0.5f, tank.Contents.OxygenMoles, 0.001f);
+        }
+
+        [Test]
+        public void HandheldPlasmaTank_Destroyed_ReleasesAllRemainingPlasma_AndEmptyTankDoesNothing()
+        {
+            GameObject go = SpawnPrefab(PlasmaTankPath);
+            GasTankItemExtension tank = go.GetComponent<GasTankItemExtension>();
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            go.GetComponent<GasTankDamageLink>().Bind();
+            tank.ServerInitialize();
+
+            using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            float initialPlasma = tank.Contents.PlasmaMoles;
+            Assert.Greater(initialPlasma, 10f);
+
+            // Destroy the tank with heavy unresisted damage.
+            device.ServerApplyDamage(100f, StructuralDamageSource.Blast);
+            Assert.IsTrue(device.IsBroken);
+            Assert.IsTrue(tank.IsBurst);
+            Assert.IsTrue(tank.IsEmpty);
+
+            float dumped = tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+            Assert.AreEqual(initialPlasma, dumped, 0.01f, "all remaining plasma released on destruction");
+            Assert.AreEqual(initialPlasma, turf.GetMoles(cell, AtmosConstants.Plasma), 0.01f);
+
+            // Subsequent ticks release nothing more.
+            Assert.AreEqual(0f, tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval));
+            Assert.AreEqual(initialPlasma, turf.GetMoles(cell, AtmosConstants.Plasma), 0.01f);
+        }
+
+        [Test]
+        public void HandheldTank_Overheated_BuildsOverpressure_AndTriggersRuptureEvent()
+        {
+            GameObject go = SpawnPrefab(EmergencyTankPath);
+            GasTankItemExtension tank = go.GetComponent<GasTankItemExtension>();
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            go.GetComponent<GasTankDamageLink>().Bind();
+            tank.ServerInitialize();
+
+            bool overpressureFired = false;
+            tank.OnServerOverpressureRupture += (_, _) => overpressureFired = true;
+
+            using AtmosSimulation turf = CreateAirSim(out TileCoord cell);
+            // Heat internal gas past fragmentation pressure (>40 atm on a 10 atm emergency tank at >1200 K).
+            tank.ServerSetGasState(tank.Contents, 1400f);
+            Assert.Greater(tank.PressureKpa, HandheldTankRules.FragmentPressureKpa);
+
+            tank.ServerTickAt(turf, cell, AtmosConstants.TickInterval);
+            Assert.IsTrue(overpressureFired, "excessive internal pressure triggers overpressure rupture");
+            Assert.IsTrue(tank.IsBurst);
+            Assert.IsTrue(device.IsBroken);
+        }
+
+        [Test]
+        public void WaterTank_PunctureTapAndRupture_ConserveVolumeAndPreventDuplication()
+        {
+            GameObject go = SpawnPrefab(WaterTankPath);
+            BreakableDevice device = go.GetComponent<BreakableDevice>();
+            SubstanceContainer container = go.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer leak = go.GetComponent<LeakableLiquidContainer>();
+            go.GetComponent<LiquidContainerDamageLink>().Bind();
+
+            container.Init(5000f, false);
+            container.Add(ReagentIds.Water, 5000f);
+
+            // Puncture via ranged shot.
+            Vector3 hitPoint = go.transform.position + new Vector3(0.25f, 0.35f, 0f);
+            Assert.IsTrue(device.ServerApplyDamage(6.8f, StructuralDamageSource.Ranged, hitPoint, Vector3.right,
+                StructuralDamageKind.Piercing));
+            Assert.AreEqual(1, leak.Holes.Count);
+            float afterInitialSplash = container.CurrentVolumeMl;
+            Assert.Less(afterInitialSplash, 5000f, "puncture impact splashes a small conserved volume");
+
+            // Step continuous leakage and confirm strictly conserved volume decrease.
+            Assert.IsTrue(leak.ServerStepLeak(0.5f));
+            float afterLeak = container.CurrentVolumeMl;
+            Assert.Less(afterLeak, afterInitialSplash);
+
+            // Open tap and move tank: releases additional liquid cleanly.
+            Assert.IsTrue(leak.ServerSetTapOpen(true));
+            Assert.IsTrue(leak.IsTapOpen);
+            go.transform.position += Vector3.forward * 0.5f;
+            Assert.IsTrue(leak.ServerStepLeak(0.1f));
+            Assert.Less(container.CurrentVolumeMl, afterLeak, "moving with open tap dispenses liquid");
+
+            // Rupture once drains remaining contents; calling rupture again returns nothing (zero duplication).
+            float beforeRupture = container.CurrentVolumeMl;
+            List<MixtureEntry> firstDump = leak.ServerRupture(1f);
+            float dumpedMl = 0f;
+            foreach (MixtureEntry e in firstDump)
+                dumpedMl += e.VolumeMl;
+            Assert.AreEqual(beforeRupture, dumpedMl, 0.05f, "rupture releases exact remaining volume");
+            Assert.IsTrue(container.IsEmpty);
+            Assert.IsTrue(leak.IsRuptured);
+
+            List<MixtureEntry> secondDump = leak.ServerRupture(1f);
+            Assert.IsEmpty(secondDump, "ruptured empty tank cannot duplicate liquid");
+            Assert.IsFalse(leak.ServerStepLeak(1f), "empty ruptured tank stops ticking");
+        }
+
+        [Test]
+        public void FuelTank_ColdMeleeLeaks_HeatOrShotDetonatesOnce_AndEmptyNeverDetonates()
+        {
+            ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(CoreReagentRegistryPath);
+            registry.Initialize();
+
+            // 1. Cold blade melee hit punctures fuel tank without detonating.
+            GameObject meleeGo = SpawnPrefab(FuelTankPath);
+            BreakableDevice meleeDevice = meleeGo.GetComponent<BreakableDevice>();
+            SubstanceContainer meleeContainer = meleeGo.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer meleeLeak = meleeGo.GetComponent<LeakableLiquidContainer>();
+            meleeGo.GetComponent<LiquidContainerDamageLink>().Bind();
+            meleeContainer.Init(5000f, false);
+            meleeContainer.Add(ReagentIds.WeldingFuel, 5000f);
+
+            Assert.IsTrue(meleeDevice.ServerApplyDamage(4f, StructuralDamageSource.Melee,
+                meleeGo.transform.position + Vector3.right * 0.3f, Vector3.right, StructuralDamageKind.Slash));
+            Assert.IsFalse(meleeLeak.IsRuptured, "cold melee hit does not ignite fuel tank");
+            Assert.AreEqual(1, meleeLeak.Holes.Count, "piercing/slash melee hit punctures fuel tank to leak flammable fuel");
+
+            // 2. Heat exposure >= 330 K detonates a filled fuel tank exactly once.
+            GameObject fireGo = SpawnPrefab(FuelTankPath);
+            BreakableDevice fireDevice = fireGo.GetComponent<BreakableDevice>();
+            SubstanceContainer fireContainer = fireGo.GetComponentInChildren<SubstanceContainer>(true);
+            LeakableLiquidContainer fireLeak = fireGo.GetComponent<LeakableLiquidContainer>();
+            LiquidContainerDamageLink fireLink = fireGo.GetComponent<LiquidContainerDamageLink>();
+            fireLink.Bind();
+            fireContainer.Init(5000f, false);
+            fireContainer.Add(ReagentIds.WeldingFuel, 5000f);
+
+            Assert.IsFalse(fireLink.ServerExposeHeat(310f, registry), "below welding fuel flash point (330 K)");
+            Assert.IsTrue(fireLink.ServerExposeHeat(1000f, registry), "fire exposure detonates welding fuel tank");
+            Assert.IsTrue(fireLeak.IsRuptured);
+            Assert.IsTrue(fireDevice.IsBroken);
+            Assert.IsTrue(fireContainer.IsEmpty);
+            Assert.IsFalse(fireLink.ServerExposeHeat(1000f, registry), "cannot detonate twice");
+            Assert.IsFalse(fireLink.ServerOnIgnitionHazard(registry), "HazardOccurred ignition cannot duplicate detonation");
+
+            // 3. Empty fuel tank cannot detonate from fire or ignition hazard.
+            GameObject emptyGo = SpawnPrefab(FuelTankPath);
+            SubstanceContainer emptyContainer = emptyGo.GetComponentInChildren<SubstanceContainer>(true);
+            LiquidContainerDamageLink emptyLink = emptyGo.GetComponent<LiquidContainerDamageLink>();
+            emptyLink.Bind();
+            emptyContainer.Init(5000f, false);
+
+            Assert.IsFalse(emptyLink.ServerExposeHeat(1000f, registry), "empty fuel tank cannot explode from fire");
+            Assert.IsFalse(emptyLink.ServerOnIgnitionHazard(registry), "empty fuel tank ignores ignition hazard");
+        }
+
+        private GameObject SpawnPrefab(string path)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.IsNotNull(prefab, path);
+            GameObject instance = Object.Instantiate(prefab);
+            _instantiated.Add(instance);
+            return instance;
+        }
+
+        private AtmosSimulation CreateAirSim(out TileCoord cell)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, new Vector3(5, 0, 5));
+            AtmosSimulation turf = new(context.Query, context.Map.MapId, AtmosConstants.DefaultGasCount);
+            turf.CreateChunk(new TileChunkRef { MapId = context.Map.MapId, ChunkKey = Vector2Int.zero, Origin = Vector3.zero });
+            cell = new TileCoord(context.Map.MapId, 5, 5);
+            turf.UpdateCell(cell);
+            return turf;
+        }
+    }
+}

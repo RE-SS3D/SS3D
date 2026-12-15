@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
 > Entry points: SubstancesSubSystem, SubstanceContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
 > Status: partial
-> Verified: cf0add59d — 2026-12-11
+> Verified: fdaeb67a2 — 2026-12-15
 
 # Substances
 
@@ -11,12 +11,12 @@ Volume-first liquid vessels with networked mixture entries, pour-triggered fixed
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry + resolver + temperature tick + hazard stub
+- `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry + resolver + temperature tick
 - `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed; `Take(ml)` hands out what it removes. `_poursByHand` off leaves out Pour and Transfer, for something that holds liquid but isn't a vessel (the mop)
 - `Assets/Scripts/SS3D/Systems/Substances/LiquidSurface.cs` — the liquid seen in an open container: a disc that rises as it fills, in the mix's colour (the bucket)
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentDefinition.cs` / `ReagentRegistry.cs` — shared reagent record (atmos §3 fields included)
 - `Assets/Scripts/SS3D/Systems/Substances/FloorLiquidTraits.cs` — a reagent's look and behaviour on a floor (`ReagentDefinition.Floor`); read by [liquids](liquids.md)
-- `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood, water, vomit, urine, feces)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood, water, vomit, urine, feces, welding_fuel)
 - `Assets/Scripts/SS3D/Systems/Substances/ReactionResolver.cs` — indexed recipe match / near-miss / incompatible
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/TransferSubstanceInteraction.cs` — Tier 2 armed transfer
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/PourSubstanceInteraction.cs` — Tier 3 Combine pour
@@ -27,7 +27,7 @@ Volume-first liquid vessels with networked mixture entries, pour-triggered fixed
 ## Extension points
 
 - Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; assign registry on hub `SubstancesSubSystem`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and leaves **Floor** alone.
-- Wire hazard consumers to the static `SubstanceContainer.HazardOccurred` (only `SubstancesSubSystem`'s logging stub listens today).
+- Wire hazard consumers to the static `SubstanceContainer.HazardOccurred`; `StructuralDamage/SubstanceHazardBridge` handles `Ignition` (detonating flammable liquid tanks or exposing tile heat), `SmallBlast` (queued blast), and `GasRelease` (linked atmos gas puff).
 - Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`.
 
 ## Pitfalls

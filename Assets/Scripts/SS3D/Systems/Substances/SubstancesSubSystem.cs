@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core.Behaviours;
-using SS3D.Logging;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
@@ -14,7 +13,6 @@ namespace SS3D.Systems.Substances
 
         private ReactionResolver _resolver;
         private readonly List<SubstanceContainer> _temperatureContainers = new();
-        private bool _hazardStubSubscribed;
 
         public ReagentRegistry Registry => _registry;
         public ReactionResolver Resolver => _resolver;
@@ -26,24 +24,8 @@ namespace SS3D.Systems.Substances
             RebuildResolver();
         }
 
-        public override void OnStartServer()
-        {
-            base.OnStartServer();
-            if (!_hazardStubSubscribed)
-            {
-                SubstanceContainer.HazardOccurred += OnHazardStub;
-                _hazardStubSubscribed = true;
-            }
-        }
-
         public override void OnStopServer()
         {
-            if (_hazardStubSubscribed)
-            {
-                SubstanceContainer.HazardOccurred -= OnHazardStub;
-                _hazardStubSubscribed = false;
-            }
-
             _temperatureContainers.Clear();
             base.OnStopServer();
         }
@@ -99,17 +81,6 @@ namespace SS3D.Systems.Substances
         {
             _registry?.Initialize();
             _resolver = new ReactionResolver(_registry, Recipes);
-        }
-
-        private static void OnHazardStub(SubstanceContainer container, HazardKind hazard, Vector3 position)
-        {
-            Log.Information(
-                nameof(SubstancesSubSystem),
-                "Hazard stub: {hazard} from {container} at {pos}",
-                Logs.Generic,
-                hazard,
-                container != null ? container.name : "null",
-                position);
         }
     }
 }

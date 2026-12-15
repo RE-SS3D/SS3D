@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/StructuralDamage/ (plus integrity stage, occupancy and blast VFX Rpc hooks in Systems/Tile/, mapped by [tile](tile.md))
 > Entry points: StructuralDamageSubSystem, StructuralDamageService, BlastResolutionService, BlastVfxPresenter, StructuralIntegrityPresenter, HurtStructureCommand, BlastCommand
 > Status: partial
-> Verified: de24ec185 — 2026-11-17
+> Verified: fdaeb67a2 — 2026-12-15
 
 # Structural destruction
 
@@ -26,7 +26,8 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/TimedCharge.cs` / `ChargeCountdownDisplay.cs` — explosive profiles, fuse/attach/throw/defuse interactions, recorded countdown and physical LED readout
 - [Explosive items](structural-destruction-explosives.md) — C4/X4/minibomb behavior, countdown lifecycle, content recipe and tests
 
-- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — self-bootstrap; `TryApplyStructuralDamage` / `TryGetIntegrity` / `ResolveBlast` (+ VFX broadcast)
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — self-bootstrap; `TryApplyStructuralDamage` / `TryGetIntegrity` / `ResolveBlast` / re-entrancy-safe `QueueBlast` (+ VFX broadcast); subscribes to `SubstanceContainer.HazardOccurred` via `SubstanceHazardBridge.cs`
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/GasTankDamageLink.cs` / `LiquidContainerDamageLink.cs` / `Editor/LiquidTankPrefabSetup.cs` — damage/ignition/rupture bridges for handheld gas tanks (`GasTankItemExtension`) and liquid storage containers (`LeakableLiquidContainer` + `SubstanceContainer`: water tanks, welding fuel tanks, future chemical vessels); `BreakableDevice` tracks loose non-tile devices (`ServerLooseDevices`) so blasts reach handheld tanks and drives sibling `StructuralIntegrityPresenter` visuals.
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageService.cs` — server apply + Destroyed clear; per piece (`StructuralHitTarget`), glass-to-frame swap
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralHitResolver.cs` — the pieces in a cell and which one a hit meets first (ray against their meshes)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/WindowFrameIntegrity.cs` — a glazed dual-grid window's frame pool; `Assets/Scripts/SS3D/Systems/Tile/WindowFrameRules.cs` — window ↔ empty frame names
@@ -114,6 +115,8 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 - **A wall's contact point is on its collider, not on what is drawn:** every wall carries one box the size of the whole tile, so picking a piece by the contact point alone puts every hit on whichever piece is nearest the box face. `StructuralHitResolver` follows the ray into the cell instead; the meshes it tests must be readable (the dual-grid model is imported Read/Write).
 - **A wall cleared with no plating under it takes every layer with it** (`BuildChecker.GetToBeClearedLocations`), the grille under a glass panel included. Tests that expect the grille to survive the glass must place a plenum.
+- **Secondary detonations inside a blast must use `QueueBlast`, not synchronous `ResolveBlast`:** `StructuralDamageSubSystem` caches `_lastBlastForces` and crew indices per active detonation; queueing secondary fuel/overpressurized-tank explosions drains them iteratively after the outer blast finishes without clobbering state or recursing.
+- **Ranged hits on non-structural `BreakableDevice`s need a small ray pad:** when `hitStructural` is false, `stop` equals the exact impact distance on the device's own collider, which can miss `BreakableDeviceResolver.TryFind` by float rounding; `RangedShotResolver` pads `stop += 0.05f` whenever `hasImpact`.
 
 ## Tests
 

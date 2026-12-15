@@ -54,6 +54,33 @@ namespace SS3D.Systems.Liquids
             _line.endColor = colour;
         }
 
+        /// <summary>
+        /// Starts or updates a continuous stream (such as a punctured tank or open tap) whose direction or colour
+        /// may change as the vessel moves or empties. Runs until <see cref="End"/> is called.
+        /// </summary>
+        public void SetFlow(Vector3 velocity, float flight, Color colour)
+        {
+            if (!EnsureLine())
+            {
+                return;
+            }
+
+            float now = Time.time;
+            if (!_line.enabled && _stopped <= now)
+            {
+                _started = now;
+            }
+
+            _velocity = velocity;
+            _flight = Mathf.Max(flight, 0.05f);
+            _stopped = float.PositiveInfinity;
+            _line.startColor = colour;
+            _line.endColor = colour;
+        }
+
+        /// <summary>True while the line renderer is currently visible.</summary>
+        public bool IsVisible => _line != null && _line.enabled;
+
         /// <summary>Stops it: nothing more leaves, and what is in the air still lands.</summary>
         public void End() => _stopped = Mathf.Min(_stopped, Time.time);
 
