@@ -66,13 +66,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private ushort _movementIntent = MovementIntentCode.None;
 
         [SerializeField] private float _staggerDuration = 0.3f;
-        [SerializeField] private float _seatProximityDistance = 0.5f;
-        [SerializeField] private float _seatFacingAngle = 45f;
 
         private BodyAnimationSnapshot _snapshot = BodyAnimationSnapshot.Default;
         private BodyState _previousBodyState = BodyState.Locomotion;
         private float _staggerTimer;
-        private Transform _seatAnchor;
+        /// <summary>Sitting: the server's sequence and the owner's seated controls (catalog U23).</summary>
+        private BodySeating _seating;
         private AnimationOrchestrator _orchestrator;
         private Ragdoll _ragdoll;
         /// <summary>The body's one replicated channel; a ghost has none, and each peer shows its (floating) state itself.</summary>
@@ -122,6 +121,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _orchestrator = GetComponent<AnimationOrchestrator>();
             _ragdoll = GetComponent<Ragdoll>();
             _timeline = GetComponent<BodyTimeline>();
+            _seating = new BodySeating(this);
         }
 
         public override void OnStartServer()
@@ -215,6 +215,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             if (isKnockedDown)
             {
+                ServerLeaveSeat();
                 SetBodyState(BodyState.Ragdoll);
             }
             else if (_snapshot.State == BodyState.Ragdoll)
@@ -229,6 +230,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.IsCrawling = isDowned;
             if (isDowned)
             {
+                ServerLeaveSeat();
                 _staggerTimer = 0f;
                 SetBodyState(BodyState.Crawling);
             }
@@ -253,11 +255,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            // The seat was destroyed under us (a broken chair): get up where we are. Unity-null, not unset.
-            if (_snapshot.State == BodyState.Seated && !ReferenceEquals(_seatAnchor, null) && _seatAnchor == null)
+            // The get-up ended, or the seat went (a broken chair): the body stands where it is.
+            if (_seating.ServerTick(Time.deltaTime) && _snapshot.State == BodyState.Seated)
             {
                 _snapshot.IsSeated = false;
-                _seatAnchor = null;
                 SetBodyState(BodyState.Locomotion);
             }
 
@@ -620,39 +621,80 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        [AuthorityCheck(AuthorityKind.Revalidated)]
-        [ServerRpc]
-        public void CmdTrySit(NetworkObject seatAnchorObject)
+        /// <summary>Server: sits down on <paramref name="seat"/> when the rules let it (the seat's Sit).</summary>
+        public void ServerTrySit(ISeat seat)
         {
-            if (seatAnchorObject == null)
+            if (IsServerInitialized && _seating.ServerTrySit(seat, _snapshot.State))
             {
-                return;
+                _snapshot.IsSeated = true;
+                SetBodyState(BodyState.Seated);
             }
-
-            SeatAnchor anchor = seatAnchorObject.GetComponent<SeatAnchor>();
-            if (anchor == null || !CanSitAt(anchor))
-            {
-                return;
-            }
-
-            _seatAnchor = anchor.SitTransform;
-            _snapshot.IsSeated = true;
-            SetBodyState(BodyState.Seated);
-            SnapToSeat(_seatAnchor);
         }
 
-        [ServerRpc]
-        public void CmdTryStand()
+        /// <summary>Server: starts getting up; the body stands once the get-up has played (<see cref="BodySeating.ServerTick"/>).</summary>
+        public void ServerTryStand()
         {
-            if (_snapshot.State != BodyState.Seated)
+            if (IsServerInitialized)
             {
-                return;
+                _seating.ServerTryStand();
             }
+        }
 
-            BodyMover.ServerTeleport(gameObject, FindSeatExitPosition(), transform.rotation);
-            _snapshot.IsSeated = false;
-            _seatAnchor = null;
-            SetBodyState(BodyState.Locomotion);
+        /// <summary>Server: knocked down or Downed, the body falls out of its seat (owner, 2026-12-15).</summary>
+        private void ServerLeaveSeat()
+        {
+            if (IsServerInitialized && _seating.Seat != null)
+            {
+                _seating.ServerLeave();
+                _snapshot.IsSeated = false;
+            }
+        }
+
+        /// <summary>The owner, while its body can't move: the seated controls (a move key turns the seat, holding run stands up).</summary>
+        public void OwnerSeatedInput(Vector3 worldMove, bool runHeld, float deltaTime)
+        {
+            if (IsOwner && _snapshot.State == BodyState.Seated)
+            {
+                _seating.OwnerInput(worldMove, runHeld, deltaTime);
+            }
+        }
+
+        internal void RequestStand()
+        {
+            if (IsServerInitialized)
+            {
+                ServerTryStand();
+            }
+            else
+            {
+                CmdStandFromSeat();
+            }
+        }
+
+        internal void RequestTurnSeat(float yaw)
+        {
+            if (IsServerInitialized)
+            {
+                _seating.ServerTurn(yaw);
+            }
+            else
+            {
+                CmdTurnSeat(yaw);
+            }
+        }
+
+        [AuthorityCheck(AuthorityKind.Revalidated)]
+        [ServerRpc]
+        private void CmdStandFromSeat() => ServerTryStand();
+
+        [AuthorityCheck(AuthorityKind.Revalidated)]
+        [ServerRpc]
+        private void CmdTurnSeat(float yaw)
+        {
+            if (RpcInput.IsFinite(yaw))
+            {
+                _seating.ServerTurn(Mathf.Repeat(yaw, 360f));
+            }
         }
 
         [Server]
@@ -700,57 +742,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public bool CanPerformAction()
         {
             return Capabilities.CanUseHands && _snapshot.State != BodyState.Staggered;
-        }
-
-        private bool CanSitAt(SeatAnchor anchor)
-        {
-            if (_snapshot.State != BodyState.Locomotion)
-            {
-                return false;
-            }
-
-            Vector3 toSeat = anchor.SitTransform.position - transform.position;
-            toSeat.y = 0f;
-            if (toSeat.magnitude > _seatProximityDistance)
-            {
-                return false;
-            }
-
-            Vector3 seatForward = anchor.SitTransform.forward;
-            seatForward.y = 0f;
-            float angle = Vector3.Angle(transform.forward, seatForward);
-            return angle <= _seatFacingAngle;
-        }
-
-        /// <summary>Server: through <see cref="BodyMover"/>, so the owner's step and the reconcile carry it (body network state P4.6).</summary>
-        private void SnapToSeat(Transform anchor) =>
-            BodyMover.ServerTeleport(gameObject, anchor.position, Quaternion.LookRotation(anchor.forward, Vector3.up));
-
-        private Vector3 FindSeatExitPosition()
-        {
-            if (_seatAnchor == null)
-            {
-                return transform.position;
-            }
-
-            Vector3[] offsets =
-            {
-                _seatAnchor.forward * 0.6f,
-                -_seatAnchor.right * 0.6f,
-                _seatAnchor.right * 0.6f,
-                -_seatAnchor.forward * 0.6f,
-            };
-
-            foreach (Vector3 offset in offsets)
-            {
-                Vector3 candidate = _seatAnchor.position + offset;
-                if (!Physics.CheckSphere(candidate, 0.25f, StationBounds.WithoutCeiling(~0), QueryTriggerInteraction.Ignore))
-                {
-                    return candidate;
-                }
-            }
-
-            return _seatAnchor.position + Vector3.up * 0.5f;
         }
 
         private void SetBodyState(BodyState newState)

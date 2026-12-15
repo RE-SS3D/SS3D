@@ -51,6 +51,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Someone drags this body: lying, it does not crawl, however it is moved, and its loop holds.</summary>
         public bool Dragged;
 
+        /// <summary>The body has a seat: sitting, or getting in or out of it (<see cref="SeatLayer"/>).</summary>
+        public bool HasSeat;
+        /// <summary>The body sits, or is sitting down: the seated pose shows.</summary>
+        public bool Seated;
+        /// <summary>Where the hips go on the seat, world.</summary>
+        public Vector3 SeatHips;
+        /// <summary>The way the seat faces, about up.</summary>
+        public Quaternion SeatFacing;
+
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);
     }

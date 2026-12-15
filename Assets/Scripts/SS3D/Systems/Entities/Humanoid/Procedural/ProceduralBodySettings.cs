@@ -479,6 +479,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float ProneHeadLookWeight = 0.8f;
         public float ProneHeadMaxTurn = 70f;
 
+        [Header("Seated")]
+        [Tooltip("How far the hips tip back on a seat, degrees.")]
+        public float SeatHipsTilt = 6f;
+        [Tooltip("Seated, how far in front of the hips the ankles rest, metres, and how far each is from the middle.")]
+        public float SeatFootForward = 0.42f;
+        public float SeatFootSpread = 0.12f;
+        [Tooltip("Seated with free hands, where each rests: this share of the way from hip to knee, this far above the thigh "
+            + "and this far out to its side, metres.")]
+        [Range(0f, 1f)]
+        public float SeatHandAlongThigh = 0.65f;
+        public float SeatHandAboveThigh = 0.07f;
+        public float SeatHandOut = 0.04f;
+        [Tooltip("Sitting down and getting up, the torso leans forward over the knees by up to this many degrees, most at "
+            + "the middle.")]
+        public float SeatTransitionLean = 28f;
+
         [Header("Standing")]
         [Tooltip("Breaths per second; the chest lifts and the shoulders rise a little on each.")]
         public float BreathRate = 0.22f;

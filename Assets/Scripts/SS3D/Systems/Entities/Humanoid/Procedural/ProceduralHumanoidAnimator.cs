@@ -48,6 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
         private readonly FloorLayer _floor = new();
+        private readonly SeatLayer _seat = new();
         /// <summary>
         /// The game's turn lean (decision 45): it replaces the body's own lean into acceleration and bank into turns, and its lean
         /// with speed stays off, since the moving posture leans the walk and the run.
@@ -186,7 +187,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
             && _frame.State.Presentation == ProceduralPresentation.Standing
             && (!_frame.OverAnimator || _coverWeight >= 0.999f)
-            && string.IsNullOrEmpty(_previewPose);
+            && string.IsNullOrEmpty(_previewPose)
+            // Easing into or out of a seat changes every frame.
+            && !_seat.Moving;
 
         /// <summary>
         /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
@@ -586,6 +589,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _recoil.Apply(_frame, dt);
             _reactions.Apply(_frame, dt);
             _floor.Apply(_frame, dt);
+            _seat.Apply(_frame, dt);
             ApplyTurnLean(dt);
         }
 
@@ -640,7 +644,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _turnLeanLastRoot = transform.position;
             _turnLean.Step(transform.position, transform.forward, dt);
-            if (_floor.Timeline.Phase != ProceduralFloorPhase.None)
+            if (_floor.Timeline.Phase != ProceduralFloorPhase.None || _seat.Active)
             {
                 _turnLean.Settle();
                 return;

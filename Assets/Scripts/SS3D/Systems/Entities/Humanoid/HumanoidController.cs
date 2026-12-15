@@ -318,6 +318,8 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_bodyStateMachine != null && !_bodyStateMachine.Capabilities.CanMove)
             {
                 OnSpeedChanged(0);
+                // Seated, a move key turns the seat and holding the run key stands up (owner, 2026-12-15).
+                _bodyStateMachine.OwnerSeatedInput(InputToWorld(MovementControls.Movement.ReadValue<Vector2>()), RunKeyHeld, Time.deltaTime);
                 return false;
             }
 
