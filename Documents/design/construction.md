@@ -179,7 +179,8 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
 - **Radial menu verbs** for each action where one target offers more than one: Repair, Weld seams, Cut seams, Pry tile, Clear wreckage, Pull plate, Dismantle girder.
-- **Sound and sparks** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. They are the primary feedback alongside the ring.
+- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (nuts/bolts/gears for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. They are the primary feedback alongside the ring.
+- **Hands stay clear of consumable stacks while working** (3D readability): during timed building and assembly steps that consume a material, tile, cable, board or part, that held item hides in hand until the step completes, cancels, or leaves the hand, so sheets and panels do not clip through the work pose. Tools (welder, crowbar, wrench, wirecutters, screwdriver) always stay visible in hand.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).
 
 A paper engineering quick reference in the engineering closet is a possible later aid if testers can't work out the steps. The PDA construction guide waits for the PDA (`crafting.md` §2).

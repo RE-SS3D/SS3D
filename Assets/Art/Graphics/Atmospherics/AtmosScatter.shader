@@ -30,6 +30,8 @@ Shader "Custom/AtmosScatter"
             // GlobalSamplers.hlsl (sampler_LinearClamp) must come after so SAMPLER is already defined.
             #include "AtmosCommon.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/GlobalSamplers.hlsl"
+            // The opaque-only copy (URP's opaque texture) for the floor-light taps below.
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 
             // Scene color copied into this texture by the render feature before the scatter draw.
             TEXTURE2D_X(_BlitTexture);
@@ -68,7 +70,9 @@ Shader "Custom/AtmosScatter"
                 float3 compTint;
                 // How lit the floor under this pixel is: eight taps around it, counting only those that land on the
                 // floor (by depth), so a person or a crate doesn't light the fog round it in a bright halo. With no
-                // floor tap (a pixel deep inside a body or a crate), a neutral level.
+                // floor tap (a pixel deep inside a body or a crate), a neutral level. The taps read the opaque copy:
+                // a transparent (a ghost) writes no depth, so its taps pass as floor, and read from the full scene
+                // its bright rim lit the fog round it in offset copies of itself.
                 float lightSum = 0.0;
                 float lightTaps = 0.0;
                 [unroll]
@@ -84,7 +88,7 @@ Shader "Custom/AtmosScatter"
                     float3 tapWorld = AtmosComputeWorldPositionFromDepth(tapScreen, tapDepth);
                     if (tapDepth > 0.0 && tapWorld.y < 0.12)
                     {
-                        lightSum += dot(SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, tapUv).rgb, float3(0.2126, 0.7152, 0.0722));
+                        lightSum += dot(SampleSceneColor(tapUv), float3(0.2126, 0.7152, 0.0722));
                         lightTaps += 1.0;
                     }
                 }

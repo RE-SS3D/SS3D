@@ -135,6 +135,7 @@ namespace SS3D.Tests.EditMode
                 Wind = new Vector3(0.5f, 0f, 0f),
                 Shove = new Vector3(0f, 0f, 2.5f),
                 MovedShare = 0.7f,
+                Brace = new Vector3(-4.5f, 0f, 0f),
             };
 
             BodyMoveState restored = default;
@@ -146,6 +147,11 @@ namespace SS3D.Tests.EditMode
                 if (field.Name is nameof(BodyMoveState.Position) or nameof(BodyMoveState.Rotation))
                 {
                     continue; // The controller puts the root's own pose in the reconcile, and back on the root.
+                }
+
+                if (field.Name is nameof(BodyMoveState.Brace))
+                {
+                    continue; // Every step's Plan sets it from the input before the push reads it.
                 }
 
                 Assert.AreEqual(value, field.GetValue(restored), field.Name + " is lost between the server's step and the owner's replay");

@@ -178,9 +178,10 @@ instead (`round-config.md` §3).
 What a Nuclear Operatives round is in this pass:
 
 - **Ops start geared, off the station, on a spawn pad.** Each operative spawns at an operative spawn
-  point placed on the map (`creative-mode.md` §2) with a fixed kit: hardsuit and internals, a gun and
-  spare magazines (`combat.md` §3), an ID with the access an operative needs, and the tools to load
-  and arm the device. No shopping, no starting decisions beyond the plan.
+  point placed on the map (`creative-mode.md` §2) with a fixed kit: hardsuit (with its integrated
+  helmet deployed on, `armor.md` §3) and internals, a gun and spare magazines (`combat.md` §3), an ID
+  with the access an operative needs, and the tools to load and arm the device. No shopping, no
+  starting decisions beyond the plan.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
   authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. The
   crew know the ops can track it, so moving the disk is a real defensive play, not a way to make the
@@ -192,6 +193,9 @@ What a Nuclear Operatives round is in this pass:
   §6's timed charge — arm, visible countdown, defuse — applies unmodified once the disk has been
   physically loaded into the device. Loading the disk takes a short, interruptible action; nothing is
   lost if it's interrupted.
+- **The disk survives the device.** If the device is removed or destroyed with the disk loaded, the
+  disk drops out where the slot was and stays a steal-target, as SS13 machines drop what they hold
+  when they go. It never vanishes with the device or hangs in the air.
 - **Arming is announced.** The moment the device arms, a **station-wide announcement** tells
   everyone a nuclear device is armed, and where. The crew always get a fair chance to respond. This
   is a comms announcement (`comms.md` §8), not a HUD element.

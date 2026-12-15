@@ -45,7 +45,7 @@ namespace SS3D.Tests
             // Pack one again and read it before the grid has had a tick to charge it.
             ChangesRoom = true;
             ApcController first = apcs[0];
-            ContainerContentsSetup.DeleteAllContents(first.gameObject);
+            ItemLifecycle.ServerDeleteContents(first.gameObject);
             yield return Hold(0.3f);
             typeof(ApcController).GetMethod("PackStartingCell", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(first, null);
             Assert.AreEqual(90, first.Cell.Percent, "a placed APC's cell starts at 90%");

@@ -852,8 +852,9 @@
 .gp .gn.steel-button.is-armed .steel-button__control { background-color: var(--ui-danger) !important; color: #fff !important; animation: n-breathe 1s ease-in-out infinite; }
 .gp .gn.steel-button.is-armed .steel-button__control .gp-icon { color: #fff !important; }
 
-/* The OOC column. The panel hangs off the tab: docked, the tab's bottom edge sits at 60 % of the screen's height and
-   the lines grow up from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
+/* The OOC column. The panel hangs off the tab: docked, the tab's centre sits at half the screen's height (owner,
+   2026-12-14: up from 60 %, to clear the vitals; C#: PlayerSettings.DefaultOocColumnTabPosition) and the lines grow up
+   from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
 .gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
 .gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 56px; top: 40px; }
 .gp .gn.n-ooccol--top { align-items: flex-start; }
@@ -1124,3 +1125,48 @@
 .gp .gn.pile-picker__turn--next .gp-icon { rotate: -90deg; }
 .gp .gn.pile-picker__turn.is-off { opacity: 0.3; }
 .gp .gn.pile-picker__page { --gp-fs: 10px; }
+
+/* ══ Vitals: the #vitals specimen (components.css .vitals), fitted to the tree's base rules (.gp * makes everything
+   relative and clears border colours) ══════════════════════════════════════════════════════════════════════════════ */
+.gp .gn.vitals { position: absolute; row-gap: 12px; }
+.gp .gn.vitals__face,
+.gp .gn.vitals__name,
+.gp .gn.vitals-health__trace,
+.gp .gn.vitals-health__mark,
+.gp .gn.vitals-health__tag,
+.gp .gn.vitals-health__bar,
+.gp .gn.vitals-health__pulse,
+.gp .gn.vitals-health__tip,
+.gp .gn.vitals-doll,
+.gp .gn.vitals-doll__part,
+.gp .gn.vitals-doll__rims,
+.gp .gn.vitals-doll__rim,
+.gp .gn.vitals-internals__art,
+.gp .gn.vitals-internals__word { position: absolute; }
+.gp .gn.vitals__chip { flex: 0 0 auto; }
+.gp .gn.vitals-health--dead .vitals-health__tip { display: none; }
+.gp .gn.vitals__name { display: none; flex-direction: row; width: max-content; border-color: var(--ui-panel-edge); }
+.gp .gn.vitals__chip:hover > .vitals__name,
+.gp .gn.vitals__chip.is-hover > .vitals__name { display: flex; }
+.gp .gn.vitals__name .u-text { --gp-fs: 10px; --gp-fk: 1; color: var(--ui-text); white-space: nowrap; }
+/* The Labels are the marks themselves. */
+.gp .gn.vitals-health__mark { align-items: center; font-family: "SquareDeal", monospace; --gp-fs: 15px; --gp-fk: 1; color: var(--tone); }
+.gp .gn.vitals-health__tag { --gp-fs: 9px; --gp-fk: 1; }
+.gp .gn.vitals-internals__word { --gp-fs: 12px; --gp-fk: 1; color: var(--ui-text); }
+.gp .gn.vitals-internals--off .vitals-internals__word { color: rgb(0, 0, 0); text-shadow: none; }
+.gp .gn.vitals-doll__part > .u-pic,
+.gp .gn.vitals-doll__rim > .u-pic,
+.gp .gn.vitals-internals__art > .u-pic { position: absolute; inset: 0; }
+.gp .gn.vitals-doll__rim,
+.gp .gn.vitals-doll__part { background-color: transparent; background-image: none; animation: none; } /* the tree tints its picture instead */
+.gp .gn.vitals-doll__part--blink > .u-pic { animation: vitals-blink 1s step-end infinite; }
+.gp .gn.vitals-doll__part--disabled > .u-pic { background-image: repeating-conic-gradient(rgb(189, 6, 0) 0 25%, transparent 0 50%); background-size: 4px 4px; }
+
+/* ══ Held item menu: the #held specimen (components.css .held-item-menu), fitted to the tree's base rules ══════════════ */
+.gp .gn.held-item-menu { position: absolute; align-items: center; }
+.gp .gn.held-item-menu__band { position: relative; flex-direction: row; }
+.gp .gn.held-item-menu__slice { position: absolute; left: var(--ui-held-pad); top: var(--ui-held-pad); }
+.gp .gn.held-item-menu__verb { align-items: center; justify-content: center; }
+.gp .gn.held-item-menu__icon { position: relative; flex: 0 0 auto; }
+.gp .gn.held-item-menu__label { --gp-fs: 11px; --gp-fk: 1; line-height: 1; color: rgba(255, 255, 255, 0.9); white-space: nowrap; }
+.gp .gn.held-item-menu__caret { flex: 0 0 auto; }

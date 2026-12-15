@@ -7,12 +7,13 @@ using UnityEngine;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// Client: draws a person's soot (<see cref="CharacterSoot"/>) and a gib's blood on them (<see cref="AddBurst"/>)
-    /// through the station shader (<c>Station_CharacterSoot</c> in <c>StationScorch.hlsl</c>, <c>Station_CharacterBlood</c>
+    /// Client: draws a person's soot (<see cref="CharacterSoot"/>), their limb damage (<see cref="LimbDamageLook"/>) and a
+    /// gib's blood on them (<see cref="AddBurst"/>) through the station shader (<c>Station_CharacterSoot</c> in
+    /// <c>StationScorch.hlsl</c>, <c>Station_CharacterWound</c> in <c>StationWounds.hlsl</c>, <c>Station_CharacterBlood</c>
     /// in <c>StationBlood.hlsl</c>). A worn jumpsuit is one mesh over five zones and the meshes can't be read on the CPU,
     /// so the shader finds each pixel's zone itself: this sends sixteen bone capsules (a rigid bone frame and the
-    /// capsule's end in it, with its zone), the eight-zone soot levels and the bursts each capsule caught, for each
-    /// renderer. Both are laid out in the nearest bone's frame, so they move with the limb. It sends them again when a
+    /// capsule's end in it, with its zone), the eight-zone soot and damage levels and the bursts each capsule caught, for
+    /// each renderer. All are laid out in the nearest bone's frame, so they move with the limb. It sends them again when a
     /// bone has moved enough to show or the look changed, so people standing about cost little.
     /// </summary>
     public sealed class CharacterSootView
@@ -34,10 +35,14 @@ namespace SS3D.Systems.Health
         private static readonly int EndsId = Shader.PropertyToID("_SS3DSootBoneEnds");
         private static readonly int LevelsId = Shader.PropertyToID("_SS3DSootLevels");
         private static readonly int BloodId = Shader.PropertyToID("_SS3DCharacterBlood");
+        private static readonly int DamageId = Shader.PropertyToID("_SS3DDamage");
+        private static readonly int DamageClothId = Shader.PropertyToID("_SS3DDamageCloth");
 
-        // Zone levels for a renderer that shows blood and no soot, and bursts for one that shows soot and no blood.
+        // Zone levels for a renderer that shows blood or damage and no soot, bursts for one that shows no blood, and
+        // damage for an unhurt body that is sooted or bloody.
         private static readonly Vector4[] NoSoot = new Vector4[2];
         private static readonly Vector4[] NoBlood = new Vector4[CapsuleCount * BurstsPerCapsule];
+        private static readonly Vector4[] NoDamage = new Vector4[LimbDamageLook.Slots];
 
         /// <summary>The skin renderers that show the body's soot (organs, eyes and hair don't).</summary>
         private static readonly HashSet<string> BodyRendererNames = new()
@@ -46,6 +51,9 @@ namespace SS3D.Systems.Health
             "HumanLegLeft", "HumanLegRight", "Human Foot Right", "Human Foot Left", "HumanHandRight", "HumanHandLeft",
             "UnderwearTop", "UnderwearBottom", "Socks",
         };
+
+        /// <summary>Body renderers that are cloth: damage scuffs and tears them as it would a garment.</summary>
+        private static readonly HashSet<string> ClothBodyRendererNames = new() { "UnderwearTop", "UnderwearBottom", "Socks" };
 
         private struct Capsule
         {
@@ -91,7 +99,9 @@ namespace SS3D.Systems.Health
         private readonly Vector4[] _bodyLevels = new Vector4[2];
         private readonly Vector4[] _garmentLevels = new Vector4[2];
         private readonly Vector4[] _blood = new Vector4[CapsuleCount * BurstsPerCapsule];
+        private readonly Vector4[] _damage = new Vector4[LimbDamageLook.Slots];
         private readonly List<SkinnedMeshRenderer> _bodyRenderers = new();
+        private readonly List<bool> _bodyRendererIsCloth = new();
         private readonly List<(SkinnedMeshRenderer Renderer, ClothType Type)> _garmentRenderers = new();
         private readonly List<ClothSoot> _garmentSoots = new();
         private readonly List<Material> _materials = new();
@@ -119,7 +129,10 @@ namespace SS3D.Systems.Health
                 if (renderer.TryGetComponent(out ClothedBodyPart part))
                     _garmentRenderers.Add((renderer, part.Type));
                 else if (BodyRendererNames.Contains(renderer.name))
+                {
                     _bodyRenderers.Add(renderer);
+                    _bodyRendererIsCloth.Add(ClothBodyRendererNames.Contains(renderer.name));
+                }
             }
 
             _rigFound = true;
@@ -207,12 +220,13 @@ namespace SS3D.Systems.Health
             return true;
         }
 
-        public void Draw(HealthSnapshot health, ClothesDisplayer clothes)
+        public void Draw(HealthSnapshot health, in HealthDebugDetail detail, ClothesDisplayer clothes)
         {
             if (!_rigFound)
                 return;
 
             bool bodySooted = FillBodyLevels(health);
+            bool hurt = LimbDamageLook.Fill(detail, _damage);
             bool anyGarmentMarked = false;
             _garmentSoots.Clear();
             foreach ((SkinnedMeshRenderer _, ClothType type) in _garmentRenderers)
@@ -222,7 +236,7 @@ namespace SS3D.Systems.Health
                 anyGarmentMarked |= soot != null && (soot.Packed != 0UL || soot.Blood != null);
             }
 
-            if (!bodySooted && !anyGarmentMarked && !_bloodied)
+            if (!bodySooted && !anyGarmentMarked && !_bloodied && !hurt)
             {
                 if (_sooted.Count > 0)
                     Clear();
@@ -234,7 +248,7 @@ namespace SS3D.Systems.Health
                 return;
 
             ReadBones();
-            int look = Look(bodySooted);
+            int look = Look(bodySooted, hurt);
             if (!_resend && look == _sentLook && ++_framesSinceSent < ResendFrames && !BonesMoved())
                 return;
 
@@ -246,9 +260,14 @@ namespace SS3D.Systems.Health
             System.Array.Copy(_turnsNow, _turnsSent, CapsuleCount);
             System.Array.Copy(_endsNow, _endsSent, CapsuleCount);
 
-            // An unsooted renderer still draws the capsules while it is bloody.
-            foreach (SkinnedMeshRenderer renderer in _bodyRenderers)
-                Apply(renderer, bodySooted ? _bodyLevels : _bloodied ? NoSoot : null, _blood);
+            // An unsooted renderer still draws the capsules while it is bloody or hurt. A worn garment shows its wearer's
+            // damage over the zones it covers, as scuffs and tears.
+            Vector4[] damage = hurt ? _damage : NoDamage;
+            for (int i = 0; i < _bodyRenderers.Count; i++)
+            {
+                Vector4[] levels = bodySooted ? _bodyLevels : _bloodied || hurt ? NoSoot : null;
+                Apply(_bodyRenderers[i], levels, _blood, damage, _bodyRendererIsCloth[i]);
+            }
 
             for (int i = 0; i < _garmentRenderers.Count; i++)
             {
@@ -257,7 +276,8 @@ namespace SS3D.Systems.Health
                 Vector4[] blood = soot != null ? soot.Blood : null;
                 if (packed != 0UL)
                     FillGarmentLevels(packed);
-                Apply(_garmentRenderers[i].Renderer, packed != 0UL ? _garmentLevels : blood != null ? NoSoot : null, blood ?? NoBlood);
+                Vector4[] levels = packed != 0UL ? _garmentLevels : blood != null || hurt ? NoSoot : null;
+                Apply(_garmentRenderers[i].Renderer, levels, blood ?? NoBlood, damage, true);
             }
         }
 
@@ -278,15 +298,22 @@ namespace SS3D.Systems.Health
         {
             _resend = true;
             foreach (SkinnedMeshRenderer renderer in _bodyRenderers)
-                Apply(renderer, null, null);
+                Apply(renderer, null, null, null, false);
             foreach ((SkinnedMeshRenderer renderer, ClothType _) in _garmentRenderers)
-                Apply(renderer, null, null);
+                Apply(renderer, null, null, null, true);
         }
 
-        // Everything but the pose that decides what each renderer is sent: the soot, whose clothes and blood, and what shows.
-        private int Look(bool bodySooted)
+        // Everything but the pose that decides what each renderer is sent: the soot, the damage, whose clothes and blood,
+        // and what shows.
+        private int Look(bool bodySooted, bool hurt)
         {
-            int look = System.HashCode.Combine(bodySooted, _bloodied, _bodyLevels[0], _bodyLevels[1]);
+            int look = System.HashCode.Combine(bodySooted, _bloodied, _bodyLevels[0], _bodyLevels[1], hurt);
+            if (hurt)
+            {
+                foreach (Vector4 zone in _damage)
+                    look = System.HashCode.Combine(look, zone);
+            }
+
             foreach (SkinnedMeshRenderer renderer in _bodyRenderers)
                 look = System.HashCode.Combine(look, renderer != null && renderer.forceRenderingOff);
 
@@ -382,7 +409,7 @@ namespace SS3D.Systems.Health
 
         // Per material slot, read first: the style applier tints skin through the same slot blocks. A renderer that was
         // never sooted is left alone, so clean clothes on a burnt body cost nothing each frame.
-        private void Apply(SkinnedMeshRenderer renderer, Vector4[] levels, Vector4[] blood)
+        private void Apply(SkinnedMeshRenderer renderer, Vector4[] levels, Vector4[] blood, Vector4[] damage, bool cloth)
         {
             if (renderer == null || (levels == null && !_sooted.Remove(renderer)))
                 return;
@@ -411,6 +438,8 @@ namespace SS3D.Systems.Health
                     _block.SetVectorArray(EndsId, _boneEnds);
                     _block.SetVectorArray(LevelsId, levels);
                     _block.SetVectorArray(BloodId, blood);
+                    _block.SetVectorArray(DamageId, damage);
+                    _block.SetFloat(DamageClothId, cloth ? 1f : 0f);
                 }
 
                 renderer.SetPropertyBlock(_block, slot);

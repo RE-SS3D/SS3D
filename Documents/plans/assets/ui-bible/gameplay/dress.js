@@ -561,7 +561,51 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
-        all(root, '.intent-toggle__segment:not(.gp-icononly)').forEach(e => swap(e, /help/i.test(textOf(e)) ? 'palm' : 'fist'));
+        // The gear slots by name, in the capture's order. The pocket moves off the hands' right, the EVA switches after
+        // it, and is only its glyph with no corner button (owner, 2026-12-15): the capture shows what was in it, so that
+        // item goes and the pocket's glyph stands in, a placeholder.
+        all(root, '.hands-gear-strip__gear').forEach(gear => {
+            const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
+            ['belt', 'id', 'pocket', 'back'].forEach((name, i) => slots[i]?.classList.add('hands-gear-strip__slot--' + name));
+            const pocket = slots[2];
+            if (!pocket) return;
+            const side = document.createElement('div');
+            side.className = 'hands-gear-strip__side';
+            side.append(pocket);
+            const toggles = gear.closest('.main-hud__zone--hands-gear')?.querySelector('.gear-toggles');
+            if (toggles) side.append(toggles);
+            gear.parentElement.append(side);
+            all(pocket, '.inventory-slot__open-button').forEach(hide);
+            const iconBox = pocket.querySelector('.inventory-slot__icon');
+            if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
+            iconBox.classList.add('inventory-slot__icon--placeholder');
+            pocket.classList.remove('inventory-slot--filled');
+            all(pocket, '.inventory-slot__stack-count').forEach(hide);
+            const pic = iconBox.querySelector('.u-pic');
+            if (!pic) return;
+            const glyph = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
+            pic.className = 'u-pic u-pic--glyph';
+            pic.style.backgroundImage = '';
+            pic.style.opacity = '';
+            pic.style.webkitMaskImage = pic.style.maskImage = glyph;
+            pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
+            pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
+            pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+        });
+        // One square for the intent there is (owner, 2026-12-15): the captured halves go, both icons stack in the square,
+        // and the one not shown waits in its morph look (skin.css). A click flips it, to try the morph.
+        all(root, '.intent-toggle').forEach(t => {
+            if (t.querySelector(':scope > .intent-toggle__icon')) return;
+            const harm = !!t.querySelector('.intent-toggle__segment--harm.intent-toggle__segment--active');
+            all(t, '.intent-toggle__segment').forEach(hide);
+            t.classList.add(harm ? 'intent-toggle--harm' : 'intent-toggle--help');
+            t.append(icon('palm', 'intent-toggle__icon intent-toggle__icon--help'), icon('fist', 'intent-toggle__icon intent-toggle__icon--harm'));
+            t.addEventListener('click', () => {
+                const toHarm = !t.classList.contains('intent-toggle--harm');
+                t.classList.toggle('intent-toggle--harm', toHarm);
+                t.classList.toggle('intent-toggle--help', !toHarm);
+            });
+        });
         // No key hints by the intent module (owner, 2026-12-12); the dumped tree still has them until it is dumped again.
         all(root, '.intent-module__hints').forEach(h => h.remove());
         mark(root.querySelector('.main-hud-notice'), 'ban');

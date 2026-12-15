@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -40,23 +41,25 @@ namespace SS3D.UI.MachineInterface
     {
         public static GasPanelRow[] BuildRows()
         {
-            GasRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.GasRegistry : null;
-            return registry != null ? BuildRows(registry.Definitions) : BuildDefaultRows();
+            ReagentRegistry registry = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.Reagents : null;
+            return registry != null ? BuildRows(registry.Gases) : BuildDefaultRows();
         }
 
-        public static GasPanelRow[] BuildRows(IReadOnlyList<GasDefinition> definitions)
+        /// <summary>A row per gas, <paramref name="gases"/> by gas index (<see cref="ReagentRegistry.Gases"/>).</summary>
+        public static GasPanelRow[] BuildRows(IReadOnlyList<ReagentDefinition> gases)
         {
-            var rows = new GasPanelRow[definitions.Count];
+            var rows = new GasPanelRow[gases.Count];
             for (int i = 0; i < rows.Length; i++)
             {
-                GasDefinition definition = definitions[i];
+                ReagentDefinition definition = gases[i];
+                ReagentGasForm form = definition.GasForm;
                 rows[i] = new GasPanelRow
                 {
-                    Id = (byte)definition.Id,
+                    Id = (byte)i,
                     Symbol = definition.Symbol,
                     Name = definition.DisplayName,
-                    Color = definition.PanelColor,
-                    Toxic = definition.IsToxic,
+                    Color = form.PanelColor,
+                    Toxic = form.IsToxic,
                 };
             }
 

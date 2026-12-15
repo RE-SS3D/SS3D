@@ -14,6 +14,15 @@ namespace SS3D.Tests.EditMode
         private static readonly Vector3 Gust = Vector3.right * 10f;
 
         [Test]
+        public void OwnersTarget_IsWhatTheServerHolds()
+        {
+            Assert.That(BodyWind.TargetFrom(Gust, false), Is.EqualTo(Gust), "a gust");
+            Assert.That(BodyWind.TargetFrom(Vector3.right * (AtmosWind.MinSpeed * 0.9f), false), Is.EqualTo(Vector3.zero),
+                "below what a body feels");
+            Assert.That(BodyWind.TargetFrom(Gust, true), Is.EqualTo(Vector3.zero), "boots hold");
+        }
+
+        [Test]
         public void Rush_PlaysOncePerClip_WhileTheGustHolds()
         {
             BodyWind wind = new();

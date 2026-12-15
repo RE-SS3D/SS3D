@@ -519,7 +519,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
 
             // Keep unsaved room fields intact when toasts/undo state refresh the chrome.
-            if (_vm.OpenPopover is not ("area" or GasMarkerPopover) || _activePopover == null)
+            if (_vm.OpenPopover is not ("area" or GasMarkerPopover or MapEditorLiquidForm.PopoverKey) || _activePopover == null)
                 RefreshPopover();
         }
 
@@ -580,7 +580,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (key is "maps" or "saveMenu" or "area" or GasMarkerPopover)
                 popover.AddToClassList("map-editor-popover--wide");
 
-            VisualElement window = CreatePopoverWindow(GetPopoverTitle(key), ClosePopover);
+            VisualElement window = CreatePopoverWindow(MapEditorPopoverTitles.Of(key), ClosePopover);
             VisualElement contentRoot = window.Q("popover-body");
             BuildPopoverContent(key, contentRoot);
             popover.Add(window);
@@ -646,19 +646,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         public void RequestMapListRefresh() => MapListRefreshRequested?.Invoke();
 
-        private static string GetPopoverTitle(string key) =>
-            key switch
-            {
-                "area" => "Room properties",
-                GasMarkerPopover => "Gas marker",
-                "maps" => "Map Selection",
-                "saveMenu" => "Save Map",
-                "layers" => "Layer View Mode",
-                "camera" => "Camera Options",
-                "settings" => "Map Editor Settings",
-                _ => "Panel",
-            };
-
         private void BuildPopoverContent(string key, VisualElement container)
         {
             switch (key)
@@ -668,6 +655,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                     break;
                 case GasMarkerPopover:
                     BuildGasMarkerPopover(container);
+                    break;
+                case MapEditorLiquidForm.PopoverKey:
+                    MapEditorLiquidForm.Build(container, _vm);
                     break;
                 case "maps":
                     BuildMapsPopover(container);

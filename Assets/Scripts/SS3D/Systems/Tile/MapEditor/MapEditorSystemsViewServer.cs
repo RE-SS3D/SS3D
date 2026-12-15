@@ -6,6 +6,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 
 namespace SS3D.Systems.Tile.MapEditor
@@ -63,13 +64,15 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The admin pause and step.</summary>
         public SystemsViewSimulationControl Pause { get; }
 
-        /// <summary>The server's atmospherics and electricity, as far as their subsystems exist.</summary>
+        /// <summary>The server's atmospherics, electricity and floor liquid, as far as their subsystems exist.</summary>
         public static IEnumerable<ISystemsViewSimulation> Simulations()
         {
             if (SubSystems.TryGet(out AtmosSubSystem atmos))
                 yield return atmos;
             if (SubSystems.TryGet(out ElectricitySubSystem electricity))
                 yield return electricity;
+            if (MapEditorLiquids.Current != null)
+                yield return MapEditorLiquids.Current;
         }
 
         /// <summary>An editor user's Pause, Resume or Step. A refusal is toasted, and the client is told the state again.</summary>
@@ -117,6 +120,7 @@ namespace SS3D.Systems.Tile.MapEditor
             SetRoomAir(conn, false);
             if (Pause.Release(conn.ClientId))
                 Broadcast();
+            MapEditorLiquids.Current?.ServerEditorClosed();
         }
 
         /// <summary>A round that stops running resumes the simulations, whoever paused them.</summary>

@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 7312904568126640251}
   - component: {fileID: 2175455453694927281}
   - component: {fileID: 7763699816829767472}
+  - component: {fileID: 6014818452664349012}
   m_Layer: 10
   m_Name: SyndicateHardsuitHelmet
   m_TagString: Untagged
@@ -229,6 +230,8 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   - {fileID: 2100000, guid: ca5fe5ab40dee8ba88d7881e8cff1179, type: 2}
   _occludedBodyRenderers: []
+  _occludedClothTypes: 0300000002000000090000000a000000
+  _hidesFacialStyle: 1
   _bodyMeshOverrides: []
 --- !u!114 &5067584742411346480
 MonoBehaviour:
@@ -307,6 +310,9 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -1921154974467191097}
   _heatProtection: 0.7
   _keepsBloodIn: 0
+  _breachedColdProtection: 0.75
+  _breachThreshold: 10
+  _breachStrength: 42
 --- !u!65 &2175455453694927281
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -343,6 +349,18 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: -1921154974467191097}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &6014818452664349012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9d47f23bd8d9d543bbcc068758805fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.SuitBoundItem
 --- !u!1 &3991874373845538367
 GameObject:
   m_ObjectHideFlags: 0

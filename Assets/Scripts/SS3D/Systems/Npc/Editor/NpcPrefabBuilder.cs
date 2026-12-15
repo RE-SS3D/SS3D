@@ -1,6 +1,6 @@
 using FishNet.Component.Transforming;
-using FishNet.Managing.Object;
 using FishNet.Object;
+using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Selection;
@@ -86,7 +86,6 @@ namespace SS3D.Systems.Npc.Editor
     {
         public const string CatalogPath = "Assets/Resources/NpcCatalog.asset";
         public const string ExamineFolder = "Assets/Content/Data/Examine/String/Entities/Fauna";
-        private const string FishNetPrefabs = "Assets/DefaultPrefabObjects.asset";
         private const string ExamineTable = "Examine";
         private const string HeartPath = "Assets/Art/Icons/Heroicons/Solid/Heart.png";
 
@@ -106,7 +105,10 @@ namespace SS3D.Systems.Npc.Editor
             AnimatorController controller = EnsureController(spec, profile);
             ExamineData examine = EnsureExamine(spec);
             GameObject prefab = BuildPrefab(spec, profile, controller, examine);
-            RegisterFishNet(prefab.GetComponent<NetworkObject>());
+            if (!NetworkPrefabRegistration.Register(prefab.GetComponent<NetworkObject>()))
+            {
+                Debug.LogError($"[NpcPrefabBuilder] No {NetworkPrefabRegistration.DefaultPrefabObjectsPath}");
+            }
             NpcActor actor = prefab.GetComponent<NpcActor>();
             if (!string.IsNullOrEmpty(spec.CatalogId))
             {
@@ -341,55 +343,6 @@ namespace SS3D.Systems.Npc.Editor
             }
 
             entry.Value = value;
-        }
-
-        private static void RegisterFishNet(NetworkObject networkObject)
-        {
-            DefaultPrefabObjects prefabs = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>(FishNetPrefabs);
-            if (prefabs == null)
-            {
-                Debug.LogError($"[NpcPrefabBuilder] No {FishNetPrefabs}");
-                return;
-            }
-
-            SetAssetPathHash(networkObject);
-            for (int i = 0; i < prefabs.GetObjectCount(); i++)
-            {
-                if (prefabs.GetObject(true, i) == networkObject)
-                {
-                    return;
-                }
-            }
-
-            prefabs.AddObject(networkObject, true);
-            EditorUtility.SetDirty(prefabs);
-        }
-
-        /// <summary>
-        /// A rebuilt prefab comes back with no AssetPathHash, which FishNet only sets when it regenerates its prefab list;
-        /// until then a spawn fails. Same hash as <c>DefaultPrefabObjects.SetAssetPathHashes</c>: the lower-cased path and
-        /// name, letters and digits only.
-        /// </summary>
-        private static void SetAssetPathHash(NetworkObject networkObject)
-        {
-            string pathAndName = $"{AssetDatabase.GetAssetPath(networkObject.gameObject)}{networkObject.gameObject.name}"
-                .Trim().ToLowerInvariant();
-            System.Text.StringBuilder kept = new();
-            foreach (char c in pathAndName)
-            {
-                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
-                {
-                    kept.Append(c);
-                }
-            }
-
-            ulong hash = GameKit.Dependencies.Utilities.Hashing.GetStableHashU64(kept.ToString());
-            if (networkObject.AssetPathHash != hash)
-            {
-                networkObject.SetAssetPathHash(hash);
-                EditorUtility.SetDirty(networkObject);
-                PrefabUtility.SavePrefabAsset(networkObject.gameObject);
-            }
         }
 
         /// <summary>The glyph at <paramref name="path"/>; null for none.</summary>

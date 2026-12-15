@@ -5,6 +5,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -213,8 +214,15 @@ namespace SS3D.Systems.StructuralDamage
                 SyncDemolitionBatch();
         }
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
+        }
+
         protected override void OnDestroyed()
         {
+            SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
             base.OnDestroyed();
             _demolitionBatch?.Dispose();
             _demolitionBatch = null;

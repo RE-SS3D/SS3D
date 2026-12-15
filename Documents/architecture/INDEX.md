@@ -20,11 +20,11 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
-| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — shipped; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [firelocks plan](../plans/firelocks.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
+| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — shipped; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [firelocks plan](../plans/firelocks.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
-| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped | [substances](systems/substances.md) — partial |
-| cleaning | [cleaning](../design/cleaning.md) | none yet | [cleaning](systems/cleaning.md) — stub |
+| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress | [substances](systems/substances.md) — partial |
+| cleaning | [cleaning](../design/cleaning.md) | none yet | [cleaning](systems/cleaning.md) — partial |
 | combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — in-progress; [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
 | comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../plans/ooc-column.plan.md) — planned | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
 | construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — in-progress | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
@@ -38,7 +38,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering tools plan](../plans/engineering-tools.plan.md) | [machine-interface](systems/machine-interface.md) |
-| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
+| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
@@ -77,7 +77,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
-| [cleaning](systems/cleaning.md) | stub | Slippery items (banana peel): stepping on, feet-first slip launch, squish |
+| [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
 | [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
@@ -103,7 +103,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [interactions-framework](systems/interactions-framework.md) | shipped | `IInteraction` contracts, Discover, pipeline |
 | [interactions-runtime](systems/interactions-runtime.md) | shipped | `InteractionController`, radial/armed menus, outlines |
 | [inventory](systems/inventory.md) | partial | Items, containers, hands, Main HUD, StoragePanel, garment body coverage, Syndicate hardsuit content |
-| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile litres spreading through atmos edges and driven by wind, synced to every client; Burst-drawn merged pools (gib blood) |
+| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
 | [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |
@@ -116,7 +116,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
 | [fov](systems/fov.md) | partial | Client fog of war: occluder layer and raycast batch, walls drawn whole, inward soft edge, whole-or-nothing people, items and wall mounts, `HasSight` |
-| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier) |
+| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |
 | [screen-effects](systems/screen-effects.md) | partial | URP Volume overlays driven by health/atmos |
@@ -162,6 +162,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 and 6 shipped; Phase 4, P7.8, P8.1, P8.5 moved to contributor-scale debt; 5 and 7 deferred) |
 | [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress (A1 done: the review blocks bundled deliveries; A2 done: class size measured against develop) |
 | [2026-12_admin-inspector](2026-12_admin-inspector.md) | in progress |
+| [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; takes a stand and blocks bundled deliveries since 2026-12-04; design docs follow the gameplay (decision 36); Phase 3 CI next) |

@@ -105,12 +105,11 @@ namespace SS3D.Systems.Entities.Dragging
     }
 
     /// <summary>
-    /// The drag entry of a loose item: on the menu and on Ctrl + click, but never what a plain click runs
-    /// (<see cref="IMenuOnlyInteraction"/>, <see cref="InteractionPipeline.DefaultIndex"/>). A plain click runs the first
-    /// viable entry, and Pick up (priority 30) is first only while it is viable: an item too heavy to lift would
-    /// otherwise be dragged by a plain click (owner hand test 2026-12-05: "sometimes the player starts dragging an item
-    /// without Ctrl"). Furniture and bodies keep <see cref="DragInteraction"/>, which a click can run when it is all they
-    /// have.
+    /// The drag entry of every drag target (items, furniture, bodies): on the menu and on Ctrl + click, but never what a plain
+    /// click runs (<see cref="IMenuOnlyInteraction"/>, <see cref="InteractionPipeline.DefaultIndex"/>), to start a drag or to let
+    /// go of one. A plain click runs the first viable entry, and Drag was first whenever nothing outranked it: an item too heavy
+    /// to lift (owner hand test 2026-12-05: "sometimes the player starts dragging an item without Ctrl"), and a chair, a canister
+    /// or a body with nothing else on it (owner, 2026-12-14: "dragging can't be the first interaction").
     /// </summary>
     public sealed class MenuOnlyDragInteraction : DragInteraction, IMenuOnlyInteraction
     {

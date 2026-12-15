@@ -47,7 +47,7 @@ namespace SS3D.Tests
             Assert.Greater(oneHandGap, 0.25f, "The other hand is not on the grip");
             Assert.Less(aimAngle, 30f, "The taser points where the body faces");
 
-            // The other hand goes on it (the gun moves to its grip hand): both hands hold the grip.
+            // The other hand goes on it (the gun stays in the selected hand): both hands hold the grip.
             Assert.IsTrue(hands.ServerSetTwoHandGrip(true), "The other hand goes on the taser");
             yield return WaitFor(() => body.Snapshot.PistolHold && !body.Snapshot.OffHandBusy, "the snapshot carries both hands on the gun");
             yield return Hold(0.5f);
@@ -58,7 +58,7 @@ namespace SS3D.Tests
             hands.ServerSetTwoHandGrip(false);
             yield return WaitFor(() => body.Snapshot.OffHandBusy, "the other hand comes off it");
 
-            // The taser stays in its grip hand after the other hand lets go, so the free hand is the one without it.
+            // The taser stays in its hand after the other hand lets go, so the free hand is the one without it.
             Hand offHand = hands.PlayerHands.First(hand => hand.ItemInHand != taserItem);
             Assert.IsTrue(offHand.Container.AddItem(items.SpawnItem(Taser, Body.transform.position, Quaternion.identity)), "A second item fills the off-hand");
             yield return WaitFor(() => body.Snapshot.OffHandBusy, "the snapshot carries the full off-hand");

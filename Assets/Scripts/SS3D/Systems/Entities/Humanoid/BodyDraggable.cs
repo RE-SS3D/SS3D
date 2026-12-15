@@ -86,8 +86,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _breakOverSeconds;
         private bool _breakFreeRequested;
 
-        /// <summary>Server: the rope's length, <see cref="DragRules.BodyRestDistance"/> until a placing stretches it.</summary>
+        /// <summary>
+        /// Server: the rope's length, <see cref="DragRules.BodyRestDistance"/> until a placing stretches it, and reeled back in once
+        /// the dragger walks off (it stayed stretched until 2026-12-14, and the body trailed up to two tiles behind).
+        /// </summary>
         private float _rope = DragRules.BodyRestDistance;
+
+        /// <summary>Server: a placing stretched the rope, and the dragger hasn't walked off since.</summary>
+        private bool _holdRope;
+
+        /// <summary>Server: how fast the dragger goes, to tell when they walk off from a placed body.</summary>
+        private readonly DraggerPace _pace = new();
 
         /// <summary>Server: a placing under way (<see cref="ServerPlace"/>), which the body goes to instead of the tether.</summary>
         private readonly DragPlacing _placing = new();
@@ -142,7 +151,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 return System.Array.Empty<IInteraction>();
             }
 
-            _dragInteractions ??= new IInteraction[] { new DragInteraction(this) };
+            // On the menu and Ctrl + click, never a plain click's default (owner, 2026-12-14), to start or to let go.
+            _dragInteractions ??= new IInteraction[] { new MenuOnlyDragInteraction(this) };
             return Dragged
                 ? _dragInteractions
                 : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
@@ -259,6 +269,8 @@ namespace SS3D.Systems.Entities.Humanoid
             _breakOverSeconds = 0f;
             _breakFreeRequested = false;
             _rope = DragRules.BodyRestDistance;
+            _holdRope = false;
+            _pace.Reset();
             _placing.Stop();
             _bodyState?.SetBeingDragged(true);
         }
@@ -275,6 +287,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _rope = DragPlaceRules.RopeAfter(_rope, _dragger.position, route[route.Count - 1]);
+            _holdRope = true;
             _placing.Begin(BodyPosition, route, transform.position.y);
             _breakOverSeconds = 0f;
             _limbLift?.Release();
@@ -513,6 +526,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // A ragdoll is pulled no closer than a few centimetres, so that counts as there.
             _placing.Tick(body, seconds, DragPlaceRules.NothingToDoDistance);
+
+            // A placed body stays where it was put until the dragger walks off; then the rope reels it in close again.
+            _pace.Watch(dragger, seconds);
+            _holdRope &= _placing.Active || !_pace.WalkingOff;
+            if (!_holdRope)
+            {
+                _rope = DragRules.ReelIn(_rope, DragRules.BodyRestDistance, seconds);
+            }
         }
 
         private static bool CanDraggerAct(Transform dragger) =>

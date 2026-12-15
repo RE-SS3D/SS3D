@@ -1,38 +1,21 @@
 using System.Collections.Generic;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
 {
-    /// <summary>One wet tile as the server sends it (<see cref="FloorLiquidSubSystem"/>).</summary>
-    public struct FloorLiquidTileSnapshot
-    {
-        public Vector2Int Tile;
-        public float Litres;
-
-        /// <summary>Metres: the floor the liquid lies on.</summary>
-        public float FloorY;
-
-        /// <summary>Where the liquid came into the tile, from its middle, in 127ths of half a metre.</summary>
-        public sbyte EntryX;
-        public sbyte EntryZ;
-
-        /// <summary>Bit per side (0 +Z, 1 +X, 2 −Z, 3 −X): liquid here may reach the floor tile that way.</summary>
-        public byte Open;
-
-        /// <summary>How fast the wind drives the liquid here, in 127ths of <see cref="FloorLiquidTiles.MostRun"/>.</summary>
-        public sbyte RunX;
-        public sbyte RunZ;
-    }
-
     /// <summary>
-    /// The liquid on the station's floor tiles, as the server keeps it: litres a tile, running to the tiles beside it like
-    /// air through atmos's open edges. A tile keeps a film (<see cref="FilmLitres"/>) and gives what it holds over that to
-    /// neighbours holding less over theirs, faster the bigger the difference, each edge at its own fixed pace so a pool
-    /// spreads unevenly rather than in a plus. A tile with no floor takes what runs into it and keeps none. Wind drives all
-    /// of it, the film too, from tile to tile downwind, so a pool near a breach streams out of it. Once every
-    /// wet tile is down to its film nothing moves, and quiet tiles cost nothing until liquid is poured on them, a neighbour
-    /// runs into them, or a door or wall beside them changes (<see cref="Recheck"/>).
+    /// The liquid on the station's floor tiles, as the server keeps it: a mix a tile (<see cref="FloorLiquidMix"/>), running
+    /// to the tiles beside it like air through atmos's open edges. A tile keeps a film, as thick as its mix lies, and gives
+    /// what it holds over that to neighbours holding less over theirs, faster the bigger the difference and the thinner the
+    /// liquid, each edge at its own fixed pace so a pool spreads unevenly rather than in a plus, and through the gap where two
+    /// walls meet only corner to corner (<see cref="FloorLiquidEdges.Of"/>). What runs on is the tile's
+    /// mix, so water carries the blood in it. A tile with no floor takes what runs into it and keeps none. Wind drives all
+    /// of it, the film too, from tile to tile downwind, so a pool near a breach streams out of it. Once every wet tile is
+    /// down to its film nothing moves, and quiet tiles cost nothing until liquid is poured on them, a neighbour runs into
+    /// them, or a door or wall beside them changes (<see cref="Recheck"/>). Left lying, some kinds dry up and some dry where
+    /// they lie (<see cref="Age"/>); what has dried runs nowhere.
     /// </summary>
     public sealed class FloorLiquidTiles
     {
@@ -52,6 +35,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>Metres per second: the fastest wind drives liquid.</summary>
         public const float MostRun = 2f;
 
+        // The biggest share of a difference that may cross an edge in a step: over it a tile can give more than it holds.
+        private const float MostFlow = 0.16f;
+
         // Wind-driven liquid comes in this far from the middle, at the edge it crossed, and what runs against a wall
         // piles up this far from the middle.
         private const float BlownInset = 0.45f;
@@ -64,58 +50,94 @@ namespace SS3D.Systems.Liquids
         // A tile's liquid changing speed by less than this, in metres per second, isn't news.
         private const float SameRun = 0.04f;
 
+        // What dries up loses a share of itself, at most of a full film (it dries off its surface, so a deep pool lasts: owner,
+        // 2026-12-13, a flood was half gone in 40 s), and this share of a full film besides, so the last of it goes too. The
+        // rate is such that a full film takes its DrySeconds.
+        private const float LeastDrying = 0.15f;
+        private static readonly float DryTimes = Mathf.Log(1f + 1f / LeastDrying);
+
         private static readonly Vector2Int[] Sides = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
 
         private readonly IFloorLiquidTerrain _terrain;
+        private readonly IReadOnlyList<FloorLiquidTraits> _kinds;
+        private readonly float _filmLitres;
         private readonly float _flow;
         private readonly Dictionary<TileCoord, Tile> _tiles = new();
         private readonly HashSet<TileCoord> _awake = new();
         private readonly List<TileCoord> _order = new();
         private readonly List<TileCoord> _gone = new();
-        private readonly Dictionary<TileCoord, float> _change = new();
-        private readonly Dictionary<TileCoord, Arrival> _arrivals = new();
+        private readonly Dictionary<TileCoord, Change> _changes = new();
         private readonly HashSet<TileCoord> _blown = new();
         private readonly float _windFrom;
         private readonly float _windPull;
 
+        // What clients were last sent of each tile, and the tiles that changed since they were looked at for sending.
+        private readonly Dictionary<TileCoord, FloorLiquidTileSnapshot> _sent = new();
+        private readonly HashSet<TileCoord> _touched = new();
+
         private struct Tile
         {
-            public float Litres;
+            public FloorLiquidMix Mix;
             public float FloorY;
             public Vector2 Entry;
+
+            // How far what stains here has dried, 0 to 1.
+            public float Dryness;
+
+            // Of the mix: its litres, the film it lies in, and how readily it runs, in times the catalog's.
+            public float Litres;
+            public float Film;
+            public float Flow;
 
             // Bit per side: an open edge to a floor (liquid lies there), or to space (liquid falls away).
             public byte Floors;
             public byte Spills;
+
+            // Bit per side: shut by a whole tile, a wall or a shut door, rather than by an edge with floor beyond.
+            public byte Solids;
+
+            // Bit per corner: a pinch between two walls, which liquid runs through to the floor beyond (FloorLiquidEdges.Of).
+            public byte Pinches;
             public byte Quiet;
 
             // Metres per second the wind drives it at.
             public Vector2 Run;
         }
 
-        // What ran into a tile in a step: where it first came in, and the litres the wind drove in and where, by litres.
-        private struct Arrival
+        // What left a tile in a step and what ran into it: the litres of that which were dry, where it first came in, and
+        // the litres the wind drove in and where, by litres.
+        private struct Change
         {
+            public float Out;
+            public FloorLiquidMix In;
+            public float DryIn;
+            public bool HasArrival;
             public float FloorY;
             public Vector2 First;
             public float BlownLitres;
             public Vector2 BlownAt;
         }
 
+        /// <param name="kinds">Each kind's traits, by its byte (<see cref="FloorLiquidKinds.Traits"/>).</param>
+        /// <param name="filmLitres">Litres a tile keeps of a liquid one thick.</param>
+        /// <param name="flow">Share of a difference that crosses an edge in a step, of a liquid that flows at one.</param>
         /// <param name="windFrom">Wind slower than this, in metres per second, leaves liquid where it lies.</param>
         /// <param name="windPull">Metres per second liquid runs at in wind 1 m/s over that; it grows with the root of the wind.</param>
-        public FloorLiquidTiles(IFloorLiquidTerrain terrain, float filmLitres, float flow, float windFrom = 0.4f, float windPull = 0.5f)
+        public FloorLiquidTiles(IFloorLiquidTerrain terrain, IReadOnlyList<FloorLiquidTraits> kinds, float filmLitres, float flow,
+            float windFrom = 0.4f, float windPull = 0.5f)
         {
             _windFrom = windFrom;
             _windPull = windPull;
             _terrain = terrain;
-            FilmLitres = Mathf.Max(filmLitres, DryLitres);
-            _flow = Mathf.Clamp(flow, 0f, 0.16f);
+            _kinds = kinds;
+            _filmLitres = Mathf.Max(filmLitres, DryLitres);
+            _flow = Mathf.Clamp(flow, 0f, MostFlow);
         }
 
-        public float FilmLitres { get; }
-
         public int Count => _tiles.Count;
+
+        /// <summary>What heat makes of the liquid (<see cref="FloorLiquidHeat"/>): what is frozen stays put.</summary>
+        public IFloorLiquidHeat Heat { get; set; }
 
         public bool IsSettled => _awake.Count == 0;
 
@@ -160,43 +182,132 @@ namespace SS3D.Systems.Liquids
             return _tiles.TryGetValue(tile, out Tile wet) ? wet.Litres : 0f;
         }
 
-        /// <summary>
-        /// Puts <paramref name="litres"/> on a floor tile, lying round <paramref name="at"/> (metres from the tile's middle).
-        /// False where there is no floor to hold it.
-        /// </summary>
-        public bool Pour(TileCoord tile, Vector2 at, float floorY, float litres)
+        /// <summary>Whether liquid can lie on a tile: one with a floor, and no wall on it.</summary>
+        public bool HasFloor(TileCoord tile)
         {
+            return _terrain.KindAt(tile) == FloorLiquidTileKind.Floor;
+        }
+
+        public FloorLiquidMix MixAt(TileCoord tile)
+        {
+            return _tiles.TryGetValue(tile, out Tile wet) ? wet.Mix : default;
+        }
+
+        /// <summary>How the liquid on a tile lies (<see cref="FloorLiquidMound"/>). False if the tile is dry.</summary>
+        public bool TryGetPool(TileCoord tile, out FloorLiquidPool pool)
+        {
+            bool isWet = _tiles.TryGetValue(tile, out Tile wet);
+            pool = isWet
+                ? new FloorLiquidPool(wet.Mix, wet.Litres, wet.Film / _filmLitres, wet.Entry, wet.FloorY, wet.Dryness, wet.Floors)
+                : default;
+            return isWet;
+        }
+
+        /// <summary>How far what stains on a tile has dried: 0 wet, 1 dry.</summary>
+        public float DrynessAt(TileCoord tile)
+        {
+            return _tiles.TryGetValue(tile, out Tile wet) ? wet.Dryness : 0f;
+        }
+
+        /// <summary>
+        /// Puts <paramref name="mix"/> on a floor tile, lying round <paramref name="at"/> (metres from the tile's middle).
+        /// False where there is no floor to hold it. A shut door holds none: it lands on the floor on the side it fell toward.
+        /// </summary>
+        public bool Pour(TileCoord tile, Vector2 at, float floorY, in FloorLiquidMix mix)
+        {
+            float litres = mix.Total;
             if (litres < DryLitres || _terrain.KindAt(tile) != FloorLiquidTileKind.Floor)
             {
                 return false;
             }
 
+            if (FloorLiquidEdges.IsShutAllRound(_terrain, tile))
+            {
+                int side = FloorLiquidEdges.OutOfDoor(_terrain, tile, at);
+                return side >= 0 && Pour(Beside(tile, side), at - (Vector2)Sides[side], floorY, mix);
+            }
+
             at = new Vector2(Mathf.Clamp(at.x, -0.45f, 0.45f), Mathf.Clamp(at.y, -0.45f, 0.45f));
             if (_tiles.TryGetValue(tile, out Tile wet))
             {
-                // It lies between where the old and the new liquid went in, by how much of each there is.
-                wet.Entry = (wet.Entry * wet.Litres + at * litres) / (wet.Litres + litres);
-                wet.Litres += litres;
+                // It lies between where the old and the new liquid went in, and is as wet, by how much of each there is.
+                float share = litres / (wet.Litres + litres);
+                wet.Entry = Vector2.Lerp(wet.Entry, at, share);
+                wet.Dryness *= 1f - share;
             }
             else
             {
                 wet = NewTile(tile, floorY, at);
-                wet.Litres = litres;
             }
 
+            wet.Mix.Add(mix);
+            Measure(ref wet);
             wet.Quiet = 0;
-            _tiles[tile] = wet;
+            Store(tile, wet);
+            WakeAround(tile);
+            return true;
+        }
+
+        /// <summary>Takes all the liquid off a tile (it is mopped); a deeper pool beside it runs in again. False if it was dry.</summary>
+        public bool Take(TileCoord tile)
+        {
+            if (!_tiles.ContainsKey(tile))
+            {
+                return false;
+            }
+
+            Remove(tile);
             WakeAround(tile);
             return true;
         }
 
         /// <summary>
-        /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
-        /// the rest on downwind. True if any changed.
+        /// Takes up to <paramref name="litres"/> of what is still wet on a tile, in the share it's mixed (scooped up into a
+        /// container); what has dried or frozen stays. Nothing if the tile holds nothing wet. Only the dried litres go back
+        /// into <see cref="Tile.Dryness"/>: the ice is the heat's (<see cref="FloorLiquidHeat.FrozenLitres"/>) and melts back
+        /// to liquid, where counted as dried it would have stayed a stain for good once it thawed.
         /// </summary>
-        public bool Step()
+        public FloorLiquidMix Scoop(TileCoord tile, float litres)
         {
-            bool changed = FeelWind();
+            if (!_tiles.TryGetValue(tile, out Tile wet))
+            {
+                return default;
+            }
+
+            float held = wet.Litres * (1f - Loose(tile, wet));
+            float taken = Mathf.Min(litres, wet.Litres - held);
+            if (taken < DryLitres)
+            {
+                return default;
+            }
+
+            FloorLiquidMix scooped = wet.Mix.Share(taken);
+            float left = wet.Litres - taken;
+            if (left < DryLitres)
+            {
+                Remove(tile);
+            }
+            else
+            {
+                wet.Mix = wet.Mix.Share(left);
+                wet.Dryness = Mathf.Clamp01(wet.Litres * wet.Dryness / left);
+                Measure(ref wet);
+                wet.Quiet = 0;
+                Store(tile, wet);
+            }
+
+            WakeAround(tile);
+            return scooped;
+        }
+
+        /// <summary>
+        /// One step: every awake tile gives what it holds over its film to its lower neighbours, then wind drives a share of
+        /// the rest on downwind. True if any changed. <paramref name="extra"/> is a further spread in the same step, for a lot
+        /// of liquid running: no wind, and no tile falls asleep for it.
+        /// </summary>
+        public bool Step(bool extra = false)
+        {
+            bool changed = !extra && FeelWind();
             if (_awake.Count == 0)
             {
                 return changed;
@@ -204,132 +315,85 @@ namespace SS3D.Systems.Liquids
 
             _order.Clear();
             _order.AddRange(_awake);
-            _change.Clear();
-            _arrivals.Clear();
+            _changes.Clear();
             _blown.Clear();
 
             foreach (TileCoord coord in _order)
             {
-                if (!_tiles.TryGetValue(coord, out Tile tile))
+                if (_tiles.TryGetValue(coord, out Tile tile))
                 {
-                    continue;
-                }
-
-                float rest = tile.Litres;
-                float head = tile.Litres - FilmLitres;
-                for (int side = 0; side < 4 && head > 0f; side++)
-                {
-                    int bit = 1 << side;
-                    bool toFloor = (tile.Floors & bit) != 0;
-                    if (!toFloor && (tile.Spills & bit) == 0)
+                    float rest = Spread(coord, tile);
+                    if (tile.Run != Vector2.zero && !extra)
                     {
-                        continue;
+                        Blow(coord, tile, rest);
                     }
-
-                    TileCoord next = Beside(coord, side);
-                    bool nextWet = _tiles.TryGetValue(next, out Tile other);
-                    float nextHead = toFloor && nextWet ? Mathf.Max(other.Litres - FilmLitres, 0f) : 0f;
-                    float flow = _flow * Pace(coord, next) * (head - nextHead);
-
-                    // Too little to wet a dry tile: it stays where it is, and the tile can settle.
-                    if (flow <= 0f || (toFloor && !nextWet && flow < DryLitres))
-                    {
-                        continue;
-                    }
-
-                    Add(coord, -flow);
-                    rest -= flow;
-                    if (!toFloor)
-                    {
-                        continue;
-                    }
-
-                    Add(next, flow);
-                    if (!nextWet && !_arrivals.ContainsKey(next))
-                    {
-                        _arrivals[next] = new Arrival { FloorY = tile.FloorY, First = (Vector2)Sides[(side + 2) % 4] * EntryInset };
-                    }
-                }
-
-                if (tile.Run != Vector2.zero)
-                {
-                    Blow(coord, tile, rest);
                 }
             }
 
-            foreach (KeyValuePair<TileCoord, float> change in _change)
+            foreach (KeyValuePair<TileCoord, Change> change in _changes)
             {
-                TileCoord coord = change.Key;
-                bool arrived = _arrivals.TryGetValue(coord, out Arrival arrival);
-                if (!_tiles.TryGetValue(coord, out Tile tile))
-                {
-                    tile = NewTile(coord, arrival.FloorY, arrival.BlownLitres > 0f ? arrival.BlownAt / arrival.BlownLitres : arrival.First);
-                }
-                else if (arrived && arrival.BlownLitres > 0f)
-                {
-                    // It lies between what was there and what the wind brought.
-                    tile.Entry = (tile.Entry * tile.Litres + arrival.BlownAt) / (tile.Litres + arrival.BlownLitres);
-                }
-
-                tile.Litres += change.Value;
-                bool moved = Mathf.Abs(change.Value) > StillLitres;
-                if (moved)
-                {
-                    tile.Quiet = 0;
-                    changed = true;
-                }
-
-                _tiles[coord] = tile;
-                if (moved)
-                {
-                    WakeAround(coord);
-                }
+                changed |= Apply(change.Key, change.Value);
             }
 
-            // Quiet tiles sleep; dried-up ones go.
-            _gone.Clear();
+            return extra ? changed : Rest() || changed;
+        }
+
+        /// <summary>
+        /// Lets <paramref name="seconds"/> of drying pass over every wet tile, asleep or not: what dries up goes, and what
+        /// stains dries where it lies, though not while something that stays wet lies with it.
+        /// </summary>
+        public void Age(float seconds)
+        {
+            _order.Clear();
+            _order.AddRange(_tiles.Keys);
             foreach (TileCoord coord in _order)
             {
-                if (!_tiles.TryGetValue(coord, out Tile tile))
+                Tile tile = _tiles[coord];
+                float litres = tile.Litres;
+                float stains = 0f;
+                float drying = 0f;
+                bool dried = false;
+                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
                 {
-                    _awake.Remove(coord);
+                    int kind = tile.Mix.Kinds[slot];
+                    float held = tile.Mix.Litres[slot];
+                    if (kind == 0 || held <= 0f)
+                    {
+                        continue;
+                    }
+
+                    FloorLiquidTraits traits = _kinds[kind];
+                    if (traits.Drying == FloorLiquidDrying.Stains)
+                    {
+                        stains += held;
+                        drying += held / litres * seconds / traits.DrySeconds;
+                    }
+                    else if (traits.Drying == FloorLiquidDrying.DriesUp)
+                    {
+                        float film = traits.Thickness * _filmLitres;
+                        float lost = (Mathf.Min(litres, film) + LeastDrying * film) * held / litres * DryTimes * seconds / traits.DrySeconds;
+                        tile.Mix.Litres[slot] = Mathf.Max(held - lost, 0f);
+                        dried = true;
+                    }
+                }
+
+                float most = stains / litres;
+                float dryness = Mathf.Max(tile.Dryness, Mathf.Min(tile.Dryness + drying, most));
+                if (!dried && dryness == tile.Dryness)
+                {
                     continue;
                 }
 
+                tile.Dryness = dryness;
+                Measure(ref tile);
                 if (tile.Litres < DryLitres)
                 {
-                    _gone.Add(coord);
+                    Remove(coord);
                     continue;
                 }
 
-                // Wind may drive as much into a tile as out of it.
-                if (_blown.Contains(coord))
-                {
-                    changed = true;
-                    continue;
-                }
-
-                if (_change.TryGetValue(coord, out float delta) && Mathf.Abs(delta) > StillLitres)
-                {
-                    continue;
-                }
-
-                tile.Quiet++;
-                _tiles[coord] = tile;
-                if (tile.Quiet >= QuietSteps)
-                {
-                    _awake.Remove(coord);
-                }
+                Store(coord, tile);
             }
-
-            foreach (TileCoord coord in _gone)
-            {
-                _tiles.Remove(coord);
-                _awake.Remove(coord);
-                changed = true;
-            }
-
-            return changed;
         }
 
         /// <summary>
@@ -346,23 +410,30 @@ namespace SS3D.Systems.Liquids
                 Tile tile = _tiles[coord];
                 if (_terrain.KindAt(coord) != FloorLiquidTileKind.Floor)
                 {
-                    _tiles.Remove(coord);
-                    _awake.Remove(coord);
+                    Remove(coord);
                     WakeAround(coord);
                     changed = true;
                     continue;
                 }
 
-                (byte floors, byte spills) = Edges(coord);
-                if (floors == tile.Floors && spills == tile.Spills)
+                (byte floors, byte spills, byte solids, byte pinches) = FloorLiquidEdges.Of(_terrain, coord);
+                if (floors == tile.Floors && spills == tile.Spills && solids == tile.Solids && pinches == tile.Pinches)
                 {
+                    continue;
+                }
+
+                if (floors == 0 && spills == 0 && FloorLiquidEdges.IsShutAllRound(_terrain, coord) && SqueezeOut(coord, tile))
+                {
+                    changed = true;
                     continue;
                 }
 
                 tile.Floors = floors;
                 tile.Spills = spills;
+                tile.Solids = solids;
+                tile.Pinches = pinches;
                 tile.Quiet = 0;
-                _tiles[coord] = tile;
+                Store(coord, tile);
                 WakeAround(coord);
                 changed = true;
             }
@@ -370,47 +441,179 @@ namespace SS3D.Systems.Liquids
             return changed;
         }
 
+        /// <summary>Every wet tile, into <paramref name="coords"/>.</summary>
+        public void CopyCoords(List<TileCoord> coords)
+        {
+            coords.Clear();
+            coords.AddRange(_tiles.Keys);
+        }
+
+        /// <summary>Heat changed a tile (it froze, thawed, caught or went out): it is sent again, and wakes to run on.</summary>
+        public void Touch(TileCoord coord)
+        {
+            if (_tiles.ContainsKey(coord))
+            {
+                _awake.Add(coord);
+                _touched.Add(coord);
+            }
+        }
+
+        /// <summary>Leaves a tile only <paramref name="left"/> of its mix: heat boiled or burnt the rest. Dry, it is gone.</summary>
+        public void Spend(TileCoord coord, in FloorLiquidMix left)
+        {
+            if (!_tiles.TryGetValue(coord, out Tile tile))
+            {
+                return;
+            }
+
+            tile.Mix = left;
+            Measure(ref tile);
+            tile.Quiet = 0;
+            if (tile.Litres < DryLitres)
+            {
+                Remove(coord);
+            }
+            else
+            {
+                Store(coord, tile);
+            }
+
+            WakeAround(coord);
+        }
+
         public void Clear()
         {
             _tiles.Clear();
             _awake.Clear();
+            _sent.Clear();
+            _touched.Clear();
+            Heat?.Clear();
         }
 
+        /// <summary>Every wet tile, for a client that has none of them yet.</summary>
         public FloorLiquidTileSnapshot[] Snapshot()
         {
             FloorLiquidTileSnapshot[] snapshot = new FloorLiquidTileSnapshot[_tiles.Count];
             int i = 0;
             foreach (KeyValuePair<TileCoord, Tile> pair in _tiles)
             {
-                Tile tile = pair.Value;
-                snapshot[i++] = new FloorLiquidTileSnapshot
-                {
-                    Tile = pair.Key.Grid,
-                    Litres = tile.Litres,
-                    FloorY = tile.FloorY,
-                    EntryX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.x * 2f, -1f, 1f) * 127f),
-                    EntryZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.y * 2f, -1f, 1f) * 127f),
-                    Open = tile.Floors,
-                    RunX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.x / MostRun, -1f, 1f) * 127f),
-                    RunZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.y / MostRun, -1f, 1f) * 127f),
-                };
+                snapshot[i++] = SnapshotOf(pair.Key, pair.Value);
             }
 
             return snapshot;
         }
 
-        private Tile NewTile(TileCoord coord, float floorY, Vector2 entry)
+        /// <summary>
+        /// Fills <paramref name="changes"/> with the tiles that changed enough to show since they were last taken, the dried
+        /// ones with no litres. False if there are none.
+        /// </summary>
+        public bool TakeChanges(List<FloorLiquidTileSnapshot> changes)
         {
-            (byte floors, byte spills) = Edges(coord);
-            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills, Run = RunAt(coord) };
+            changes.Clear();
+            foreach (TileCoord coord in _touched)
+            {
+                bool wasSent = _sent.TryGetValue(coord, out FloorLiquidTileSnapshot sent);
+                if (!_tiles.TryGetValue(coord, out Tile tile))
+                {
+                    if (wasSent)
+                    {
+                        _sent.Remove(coord);
+                        changes.Add(new FloorLiquidTileSnapshot { Tile = coord.Grid });
+                    }
+
+                    continue;
+                }
+
+                FloorLiquidTileSnapshot now = SnapshotOf(coord, tile);
+                if (wasSent && !now.IsNews(sent))
+                {
+                    continue;
+                }
+
+                _sent[coord] = now;
+                changes.Add(now);
+            }
+
+            _touched.Clear();
+            return changes.Count > 0;
         }
 
-        // How fast the wind over a tile drives liquid: none in a breeze, and never over MostRun.
-        private Vector2 RunAt(TileCoord coord)
+        private FloorLiquidTileSnapshot SnapshotOf(TileCoord coord, in Tile tile)
+        {
+            FloorLiquidTileSnapshot snapshot = new()
+            {
+                Tile = coord.Grid,
+                FloorY = tile.FloorY,
+                Dryness = (byte)Mathf.RoundToInt(Mathf.Clamp01(tile.Dryness) * 255f),
+                EntryX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.x * 2f, -1f, 1f) * 127f),
+                EntryZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.y * 2f, -1f, 1f) * 127f),
+                Open = tile.Floors,
+                Spill = tile.Spills,
+                Solid = tile.Solids,
+                RunX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.x / MostRun, -1f, 1f) * 127f),
+                RunZ = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Run.y / MostRun, -1f, 1f) * 127f),
+                Frozen = Heat == null ? (byte)0 : (byte)Mathf.CeilToInt(Mathf.Min(Heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f) * 255f),
+                Burning = Heat == null ? (byte)0 : Heat.FireAt(coord),
+            };
+            snapshot.SetMix(tile.Mix);
+            return snapshot;
+        }
+
+        private void Store(TileCoord coord, in Tile tile)
+        {
+            _tiles[coord] = tile;
+            _touched.Add(coord);
+        }
+
+        private void Remove(TileCoord coord)
+        {
+            _tiles.Remove(coord);
+            _awake.Remove(coord);
+            _touched.Add(coord);
+        }
+
+        private Tile NewTile(TileCoord coord, float floorY, Vector2 entry)
+        {
+            (byte floors, byte spills, byte solids, byte pinches) = FloorLiquidEdges.Of(_terrain, coord);
+            return new Tile { FloorY = floorY, Entry = entry, Floors = floors, Spills = spills, Solids = solids, Pinches = pinches };
+        }
+
+        // Works out what a tile's mix makes of it, after the mix changed.
+        private void Measure(ref Tile tile)
+        {
+            tile.Mix.Tidy();
+            tile.Litres = tile.Mix.Total;
+            float thickness = 0f;
+            float flow = 0f;
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                float held = tile.Mix.Litres[slot];
+                if (held > 0f)
+                {
+                    FloorLiquidTraits traits = _kinds[tile.Mix.Kinds[slot]];
+                    thickness += held * traits.Thickness;
+                    flow += held * traits.Flow;
+                }
+            }
+
+            float total = Mathf.Max(tile.Litres, 1e-6f);
+            tile.Film = Mathf.Max(thickness / total * _filmLitres, DryLitres);
+            tile.Flow = flow / total;
+        }
+
+        // The share of a tile's liquid that may run: not what has dried or frozen.
+        private float Loose(TileCoord coord, in Tile tile) =>
+            (1f - tile.Dryness) * (Heat == null ? 1f : 1f - Mathf.Min(Heat.FrozenLitres(coord) / Mathf.Max(tile.Litres, 1e-6f), 1f));
+
+        // How fast the wind over a tile drives its liquid: not at all in a breeze or once it has dried, slower the more
+        // slowly it runs, and never over MostRun.
+        private Vector2 RunAt(TileCoord coord, in Tile tile)
         {
             Vector2 wind = _terrain.WindAt(coord);
             float speed = wind.magnitude;
-            return speed <= _windFrom ? Vector2.zero : wind / speed * Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun);
+            return speed <= _windFrom
+                ? Vector2.zero
+                : wind / speed * (Mathf.Min(Mathf.Sqrt(speed - _windFrom) * _windPull, MostRun) * Mathf.Min(tile.Flow, 1f) * Loose(coord, tile));
         }
 
         // The wind over every wet tile, sleeping ones too: one whose wind rose, fell or turned wakes. True if any did.
@@ -422,7 +625,7 @@ namespace SS3D.Systems.Liquids
             foreach (TileCoord coord in _order)
             {
                 Tile tile = _tiles[coord];
-                Vector2 run = RunAt(coord);
+                Vector2 run = RunAt(coord, tile);
                 if (run == tile.Run || (run != Vector2.zero && (run - tile.Run).sqrMagnitude < SameRun * SameRun))
                 {
                     continue;
@@ -430,12 +633,47 @@ namespace SS3D.Systems.Liquids
 
                 tile.Run = run;
                 tile.Quiet = 0;
-                _tiles[coord] = tile;
+                Store(coord, tile);
                 _awake.Add(coord);
                 changed = true;
             }
 
             return changed;
+        }
+
+        // Gives what a tile holds over its film to the tiles beside it that hold less over theirs. Returns what is left.
+        private float Spread(TileCoord coord, in Tile tile)
+        {
+            float rest = tile.Litres;
+            float head = tile.Litres - tile.Film;
+            float share = Mathf.Min(_flow * tile.Flow, MostFlow) * Loose(coord, tile);
+            // The four sides, then the four corners, which it passes only through a pinch between two walls.
+            for (int way = 0; way < 8 && head > 0f; way++)
+            {
+                int bit = 1 << (way & 3);
+                bool toFloor = way >= 4 || (tile.Floors & bit) != 0;
+                TileCoord next = way < 4 ? Beside(coord, way) : FloorLiquidEdges.Diagonal(coord, way - 4);
+                if (way < 4 ? !toFloor && (tile.Spills & bit) == 0 : (tile.Pinches & bit) == 0)
+                {
+                    continue;
+                }
+
+                bool nextWet = _tiles.TryGetValue(next, out Tile other);
+                float nextHead = toFloor && nextWet ? Mathf.Max(other.Litres - other.Film, 0f) : 0f;
+                float flow = share * Pace(coord, next) * (head - nextHead);
+
+                // Too little to wet a dry tile: it stays where it is, and the tile can settle.
+                if (flow <= 0f || (toFloor && !nextWet && flow < DryLitres))
+                {
+                    continue;
+                }
+
+                rest -= flow;
+                Vector2 from = way < 4 ? Sides[(way + 2) % 4] : -FloorLiquidEdges.Corner(way - 4);
+                Give(coord, tile, next, toFloor, flow, from * EntryInset, false);
+            }
+
+            return rest;
         }
 
         // Wind drives a share of a tile's liquid over its downwind edges, and slides what stays toward them. It piles up
@@ -465,36 +703,20 @@ namespace SS3D.Systems.Liquids
                 TileCoord next = Beside(coord, side);
                 float run = along * StepSeconds;
                 float flow = Mathf.Min(rest * Mathf.Min(run * Pace(coord, next), 0.45f) + LeastBlown * run, left);
-                bool nextWet = _tiles.ContainsKey(next);
-                if (flow <= 0f || (toFloor && !nextWet && flow < DryLitres))
+                if (flow <= 0f || (toFloor && flow < DryLitres && !_tiles.ContainsKey(next)))
                 {
                     continue;
                 }
 
-                Add(coord, -flow);
                 left -= flow;
                 if (flow > StillLitres)
                 {
                     _blown.Add(coord);
                 }
 
-                if (!toFloor)
-                {
-                    continue;
-                }
-
                 // It comes in at the edge, in line with where it lay.
                 Vector2 across = new(Mathf.Abs(toward.y), Mathf.Abs(toward.x));
-                Vector2 arriveAt = -toward * BlownInset + tile.Entry * across;
-                Add(next, flow);
-                if (!_arrivals.TryGetValue(next, out Arrival arrival))
-                {
-                    arrival = new Arrival { FloorY = tile.FloorY, First = arriveAt };
-                }
-
-                arrival.BlownLitres += flow;
-                arrival.BlownAt += arriveAt * flow;
-                _arrivals[next] = arrival;
+                Give(coord, tile, next, toFloor, flow, -toward * BlownInset + tile.Entry * across, true);
             }
 
             at = new Vector2(Mathf.Clamp(at.x, -0.5f, 0.5f), Mathf.Clamp(at.y, -0.5f, 0.5f));
@@ -504,39 +726,156 @@ namespace SS3D.Systems.Liquids
             }
 
             tile.Entry = at;
-            _tiles[coord] = tile;
+            Store(coord, tile);
             _blown.Add(coord);
         }
 
-        private (byte Floors, byte Spills) Edges(TileCoord coord)
+        // Writes down that some of a tile's mix runs into the one beside it, coming in at a place there; into space, it is gone.
+        private void Give(TileCoord from, in Tile tile, TileCoord to, bool toFloor, float litres, Vector2 at, bool isBlown)
         {
-            byte floors = 0;
-            byte spills = 0;
-            for (int side = 0; side < 4; side++)
+            _changes.TryGetValue(from, out Change left);
+            left.Out += litres;
+            _changes[from] = left;
+            if (!toFloor)
             {
-                if (!_terrain.IsOpen(coord, side))
+                return;
+            }
+
+            _changes.TryGetValue(to, out Change into);
+            into.In.Add(tile.Mix.Share(litres));
+            into.DryIn += litres * tile.Dryness;
+            if (!into.HasArrival)
+            {
+                into.HasArrival = true;
+                into.FloorY = tile.FloorY;
+                into.First = at;
+            }
+
+            if (isBlown)
+            {
+                into.BlownLitres += litres;
+                into.BlownAt += at * litres;
+            }
+
+            _changes[to] = into;
+        }
+
+        // Puts a step's change into a tile. True if it moved enough to count.
+        private bool Apply(TileCoord coord, in Change change)
+        {
+            if (!_tiles.TryGetValue(coord, out Tile tile))
+            {
+                tile = NewTile(coord, change.FloorY, change.BlownLitres > 0f ? change.BlownAt / change.BlownLitres : change.First);
+            }
+            else if (change.BlownLitres > 0f)
+            {
+                // It lies between what was there and what the wind brought.
+                tile.Entry = (tile.Entry * tile.Litres + change.BlownAt) / (tile.Litres + change.BlownLitres);
+            }
+
+            float left = Mathf.Max(tile.Litres - change.Out, 0f);
+            float into = change.In.Total;
+            tile.Dryness = (left * tile.Dryness + change.DryIn) / Mathf.Max(left + into, 1e-6f);
+            tile.Mix = tile.Mix.Share(left);
+            tile.Mix.Add(change.In);
+            Measure(ref tile);
+
+            // As much may run in as out, and change what it is.
+            bool moved = Mathf.Max(into, change.Out) > StillLitres;
+            if (moved)
+            {
+                tile.Quiet = 0;
+            }
+
+            Store(coord, tile);
+            if (moved)
+            {
+                WakeAround(coord);
+            }
+
+            return moved;
+        }
+
+        // Puts quiet tiles to sleep and takes dried-up ones away, after a step. True if any went or the wind moved any.
+        private bool Rest()
+        {
+            bool changed = false;
+            _gone.Clear();
+            foreach (TileCoord coord in _order)
+            {
+                if (!_tiles.TryGetValue(coord, out Tile tile))
+                {
+                    _awake.Remove(coord);
+                    continue;
+                }
+
+                if (tile.Litres < DryLitres)
+                {
+                    _gone.Add(coord);
+                    continue;
+                }
+
+                // Wind may drive as much into a tile as out of it.
+                if (_blown.Contains(coord))
+                {
+                    changed = true;
+                    continue;
+                }
+
+                if (_changes.TryGetValue(coord, out Change change) && Mathf.Max(change.In.Total, change.Out) > StillLitres)
                 {
                     continue;
                 }
 
-                FloorLiquidTileKind next = _terrain.KindAt(Beside(coord, side));
-                if (next == FloorLiquidTileKind.Floor)
+                tile.Quiet++;
+                _tiles[coord] = tile;
+                if (tile.Quiet >= QuietSteps)
                 {
-                    floors |= (byte)(1 << side);
-                }
-                else if (next == FloorLiquidTileKind.Space)
-                {
-                    spills |= (byte)(1 << side);
+                    _awake.Remove(coord);
                 }
             }
 
-            return (floors, spills);
+            foreach (TileCoord coord in _gone)
+            {
+                Remove(coord);
+                changed = true;
+            }
+
+            return changed;
         }
 
-        private void Add(TileCoord coord, float litres)
+        // A door that shut on liquid pushes it out onto the floor either side, most to the side holding most: where it came
+        // from. Shut in, it would stand up out of the door on both sides. False if there is no floor beside to take it.
+        private bool SqueezeOut(TileCoord door, in Tile tile)
         {
-            _change[coord] = _change.TryGetValue(coord, out float sum) ? sum + litres : litres;
+            float weights = 0f;
+            for (int side = 0; side < 4; side++)
+            {
+                weights += OutWeight(door, side);
+            }
+
+            if (weights <= 0f)
+            {
+                return false;
+            }
+
+            Remove(door);
+            for (int side = 0; side < 4; side++)
+            {
+                float weight = OutWeight(door, side);
+                if (weight > 0f)
+                {
+                    Pour(Beside(door, side), -(Vector2)Sides[side], tile.FloorY, tile.Mix.Share(tile.Mix.Total * weight / weights));
+                }
+            }
+
+            WakeAround(door);
+            return true;
         }
+
+        // How much of a shut door's liquid goes out at a side: by the litres beside, a litre more so a dry floor takes some.
+        private float OutWeight(TileCoord door, int side) =>
+            FloorLiquidEdges.CanTakeOut(_terrain, door, side) ? LitresAt(Beside(door, side)) + 1f : 0f;
 
         private void WakeAround(TileCoord coord)
         {
@@ -545,10 +884,11 @@ namespace SS3D.Systems.Liquids
                 _awake.Add(coord);
             }
 
-            for (int side = 0; side < 4; side++)
+            // And the tile past a corner, if a pinch leads from it back here.
+            for (int way = 0; way < 8; way++)
             {
-                TileCoord next = Beside(coord, side);
-                if (_tiles.ContainsKey(next))
+                TileCoord next = way < 4 ? Beside(coord, way) : FloorLiquidEdges.Diagonal(coord, way - 4);
+                if (_tiles.TryGetValue(next, out Tile beyond) && (way < 4 || (beyond.Pinches & (1 << ((way - 2) % 4))) != 0))
                 {
                     _awake.Add(next);
                 }

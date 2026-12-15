@@ -9,9 +9,10 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
-Prefab Recipes (pinpointer, banana, banana peel).
+Prefab Recipes (pinpointer, banana, banana peel, mop, bucket).
 """
 import sys
+from math import radians
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -52,10 +53,15 @@ ITEMS = {
     'BananaPeel': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaPeelOld', [], []),
     'FireExtinguisher': ('Structures/WallMounts/FireExtinguisherCabinet', 'FireExtinguisher', [], []),
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
+    'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
+    'Bucket': ('Items/Functional/Storage/Substances/Bucket', 'Bucket', [], ['BucketHandle']),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
 }
+
+# Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it.
+TURNED = {'BucketHandle': -90}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
@@ -88,6 +94,9 @@ for name in wanted:
     for obj in [main] + [bpy.data.objects[n] for n in extras + joins]:
         obj.data = obj.data.copy()
         flatten(obj)
+        if obj.name in TURNED:
+            obj.rotation_euler.x += radians(TURNED[obj.name])
+            bpy.context.view_layer.update()
     points = [main.matrix_world @ v.co for v in main.data.vertices]
     centre = Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
     kept = [main] + [bpy.data.objects[n] for n in extras]

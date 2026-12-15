@@ -2,7 +2,8 @@
     "name": "SS3D.Editor.PrefabKit",
     "rootNamespace": "",
     "references": [
-        "FishNet.Runtime"
+        "FishNet.Runtime",
+        "GameKit.Dependencies"
     ],
     "includePlatforms": [
         "Editor"

@@ -133,6 +133,11 @@ namespace SS3D.Systems.Settings
         public float UiScale = 1f;
         /// <summary>Small frame-rate readout in the screen corner; off by default.</summary>
         public bool ShowFps;
+        /// <summary>
+        /// Storage panels are their grid alone: no name, weight bar or close button, since the open button on the slot a
+        /// panel came from closes it (inventory-storage.md §6). On by default (owner, 2026-12-14); off brings the header back.
+        /// </summary>
+        public bool CompactStoragePanels = true;
         /// <summary>Round-trip time to the server under the FPS readout; off by default. Shows "Host" when this client is the server.</summary>
         public bool ShowPing;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>
@@ -155,8 +160,14 @@ namespace SS3D.Systems.Settings
         /// <summary>Where the OOC column's tab sits: its centre as a fraction of the screen. Dragging the tab moves it.</summary>
         public UnityEngine.Vector2 OocColumnTabPosition = DefaultOocColumnTabPosition;
 
-        /// <summary>The tab's home: the right edge, a little below the middle (main-hud.md §4).</summary>
-        public static readonly UnityEngine.Vector2 DefaultOocColumnTabPosition = new(1f, 0.6f);
+        /// <summary>
+        /// The tab's home: the middle of the right edge, over the vitals column (main-hud.md §4). Was (1, 0.6) until the
+        /// vitals column came in under it (owner, 2026-12-14).
+        /// </summary>
+        public static readonly UnityEngine.Vector2 DefaultOocColumnTabPosition = new(1f, 0.5f);
+
+        /// <summary>The tab's home before 2026-12-14; a tab saved there moves to the new one (<see cref="Sanitize"/>).</summary>
+        private static readonly UnityEngine.Vector2 FormerOocColumnTabPosition = new(1f, 0.6f);
         /// <summary>
         /// Walls at classic SS3D height (2.07 m) instead of RE:SS3D's 2.59 m, with the lights on them lowered to
         /// match. Only what this player sees; off by default.
@@ -191,6 +202,10 @@ namespace SS3D.Systems.Settings
             FrameCap = Nearest(FrameCaps, FrameCap);
             RenderScale = float.IsNaN(RenderScale) ? 1f : Nearest(RenderScales, RenderScale);
             UiScale = SnapUiScale(UiScale);
+
+            // Settings store every field, so a tab never dragged was saved at the old home: it follows the dock. A tab
+            // dragged anywhere else keeps its place.
+            if (OocColumnTabPosition == FormerOocColumnTabPosition) OocColumnTabPosition = DefaultOocColumnTabPosition;
         }
 
         private static T Defined<T>(T value, T fallback) where T : struct, Enum =>

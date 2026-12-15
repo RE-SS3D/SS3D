@@ -151,6 +151,8 @@ namespace EditorTests
             original.InterfaceId = MachineInterfaceIds.HealthScanner;
             original.DeviceTitle = "VSU-5R";
             original.Irradiated = true;
+            original.BloodReagentNames = new[] { "Toxin", "Antitoxin" };
+            original.BloodReagentMl = new[] { 9.5f, 2f };
 
             PooledWriter writer = WriterPool.Retrieve();
             writer.WriteHealthScanSnapshot(original);
@@ -171,6 +173,8 @@ namespace EditorTests
             Assert.AreEqual(4f, read.IncomingPain);
             Assert.AreEqual(0.5f, read.TotalBleedingRate);
             Assert.IsTrue(read.Irradiated);
+            CollectionAssert.AreEqual(original.BloodReagentNames, read.BloodReagentNames);
+            CollectionAssert.AreEqual(original.BloodReagentMl, read.BloodReagentMl);
 
             reader.Store();
             writer.Store();

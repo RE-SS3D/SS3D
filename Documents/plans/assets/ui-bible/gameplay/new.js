@@ -814,7 +814,9 @@
             row('n-oocdraft n-ooc--' + (muted ? 'system' : TAG[tagName][0]),
                 row('n-ooc__tag', ic(muted ? 'ban' : TAG[tagName][1]), cap('', label || tagName)), txt('n-oocdraft__text', words), !muted && box('n-caret')),
             !muted && row('n-oocdraft__hint', key('Enter'), txt('', 'send'), key('Tab'), txt('', 'channel'), key('Esc'), txt('', 'cancel'))));
-        const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 290], place: 'fill', note });
+        // Docked: the tab centred on the right edge at half the screen's height (owner, 2026-12-14: up from 60 %, to clear
+        // the vitals under it).
+        const s = (id, label, content, note) => state(id, label, [700, 500], content, { world: 'world', at: [1220, 182], place: 'fill', note });
         const history = [
             line('SERVER', null, 'The round ends in 5 minutes.'), line('OOC', 'mira', 'anyone else lagging?'), line('LOOC', 'Ada Price (mira)', 'sorry, back now'),
             line('OOC', 'henk', 'gg that last round'), line('OOC', 'nova', 'wrench the bolts first'),
@@ -1075,6 +1077,34 @@
     const GLOVES = ITEM('gloveinsulated-clone--f206b52d');
     const TOOLBOX = 'Assets/Art/Icons/Rendered/ToolboxNote.png';
     const TOOLS = [SCREWDRIVER, WRENCH, CUTTERS, MULTITOOL, WELDER];
+    // The tether from a slot to its storage panel (owner, 2026-12-14, after the original demo): its point stays on the slot
+    // and its 22 px base rides the panel's edge facing it, 2 px off and clear of the corners, so dragging the panel stretches
+    // it; in place it is the old 22 × 12 caret. w, h: the panel's box; (ax, ay): the point, in that box's px. Returns the
+    // triangle's box in the same px and the triangle in that box (a clip-path polygon), or null while the point is under the
+    // panel. The #storage specimen (bible.js) draws it too; C# would do the same sums and draw it with Painter2D.
+    window.GpTether = (w, h, ax, ay) => {
+        const BASE = 22, GAP = 2, INSET = 12;
+        const out = (v, len) => (v < 0 ? -v : v > len ? v - len : 0);
+        const dx = out(ax, w), dy = out(ay, h);
+        if (!dx && !dy) return null;
+        const along = (v, len) => Math.max(INSET + BASE / 2, Math.min(len - INSET - BASE / 2, v));
+        let pts;
+        if (dy >= dx) {
+            const y = ay > h ? h + GAP : -GAP, x = along(ax, w);
+            pts = [[x - BASE / 2, y], [x + BASE / 2, y]];
+        } else {
+            const x = ax > w ? w + GAP : -GAP, y = along(ay, h);
+            pts = [[x, y - BASE / 2], [x, y + BASE / 2]];
+        }
+        pts.push([ax, ay]);
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        const left = Math.min(...xs), top = Math.min(...ys);
+        const px = v => +v.toFixed(2) + 'px';
+        return {
+            left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top,
+            poly: 'polygon(' + pts.map(([x, y]) => px(x - left) + ' ' + px(y - top)).join(', ') + ')',
+        };
+    };
     const storageStates = () => {
         const CROP = [400, 620, 800, 460];
         const dumped = () => copyOf(window.GP_TREES.storage.find(s => s.id === 'two').roots[0]);
@@ -1084,8 +1114,9 @@
             return b;
         };
         // items: a sprite, [sprite, 'holds' or 'open'] for one that holds things, or null. at: the panel's left and
-        // bottom and the caret's place along it, all px in the frame.
-        const panel = (title, cols, items, weight, fill, [left, bottom, caret], { point } = {}) => {
+        // bottom, and the slot's centre and top (2 px into its line), all px in the frame, up from its bottom. compact: no
+        // header (the setting, on by default); hover: the cell pointed at.
+        const panel = (title, cols, items, weight, fill, [left, bottom, slotX, slotTop = 98], { point, compact = true, hover } = {}) => {
             const p = dumped().k.find(k => within(k, 'storage-panel__title').x === 'Backpack');
             const cell = within(dumped().k[1], 'storage-slot'); // a filled one: the belt's first
             within(p, 'storage-panel__title').x = title;
@@ -1095,9 +1126,10 @@
             const rows = [];
             for (let r = 0; r < items.length; r += cols) {
                 const line = copyOf(within(p, 'storage-panel__grid-row'));
-                line.k = items.slice(r, r + cols).map(it => {
+                line.k = items.slice(r, r + cols).map((it, j) => {
                     const [src, holds] = [].concat(it);
                     const c = copyOf(cell);
+                    if (hover === r + j) c.c.push('is-hover');
                     const well = within(c, 'inventory-slot__well');
                     if (src) within(c, 'inventory-slot__icon').pic.src = src;
                     else { well.k = []; c.c.push('storage-slot--empty'); }
@@ -1108,7 +1140,15 @@
             }
             within(p, 'storage-panel__grid').k = rows;
             p.i = { left: left + 'px', bottom: bottom + 'px' };
-            p.k.push(nd('VisualElement', 'storage-panel__caret', [], { i: { left: caret - left - 2 + 'px' } }));
+            if (compact) p.c.push('storage-panel--compact');
+            // The panel's box from its grid: 50 px a cell, 6 of border and pad, 22 of header. The tether is its child,
+            // placed from inside the 2 px border.
+            const w = cols * 50 + 6, h = (compact ? 6 : 28) + Math.ceil(items.length / cols) * 50;
+            const g = window.GpTether(w, h, slotX - left, bottom + h - slotTop);
+            if (g) {
+                p.k.push(vars({ '--tether': g.poly }, nd('VisualElement', 'storage-panel__tether', [],
+                    { i: { left: g.left - 2 + 'px', top: g.top - 2 + 'px', width: g.width + 'px', height: g.height + 'px' } })));
+            }
             return p;
         };
         const s = (id, label, open, panels, note) => {
@@ -1125,13 +1165,18 @@
         const OVER = 112;
         return [
             s('from-slots', 'from their slots', [BELT, BACK],
-                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt]), pack(null, [706, OVER, X.back])],
-                'Each panel opens above the slot it came from, its caret on that slot’s centre, and two panels move apart so neither covers the other. A locker or a crate has no slot on screen, so its panel has no caret.'),
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { hover: 1 }), pack(null, [706, OVER, X.back])],
+                'Compact mode, the default: each panel is its grid alone. Each opens above the slot it came from, its tether on that slot’s centre, and two panels move apart so neither covers the other. A cell with an item turns its fill on, the panel’s edge colour, and half of it under the pointer (the wrench); an empty cell is its outline alone, as an empty slot on the strip is. A locker or a crate has no slot on screen, so its panel has no tether.'),
+            s('moved', 'dragged away', [BACK], [pack(null, [520, 230, X.back])],
+                'Dragged by its header, a panel stays where it is put. The tether’s point stays on the slot and its base rides the panel’s edge, so it stretches (as in the original demo). Closing the panel and opening it again puts it back above the slot.'),
             s('nested', 'a box in the backpack', [BACK],
-                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 308, 734])],
-                'A box opened from inside a panel stacks above that whole panel, its caret on the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
-            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true })],
-                'The bar is enough at a glance; pointing at it shows the numbers in its place.'),
+                [pack([TOOLBOX, 'open'], [706, OVER, X.back]), panel('Toolbox', 4, [CROWBAR, STEEL, ...none(6)], '3.2 / 10 KG', 32, [706, 286, 734, 262])],
+                'A box opened from inside a panel stacks above that whole panel, its tether reaching down to the box’s cell. The corner mark of an item that holds things is the same bare icon as on the strip, lit while its panel is open.'),
+            s('weight', 'weight, hovered', [BACK], [pack(null, [706, OVER, X.back], { point: true, compact: false })],
+                'With compact mode off: the bar is enough at a glance; pointing at it shows the numbers in its place.'),
+            s('full', 'compact mode off', [BELT, BACK],
+                [panel('Belt', 5, TOOLS, '1.8 / 6 KG', 30, [444, OVER, X.belt], { compact: false }), pack(null, [706, OVER, X.back], { compact: false })],
+                'Compact storage panels is on by default (Settings › Display › Interface): every other state is the grid alone, the slot’s open button, lit while its panel is open, closing it, and the panel dragging by its rim or an empty cell. Turned off, the line with the icon, name, weight bar and × comes back, and the panel drags by it.'),
         ];
     };
 
@@ -1186,6 +1231,180 @@
             s('few', 'five items', pile(PILE.slice(0, 5)), 'Three across always, and only as many rows as it needs.'),
             s('page-1', 'twelve items, page 1', paged(HEAP, 1), 'Past nine items the plate turns pages.'),
             s('page-2', 'twelve items, page 2', paged(HEAP, 2), 'The plate keeps its size on a short last page, so the arrows don’t move under the pointer.'),
+        ];
+    });
+
+    // ══ Held item menu ══════════════════════════════════════════════════════
+    // What the item in the active hand can do, in a row over that hand (2026-12-14, owner: "a horizontal menu that opens
+    // above the inventory panel, with the same visual style as the radial menu"). The #held specimen's parts, which
+    // components.css styles; new.css only fits them to the gameplay tree. Places are the frame's: the hands' wells are
+    // 110 px, 6 px apart, centred on 960 with their top at 980 (layout.css), and the band ends 12 px over them, as a
+    // storage panel does.
+    // ══ Vitals ══════════════════════════════════════════════════════════════
+    // Health, body and internals down the right edge, over the help/harm toggle (owner, 2026-12-14, after /tg/'s
+    // screen_gen.dmi health, health doll and internals icons; their mood face is left out). The #vitals specimen
+    // (bible.js) and the HUD card both draw from these sums. C#: one view over the health and internals state.
+    window.GpVitals = (() => {
+        // /tg/'s carbon.dm bands: full; above 80, 60, 40, 20 and 0 % of max health; crit at 0 or under; dead. tone: the
+        // trace's colour; beat: its shape (TRACE); period: one run of the pulse along it, s; mark: the word under it, as
+        // /tg/ writes 100 % only when full and nothing in between; tag: crit's and death's word, on a plate over a flat bar.
+        const BANDS = [
+            { id: 'full', tone: 'var(--ui-ok)', beat: 'sinus', period: 1.4, mark: '100%' },
+            { id: 'fine', tone: 'var(--ui-ok)', beat: 'sinus', period: 1.4 },
+            { id: 'sore', tone: 'var(--ui-vitals-lime)', beat: 'sinus', period: 1.25 },
+            { id: 'hurt', tone: 'var(--ui-warn)', beat: 'sinus', period: 1.1 },
+            { id: 'bad', tone: 'var(--ui-vitals-orange)', beat: 'racing', period: 0.9 },
+            { id: 'worst', tone: 'var(--ui-danger)', beat: 'racing', period: 0.8 },
+            { id: 'crit', tone: 'var(--ui-danger)', period: 1.2, tag: 'CRIT.' },
+            { id: 'dead', tone: 'var(--ui-text-faint)', period: 4, tag: 'DEAD' },
+        ];
+        const band = (pct, dead) => BANDS[dead ? 7 : pct <= 0 ? 6 : pct >= 100 ? 0 : 6 - Math.ceil(pct / 20)];
+        // The traces in a 56 × 24 box, the baseline at 14 and the spike on the centre: a heartbeat, and a racing, ragged
+        // one (/tg/'s two worst bands). Drawn 4 px wide, as thick as crit's and death's bar.
+        const TRACE = {
+            sinus: 'M0 14H15.5L18 11L20.5 14H24L25.5 16.5L28 4L30.5 22L32 14H35.5L38 10H41.5L44 14H56',
+            racing: 'M0 14H16.5L18.5 7L20.5 19L23 4L25 21L27 6L29 20L31.5 4L34 21L36 8L38 18L39.5 14H56',
+        };
+        const trace = beat => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 24">'
+            + `<path d="${TRACE[beat]}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`) + '")';
+        // The health scanner's part layers in /tg/'s doll colours (owner, 2026-12-14; screen_objects.dm healthdoll/human,
+        // the fills of screen_gen.dmi's limb states). A part's level is its brute and burn over its max (here 100) in
+        // fifths, rounded up: 0 unhurt blue, lime, yellow, amber, orange, and 5 red blinking to bright red. A lost part
+        // blinks grey to dark, a disabled one is a red and grey checker, and dead the whole doll is grey.
+        const ZONES = { head: ['Head'], chest: ['Chest'], groin: ['Pelvis'], 'arm-l': ['ArmL1', 'ArmL2'], 'arm-r': ['ArmR1', 'ArmR2'],
+            'leg-l': ['LegL1', 'LegL2'], 'leg-r': ['LegR1', 'LegR2'] };
+        const LEVEL = ['#2a72aa', '#a6bd00', '#bda600', '#bd7e00', '#bd4200', '#bd0600'];
+        const GREY = '#5e5e5e';
+        const level = (brute = 0, burn = 0) => Math.max(0, Math.min(5, Math.ceil((brute + burn) / 20)));
+        // parts: { zone: { brute, burn, wound, severed, disabled } }. A layer per image: its source, colour, the colour it
+        // blinks to, a disabled checker, and whether its outline pulses /tg/'s wound red (WOUND) over 3 s.
+        const doll = (parts = {}, dead = false) => Object.entries(ZONES).flatMap(([zone, names]) => {
+            const p = parts[zone] || {};
+            const lv = level(p.brute, p.burn);
+            let color = LEVEL[lv], blink = lv === 5 ? '#ff0000' : null, disabled = false, rim = !!p.wound;
+            if (p.severed) { color = GREY; blink = '#343434'; rim = false; }
+            else if (p.disabled) { color = GREY; blink = null; disabled = true; }
+            if (dead) { color = GREY; blink = null; disabled = false; rim = false; }
+            return names.map(n => ({ src: 'Assets/Art/Graphics/UI/Harm/HarmBase' + n + '.png', zone, color, blink, disabled, rim }));
+        });
+        const WOUND = '#ff0033';
+        // The rim: four copies of a part's mask, 1 px off each way, under it (the scanner's rim, as USS has no blur).
+        const RIM = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        // The owner's renders (2026-12-14), /tg/'s internal0–2: off, on, and on with nothing to breathe, with /tg/'s word in
+        // the corner. /tg/ draws the third but never shows it; here it is an empty tank.
+        const R = 'Assets/Art/Icons/Rendered/';
+        const INTERNALS = {
+            off: { src: R + 'InternalsOff.png', name: 'Internals off', word: 'OFF' },
+            on: { src: R + 'InternalsOn.png', name: 'Internals on', word: 'ON' },
+            empty: { src: R + 'InternalsAlert.png', name: 'Tank empty', word: 'ON' },
+        };
+        return { BANDS, band, trace, doll, WOUND, RIM, INTERNALS };
+    })();
+
+    // The vitals column as a tree, for its own card and the main HUD frame: 96 px icons 12 px apart, its right edge on
+    // the help/harm toggle's, its top 25 px under the OOC column's docked tab (at half the screen's height), its foot
+    // 126 px over the toggle (owner, 2026-12-14: vitals down, chat up).
+    const VitalsTree = (() => {
+        const V = window.GpVitals;
+        const chip = (kind, cls, name, hover, ...kids) => box(`vitals__chip vitals__chip--${kind} ${cls}${hover ? ' is-hover' : ''}`,
+            box('vitals__face', ...kids), row('vitals__name', cap('', name)));
+        const health = (pct, dead, hover) => {
+            const b = V.band(pct, dead);
+            const kids = b.tag
+                ? [cap('vitals-health__tag', b.tag), box('vitals-health__bar', box('vitals-health__pulse', box('vitals-health__tip')))]
+                : [box('vitals-health__trace'), b.mark && cap('vitals-health__mark', b.mark)];
+            return vars({ '--tone': b.tone, '--period': b.period + 's', ...(b.beat ? { '--trace': V.trace(b.beat) } : {}) },
+                chip('health', 'vitals-health--' + b.id, 'Health', hover, ...kids));
+        };
+        const layer = (cls, src, tint, at) => with_(nd('VisualElement', cls, [], { pic: { src, fit: 'fill', tint } }),
+            at ? { i: { translate: `${at[0]}px ${at[1]}px` } } : {});
+        const body = (parts, dead, hover) => chip('body', '', 'Check yourself', hover,
+            box('vitals-doll', V.doll(parts, dead).flatMap(l => [
+                l.rim && box('vitals-doll__rims vitals-doll__rims--pulse', V.RIM.map(at => layer('vitals-doll__rim', l.src, V.WOUND, at))),
+                vars(l.blink ? { '--blink': l.blink } : {}, layer('vitals-doll__part' + (l.blink ? ' vitals-doll__part--blink' : '')
+                    + (l.disabled ? ' vitals-doll__part--disabled' : ''), l.src, l.color)),
+            ])));
+        const internals = (state, hover) => {
+            const it = V.INTERNALS[state];
+            return chip('internals', 'vitals-internals--' + state, it.name, hover,
+                nd('VisualElement', 'vitals-internals__art', [], { pic: { src: it.src, fit: 'contain' } }), cap('vitals-internals__word', it.word));
+        };
+        // A root holding the column in a frame crop.
+        const host = (crop, chips) => {
+            const column = with_(box('vitals', ...chips), { i: { left: 1804 - crop[0] + 'px', top: 588 - crop[1] + 'px' } });
+            const root = nd('TemplateContainer', 'n-stage n-stage--fill', [column], { r: crop, sh: null });
+            root.sh = SHEETS();
+            return root;
+        };
+        const HURT = { 'arm-r': { brute: 45, wound: true }, chest: { burn: 30 } };
+        const WRECKED = { head: { brute: 30 }, chest: { brute: 85, wound: true }, 'arm-l': { severed: true }, 'leg-l': { brute: 70, disabled: true }, 'leg-r': { burn: 60 } };
+        return { health, body, internals, host, HURT, WRECKED };
+    })();
+
+    define('vitals', () => {
+        const CROP = [1480, 520, 440, 560];
+        const { health, body, internals, HURT, WRECKED } = VitalsTree;
+        const s = (id, label, chips, note) => ({ id, label, crop: CROP, world: 'world', img: null, note,
+            roots: [shippedRoot('intent', 'help'), VitalsTree.host(CROP, chips)] });
+        return [
+            s('healthy', 'healthy', [health(100), body({}), internals('off')],
+                'No panels: the icons sit on the world, each under a faint black glow. The line is the health icon’s middle in every state, so it never jumps. Full health writes 100 % under it in SquareDeal, as /tg/ does; below it the trace’s colour and beat tell the band, with no number. The body is the health scanner’s doll in /tg/’s colours, blue when unhurt. Internals: the mask and tank, OFF in black. Each icon is half again a gear slot, and the column stands on the right edge, well clear of the help/harm toggle.'),
+            s('hurt', 'hurt, on internals', [health(55), body(HURT, false, true), internals('on')],
+                'Between 40 and 60 % the trace goes amber. Each part takes /tg/’s colour for its damage: the burnt chest yellow, the beaten arm amber, its wound’s outline pulsing red. Pointed at, the doll names its click: Check yourself, which examines you. Internals ON: the hose joins the mask and the tank goes green.'),
+            s('critical', 'critical, tank empty', [health(-10), body(WRECKED), internals('empty', true)],
+                '/tg/’s CRIT.: the word on a plate flashing blue then yellow over the line, here a flat black bar edged orange, as thick inside as the trace and just as high, with a red pulse running along it and a white dot at its tip. The doll as /tg/ draws it: the chest at its worst blinking red, the lost arm blinking grey, the disabled leg a red and grey checker. Internals on with nothing in the tank: the render’s red outline, ON on a plate in the same red.'),
+            s('dead', 'dead', [health(0, true), body(WRECKED, true), internals('off')],
+                'DEAD on a red plate edged grey, over a black bar in the same grey with a slow grey pulse along it; the doll greys.'),
+        ];
+    });
+
+    define('held-menu', () => {
+        const CROP = [551, 860, 818, 220];
+        const HAND_X = [902, 1018];
+        // A verb's container is 72 × 60 with a 1 px margin, in a band padded 3 px (tokens.css --ui-held-*).
+        const PITCH = 74, BAND = 68;
+        const width = n => n * PITCH + 6;
+        const BAND_TOP = 980 - 12 - BAND;
+        const VERB = name => 'Assets/Art/Graphics/UI/Interactions/InteractionIcons/' + name + '.png';
+        // verbs: [icon, label]; at: the verb under the pointer, if any.
+        const menu = (hand, verbs, at) => {
+            const band = box('held-item-menu__band' + (at != null ? ' is-on' : ''),
+                box('held-item-menu__slice'),
+                verbs.map(([icon, label]) => box('held-item-menu__verb',
+                    nd('VisualElement', 'held-item-menu__icon', [], { pic: { src: VERB(icon), fit: 'contain' } }),
+                    txt('held-item-menu__label', label))));
+            if (at != null) vars({ '--at': String(at) }, band);
+            return with_(box('held-item-menu', band, box('held-item-menu__caret')),
+                { i: { left: HAND_X[hand] - width(verbs.length) / 2 - CROP[0] + 'px', top: BAND_TOP - CROP[1] + 'px' } });
+        };
+        // The captured strip (crowbar left, steel ×10 right), the active hand and its item swapped in.
+        const strip = (hand, left) => {
+            const root = shippedRoot('hands-strip', 'items');
+            within(root, 'hands-gear-strip__hands').k.forEach((slot, i) => {
+                slot.c = slot.c.filter(c => c !== 'inventory-slot--active-hand').concat(i === hand ? ['inventory-slot--active-hand'] : []);
+                if (i === 0 && left) {
+                    within(slot, 'inventory-slot__icon').pic.src = left;
+                    within(slot, 'inventory-slot__label').x = 'Welder';
+                }
+            });
+            return root;
+        };
+        const s = (id, label, hand, verbs, at, note) => {
+            const host = nd('TemplateContainer', 'n-stage n-stage--fill', [menu(hand, verbs, at)], { r: CROP, sh: null });
+            host.sh = SHEETS();
+            return { id, label, crop: CROP, world: 'world', img: null, note, roots: [strip(hand, WELDER), host] };
+        };
+        // The game's in-hand list: the item's own verbs, then Drop (DropInteraction, the Discard icon).
+        // Build takes Crafting's parts-into-one, not Construct's trowel, which reads as a mouse pointer at 28 px.
+        const STEEL_VERBS = [['Crafting', 'Build'], ['Cut', 'Split'], ['Discard', 'Drop']];
+        const WELDER_VERBS = [['Ignite', 'Light'], ['Discard', 'Drop']];
+        return [
+            s('stack', 'steel ×10, right hand', 1, STEEL_VERBS, null,
+                'A right click on the active hand opens it, where today it opens the radial wheel: the wheel’s band, wedge and labels in a row over that hand, its caret on the hand. The item’s own verbs come first, then Drop. A click picks one and closes it; Esc or a click anywhere else closes it. E still runs the first verb without opening anything.'),
+            s('stack-point', 'pointing at Split', 1, STEEL_VERBS, 1,
+                'The white slice is the radial’s wedge: it slides to the verb under the pointer and goes when the pointer leaves the band. Move the pointer along it.'),
+            s('welder', 'welder, left hand', 0, WELDER_VERBS, null,
+                'It opens over whichever hand is active, a cell per verb either side of that hand’s centre, so a short list stays over its own hand.'),
         ];
     });
 
@@ -1467,4 +1686,25 @@
     const anchored = storageStates();
     tidyStorage();
     window.GP_TREES.storage.unshift(...anchored);
+    // The vitals column (new, 2026-12-14) in the main HUD frame: healthy with empty hands; critical with an empty tank in
+    // the busy frame, as its alerts are (fire, low oxygen, critical, bleeding, shock).
+    {
+        const { health, body, internals, host, WRECKED } = VitalsTree;
+        const frame = window.GP_TREES['main-hud'];
+        const add = (id, chips) => { const st = frame.find(s => s.id === id); st.roots.push(host(st.crop, chips)); };
+        add('default', [health(100), body({}), internals('off')]);
+        add('busy', [health(-10), body(WRECKED), internals('empty')]);
+        // The full UI (owner, 2026-12-14: "so we can see where things fit on screen"): the busy frame with everything else
+        // that is up in a busy moment, each part from its own card at its own place: speech chips (the speech card's,
+        // placed over the same room), the comms feed's radio cards and an announcement, the OOC column's new lines, the
+        // living's ability bar and a notice. Popups (a storage panel, the held item menu, the compose box) and the reticle
+        // stay out.
+        const copy = o => JSON.parse(JSON.stringify(o));
+        const root = (surface, id, i = 0) => copy(window.GP_TREES[surface].find(s => s.id === id).roots[i]);
+        const busy = frame.find(s => s.id === 'busy');
+        frame.unshift({ id: 'full', label: 'full UI', crop: [0, 0, 1920, 1080], world: busy.world, img: null,
+            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar over the hands, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
+            roots: [root('speech', 'chips'), copy(busy.roots[0]), root('comms-feed', 'full'), root('ooc-column', 'new'),
+                root('ability-bar', 'living', 1), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
+    }
 })();

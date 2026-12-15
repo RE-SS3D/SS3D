@@ -1,3 +1,4 @@
+using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -37,21 +38,18 @@ namespace SS3D.Systems.Health
         {
             _isSevered = true;
 
-            if (_skinnedMeshRenderer != null)
-            {
-                _skinnedMeshRenderer.enabled = false;
-            }
-
+            // A reason, not Renderer.enabled: FishNet writes enabled back when it shows the body on a host.
+            RendererHiding.Set(_skinnedMeshRenderer, RendererHiding.Reason.Severed, true);
             SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
-                renderers[i].enabled = false;
+                RendererHiding.Set(renderers[i], RendererHiding.Reason.Severed, true);
             }
 
             MeshRenderer[] staticRenderers = GetComponentsInChildren<MeshRenderer>(true);
             for (int i = 0; i < staticRenderers.Length; i++)
             {
-                staticRenderers[i].enabled = false;
+                RendererHiding.Set(staticRenderers[i], RendererHiding.Reason.Severed, true);
             }
 
             Collider[] colliders = GetComponentsInChildren<Collider>(true);

@@ -54,6 +54,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                     radiation.ServerClear();
                 }
 
+                if (health.TryGetComponent(out BodyReagents reagents))
+                {
+                    reagents.ServerClear();
+                }
+
                 return CommandResult.Success("Player fully healed");
             }
 

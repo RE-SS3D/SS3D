@@ -52,6 +52,8 @@ The arm, hand, leg, foot and torso items are baked from the human itself (`Healt
 
 Chest and Groin are not severable. Reattachment deferred to Phase 7c surgery.
 
+On the body, `HumanAnatomyController.ApplyVisualSeverance` turns off the part's renderers and colliders and collapses the zone's bone under `HumanArmature` (`head`, `upper_arm_l/r`, `thigh_l/r`) to a scale of 0.001. Clothes need the collapse: one jumpsuit mesh spans five zones, and gloves and shoes sit outside the part, so hiding the part alone left the sleeve, trouser leg, glove and shoe standing. This is a stopgap until the body has proper stumps (owner, 2026-12-15). The body still stands and walks as if the leg were there.
+
 Trigger: zone at **Disabled** + a slash melee hit (`CanSever` on `MeleeDamagePacket`, derived from `BruteType.Slash`) or admin `sever` command (`force` skips the Disabled check). A severed arm or leg takes its share of blood capacity with it (arm 5 %, leg 16 %; `HealthSimulation.BloodCapacity`); the head is excluded.
 
 ### Skeleton colliders → `BodyZone`

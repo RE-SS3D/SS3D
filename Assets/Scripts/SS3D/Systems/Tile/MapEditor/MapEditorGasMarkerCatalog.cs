@@ -1,8 +1,10 @@
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile.GasMarkers;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor
@@ -55,12 +57,13 @@ namespace SS3D.Systems.Tile.MapEditor
             if (AtmosGasMix.Matches(fractions, AtmosGasMix.Air()))
                 return "Air";
 
-            if (SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.GasRegistry != null)
+            if (SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Reagents != null)
             {
-                foreach (GasDefinition gas in atmos.GasRegistry.Definitions)
+                IReadOnlyList<ReagentDefinition> gases = atmos.Reagents.Gases;
+                for (int slot = 0; slot < gases.Count; slot++)
                 {
-                    if (AtmosGasMix.Matches(fractions, AtmosGasMix.Pure(gas.GasId)))
-                        return gas.DisplayName;
+                    if (AtmosGasMix.Matches(fractions, AtmosGasMix.Pure(new GasId((ushort)slot))))
+                        return gases[slot].DisplayName;
                 }
             }
 

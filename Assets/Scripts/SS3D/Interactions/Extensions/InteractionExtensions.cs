@@ -46,9 +46,11 @@ namespace SS3D.Interactions.Extensions
         /// <summary>
         /// Whether the interaction's point (or its target, when it has none) is within the source's reach, measured from the
         /// source's <see cref="IInteractionOriginProvider.ReachOrigin"/> (a hand's shoulder) and not through a reach blocker.
-        /// Every hand verb shares the one reach; none has its own.
+        /// Every hand verb shares the one reach; none has its own. A verb that acts at the point itself, not on the target
+        /// (pouring onto the floor), passes <paramref name="pointMustReach"/>, so a point out of reach fails instead of falling
+        /// back to the target: a client could otherwise send any point on a floor it can touch.
         /// </summary>
-        public static bool RangeCheck(InteractionEvent interactionEvent)
+        public static bool RangeCheck(InteractionEvent interactionEvent, bool pointMustReach = false)
         {
             IInteractionRangeLimit interactionRangeLimit = interactionEvent.Source.GetComponentInTree<IInteractionRangeLimit>(out IGameObjectProvider provider);
             if (interactionRangeLimit == null)
@@ -78,14 +80,20 @@ namespace SS3D.Interactions.Extensions
             RangeLimit range = interactionEvent.Source.GetRange();
 
             // On the server, a moving client's body is drawn behind where it was when it asked: try again from there.
-            return RangeLimit.InReach(sourcePosition, provider as IInteractionReachLead, from => IsReachableFrom(from, range, interactionEvent));
+            return RangeLimit.InReach(sourcePosition, provider as IInteractionReachLead,
+                from => IsReachableFrom(from, range, interactionEvent, pointMustReach));
         }
 
-        private static bool IsReachableFrom(Vector3 sourcePosition, RangeLimit range, InteractionEvent interactionEvent)
+        private static bool IsReachableFrom(Vector3 sourcePosition, RangeLimit range, InteractionEvent interactionEvent, bool pointMustReach)
         {
             if (interactionEvent.HasPoint && range.IsInRange(sourcePosition, interactionEvent.Point))
             {
                 return IsReachUnobstructed(sourcePosition, interactionEvent.Point, interactionEvent.Target);
+            }
+
+            if (pointMustReach)
+            {
+                return false;
             }
 
             // Missing or out-of-range points still range against the target itself.

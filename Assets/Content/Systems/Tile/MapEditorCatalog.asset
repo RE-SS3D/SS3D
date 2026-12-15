@@ -16,7 +16,7 @@ MonoBehaviour:
   - AssetName: APC
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -24,7 +24,7 @@ MonoBehaviour:
   - AssetName: AirAlarm
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -449,6 +449,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: Bucket
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: BurnPatch
     Mode: 2
     Subcategory: 303
@@ -790,6 +799,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DoubleBarrelShotgun
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -883,7 +901,7 @@ MonoBehaviour:
   - AssetName: EmergencyBeacon
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -974,7 +992,7 @@ MonoBehaviour:
   - AssetName: FireAlarm
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -991,7 +1009,7 @@ MonoBehaviour:
   - AssetName: FireExtinguisherCabinet
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1030,6 +1048,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: FloorDrain
+    Mode: 0
+    Subcategory: 104
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: FloorTile
     Mode: 2
     Subcategory: 301
@@ -1452,7 +1478,7 @@ MonoBehaviour:
   - AssetName: LightBulbFixture
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: Lights
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1460,7 +1486,7 @@ MonoBehaviour:
   - AssetName: LightSwitch
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1486,7 +1512,7 @@ MonoBehaviour:
   - AssetName: LightTubeFixture
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: Lights
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1499,7 +1525,383 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: LockerArmory
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerAtmospherics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazard
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardCustodial
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardScience
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardSecurity
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBiohazardVirology
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerBomb
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCE
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCMO
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerCargo
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerChemistry
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerClown
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineering
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineeringElectrical
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEngineeringWelding
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerEvidence
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFire
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFreezer
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerFreezerReinforced
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerGenetics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerHOS
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMedical
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMime
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerMining
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerOxygen
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerQM
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRD
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRadiation
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerReinforced
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerRobotics
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerScience
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: LockerSecure
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerSurgery
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerSyndicate
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerTools
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerVirology
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWarden
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeBlack
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeBlue
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeGreen
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeGrey
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeOrange
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobePurple
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeRainbow
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeRed
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeWhite
+    Mode: 0
+    Subcategory: 104
+    Heading: Lockers
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
+  - AssetName: LockerWardrobeYellow
     Mode: 0
     Subcategory: 104
     Heading: Lockers
@@ -1707,11 +2109,20 @@ MonoBehaviour:
   - AssetName: Mirror
     Mode: 0
     Subcategory: 103
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: Mop
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Mug
     Mode: 2
     Subcategory: 304
@@ -1944,20 +2355,508 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Poster12Gauge
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterAI
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterArf
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterBless
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterBuild
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterCC64K
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterChemicals
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterClean
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterCohiba
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterCola
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterColaNitro
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterColoroid1
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterColoroid2
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterColoroid3
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterComrade
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterCult
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterDiagram1
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterDonk
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterDunkChips
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterED
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterERPNo
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterERPYes
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterEat
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterFunPolice
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterGauss
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterGloves
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterGlovesVandalized
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterGreyTide
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterHonk
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterHonkMother
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
   - AssetName: PosterHorizontal
     Mode: 0
     Subcategory: 103
-    Heading: 
-    Family: 
-    VariantLabel: 
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterKC13DOESNOTEXIST
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterLove
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterMind
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterMind2
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterMissingGloves
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterNTPDA1000
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterNanotrasen
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterNanotrasen2
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterNanotrasen3
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterNanotrasen4
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterObey
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterPodLeft
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterPodRight
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterPuff
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterPunch
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterQuestion
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterRedRum
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterRevolution
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterRobots
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterRock
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSS13
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSS14
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSafe
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterScience
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSmoke
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSpaceLeft
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSpaceRight
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSpessman
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterSyndicateRecruitment
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterTakeMeHome
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterTheCaptainNeedsYou
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family:
+    VariantLabel:
     SearchTags:
     - wall mounts
   - AssetName: PosterVertical
     Mode: 0
     Subcategory: 103
-    Heading: 
-    Family: 
-    VariantLabel: 
+    Heading: Posters
+    Family:
+    VariantLabel:
     SearchTags:
     - wall mounts
   - AssetName: PowerCell
@@ -2188,6 +3087,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: ShoeGaloshes
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: ShoeHiTops
     Mode: 2
     Subcategory: 302
@@ -2224,6 +3132,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: ShotgunShell
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
+  - AssetName: ShotgunShellSpent
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: Sink
     Mode: 0
     Subcategory: 104
@@ -2690,15 +3616,6 @@ MonoBehaviour:
     - item
     - weapons
   - AssetName: SyndicateHardsuit
-    Mode: 2
-    Subcategory: 302
-    Heading: 
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - item
-    - clothing
-  - AssetName: SyndicateHardsuitHelmet
     Mode: 2
     Subcategory: 302
     Heading: 

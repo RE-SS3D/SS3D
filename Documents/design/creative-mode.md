@@ -30,7 +30,7 @@ Four tabs, each sub-tab in the order a room gets built (§13 example A):
 
 | Tab | What it holds | Sub-tabs |
 |---|---|---|
-| **Upper** | Everything the crew walks on, through, or past | **Floors** · **Walls & Windows** · **Doors** · **Wall Panels** (the panelling crew fit from floor tiles, painted face by face; cosmetic) · **Wall Mounts** (lights, switches, alarms, APCs, posters) · **Furniture** (tables, seats, plants, lockers, crates) · **Machines** (anything powered or interactive that stands on the floor: vendors, kitchen and medical machines, SMES and generators, vents and scrubbers, disposal bins) · **Decals** · **Floor Paint** (department colours; cosmetic) |
+| **Upper** | Everything the crew walks on, through, or past | **Floors** · **Walls & Windows** · **Doors** · **Wall Panels** (the panelling crew fit from floor tiles, painted face by face; cosmetic) · **Wall Mounts** (lights, switches, alarms, APCs, posters) · **Furniture** (tables, seats, plants, lockers, crates) · **Machines** (anything powered or interactive that stands on the floor: vendors, kitchen and medical machines, SMES and generators, vents and scrubbers, disposal bins) · **Decals** · **Floor Paint** (department colours; cosmetic) · **Liquids** (spills: water, blood, oil and the rest; below) |
 | **Lower** | The runs laid under the floor, dragged out tile by tile | **Subfloor** (plenum, lattice, catwalk) · **Cables** · **Gas Pipes** (with the valves, pumps, filters, mixers and meters that sit inline on them) · **Disposal Pipes** |
 | **Items** | Anything lying loose at round start, grouped by what it *is*, not who uses it | **Tools** · **Materials & Parts** · **Clothing** · **Medical** · **Food & Drink** · **Devices** (IDs, PDAs, headsets, radios) · **Weapons** · **Misc** |
 | **Scripts** | The markers of §2's list — things a player never sees as an object | **Spawn Points** (jobs and antagonists) · **Rooms** (areas, §7) · **Starting Air** · **Creatures** (space carp, `npcs.md` §7) |
@@ -56,6 +56,10 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 - **Creatures** — a marker on a tile holds one creature, which is there when the round starts (/tg/ `_maps/`, mobs placed on the map). Placed while building, it comes alive at once.
 - **Areas** — painted onto tiles, each with a **name, department and access** (§7).
 - **Starting air** — enclosed rooms start the round full of breathable air; the author can mark a room as vacuum or as holding something else.
+
+**Liquid hangs in the air until the round runs.** A placed liquid floats over its tile as a ball, as big as the amount picked. When the author closes the editor, it falls and spreads as any spill would (`cleaning.md` §2). Placing on a ball that is already there adds to it, and the two mix. This way an author sets up a spill in peace and watches it happen. **Delete** on the Liquids tab takes liquid away from the ball and from what lies on that floor, spilled in the round or not; taking all of it clears the footprints and drips too. Drag it, with the amount turned up, to clear a room (owner, 2026-12-11). An amount runs from a litre to a flood of 1000 L. Hold the click on a tile and turn the wheel to change it, as when filling a locker, and let go to place it. **Delete** takes that many litres away, not the whole tile: 10 L off a 50 L ball leaves 40 L, and an amount bigger than what's there clears it, prints and all (owner, 2026-12-11). Pointing at a tile on the Liquids tab says what it holds: the ball, and the litres of each liquid on its floor with how deep it stands (owner, 2026-12-11).
+
+**The spill belongs to the map.** It is saved, and every round on that map starts with it on the floor. The editor still shows where it was placed after it has fallen, so it can be erased or added to. The map keeps what the author placed, not what the playtest made of it: blood from a fight or a puddle that dried changes nothing in the file.
 
 ## 3. Placing and configuring
 
@@ -100,7 +104,7 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 - **Atmos**: pressure, temperature, gas mix and volume, and every attached device with **Locate**. Clicking a device between two networks traces both and labels which side is which.
 - **Power**: supply against demand, each generator's output, each SMES's charge and rate in and out, and each APC's charge, channels and breaker. Clicking a room shows its APC and the machines it powers.
 
-**Live, and pausable.** The views show the station as it runs, so an author can watch a room fill or a battery drain during a playtest (§9). Admins can also **pause** atmospherics and power and **step** them one tick at a time. Creatures hold still while paused (`npcs.md` §7). Open-server builders can't, because pausing stops the round for everyone else on it.
+**Live, and pausable.** The views show the station as it runs, so an author can watch a room fill or a battery drain during a playtest (§9). Admins can also **pause** atmospherics, power and liquids and **step** them one tick at a time. Creatures hold still while paused (`npcs.md` §7). Open-server builders can't, because pausing stops the round for everyone else on it.
 
 **Colours stay put.** Networks split and merge as you edit. When they do, the larger side keeps its colour, so the picture doesn't reshuffle every time a pipe is placed.
 
@@ -145,7 +149,7 @@ The check runs in two places:
 
 ## 9. Saving, playtesting and promotion
 
-**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points and starting air. Save as often as you like, under different names.
+**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points, starting air and placed liquids. Save as often as you like, under different names.
 
 **The edit → playtest → edit loop.** Editing happens inside a running round: an admin with a body opens the editor on the live station, builds, closes it and plays what they built straight away. Ending the round unloads the station, so edits must be saved before then. An admin who presses Stop with unsaved edits is asked to **save and stop, discard and stop, or cancel**. A round that ends any other way (timer, gamemode) saves unsaved edits as a separate `<map>-autosave` file and never overwrites the original. A saved map can be picked for the next round (`round-config.md` §2). That loop is the whole point of the tool.
 

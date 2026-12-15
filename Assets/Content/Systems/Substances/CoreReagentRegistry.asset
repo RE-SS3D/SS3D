@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _definitions:
   - {fileID: 11400000, guid: d99e98a85a454aa78e8ba7c97cd24aac, type: 2}
+  - {fileID: 11400000, guid: bb24967d334c84fc19e7fa535a5ad4ae, type: 2}
+  - {fileID: 11400000, guid: 6a83f7f53288f1778b1bea0eed881e2f, type: 2}
   - {fileID: 11400000, guid: a87e4464db394d5f8654200fb1ff86b5, type: 2}
   - {fileID: 11400000, guid: 3811b090211345b4a26e045f79fff852, type: 2}
   - {fileID: 11400000, guid: 73d3a657fbd843ca9322010b37e41b65, type: 2}
@@ -26,6 +28,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: aac1941aff774d5ab972fd3e383aafa9, type: 2}
   - {fileID: 11400000, guid: 2790780abf304121b7f122d82f510904, type: 2}
   - {fileID: 11400000, guid: eb67435b0bc447298afa11fac5c9cdb7, type: 2}
+  - {fileID: 11400000, guid: 4dcc3c1a476c27f4886163142f70483f, type: 2}
+  - {fileID: 11400000, guid: 0ae96d67e4efbf1478f8fe8aad3b2ff7, type: 2}
+  - {fileID: 11400000, guid: f8923b10a74970d4bb0efb29c5c61506, type: 2}
+  - {fileID: 11400000, guid: 5b8e10fda5d7fc64fafc818a26b4c790, type: 2}
+  - {fileID: 11400000, guid: 3c451af04b4301243b6b767ed2fe53ae, type: 2}
+  - {fileID: 11400000, guid: 61482e7d8be0d5f548496b8c7873ef40, type: 2}
+  - {fileID: 11400000, guid: 57a372fd015dd25459dd98b021f48be3, type: 2}
   _recipes:
   - {fileID: 11400000, guid: 4c87f851692e4b1d895af4e855164690, type: 2}
   - {fileID: 11400000, guid: 25c08252d52442beafe3c922a0732301, type: 2}

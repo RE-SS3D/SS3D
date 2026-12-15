@@ -28,7 +28,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - `ConstructionCellRules.cs`: cell shape and validity (hull hole, bare plating, clear floor, wreckage), shared client/server
 - `ConstructionInteractions.cs`: discovers `AssemblyStepInteraction`s via `TileAssemblyHost` for tools, materials, and hover outlines
 - `ConstructionApply.cs`: server tile mutation helpers (`TryApplyCell`, `TryApplyObject`, `Repair`, `GiveReturns`, `ResultNameFor`, `ReturnNameFor`)
-- `ConstructionPlacementSubSystem.cs`: hull-hole ghost, cell ServerRpc and timer, work cues (`.Cues.cs`, registered onto `AssemblyToolAudio`)
+- `ConstructionPlacementSubSystem.cs`: hull-hole ghost (`ConstructionGhostPresenter`), cell ServerRpc and timer, work-cue RPCs (`.Cues.cs`, registered onto `AssemblyToolAudio`); client presentation in `ConstructionWorkCuePlayer` and `ConstructionWorkVfx` (rising `CollapseDust` smoke, `DebrisSpriteVfx` material particles, and `RendererHiding.Reason.InUse` consumable hiding while keeping tools visible)
 - `ConstructionFloorTiles.cs`: floor ↔ tile item kinds and `NotPryable`
 - `ConstructionTool.cs`, `ConstructionMaterial.cs`, `ConstructionInput.cs`: held-item markers
 - `WallPanels.cs`, `WallPanelPieces.cs`: wall panelling (fit, pry, pieces per wall shape); editor `WallPanelRecipe`
@@ -44,7 +44,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 ## Pitfalls
 
 - **Catalog names are reference names, not asset file names.** `GenericObjectSo.NameString` is the prefab's `ObjectAssetReference` name: the carpet floor is `FancyCarpetRed`, dirt is `TileDirt1`, the grey floor's asset is `TIleGrey` but its name is `TileGrey`. A table keyed on file names silently matches nothing; `ConstructionCoverageTests` catches floors and walls.
-- **Hidden child renderers come back.** `PlacedTileObject.EnableAllChildRenderers` re-enables every child renderer on the in-AOI host path, so stage prefabs contain only the meshes they show.
+- **Stage prefabs contain only the meshes they show.** A disabled child layer is one more renderer for FishNet's host cache and the map editor's bulk writers to get wrong.
 - **A non-airtight wall must also clear its edges.** Atmos flow reads `BlockedEdges`, so a girder gets `BlockedEdges = 0`, not only `IsAirtight = false`; `TileUnderfloorVisibility` treats only airtight walls as covering, or plating disappears under an open girder.
 - **The ladder names the classic walls.** A map tagged `experimental_walls` refuses `SteelWall` and `SteelWindow` (`WallSetNotForThisMap`), so a step that read `rule.ResultName` directly welded for its full time there and built nothing. Resolve a result through `ConstructionApply.ResultNameFor`, and match a named target through `ExperimentalWallRules.ClassicFor`. `ConstructionLadderTests.EveryResult_IsBuildableOnBothWallSets` guards the results.
 - **Wreckage is not a target.** It has no collider or `Selectable`; "Clear wreckage" is offered on the plating or floor under it, and placement goes through `TileSubSystem.KeepWreckage()` so construction does not delete it (the Map Editor still does).

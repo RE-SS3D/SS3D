@@ -343,7 +343,8 @@ namespace SS3D.Tests.EditMode
             MapEditorCatalog catalog = BuildCommittedCatalog();
 
             // Decals has no committed decals since floor paint replaced the department-corner stand-in: it stays hidden.
-            foreach (MapEditorSubTab row in MapEditorSubTabs.All.Where(row => row.Id != MapEditorSubcategory.Decals))
+            // Liquids lists the running station's reagents, so it is empty here (MapEditorLiquidTests).
+            foreach (MapEditorSubTab row in MapEditorSubTabs.All.Where(row => row.Id is not (MapEditorSubcategory.Decals or MapEditorSubcategory.Liquids)))
                 Assert.IsTrue(catalog.IsShown(row, restrictedPalette: false), $"{MapEditorSubTabs.PathOf(row.Id)} is empty");
         }
 
@@ -351,7 +352,7 @@ namespace SS3D.Tests.EditMode
         public void SubTabs_AreInTheDesignOrder()
         {
             CollectionAssert.AreEqual(
-                new[] { "Floors", "Walls & Windows", "Doors", "Wall Panels", "Wall Mounts", "Furniture", "Machines", "Decals", "Floor Paint" },
+                new[] { "Floors", "Walls & Windows", "Doors", "Wall Panels", "Wall Mounts", "Furniture", "Machines", "Decals", "Floor Paint", "Liquids" },
                 Labels(MapEditorMode.Upper));
             CollectionAssert.AreEqual(new[] { "Subfloor", "Cables", "Gas Pipes", "Disposal Pipes" }, Labels(MapEditorMode.Lower));
             CollectionAssert.AreEqual(

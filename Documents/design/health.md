@@ -36,7 +36,7 @@ The environment damages the body directly, without a weapon:
 - **Heat and cold** — burn on every exposed zone while you stand in it, reduced by the environmental protection of what you wear (`armor.md` §1, §3).
 - **Low pressure** — oxy debt (nothing to breathe) plus damage to the lungs themselves. Pressure wears the lungs down only so far: someone pulled out of a breach still recovers in clean air, if more slowly. Only weapons take the lungs lower.
 - **Thin air** — below about 12 kPa of oxygen, breathing builds oxy debt; between that and normal air, you still recover, just more slowly.
-- **Toxic gas** — toxin, through the lungs.
+- **Toxic gas** — through the lungs into the bloodstream, where it becomes toxin as it metabolises, the same path as a poison you drink (`chemistry.md` §8). Toxin keeps building for a while after you leave the gas, and an antitoxin treats both the same way. (Planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5; until then plasma in the air raises toxin directly.)
 - **Radiation** — from a running or delaminating supermatter (`electricity.md` §2). Radiation that reaches someone leaves them **irradiated** for a while, as /tg/'s irradiated status does (`code/datums/status_effects/debuffs/radiation.dm`). While irradiated, toxin builds in the blood faster than the liver clears it, and every half-minute or so a burn blisters a random zone. It is its own condition, not a share of the toxin pool, so it wears off over minutes, sooner with antitoxin (§6), whatever else is in the blood. Being irradiated shows the radiation alert (`main-hud.md` §9), and a health scanner reports it. A full radiation suit keeps it out (`armor.md` §3). /tg/'s mutations and hair loss are not part of it. Unlike /tg/, which ignores a pulse on someone already irradiated, each further pulse adds a quarter dose up to a full one, so standing in the radiation keeps the load up instead of letting a first light dose run out. Walls and windows between the source and a person weaken it by /tg/'s insulation values: wall 0.7, reinforced wall 0.6, window 0.9, reinforced window 0.8, airlock and firelock 0.7, girder 0.9, open door 1.0 ([supermatter-engine](../archive/plans/supermatter-engine.plan.md), decision 47).
 
 A sealed suit blocks the pressure effects on the lungs; internals supply breath and keep toxic gas out (`armor.md` §3).
@@ -116,7 +116,9 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 
 **Burnt skin soots.** A zone's skin blackens with its burn damage and clears as the burn heals (`atmospherics.md` §9). It is cosmetic; the burn itself is what hurts.
 
-**Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. Severing the head is decapitation (§4). A severed limb takes its share of the body's blood with it — about 5 % for an arm, 16 % for a leg — so the body is smaller from then on: the blood ratio doesn't jump, but every later wound drains a bigger share of what's left (§2).
+**Brute shows on the body and on what it wears.** A zone's skin bruises from the Bruised tier, spreading and darkening as damage builds, and opens into red cuts from the Wound tier. Slashes are long cuts across the limb, punctures are round holes, and a blunt hit bruises more than it cuts. Cloth worn over the zone shows the same damage: it scuffs, then tears, with blood soaked round each tear. Like soot, the marks follow the zone's damage and heal with it, and a garment shows its wearer's wounds only while worn. This departs from /tg/, which draws its damage overlays under the uniform and only the bleeding over it: in 3D a jumpsuit covers most of the body, so a shot leg would look unhurt (the owner's call, 2026-12-15).
+
+**Severing needs both damage and an edge.** A limb can only be cut off once it's already Disabled, and only by a sharp weapon (a blade, an axe). Blunt trauma breaks a limb but never removes it. The one exception is the debug double-barrel ([combat](combat.md) §3), which severs whatever it hits, for testing wounds. Severing the head is decapitation (§4). A severed limb takes its share of the body's blood with it — about 5 % for an arm, 16 % for a leg — so the body is smaller from then on: the blood ratio doesn't jump, but every later wound drains a bigger share of what's left (§2).
 
 **Brute has a subtype** (`combat.md` §2). Slashing wounds bleed half again as fast as piercing ones, blunt ones half as fast; blunt trauma breaks a limb sooner. The tiers above are the same for all three.
 
@@ -138,6 +140,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 ### Field treatment — physical
 - Bandages/gauze — stop or slow bleeding, gradual brute healing over time
 - Burn dressing — gradual burn healing
+- Brute patch — heals 25 brute on the targeted body part at once and is used up, on yourself or someone else (owner, 2026-12-14; at once rather than gradual until chemistry applies it over time)
 - Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4)
 - Helping up — pull a Downed body back to its feet sooner than it would stand on its own (§4)
 
@@ -159,10 +162,10 @@ Organ transplants, cybernetics, prosthetics and limb reattachment are out of sco
 
 ## 7. HUD touchpoints
 
-Not a redesign of the main HUD doc's vitals cluster (§5) — a note on what its bars mean:
+Not a redesign of the main HUD doc's vitals column (§5) — a note on what it reads:
 
-- The brute/burn bars read as the *worst-affected limb*, not a whole-body sum — matches the "only draws the eye when something's actually wrong" rule better than an averaged number would.
-- The toxin/oxy bars are true systemic values sourced from organ function and blood state, not per-limb stats.
+- The health icon's band is /tg/'s share of max health, with this body's damage summed as /tg/ sums its own: 100, less the brute and burn on every part still attached, less the oxygen and toxin loss, each of those two counting 100 at its critical line (§4). A lost limb's damage leaves the sum with it, as a dismembered part's does in /tg/. Crit and dead are the body's own states, not a number at zero, so the icon never says CRIT. before the body is critical.
+- The body icon colours each part by its own brute and burn, so the worst-affected limb shows where it is rather than in an average.
 - **Self-examine** (`examine.md` §7) describes your condition in plain sentences ("your left arm is badly bruised", "you feel light-headed", "you feel faint and cold", "you're short of breath" once you're down to about one lung's worth). A per-limb and organ readout is a later pass.
 - **Alerts** (`main-hud.md` §9) surface what's acute and actionable: **Bleeding** for active blood loss, **Shock** for rising shock and **Cardiac arrest** for a stopped heart, each with a warning and a critical severity.
 - **Feeling shock rise.** Screen-space feedback steps up with shock: the edges darken and desaturate, sound muffles, and the view sways once collapse is near. While incoming pain is still building (§4) and would take you down, a heartbeat thump and a pulsing screen warn you: you are on the clock, and this is the moment for a last action.

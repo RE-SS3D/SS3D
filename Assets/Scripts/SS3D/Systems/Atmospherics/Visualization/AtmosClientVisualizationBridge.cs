@@ -37,7 +37,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 return;
 
             GasVisualProfileBuilder.GpuSet gasProfiles =
-                GasVisualProfileBuilder.Build(_atmos != null ? _atmos.GasRegistry : null);
+                GasVisualProfileBuilder.Build(_atmos != null ? _atmos.Reagents : null);
             AtmosRenderContext.SetSnapshot(_atlas.BuildSnapshot(gasProfiles));
         }
     }

@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile.GasMarkers;
 using System;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 {
     public sealed partial class MapEditorView
     {
-        private const string GasMarkerPopover = "gasMarker";
+        internal const string GasMarkerPopover = "gasMarker";
         private const string CustomMix = "Custom";
         private const string VacuumMix = "Vacuum";
 
@@ -94,9 +95,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         private void AddGasMarkerMixField(VisualElement container, GasMarkerRecord draft, VisualElement pressureRow, VisualElement customRows)
         {
-            IReadOnlyList<GasDefinition> gases = KnownGases();
+            IReadOnlyList<ReagentDefinition> gases = KnownGases();
             List<string> names = new() { "Air" };
-            foreach (GasDefinition gas in gases)
+            foreach (ReagentDefinition gas in gases)
                 names.Add(gas.DisplayName);
             if (draft.Kind == GasMarkerKind.RoomAir)
                 names.Add(VacuumMix);
@@ -128,7 +129,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         // Null for Custom, whose rows keep the mix as it stands.
-        private static float[] FractionsFor(string choice, IReadOnlyList<GasDefinition> gases)
+        private static float[] FractionsFor(string choice, IReadOnlyList<ReagentDefinition> gases)
         {
             if (choice == CustomMix)
                 return null;
@@ -136,16 +137,16 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (choice == VacuumMix)
                 return AtmosGasMix.Vacuum();
 
-            foreach (GasDefinition gas in gases)
+            for (int slot = 0; slot < gases.Count; slot++)
             {
-                if (gas.DisplayName == choice)
-                    return AtmosGasMix.Pure(gas.GasId);
+                if (gases[slot].DisplayName == choice)
+                    return AtmosGasMix.Pure(new GasId((ushort)slot));
             }
 
             return AtmosGasMix.Air();
         }
 
-        private void RebuildGasMarkerCustomRows(VisualElement rows, IReadOnlyList<GasDefinition> gases)
+        private void RebuildGasMarkerCustomRows(VisualElement rows, IReadOnlyList<ReagentDefinition> gases)
         {
             rows.Clear();
             float[] fractions = _vm.GasMarkerDraft.GasFractions;
@@ -153,9 +154,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             foreach (float fraction in fractions)
                 total += fraction;
 
-            foreach (GasDefinition gas in gases)
+            for (int id = 0; id < gases.Count; id++)
             {
-                int id = gas.Id;
+                ReagentDefinition gas = gases[id];
                 float share = id < fractions.Length && total > 0f ? fractions[id] / total * 100f : 0f;
                 rows.Add(new Label($"{gas.DisplayName} (%)"));
                 TextField percent = new() { name = $"gas-marker-percent-{id}", value = FormatNumber(share) };
@@ -206,10 +207,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             return copy;
         }
 
-        private static IReadOnlyList<GasDefinition> KnownGases() =>
-            SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.GasRegistry != null
-                ? atmos.GasRegistry.Definitions
-                : Array.Empty<GasDefinition>();
+        private static IReadOnlyList<ReagentDefinition> KnownGases() => SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Reagents != null
+            ? atmos.Reagents.Gases : Array.Empty<ReagentDefinition>();
 
         private static string FormatNumber(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 

@@ -32,6 +32,21 @@ namespace SS3D.Systems.Health
             { BodyZone.RightLeg, Items.HumanLegRight },
         };
 
+        // The bone each severable zone hangs from. Hiding the part's renderers leaves the clothes over it (one jumpsuit
+        // mesh spans five zones, and gloves and shoes sit outside the part), so severing also collapses this bone, which
+        // takes everything skinned or parented below it: a stopgap until the body has proper stumps (owner 2026-12-15).
+        private static readonly Dictionary<BodyZone, string> ZoneBoneNames = new()
+        {
+            { BodyZone.Head, "head" },
+            { BodyZone.LeftArm, "upper_arm_l" },
+            { BodyZone.RightArm, "upper_arm_r" },
+            { BodyZone.LeftLeg, "thigh_l" },
+            { BodyZone.RightLeg, "thigh_r" },
+        };
+
+        // Almost nothing rather than zero, so code that inverts a bone's matrix or measures it never divides by zero.
+        private const float CollapsedBoneScale = 0.001f;
+
         private HumanHealthController _health;
         private Entity _entity;
         private readonly Dictionary<BodyZone, AnatomyNode> _zoneRoots = new();
@@ -68,6 +83,7 @@ namespace SS3D.Systems.Health
             }
 
             DisableZoneColliders(zone);
+            CollapseZoneBone(zone);
         }
 
         public void ExecuteServerSeverance(BodyZone zone)
@@ -143,6 +159,23 @@ namespace SS3D.Systems.Health
             }
 
             return null;
+        }
+
+        // Searched under the armature only: the parts nested in the body name their own bones "Bone <name>", but a held
+        // item or a garment could still be called "head".
+        private void CollapseZoneBone(BodyZone zone)
+        {
+            Transform armature = FindChildTransform(_health.transform, "HumanArmature");
+            if (armature == null || !ZoneBoneNames.TryGetValue(zone, out string boneName))
+            {
+                return;
+            }
+
+            Transform bone = FindChildTransform(armature, boneName);
+            if (bone != null)
+            {
+                bone.localScale = Vector3.one * CollapsedBoneScale;
+            }
         }
 
         private void DisableZoneColliders(BodyZone zone)

@@ -57,11 +57,11 @@ namespace EditorTests
         }
 
         [Test]
-        public void RestDistance_BodiesTrailAtEightyCentimetres()
+        public void RestDistance_BodiesTrailJustClearOfTheDragger()
         {
-            // Owner hand test 2026-11-20: a metre plus the pull's lag left too wide a gap.
-            Assert.AreEqual(0.8f, DragRules.RestDistance(isBody: true, startDistance: 2.2f), 1e-4f);
-            Assert.AreEqual(0.8f, DragRules.RestDistance(isBody: true, startDistance: 0.3f), 1e-4f);
+            // Owner hand tests: a metre plus the pull's lag left too wide a gap (2026-11-20), and so did 0.8 m (2026-12-14).
+            Assert.AreEqual(0.65f, DragRules.RestDistance(isBody: true, startDistance: 2.2f), 1e-4f);
+            Assert.AreEqual(0.65f, DragRules.RestDistance(isBody: true, startDistance: 0.3f), 1e-4f);
         }
 
         [Test]
@@ -373,6 +373,61 @@ namespace EditorTests
         public void Sweep_AlreadyTouchingDoesNotMoveOrBackUp()
         {
             Assert.AreEqual(Vector3.zero, DragRules.SweptStep(new Vector3(0.5f, 0f, 0f), hit: true, hitDistance: 0f));
+        }
+
+        [Test]
+        public void ReelIn_ShortensTheRopeAtItsSpeedDownToTheHoldAndNeverLengthensIt()
+        {
+            Assert.AreEqual(2f - (DragRules.ReelSpeed * 0.1f), DragRules.ReelIn(2f, 0.5f, 0.1f), 1e-5f);
+            Assert.AreEqual(0.5f, DragRules.ReelIn(0.6f, 0.5f, 1f), 1e-5f, "and stops at the hold");
+            Assert.AreEqual(0.3f, DragRules.ReelIn(0.3f, 0.5f, 1f), 1e-5f, "a rope already shorter stays slack");
+        }
+
+        [Test]
+        public void BoxReach_IsHowFarTheBoxGoesFromItsPivotTowardTheDragger()
+        {
+            Vector3 extents = new(0.4f, 1f, 0.3f);
+
+            Assert.AreEqual(0.4f, DragRules.BoxReach(Vector3.zero, extents, Vector3.right), 1e-5f, "its half width to the side");
+            Assert.AreEqual(0.3f, DragRules.BoxReach(Vector3.zero, extents, Vector3.back), 1e-5f, "its half depth behind");
+            Assert.AreEqual(0.5f, DragRules.BoxReach(new Vector3(0f, 0f, -0.2f), extents, Vector3.back), 1e-5f,
+                "a box off its pivot reaches further on that side");
+            Assert.AreEqual(0.7f / Mathf.Sqrt(2f), DragRules.BoxReach(Vector3.zero, extents, new Vector3(1f, 5f, 1f)), 1e-5f,
+                "to a corner, on the deck plane");
+        }
+
+        [Test]
+        public void FurnitureIsHeldWithItsNearSideAHandsRoomFromTheDragger()
+        {
+            Assert.AreEqual(0.4f + DragRules.FurnitureHoldGap, DragRules.FurnitureHoldDistance(0.4f), 1e-5f);
+            Assert.That(DragRules.FurnitureHoldGap, Is.GreaterThan(0.25f), "clear of the dragger's 0.25 m capsule");
+        }
+
+        [Test]
+        public void Slide_TurnsWhatIsLeftAlongTheWall()
+        {
+            Vector3 delta = new(-0.4f, 0f, 0.3f);
+            Vector3 moved = new(-0.1f, 0f, 0.075f);
+
+            Vector3 rest = DragRules.SlideRemainder(delta, moved, Vector3.right);
+
+            Assert.AreEqual(0f, rest.x, 1e-4f, "nothing more goes into the wall");
+            Assert.AreEqual(0.225f, rest.z, 1e-4f, "the part along the wall carries on");
+        }
+
+        [Test]
+        public void Slide_HeadOnIntoAWallLeavesNothing()
+        {
+            Assert.AreEqual(Vector3.zero, DragRules.SlideRemainder(new Vector3(-0.5f, 0f, 0f), Vector3.zero, Vector3.right));
+        }
+
+        [Test]
+        public void Slide_StaysOnTheDeckPlane()
+        {
+            Vector3 rest = DragRules.SlideRemainder(new Vector3(-0.4f, 0.2f, 0.3f), Vector3.zero, new Vector3(1f, 0.5f, 0f));
+
+            Assert.AreEqual(0f, rest.y);
+            Assert.AreEqual(0f, rest.x, 1e-4f);
         }
 
         [Test]

@@ -126,6 +126,8 @@ StationVaryings StationForwardVertex(StationAttributes input)
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 #include "StationFlatLighting.hlsl"
 #include "StationScorch.hlsl"
+#include "StationSoles.hlsl"
+#include "StationWounds.hlsl"
 
 // Tangent frame from screen-space derivatives: many station meshes (floor tiles)
 // ship without usable tangents. Clamped so palette meshes whose UVs are all one
@@ -178,16 +180,20 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     float3 sootNormalWS = normalize(input.normalWS);
     float soot = Station_Soot(input.positionWS, sootNormalWS);
     float2 blood = max(Station_Blood(input.bloodPosition), Station_Spatter(input.positionWS, sootNormalWS));
-    // A sooted or bloodied person (CharacterSootView): one capsule search for both.
+    // A sooted, hurt or bloodied person (CharacterSootView): one capsule search for all three. Wounds go under the
+    // soot and blood.
     if (_SS3DSootCount > 0.5)
     {
         StationCapsule capsule = Station_NearestCapsule(input.positionWS);
         soot = max(soot, Station_CharacterSoot(capsule, sootNormalWS));
         blood = max(blood, Station_CharacterBlood(capsule, sootNormalWS));
+        albedo = Station_WoundAlbedo(albedo, Station_CharacterWound(capsule));
     }
 
     albedo = Station_ScorchAlbedo(albedo, soot);
     albedo = Station_BloodAlbedo(albedo, blood);
+    albedo = Station_SoleAlbedo(albedo, input.positionWS);
+    albedo = Station_WetAlbedo(albedo, input.positionWS);
 
     StationSurface surface;
     surface.albedo = albedo;

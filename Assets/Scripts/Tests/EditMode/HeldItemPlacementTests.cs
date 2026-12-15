@@ -80,6 +80,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("M4")]
         [TestCase("M16A1")]
         [TestCase("C20R")]
+        [TestCase("DoubleBarrelShotgun")]
         [TestCase("LaserRifle")]
         [TestCase("IonRifle")]
         [TestCase("Flamethrower")]

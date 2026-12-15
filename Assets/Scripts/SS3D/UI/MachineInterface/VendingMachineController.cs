@@ -127,11 +127,10 @@ namespace SS3D.UI.MachineInterface
             Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(stock.Product.PrefabAsset.Id, _dispensingTransform.position, Random.rotation);
             if (item != null && item.TryGetComponent(out Rigidbody body))
             {
-                body.isKinematic = false;
                 Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
                 float flight = Mathf.Max(0.25f, ThrowRules.FlightSeconds(item.transform.position, target));
-                body.linearVelocity = ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight);
-                body.angularVelocity = Random.insideUnitSphere * 8f;
+                item.ServerLaunch(ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight),
+                    Random.insideUnitSphere * 8f);
             }
 
             PushLog($"{stock.Product.NameString} flung from the slot");

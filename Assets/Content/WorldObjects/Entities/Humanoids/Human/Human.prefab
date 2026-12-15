@@ -7356,6 +7356,9 @@ GameObject:
   - component: {fileID: 8832273843761386658}
   - component: {fileID: 6856016578994995}
   - component: {fileID: 3085790217391912724}
+  - component: {fileID: 6490054982335700285}
+  - component: {fileID: 8987133010405415791}
+  - component: {fileID: 887425984682479353}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -7641,6 +7644,7 @@ MonoBehaviour:
   _combatRunSpeedFactor: 0.5
   _peacefulRunSpeedFactor: 0.8
   _movementTarget: {fileID: 282733360052666326}
+  _maxAimHeightAboveFeet: 1.32
   TargetMovement: {x: 0, y: 0, z: 0}
   _characterController: {fileID: 3812744165389046210}
   _staminaController: {fileID: 3788807725072305327}
@@ -8081,6 +8085,52 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &6490054982335700285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7faa6af70846a9459fa5fa08f42f5e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodySoles
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
+  _soleAhead: 0.03
+  _shoeLength: 0.3
+  _footLength: 0.25
+--- !u!114 &8987133010405415791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1123dacbf2bc8f349bdf44f18d2b9455, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BodyWaste
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &887425984682479353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 969121fa8d7993ef6bb9e9200d5f7770, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.BodyReagents
+  _health: {fileID: 5857269694861021747}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0
@@ -8188,7 +8238,6 @@ GameObject:
   - component: {fileID: 3713374585312709986}
   - component: {fileID: 3513186740735996365}
   - component: {fileID: 7504422169659767887}
-  - component: {fileID: 4808690731743721977}
   m_Layer: 12
   m_Name: ExoSuitContainer
   m_TagString: Untagged
@@ -8263,19 +8312,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _clothType: 6
---- !u!114 &4808690731743721977
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6663069338460548992}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c93271717b6a95dda889b0197922db1e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ExoSuitStorageCondition
-  _suitStorageContainer: {fileID: 1451069538781499104}
 --- !u!1 &6697434752520298150
 GameObject:
   m_ObjectHideFlags: 0
@@ -11296,6 +11332,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: HumanArmLeft
       objectReference: {fileID: 0}
+    - target: {fileID: 3032641988996713381, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 3396458195849632994, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
       propertyPath: _addedNetworkObject
       value: 
@@ -11596,6 +11636,10 @@ PrefabInstance:
       propertyPath: <ParentNetworkObject>k__BackingField
       value: 
       objectReference: {fileID: 2930813178971533500}
+    - target: {fileID: 5080778394067320351, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 5082936104091796996, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _clothType
       value: 11
@@ -13025,6 +13069,10 @@ PrefabInstance:
       propertyPath: m_ConnectedBody
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 3304763569309310755, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 3470038122221450171, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
       propertyPath: m_Name
       value: HumanLegLeft
@@ -13128,6 +13176,10 @@ PrefabInstance:
     - target: {fileID: 2418581071287317477, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
       propertyPath: _componentIndexCache
       value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 3122482809118279502, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 4141506556262511318, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
       propertyPath: m_ConnectedBody
@@ -15687,6 +15739,10 @@ PrefabInstance:
     - target: {fileID: 4279001472743594244, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5499297273561924029, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 6507471529011674069, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
       propertyPath: m_ConnectedBody

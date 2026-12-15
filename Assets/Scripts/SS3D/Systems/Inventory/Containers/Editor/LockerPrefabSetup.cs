@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Linq;
 using SS3D.Systems.Furniture;
 using UnityEditor;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
-    /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): wires what the three lockers do. Each root
+    /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): wires what lockers do. Each root
     /// gets <see cref="Draggable"/> (Documents/archive/plans/drag-and-zero-g.plan.md, M15), <see cref="LockerDoor"/> on its
     /// door leaf and <see cref="LockerSpill"/>; its storage gets <see cref="LockerContents"/>. The Animators go: the door
     /// swings itself. Idempotent.
@@ -15,17 +16,15 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     {
         private const string DoorName = "Door";
 
-        public static readonly string[] LockerPaths =
-        {
-            "Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab",
-            "Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerSecure.prefab",
-            "Assets/Content/WorldObjects/Furniture/Storage/Lockers/SecurityLocker.prefab",
-        };
+        public static string[] LockerPaths => new[] { "Locker", "LockerSecure", "SecurityLocker" }
+            .Concat(LockerVariantSetup.Names)
+            .Select(name => LockerVariantSetup.Prefabs + name + ".prefab")
+            .ToArray();
 
         /// <summary>How many lockers it changed.</summary>
         public static int SetupAll()
         {
-            int changed = 0;
+            int changed = LockerVariantSetup.SetupAll();
             foreach (string path in LockerPaths)
             {
                 GameObject root = PrefabUtility.LoadPrefabContents(path);

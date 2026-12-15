@@ -1,4 +1,5 @@
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -43,7 +44,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public static AtmosCellVisualMetrics Compute(
             AtmosCellDebugInfo info,
             AtmosSimulation simulation,
-            GasRegistry registry = null)
+            ReagentRegistry registry = null)
         {
             float o2 = simulation.GetMoles(info.Coord, AtmosConstants.Oxygen);
             float n2 = simulation.GetMoles(info.Coord, AtmosConstants.Nitrogen);
@@ -125,7 +126,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         public static void LogChamberSummary(
             AtmosSimulation simulation,
-            GasRegistry registry,
+            ReagentRegistry registry,
             TileCoord center,
             int radiusX,
             int radiusZ)

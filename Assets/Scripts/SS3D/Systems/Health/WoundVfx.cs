@@ -1,9 +1,12 @@
 using Coimbra;
+using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,17 +16,28 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Per-zone bleeding VFX: continuous trickle streams, on-hit impact spray,
-    /// body wound decals, and floor blood accumulation.
+    /// body wound decals, and the blood that falls to the floor.
     /// Trickle intensity scales with synced <see cref="HealthSnapshot"/> bleed rates;
     /// impact spray is driven by damage Rpc (not bleed-onset alone).
-    /// An <see cref="IBloodCover"/> keeps a zone's trickle and decals from showing, never the spray.
+    /// An <see cref="IBloodCover"/> keeps a zone's trickle, decals and floor blood in, never the spray.
+    /// The floor's blood is the server's (<see cref="FloorLiquidSubSystem.ServerDrip"/>), so everyone sees the same trail;
+    /// the rest is each client's own.
     /// </summary>
     public class WoundVfx : MonoBehaviour
     {
         // BleedingRateForSeverity(Severed) — used to normalize VFX intensity 0..1.
         private const float ReferenceBleedRate = 2f;
-        private const float FloorDecalIntervalMinSeconds = 0.22f;
-        private const float FloorDecalIntervalMaxSeconds = 1.2f;
+        // Seconds between two drips on the floor, of a body that bleeds hardest and of one that barely does.
+        private const float DripSecondsMin = 0.22f;
+        private const float DripSecondsMax = 1.2f;
+
+        // The drops a hit throws on the floor: how many, how far (metres) and how much each, of the hardest.
+        private const float SpatterDrops = 4f;
+        private const float SpatterReachMin = 0.25f;
+        private const float SpatterReachMax = 1.2f;
+        private const float SpatterSpreadDegrees = 75f;
+        private const float SpatterLitresMin = 0.003f;
+        private const float SpatterLitresMax = 0.012f;
         private const float BodyDecalSizeMin = 0.14f;
         private const float BodyDecalSizeMax = 0.28f;
         private const float BodyDecalOutwardOffset = 0.07f;
@@ -54,7 +68,11 @@ namespace SS3D.Systems.Health
         private bool _anchorsBuilt;
         private HealthSnapshot _snapshot = HealthSnapshot.Default;
         private BodyZoneMask _keptIn;
-        private float _floorDecalTimer;
+        private HumanHealthController _health;
+        private BodyReagents _bodyReagents;
+        private readonly List<MixtureEntry> _carried = new();
+        private float _dripTimer;
+        private float _sinceDrip;
 
         /// <summary>Whether this zone is running a drip that others can see.</summary>
         public bool IsDripping(BodyZone zone) =>
@@ -84,10 +102,6 @@ namespace SS3D.Systems.Health
                 SetZoneBleeding(zone, bleedRate);
             }
 
-            if (!snapshot.IsBleeding)
-            {
-                _floorDecalTimer = 0f;
-            }
         }
 
         /// <summary>
@@ -108,6 +122,7 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            SpatterFloor(zone, anchor, intensity);
             ParticleSystem particleSystem = GetOrCreateParticleSystem(zone, anchor);
             if (particleSystem == null)
             {
@@ -136,13 +151,14 @@ namespace SS3D.Systems.Health
                 DisableZoneEffects((BodyZone)i);
             }
 
-            _floorDecalTimer = 0f;
             _particlesInitialized.Clear();
         }
 
         private void Awake()
         {
             _inventory = GetComponent<HumanInventory>();
+            _health = GetComponent<HumanHealthController>();
+            _bodyReagents = GetComponent<BodyReagents>();
         }
 
         /// <summary>Every zone some <see cref="IBloodCover"/> on the body or worn by it keeps in.</summary>
@@ -216,53 +232,94 @@ namespace SS3D.Systems.Health
 
         private void Update()
         {
-            if (!_snapshot.IsBleeding || !BloodDecalSpawner.IsSupported)
+            if (_snapshot.IsBleeding && BloodDecalSpawner.IsSupported)
             {
-                return;
+                // Keep wound projectors aimed into the mesh as bones animate — identity
+                // local rotation on the bone rarely intersects skin/clothing.
+                RefreshActiveBodyDecals();
             }
 
-            // Keep wound projectors aimed into the mesh as bones animate — identity
-            // local rotation on the bone rarely intersects skin/clothing.
-            RefreshActiveBodyDecals();
-
-            _floorDecalTimer -= Time.deltaTime;
-            if (_floorDecalTimer > 0f)
+            if (_health != null && _health.IsServerInitialized)
             {
-                return;
+                DripOnFloor(_health.Snapshot);
             }
-
-            _keptIn = ReadKeptInZones();
-            float shownRate = TotalShownBleedingRate();
-            _floorDecalTimer = FloorDecalIntervalSeconds(shownRate);
-            TrySpawnFloorDecal(shownRate);
         }
 
-        private static float FloorDecalIntervalSeconds(float totalBleedRate)
+        /// <summary>
+        /// Server: what the body has bled since the last drip falls under one of its wounds, the harder it bleeds the more
+        /// often. A dedicated server draws no blood, so this reads the body's own snapshot.
+        /// </summary>
+        private void DripOnFloor(HealthSnapshot snapshot)
         {
-            // Higher total bleed → shorter gap between floor stamps.
-            float t = Mathf.Clamp01(totalBleedRate / ReferenceBleedRate);
-            return Mathf.Lerp(FloorDecalIntervalMaxSeconds, FloorDecalIntervalMinSeconds, t);
+            if (!snapshot.IsBleeding || snapshot.State == HealthState.Dead)
+            {
+                _dripTimer = 0f;
+                _sinceDrip = 0f;
+                _carried.Clear();
+                return;
+            }
+
+            _dripTimer -= Time.deltaTime;
+            _sinceDrip += Time.deltaTime;
+            if (_dripTimer > 0f)
+            {
+                return;
+            }
+
+            _snapshot = snapshot;
+            _keptIn = ReadKeptInZones();
+            float rate = TotalShownBleedingRate();
+            float litres = rate * HealthConstants.BleedingBloodDrainScale * HealthConstants.BodyBloodLitres
+                * (_sinceDrip / HealthConstants.TickIntervalSeconds);
+            _dripTimer = Mathf.Lerp(DripSecondsMax, DripSecondsMin, NormalizeBleedRate(rate)) * Random.Range(0.8f, 1.2f);
+            _sinceDrip = 0f;
+
+            // The reagents the lost blood carried fall with it (2026-12_matter-model.md phase 3); kept for the next drip if none falls.
+            if (_bodyReagents != null)
+            {
+                _bodyReagents.TakeBled(_carried);
+            }
+
+            EnsureAnchors();
+            if (TryPickWeightedBleedingZone(rate, out BodyZone zone, out float _) && _anchors.TryGetValue(zone, out Transform anchor)
+                && anchor != null && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            {
+                Vector2 off = Random.insideUnitCircle * 0.12f;
+                liquids.ServerDrip(anchor.position + new Vector3(off.x, 0f, off.y), ReagentIds.Blood, Mathf.Max(litres, SpatterLitresMin), _carried);
+                _carried.Clear();
+            }
         }
+
+        /// <summary>Server: a hit throws a few drops on the floor, away from the body on the side of the wound, short of a wall.</summary>
+        private void SpatterFloor(BodyZone zone, Transform anchor, float intensity)
+        {
+            if (_health == null || !_health.IsServerInitialized || ReadKeptInZones().Contains(zone)
+                || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            {
+                return;
+            }
+
+            Vector3 outward = ComputeOutward(anchor);
+            outward.y = 0f;
+            outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : transform.forward;
+            int drops = Mathf.RoundToInt(Mathf.Lerp(1f, SpatterDrops, intensity));
+            for (int i = 0; i < drops; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, Random.Range(-SpatterSpreadDegrees, SpatterSpreadDegrees), 0f) * outward;
+                float reach = Random.Range(SpatterReachMin, Mathf.Lerp(SpatterReachMin * 2f, SpatterReachMax, intensity));
+                if (FloorLiquidGround.RaycastSolid(anchor.position, way, reach, out RaycastHit wall))
+                {
+                    reach = Mathf.Max(wall.distance - 0.1f, 0f);
+                }
+
+                liquids.ServerDrip(anchor.position + way * reach, ReagentIds.Blood, Random.Range(SpatterLitresMin, SpatterLitresMax));
+            }
+        }
+
 
         private static float NormalizeBleedRate(float bleedRate)
         {
             return Mathf.Clamp01(bleedRate / ReferenceBleedRate);
-        }
-
-        private void TrySpawnFloorDecal(float shownRate)
-        {
-            if (!TryPickWeightedBleedingZone(shownRate, out BodyZone zone, out float bleedRate))
-            {
-                return;
-            }
-
-            if (!_anchors.TryGetValue(zone, out Transform anchor) || anchor == null)
-            {
-                return;
-            }
-
-            float intensity = Mathf.Lerp(0.7f, 1.45f, NormalizeBleedRate(bleedRate));
-            BloodDecalSpawner.SpawnAtAnchor(anchor, intensity);
         }
 
         private bool TryPickWeightedBleedingZone(float total, out BodyZone zone, out float bleedRate)

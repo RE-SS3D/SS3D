@@ -576,9 +576,9 @@ namespace SS3D.Systems.Testing
                     yield return new WaitForSeconds(1);
                     break;
 
-                // The performance runs (Testing/performance/, PerfRuns).
-                case var perfStep when PerfRuns.Handles(perfStep):
-                    yield return PerfRuns.Run(this, instruction);
+                // The performance runs (Testing/performance/, PerfAutomation).
+                case var perfStep when PerfAutomation.Handles(perfStep):
+                    yield return PerfAutomation.Run(this, instruction);
                     break;
 
                 // Client: the server ended this connection with this reason code (DisconnectCode).

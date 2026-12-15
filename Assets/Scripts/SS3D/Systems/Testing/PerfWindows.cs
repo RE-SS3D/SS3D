@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Unity.Profiling;
+using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -12,14 +13,18 @@ using UnityEngine.Profiling;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// What the host-side performance runs (Testing/performance/: gib, delamination) measure with: a window of frames with
-    /// their times, allocations and chosen Profiler markers, the errors logged meanwhile, and a Profiler capture.
-    /// The types serialize into each run's JSON, so their field names are what the Python reports read.
+    /// What the player-build performance runs share (Testing/performance/README.md): a window of frames measured with some
+    /// named Profiler markers, the mean of every marker, a short Profiler capture, and the errors logged meanwhile. The runs'
+    /// Python scripts read the JSON these make, so their fields keep their names.
     /// </summary>
     internal static class PerfWindows
     {
-        // The frames after an event kept one by one in the JSON.
-        public const int SeriesFrames = 40;
+        // The frames from the start of a window kept one by one.
+        private const int SeriesFrames = 40;
+
+        // How long every marker is recorded for, and a Profiler capture.
+        private const float BreakdownSeconds = 4f;
+        private const float CaptureSeconds = 1.5f;
 
         /// <summary>
         /// Puts the player's cursor in the middle of the view, for this player only (the desktop's stays where it is).
@@ -36,9 +41,9 @@ namespace SS3D.Systems.Testing
 
         /// <summary>
         /// The frames of the next <paramref name="seconds"/>; <paramref name="first"/>, if any, runs at the start of the
-        /// first of them (the event), so its cost lands in the window. <paramref name="series"/> frames are kept one by one.
+        /// first of them, so its cost lands in the window.
         /// </summary>
-        public static IEnumerator Measure(Recorders recorders, float seconds, Action first, Action<Window> done, int series = SeriesFrames)
+        public static IEnumerator Measure(PerfRecorders recorders, float seconds, Action first, Action<PerfWindow> done)
         {
             List<float> frame = new();
             List<float> main = new();
@@ -68,33 +73,88 @@ namespace SS3D.Systems.Testing
                 }
             }
 
-            done(new Window
+            done(new PerfWindow
             {
                 frames = frame.Count,
                 seconds = Time.realtimeSinceStartup - start,
-                frameMs = Stat.Of(frame),
-                mainThreadMs = Stat.Of(main),
-                allocatedBytes = Stat.Of(allocated),
+                frameMs = PerfStat.Of(frame),
+                mainThreadMs = PerfStat.Of(main),
+                allocatedBytes = PerfStat.Of(allocated),
                 allocatedTotalKb = allocated.Sum() / 1024f,
                 collections = GC.CollectionCount(0) - collections,
                 framesOver33 = over33,
                 framesOver50 = over50,
-                seriesMs = frame.Take(series).ToArray(),
-                markers = markers.Select((values, i) => new MarkerStat
+                seriesMs = frame.Take(SeriesFrames).ToArray(),
+                markers = markers.Select((values, i) => new PerfMarkerStat
                 {
-                    name = recorders.MarkerNames[i],
+                    name = recorders.Names[i],
                     totalMs = values.Sum(),
-                    ms = Stat.Of(values),
+                    ms = PerfStat.Of(values),
                 }).ToArray(),
                 totalMemoryMb = recorders.TotalMemory.LastValue / (1024f * 1024f),
             });
         }
 
         /// <summary>
-        /// Writes a short Profiler capture beside <paramref name="outputPath"/>, for the Editor's Profiler window (Load): it
-        /// names what the markers can't, each script's own Update among them. Development players only.
+        /// The mean a frame of every Profiler marker on the main thread, and of the render and physics counters, that isn't
+        /// nothing: where a measurement's time goes. In a window of its own, as recording them all slows the frame.
         /// </summary>
-        public static IEnumerator Capture(string outputPath, string fileName, float seconds, Action first = null)
+        public static IEnumerator Breakdown(Action<PerfMarkerMean[]> done)
+        {
+            // Without the wrap-around a recorder keeps the first frame it sees, half of it here, and stops.
+            const ProfilerRecorderOptions CounterOptions = ProfilerRecorderOptions.StartImmediately | ProfilerRecorderOptions.WrapAroundWhenCapacityReached;
+            const ProfilerRecorderOptions Options = CounterOptions | ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.CollectOnlyOnCurrentThread;
+            List<ProfilerRecorderHandle> handles = new();
+            ProfilerRecorderHandle.GetAvailable(handles);
+            List<(ProfilerRecorderDescription Description, ProfilerRecorder Recorder)> recorders = new();
+            foreach (ProfilerRecorderHandle handle in handles)
+            {
+                ProfilerRecorderDescription description = ProfilerRecorderHandle.GetDescription(handle);
+                bool time = description.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds;
+                if (time || description.Category == ProfilerCategory.Render || description.Category == ProfilerCategory.Physics)
+                {
+                    recorders.Add((description, new ProfilerRecorder(handle, 1, time ? Options : CounterOptions)));
+                }
+            }
+
+            double[] sums = new double[recorders.Count];
+            int frames = 0;
+            yield return null;
+            yield return null;
+            float start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < BreakdownSeconds)
+            {
+                HoldCursor();
+                yield return null;
+                frames++;
+                for (int i = 0; i < sums.Length; i++)
+                {
+                    sums[i] += recorders[i].Recorder.LastValue;
+                }
+            }
+
+            List<PerfMarkerMean> means = new();
+            for (int i = 0; i < sums.Length; i++)
+            {
+                ProfilerRecorderDescription description = recorders[i].Description;
+                bool time = description.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds;
+                double mean = sums[i] / frames / (time ? 1e6 : 1);
+                if (mean > 0.001)
+                {
+                    means.Add(new PerfMarkerMean { name = description.Name, category = description.Category.Name, time = time, mean = (float)mean });
+                }
+
+                recorders[i].Recorder.Dispose();
+            }
+
+            done(means.ToArray());
+        }
+
+        /// <summary>
+        /// Writes a short Profiler capture beside the JSON at <paramref name="outputPath"/>, for the Editor's Profiler window
+        /// (Load): it names what the breakdown can't, each script's own Update among them. Development players only.
+        /// </summary>
+        public static IEnumerator Capture(string outputPath, string fileName, Action first = null)
         {
             if (!BeginCapture(outputPath, fileName))
             {
@@ -105,7 +165,7 @@ namespace SS3D.Systems.Testing
             yield return null;
             first?.Invoke();
             float start = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - start < seconds)
+            while (Time.realtimeSinceStartup - start < CaptureSeconds)
             {
                 HoldCursor();
                 yield return null;
@@ -128,6 +188,7 @@ namespace SS3D.Systems.Testing
             return true;
         }
 
+        /// <summary>Stops the capture <see cref="BeginCapture"/> started.</summary>
         public static void EndCapture()
         {
             Profiler.enabled = false;
@@ -135,15 +196,7 @@ namespace SS3D.Systems.Testing
             Profiler.logFile = string.Empty;
         }
 
-        /// <summary>Frames as fast as they come, also with the window in the background, so frame times measure the work.</summary>
-        public static void Unthrottle()
-        {
-            UnityEngine.Application.runInBackground = true;
-            QualitySettings.vSyncCount = 0;
-            UnityEngine.Application.targetFrameRate = -1;
-        }
-
-        /// <summary>Writes a run's results, after every step, so a run that dies keeps what it measured.</summary>
+        /// <summary>Writes <paramref name="result"/> to <paramref name="outputPath"/>, if a run named one.</summary>
         public static void Save(string outputPath, object result)
         {
             if (!string.IsNullOrEmpty(outputPath))
@@ -152,113 +205,124 @@ namespace SS3D.Systems.Testing
                 File.WriteAllText(outputPath, JsonUtility.ToJson(result, true));
             }
         }
+    }
 
-        /// <summary>Errors, exceptions and failed asserts logged between <see cref="Begin"/> and <see cref="End"/>, and the first few.</summary>
-        internal sealed class ErrorLog
+    /// <summary>The Profiler counters a window reads. Custom markers and the allocation counter need a development player.</summary>
+    internal sealed class PerfRecorders : IDisposable
+    {
+        public readonly string[] Names;
+        public readonly ProfilerRecorder[] Markers;
+        public ProfilerRecorder MainThread = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread");
+        public ProfilerRecorder Allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+        public ProfilerRecorder TotalMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
+
+        public PerfRecorders(string[] names)
         {
-            private readonly List<string> _samples = new();
-
-            public int Count { get; private set; }
-
-            public string[] Samples => _samples.ToArray();
-
-            public void Begin()
-            {
-                Count = 0;
-                _samples.Clear();
-                UnityEngine.Application.logMessageReceived += Record;
-            }
-
-            public void End() => UnityEngine.Application.logMessageReceived -= Record;
-
-            private void Record(string condition, string stackTrace, LogType type)
-            {
-                if (type is not (LogType.Error or LogType.Exception or LogType.Assert))
-                {
-                    return;
-                }
-
-                Count++;
-                string first = $"{type}: {condition}\n{stackTrace}";
-                if (_samples.Count < 8 && !_samples.Any(sample => sample.StartsWith($"{type}: {condition}", StringComparison.Ordinal)))
-                {
-                    _samples.Add(first.Length > 1200 ? first[..1200] : first);
-                }
-            }
+            Names = names;
+            Markers = names.Select(name => ProfilerRecorder.StartNew(ProfilerCategory.Scripts, name)).ToArray();
         }
 
-        /// <summary>The Profiler counters a window reads. Custom markers and the allocation counter need a development player.</summary>
-        internal sealed class Recorders : IDisposable
+        public void Dispose()
         {
-            public ProfilerRecorder MainThread = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread");
-            public ProfilerRecorder Allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            public ProfilerRecorder TotalMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
-            public readonly string[] MarkerNames;
-            public readonly ProfilerRecorder[] Markers;
-
-            public Recorders(string[] markerNames)
+            MainThread.Dispose();
+            Allocated.Dispose();
+            TotalMemory.Dispose();
+            foreach (ProfilerRecorder marker in Markers)
             {
-                MarkerNames = markerNames;
-                Markers = markerNames.Select(name => ProfilerRecorder.StartNew(ProfilerCategory.Scripts, name)).ToArray();
-            }
-
-            public void Dispose()
-            {
-                MainThread.Dispose();
-                Allocated.Dispose();
-                TotalMemory.Dispose();
-                foreach (ProfilerRecorder marker in Markers)
-                {
-                    marker.Dispose();
-                }
+                marker.Dispose();
             }
         }
+    }
 
-        [Serializable]
-        internal sealed class Window
+    /// <summary>The errors, exceptions and failed asserts logged between <see cref="Begin"/> and <see cref="End"/>.</summary>
+    internal sealed class PerfErrors
+    {
+        private readonly List<string> _samples = new();
+
+        public int Count { get; private set; }
+
+        /// <summary>The first few, each different, with their stack traces.</summary>
+        public string[] Samples => _samples.ToArray();
+
+        public void Begin()
         {
-            public int frames;
-            public float seconds;
-            public Stat frameMs;
-            public Stat mainThreadMs;
-            public Stat allocatedBytes;
-            public float allocatedTotalKb;
-            public int collections;
-            public int framesOver33;
-            public int framesOver50;
-            public float[] seriesMs;
-            public MarkerStat[] markers;
-            public float totalMemoryMb;
+            Count = 0;
+            _samples.Clear();
+            UnityEngine.Application.logMessageReceived += Counted;
         }
 
-        [Serializable]
-        internal struct Stat
+        public void End() => UnityEngine.Application.logMessageReceived -= Counted;
+
+        private void Counted(string condition, string stackTrace, LogType type)
         {
-            public float mean;
-            public float p50;
-            public float p95;
-            public float p99;
-            public float max;
-
-            public static Stat Of(List<float> values)
+            if (type is not (LogType.Error or LogType.Exception or LogType.Assert))
             {
-                if (values.Count == 0)
-                {
-                    return default;
-                }
+                return;
+            }
 
-                float[] sorted = values.OrderBy(value => value).ToArray();
-                float At(float share) => sorted[Mathf.Clamp(Mathf.CeilToInt(share * sorted.Length) - 1, 0, sorted.Length - 1)];
-                return new Stat { mean = values.Average(), p50 = At(0.5f), p95 = At(0.95f), p99 = At(0.99f), max = sorted[^1] };
+            Count++;
+            string first = $"{type}: {condition}\n{stackTrace}";
+            if (_samples.Count < 8 && !_samples.Any(sample => sample.StartsWith($"{type}: {condition}", StringComparison.Ordinal)))
+            {
+                _samples.Add(first.Length > 1200 ? first[..1200] : first);
             }
         }
+    }
 
-        [Serializable]
-        internal struct MarkerStat
+    [Serializable]
+    internal sealed class PerfWindow
+    {
+        public int frames;
+        public float seconds;
+        public PerfStat frameMs;
+        public PerfStat mainThreadMs;
+        public PerfStat allocatedBytes;
+        public float allocatedTotalKb;
+        public int collections;
+        public int framesOver33;
+        public int framesOver50;
+        public float[] seriesMs;
+        public PerfMarkerStat[] markers;
+        public float totalMemoryMb;
+    }
+
+    [Serializable]
+    internal struct PerfStat
+    {
+        public float mean;
+        public float p50;
+        public float p95;
+        public float p99;
+        public float max;
+
+        public static PerfStat Of(List<float> values)
         {
-            public string name;
-            public float totalMs;
-            public Stat ms;
+            if (values.Count == 0)
+            {
+                return default;
+            }
+
+            float[] sorted = values.OrderBy(value => value).ToArray();
+            float At(float share) => sorted[Mathf.Clamp(Mathf.CeilToInt(share * sorted.Length) - 1, 0, sorted.Length - 1)];
+            return new PerfStat { mean = values.Average(), p50 = At(0.5f), p95 = At(0.95f), p99 = At(0.99f), max = sorted[^1] };
         }
+    }
+
+    [Serializable]
+    internal struct PerfMarkerStat
+    {
+        public string name;
+        public float totalMs;
+        public PerfStat ms;
+    }
+
+    // time: milliseconds a frame on the main thread, else a counter's value.
+    [Serializable]
+    internal struct PerfMarkerMean
+    {
+        public string name;
+        public string category;
+        public bool time;
+        public float mean;
     }
 }

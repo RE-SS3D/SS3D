@@ -20,11 +20,18 @@ namespace SS3D.Systems.Examine
         public const string FireAuto = "examine.weapon.fire_auto";
         public const string FireAutoFallback = "Set to auto.";
 
+        /// <summary>The debug double-barrel shotgun's barrels (<c>BreakActionShotgun</c>): live and spent shells in them.</summary>
+        public const string Shells = "examine.weapon.shells";
+        public const string ShellsFallback = "Shells: {0} live, {1} spent.";
+        public const string BrokenOpen = "examine.weapon.broken_open";
+        public const string BrokenOpenFallback = "Broken <k=warn>open</k>.";
+
         public static readonly (string Key, string English)[] All =
         {
             (Rounds, RoundsFallback), (RoundsEmpty, RoundsEmptyFallback),
             (Charge, ChargeFallback), (ChargeEmpty, ChargeEmptyFallback), (Fuel, FuelFallback),
             (FireSemi, FireSemiFallback), (FireAuto, FireAutoFallback),
+            (Shells, ShellsFallback), (BrokenOpen, BrokenOpenFallback),
         };
     }
 }

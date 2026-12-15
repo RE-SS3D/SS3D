@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Assembly
@@ -109,15 +111,16 @@ namespace SS3D.Systems.Assembly
             bool started = base.Start(interactionEvent, reference);
             if (started)
             {
-                if (_step.UsesWorkCue)
-                {
-                    Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : _host.Position + Vector3.up;
-                    Vector3 worker = interactionEvent.Source.GetRootSource() is IGameObjectProvider root && root.GameObject != null
-                        ? root.GameObject.transform.position
-                        : point;
-                    _cueId = AssemblyToolAudio.ServerBeginWorkCue(point, worker, _step.Tool, _step.Seconds);
-                }
-                else
+                Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
+                Vector3 point = ResolveWorkPoint(interactionEvent);
+                Vector3 worker = ResolveWorkerPosition(interactionEvent, point);
+                AssemblyToolKind cueTool = _step.UsesWorkCue ? _step.Tool : AssemblyToolKind.None;
+                AssemblyWorkVfxKind vfx = ResolveVfx(interactionEvent, held);
+                NetworkObject hiddenItem = AssemblyWorkCueClassifier.ShouldHideHeldItem(_step) && held != null
+                    ? held.NetworkObject
+                    : null;
+                _cueId = AssemblyToolAudio.ServerBeginWorkCue(point, worker, cueTool, vfx, hiddenItem, _step.Seconds);
+                if (!_step.UsesWorkCue)
                 {
                     PlayStartCue();
                 }
@@ -155,12 +158,38 @@ namespace SS3D.Systems.Assembly
             }
 
             Vector3 cuePosition = _host.Position;
+            Vector3 burstPoint = ResolveWorkPoint(interactionEvent);
+            Vector3 worker = ResolveWorkerPosition(interactionEvent, burstPoint);
+            AssemblyWorkVfxKind vfx = ResolveVfx(interactionEvent, held);
             Hand hand = AssemblyToolCheck.GetActingHand(interactionEvent);
             ItemAssemblyInput input = new(held);
             if (AssemblyEngine.TryExecute(_host, _step, input, hand))
             {
                 PlayCompleteCue(cuePosition);
+                AssemblyToolAudio.ServerPlayCompleteBurst(burstPoint, worker, vfx);
             }
+        }
+
+        private Vector3 ResolveWorkPoint(InteractionEvent interactionEvent)
+        {
+            if (interactionEvent != null && interactionEvent.HasPoint)
+            {
+                return interactionEvent.Point;
+            }
+
+            return _host.HostItem != null ? _host.Position : _host.Position + (Vector3.up * 0.6f);
+        }
+
+        private static Vector3 ResolveWorkerPosition(InteractionEvent interactionEvent, Vector3 fallback) =>
+            interactionEvent?.Source?.GetRootSource() is IGameObjectProvider root && root.GameObject != null
+                ? root.GameObject.transform.position
+                : fallback;
+
+        private AssemblyWorkVfxKind ResolveVfx(InteractionEvent interactionEvent, Item held)
+        {
+            string heldName = AssemblyToolCheck.ResolveAssetName(held);
+            string targetName = (interactionEvent?.Target as PlacedTileObject)?.tileObjectSO?.NameString;
+            return AssemblyWorkCueClassifier.ClassifyVfx(_step, heldName, targetName);
         }
 
         private void PlayStartCue()

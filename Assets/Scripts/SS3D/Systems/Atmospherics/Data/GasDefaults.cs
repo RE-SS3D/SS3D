@@ -3,8 +3,8 @@ using UnityEngine;
 namespace SS3D.Systems.Atmospherics
 {
     /// <summary>
-    /// Plain metadata for a gas, used both to bootstrap the sim without a registry
-    /// and to generate the <see cref="GasRegistry"/> asset.
+    /// Plain metadata for a gas: the core gases when atmos runs without a reagent registry (EditMode simulations), and
+    /// what the reagent generator writes onto the oxygen, nitrogen, carbon dioxide and plasma reagents' gas forms.
     /// </summary>
     public readonly struct GasDefault
     {

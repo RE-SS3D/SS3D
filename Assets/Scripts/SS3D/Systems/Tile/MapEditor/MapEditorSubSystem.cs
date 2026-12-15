@@ -25,6 +25,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor.Persistence;
 using SS3D.Systems.Tile.MapEditor.UI;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
@@ -142,6 +143,10 @@ namespace SS3D.Systems.Tile.MapEditor
         private MapEditorPaintTabs _paintTabsInstance;
         private MapEditorPaintTabs PaintTabs => _paintTabsInstance ??= new MapEditorPaintTabs(this, _viewModel);
 
+        private MapEditorLiquidTab _liquidTabInstance;
+        private MapEditorLiquidTab LiquidTab => _liquidTabInstance ??= new MapEditorLiquidTab(_viewModel, _hologramManager, key => _view.OpenPopover(key));
+        public float LiquidLitres => _viewModel.LiquidLitres;
+
         /// <summary>Dropper on a paint tab: hold the picked swatch (<see cref="MapEditorPaintTabs"/>) and go back to painting.</summary>
         public void PickPaint(string assetName, string noneToast)
         {
@@ -196,6 +201,8 @@ namespace SS3D.Systems.Tile.MapEditor
             base.OnAwake();
             if (_document == null)
                 _document = GetComponent<UIDocument>();
+            MapEditorLiquids.IsShowingSpilled = () => _active && CurrentSubcategory == MapEditorSubcategory.Liquids;
+            MapEditorLiquids.IsAnyoneEditing = () => SetupTracker?.AnyEditing == true;
         }
 
         protected override void OnStart()
@@ -279,6 +286,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
         protected override void OnDestroyed()
         {
+            MapEditorLiquids.IsShowingSpilled = null;
+            MapEditorLiquids.IsAnyoneEditing = null;
             if (_templatePersistence != null)
             {
                 _templatePersistence.StationTemplateSaved -= TemplateSaved;
@@ -623,6 +632,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
+            if (LiquidTab.TrySelect(entry.AssetName))
+                return;
+
             if (asset != null && _viewModel.CurrentTool == MapEditorTool.Edit)
                 _hologramManager.SetSelectedObject(asset);
         }
@@ -650,7 +662,7 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdatePendingValidation();
 
             if (_session.IsActive)
-                _session.Update(updateEvent.DeltaTime, wheelZooms: !_hologramManager.IsFillingLocker);
+                _session.Update(updateEvent.DeltaTime, wheelZooms: !LiquidTab.Scroll(_mouseOverUI) && !_hologramManager.IsFillingLocker);
 
             // While orbiting, skip UI hover / tool clicks — placement picks are frozen too.
             if (!_session.IsOrbiting)
@@ -758,7 +770,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         private void HandleDropperClick()
         {
-            if (TryPickGasMarker(MapEditorTool.Dropper))
+            if (TryPickGasMarker(MapEditorTool.Dropper) || LiquidTab.TryCopy(_catalog, _hologramManager.GetPlacementPoint(forceTileSnap: true)))
                 return;
 
             if (!MapEditorCursorPick.TryPick(PickCamera, _tileSystem.CurrentMap, _viewModel,
@@ -858,7 +870,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 label = _hologramManager.WithDragReadout(label);
 
             if (!_viewModel.HideUI && !_mouseOverUI)
-                label = MapEditorSystemsViewClient.CursorLabel(label, SystemsViewHoverLabel());
+                label = MapEditorSystemsViewClient.CursorLabel(LiquidTab.WithTile(label), SystemsViewHoverLabel());
 
             _examine.SetCursorLabelOverride(label);
         }
@@ -869,6 +881,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private string PlacingLabel(MapEditorCatalogEntry entry)
         {
+            if (LiquidTab.Label(entry) is { } liquid)
+                return liquid;
+
             if (!ReferenceEquals(entry, _placingLabelEntry))
             {
                 _placingLabelEntry = entry;
@@ -1262,7 +1277,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 TargetSaveState(conn, mapName, false);
                 TargetSyncUndoState(conn, 0, 0, false);
                 SendMapValidation(conn, true);
-                string message = DescribeLoad(mapName, DescribeSkipped(_tileSystem.CurrentMap?.LastLoadSkipped),
+                string message = MapLoadSummary.DescribeLoad(mapName, MapLoadSummary.DescribeSkipped(_tileSystem.CurrentMap?.LastLoadSkipped),
                     _templatePersistence.LastLoadWasNewerVersion);
                 if (message == null)
                     TargetToast(conn, $"Loaded {mapName}.");
@@ -1967,32 +1982,6 @@ namespace SS3D.Systems.Tile.MapEditor
                 _viewModel.MarkUnsaved();
             }
             _viewModel.SetUndoState(undoDepth, redoDepth);
-        }
-
-        /// <summary>The load toast when assets or settings didn't come through, or a newer version saved the map; null otherwise.</summary>
-        public static string DescribeLoad(string mapName, string skipped, bool savedByNewerVersion)
-        {
-            if (skipped == null && !savedByNewerVersion)
-                return null;
-
-            string what = skipped != null ? $"this version doesn't have {skipped}. They were left out" : "it was saved by a newer version, so some settings may be missing";
-            string also = skipped != null && savedByNewerVersion ? ". It was also saved by a newer version, so other settings may be missing" : "";
-            return $"Loaded {mapName}, but {what}{also}. Saving over the map makes that permanent; save under a new name to keep the original.";
-        }
-
-        /// <summary>"3 × OldLamp, 1 × RemovedChair" for the load summary, or null when nothing was skipped.</summary>
-        public static string DescribeSkipped(IReadOnlyDictionary<string, int> skipped)
-        {
-            if (skipped == null || skipped.Count == 0)
-                return null;
-
-            const int shown = 4;
-            IEnumerable<string> parts = skipped
-                .OrderByDescending(pair => pair.Value)
-                .Take(shown)
-                .Select(pair => $"{pair.Value} × {pair.Key}");
-            string text = string.Join(", ", parts);
-            return skipped.Count > shown ? $"{text} and {skipped.Count - shown} more kinds" : text;
         }
 
         [TargetRpc]

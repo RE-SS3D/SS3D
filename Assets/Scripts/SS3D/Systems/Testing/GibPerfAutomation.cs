@@ -11,10 +11,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
-using Unity.Profiling;
-using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
-using static SS3D.Systems.Testing.PerfWindows;
 
 namespace SS3D.Systems.Testing
 {
@@ -37,10 +34,6 @@ namespace SS3D.Systems.Testing
         // Bodies are given this long to start on every machine before anything is measured.
         private const float SpawnSettleSeconds = 1.5f;
 
-        // How long every marker is recorded for, after a steady measurement, and then a Profiler capture.
-        private const float BreakdownSeconds = 4f;
-        private const float CaptureSeconds = 1.5f;
-
         private static readonly string[] MarkerNames =
         {
             GibProfiling.ServerGibName, GibProfiling.BurstName, GibProfiling.SpatterName, GibProfiling.SplatsName, GibProfiling.ChunksName,
@@ -51,10 +44,10 @@ namespace SS3D.Systems.Testing
         private static readonly Report Result = new();
         private static readonly List<Entity> Spawned = new();
         private static readonly HashSet<Item> ItemsBefore = new();
-        private static readonly ErrorLog Errors = new();
         private static readonly List<Vector3> Spots = new();
         private static string OutputPath;
         private static Vector3 Centre;
+        private static readonly PerfErrors Errors = new();
 
         public static bool Handles(string opcode) =>
             opcode is "gib_output" or "gib_spike" or "gib_steady" or "gib_churn" or "gib_explode";
@@ -105,7 +98,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Spike(int repeats, int bystanders, float seconds)
         {
             Prepare();
-            using Recorders recorders = new(MarkerNames);
+            using PerfRecorders recorders = new(MarkerNames);
             Vector3 victimSpot = Spots.FirstOrDefault(spot => Vector3.Distance(spot, Centre) >= 2.5f);
             List<Vector3> around = Spots.Where(spot => spot != victimSpot && Vector3.Distance(spot, victimSpot) <= 2.6f)
                 .OrderBy(spot => Vector3.Distance(spot, victimSpot)).Take(bystanders).ToList();
@@ -120,11 +113,11 @@ namespace SS3D.Systems.Testing
                 }
 
                 yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
-                Window baseline = null;
-                yield return Measure(recorders, BaselineSeconds, null, window => baseline = window);
+                PerfWindow baseline = null;
+                yield return PerfWindows.Measure(recorders, BaselineSeconds, null, window => baseline = window);
 
-                Window after = null;
-                yield return Measure(recorders, seconds, () => Gib(victim, explode: false), window => after = window);
+                PerfWindow after = null;
+                yield return PerfWindows.Measure(recorders, seconds, () => Gib(victim, explode: false), window => after = window);
                 Errors.End();
                 Result.spikes.Add(new SpikeSample
                 {
@@ -137,7 +130,7 @@ namespace SS3D.Systems.Testing
                     errorSamples = Errors.Samples,
                 });
                 Debug.Log($"[gib-perf] spike {repeat}: worst {after.frameMs.max:F1} ms against {baseline.frameMs.mean:F1} ms, errors {Errors.Count}");
-                Save();
+                PerfWindows.Save(OutputPath, Result);
                 yield return Clear();
             }
 
@@ -149,7 +142,7 @@ namespace SS3D.Systems.Testing
             }
 
             yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
-            yield return Capture("gib.raw", () => Gib(last, explode: false));
+            yield return PerfWindows.Capture(OutputPath, "gib.raw", () => Gib(last, explode: false));
             yield return Clear();
         }
 
@@ -161,7 +154,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Steady(float warmup, float seconds, int bystanders, int[] counts)
         {
             Prepare();
-            using Recorders recorders = new(MarkerNames);
+            using PerfRecorders recorders = new(MarkerNames);
             List<Vector3> near = Spots.Where(spot => Vector3.Distance(spot, Centre) < 3.2f).Take(bystanders).ToList();
             List<Vector3> far = Spots.Except(near).ToList();
             foreach (Vector3 spot in near)
@@ -184,11 +177,11 @@ namespace SS3D.Systems.Testing
                 }
 
                 yield return new WaitForSecondsRealtime(warmup);
-                Window window = null;
-                yield return Measure(recorders, seconds, null, measured => window = measured);
-                MarkerMean[] breakdown = null;
-                yield return Breakdown(measured => breakdown = measured);
-                yield return Capture($"steady_{gibbed}.raw");
+                PerfWindow window = null;
+                yield return PerfWindows.Measure(recorders, seconds, null, measured => window = measured);
+                PerfMarkerMean[] breakdown = null;
+                yield return PerfWindows.Breakdown(measured => breakdown = measured);
+                yield return PerfWindows.Capture(OutputPath, $"steady_{gibbed}.raw");
                 Result.steady.Add(new SteadyPoint
                 {
                     breakdown = breakdown,
@@ -203,7 +196,7 @@ namespace SS3D.Systems.Testing
                     errorSamples = Errors.Samples,
                 });
                 Debug.Log($"[gib-perf] steady {gibbed} gibs: frame mean {window.frameMs.mean:F2} ms, errors {Errors.Count}");
-                Save();
+                PerfWindows.Save(OutputPath, Result);
             }
 
             Errors.End();
@@ -217,7 +210,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Churn(int cycles, int count)
         {
             Prepare();
-            using Recorders recorders = new(MarkerNames);
+            using PerfRecorders recorders = new(MarkerNames);
             Errors.Begin();
             yield return Settle(recorders, 0);
             for (int cycle = 1; cycle <= cycles; cycle++)
@@ -235,7 +228,7 @@ namespace SS3D.Systems.Testing
                 yield return Settle(recorders, cycle);
                 Result.churnErrors = Errors.Count;
                 Result.churnErrorSamples = Errors.Samples;
-                Save();
+                PerfWindows.Save(OutputPath, Result);
             }
 
             Errors.End();
@@ -248,7 +241,7 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Explode(int repeats, float seconds)
         {
             Prepare();
-            using Recorders recorders = new(MarkerNames);
+            using PerfRecorders recorders = new(MarkerNames);
             List<Vector3> hull = HullSpots(repeats + 1);
             if (hull.Count == 0)
             {
@@ -262,11 +255,11 @@ namespace SS3D.Systems.Testing
                 Errors.Begin();
                 Entity victim = SpawnDummy(hull[repeat]);
                 yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
-                Window baseline = null;
-                yield return Measure(recorders, BaselineSeconds, null, window => baseline = window);
+                PerfWindow baseline = null;
+                yield return PerfWindows.Measure(recorders, BaselineSeconds, null, window => baseline = window);
 
-                Window after = null;
-                yield return Measure(recorders, seconds, () => Gib(victim, explode: true), window => after = window);
+                PerfWindow after = null;
+                yield return PerfWindows.Measure(recorders, seconds, () => Gib(victim, explode: true), window => after = window);
                 Errors.End();
                 Result.explodes.Add(new SpikeSample
                 {
@@ -278,7 +271,7 @@ namespace SS3D.Systems.Testing
                     errorSamples = Errors.Samples,
                 });
                 Debug.Log($"[gib-perf] explode {repeat}: worst {after.frameMs.max:F1} ms against {baseline.frameMs.mean:F1} ms, errors {Errors.Count}");
-                Save();
+                PerfWindows.Save(OutputPath, Result);
                 yield return Clear();
             }
 
@@ -286,7 +279,7 @@ namespace SS3D.Systems.Testing
             {
                 Entity last = SpawnDummy(hull[measured]);
                 yield return new WaitForSecondsRealtime(SpawnSettleSeconds);
-                yield return Capture("explode.raw", () => Gib(last, explode: true));
+                yield return PerfWindows.Capture(OutputPath, "explode.raw", () => Gib(last, explode: true));
                 yield return Clear();
             }
         }
@@ -308,7 +301,9 @@ namespace SS3D.Systems.Testing
                 throw new InvalidOperationException("The gib run measures round the host's own body: embark first.");
             }
 
-            Unthrottle();
+            UnityEngine.Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Application.targetFrameRate = -1;
             Result.role = "host";
             Result.development = Debug.isDebugBuild;
             Result.editor = UnityEngine.Application.isEditor;
@@ -489,7 +484,6 @@ namespace SS3D.Systems.Testing
 
             GibRemains.ClearAll();
             BloodSplats.Clear();
-            BloodDecalSpawner.Clear();
             SubSystems.Get<FloorLiquidSubSystem>().ServerClear();
 
             float asked = Time.realtimeSinceStartup;
@@ -502,63 +496,8 @@ namespace SS3D.Systems.Testing
             yield return new WaitForSecondsRealtime(0.5f);
         }
 
-        /// <summary>
-        /// The mean a frame of every Profiler marker on the main thread, and of the render and physics counters, that isn't
-        /// nothing: where a measurement's time goes. In a window of its own, as recording them all slows the frame.
-        /// </summary>
-        private static IEnumerator Breakdown(Action<MarkerMean[]> done)
-        {
-            // Without the wrap-around a recorder keeps the first frame it sees, half of it here, and stops.
-            const ProfilerRecorderOptions CounterOptions = ProfilerRecorderOptions.StartImmediately | ProfilerRecorderOptions.WrapAroundWhenCapacityReached;
-            const ProfilerRecorderOptions Options = CounterOptions | ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.CollectOnlyOnCurrentThread;
-            List<ProfilerRecorderHandle> handles = new();
-            ProfilerRecorderHandle.GetAvailable(handles);
-            List<(ProfilerRecorderDescription Description, ProfilerRecorder Recorder)> recorders = new();
-            foreach (ProfilerRecorderHandle handle in handles)
-            {
-                ProfilerRecorderDescription description = ProfilerRecorderHandle.GetDescription(handle);
-                bool time = description.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds;
-                if (time || description.Category == ProfilerCategory.Render || description.Category == ProfilerCategory.Physics)
-                {
-                    recorders.Add((description, new ProfilerRecorder(handle, 1, time ? Options : CounterOptions)));
-                }
-            }
-
-            double[] sums = new double[recorders.Count];
-            int frames = 0;
-            yield return null;
-            yield return null;
-            float start = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - start < BreakdownSeconds)
-            {
-                HoldCursor();
-                yield return null;
-                frames++;
-                for (int i = 0; i < sums.Length; i++)
-                {
-                    sums[i] += recorders[i].Recorder.LastValue;
-                }
-            }
-
-            List<MarkerMean> means = new();
-            for (int i = 0; i < sums.Length; i++)
-            {
-                ProfilerRecorderDescription description = recorders[i].Description;
-                bool time = description.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds;
-                double mean = sums[i] / frames / (time ? 1e6 : 1);
-                if (mean > 0.001)
-                {
-                    means.Add(new MarkerMean { name = description.Name, category = description.Category.Name, time = time, mean = (float)mean });
-                }
-
-                recorders[i].Recorder.Dispose();
-            }
-
-            done(means.ToArray());
-        }
-
         /// <summary>Frees what can be freed, then records what is still there.</summary>
-        private static IEnumerator Settle(Recorders recorders, int cycle)
+        private static IEnumerator Settle(PerfRecorders recorders, int cycle)
         {
             ClearConsoleLogs();
             yield return Resources.UnloadUnusedAssets();
@@ -596,11 +535,6 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        private static void Save() => PerfWindows.Save(OutputPath, Result);
-
-        private static IEnumerator Capture(string fileName, Action first = null) =>
-            PerfWindows.Capture(OutputPath, fileName, CaptureSeconds, first);
-
         [Serializable]
         private sealed class Report
         {
@@ -625,8 +559,8 @@ namespace SS3D.Systems.Testing
             public int repeat;
             public int bystanders;
             public int bloodied;
-            public Window baseline;
-            public Window after;
+            public PerfWindow baseline;
+            public PerfWindow after;
             public int errors;
             public string[] errorSamples;
         }
@@ -640,20 +574,10 @@ namespace SS3D.Systems.Testing
             public int ropes;
             public int wetTiles;
             public int liquidMeshes;
-            public Window window;
-            public MarkerMean[] breakdown;
+            public PerfWindow window;
+            public PerfMarkerMean[] breakdown;
             public int errors;
             public string[] errorSamples;
-        }
-
-        // time: milliseconds a frame on the main thread, else a counter's value.
-        [Serializable]
-        private struct MarkerMean
-        {
-            public string name;
-            public string category;
-            public bool time;
-            public float mean;
         }
 
         [Serializable]

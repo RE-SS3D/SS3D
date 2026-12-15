@@ -40,7 +40,7 @@ namespace SS3D.Systems.Testing
         private const float DrainTimeoutSeconds = 30f;
 
         private static readonly Report Result = new();
-        private static readonly ErrorLog Errors = new();
+        private static readonly PerfErrors Errors = new();
         private static string OutputPath;
 
         public static bool Handles(string opcode) => opcode is "delam_output" or "delam_run";
@@ -70,7 +70,7 @@ namespace SS3D.Systems.Testing
         {
             SupermatterCrystal crystal = Prepare();
             yield return StandAway(crystal, distance);
-            using Recorders recorders = new(MarkerNames);
+            using PerfRecorders recorders = new(MarkerNames);
             Errors.Begin();
 
             // The engine as the map left it.
@@ -128,7 +128,9 @@ namespace SS3D.Systems.Testing
                 throw new InvalidOperationException("The delamination run needs a station with a supermatter crystal on it.");
             }
 
-            Unthrottle();
+            UnityEngine.Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Application.targetFrameRate = -1;
             Result.role = "host";
             Result.development = Debug.isDebugBuild;
             Result.editor = UnityEngine.Application.isEditor;
@@ -206,7 +208,7 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>Like <see cref="PerfWindows.Measure"/>, with <paramref name="everyFrame"/> run each frame of the window.</summary>
-        private static IEnumerator MeasureWhile(Recorders recorders, float seconds, Action everyFrame, Action<Window> done)
+        private static IEnumerator MeasureWhile(PerfRecorders recorders, float seconds, Action everyFrame, Action<PerfWindow> done)
         {
             bool finished = false;
             IEnumerator measure = Measure(recorders, seconds, null, window =>
@@ -226,7 +228,7 @@ namespace SS3D.Systems.Testing
         /// time, allocations, the markers, and the pieces still queued. Each frame reads the one before it, as the
         /// Profiler's recorders do; the blast frame is the one the crystal raised <c>Delaminated</c> in.
         /// </summary>
-        private static IEnumerator Timeline(Recorders recorders, SupermatterCrystal crystal, Action holdHot, bool capture)
+        private static IEnumerator Timeline(PerfRecorders recorders, SupermatterCrystal crystal, Action holdHot, bool capture)
         {
             int blastFrame = -1;
             float blastAt = 0f;
@@ -344,8 +346,8 @@ namespace SS3D.Systems.Testing
             public string screen;
             public int spawnedObjects;
             public float hostTilesFromCrystal;
-            public Window quiet;
-            public Window hot;
+            public PerfWindow quiet;
+            public PerfWindow hot;
             public float blastYield;
             public float blastFrameMs;
             public float drainSeconds;
@@ -357,7 +359,7 @@ namespace SS3D.Systems.Testing
             public float[] allocatedKb;
             public int[] queued;
             public MarkerSeries[] markers;
-            public Window aftermath;
+            public PerfWindow aftermath;
             public int errors;
             public string[] errorSamples;
         }

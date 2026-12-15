@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
 using Unity.Profiling;
 using UnityEngine;
@@ -137,7 +138,7 @@ namespace SS3D.Systems.Health
             {
                 if (renderer.GetComponentInParent<Item>() == null)
                 {
-                    renderer.enabled = false;
+                    RendererHiding.Set(renderer, RendererHiding.Reason.Gibbed, true);
                 }
             }
 

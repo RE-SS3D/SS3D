@@ -4,6 +4,7 @@ using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -185,7 +186,8 @@ namespace SS3D.Systems.Entities.Dragging
             target.GetComponentsInChildren(false, Renderers);
             foreach (Renderer renderer in Renderers)
             {
-                if (!renderer.enabled || renderer is not (MeshRenderer or SkinnedMeshRenderer))
+                if (!renderer.enabled || RendererHiding.IsHidden(renderer, RendererHiding.Gone)
+                    || renderer is not (MeshRenderer or SkinnedMeshRenderer))
                 {
                     continue;
                 }

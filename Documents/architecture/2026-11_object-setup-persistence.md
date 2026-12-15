@@ -142,7 +142,7 @@ Where the build diverged from the decisions above:
 - **`ObjectSetup` and `ISetupScope` live in `SS3D.Data.Persistence`** with `IPersistentSetup`; a marker `ISetupRecordRoot` on `Item` stops a capture at a stored item. Keeping them in `Systems/Persistence` added two Systems folder cycles (G4). `ISetupScope` lets the air alarm add its room's vents and scrubbers to a tracked panel change.
 - **Stack sizes** are a `count` on each stored-item record; a world item's stack size still isn't saved.
 - **Dropper copy:** the server sends the picked object's setup back (`RpcCaptureDropperSetup`); a submit carrying more than 64 KB of setup is refused with a toast (risk 3).
-- **Despawning a placed object despawns its stored items first** (`ContainerContentsSetup.DeleteAllContents`), so undo and redo of a filled locker don't leave orphaned network objects.
+- **Despawning a placed object despawns its stored items first** (`ItemLifecycle.ServerDeleteContents`), so undo and redo of a filled locker don't leave orphaned network objects.
 - **Tests:** the device round trips and the nested locker → backpack → medkit → scanner case run in `scenarios:MapEditor`, because `[Server]` setters and item spawns need FishNet. Device restore in EditMode is covered with a stand-in component.
 
 ## Follow-ups

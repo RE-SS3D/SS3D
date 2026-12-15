@@ -33,6 +33,9 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         public const int MetalHardwareStart = 5;
 
+        /// <summary>First wire clipping cell in the electronics row (cells 0–5 are components, 6–9 are wires).</summary>
+        public const int ElectronicsWireStart = 6;
+
         /// <summary>One knob for how large every fragment draws; call sites pass sizes relative to each other.</summary>
         public const float SizeScale = 1.75f;
 

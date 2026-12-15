@@ -102,7 +102,7 @@
     }
 
     function buildSlot(o) {
-        const root = h('div', 'inventory-slot');
+        const root = h('div', 'inventory-slot' + (o.icon && o.kind === 'item' ? ' inventory-slot--filled' : ''));
         o.mods.forEach(m => root.classList.add('inventory-slot--' + m));
         const well = h('div', 'inventory-slot__well');
         root.append(well);
@@ -135,6 +135,7 @@
             if (f.startsWith('id=')) c.id = f.slice(3);
             else if (f.includes('/')) c.append(h('div', 'storage-slot__icon', { icon: f }));
         });
+        if (!$('.storage-slot__icon', c)) c.classList.add('storage-slot--empty');
         return c;
     }
 
@@ -152,10 +153,7 @@
             for (let c = 0; c < cols; c++) row.append(buildCell(items[r * cols + c] || ''));
             grid.append(row);
         }
-        p.append(grid);
-        const caret = h('div', 'storage-panel__caret');
-        if (!el.dataset.anchor) caret.style.left = '50%'; // a free-standing panel points from its middle
-        p.append(caret);
+        p.append(grid, h('div', 'storage-panel__tether'));
         el.replaceWith(p);
     }
 
@@ -197,10 +195,39 @@
             const top = host ? local(host, root).y : s.y;
             let left = s.x + s.w / 2 - pw.w / 2;
             left = Math.max(6, Math.min(left, rootW - pw.w - 6));
-            panel.style.left = left + 'px';
-            panel.style.top = (top - pw.h - 18) + 'px';
-            panel.querySelector('.storage-panel__caret').style.left = (s.x + s.w / 2 - left) + 'px';
+            // A panel dragged off its place stays where it was put; its tether still ends on the slot.
+            if (panel.dataset.moved !== '1') {
+                panel.style.left = left + 'px';
+                panel.style.top = (top - pw.h - 18) + 'px';
+            }
+            const at = local(panel, root);
+            drawTether(panel, s.x + s.w / 2 - at.x, s.y + 2 - at.y);
         });
+        // A held item menu: centred on its hand, the band 12 px over it. Its own size from offset*, which its pop-in
+        // scale doesn't change (C#: the same sums on the hand's worldBound).
+        $$('.held-item-menu[data-anchor]', root).forEach(menu => {
+            const src = $(menu.dataset.anchor, root);
+            if (!src || menu.offsetParent === null || src.offsetParent === null) return;
+            const s = local(src, root);
+            menu.style.left = (s.x + s.w / 2 - menu.offsetWidth / 2) + 'px';
+            menu.style.top = (s.y - 12 - $('.held-item-menu__band', menu).offsetHeight) + 'px';
+        });
+    }
+
+    // The tether's triangle (GpTether, gameplay/new.js) to a point in the panel's box, 2 px into the slot's top edge. The
+    // tether is the panel's child, so its box is measured from inside the border.
+    function drawTether(panel, ax, ay) {
+        const t = $(':scope > .storage-panel__tether', panel);
+        if (!t) return;
+        const g = window.GpTether(panel.offsetWidth, panel.offsetHeight, ax, ay);
+        t.style.display = g ? '' : 'none';
+        if (!g) return;
+        const cs = getComputedStyle(panel);
+        Object.assign(t.style, {
+            left: g.left - parseFloat(cs.borderLeftWidth) + 'px', top: g.top - parseFloat(cs.borderTopWidth) + 'px',
+            width: g.width + 'px', height: g.height + 'px',
+        });
+        t.style.setProperty('--tether', g.poly);
     }
 
     // An element in a hidden tab has no boxes, so nothing in it can be measured or placed yet.
@@ -211,6 +238,9 @@
         $$('.spec').forEach(fitSpec);
         $$('.stage').filter(shown).forEach(fitStage);
         anchorRoots().forEach(anchorAll);
+        // A specimen panel on its own points down from its middle, as an anchored one in place does (the gameplay cards'
+        // panels carry their own).
+        $$('.storage-panel[data-panel]:not([data-anchor])').filter(shown).forEach(p => drawTether(p, p.offsetWidth / 2, p.offsetHeight + 14));
         $$('[data-cmp]').forEach(placeRef);
         if ($('#kit.is-active')) $$('.kit-stage').forEach(st => st.classList.toggle('is-wide', st.firstChild.offsetWidth > st.clientWidth));
         const parts = $('#parts-table');
@@ -236,10 +266,36 @@
             const panel = src && $$('.storage-panel[data-anchor]', root).find(p => $(p.dataset.anchor, root) === src);
             if (panel) setPanel(root, panel, panel.classList.contains('is-hidden'));
         });
+        // Dragging a panel moves it off its place: by its header, or with none (this one is the compact panel) by its rim
+        // or an empty cell, since a cell with an item drags the item. Its tether keeps its point on the slot and stretches;
+        // a panel opened from inside it follows.
+        root.addEventListener('pointerdown', e => {
+            const panel = e.target.closest('.storage-panel[data-anchor]');
+            if (!panel || e.button !== 0 || e.target.closest('.storage-slot:not(.storage-slot--empty)')) return;
+            const k = local(panel, root).k;
+            const from = { x: e.clientX, y: e.clientY, left: parseFloat(panel.style.left) || 0, top: parseFloat(panel.style.top) || 0 };
+            const move = m => {
+                panel.dataset.moved = '1';
+                panel.style.left = from.left + (m.clientX - from.x) / k + 'px';
+                panel.style.top = from.top + (m.clientY - from.y) / k + 'px';
+                anchorAll(root);
+            };
+            const stop = () => {
+                panel.removeEventListener('pointermove', move);
+                panel.removeEventListener('pointerup', stop);
+                panel.removeEventListener('pointercancel', stop);
+            };
+            panel.setPointerCapture(e.pointerId);
+            panel.addEventListener('pointermove', move);
+            panel.addEventListener('pointerup', stop);
+            panel.addEventListener('pointercancel', stop);
+            e.preventDefault();
+        });
     }
 
     function setPanel(root, panel, open) {
         panel.classList.toggle('is-hidden', !open);
+        if (open) panel.dataset.moved = ''; // reopened in its place
         if (!open) {
             // Close anything opened from inside this panel.
             $$('.storage-panel[data-anchor]', root).forEach(child => {
@@ -396,6 +452,160 @@
         const start = RADIAL.find(o => o.label === el.dataset.point);
         if (start) point(start.dir * RADIAL_STEP);
         el.replaceWith(m);
+    }
+
+    // ── Held item menu: the radial's band, wedge and petals unrolled into a row over the active hand ──
+    // The verbs of what each specimen hand holds: the item's own, then Drop. The radio is the radial's hub item; a
+    // pen's only use in hand is clicking its point in or out.
+    const HELD = {
+        'held-left': [['Interactions/Power', 'Turn on'], ['Interactions/Configure', 'Channel'], ['Interactions/Listen', 'Speaker'], ['Interactions/Discard', 'Drop']],
+        'held-right': [['Interactions/Retract', 'Click'], ['Interactions/Discard', 'Drop']],
+    };
+
+    function heldMenu(verbs, anchor) {
+        const m = h('div', 'held-item-menu');
+        m.dataset.anchor = anchor;
+        const band = h('div', 'held-item-menu__band');
+        band.append(h('div', 'held-item-menu__slice'));
+        verbs.forEach(([icon, label]) => {
+            const v = h('div', 'held-item-menu__verb');
+            v.append(h('div', 'held-item-menu__icon', { icon }), h('div', 'held-item-menu__label', { text: label }));
+            band.append(v);
+        });
+        m.append(band, h('div', 'held-item-menu__caret'));
+        return m;
+    }
+
+    // Over the active hand; clicking the other hand makes it active (wireHands) and opens its item's menu instead.
+    function buildHeld(el) {
+        const root = el.closest('.anchor-root');
+        const open = id => {
+            const m = heldMenu(HELD[id], '#' + id);
+            const old = $('.held-item-menu', root);
+            if (old) old.replaceWith(m);
+            else el.replaceWith(m);
+            anchorAll(root);
+        };
+        open(el.dataset.hand);
+        root.addEventListener('click', e => {
+            const hand = e.target.closest('[data-hands] > .inventory-slot');
+            if (hand && HELD[hand.id] && !hand.classList.contains('inventory-slot--active')) open(hand.id);
+        });
+    }
+
+    // The slice follows the pointer along any held item menu on the page, the gameplay cards' too, and goes when the
+    // pointer leaves the band. Coming back, it appears on the verb instead of sliding from the last one.
+    function wireHeldMenus() {
+        document.addEventListener('pointerover', e => {
+            const verb = e.target.closest('.held-item-menu__verb');
+            if (!verb) return;
+            const band = verb.parentElement;
+            const slice = $('.held-item-menu__slice', band);
+            // The containers grow with a long name, so the slice takes the hovered one's left and width, not an index.
+            const put = () => {
+                band.style.setProperty('--x', verb.offsetLeft - 4 + 'px');
+                band.style.setProperty('--w', verb.offsetWidth + 'px');
+            };
+            if (!band.classList.contains('is-on') && slice) {
+                slice.style.transitionProperty = 'opacity';
+                put();
+                void slice.offsetWidth;
+                slice.style.transitionProperty = '';
+            }
+            put();
+            band.classList.add('is-on');
+        });
+        document.addEventListener('pointerout', e => {
+            const band = e.target.closest('.held-item-menu__band');
+            if (band && !band.contains(e.relatedTarget)) band.classList.remove('is-on');
+        });
+    }
+
+    // ══ Vitals: every state of the three chips. GpVitals (gameplay/new.js) has the bands, traces, doll and renders, so
+    // the HUD card draws the same. ══
+    const vitalsUrl = src => `url("${REPO}${encodeURI(src)}")`;
+    function vitalsChip(kind, cls, name, ...kids) {
+        const c = h('div', `vitals__chip vitals__chip--${kind}` + (cls ? ' ' + cls : ''));
+        const face = h('div', 'vitals__face');
+        face.append(...kids.filter(Boolean));
+        c.append(face, h('div', 'vitals__name', { text: name }));
+        return c;
+    }
+
+    function vitalsHealth(pct, dead) {
+        const b = window.GpVitals.band(pct, dead);
+        let kids;
+        if (b.tag) {
+            const pulse = h('div', 'vitals-health__pulse');
+            pulse.append(h('div', 'vitals-health__tip'));
+            const bar = h('div', 'vitals-health__bar');
+            bar.append(pulse);
+            kids = [h('div', 'vitals-health__tag', { text: b.tag }), bar];
+        } else {
+            kids = [h('div', 'vitals-health__trace'), b.mark && h('div', 'vitals-health__mark', { text: b.mark })];
+        }
+        const c = vitalsChip('health', 'vitals-health--' + b.id, 'Health', ...kids);
+        c.style.setProperty('--tone', b.tone);
+        c.style.setProperty('--period', b.period + 's');
+        if (b.beat) c.style.setProperty('--trace', window.GpVitals.trace(b.beat));
+        return c;
+    }
+
+    function vitalsBody(parts, dead) {
+        const V = window.GpVitals;
+        const doll = h('div', 'vitals-doll');
+        const masked = (cls, src) => {
+            const e = h('div', cls);
+            e.style.webkitMaskImage = e.style.maskImage = vitalsUrl(src);
+            return e;
+        };
+        V.doll(parts, dead).forEach(l => {
+            if (l.rim) {
+                const rims = h('div', 'vitals-doll__rims vitals-doll__rims--pulse');
+                V.RIM.forEach(([x, y]) => {
+                    const r = masked('vitals-doll__rim', l.src);
+                    r.style.translate = `${x}px ${y}px`;
+                    rims.append(r);
+                });
+                doll.append(rims);
+            }
+            const p = masked('vitals-doll__part' + (l.blink ? ' vitals-doll__part--blink' : '') + (l.disabled ? ' vitals-doll__part--disabled' : ''), l.src);
+            p.style.backgroundColor = l.color;
+            if (l.blink) p.style.setProperty('--blink', l.blink);
+            doll.append(p);
+        });
+        return vitalsChip('body', '', 'Check yourself', doll);
+    }
+
+    function vitalsInternals(state) {
+        const it = window.GpVitals.INTERNALS[state];
+        const art = h('div', 'vitals-internals__art');
+        art.style.backgroundImage = vitalsUrl(it.src);
+        return vitalsChip('internals', 'vitals-internals--' + state, it.name, art, h('div', 'vitals-internals__word', { text: it.word }));
+    }
+
+    // A row per chip, a cell per state under its caption.
+    function buildVitals(el) {
+        const grid = h('div', 'vitals-spec');
+        const line = (title, cells) => {
+            const r = h('div', 'vitals-spec__row');
+            r.append(h('div', 'vitals-spec__title', { text: title }));
+            cells.forEach(([chip, caption]) => {
+                const cell = h('div', 'vitals-spec__cell');
+                cell.append(chip, h('div', 'vitals-spec__cap', { text: caption }));
+                r.append(cell);
+            });
+            grid.append(r);
+        };
+        line('Health', [[vitalsHealth(100), '100 %'], [vitalsHealth(90), 'over 80'], [vitalsHealth(70), 'over 60'], [vitalsHealth(50), 'over 40'],
+            [vitalsHealth(30), 'over 20'], [vitalsHealth(10), 'over 0'], [vitalsHealth(-20), 'crit'], [vitalsHealth(0, true), 'dead']]);
+        // Every /tg/ level once: the arm 1, the chest 2, the leg 3, 4 and 5.
+        line('Body', [[vitalsBody({}), 'unhurt'], [vitalsBody({ 'arm-r': { brute: 15 }, chest: { burn: 35 } }), 'scratched'],
+            [vitalsBody({ 'leg-l': { brute: 50, wound: true } }), 'bleeding leg'], [vitalsBody({ chest: { burn: 75 } }), 'burnt chest'],
+            [vitalsBody({ chest: { brute: 95 } }), 'mangled chest'], [vitalsBody({ 'arm-l': { severed: true } }), 'arm lost'],
+            [vitalsBody({ 'leg-r': { brute: 70, disabled: true } }), 'leg disabled'], [vitalsBody({ chest: { brute: 60 } }, true), 'dead']]);
+        line('Internals', [[vitalsInternals('off'), 'off'], [vitalsInternals('on'), 'on'], [vitalsInternals('empty'), 'tank empty']]);
+        el.replaceWith(grid);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -2235,6 +2445,8 @@
                     { key: 'showFps', label: 'Show FPS counter', seg: MM_OFF_ON },
                     { key: 'showLog', label: 'Show log indicator', seg: MM_OFF_ON,
                         note: () => 'On-screen error and warning count, for bug reports.' },
+                    { key: 'compactStorage', label: 'Compact storage panels', seg: MM_OFF_ON,
+                        note: () => 'On by default. The grid alone: no name, weight or close button; a slot’s open button opens and closes its panel.' },
                 ]],
             ],
         },
@@ -2263,7 +2475,7 @@
     };
     const MM_SETTING_DEFAULTS = {
         resolution: '1920 × 1080', windowMode: 1, vsync: 1, frameCap: 0, quality: 2, renderScale: 0, upscaler: 0, aa: 3,
-        uiScale: 100, showFps: 0, showLog: 0, volMaster: 80, volMusic: 50, volSFX: 80, volAmbience: 70, volPersonal: 80,
+        uiScale: 100, showFps: 0, showLog: 0, compactStorage: 1, volMaster: 80, volMusic: 50, volSFX: 80, volAmbience: 70, volPersonal: 80,
         muteAll: 0, muteUnfocused: 0, menuMusic: 1,
     };
     const MM_BASE = {
@@ -4810,22 +5022,26 @@
         { id: 'main-hud', group: 'Inventory and HUD', name: 'Main HUD in frame', layer: HUD_DOC, status: 'redrawn',
             files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/MainHudView.cs' },
             summary: 'The whole HUD on the 1920 × 1080 frame, for the zones’ positions. Each part has its own card.',
-            changed: [['Zones', 'Alerts top right, equipment bottom left, hands + gear bottom centre, intent bottom right, notice top centre', 'Unchanged'],
+            changed: [['Zones', 'Alerts top right, equipment bottom left, hands + gear bottom centre, intent bottom right, notice top centre', 'Unchanged, and the [vitals](#gameplay/vitals) column (new) on the right edge: healthy with empty hands, critical with an empty tank in the busy frame, as its alerts are'],
+                ['Full UI', '–', 'A frame with everything a busy moment puts up, each part from its own card: speech chips, the comms feed, the OOC column, the ability bar, a notice and the vitals, to see where things fit (owner, 2026-12-14)'],
                 ['Parts', 'Opaque #161616 chrome, rust accent', 'See-through wells and panels, white for active: each part’s card']] },
-        { id: 'hands-strip', group: 'Inventory and HUD', name: 'Hands + gear strip', layer: HUD_DOC, status: 'redrawn', specimen: ['strip', 'slot'],
-            files: { uss: ['MainHud/Components/HandsGearStrip.uss', MI + 'Components/InventorySlot.uss'], view: 'UI/MainHud/Components/HandsGearStrip.cs, UI/MachineInterface/Components/InventorySlot.cs' },
+        { id: 'hands-strip', group: 'Inventory and HUD', name: 'Hands + gear strip', layer: HUD_DOC, status: 'ported', since: '2026-12-14', specimen: ['strip', 'slot'],
+            files: { uss: ['MainHud/Components/HandsGearStrip.uss', 'MainHud/MainHud.uss', MI + 'Components/InventorySlot.uss'], view: 'UI/MainHud/Components/HandsGearStrip.cs, UI/MachineInterface/Components/InventorySlot.cs' },
+            needs: 'Nothing on the strip (`HandsGearStrip`, its USS and `MainHud.uss`). The EVA switches beside it and the equipment grid have their own entries, still in the old look.',
             summary: 'The two hands on the middle of the screen, a quarter bigger than the rest; belt, ID, pocket and back on their left.',
             changed: [
                 ['Wells', 'Opaque #161616, 10 px corner, 1 px grey', 'The specimen’s `--ui-well` (50 %), 2 px line at 0.38, 15 % corner (hands 6 px)'],
-                ['Place', 'The whole strip centred', 'The hands centred; the gear hangs off their left as the EVA switches hang off their right, so neither moves the hands (owner, 2026-12-11)'],
-                ['Hands', '96 × 96 px', 'The specimen’s wide slot a quarter bigger, 110 × 80 px beside 64 px gear (owner, 2026-12-11), with L and R in the inner top corners (C#: a label in the well; `HandsGearStrip` sizes the well 96)'],
+                ['Place', 'The whole strip centred', 'The hands centred; belt, ID and back hang off their left, and the pocket and then the EVA switches off their right, so none moves the hands (owner, 2026-12-11 and 2026-12-15)'],
+                ['Hands', '96 × 96 px', 'The specimen’s wide slot a quarter bigger, 110 × 80 px beside 64 px gear (owner, 2026-12-11), with L and R in the inner top corners (C#: `InventorySlot.ShowHandMark`, a label in the well; `HandsGearStrip` sizes the hands 110 × 80)'],
                 ['Item size', '38 px in a gear slot, 72 px in a hand', '50 px in a gear slot, 61 px in a hand'],
-                ['Active hand', '2 px rust', 'The same line in `--ui-line-active`'],
+                ['Active hand', '2 px rust', 'The same line in `--ui-line-active`, with the halo held on outside it: 4 px of white at 0.22 (owner, 2026-12-15: the pulse “always on”; C#: `InventorySlot`’s halo element, shown by `MainHud.uss`)'],
+                ['Shadow', 'None', 'A soft dark shadow under every slot’s line and item, here and in every container (owner, 2026-12-15: more contrast over the world). C#: blurred black copies, a ring on the line under the well and the sprite under the icon (`InventorySlot`, a USS `filter`)'],
                 ['Hover', 'Border brightens (slot label shows)', 'Well and line brighten'],
                 ['Divider', '1 px #2a2d35', 'Gone: one 6 px gap all along; the bigger slots tell the hands apart'],
                 ['Hand glyphs', 'At 65 %', 'At the placeholder alpha 0.48'],
-                ['Hover name', 'Grey chip', 'A floating plate, white Kode'],
-                ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 10.5 px (was 14; owner, 2026-12-11), at 0.7; full white under the pointer and while open'],
+                ['Hover name', 'Grey chip', 'A floating plate, white Kode, only while Shift (examine) is held; the reserved hand’s “Reserved”, the EVA switches’ and the Expand toggle’s names too (owner, 2026-12-15: no names otherwise)'],
+                ['Open button', 'A black box at 55 %; rust when open', 'The icon alone, no box or outline, 11.5 px (was 14, then 10.5; owner, 2026-12-11 and 2026-12-15), at 0.7; full white under the pointer and while open'],
+                ['ID and pocket', '`Neck` and `Pocket` glyphs, framed', 'The ID slot takes `BeepCard`, turned 45° left; the pocket takes `BeepPocket` a fifth smaller, and is only its glyph: no line, well, shadow or corner button, and never an item, which shows in its panel; a click with an empty hand opens it (owner, 2026-12-15; the specimen’s pocket was frameless already)'],
                 ['Moving item', 'Half opacity, grey border', 'Half opacity, dim-white line'],
                 ['Reserved off hand', 'Rust ring and slash', 'Faded, a dim-white ring and slash'],
                 ['Stack count', 'Black chip, styled inline in code', 'Bare Kode with a soft shadow, no chip (owner, 2026-12-11; C#: `InventorySlot`’s inline styles move to USS)'],
@@ -4864,12 +5080,13 @@
                 'The specimen’s fill is faint (15 %). The slots take the strip’s 50 % instead, so every slot of the inventory has one fill.',
                 'Back, pocket, ID and belt are in the specimen’s grid but stay on the strip, where they are always in view, so those places are empty here. Suit storage takes the belt’s.',
             ] },
-        { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'ported', since: '2026-12-12',
+        { id: 'intent', group: 'Inventory and HUD', name: 'Intent module', layer: HUD_DOC, status: 'ported', since: '2026-12-15',
             files: { uss: 'MainHud/Components/IntentModule.uss', view: 'UI/MainHud/Components/IntentModule.cs' },
-            summary: 'Help / Harm as two icons, bottom right.',
+            summary: 'Help or Harm as one square, bottom right; a change morphs one icon into the other.',
             changed: [
-                ['Segments', '#23262b, Gurajada 17 px', 'The menu’s segmented control: `--ui-hud-well` with a dim icon, 6 px outer corners'],
-                ['Chosen side', 'Green or red fill, light text', '`--ui-ok` or `--ui-danger` plate with a dark icon'],
+                ['Shape', 'Two segments, #23262b, Gurajada 17 px', 'One 55 px square (owner, 2026-12-15: “one square only”, then a quarter bigger), docked on the right edge like the OOC tab so it comes in from outside the screen: only its inner corners round, 6 px'],
+                ['Plate', 'Green or red fill on the chosen side, light text', 'The whole square is the intent’s plate, `--ui-ok` or `--ui-danger`, with the icon dark on it at 35 px'],
+                ['Change', 'The chosen side pops in', 'A morph (owner, 2026-12-15): the old icon shrinks to 0.55, turns 25° and blurs 3 px away while the new one comes back from that look, and the plate eases to its colour; 220 ms, ease-out. Click the square to try it. C#: both icons stay in the square, and USS transitions opacity, scale, rotate and filter'],
                 ['Key hint', 'Spessman key box', 'None (owner, 2026-12-12): the keys are on the Controls tab'],
             ],
             calls: ['Intent is state, so Help keeps green and Harm red as plates, rather than the white “picked” plate. `main-hud.md` §1 reserves status colours for alerts; the shipped module already colours intent, so this keeps it.'] },
@@ -4893,23 +5110,25 @@
             files: { uss: 'MainHud/MainHud.uss', view: 'UI/MainHud/MainHudView.cs' },
             summary: 'A refusal the player should hear about, top centre (added to the list: it ships in `MainHud.uss`).',
             changed: [['Plate', 'Amber-tinted box and border', 'Near-black plate with a 2 px warn edge; Kode']] },
-        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'redrawn', specimen: ['storage'],
-            files: { uss: 'StoragePanel/StoragePanel.uss', view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs' },
-            summary: 'One panel per open container, above the slot it came from with a caret on it: one line with the icon, name and weight bar, then the bare grid.',
+        { id: 'storage', group: 'Inventory and HUD', name: 'Storage panels', layer: 'Storage document (own, order 0)', status: 'ported', since: '2026-12-14', specimen: ['storage'], pending: true,
+            files: { uss: ['StoragePanel/StoragePanel.uss', MI + 'Components/InventorySlot.uss', 'MainHud/MainHud.uss'], view: 'UI/StoragePanel/StoragePanelView.cs, StoragePanelHost.cs, StoragePanelLayout.cs, StoragePanelPlacement.cs, StoragePanelTether.cs, UI/MachineInterface/Components/InventorySlot.cs' },
+            needs: 'Nothing (`StoragePanelView`, `StoragePanel.uss`). The HUD’s hand and gear wells take the empty outline and the lit fill with it, and the [strip’s redraw](#gameplay/hands-strip) is in the game too.',
+            summary: 'One panel per open container, above the slot it came from with a tether to it: by default (compact mode) the grid alone, its occupied cells lit; with compact mode off, a line with the icon, name, weight bar and × on top.',
             changed: [
                 ['Panel', 'Opaque #171a1e, a raised header band', 'The specimen’s fill (`--ui-panel`, 55 %) and darker edge, hugging its grid: a backpack goes from 344 × 372 to 206 × 178 px'],
-                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'One 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
+                ['Header', 'Three lines: name, count and ×; “Weight” and the number; the bar', 'None by default: compact mode, a setting on by default, is the grid alone and the slot’s open button closes the panel (owner, 2026-12-14). Off, one 22 px line: icon, name, weight bar, × (owner, 2026-12-11)'],
                 ['Weight numbers', 'Always shown', 'In the bar’s place while it is pointed at'],
-                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the caret the origin'],
+                ['Slot count, breadcrumb', '“12 slots”, the origin’s name', 'Gone: the grid shows the count, the tether the origin'],
                 ['Weight bar', 'Blue, amber, red', '`--ui-info`, `--ui-warn`, `--ui-danger` on a light track, 5 px'],
-                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, outline only, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes'],
-                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot with a caret in the panel’s colour; neighbours move apart; a nested box stacks above its parent'],
-                ['Drag ghost', 'Raised square', 'A floating square with a white line'],
+                ['Slots', '72 px raised wells, 8 px apart', 'The specimen’s cells, 2 px apart, at 48 px: an item stays 42 px, only the room around it goes. Empty: the outline alone; occupied: lit with the panel’s edge colour, half of it under the pointer (owner, 2026-12-14, after the original demo; the HUD’s slots too)'],
+                ['Place', 'Left edge at the slot that opened it', 'Centred over that slot, a tether in the panel’s edge colour from the slot to the panel; neighbours move apart; a nested box stacks above its parent. Dragged by its header, the panel stays put and the tether stretches (owner, 2026-12-14)'],
+                ['Drag ghost', 'Raised square', 'Only the item’s icon under the pointer, no cell around it (owner, 2026-12-15; was a floating square with a white line); from the HUD’s wells too'],
             ],
             calls: [
                 'Cells are 48 px, not the specimen’s 37: gameplay UI draws at screen size, and 37 px would shrink the items.',
-                'The caret is the panel’s colour drawn solid: at the panel’s 55 % so small an arrow is lost on a dark floor.',
-                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the first three show where the redraw puts them.',
+                'The tether is the panel’s edge colour, its alpha and all (owner, 2026-12-14; the caret before it was the panel’s colour drawn solid). Its point stays on the slot (2 px into its line) and its 22 px base rides the panel’s edge facing the slot, 2 px off and clear of the corners; in place it is the old 22 × 12 caret.',
+                'Every corner is a fixed px radius (the panel’s 11.2, a cell’s 7.2), so a wider or taller panel keeps the same corner.',
+                'The states marked “captured” keep the places the panels had in the old screenshots, for comparing; the others show where the redraw puts them.',
             ] },
         { id: 'examine-hover', group: 'Inventory and HUD', name: 'Examine: hover name and detail', layer: OVERLAY, status: 'redrawn',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/GenericExamineHoverView.cs' },
@@ -4936,6 +5155,29 @@
         { id: 'quick-look', group: 'Inventory and HUD', name: 'Character quick look', layer: OVERLAY, status: 'not-porting',
             files: { uss: 'Examine/Examine.uss', view: 'UI/Examine/CharacterQuickLookView.cs' },
             reason: 'Not porting: never shown. `ExamineOverlaySubSystem` only calls its `Hide()` (hovering a character shows the name; the sheet is Search only). Dead code to delete, not restyle.' },
+        { id: 'held-menu', group: 'Inventory and HUD', name: 'Held item menu', layer: OVERLAY, status: 'ported', since: '2026-12-14', fresh: true, specimen: ['held'], pending: true,
+            design: 'owner, 2026-12-14',
+            files: { uss: 'Interactions/HeldItemMenu/HeldItemMenu.uss', view: 'Systems/Interactions/UI/HeldItemMenuView.cs, HeldItemMenuRules.cs' },
+            summary: 'What an item on you can do, in a row over the slot you right-clicked it in (a hand, a gear slot, a storage cell): the [radial menu](#radial)’s band, wedge and labels unrolled.',
+            calls: [
+                'The radial’s own values: the black band at `--ui-radial-disc-alpha`, the white slice at its wedge’s 41 %, a 28 px icon over an 11 px Kode label. In game the slice takes the wheel’s 20 %, for the same linear-blending reason.',
+                'Each verb is its own container, at least 72 × 60 with 10 % padding round its icon and label, and wider for a long name, which keeps 7 px either side (owner, 2026-12-14: “View Backpack” ran out of its box); 4 px in from the band’s edge and 2 px apart, as storage cells in their panel. The containers take the hand well’s 6 px corners (owner’s pick over the gear slot’s 9.6), the band 10 px so the two run parallel (kept, owner, 2026-12-14); both fixed, so a long row keeps them.',
+                'No hub and no title: the item is in the slot right under it, and the caret points there.',
+                'Every inventory slot opens it over itself: the hands, the gear and equipment wells, the pocket, storage cells (owner, 2026-12-14). Only a right click on the world keeps the wheel.',
+                'Centred on its slot, a long list reaches over the slots beside it while it is open, and an edge pushes it back on screen; it closes on a pick.',
+            ] },
+        { id: 'vitals', group: 'Inventory and HUD', name: 'Vitals', layer: HUD_DOC, status: 'ported', since: '2026-12-14', fresh: true, specimen: ['vitals'], pending: true,
+            design: 'owner, 2026-12-14, after /tg/’s health, health doll and internals icons',
+            files: { uss: 'MainHud/Components/Vitals.uss', view: 'UI/MainHud/Vitals/VitalsColumn.cs, VitalsHud.cs, VitalsRules.cs' },
+            needs: 'In the game, not yet looked at in it: the owner’s check of every state on a real body. The health percent is SS3D’s damage summed as /tg/ sums its own (100 less brute and burn on the parts still attached, less oxygen and toxin loss at 100 each on their critical line), to tune if a band reads wrong. The glow is a blurred black copy of the art, built once (layered faint strokes under the health line), so it may read lighter or darker than the drop-shadow here. The internals switch beside the hands stays, so internals have two buttons.',
+            summary: 'Health, body and internals down the right edge, half again a gear slot each: a trace in the health band’s colour, the [health scanner](#gameplay/health-scanner)’s doll in /tg/’s damage colours, and the mask and tank. Pointed at, each names itself.',
+            calls: [
+                'Health keeps /tg/’s bands (full; over 80, 60, 40, 20 and 0 %; crit; dead) and its words: 100 % when full (in SquareDeal), nothing in between. The line is the icon’s middle and 4 px thick in every state, so it never jumps. The trace’s colour runs `--ui-ok` to `--ui-danger` through two in-between tokens, and its beat races in the two worst bands; a bright pulse sweeps it once a beat.',
+                'The body is the scanner’s part layers at 31 × 62 in /tg/’s doll colours (owner): each part’s damage over its max in fifths, blue unhurt, then lime, yellow, amber, orange, and red blinking at the worst. A lost part blinks grey, a disabled one is a red and grey checker, dead all grey. A wounded part’s outline pulses /tg/’s #ff0033 over 3 s. Its click checks you over (examine yourself).',
+                'Crit and death keep /tg/’s pictures: CRIT. on a plate flashing blue then yellow over a flat black bar edged orange, a red pulse with a white tip running along it; DEAD on a red plate edged grey over a grey-edged bar, a slow grey pulse.',
+                'Internals are the owner’s renders of /tg/’s three, with its word in the corner: OFF in black, ON (the hose joined, the tank green), and ON on a plate in the render’s outline red with an empty tank. /tg/ draws the third but never shows it.',
+                'No panels behind them (owner): the icons sit on the world under a faint black glow, half again a gear slot (96 px) each, 12 px apart, on the right edge (owner). No mood face (owner).',
+            ] },
         { id: 'pile-picker', group: 'Inventory and HUD', name: 'Pile picker', layer: 'Shell · Hud (proposed)', status: 'drawn', fresh: true, specimen: ['pile'], pending: true,
             design: 'the old build’s many-items screenshot; owner, 2026-12-11',
             needs: 'New in game: nothing lists everything under the cursor today (the pick returns the topmost item only), so it needs that query and a small panel.',
@@ -5176,9 +5418,10 @@
                 'Only Administrator and up: for anyone else the chord does nothing special, and the server refuses a forged request.',
             ] },
         { id: 'ooc-column', group: 'Inventory and HUD', name: 'Out-of-character column', layer: 'Shell · Hud', status: 'ported', since: '2026-12-02, PR #1585; the bigger version 2026-12-06, PR #1634', fresh: true, design: 'comms.md §7', pending: true,
-            needs: 'Nothing. `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
+            needs: 'The dock moved up in the game with the [vitals](#gameplay/vitals) (2026-12-14): `PlayerSettings.DefaultOocColumnTabPosition` is (1, 0.5), and a tab still saved at the old (1, 0.6) moves with it on load. Otherwise nothing: `OocColumn.uss` has the bigger version drawn here, with F5 and the chips on top. Left for later: its motion (the slide in, the pinned line’s ring) and the compose box’s tag icon.',
             summary: 'OOC, LOOC, dead chat, admin chat, admin help and server lines beside a tab the player can drag anywhere; hovering opens the history and the filters. An admin’s message to you is pinned, bwoinks and can be answered. F5 writes in OOC from anywhere (said once, in the open panel’s last line), and the text is about 40 % bigger.',
             changed: [
+                ['Dock', 'The tab centred on the right edge at 60 % of the screen’s height', 'At half, 108 px higher, so the vitals fit under it (owner, 2026-12-14)'],
                 ['Words', '11 px', '15 px (name 10 → 13, channel tag 9 → 12): the lines were the smallest text on the HUD'],
                 ['A line', '380 px wide at most, 5 / 8 px padding, a 2 px channel edge', '500 px, 7 / 11 px, a 3 px edge: a sentence takes one or two lines, not four'],
                 ['Tab', '26 × 50 px, the “OOC” caption at 9 px', '40 × 56 px, a 17 px icon and “OOC”. No key cap (owner: keep the UI small, say F5 once)'],
@@ -5279,7 +5522,7 @@
         'hands-strip': [['Alignment', 'Gear slots end 4 px above the hands', 'Gear, hands and switches share a bottom edge; the hands stand 16 px taller']],
         'eva-switches': [['Alignment', 'Switches end 4 px above the hands', 'On the strip’s bottom edge']],
         'equipment': [['Alignment', 'The toggle 8 px under the panel', 'The toggle under the left column at the slots’ own 2 px, on the HUD’s bottom line']],
-        'intent': [['Size and alignment', 'Segments padded 12/28, widths following the words, 58 px tall', 'Two equal 44 px halves, 34 px tall, 20 px from the corner']],
+        'intent': [['Size and alignment', 'Segments padded 12/28, widths following the words, 58 px tall', 'One 55 px square on the right edge, 20 px up (owner, 2026-12-15)']],
         'alerts': [['Padding', 'Name chip 4/10', '1/6']],
         'hud-notice': [['Padding', '8/16', '4/10, hugging the line']],
         'examine-hover': [['Padding', 'Cards 12 px, labels padded again inside', 'Cards 6/10, one padding']],
@@ -5355,7 +5598,7 @@
         ['Medical and chemistry', 'var(--ui-cat-medical)', { 'health-scanner': 'heartOrgan', 'chem-dispenser': 'beaker', grinder: 'mortar', 'pill-press': 'pills', 'cloning-pod': 'dna', defib: 'zap' }],
         ['Control and shared parts', 'var(--ui-cat-access)', { 'machine-shell': 'chip', 'id-console': 'card', helm: 'wheel', airlock: 'door' }],
         ['Inventory and HUD', 'var(--ui-cat-items)', { 'main-hud': 'grid4', 'hands-strip': 'palm', 'eva-switches': 'mask', pinpointer: 'target', equipment: 'vest', intent: 'fist', alerts: 'warn',
-            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'pile-picker': 'box', 'ooc-column': 'chat',
+            reticle: 'target', 'hud-notice': 'info', storage: 'backpack', 'examine-hover': 'eye', 'examine-window': 'search', 'held-menu': 'hand', vitals: 'heartOrgan', 'pile-picker': 'box', 'ooc-column': 'chat',
             'new-alerts': 'alert', 'surgery-chip': 'medkit', 'ability-bar': 'teleport', 'log-indicator': 'bug', 'quick-look': 'user', 'storage-move': 'swap' }],
         ['Overlays', 'var(--ui-dept-security)', { radial: 'pie', armed: 'hand','progress-ring': 'clock', speech: 'megaphone', 'comms-feed': 'antenna', respawn: 'refresh',
             'round-end': 'trophy', 'construction-label': 'wrench', 'bug-report': 'bug' }],
@@ -5973,6 +6216,100 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'vitals-column', rev: '2026-12-14 (9)', area: 'gameplay', surface: 'vitals',
+            title: 'Vitals: health, body and internals down the right edge',
+            asked: 'lets add another part of the hud that has been missing. we can create a new entry for it, Vitals its 4 icons on the lower/mid right. icon 1 is mood. but we can ignore that. second is vitals, in screen_gen.dmi we have them under health+number I want to remake them. keep general vibe. third is bodyparts, you can use the same set you have in the medical scanner for the part icons. last one is internals, here’s the files. I’m not sure what the internal 2 is for. you can try to find it in the ss13 codebase',
+            then: '[look] could be worse, remove the slot panel from these, they don’t have one. make the 100% a bit bigger, make the pulse line thicker. the crit one is bad. the crit text needs to be above the line, keep it as “CRIT.”, needs a background panel that flashes blue with a lighter outline, and then flashes yellow with the text being red and the outline orange, with the line totally flat, black with orange outline, with the blood pulse animation as usual, red with a small white dot where the tip of the signal is. dead is also bad, needs to be on top, black bar with grey outline, and the text inside a red panel with grey outline too. with a very slow greyscale pulse. the internals part doesn’t have the OFF and ON texts. [line] the 100% isn’t centralized correctly with the pulse, and lets try using another font for it try squaredeal. can you add a little faint glow behind all the vitals elements? super subtle. the pulse line should be what defined the center of that panel, I don’t want the pulse indicator jumping around, the pulse line should be the same thickness in all states, now its too thick on critical/dead but not thick enough on healthy and hurt. the crit and dead text panels are also too big, they should be 30% smaller. the red on the oxigen tank empty also doesn’t matches the icon outline. [look] can we try a black glow instead. internals off text should be black, crit pulse line now is too thin, both crit and dead text panels are too big, the background panel should be smaller, keep the text size samey. make them a bit more rounded. [look] for bodyparts, can we keep the SS13 color scheme, and make the bodyparts container like 15% bigger. this whole menu can go 35% up too, its not glued to the intent menu at all. [frame] that vitals HUD can be 30% upwards of where it is. and be 2x bigger. [frame] ok a bit too much. [clash] both, lets move vitals down and chat up a bit',
+            changed: [
+                ['Health', 'Nothing on the HUD', 'A 4 px line at the icon’s middle in every state: the band’s trace with a pulse sweeping it, 100 % under it in SquareDeal when full; in crit a flat bar, 4 px inside a 1 px orange edge, with a red pulse and white tip under CRIT. on a small round plate flashing blue then yellow; dead the same bar edged grey, a slow grey pulse, under DEAD on a red plate'],
+                ['Body', 'Nothing on the HUD (the scanner’s doll only)', 'The scanner’s part layers at 31 × 62 in /tg/’s doll colours, blue to blinking red by fifths; lost parts blink grey, disabled ones a red and grey checker; a wound’s outline pulses red; a click checks you over'],
+                ['Internals', 'An EVA switch beside the hands while a mask is worn', 'The owner’s renders of /tg/’s three states with OFF in black, ON, or ON on the render’s outline red for an empty tank; a click toggles'],
+                ['OOC column', 'Its tab docked at 60 % of the screen’s height', 'At half, 108 px higher, so its lines clear the vitals under it (owner)'],
+                ['Place', 'The design’s top-left card of four bars, never built', 'Right edge, from 25 px under the OOC column’s tab to 126 px over the help/harm toggle, its right edge on the toggle’s; 96 px each (half again a gear slot), 12 px apart, no panel, a faint black glow behind each'],
+            ],
+            shots: [
+                ['main-hud', 'full', 'full UI'],
+                ['vitals', 'healthy', 'healthy'],
+                ['vitals', 'hurt', 'hurt, on internals'],
+                ['vitals', 'critical', 'critical, tank empty'],
+                ['vitals', 'dead', 'dead'],
+            ],
+            look: [['Every state', '#vitals'], ['On the HUD', '#gameplay/vitals'], ['The scanner’s doll', '#gameplay/health-scanner'], ['EVA switches', '#gameplay/hands-strip']],
+            decide: [
+                'In /tg/, internal2 (the red outline) is in the icon file since 2014 but no code ever sets it; only off and on are used. Here it means on with an empty tank. Keep that, or a different warning (no mask, the tank running low)?',
+                'The internals switch beside the hands (EVA switches) does the same job. Drop it there and keep magboots alone, or keep both?',
+                'Internals always shows, as /tg/’s does, even with no mask or tank on you. Hide it until you wear a mask?',
+            ],
+            code: [
+                'In the game (2026-12-14), not yet looked at in it: `VitalsColumn` (`UI/MainHud/Vitals/`) in the main HUD document, in its own zone 20 px from the right and 180 px from the bottom (`MainHud.uss`), styled by `MainHud/Components/Vitals.uss`. `MainHudView` owns `VitalsHud`, which reads the local body each frame; `MainHudSubSystem` only passes the body in.',
+                'Health: `VitalsRules.Band`, crit for Critical and CardiacArrest and dead from the body’s state, otherwise /tg/’s fifths of `HealthPercent`: 100 less brute and burn on every part still attached, less oxygen and toxin loss, each counting 100 at its critical line (`health.md` §7). `VitalsHealthGraphic` (Painter2D) strokes the `VitalsTrace` path in the band’s tone (the band class’s USS `color`), the sweep as a gradient stroke over the stretch around its peak, and crit’s and death’s bar, pulse and tip; CRIT. and DEAD are Labels, the crit plate swapping a class every 0.4 s.',
+                'Body: `VitalsBodyIcon`, the scanner’s Harm layers at 31 × 62 with its rim technique, tinted by `VitalsRules.Part`: brute and burn over the scanner’s full scale (100) in fifths; disabled from the snapshot’s `DisabledZoneMask`, so a splinted limb is not; wounded when bleeding or at an open wound or worse. The checker is a texture built from the part’s mask (`VitalsTextures.Checker`). Its click pins your own detailed examine (`ExamineSubSystem.ShowDetailedExamine`).',
+                'Internals: `VitalsInternalsIcon`, the three renders and a Label; empty is internals on while the last breath came from a tank at 0. Its click is the EVA chip’s internals toggle (`MainHudView.InternalsToggleRequested`), so it does nothing while the body can’t switch. The EVA switch beside the hands stays for now.',
+                'The glow: `VitalsTextures.Glow`, each art read back from the GPU once, blurred and kept; layered faint strokes and plates under the health graphic.',
+                'The OOC column moved with it: `PlayerSettings.DefaultOocColumnTabPosition` is (1, 0.5); a tab saved at the old (1, 0.6) follows the dock on load, a dragged one keeps its place.',
+                'Tests: `VitalsRulesTests`, and `PlayerSettingsStoreTests` for the dock (written, not run yet). Design: `main-hud.md` §4 and §5, `health.md` §7.',
+            ],
+        },
+        {
+            id: 'storage-slots-tether', rev: '2026-12-14 (6)', area: 'gameplay', surface: 'storage',
+            title: 'Storage panels: a compact mode, lit slots, a tether that stretches',
+            asked: 'lets make the container name hideable, will be on the game settings default off. I was checking the original videos and when a slot gets occupied the slot activates its background on. seems to then match the panel outer border color with the added opacity. hovering the slot makes that 50% opacity considering the new slot opacity at full value. these should be for the HUD stuff too. in the original demo when you moved the container panel you opened the point of the arrow that starts from the slot that item is at stays still while the other two points that snap to the container panel adjust to the container position, stretching it.',
+            then: '[compact] not just names. the icons and weight shouldn’t be there too, in “compact mode” the whole top bar goes away, including the X. that’s because you can always click on the open/close container button. [tether] make the arrow the same color as the container panel border. [default] ok good, compact mode is default on note that somewhere [border] back to storage panels, the slot border seem to also change colors when an item is in that slot, I never asked for that. only the background color changes',
+            changed: [
+                ['Header', 'Always: icon, name, weight bar, ×', 'Gone whole in compact mode, a setting on by default (Settings › Display › Interface, Compact storage panels): the grid alone. The slot’s open button, lit while the panel is open, closes it. Off, the line comes back'],
+                ['Slot fill', 'Storage: none, outlines only. HUD: the well’s fill, empty or not', 'An occupied cell or slot turns its fill on, the panel’s edge colour with its own alpha (`--ui-cell-filled`), inside the outline so the outline looks the same full or empty (C#: an inner fill inset by the border, as USS paints a fill under its border); an empty one is the outline alone, on the HUD too'],
+                ['Slot pointed at', 'A brighter outline (the HUD’s fill darker too)', 'Half the fill (`--ui-cell-filled-hover`), the occupied fill taken as full; the outline still brightens'],
+                ['Caret', 'A 22 × 12 arrow under the panel', 'A tether: its point stays on the slot, its 22 px base rides the panel’s edge, so dragging the panel stretches it; in place it is the old arrow; in the panel’s edge colour, not solid (owner, 2026-12-14)'],
+            ],
+            shots: [
+                ['storage', 'from-slots', 'lit cells, the wrench pointed at'],
+                ['storage', 'moved', 'the backpack dragged away'],
+                ['storage', 'full', 'compact mode off'],
+            ],
+            look: [['Storage panels', '#gameplay/storage'], ['The specimen: drag a panel', '#storage'], ['Hands + gear strip', '#gameplay/hands-strip'], ['Settings', '#mainmenu']],
+            decide: [
+                'The fill is the panel’s edge colour at its own 42 %, and half that (21 %) under the pointer: my reading of “with the added opacity” and “at full value”. If the videos show the edge colour solid, it is one token.',
+                'An empty slot under the pointer only brightens its outline. Give it the half fill too?',
+                'Dragged beside the slot rather than above it, the tether’s base moves to the panel’s side edge; dragged over the slot, the tether goes.',
+                'A compact panel has no header to drag by, so it drags by its rim (the 4 px round its cells) or an empty cell; a cell with an item still drags the item. Enough of a handle?',
+                'A locker or a crate has no slot button, so its compact panel closes when its door shuts or you walk away. Keep a × on those?',
+            ],
+            code: [
+                'In the game (2026-12-14). `StoragePanelView` is the panel: no set width, so it hugs its grid (or its header, when wider); 48 px cells 2 px apart, the header line (icon by the container’s name, Disket name, weight bar with the numbers in its place under the pointer, ×) and the `storage-panel--compact` class. USS: `StoragePanel.uss`, with `--ui-cell-filled` and `--ui-cell-filled-hover` added to `ui-tokens.uss`.',
+                'The fill: `InventorySlot` keeps an inner `inventory-slot__fill` element, absolute in the well and so inside its 2 px border, and toggles `inventory-slot--filled` beside its icon’s placeholder class; `StorageSlot` sets it by the bound item. `StoragePanel.uss` colours the cells’ fill, `MainHud.uss` the hand and gear wells’ (their empty wells now the 2 px `--ui-line-frame` outline alone).',
+                'The place and the tether: `StoragePanelLayout` places a panel when it first has a size, and again as the slot moves or compact mode changes its size, until the player drags it; `StoragePanelPlacement` has the sums (centred over the slot 12 px up, a box from a cell 18 px over its whole panel, moved 6 px clear of panels already open, kept on screen; `GpTether`’s base), tested in `StoragePanelPlacementTests`. `StoragePanelTether` is a child of the panel filled by Painter2D in `--tether-color` (the panel’s edge). `StoragePanelHost.RequestOpenNear` and `ToggleNear` take the slot element instead of a point; a locker’s panel, with no slot, cascades with no tether.',
+                'The drag: the panel captures a left press on its header or rim; an empty cell hands its press to the panel once it moves 6 px (`StorageSlot.PanelDragRequested`); a cell with an item drags the item. The ghost is a 48 px `--ui-float` square with a 2 px `--ui-line-active` line.',
+                'The setting: `PlayerDisplaySettings.CompactStoragePanels`, on by default, beside Show FPS (Settings › Display › Interface); `StoragePanelHost` reads it each frame. Design: `inventory-storage.md` §6.',
+            ],
+        },
+        {
+            id: 'held-item-menu', rev: '2026-12-14 (8)', area: 'gameplay', surface: 'held-menu',
+            title: 'A menu for what you carry: the radial, unrolled into a row over the slot',
+            asked: 'I want an interaction menu for things you’re holding, prototype a horizontal menu that opens above the inventory panel, with the same visual style as the radial menu.',
+            then: 'kinda works, can the corner roundness be more like the inventory slots? add an option to see with hand corner size and one with inventory slot corner size. [corners] Hand corners. the individual interaction containers could have like 10% padding on them. [band corner] Keep 10 px. [port] port the UI in that branch. [in game] interaction name overflows, interacting with items on the slots still opens the old menu. [M4] I don’t see the M4 interactions there',
+            changed: [
+                ['Right click on an inventory slot', 'The radial wheel, centred on the slot', 'A row over the slot (a hand, a gear or equipment well, the pocket, a storage cell): the wheel’s black band as a bar of verb containers, each with 10 % padding and the hand well’s 6 px corners, wider for a long name; its wedge as the lit container, sliding to the one under the pointer; the same icon over label per verb; a caret on the slot'],
+                ['Hub', 'The item in the middle of the wheel', 'None: the item is in the slot under the caret'],
+                ['Place', 'The wheel kept on screen around the pointer', 'Centred on the slot, 12 px above it, as a storage panel'],
+                ['The world', 'The wheel', 'The wheel, unchanged'],
+            ],
+            shots: [
+                ['held-menu', 'stack', 'steel in the right hand'],
+                ['held-menu', 'stack-point', 'pointing at Split'],
+                ['held-menu', 'welder', 'a welder in the left hand'],
+            ],
+            look: [['Held item menu', '#held'], ['On the HUD', '#gameplay/held-menu'], ['Radial menu', '#radial']],
+            decide: [
+                'For the held item, what the hand does with it and the item’s own verbs, as a world right click lists them (a gun’s grip, fire mode and reload); Drop and Hit stay off, as they need a spot or a target in the world. Add Throw and the other hand-wide keys so the held item’s row shows them too?',
+                'A caret on the slot, as the storage panels have. Keep it, or let the band sit alone?',
+            ],
+            code: [
+                'In the game (2026-12-14): `MainHudSubSystem` and `StoragePanelHost` pass the right-clicked slot’s `worldBound` through `InteractionController.ShowInventoryItemInteractions`; a right click on the world passes none and gets the wheel. On the held item the row adds the item’s own verbs with the item as their source (`InteractionDiscovery.HeldItemEvent`, `InHandEntries`; the server resolves it by `SourceOn`), so the M4 lists its grip, fire mode and reload.',
+                '`RadialInteractionSubSystem` opens `HeldItemMenuView` in place of the wheel and shares the wheel’s rules: it stays up after a click, a second right click cancels it, a held right press closes it on release, the left button is suppressed while it is up. A click off the row closes it.',
+                '`HeldItemMenuRules`: the placement and the picking (from the containers’ laid-out rects; a pointer in a gap picks the nearer one), tested in `HeldItemMenuRulesTests`. A container’s width comes from the layout (`min-width` and 7 px padding), so the view places the bar again on its `GeometryChangedEvent`. USS: `HeldItemMenu.uss`, `--ui-held-*` in `ui-tokens.uss`; the lit container slides by `translate` and `width` (DOTween, 160 ms), and fades in at the wheel’s 20 % white.',
+            ],
+        },
         {
             id: 'airlock', rev: '2026-12-14', area: 'gameplay', surface: 'airlock',
             title: 'Airlock: a window of its own',
@@ -7009,6 +7346,8 @@
         step('search sheet', () => $$('[data-build="paperdoll"]').forEach(buildPaperdoll));
         step('pile picker', () => $$('[data-build="pile"]').forEach(buildPile));
         step('radial', () => $$('[data-build="radial"]').forEach(buildRadial));
+        step('held item menu', () => $$('[data-build="held"]').forEach(buildHeld));
+        step('vitals', () => $$('[data-build="vitals"]').forEach(buildVitals));
         step('map editor', () => {
             $$('[data-build="camera-dial"]').forEach(buildCameraDial);
             buildMapEditor();
@@ -7034,6 +7373,7 @@
         step('reference compare', wireCompare);
         step('stages', wireStages);
         step('hands', wireHands);
+        step('held menus', wireHeldMenus);
         step('menus', wireMenus);
         step('sliders', wireSliders);
         step('colour picker', wireColorPicker);

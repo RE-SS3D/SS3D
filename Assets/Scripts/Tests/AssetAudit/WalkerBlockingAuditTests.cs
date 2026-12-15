@@ -24,7 +24,7 @@ namespace SS3D.Tests.AssetAudit
             "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
             "DinnerBooth",
             // Flat on the floor, or small on a pipe
-            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter",
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain",
         };
 
         [Test]

@@ -72,9 +72,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         // 254 steps, so packed flow's 0.5 (still air) survives exactly.
-        private static byte PackUnit(float value) => (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * UnitSteps);
+        internal static byte PackUnit(float value) => (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * UnitSteps);
 
-        private static float UnpackUnit(byte value) => value / UnitSteps;
+        internal static float UnpackUnit(byte value) => value / UnitSteps;
 
         private const float UnitSteps = 254f;
     }

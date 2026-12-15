@@ -9,8 +9,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
-    /// Controls the movement for living biped characters that use the same armature
-    /// as the human model uses.
+    /// Controls the movement for living biped characters that use the same armature as the human model uses.
     /// </summary>
     [RequireComponent(typeof(AnimationOrchestrator))]
     [RequireComponent(typeof(CharacterController))]
@@ -44,8 +43,8 @@ namespace SS3D.Systems.Entities.Humanoid
             DragTarget?.ServerSetDrag(false, transform);
         }
 
-        /// <summary>Exhausted bodies move slower; feet slow by the same factor (ExertionPenalty is a SyncVar, so remotes match).</summary>
-        public override float LocomotionPlaybackRate => GearSpeedFactor * (_staminaController != null
+        /// <summary>Exhausted and wading bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
+        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
@@ -59,6 +58,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
 
+        /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
+        public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
+
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.
         /// The root is the step's pose only during a tick: between ticks <see cref="_rootSmoother"/> draws it eased.
@@ -68,6 +70,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Planar coast velocity while floating, as this peer's last step left it (the server's is the real one).</summary>
         public Vector3 CoastVelocity => _move.CoastVelocity;
+
+        /// <summary>The walk this peer's last step asked for, m/s: a body braced into the wind isn't floored (<see cref="SS3D.Systems.Atmospherics.AtmosWind.IsBraced"/>).</summary>
+        public Vector3 WindBrace => _move.Brace;
 
         /// <summary>The owner steps once per tick (body network state Phase 4, P4.1).</summary>
         public override float StepDeltaTime => TimeManager != null ? (float)TimeManager.TickDelta : Time.deltaTime;
@@ -79,9 +84,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public float RunSpeed => _movementSpeed * RunAnimatorValue * _peacefulRunSpeedFactor;
 
         /// <summary>
-        /// Walking acceleration, which traction is a share of (M15 Decision 34): run speed gained in
-        /// <see cref="TractionRampTime"/>. Walking eases with <see cref="MovementInertia"/>; traction keeps the value it was
-        /// tuned at.
+        /// Walking acceleration, which traction is a share of (M15 Decision 34): run speed gained in <see cref="TractionRampTime"/>.
+        /// Walking eases with <see cref="MovementInertia"/>; traction keeps the value it was tuned at.
         /// </summary>
         public float WalkAcceleration => _movementSpeed * RunAnimatorValue / TractionRampTime;
 
@@ -259,7 +263,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
                 : 1f;
 
-            return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor;
+            return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
+                   * WadeSpeedFactor;
         }
 
         /// <summary>

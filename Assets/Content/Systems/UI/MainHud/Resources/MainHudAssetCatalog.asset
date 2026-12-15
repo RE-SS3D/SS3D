@@ -29,8 +29,8 @@ MonoBehaviour:
   _iconShirt: {fileID: 21300000, guid: 3f845be2ffa4267479e20d9e4d40b265, type: 3}
   _iconFeet: {fileID: 21300000, guid: ce96537487f0c0a4eb0aabf2c26d919f, type: 3}
   _iconBelt: {fileID: 21300000, guid: b39932adf71ab734aabebaab0412954f, type: 3}
-  _iconId: {fileID: 21300000, guid: 64f4962d7f3e86a41b25ee48ce05e8ac, type: 3}
-  _iconPocket: {fileID: 21300000, guid: 95d839a0c2741cb47aa6b0cbe40b3b26, type: 3}
+  _iconId: {fileID: 21300000, guid: 1f7c984e7fec69144b755a41d9026e95, type: 3}
+  _iconPocket: {fileID: 21300000, guid: dad0b2e9843d1c54a885a2c952c230ef, type: 3}
   _iconBack: {fileID: 21300000, guid: e3f92c7c96d5c844e933479427109147, type: 3}
   _iconSuit: {fileID: 21300000, guid: f324930803db07c4385a71a54f7ce617, type: 3}
   _iconSuitStorage: {fileID: 21300000, guid: 4ab833fd8d2ca4b498e55107ffd80bc4, type: 3}

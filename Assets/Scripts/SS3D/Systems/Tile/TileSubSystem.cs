@@ -575,6 +575,7 @@ namespace SS3D.Systems.Tile
             {
                 _steelWreckage.Clear();
                 if (SubSystems.TryGet(out SS3D.Systems.Combat.NapalmSubSystem napalm)) napalm.ClearFuel();
+                MapEditor.Liquids.MapEditorLiquids.Current?.ServerMapCleared();
             }
         }
 
