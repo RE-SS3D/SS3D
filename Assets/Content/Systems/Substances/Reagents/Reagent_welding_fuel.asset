@@ -17,7 +17,7 @@ MonoBehaviour:
   _category: 6
   _color: {r: 0.35, g: 0.3, b: 0.1, a: 0.85}
   _molarMass: 200
-  _millilitersPerMole: 1
+  _millilitersPerMole: 250
   _boilingPointKelvin: 520
   _freezingPointKelvin: 230
   _flashPointKelvin: 330
