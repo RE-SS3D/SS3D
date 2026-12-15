@@ -206,45 +206,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps.</summary>
-        private void DrawOwnerRoot()
+        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps (<see cref="OwnerRootDraw"/>).</summary>
+        internal void DrawOwnerRoot()
         {
             if (IsOwner && TimeManager != null)
             {
                 _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
-            }
-        }
-
-        /// <summary>
-        /// Runs <see cref="DrawOwnerRoot"/> at the start of PreLateUpdate each frame (after the tick in Update, before every
-        /// LateUpdate, so <c>CameraFollow</c> and the procedural body read the drawn root) until the controller is destroyed.
-        /// A UniTask player-loop item, not Coimbra's <c>PreLateUpdateEvent</c>: Coimbra starts its player-loop events from
-        /// <c>Actor.Start</c>, which it compiles only with UNITY_ASSERTIONS, so in a release build they never fire (SS3D0008).
-        /// </summary>
-        private sealed class OwnerRootDraw : Cysharp.Threading.Tasks.IPlayerLoopItem
-        {
-            private readonly HumanoidLivingController _controller;
-
-            public OwnerRootDraw(HumanoidLivingController controller) => _controller = controller;
-
-            public bool MoveNext()
-            {
-                if (_controller == null)
-                {
-                    return false;
-                }
-
-                try
-                {
-                    _controller.DrawOwnerRoot();
-                }
-                catch (System.Exception exception)
-                {
-                    // UniTask drops an item that throws: log it and keep drawing.
-                    UnityEngine.Debug.LogException(exception, _controller);
-                }
-
-                return true;
             }
         }
 
@@ -373,13 +340,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (enabled && !RootIsRagdolls)
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
-                bool spins = SeatRegistry.IsSpinning(gameObject);
-                if (!spins && !SeatRegistry.IsRolling(gameObject))
-                {
-                    _move.SeatSpin = 0f;
-                }
-
-                if (spins && !input.Has(BodyMoveFlags.Halt))
+                if (SeatedStep.Spins(gameObject, ref _move.SeatSpin) && !input.Has(BodyMoveFlags.Halt))
                 {
                     SpinStep(input, sideEffects, deltaTime);
                 }
@@ -471,8 +432,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void PushStep(float deltaTime)
         {
-            float decay = SeatRegistry.IsRolling(gameObject) ? SeatRules.GlideDecayRate : BodyPushStep.ShoveDecayRate;
-            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, decay);
+            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, SeatedStep.ShoveDecayRate(gameObject));
             if (BodyRagdoll == null || BodyRagdoll.TakesUprightPushes)
             {
                 MoveController(push);
@@ -536,7 +496,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 walk = BodyMoveStep.Plan(ref _move, step, _movementFeel, _combatRotationLerpMultiplier, worldSpeedPerGait, deltaTime);
             if (rolls)
             {
-                _move.Rotation = Quaternion.Euler(0f, SeatSpinYaw(input, deltaTime), 0f);
+                _move.Rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
             }
 
             transform.rotation = _move.Rotation;
@@ -562,13 +522,10 @@ namespace SS3D.Systems.Entities.Humanoid
             return sprint;
         }
 
-        /// <summary>
-        /// Seated in a fixed seat: the body stays put and spins (<see cref="SeatRules.Spin"/>), toward a held move key, else toward
-        /// what it looks or aims at (holding the look, right mouse), else coasting; the seat follows (<c>SeatAnchor</c>).
-        /// </summary>
+        /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SeatedStep.SpinYaw"/>); the seat follows.</summary>
         private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
-            transform.rotation = Quaternion.Euler(0f, SeatSpinYaw(input, deltaTime), 0f);
+            transform.rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
             _move.Rotation = transform.rotation;
             _move.Position = transform.position;
             _move.Movement = Vector3.zero;
@@ -579,19 +536,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 PlaceMovementTarget();
                 PublishLocomotionVelocity(Vector3.zero, 0f);
             }
-        }
-
-        /// <summary>
-        /// A seat's spin this step (<see cref="SeatRules.Spin"/>): toward a held move key, else toward what the body looks or aims
-        /// at, else coasting on. Returns the body's new yaw.
-        /// </summary>
-        private float SeatSpinYaw(in BodyMoveReplicate input, float deltaTime)
-        {
-            Vector3 keys = new(input.Intent.x, 0f, input.Intent.z);
-            bool hasKeys = keys.sqrMagnitude > 0.01f;
-            bool held = hasKeys || input.Facing is BodyFacing.Look or BodyFacing.Aim or BodyFacing.Held or BodyFacing.Throw;
-            float heldYaw = hasKeys ? Quaternion.LookRotation(keys, Vector3.up).eulerAngles.y : input.FacingYaw;
-            return SeatRules.Spin(transform.eulerAngles.y, ref _move.SeatSpin, held, heldYaw, deltaTime);
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>

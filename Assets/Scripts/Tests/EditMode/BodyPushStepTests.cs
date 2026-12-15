@@ -231,13 +231,13 @@ namespace SS3D.Tests.EditMode
             BodyMoveState state = new() { Shove = new Vector3(1f, 0f, 0f) };
             ServerBodyPushes pushes = new();
 
-            pushes.AddShove(new Vector3(1.5f, 0f, 0f), SeatRules.MaxGlide);
+            pushes.AddSeatPush(new Vector3(1.5f, 0f, 0f), SeatRules.MaxGlide, 0f);
             pushes.ApplyTo(ref state, RunSpeed);
             Assert.That(state.Shove.x, Is.EqualTo(2.5f).Within(1e-5f), "a second spray adds to the glide");
 
             for (int i = 0; i < 5; i++)
             {
-                pushes.AddShove(new Vector3(SeatRules.SprayPush, 0f, 0f), SeatRules.MaxGlide);
+                pushes.AddSeatPush(new Vector3(SeatRules.SprayPush, 0f, 0f), SeatRules.MaxGlide, 0f);
             }
 
             pushes.ApplyTo(ref state, RunSpeed);
@@ -250,11 +250,11 @@ namespace SS3D.Tests.EditMode
             BodyMoveState state = new() { SeatSpin = 100f };
             ServerBodyPushes pushes = new();
 
-            pushes.AddSeatSpin(SeatRules.SpraySpin);
+            pushes.AddSeatPush(Vector3.zero, 0f, SeatRules.SpraySpin);
             pushes.ApplyTo(ref state, RunSpeed);
             Assert.That(state.SeatSpin, Is.EqualTo(100f + SeatRules.SpraySpin).Within(1e-3f));
 
-            pushes.AddSeatSpin(10f * SeatRules.SpraySpin);
+            pushes.AddSeatPush(Vector3.zero, 0f, 10f * SeatRules.SpraySpin);
             pushes.ApplyTo(ref state, RunSpeed);
             Assert.That(state.SeatSpin, Is.EqualTo(SeatRules.SpinMaxRate).Within(1e-3f));
         }

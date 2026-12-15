@@ -95,11 +95,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void ServerAddCoastImpulse(Vector3 impulse) => _serverPushes.CoastImpulse(impulse);
 
-        /// <summary>Server: a push that adds to the body's shove, the sum held to <paramref name="cap"/> m/s (a spray on a rolling seat).</summary>
-        public void ServerAddShove(Vector3 velocity, float cap) => _serverPushes.AddShove(velocity, cap);
-
-        /// <summary>Server: kicks the body's seat spin, degrees a second (a spray on a rolling seat).</summary>
-        public void ServerAddSeatSpin(float rate) => _serverPushes.AddSeatSpin(rate);
+        /// <summary>Server: a rolling seat's push (a spray, a bump): adds to the shove, held to <paramref name="cap"/> m/s, and kicks the spin, °/s.</summary>
+        public void ServerAddSeatPush(Vector3 velocity, float cap, float spin) => _serverPushes.AddSeatPush(velocity, cap, spin);
 
         /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
         public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
@@ -269,9 +266,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
                 : 1f;
 
-            float rollFactor = SeatRegistry.IsRolling(gameObject) ? SeatRules.RollSpeedFactor : 1f;
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor * rollFactor;
+                   * WadeSpeedFactor * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>

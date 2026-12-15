@@ -118,14 +118,15 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A change to the coast; it lands only on a floating body.</summary>
         public void CoastImpulse(Vector3 impulse) => _coastImpulse += impulse;
 
-        /// <summary>A kick to the body's seat spin, degrees a second (a spray on a rolling seat sends it round).</summary>
-        public void AddSeatSpin(float rate) => _seatSpin += rate;
-
-        /// <summary>A push that adds to the shove the body has (an extinguisher's spray on a rolling seat), the sum held to <paramref name="cap"/> m/s.</summary>
-        public void AddShove(Vector3 velocity, float cap)
+        /// <summary>
+        /// A rolling seat's push (an extinguisher's spray, a chair's bump): adds to the shove the body has, the sum held to
+        /// <paramref name="cap"/> m/s, and kicks the seat's spin by <paramref name="spin"/> degrees a second.
+        /// </summary>
+        public void AddSeatPush(Vector3 velocity, float cap, float spin)
         {
             _addedShove += velocity;
             _addedShoveCap = Mathf.Max(_addedShoveCap, cap);
+            _seatSpin += spin;
         }
 
         public void Reset()

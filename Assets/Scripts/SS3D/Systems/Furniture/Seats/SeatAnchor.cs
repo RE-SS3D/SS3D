@@ -333,8 +333,7 @@ namespace SS3D.Systems.Furniture
             {
                 if (_rolls && _sitter.TryGetComponent(out HumanoidLivingController controller))
                 {
-                    controller.ServerAddShove(kick, SeatRules.MaxGlide);
-                    controller.ServerAddSeatSpin(spin);
+                    controller.ServerAddSeatPush(kick, SeatRules.MaxGlide, spin);
                 }
 
                 return;
