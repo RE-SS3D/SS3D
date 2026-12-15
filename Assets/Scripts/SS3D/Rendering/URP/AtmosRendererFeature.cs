@@ -407,6 +407,9 @@ namespace SS3D.Rendering.URP
                     passData.Source = sceneCopy;
 
                     builder.UseTexture(sceneCopy, AccessFlags.Read);
+                    // The scatter's floor-light taps read the opaque copy, which transparents (a ghost) never reach.
+                    if (resourceData.cameraOpaqueTexture.IsValid())
+                        builder.UseTexture(resourceData.cameraOpaqueTexture, AccessFlags.Read);
                     builder.SetRenderAttachment(activeColor, 0, AccessFlags.Write);
 
                     builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>

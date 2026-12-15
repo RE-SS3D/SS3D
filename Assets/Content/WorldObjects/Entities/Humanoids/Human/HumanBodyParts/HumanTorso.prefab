@@ -127,7 +127,6 @@ GameObject:
   - component: {fileID: 8034193404751012660}
   - component: {fileID: 9105894354408653558}
   - component: {fileID: 5668692621538489592}
-  - component: {fileID: 5406363294925787456}
   m_Layer: 12
   m_Name: JumpsuitContainer
   m_TagString: Untagged
@@ -202,19 +201,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _clothType: 0
---- !u!114 &5406363294925787456
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1551047009890542782}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62678b96a73403941a3ac098c303f4f7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _beltContainer: {fileID: 2251937538204869368}
 --- !u!1 &3385321290621388733
 GameObject:
   m_ObjectHideFlags: 0

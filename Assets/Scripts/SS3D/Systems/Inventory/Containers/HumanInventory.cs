@@ -319,12 +319,16 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
 		/// <summary>
-		/// Simply invoke the event OnContainerContentChanged.
+		/// Invoke OnContainerContentChanged; on the server a removal also drops what hung on the removed item.
 		/// </summary>
 		private void HandleContainerContentChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
             OnContainerContentChanged?.Invoke(container,oldItem,newItem,type);
             OnCarriedWeightChanged?.Invoke();
+            if (type == ContainerChangeType.Remove && IsServerInitialized)
+            {
+                DependentSlots.ServerDropUnsupported(this);
+            }
         }
 
         /// <summary>

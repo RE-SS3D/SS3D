@@ -11,6 +11,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Interactions;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.ObjectSettings;
 using SS3D.Systems.Tile.MapEditor.UI;
@@ -22,7 +23,7 @@ using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
-    // Guards: a Select-tool click on a placed vent opens its Settings panel, a change made there reaches the vent through
+    // Guards: a Select-tool click on a placed vent opens its Settings panel, its focused number box holds the editor's hotkeys off, a change made there reaches the vent through
     // the server and undo takes it back; an airlock can be set to open only when used, or bolted open; a filter's gases,
     // an SMES's switches and charge and a generator's switch can be set · Not cheaper because: the panel
     // talks to the server by broadcast and records through the editor's setup tracker, which only a running host has
@@ -61,6 +62,16 @@ namespace SS3D.Tests
                 VisualElement root = PanelRoot();
                 yield return WaitFor(() => root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value") != null,
                     "the panel lists the vent's room target");
+
+                // A focused number box holds the editor's hotkeys off, so typing 25 doesn't switch to the Room tool (5).
+                root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value").Focus();
+                yield return WaitFor(() => InputInterface.IsCapturingText, "a focused number box captures the keyboard");
+                int ventId = panel.ObjectId;
+                panel.Hide();
+                Assert.IsFalse(InputInterface.IsCapturingText, "closing the panel gives the hotkeys back");
+                panel.Show(ventId);
+                yield return WaitFor(() => root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value") != null,
+                    "the panel shows the vent again");
 
                 root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value").value = "150";
                 yield return WaitFor(() => vent.TargetPressureKpa == 150, "typing a target set the vent");
