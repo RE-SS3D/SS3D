@@ -9,6 +9,7 @@ using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
+using SS3D.Tests.EditMode;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -287,7 +288,7 @@ namespace EditorTests.Atmospherics
             go.GetComponent<LiquidContainerDamageLink>().Bind();
 
             container.Init(5000f, false);
-            container.Add(ReagentIds.Water, 5000f);
+            container.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 5000f);
 
             // Puncture via ranged shot.
             Vector3 hitPoint = go.transform.position + new Vector3(0.25f, 0.35f, 0f);
@@ -331,14 +332,14 @@ namespace EditorTests.Atmospherics
             SubstanceContainer drainingContents = drainingGo.GetComponentInChildren<SubstanceContainer>(true);
             LeakableLiquidContainer drainingLeak = drainingGo.GetComponent<LeakableLiquidContainer>();
             drainingContents.Init(20f, false);
-            drainingContents.Add(ReagentIds.Water, 20f);
+            drainingContents.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 20f);
             Assert.IsTrue(drainingLeak.ServerSetTapOpen(true));
 
             GameObject continuingGo = SpawnPrefab(WaterTankPath);
             SubstanceContainer continuingContents = continuingGo.GetComponentInChildren<SubstanceContainer>(true);
             LeakableLiquidContainer continuingLeak = continuingGo.GetComponent<LeakableLiquidContainer>();
             continuingContents.Init(5000f, false);
-            continuingContents.Add(ReagentIds.Water, 5000f);
+            continuingContents.Add(SubstancesSubSystem.IndexOf(ReagentIds.Water), 5000f);
             Assert.IsTrue(continuingLeak.ServerSetTapOpen(true));
 
             LiquidLeakRunner.StepActive(1f);
@@ -366,7 +367,7 @@ namespace EditorTests.Atmospherics
             LeakableLiquidContainer meleeLeak = meleeGo.GetComponent<LeakableLiquidContainer>();
             meleeGo.GetComponent<LiquidContainerDamageLink>().Bind();
             meleeContainer.Init(5000f, false);
-            meleeContainer.Add(ReagentIds.WeldingFuel, 5000f);
+            meleeContainer.Add(SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), 5000f);
 
             Assert.IsTrue(meleeDevice.ServerApplyDamage(4f, StructuralDamageSource.Melee,
                 meleeGo.transform.position + Vector3.right * 0.3f, Vector3.right, StructuralDamageKind.Slash));
@@ -381,7 +382,7 @@ namespace EditorTests.Atmospherics
             LiquidContainerDamageLink fireLink = fireGo.GetComponent<LiquidContainerDamageLink>();
             fireLink.Bind();
             fireContainer.Init(5000f, false);
-            fireContainer.Add(ReagentIds.WeldingFuel, 5000f);
+            fireContainer.Add(SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), 5000f);
 
             Assert.IsFalse(fireLink.ServerExposeHeat(310f, registry), "below welding fuel flash point (330 K)");
             Assert.IsTrue(fireLink.ServerExposeHeat(1000f, registry), "fire exposure detonates welding fuel tank");
@@ -474,7 +475,8 @@ namespace EditorTests.Atmospherics
 
             FakeTerrain terrain = new();
             FakeAir air = new();
-            FloorLiquidTiles tiles = new(terrain, kinds.Traits, 1.2f, 0.12f);
+            FakeFloorLiquidGrid grid = new(new Vector2Int[] { new(0, 0), new(2, 0), new(4, 0), new(6, 0) }, null);
+            using FloorLiquidTiles tiles = new(terrain, grid, kinds.Traits, 1.2f, 0.12f);
             FloorLiquidHeat heat = new(tiles, kinds.Traits, kinds.Points, air);
 
             TileCoord fuelTile = new(0, 0, 0);

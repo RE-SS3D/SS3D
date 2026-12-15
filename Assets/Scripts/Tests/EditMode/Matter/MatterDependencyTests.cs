@@ -37,6 +37,8 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 "Health/AtmosAlertStackMapper.cs", "Health/AtmosScreenEffectMapper.cs", "Health/CharacterSootRules.cs",
                 "Health/HealthEnvironmentExposure.cs", "Health/HealthEnvironmentState.cs", "Health/HumanHealthController.cs",
+                // #1821's leaking tank, ticked by atmos as a canister is. Phase 5 moves its gas and heat onto the ledger.
+                "Health/GasTankItemExtension.cs",
             },
             [("Health", "Liquids")] = new[]
             {
