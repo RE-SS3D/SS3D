@@ -132,13 +132,7 @@ namespace SS3D.Systems.Entities
                 && settings.RemoveCorpseOnRespawn && corpse != null)
             {
                 _corpses.Remove(corpse);
-                // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
-                // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
-                ItemLifecycle.ServerDeleteContents(corpse.gameObject);
-                if (corpse.IsSpawned)
-                    ServerManager.Despawn(corpse.NetworkObject);
-                else
-                    corpse.GameObject.Dispose(true);
+                DespawnBody(corpse);
             }
             Log.Information(this, "Respawned {ckey} as {entity}", Logs.ServerOnly, player.Ckey, body != null ? body.name : "nothing");
             TargetRespawnWithdrawn(conn);
@@ -152,10 +146,7 @@ namespace SS3D.Systems.Entities
             Mind mind = current.Mind;
             _spawnedPlayers.Remove(current);
             current.SetMind(null);
-            // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
-            // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
-            ItemLifecycle.ServerDeleteContents(current.gameObject);
-            ServerManager.Despawn(current.NetworkObject);
+            DespawnBody(current);
             return SpawnPlayer(player, mind);
         }
 
@@ -179,11 +170,22 @@ namespace SS3D.Systems.Entities
 
             Mind mind = current.Mind;
             _spawnedPlayers.Remove(current);
-            // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
-            // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
-            ItemLifecycle.ServerDeleteContents(current.gameObject);
-            ServerManager.Despawn(current.NetworkObject);
+            DespawnBody(current);
             return mind;
+        }
+
+        /// <summary>
+        /// Server: what the body holds goes first and is never let go (<see cref="ItemLifecycle"/>), then the body. Despawn
+        /// alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body destroyed as
+        /// well stays in that list for good (see the health-gib map's Pitfalls). One never spawned is destroyed.
+        /// </summary>
+        private void DespawnBody(Entity body)
+        {
+            ItemLifecycle.ServerDeleteContents(body.gameObject);
+            if (body.IsSpawned)
+                ServerManager.Despawn(body.NetworkObject);
+            else
+                body.GameObject.Dispose(true);
         }
 
         /// <summary>Automation only: spawns a player's body at a job spawn with <paramref name="mind"/>.</summary>
@@ -200,10 +202,7 @@ namespace SS3D.Systems.Entities
                 if (corpse == null || !corpse.IsSpawned)
                     continue;
 
-                // Despawn alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body
-                // destroyed as well stays in that list for good (see the health-gib map's Pitfalls).
-                ItemLifecycle.ServerDeleteContents(corpse.gameObject);
-                ServerManager.Despawn(corpse.NetworkObject);
+                DespawnBody(corpse);
             }
 
             _corpses.Clear();
