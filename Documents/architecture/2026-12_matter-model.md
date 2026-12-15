@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) is RE-SS3D/SS3D#1814 from `feature/matter-model-heat`; the owner accepted Decisions 31–45. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; the owner's `eye-check` is left.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) is RE-SS3D/SS3D#1814 from `feature/matter-model-heat`; the owner accepted Decisions 31–45. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15).
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -326,7 +326,7 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 
 Every check passed in both phase 4 runs; develop's first run failed "what 514 tiles add to the frame" (+4.16 ms, GPU present wait), its second passed. Before the slot fix, the 9-kind floor settled at 0.79 ms and sent 174–351 tiles a second against develop's 57–81: frozen tiles flickering in warm air. `matter_perf.py`, liquid step ms a tick, p50 / p95: room flood 22.3 / 32.3, breach 22.1 / 32.0; station flood 5.22 / 10.3, breach 4.91 / 10.1 (`perf-big-room`: 22.7 / 31.9, 23.4 / 32.5, 4.95 / 10.3, 5.1 / 10.1). No errors.
 
-- [ ] `eye-check`: owner looks at a flood let out through a door, a breach drawing a pool out, and a spill settling, against today's build.
+- [ ] `eye-check` (at the end of the plan, with the networked checks: owner, 2026-12-15): owner looks at a flood let out through a door, a breach drawing a pool out, and a spill settling, against today's build.
 
 **Done when:**
 
