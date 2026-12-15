@@ -31,8 +31,17 @@ namespace SS3D.Systems.Substances
         private static string StageName;
         private static float NextAudit;
 
-        /// <summary>Off in release players; tests switch it on and set <see cref="Due"/> to audit every stage.</summary>
-        public static bool Enabled { get; set; } = UnityEngine.Application.isEditor || Debug.isDebugBuild;
+        /// <summary>
+        /// Off in release players; tests switch it on and set <see cref="Due"/> to audit every stage. Compile symbols, not
+        /// <c>Debug.isDebugBuild</c>: a station load registers reservoirs off the main thread, and Unity's property throws there.
+        /// </summary>
+        public static bool Enabled { get; set; } = EditorOrDevelopment;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private const bool EditorOrDevelopment = true;
+#else
+        private const bool EditorOrDevelopment = false;
+#endif
 
         /// <summary>When set, every stage is audited, not one every <see cref="IntervalSeconds"/> (tests).</summary>
         public static bool Due { get; set; }
