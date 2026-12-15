@@ -276,6 +276,34 @@ namespace SS3D.Systems.Assembly
 
         public static readonly IReadOnlyList<AssemblyStepRule> Steps = BuildAllSteps();
 
+        private static readonly Dictionary<string, (string Key, string Fallback, bool CheckClutter)> TableExamineHints =
+            new(System.StringComparer.Ordinal)
+            {
+                [AssemblyNodes.TableFrameSteel] = (AssemblyExamineKeys.TableFrameSteelHint, AssemblyExamineKeys.TableFrameSteelHintFallback, false),
+                [AssemblyNodes.TableFrameWood] = (AssemblyExamineKeys.TableFrameWoodHint, AssemblyExamineKeys.TableFrameWoodHintFallback, false),
+                [AssemblyNodes.TableSteel] = (AssemblyExamineKeys.TableDeconstructHint, AssemblyExamineKeys.TableDeconstructHintFallback, true),
+                [AssemblyNodes.TableGlass] = (AssemblyExamineKeys.TableDeconstructHint, AssemblyExamineKeys.TableDeconstructHintFallback, true),
+                [AssemblyNodes.TableWood] = (AssemblyExamineKeys.TableDeconstructHint, AssemblyExamineKeys.TableDeconstructHintFallback, true),
+                [AssemblyNodes.TablePoker] = (AssemblyExamineKeys.TableDeconstructHint, AssemblyExamineKeys.TableDeconstructHintFallback, true),
+            };
+
+        /// <summary>Declarative examine hint lookup for table frames and finished tables.</summary>
+        public static bool TryGetTableExamineHint(string node, out string key, out string fallback, out bool checkClutter)
+        {
+            if (!string.IsNullOrEmpty(node) && TableExamineHints.TryGetValue(node, out var entry))
+            {
+                key = entry.Key;
+                fallback = entry.Fallback;
+                checkClutter = entry.CheckClutter;
+                return true;
+            }
+
+            key = null;
+            fallback = null;
+            checkClutter = false;
+            return false;
+        }
+
         private static AssemblyStepRule[] BuildAllSteps()
         {
             List<AssemblyStepRule> all = new(TableSteps.Count + 64);

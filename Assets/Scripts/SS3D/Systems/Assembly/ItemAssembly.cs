@@ -162,6 +162,7 @@ namespace SS3D.Systems.Assembly
             // In-hand / container crafting delivers into the actor's hands/containers; floor crafting stays on the floor.
             Hand deliveryHand = previousContainer != null ? actorHand : null;
 
+            string hostAssetName = Node;
             if (current.IsStackable && current.StackCount > hostConsumeCount)
             {
                 if (!current.TryConsume(hostConsumeCount))
@@ -170,16 +171,36 @@ namespace SS3D.Systems.Assembly
                 }
 
                 // Host stack still occupies its slot; deliver output to a compatible stack, free hand, or floor.
-                return AssemblyItemSpawner.DeliverStack(
+                if (AssemblyItemSpawner.DeliverStack(
                     resultAssetName, resultCount, deliveryHand, worldPosition,
-                    preferredContainer: null, preferredSlot: null, yawDegrees: yaw);
+                    preferredContainer: null, preferredSlot: null, yawDegrees: yaw))
+                {
+                    return true;
+                }
+
+                // Refund consumed count if output delivery failed so materials are never lost.
+                current.SetStackCount(current.StackCount + hostConsumeCount);
+                return false;
             }
 
             // Consuming the entire host item/stack: output can reclaim the exact container/hand slot.
             current.Delete();
-            return AssemblyItemSpawner.DeliverStack(
+            if (AssemblyItemSpawner.DeliverStack(
                 resultAssetName, resultCount, deliveryHand, worldPosition,
-                preferredContainer: previousContainer, preferredSlot: previousSlot, yawDegrees: yaw);
+                preferredContainer: previousContainer, preferredSlot: previousSlot, yawDegrees: yaw))
+            {
+                return true;
+            }
+
+            // Refund consumed host item if output delivery failed.
+            if (!string.IsNullOrEmpty(hostAssetName))
+            {
+                AssemblyItemSpawner.DeliverStack(
+                    hostAssetName, hostConsumeCount, deliveryHand, worldPosition,
+                    preferredContainer: previousContainer, preferredSlot: previousSlot, yawDegrees: yaw);
+            }
+
+            return false;
         }
 
         public bool TryTeardown(AssemblyBoardRecipe board) => false;

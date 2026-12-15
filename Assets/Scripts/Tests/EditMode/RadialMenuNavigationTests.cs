@@ -6,6 +6,8 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Interactions.UI;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -299,6 +301,84 @@ namespace EditorTests
         {
             Assert.IsFalse(RadialInteractionSubSystem.CanRunSelection(null));
             Assert.IsTrue(RadialInteractionSubSystem.IsHeldContextStillValid(null, null));
+        }
+
+        [Test]
+        public void IsHeldContextStillValid_DetectsChangedOrDestroyedHeldItem()
+        {
+            GameObject handGo = new("TestHand");
+            GameObject itemAGo = new("TestItemA");
+            GameObject itemBGo = new("TestItemB");
+            try
+            {
+                Hand hand = handGo.AddComponent<Hand>();
+                Item itemA = itemAGo.AddComponent<Item>();
+                Item itemB = itemBGo.AddComponent<Item>();
+
+                // Same held item (or both empty) stays valid.
+                Assert.IsTrue(RadialInteractionSubSystem.IsHeldContextStillValid(hand, null));
+                Assert.IsTrue(RadialInteractionSubSystem.IsHeldItemSnapshotValid(null, null));
+                Assert.IsTrue(RadialInteractionSubSystem.IsHeldItemSnapshotValid(itemA, itemA));
+
+                // Dropped, picked up, or swapped held item invalidates context.
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldContextStillValid(hand, itemA));
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldItemSnapshotValid(null, itemA));
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldItemSnapshotValid(itemA, null));
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldItemSnapshotValid(itemB, itemA));
+
+                // Destroyed expected item must invalidate context even though Unity's == equates destroyed with null.
+                Object.DestroyImmediate(itemAGo);
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldContextStillValid(hand, itemA));
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldContextStillValid(null, itemA));
+                Assert.IsFalse(RadialInteractionSubSystem.IsHeldItemSnapshotValid(null, itemA));
+            }
+            finally
+            {
+                if (itemAGo != null)
+                {
+                    Object.DestroyImmediate(itemAGo);
+                }
+
+                if (itemBGo != null)
+                {
+                    Object.DestroyImmediate(itemBGo);
+                }
+
+                if (handGo != null)
+                {
+                    Object.DestroyImmediate(handGo);
+                }
+            }
+        }
+
+        [Test]
+        public void MixedLeavesAndExplicitOrderCategories_UseConsistentStrictWeakOrdering()
+        {
+            RadialCategorySegment subLate = new("build.sub_late", "Late", order: 20);
+            RadialCategorySegment subEarly = new("build.sub_early", "Early", order: 10);
+
+            FakeInteraction lateA = new("LateA", "Late A", new[] { Build, subLate });
+            FakeInteraction lateB = new("LateB", "Late B", new[] { Build, subLate });
+            FakeInteraction directA = new("DirectA", "Direct A", new[] { Build });
+            FakeInteraction earlyA = new("EarlyA", "Early A", new[] { Build, subEarly });
+            FakeInteraction earlyB = new("EarlyB", "Early B", new[] { Build, subEarly });
+            FakeInteraction directB = new("DirectB", "Direct B", new[] { Build });
+
+            // Interleaved input that previously violated strict weak ordering transitivity.
+            RadialMenuNode root = RadialMenuTreeBuilder.Build(
+                new IInteraction[] { lateA, directA, earlyA, lateB, directB, earlyB },
+                null,
+                _ => null);
+
+            Assert.AreEqual(1, root.Children.Count);
+            IReadOnlyList<RadialMenuNode> children = root.Children[0].Children;
+            Assert.AreEqual(4, children.Count);
+
+            // Direct leaves come first in source order, followed by explicit-order categories sorted by Order.
+            Assert.AreEqual("DirectA", children[0].Id);
+            Assert.AreEqual("DirectB", children[1].Id);
+            Assert.AreEqual("build.sub_early", children[2].Id);
+            Assert.AreEqual("build.sub_late", children[3].Id);
         }
     }
 }

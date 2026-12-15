@@ -287,9 +287,15 @@ namespace SS3D.Systems.Interactions.UI
                 return sourceCmp != 0 ? sourceCmp : string.CompareOrdinal(a.Id, b.Id);
             }
 
-            // Inside categories: when both entries have explicit category Order (categories or flattened single-leaf
-            // categories), sort by Order; otherwise preserve pipeline order with stable ID tie-breaker.
-            if (a.HasExplicitOrder && b.HasExplicitOrder)
+            // Inside categories: strict weak ordering — direct leaves (no explicit Order) sort first in pipeline
+            // order, followed by explicit-Order entries (categories and flattened single-leaf categories) sorted
+            // by Order ascending, with source index and stable ID tie-breakers for a total ordering.
+            if (a.HasExplicitOrder != b.HasExplicitOrder)
+            {
+                return a.HasExplicitOrder ? 1 : -1;
+            }
+
+            if (a.HasExplicitOrder)
             {
                 int orderCmp = a.Order.CompareTo(b.Order);
                 if (orderCmp != 0)

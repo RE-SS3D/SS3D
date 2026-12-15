@@ -106,10 +106,26 @@ namespace SS3D.Systems.Interactions
         {
             if (hand == null)
             {
-                return true;
+                return ReferenceEquals(expectedHeldItem, null) || expectedHeldItem != null;
             }
 
-            return hand.ItemInHand == expectedHeldItem;
+            Item currentHeldItem = hand.Container != null ? hand.ItemInHand : null;
+            return IsHeldItemSnapshotValid(currentHeldItem, expectedHeldItem);
+        }
+
+        /// <summary>
+        /// Pure comparison between the current held item and the snapshot taken when the radial opened.
+        /// Explicitly rejects destroyed snapshots so Unity's overloaded <c>==</c> cannot equate a destroyed
+        /// item with an empty hand's <c>null</c>.
+        /// </summary>
+        public static bool IsHeldItemSnapshotValid(Item currentHeldItem, Item expectedHeldItem)
+        {
+            if (!ReferenceEquals(expectedHeldItem, null) && expectedHeldItem == null)
+            {
+                return false;
+            }
+
+            return currentHeldItem == expectedHeldItem;
         }
 
         protected override void OnDestroyed()
@@ -282,7 +298,9 @@ namespace SS3D.Systems.Interactions
             }
 
             _initialHand = hand;
-            _initialHeldItem = hand != null ? hand.ItemInHand : source as Item;
+            _initialHeldItem = hand != null
+                ? (hand.Container != null ? hand.ItemInHand : null)
+                : source as Item;
         }
 
         /// <summary>

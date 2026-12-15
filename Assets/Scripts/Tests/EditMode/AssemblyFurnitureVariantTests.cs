@@ -95,6 +95,11 @@ namespace EditorTests
                 }
             }
 
+            // Declarative family lookup resolves every registered variant (no per-variant switch in FurnitureAssembly).
+            Assert.IsTrue(AssemblyFurnitureFamilies.TryGetFamily(variant.AssetName, out FurnitureFamilySpec resolvedFamily),
+                $"AssemblyFurnitureFamilies.TryGetFamily must resolve {variant.AssetName}");
+            Assert.AreSame(family, resolvedFamily);
+
             // Examine hint works cleanly for non-locker furniture (lockers report when open).
             if (prefab.GetComponent<Locker>() == null)
             {

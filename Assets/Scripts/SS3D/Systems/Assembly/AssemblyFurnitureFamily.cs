@@ -74,6 +74,10 @@ namespace SS3D.Systems.Assembly
         public bool RequiresEmptyStorage { get; init; }
         public bool RequiresUnanchored { get; init; }
         public bool UsesWorkCue { get; init; }
+        public bool CheckSurfaceClutter { get; init; }
+        public bool UsesLockerExamineHints { get; init; }
+        public string ExamineHintKey { get; init; }
+        public string ExamineHintFallback { get; init; }
         public int BaseBuildPriority { get; init; }
         public IReadOnlyList<RadialCategorySegment> CategoryPath { get; init; }
         public IReadOnlyList<FurnitureVariantSpec> Variants { get; init; }
@@ -129,6 +133,8 @@ namespace SS3D.Systems.Assembly
                 DismantleSeconds = 2f,
                 ReturnMaterial = AssemblyNames.SteelSheet,
                 ReturnCount = 5,
+                ExamineHintKey = AssemblyExamineKeys.WrenchDismantleHint,
+                ExamineHintFallback = AssemblyExamineKeys.WrenchDismantleHintFallback,
                 BaseBuildPriority = 33,
                 CategoryPath = AssemblyRadialCategories.BuildFurnitureOfficeChairs,
                 Variants = new[]
@@ -151,6 +157,8 @@ namespace SS3D.Systems.Assembly
                 DismantleSeconds = 2f,
                 ReturnMaterial = AssemblyNames.SteelSheet,
                 ReturnCount = 2,
+                ExamineHintKey = AssemblyExamineKeys.WrenchDismantleHint,
+                ExamineHintFallback = AssemblyExamineKeys.WrenchDismantleHintFallback,
                 BaseBuildPriority = 30,
                 CategoryPath = AssemblyRadialCategories.BuildFurnitureSeating,
                 Variants = new[]
@@ -177,6 +185,7 @@ namespace SS3D.Systems.Assembly
                 RequiresEmptyStorage = true,
                 RequiresUnanchored = true,
                 UsesWorkCue = true,
+                UsesLockerExamineHints = true,
                 BaseBuildPriority = 29,
                 CategoryPath = AssemblyRadialCategories.BuildFurnitureLockers,
                 Variants = new[]
@@ -385,6 +394,35 @@ namespace SS3D.Systems.Assembly
                     }
                 }
             }
+        }
+
+        private static Dictionary<string, FurnitureFamilySpec> FamilyByAsset;
+
+        /// <summary>Resolves the declarative <see cref="FurnitureFamilySpec"/> owning <paramref name="assetName"/>.</summary>
+        public static bool TryGetFamily(string assetName, out FurnitureFamilySpec family)
+        {
+            if (string.IsNullOrEmpty(assetName))
+            {
+                family = null;
+                return false;
+            }
+
+            if (FamilyByAsset == null)
+            {
+                Dictionary<string, FurnitureFamilySpec> map = new(StringComparer.Ordinal);
+                for (int f = 0; f < Families.Count; f++)
+                {
+                    FurnitureFamilySpec spec = Families[f];
+                    for (int v = 0; v < spec.Variants.Count; v++)
+                    {
+                        map[spec.Variants[v].AssetName] = spec;
+                    }
+                }
+
+                FamilyByAsset = map;
+            }
+
+            return FamilyByAsset.TryGetValue(assetName, out family);
         }
     }
 }
