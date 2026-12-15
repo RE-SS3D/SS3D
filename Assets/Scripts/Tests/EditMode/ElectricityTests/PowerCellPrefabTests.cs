@@ -58,7 +58,7 @@ namespace EditorTests
                 Transform sourceLight = source.transform.Find("MegaCellLight");
                 Assert.AreEqual(sourceLight.localRotation, light.transform.localRotation);
                 Assert.AreEqual(sourceLight.localScale, light.transform.localScale);
-                Assert.Less(light.localBounds.extents.magnitude, 0.01f);
+                Assert.Less(light.localBounds.extents.magnitude, 0.2f);
             }
 
             ObjectAssetReference reference = AssetDatabase.LoadAssetAtPath<ObjectAssetReference>(References + name + ".asset");
@@ -81,6 +81,43 @@ namespace EditorTests
             Object entry = AssetDatabase.LoadAssetAtPath<Object>(MapEntries + name + ".asset");
             Assert.IsNotNull(entry, "a map editor entry");
             Assert.AreSame(reference, new SerializedObject(entry).FindProperty("PrefabAsset").objectReferenceValue);
+        }
+
+        [TestCase(100, "Blue")]
+        [TestCase(80, "Blue")]
+        [TestCase(79, "Green")]
+        [TestCase(60, "Green")]
+        [TestCase(59, "Yellow")]
+        [TestCase(40, "Yellow")]
+        [TestCase(39, "Orange")]
+        [TestCase(20, "Orange")]
+        [TestCase(19, "Red")]
+        [TestCase(1, "Red")]
+        [TestCase(0, "Black")]
+        public void CellLightsFollowChargeForNormalAndMegaCells(int percent, string expectedShape)
+        {
+            foreach (string name in new[] { "PowerCell", "Megacell" })
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Cells + name + ".prefab");
+                GameObject instance = Object.Instantiate(prefab);
+                try
+                {
+                    PowerCellItem cell = instance.GetComponent<PowerCellItem>();
+                    cell.ServerSetStoredEnergyKwh(cell.MaxCapacityKwh * percent / 100f);
+                    SkinnedMeshRenderer light = instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                    Assert.IsNotNull(light, name);
+
+                    for (int i = 0; i < light.sharedMesh.blendShapeCount; i++)
+                    {
+                        float expectedWeight = light.sharedMesh.GetBlendShapeName(i) == expectedShape ? 100f : 0f;
+                        Assert.AreEqual(expectedWeight, light.GetBlendShapeWeight(i), $"{name} {percent}% {light.sharedMesh.GetBlendShapeName(i)}");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(instance);
+                }
+            }
         }
 
         [Test]

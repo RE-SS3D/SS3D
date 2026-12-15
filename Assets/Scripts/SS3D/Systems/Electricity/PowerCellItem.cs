@@ -39,6 +39,7 @@ namespace SS3D.Systems.Electricity
 
         private float _storedEnergyKwh;
         private bool _initialized;
+        private SkinnedMeshRenderer _chargeLight;
 
         public bool IsMegacell => _isMegacell;
 
@@ -74,6 +75,26 @@ namespace SS3D.Systems.Electricity
 
         // Same guard as BreakableDevice: never write on a pure client, but allow EditMode and an unspawned instance.
         private bool CanWriteState => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _percent.OnChange += OnPercentChanged;
+            _chargeLight = GetComponentInChildren<SkinnedMeshRenderer>(true);
+            ApplyChargeLight(Percent);
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ApplyChargeLight(_percent.Value);
+        }
+
+        protected override void OnDestroyed()
+        {
+            _percent.OnChange -= OnPercentChanged;
+            base.OnDestroyed();
+        }
 
         /// <summary>Whole percent for a charge, 0 only at empty and 100 only when full (within float noise).</summary>
         public static byte PercentFor(float storedKwh, float capacityKwh)
@@ -179,6 +200,53 @@ namespace SS3D.Systems.Electricity
             if (_percent.Value != percent)
             {
                 _percent.Value = percent;
+            }
+
+            ApplyChargeLight(percent);
+        }
+
+        private void OnPercentChanged(byte previous, byte next, bool asServer) => ApplyChargeLight(next);
+
+        private void ApplyChargeLight(byte percent)
+        {
+            if (_chargeLight == null)
+            {
+                _chargeLight = GetComponentInChildren<SkinnedMeshRenderer>(true);
+            }
+
+            if (_chargeLight == null || _chargeLight.sharedMesh == null)
+            {
+                return;
+            }
+
+            string activeShape = percent switch
+            {
+                >= 80 => "Blue",
+                >= 60 => "Green",
+                >= 40 => "Yellow",
+                >= 20 => "Orange",
+                > 0 => "Red",
+                _ => "Black"
+            };
+
+            int activeIndex = -1;
+            for (int i = 0; i < _chargeLight.sharedMesh.blendShapeCount; i++)
+            {
+                if (_chargeLight.sharedMesh.GetBlendShapeName(i) == activeShape)
+                {
+                    activeIndex = i;
+                    break;
+                }
+            }
+
+            if (activeIndex < 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _chargeLight.sharedMesh.blendShapeCount; i++)
+            {
+                _chargeLight.SetBlendShapeWeight(i, i == activeIndex ? 100f : 0f);
             }
         }
     }
