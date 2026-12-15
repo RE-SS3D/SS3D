@@ -30,6 +30,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private const string ContentRoot = "Assets/Content";
         private const float JoinSeconds = 0.6f;
+        /// <summary>The Roll preview's longest step, seconds: a hitch doesn't throw the seat across the room.</summary>
+        private const float LongestRollStep = 0.05f;
         private const float JointPickPixels = 14f;
         private static readonly Color JointColor = new(0.92f, 0.92f, 0.9f, 0.75f);
         private static readonly Color PickedColor = new(1f, 0.74f, 0.25f);
@@ -85,6 +87,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool CanUndo => _undo.Count > 0;
 
         internal bool CanRedo => _redo.Count > 0;
+
+        /// <summary>Turning a bone of an arm or a leg turns the other side's the same way, mirrored across the body.</summary>
+        internal bool Mirror { get; set; }
 
         /// <summary>The Roll preview is driving the seat round its loop, the body flopping in it.</summary>
         internal bool Rolling => _rolling;
@@ -296,10 +301,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            // The Roll preview runs on real time: the stage's pause and slow motion stop the body, not the preview.
+            float rollStep = Mathf.Min(Time.unscaledDeltaTime, LongestRollStep);
             if (_rolling)
             {
                 // Each frame from where the body stood: the viewer may put the root back between frames.
-                _roll.Step(Time.deltaTime, _selected.Rolls, out Vector3 offset, out float yaw);
+                _roll.Step(rollStep, _selected.Rolls, out Vector3 offset, out float yaw);
                 rig.Root.SetPositionAndRotation(_rollHome + (_rollHomeRotation * offset), _rollHomeRotation * Quaternion.Euler(0f, yaw, 0f));
             }
 
@@ -326,7 +333,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 rig.Hips.SetPositionAndRotation(spot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
                 if (_rolling && Settings != null)
                 {
-                    _flop.Apply(rig, rig.Root, Settings.Body, facing, true, Time.deltaTime, false, 1f);
+                    _flop.Apply(rig, rig.Root, Settings.Body, facing, true, rollStep, false, 1f);
                 }
             }
         }
@@ -429,10 +436,46 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
                 else if (pose.IndexOf(Bones[_bone]) is int index and >= 0)
                 {
+                    Transform bone = Rig != null ? Rig.FindBone(Bones[_bone]) : null;
+                    if (bone != null && bone.parent != null)
+                    {
+                        // The same change as a turn in the world, for the other side.
+                        Quaternion parent = bone.parent.rotation;
+                        MirrorTurn(pose, parent * rotation * Quaternion.Inverse(pose.Rotations[index]) * Quaternion.Inverse(parent));
+                    }
+
                     pose.Rotations[index] = rotation;
                 }
             }, true);
         }
+
+        /// <summary>
+        /// With <see cref="Mirror"/> on and an arm or leg bone picked: the other side's bone takes <paramref name="worldTurn"/>
+        /// reflected across the body's middle (in the seat's axes: right flips, up and forward stay), so a symmetric pose stays
+        /// symmetric whatever the rig's bone axes are.
+        /// </summary>
+        private void MirrorTurn(ViewerSeatPose pose, Quaternion worldTurn)
+        {
+            ProceduralRig rig = Rig;
+            string other = Mirror && rig != null ? OtherSide(Bones[_bone]) : null;
+            int index = other != null ? pose.IndexOf(other) : -1;
+            Transform bone = index >= 0 ? rig.FindBone(other) : null;
+            if (bone == null || bone.parent == null)
+            {
+                return;
+            }
+
+            Quaternion facing = Facing(rig);
+            Quaternion local = Quaternion.Inverse(facing) * worldTurn * facing;
+            Quaternion mirrored = facing * new Quaternion(local.x, -local.y, -local.z, local.w) * Quaternion.Inverse(facing);
+            pose.Rotations[index] = ViewerHoldMath.TurnInParent(bone.parent.rotation, mirrored, pose.Rotations[index]);
+        }
+
+        /// <summary>"upper_arm_l" for "upper_arm_r" and the other way; null for a bone in the middle.</summary>
+        private static string OtherSide(string bone) =>
+            bone.EndsWith("_l", StringComparison.Ordinal) ? bone.Substring(0, bone.Length - 2) + "_r"
+            : bone.EndsWith("_r", StringComparison.Ordinal) ? bone.Substring(0, bone.Length - 2) + "_l"
+            : null;
 
         internal Vector3 HipsPosition => Current != null ? Current.HipsPosition : Vector3.zero;
 
@@ -728,6 +771,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (index >= 0 && bone.parent != null)
             {
                 pose.Rotations[index] = ViewerHoldMath.TurnInParent(bone.parent.rotation, turn, pose.Rotations[index]);
+                MirrorTurn(pose, turn);
             }
         }
 

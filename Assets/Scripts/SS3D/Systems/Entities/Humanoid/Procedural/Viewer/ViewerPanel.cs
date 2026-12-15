@@ -13,7 +13,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerPanel
     {
         private const float PanelWidth = 340f;
-        private static readonly string[] ModeNames = { "Animation tests", "Item holds" };
+        private static readonly string[] ModeNames = { "Animation tests", "Item holds", "Objects" };
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
         private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };
@@ -28,7 +28,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         private bool _showPanel = true;
-        private bool? _pendingHolds;
+        private ViewerMode? _pendingMode;
         private Rect _panelRect = new(10f, 10f, PanelWidth, 10f);
         private Vector2 _panelScroll;
         private string[] _poseNames;
@@ -73,15 +73,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             // The mode changes between events, not in the middle of one: every event of a frame needs the same controls.
-            if (_pendingHolds.HasValue && Event.current.type == EventType.Layout)
+            if (_pendingMode.HasValue && Event.current.type == EventType.Layout)
             {
-                _viewer.HoldSetup.Active = _pendingHolds.Value;
-                _pendingHolds = null;
+                _viewer.HoldSetup.SetMode(_pendingMode.Value);
+                _pendingMode = null;
             }
 
             if (_viewer.HoldSetup.Active)
             {
-                // The Item holds mode draws its own panel (UI Toolkit), not this window.
+                // The Item holds and Objects modes draw their own panel (UI Toolkit), not this window.
                 return;
             }
 
@@ -99,11 +99,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerGui.Section("Mode");
-            bool holds = _viewer.HoldSetup.Active;
-            if ((GUILayout.Toolbar(holds ? 1 : 0, ModeNames) == 1) != holds)
+            int mode = (int)_viewer.HoldSetup.Mode;
+            int picked = GUILayout.Toolbar(mode, ModeNames);
+            if (picked != mode)
             {
                 // Switching changes every control of the panel: it waits for the next Layout event (Draw).
-                _pendingHolds = !holds;
+                _pendingMode = (ViewerMode)picked;
             }
 
             DrawAnimationSections();

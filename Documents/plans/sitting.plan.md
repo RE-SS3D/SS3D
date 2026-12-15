@@ -121,6 +121,8 @@ The seated body reads the seat's world motion every frame, on every peer (it is 
 
 ### The Objects tab
 
+**Since (owner, 2026-12-15):** Objects is its own viewer mode (Mode: Animation tests, Item holds, Objects), no longer a tab of Item holds: the same stage and seat editor, without the item list, item header, tabs, clipboard, hands or situation bar, with TESTS / HOLDS / OBJECTS switches on both panels. A **MIRROR L/R** toggle turns the other side's arm or leg bone the same way, mirrored across the body (the change, reflected in the seat's axes, so any rig's bone axes work). The Roll preview runs on real time, not the stage's paused or slowed clock.
+
 A third tab in the pose viewer panel, beside Item holds (H opens the panel):
 
 - A list of every prefab with a `SeatAnchor`, from the map editor's furniture category (as `ViewerHoldCatalog` lists items). Picking one spawns it in the viewer and sits the body in it.

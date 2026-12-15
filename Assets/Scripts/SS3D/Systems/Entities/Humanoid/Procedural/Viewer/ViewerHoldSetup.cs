@@ -89,6 +89,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>The viewer's Objects mode: this setup's stage with only the seat editor, and no item to hold.</summary>
+        internal bool ObjectsMode { get; private set; }
+
+        /// <summary>The viewer's mode: Item holds or Objects (each runs this setup), or the animation tests (neither).</summary>
+        internal ViewerMode Mode => !_active ? ViewerMode.Animation : ObjectsMode ? ViewerMode.Objects : ViewerMode.ItemHolds;
+
+        /// <summary>Switches the viewer's mode; between Item holds and Objects the setup leaves and comes back in the other.</summary>
+        internal void SetMode(ViewerMode mode)
+        {
+            bool objects = mode == ViewerMode.Objects;
+            if (_active && objects != ObjectsMode)
+            {
+                Active = false;
+            }
+
+            ObjectsMode = objects;
+            Active = mode != ViewerMode.Animation;
+        }
+
         /// <summary>The hand whose grip is being edited is the left.</summary>
         public bool EditLeft
         {
@@ -746,6 +765,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _active = true;
+            // Objects mode edits only seats; Item holds never shows the Objects tab.
+            if (ObjectsMode)
+            {
+                _target.Tab = ViewerHoldTab.Objects;
+            }
+            else if (_target.Tab == ViewerHoldTab.Objects)
+            {
+                _target.Tab = ViewerHoldTab.Grip;
+            }
+
             TargetChanged();
             Stage.Enter();
             if (_catalog.Total == 0)

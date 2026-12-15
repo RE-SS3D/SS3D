@@ -50,14 +50,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Build(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-editor");
+            BuildObjectsHeader(plate);
+            int itemFirst = plate.childCount;
             BuildHeader(plate);
             BuildModeBanner(plate);
             BuildDual(plate);
             VisualElement tabs = El(plate, "ih-tabs");
             Tab(tabs, "ITEM GRIP", ViewerHoldTab.Grip, () => _setup.Edit != null && _setup.Edit.GripsDirty, "ih-hue-grip");
             Tab(tabs, "HAND POSE", ViewerHoldTab.Pose, () => _setup.HandPose.AnyDirty || (_setup.Edit != null && _setup.Edit.HandPosesDirty), "ih-hue-pose");
-            Tab(tabs, "OBJECTS", ViewerHoldTab.Objects, () => _setup.Seats.DirtyCount() > 0, "ih-hue-objects");
             BuildClipboard(plate);
+
+            // The item's header, tags, banner, two guns, tabs and clipboard aren't the Objects mode's (after their own refreshers, so this wins).
+            List<VisualElement> itemParts = new();
+            for (int i = itemFirst; i < plate.childCount; i++)
+            {
+                itemParts.Add(plate[i]);
+            }
+
+            _refreshers.Add(() =>
+            {
+                if (_setup.ObjectsMode)
+                {
+                    foreach (VisualElement part in itemParts)
+                    {
+                        SetShown(part, false);
+                    }
+                }
+            });
 
             ScrollView scroll = new(ScrollViewMode.Vertical);
             scroll.AddToClassList("ih-scroll");
@@ -77,6 +96,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
 
             BuildActions(plate);
+        }
+
+        /// <summary>The Objects mode's own head: its name and the way to the other modes.</summary>
+        private void BuildObjectsHeader(VisualElement plate)
+        {
+            VisualElement head = El(plate, "ih-title-row");
+            Txt(head, "OBJECTS", "ih-name");
+            Spacer(head);
+            ModeSwitch(_ui, _setup, head);
+            _refreshers.Add(() => SetShown(head, _setup.ObjectsMode));
+        }
+
+        /// <summary>TESTS, HOLDS and OBJECTS: the viewer's modes, from either panel.</summary>
+        internal static void ModeSwitch(ViewerHoldWidgets ui, ViewerHoldSetup setup, VisualElement parent)
+        {
+            ui.Segmented(parent, new[] { "TESTS", "HOLDS", "OBJECTS" }, () => (int)setup.Mode, index =>
+            {
+                if (index != (int)setup.Mode)
+                {
+                    setup.SetMode((ViewerMode)index);
+                }
+            }, new[] { null, null, "ih-hue-objects" });
         }
 
         private void BuildHeader(VisualElement plate)

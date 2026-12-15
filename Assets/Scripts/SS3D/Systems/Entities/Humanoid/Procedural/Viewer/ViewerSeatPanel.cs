@@ -8,7 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The Item holds panel's Objects tab (<see cref="ViewerSeatEdit"/>): the seats to sit on, the pose id the one picked sits in
-    /// and whether it is saved, the Roll preview's toggle, a chip per bone, and the picked bone's angles (and the hips' place).
+    /// and whether it is saved, the Roll preview's toggle, the mirror toggle, a chip per bone, and the picked bone's angles (and the hips' place).
     /// </summary>
     internal sealed class ViewerSeatPanel
     {
@@ -59,6 +59,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
 
             BuildPoseHead(body);
+            VisualElement bonesHead = El(body, "ih-row-head");
+            Txt(bonesHead, "BONES", "ih-cap");
+            Spacer(bonesHead);
+            // On, turning an arm or leg bone turns the other side's to match, mirrored.
+            Label mirror = Btn(bonesHead, "MIRROR L/R", () => Seats.Mirror = !Seats.Mirror, "ih-btn--small", "ih-btn--toggle", "ih-hue-objects");
+            _refreshers.Add(() => mirror.EnableInClassList("is-on", Seats.Mirror));
             VisualElement picker = El(body, "ih-parts");
             foreach ((string group, int first, int count, string[] labels) in Groups)
             {
