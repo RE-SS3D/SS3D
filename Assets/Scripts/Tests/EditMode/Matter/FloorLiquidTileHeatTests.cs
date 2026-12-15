@@ -198,10 +198,6 @@ namespace SS3D.Tests.EditMode.Matter
             public float PressureAt(TileCoord tile) => Pressure;
 
             public Vector2 WindAt(TileCoord tile) => Vector2.zero;
-
-            public void Burnt(TileCoord tile, float litres)
-            {
-            }
         }
     }
 }

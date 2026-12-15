@@ -330,7 +330,8 @@ namespace SS3D.Systems.Liquids
             if (!ReferenceEquals(ledger, _boundTo))
             {
                 ledger.Bind(MatterSiteKind.Floor, _reservoirs);
-                tiles.Losses = new FloorLiquidLedgerLosses(ledger, _reservoirs, kinds, CellAir);
+                tiles.Losses = new FloorLiquidLedgerLosses(ledger, _reservoirs, kinds, CellAir,
+                    () => SubSystems.TryGet(out SubstancesSubSystem now) ? now.Table : null);
                 if (SubSystems.TryGet(out SubstancesSubSystem owner))
                 {
                     owner.CellFloor = this;

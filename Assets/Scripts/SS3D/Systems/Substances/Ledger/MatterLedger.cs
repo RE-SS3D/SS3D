@@ -203,14 +203,94 @@ namespace SS3D.Systems.Substances
         /// <summary>Moves <paramref name="joules"/> of heat at once, stopping the source at <see cref="ColdestKelvin"/>; returns what moved.</summary>
         public float HeatNow(MatterSite from, MatterSite to, float joules) => ApplyHeat(from, to, joules);
 
+        /// <summary>Joules every recipe has released, less what they took in.</summary>
+        public double ReactedJoules { get; private set; }
+
+        /// <summary>
+        /// Runs up to <paramref name="batches"/> of a recipe at <paramref name="site"/> at once and returns how many ran: its
+        /// scarcest ingredient limits it. A floor reacts with the <paramref name="air"/> over it (Decision 96): an ingredient
+        /// comes from the site if it lies there, else from the air; a product goes to the air if it takes it, else to the site;
+        /// the energy goes to the air, and what heat the ingredients held past their products' goes to the fire account. With
+        /// no air (<c>default</c>) the site keeps it all: a pipe, a canister, a tank.
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidLedgerLosses", "SS3D.Systems.Atmospherics.AtmosHolderReactions")]
+        public float React(MatterSite site, MatterSite air, RecipeRow row, float batches)
+        {
+            if (ReservoirsOf(site) == null || (!air.IsNone && ReservoirsOf(air) == null))
+            {
+                return 0f;
+            }
+
+            bool isOpen = !air.IsNone;
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                RecipeRow.Part part = row.Ingredients[i];
+                batches = Mathf.Min(batches, AvailableAt(SourceOf(site, air, part.Reagent), part.Reagent) / part.Moles);
+            }
+
+            for (int i = 0; isOpen && i < row.Results.Count; i++)
+            {
+                ushort product = row.Results[i].Reagent;
+                if (!ReservoirsOf(air).Accepts(air.Index, product) && !ReservoirsOf(site).Accepts(site.Index, product))
+                {
+                    return 0f;
+                }
+            }
+
+            if (!(batches > 0f))
+            {
+                return 0f;
+            }
+
+            MatterSite heated = isOpen ? air : site;
+            float kelvin = SinkKelvin(heated);
+            float carried = 0f;
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                RecipeRow.Part part = row.Ingredients[i];
+                MatterSite from = SourceOf(site, air, part.Reagent);
+                carried += ReservoirsOf(from).Take(from.Index, part.Reagent, batches * part.Moles);
+            }
+
+            for (int i = 0; i < row.Results.Count; i++)
+            {
+                RecipeRow.Part part = row.Results[i];
+                MatterSite to = isOpen && !ReservoirsOf(air).Accepts(air.Index, part.Reagent) ? site : heated;
+                float joules = ReservoirsOf(to).HeatOf(to.Index, part.Reagent, batches * part.Moles, kelvin);
+                ReservoirsOf(to).Put(to.Index, part.Reagent, batches * part.Moles, joules);
+                carried -= joules;
+            }
+
+            float released = batches * row.JoulesPerBatch;
+            if (isOpen)
+            {
+                Book(MatterAccount.Fire, Heat, 0f, carried);
+            }
+            else
+            {
+                released += carried;
+            }
+
+            ReservoirsOf(heated).AddHeat(heated.Index, released);
+            BookConversion(row, batches);
+            return batches;
+        }
+
+        // Where a floor reaction finds a reagent: on the tile, else in its air.
+        private MatterSite SourceOf(MatterSite site, MatterSite air, ushort reagent) =>
+            air.IsNone || AvailableAt(site, reagent) > 0f ? site : air;
+
         /// <summary>
         /// Books <paramref name="batches"/> of a recipe that a reservoir ran on its own contents (a container's mix, the cells'
         /// fire). The moles come from the recipe, not from what the caller did, so one that converts anything else fails the
         /// audit (Decision 98).
         /// </summary>
         [SingleWriter("SS3D.Systems.Substances.SubstanceContainer", "SS3D.Systems.Atmospherics.AtmosLedgerSite")]
-        public void Converted(RecipeRow row, float batches)
+        public void Converted(RecipeRow row, float batches) => BookConversion(row, batches);
+
+        private void BookConversion(RecipeRow row, float batches)
         {
+            ReactedJoules += (double)batches * row.JoulesPerBatch;
             for (int i = 0; i < row.Ingredients.Count; i++)
             {
                 _converted[row.Ingredients[i].Reagent] -= (double)batches * row.Ingredients[i].Moles;

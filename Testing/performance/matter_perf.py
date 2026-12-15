@@ -74,16 +74,20 @@ def run(args):
 
 def report(data):
     rows = ["| Sample | Atmos ms/tick p50 / p95 / max | Liquid ms/tick p50 / p95 / max | Exchange ms/tick p50 / p95 / max | "
-            "Tick frames over quiet, bytes | Active cells | Wet tiles | Errors |", "|---|---|---|---|---|---|---|---|"]
+            "Reactions ms/tick p50 / p95 / max | Tick frames over quiet, bytes | Active cells | Wet tiles | Errors |",
+            "|---|---|---|---|---|---|---|---|---|"]
     notes = []
     for sample in data.get("samples", []):
         atmos, liquids = sample["atmos"], sample["liquids"]
         # The exchange stage (phase 5); a run from before it has none.
         exchange = sample.get("exchange") or {"p50": 0.0, "p95": 0.0, "max": 0.0}
+        # The reactions stage (phase 6), likewise.
+        reactions = sample.get("reactions") or {"p50": 0.0, "p95": 0.0, "max": 0.0}
         extra = max(0.0, sample["tickFrameBytes"] - sample["quietFrameBytes"])
         rows.append(f"| {sample['label']} | {atmos['p50']:.2f} / {atmos['p95']:.2f} / {atmos['max']:.2f} "
                     f"| {liquids['p50']:.2f} / {liquids['p95']:.2f} / {liquids['max']:.2f} "
-                    f"| {exchange['p50']:.2f} / {exchange['p95']:.2f} / {exchange['max']:.2f} | {extra:.0f} "
+                    f"| {exchange['p50']:.2f} / {exchange['p95']:.2f} / {exchange['max']:.2f} "
+                    f"| {reactions['p50']:.2f} / {reactions['p95']:.2f} / {reactions['max']:.2f} | {extra:.0f} "
                     f"| {sample['peakActiveCells']} | {sample['peakWetTiles']} | {sample['errors']} |")
         flood_budget = ROOM_FLOOD_BUDGET_MS if data.get("roomTiles") else STATION_FLOOD_BUDGET_MS
         budget = NORMAL_BUDGET_MS if sample["label"] == "normal" else flood_budget

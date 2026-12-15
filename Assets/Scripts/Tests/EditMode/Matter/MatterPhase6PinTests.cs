@@ -95,8 +95,9 @@ namespace SS3D.Tests.EditMode.Matter
                 catalog.WindFrom, catalog.WindPull, kinds.HeatPerLitre);
             var floor = new FloorReservoirs(tiles, kinds);
             cells.Ledger.Bind(MatterSiteKind.Floor, floor);
-            tiles.Losses = new FloorLiquidLedgerLosses(cells.Ledger, floor, kinds, () => null);
             var air = new RoomAir(cells, map);
+            var recipes = new RecipeTable(_registry, _registry.Recipes);
+            tiles.Losses = new FloorLiquidLedgerLosses(cells.Ledger, floor, kinds, () => air, () => recipes);
             var heat = new FloorLiquidHeat(tiles, kinds.Traits, kinds.Points, air);
             var tile = new TileCoord(0, 3, 3);
             var above = new TileCoord(map, 3, 3);
@@ -187,11 +188,9 @@ namespace SS3D.Tests.EditMode.Matter
 
         private MixtureEntry Entry(string id, float volumeMl) => new(_registry.IndexOf(id), volumeMl);
 
-        // The live room over the floor, as AtmosFloorLiquidAir reads and burns it on the server.
-        private sealed class RoomAir : IFloorLiquidAir
+        // The live room over the floor, as AtmosFloorLiquidAir and AtmosCellAir give it on the server.
+        private sealed class RoomAir : IFloorLiquidAir, ICellAir
         {
-            private const float OxygenPerLitre = 8f;
-
             private readonly AtmosLedgerSite _cells;
             private readonly int _map;
 
@@ -209,13 +208,18 @@ namespace SS3D.Tests.EditMode.Matter
 
             public Vector2 WindAt(TileCoord tile) => Vector2.zero;
 
-            public void Burnt(TileCoord tile, float litres)
+            public bool TryGetAir(Vector3 world, out float kelvin, out float heatCapacity)
             {
-                float taken = _cells.TakeGasNow(Over(tile), AtmosConstants.Oxygen, litres * OxygenPerLitre, MatterAccount.Fire);
-                if (taken > 0f)
-                {
-                    _cells.GiveGasNow(Over(tile), AtmosConstants.CarbonDioxide, taken, FloorLiquidHeat.FlameKelvin, MatterAccount.Fire);
-                }
+                kelvin = 0f;
+                heatCapacity = 0f;
+                return TryGetSite(world, out MatterSite site) && _cells.TryGetHeat(site.Index, out kelvin, out heatCapacity);
+            }
+
+            public bool TryGetSite(Vector3 world, out MatterSite site) =>
+                _cells.TryGetSite(new TileCoord(_map, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z)), out site);
+
+            public void ExposeFlame(Vector3 world, float kelvin)
+            {
             }
 
             private TileCoord Over(TileCoord tile) => new(_map, tile.Grid.x, tile.Grid.y);

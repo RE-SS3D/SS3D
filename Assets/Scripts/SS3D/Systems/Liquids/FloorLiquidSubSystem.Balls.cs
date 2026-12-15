@@ -71,6 +71,7 @@ namespace SS3D.Systems.Liquids
             DropBalls();
             _stepsToLand = 1;
             Channel.Step();
+            BurnFloor();
         }
 
         public bool TryGetBall(Vector3 point, out string liquidId, out float litres)

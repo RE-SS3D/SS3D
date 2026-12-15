@@ -50,6 +50,9 @@ namespace SS3D.Tests.EditMode.Matter
                 {
                     Assert.That(row.Ingredients[0].Reagent, Is.EqualTo(reagent));
                     Assert.That(row.Ingredients[0].Millilitres, Is.EqualTo(1000f));
+                    Assert.That(row.Ingredients[1].Moles, Is.EqualTo(FuelFire.OxygenPerLitre));
+                    Assert.That(row.JoulesPerBatch, Is.EqualTo(FuelFire.JoulesPerLitre));
+                    Assert.That(row.Rate.Batches(1f, 0f, 1f), Is.EqualTo(FuelFire.Rate.Batches(1f, 0f, 1f)), "the floor burns the same with no ledger");
                 }
             }
         }

@@ -193,7 +193,6 @@ namespace SS3D.Tests.EditMode
             Burn(4);
             Assert.That(_heat.IsBurning(Tile(2, 0)), Is.True, "and on along the fuel");
             Assert.That(_heat.IsBurning(Tile(3, 0)), Is.False, "never onto a dry floor");
-            Assert.That(_air.Burnt, Is.GreaterThan(0f), "it burnt the air's oxygen");
         }
 
         [Test]
@@ -320,7 +319,6 @@ namespace SS3D.Tests.EditMode
             public float Oxygen = 20f;
             public float Pressure = 101.325f;
             public Vector2 Wind;
-            public float Burnt;
 
             public float TemperatureAt(TileCoord tile) => Temperatures.TryGetValue(tile.Grid, out float kelvin) ? kelvin : Temperature;
 
@@ -329,8 +327,6 @@ namespace SS3D.Tests.EditMode
             public float PressureAt(TileCoord tile) => Pressure;
 
             public Vector2 WindAt(TileCoord tile) => Wind;
-
-            void IFloorLiquidAir.Burnt(TileCoord tile, float litres) => Burnt += litres;
         }
 
         private sealed class Terrain : IFloorLiquidTerrain

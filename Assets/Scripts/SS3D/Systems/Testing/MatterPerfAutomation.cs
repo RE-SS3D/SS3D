@@ -190,18 +190,22 @@ namespace SS3D.Systems.Testing
             SimulationChannel atmos = AtmosSubSystem.Channel;
             SimulationChannel liquids = MatterTick.Liquids;
             SimulationChannel exchange = MatterTick.Exchange;
+            SimulationChannel reactions = MatterTick.Reactions;
             using ProfilerRecorder allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             var atmosMs = new List<float>();
             var liquidMs = new List<float>();
             var exchangeMs = new List<float>();
+            var reactionMs = new List<float>();
             var tickFrameBytes = new List<float>();
             var quietFrameBytes = new List<float>();
             long atmosTicks = atmos.TickCount;
             long liquidTicks = liquids.TickCount;
             long exchangeTicks = exchange.TickCount;
+            long reactionTicks = reactions.TickCount;
             double atmosFire = atmos.FireMs;
             double liquidFire = liquids.FireMs;
             double exchangeFire = exchange.FireMs;
+            double reactionFire = reactions.FireMs;
             bool? lastFrameTicked = null;
             int peakActiveCells = 0;
             int peakWetTiles = 0;
@@ -218,7 +222,8 @@ namespace SS3D.Systems.Testing
                 }
 
                 bool ticked = Record(atmos, ref atmosTicks, ref atmosFire, atmosMs) | Record(liquids, ref liquidTicks, ref liquidFire, liquidMs)
-                    | Record(exchange, ref exchangeTicks, ref exchangeFire, exchangeMs);
+                    | Record(exchange, ref exchangeTicks, ref exchangeFire, exchangeMs)
+                    | Record(reactions, ref reactionTicks, ref reactionFire, reactionMs);
                 lastFrameTicked = ticked;
                 peakActiveCells = Mathf.Max(peakActiveCells, simulation.ActiveCellCount);
                 peakWetTiles = Mathf.Max(peakWetTiles, FloorLiquidView.WetTileCount);
@@ -232,6 +237,7 @@ namespace SS3D.Systems.Testing
                 atmos = Stats(atmosMs),
                 liquids = Stats(liquidMs),
                 exchange = Stats(exchangeMs),
+                reactions = Stats(reactionMs),
                 tickFrameBytes = Mean(tickFrameBytes),
                 quietFrameBytes = Mean(quietFrameBytes),
                 tickFrames = tickFrameBytes.Count,
@@ -243,7 +249,7 @@ namespace SS3D.Systems.Testing
             };
             Result.samples.Add(sample);
             Debug.Log($"[matter-perf] {label}: atmos p95 {sample.atmos.p95:F2} ms, liquids p95 {sample.liquids.p95:F2} ms, "
-                + $"exchange p95 {sample.exchange.p95:F2} ms, "
+                + $"exchange p95 {sample.exchange.p95:F2} ms, reactions p95 {sample.reactions.p95:F2} ms, "
                 + $"tick frames {sample.tickFrameBytes:F0} B over quiet {sample.quietFrameBytes:F0} B, errors {Errors.Count}");
             PerfWindows.Save(OutputPath, Result);
             yield return PerfWindows.Capture(OutputPath, $"matter_{label}.raw");
@@ -319,6 +325,7 @@ namespace SS3D.Systems.Testing
             public TickStats atmos;
             public TickStats liquids;
             public TickStats exchange;
+            public TickStats reactions;
             public float tickFrameBytes;
             public float quietFrameBytes;
             public int tickFrames;
