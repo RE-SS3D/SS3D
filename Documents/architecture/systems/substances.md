@@ -1,18 +1,22 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
-> Entry points: SubstancesSubSystem, SubstanceContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
+> Entry points: SubstancesSubSystem, MatterLedger, SubstanceContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
 > Status: partial
-> Verified: 77eafc63d — 2026-12-15
+> Verified: e1aee56e4 — 2026-12-15
 
 # Substances
 
 ## Overview
 
-Every substance in the game, gases included, as one `ReagentRegistry` ([matter model](../2026-12_matter-model.md) phase 1), and volume-first liquid vessels with networked mixture entries, pour-triggered fixed-ratio reactions, and container heat in real joules that trades with the cell's air (matter model phase 2). Clean-slate rewrite per [substances-foundation](../../archive/architecture/2026-07_substances-foundation.md). A reagent also says how it lies on a floor ([liquids](liquids.md)), its heat capacity per phase and latent heats, and, for one atmos carries, its gas form (`ReagentGasForm`: look, panel symbol and colour, toxic flag). At runtime and on the wire a reagent is its `ushort` registry index (`MixtureEntry.Reagent`); string ids are for authoring (`AuthoredMixtureEntry`, recipes) and saves. Clients and server compare the registry's `ContentHash` when they connect. Chemistry gameplay (analyzer knowledge, bloodstream, machines) is deferred to MVP2.
+Every substance in the game, gases included, as one `ReagentRegistry` ([matter model](../2026-12_matter-model.md) phase 1), and volume-first liquid vessels with networked mixture entries, pour-triggered fixed-ratio reactions, and container heat in real joules that trades with the cell's air (matter model phase 2). Clean-slate rewrite per [substances-foundation](../../archive/architecture/2026-07_substances-foundation.md). A reagent also says how it lies on a floor ([liquids](liquids.md)), its heat capacity per phase and latent heats, and, for one atmos carries, its gas form (`ReagentGasForm`: look, panel symbol and colour, toxic flag). At runtime and on the wire a reagent is its `ushort` registry index (`MixtureEntry.Reagent`); string ids are for authoring (`AuthoredMixtureEntry`, recipes) and saves. Clients and server compare the registry's `ContentHash` when they connect. Matter moves between reservoirs (cell air, floor, containers, bodies, pipes, canisters, tanks) only through the exchange ledger (`MatterLedger`, matter model phase 5): a site is a `MatterSite` (a reservoir kind and index, or an External account: space, structure, metabolism, fire, admin, supply), a move is `TransferNow` or a posted transfer the exchange stage grants, and every mole and joule leaving or entering the world is booked to an account. Phase changes (`MatterPhase`: drying, boiling with its latent heat, saturation) are its rules too. Chemistry gameplay (analyzer knowledge, bloodstream, machines) is deferred to MVP2.
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry + resolver + container heat: `TickContainerHeat`, which atmos calls after its tick, steps the awake containers and checks a fifth of the sleeping ones
-- `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed; `Take(ml)` hands out what it removes. `_poursByHand` off leaves out Pour and Transfer, for something that holds liquid but isn't a vessel (the mop). Server heat in joules (`HeatJoules`, `HeatCapacity`), synced as `TemperatureKelvin`; `Add(reagent, ml, kelvin)` brings the liquid's own heat, the two-argument `Add` comes in at the air's temperature. Its hazards act on the air (`RaiseHazard`)
+- `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry, resolver, the ledger and the exchange stage (`RunExchange`: containers' heat post, `ExchangePosting`, `Exchange`, `ExchangeGranted`); holds `CellAir` and `CellFloor`, the seams atmos and liquids fill
+- `Assets/Scripts/SS3D/Systems/Substances/Ledger/MatterLedger.cs` — the exchange ledger: `TransferNow`, `HeatNow`, `Post`/`PostHeatLink`/`PostHeat` with `Granted`, accounts (`AccountMoles`, `AccountJoules`), `Census`; `MatterSite.cs` the site and account ids
+- `Assets/Scripts/SS3D/Systems/Substances/Ledger/IMatterReservoirs.cs` / `IMatterHolder.cs` — a reservoir kind as the ledger sees it (moles of an index and joules); `ContainerReservoirs`, `MatterHolderReservoirs` (canisters, tanks, body sites register here)
+- `Assets/Scripts/SS3D/Systems/Substances/Ledger/MatterAudit.cs` — the run-time census around the exchange and floor stages; `MatterReservoirAttribute.cs` the SS3D0011 marks
+- `Assets/Scripts/SS3D/Systems/Substances/MatterPhase.cs` — drying, boiling (`BoilMoles`, `Boil`), `SaturationMoles`; `ICellFloor.cs` the floor under the air (condensation); `IMatterStowable.cs` whether a container is packed away (no boiling off)
+- `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed. Every change goes through the ledger: `Add(from, reagent, ml, kelvin)` and `Remove(to, …)` against an account, `TransferVolume` to another container, `RemoveVolume`/`Empty` to an account. `_poursByHand` off leaves out Pour and Transfer (the mop); `_isOpen` off seals it (no boiling off: the soda can, the fuel tank). Server heat in joules, synced as `TemperatureKelvin`. Its hazards act on the air (`RaiseHazard`)
 - `Assets/Scripts/SS3D/Systems/Substances/ContainerHeat.cs` — pure heat math: contents' and vessel's heat capacity, conductance, the exact two-body exchange step
 - `Assets/Scripts/SS3D/Systems/Substances/LiquidSurface.cs` — the liquid seen in an open container: a disc that rises as it fills, in the mix's colour (the bucket)
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentDefinition.cs` / `ReagentRegistry.cs` — the one substance record and registry: index ↔ id (`IndexOf`, `Get(ushort)`, `IdOf`), gas indices (`Gases`, `GetGas`, `TryGetGasIndex`) and `ContentHash`
@@ -34,7 +38,8 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 
 - Add reagents/recipes via `ReagentRegistryGenerator` / registry asset; the hub's `SubstancesSubSystem` and `AtmosSubSystem` both hold `CoreReagentRegistry`. Set **Floor** on the asset too, or it pools like water in its own colour; the generator writes the reagent fields and gas forms and leaves **Floor** alone.
 - A new gas: a reagent with its gas form enabled. It takes the next gas index after the core four; atmos's arrays, panels, scrubbers and map editor pick it up. Adding or reordering reagents changes the content hash, so old clients are refused.
-- Code that holds an id string (`ReagentIds`) adds through `SubstanceContainer.Add(string, …)`, which resolves it; hot or networked paths keep the `ushort`.
+- Code that holds an id string (`ReagentIds`) resolves it once at a `[ReagentIdBoundary]` (SS3D0010) and keeps the `ushort`; gameplay uses `CoreReagents`.
+- A new reservoir: implement `IMatterReservoirs` (a kind) or `IMatterHolder` (one site, through `MatterHolderReservoirs`) including `Total` for the census, mark the type `[MatterReservoir]` and its mutators `[SingleWriter]` naming the ledger or its own solver (SS3D0009, SS3D0011), and move matter in or out only with `TransferNow` from a site or an account.
 - Hazards: gas release, ignition and flash-freeze act on the air through `ICellAir` inside `SubstanceContainer.RaiseHazard`; the static `SubstanceContainer.HazardOccurred` fires after for other systems (structural damage's `ContainerBlast` turns `SmallBlast` into a blast). Foam has no consumer yet.
 - Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`.
 
@@ -45,7 +50,9 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - **Never save a reagent index:** saves keep string ids, as an index moves when the registry is reordered. Gas marker fractions are saved by slot with the payload's `gasIds` beside them (`SavedGasMarkerChunkPayload.RecordsFor`).
 - **Substances doesn't reach into atmos or tile:** atmos depends on the registry, so a `using SS3D.Systems.Atmospherics` here adds a Systems folder cycle (G4, `SystemsFolderCycleTests`). Go through `ICellAir` or a seam like it.
 - **Heat is joules here and in atmos** (matter model Decision 62): never post container heat to a cell except through `ICellAir`. A recipe's energy is per mole of ingredients, so changing its ingredients' mL per mole or heat capacity changes how much it warms.
-- **Change a container's contents through its methods:** each one keeps the heat in step (what leaves takes its share, what comes in brings its own); writing the SyncList directly leaves the heat capacity stale.
+- **Change a container's contents through its methods:** each goes through the ledger and keeps the heat in step; writing the SyncList directly leaves the heat capacity stale and the census short (`MatterAudit` logs it).
+- **Matter appearing or vanishing logs `[MatterAudit] <stage> changed reagent …`:** something wrote a reservoir beside the ledger (a raw array handed to a helper escapes SS3D0009). Move it with `TransferNow`; a recipe's conversion declares itself (`MatterAudit.Declare`) until phase 6.
+- **Matter attributes stay in the main assembly:** Burst fails with `Unable to resolve type SS3D.Attributes.MatterStateAttribute` when the attribute on a job struct lives in `SS3D.Attributes`.
 - **A recipe naming a reagent the registry lacks never reacts:** the resolver skips it with a warning when built, instead of failing on every pour.
 - **Namespace is `SS3D.Systems.Substances`** (folder under `Systems/Substances/`). Legacy `SS3D.Substances` enum/SO stack is gone.
 
@@ -54,12 +61,13 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - EditMode: `SubstanceContainerTests` (capacity, proportional removal, exact recipe yield and energy, heat-gated near-miss awaiting temperature, incompatible-pair hazard).
 - EditMode `MatterContainerHeatTests` (phase 2): the same reaction warms a vial more than a beaker; a hot mug warms its cell by what it loses, in atmos's units at the air scale; the exchange never overshoots; a vacuum cell takes no heat; an exotherm passes the flash point and the flame ignites a plasma cell; gas release and flash-freeze on a cell. Networked transfer/pour interactions have no automated coverage.
 - EditMode `MatterBaselineContainerTests` ([matter model](../2026-12_matter-model.md) phase 0): every reagent's molar mass, mL a mole and boiling, freezing and flash points, and what the two real recipes do to a 100 mL batch (+5 K and +40 K over the batch's own heat capacity, 100 mL out, the cold near miss releasing gas).
+- EditMode (phase 5): `MatterLedgerTests`, `FloorReservoirsTests`, `MatterPhaseChangeTests` (boiling, drying, condensation, floor-air heat), `MatterInhaleTests`, `MatterAuditTests`, `MatterDependencyTests` (folders import downward; writers are their own folder or the ledger), `MatterPhase5PinTests`.
 - EditMode `MatterRegistryTests` (phase 1): the core gases in their atmos slots with the old gas table's numbers and looks, heat for every phase, index round-trip, the content hash, floor kinds after a reorder, gas marker saves by id. `TestReagentRegistry` builds a throwaway registry for mixture tests.
 
 ## Depends on / Used by
 
 - **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md), [examine](examine.md), [networking-session](networking-session.md) (the content hash)
-- **Used by:** mug/soda/tank prefabs; [cleaning](cleaning.md) (the mop, bucket and sink); [liquids](liquids.md) (floor traits, pouring a container out); chemistry gameplay (deferred MVP2). [atmospherics](atmospherics.md) (its gases are reagents; it provides `ICellAir` and calls the container heat step); [structural destruction explosives](structural-destruction-explosives.md) (a container's small blast). Health blood is `SystemicPools`, not this container.
+- **Used by:** mug/soda/tank prefabs; [cleaning](cleaning.md) (the mop, bucket and sink); [liquids](liquids.md) (floor traits, pouring a container out); chemistry gameplay (deferred MVP2). [atmospherics](atmospherics.md) (its gases are reagents; it provides `ICellAir` and calls the container heat step); [structural destruction explosives](structural-destruction-explosives.md) (a container's small blast). [health](health.md) (bodies' blood and stomach are ledger sites; breathing and bleeding move through it).
 
 ## Related docs
 

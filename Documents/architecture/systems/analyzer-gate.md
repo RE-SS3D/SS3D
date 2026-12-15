@@ -89,7 +89,7 @@ Owners so far, from Phase D: the item holder (`Item.SetHolder`, its writers the 
 disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`),
 `Item.Deleting`, and the holds (`Item.ServerSetHold`: `TimedCharge`, `SyndicateBomb`, the `Nuke` and `ItemLifecycle`). The
 `Table` holds FishNet's `NetworkTransform.SetSynchronizePosition` and `SetSynchronizeRotation`, writer `ItemPlacementApplier`,
-and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. `forceRenderingOff` is written through `RendererHiding`,
+and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. Matter ([matter model](../2026-12_matter-model.md) Decision 72): `IMatterReservoirs` and `IMatterHolder`'s `Take`, `Put` and `AddHeat` have the ledger (`MatterLedger`, `MatterHolderReservoirs`) as their only writers, which reaches every implementation through the interface mark, and each reservoir's own mutators (atmos's cell writes, the floor's tiles and store, canister and pipe-network stock, a container's ledger members) name only the ledger site or their own solver. `forceRenderingOff` is written through `RendererHiding`,
 plus a few components that own a renderer nothing else hides or reset a local copy. `enabled` is FishNet's on a host
 (`SetRenderersVisible`), so only components whose renderers no NetworkObject caches (outlines, wind, tracers, local copies,
 editor bakes) and the dedicated-server-only `ServerVisualsUtility` and `EmissiveMaterialController` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
