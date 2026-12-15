@@ -138,5 +138,22 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         };
 
         public static BodyCapabilities None() => default;
+
+        /// <summary>Seated in a rolling seat: moves and turns at a roll, never runs (<see cref="SeatRules.RollSpeedFactor"/>).</summary>
+        /// <summary>Seated in a fixed seat: the body doesn't move but turns, spinning the seat (<see cref="SeatRules.Spin"/>).</summary>
+        public static BodyCapabilities SpinningSeat()
+        {
+            BodyCapabilities capabilities = ForState(BodyState.Seated);
+            capabilities.CanRotate = true;
+            return capabilities;
+        }
+
+        public static BodyCapabilities RollingSeat()
+        {
+            BodyCapabilities capabilities = ForState(BodyState.Seated);
+            capabilities.CanMove = true;
+            capabilities.CanRotate = true;
+            return capabilities;
+        }
     }
 }

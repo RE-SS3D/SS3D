@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 364411380930491576}
   - component: {fileID: 8954724069366401091}
   - component: {fileID: 1232538325838338260}
+  - component: {fileID: 4277743630000307369}
   m_Layer: 0
   m_Name: OfficeChair
   m_TagString: Untagged
@@ -393,6 +394,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
   _nodeOverride: 
   _checkSurfaceClutter: 0
+--- !u!114 &4277743630000307369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8b5ef95b67540d2940bf670fe861721, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.SeatAnchor
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 354436423397270740}
+  _networkObjectCache: {fileID: 0}
+  _sitTransform: {fileID: 1024270569913695027}
+  _hipsOffset: {x: 0, y: 0.08, z: 0}
+  _poseId: OfficeChair
+  _turns: {fileID: 8213111319263450463}
+  _swivel: {fileID: 254666270778612133}
+  _baseTurnRate: 90
+  _rolls: 1
 --- !u!1 &5218468364695561986
 GameObject:
   m_ObjectHideFlags: 0
@@ -424,7 +447,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1024270569913695027}
   m_Father: {fileID: 8213111319263450463}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4549835337802878503
@@ -506,3 +530,34 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 1109115656077450930, guid: 0ae381ae038ae134cbbf04a5a9124cb0, type: 3}
+--- !u!1 &9202051747692258933
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1024270569913695027}
+  m_Layer: 0
+  m_Name: SitPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1024270569913695027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9202051747692258933}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.46, z: -0.03}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 254666270778612133}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

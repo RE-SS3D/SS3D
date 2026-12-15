@@ -84,6 +84,16 @@ MonoBehaviour:
   _fireHeightBoost: 0.75
   _fireRiseStrength: 0.5
   _fireDistortionBoost: 3
+  _glowMax: 3
+  _hotSmokeGlow: 0.6
+  _playerHazeStrength: 0.006
+  _playerHazeScale: 9
+  _playerHazeSpeed: 1.6
+  _scatterAmountStart: 0.15
+  _scatterAmountFull: 0.75
+  _ceilingHeight: 2.068
+  _edgeWarp: 0.3
+  _edgeWarpScale: 1.7
   _volumeHeight: 2.5
   _referencePressure: 101.325
   _fogPressureScale: 80
@@ -243,7 +253,7 @@ MonoBehaviour:
     BlurRadius: 6
   _radius: 1
   _maxScreenRadius: 0.05
-  _intensity: 0.76
+  _intensity: 1
   _mipBias: -6
   _maxSlopeCompensation: 8
   _backfaceThreshold: 1

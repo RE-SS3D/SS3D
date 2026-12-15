@@ -206,45 +206,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps.</summary>
-        private void DrawOwnerRoot()
+        /// <summary>Each frame, after the tick: the owner's root drawn between its last two steps (<see cref="OwnerRootDraw"/>).</summary>
+        internal void DrawOwnerRoot()
         {
             if (IsOwner && TimeManager != null)
             {
                 _rootSmoother.Draw(transform, (float)TimeManager.GetTickPercentAsDouble());
-            }
-        }
-
-        /// <summary>
-        /// Runs <see cref="DrawOwnerRoot"/> at the start of PreLateUpdate each frame (after the tick in Update, before every
-        /// LateUpdate, so <c>CameraFollow</c> and the procedural body read the drawn root) until the controller is destroyed.
-        /// A UniTask player-loop item, not Coimbra's <c>PreLateUpdateEvent</c>: Coimbra starts its player-loop events from
-        /// <c>Actor.Start</c>, which it compiles only with UNITY_ASSERTIONS, so in a release build they never fire (SS3D0008).
-        /// </summary>
-        private sealed class OwnerRootDraw : Cysharp.Threading.Tasks.IPlayerLoopItem
-        {
-            private readonly HumanoidLivingController _controller;
-
-            public OwnerRootDraw(HumanoidLivingController controller) => _controller = controller;
-
-            public bool MoveNext()
-            {
-                if (_controller == null)
-                {
-                    return false;
-                }
-
-                try
-                {
-                    _controller.DrawOwnerRoot();
-                }
-                catch (System.Exception exception)
-                {
-                    // UniTask drops an item that throws: log it and keep drawing.
-                    UnityEngine.Debug.LogException(exception, _controller);
-                }
-
-                return true;
             }
         }
 
@@ -373,7 +340,11 @@ namespace SS3D.Systems.Entities.Humanoid
             if (enabled && !RootIsRagdolls)
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
-                if (input.Has(BodyMoveFlags.Halt))
+                if (SeatedStep.Spins(gameObject, ref _move.SeatSpin) && !input.Has(BodyMoveFlags.Halt))
+                {
+                    SpinStep(input, sideEffects, deltaTime);
+                }
+                else if (input.Has(BodyMoveFlags.Halt))
                 {
                     BodyMoveStep.Stop(ref _move);
                 }
@@ -455,10 +426,13 @@ namespace SS3D.Systems.Entities.Humanoid
             return 0f;
         }
 
-        /// <summary>Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner).</summary>
+        /// <summary>
+        /// Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner); in a
+        /// rolling seat the shove glides on (<see cref="SeatRules.GlideDecayRate"/>) and the seat rolls along with it.
+        /// </summary>
         private void PushStep(float deltaTime)
         {
-            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime);
+            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, SeatedStep.ShoveDecayRate(gameObject));
             if (BodyRagdoll == null || BodyRagdoll.TakesUprightPushes)
             {
                 MoveController(push);
@@ -503,12 +477,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
             bool facesAim = input.Has(BodyMoveFlags.FacesAim);
             bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+            bool rolls = SeatRegistry.IsRolling(gameObject);
             Vector3 intent = Vector3.ClampMagnitude(new Vector3(input.Intent.x, 0f, input.Intent.z),
                 running ? RunAnimatorValue : WalkAnimatorValue);
             BodyMoveInput step = new()
             {
                 Intent = intent,
-                TurnsWithHeading = !facesAim && !IsDragging,
+                // A rolling seat goes where the keys point and spins round on its own (SeatSpinYaw), so the way doesn't follow the facing.
+                TurnsWithHeading = !facesAim && !IsDragging && !rolls,
                 Facing = input.Facing,
                 FacingYaw = input.FacingYaw,
                 Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,
@@ -518,6 +494,11 @@ namespace SS3D.Systems.Entities.Humanoid
             _move.Position = transform.position;
             _move.Rotation = transform.rotation;
             Vector3 walk = BodyMoveStep.Plan(ref _move, step, _movementFeel, _combatRotationLerpMultiplier, worldSpeedPerGait, deltaTime);
+            if (rolls)
+            {
+                _move.Rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
+            }
+
             transform.rotation = _move.Rotation;
             Vector3 before = transform.position;
             _characterController.Move(walk + BodySoftContact.PushOn(this, transform.position, 2f * _characterController.radius) * deltaTime);
@@ -539,6 +520,22 @@ namespace SS3D.Systems.Entities.Humanoid
             // moved, see MovedShare).
             PublishLocomotionVelocity(TargetMovement, TargetMovement.magnitude);
             return sprint;
+        }
+
+        /// <summary>Seated in a fixed seat: the body stays put and spins (<see cref="SeatedStep.SpinYaw"/>); the seat follows.</summary>
+        private void SpinStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        {
+            transform.rotation = Quaternion.Euler(0f, SeatedStep.SpinYaw(input, transform.eulerAngles.y, ref _move.SeatSpin, deltaTime), 0f);
+            _move.Rotation = transform.rotation;
+            _move.Position = transform.position;
+            _move.Movement = Vector3.zero;
+            if (sideEffects)
+            {
+                IntendedMovement = Vector3.zero;
+                TargetMovement = Vector3.zero;
+                PlaceMovementTarget();
+                PublishLocomotionVelocity(Vector3.zero, 0f);
+            }
         }
 
         /// <summary>No walk this tick (a float, or the body can't move): the walk eases to rest, and the body turns only to an aim.</summary>
