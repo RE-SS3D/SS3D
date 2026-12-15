@@ -93,7 +93,7 @@ namespace SS3D.Systems.Electricity
             // A charger that leaves its floor takes the cell in it (/tg/ Destroy: QDEL_NULL(charging)).
             if (InstanceFinder.IsServerStarted)
             {
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                ItemLifecycle.ServerDeleteContents(gameObject);
             }
 
             base.OnStopServer();

@@ -677,7 +677,7 @@ namespace SS3D.Systems.Tile
         public void DestroySelf()
         {
             if (InstanceFinder.ServerManager != null && InstanceFinder.IsServerStarted)
-                ContainerContentsSetup.DeleteAllContents(gameObject);
+                Inventory.Items.ItemLifecycle.ServerDeleteContents(gameObject);
 
             if (InstanceFinder.ServerManager != null)
                 InstanceFinder.ServerManager.Despawn(gameObject);

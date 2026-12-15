@@ -191,12 +191,6 @@ namespace SS3D.Systems.Inventory.Containers
             return false;
         }
 
-        /// <summary>
-        /// Server: deletes everything stored in <paramref name="root"/>'s own containers before the object itself goes,
-        /// so the stored items leave the network cleanly instead of being destroyed as children of a despawned object.
-        /// </summary>
-        public static void DeleteAllContents(GameObject root) => ItemLifecycle.ServerDeleteContents(root);
-
         /// <summary>Server: deletes everything stored here, nested contents first, and lets nothing go on the way.</summary>
         private static void DeleteContents(AttachedContainer container)
         {

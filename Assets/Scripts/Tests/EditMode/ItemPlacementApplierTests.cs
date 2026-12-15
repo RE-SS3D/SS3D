@@ -274,6 +274,38 @@ namespace EditorTests
             Assert.AreEqual(ItemHolder.None, RoundTrip(ItemHolder.None));
         }
 
+        // Guards: a late joiner learns that an item is in a disposal pipe only from its holder (the visibility RPC is gone),
+        // so Transit alone must leave it hidden and frozen.
+        [Test]
+        public void TransitOnAFreshPeer_IsHiddenAndFrozen()
+        {
+            Item item = CreateItem(out MeshRenderer renderer, out BoxCollider collider);
+
+            SS3D.Tests.PrivateFields.Set(item, "_holder", ItemHolder.Transit);
+            ItemPlacementApplier.Apply(item);
+
+            Assert.IsTrue(renderer.forceRenderingOff, "Hidden in the pipe");
+            Assert.IsFalse(collider.enabled, "Frozen in the pipe");
+        }
+
+        // Guards: a wall-mounted charge put into a bag is no longer held in the world (ca91e01dc).
+        [Test]
+        public void StoringAHeldItem_LetsGoOfEveryHoldAndAnchored()
+        {
+            AttachedContainer bag = CreateContainer("Bag", attachItems: true);
+            Item charge = CreateItem(out _, out _);
+            object physics = SS3D.Tests.PrivateFields.Get(charge, "_physics");
+            physics.GetType().GetMethod("SetHold").Invoke(physics, new object[] { ItemHolds.WallMount, true });
+            SS3D.Tests.PrivateFields.Set(charge, "_anchored", true);
+            Assert.AreEqual(ItemHolds.WallMount, charge.Holds);
+            Assert.IsTrue(charge.Anchored);
+
+            Assert.IsTrue(bag.AddItem(charge), "The bag takes it");
+
+            Assert.AreEqual(ItemHolds.None, charge.Holds, "Storing lets go of every hold");
+            Assert.IsFalse(charge.Anchored, "and it no longer reads as fixed");
+        }
+
         private static ItemHolder RoundTrip(ItemHolder holder)
         {
             PooledWriter writer = WriterPool.Retrieve();
