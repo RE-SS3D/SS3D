@@ -11,8 +11,8 @@ namespace SS3D.Systems.Health
     /// <summary>
     /// A finite gas supply for internals and oxygen treatment (Documents/design/armor.md §3).
     /// The server owns the moles; clients see only how full the tank is. A ledger holder (2026-12_matter-model.md,
-    /// Decision 73): a draw goes through the exchange ledger to the account that uses it. A tank has no heat model: its gas
-    /// stays at 20 °C, and nothing fills it, so it only gives.
+    /// Decision 73): a draw goes through the exchange ledger to the account that uses it. Its gas has one temperature
+    /// (<see cref="GasTankMix.Temperature"/>); nothing fills a tank yet, so it only gives.
     /// </summary>
     public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IMatterHolder
     {
@@ -99,7 +99,7 @@ namespace SS3D.Systems.Health
                 _contents.PlasmaMoles -= taken;
             }
 
-            return HeatOf(reagent, taken, SubstanceConstants.DefaultAmbientKelvin);
+            return HeatOf(reagent, taken, _contents.Temperature);
         }
 
         public void Put(ushort reagent, float moles, float joules)
@@ -115,14 +115,17 @@ namespace SS3D.Systems.Health
 
         public bool TryGetHeat(out float kelvin, out float capacity)
         {
-            kelvin = 0f;
-            capacity = 0f;
-            return false;
+            kelvin = _contents.Temperature;
+            capacity = HeatOf(CoreReagents.Oxygen, _contents.OxygenMoles, 1f) + HeatOf(CoreReagents.Plasma, _contents.PlasmaMoles, 1f);
+            return capacity > 0f;
         }
 
         public void AddHeat(float joules)
         {
-            // No heat model: TryGetHeat is false, so the ledger never links heat to a tank.
+            if (TryGetHeat(out float kelvin, out float capacity))
+            {
+                _contents.Kelvin = kelvin + joules / capacity;
+            }
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
