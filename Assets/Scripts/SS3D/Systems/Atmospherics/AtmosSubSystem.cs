@@ -71,12 +71,8 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public static SimulationChannel Channel => MatterTick.Atmos;
 
-        /// <summary>The debug pause: holds the atmos channel and the matter tick's exchange and reactions, so no ticks build up while it's set.</summary>
-        public bool SimulationPaused
-        {
-            get => Channel.Paused;
-            set => Channel.Paused = MatterTick.Exchange.Paused = MatterTick.Reactions.Paused = value;
-        }
+        /// <summary>The debug pause (<see cref="MatterTick.AirPaused"/>).</summary>
+        public bool SimulationPaused { get => MatterTick.AirPaused; set => MatterTick.AirPaused = value; }
 
         public float LastTickMilliseconds { get; private set; }
 
@@ -306,9 +302,7 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || _simulation == null)
                 return;
 
-            Channel.Step();
-            MatterTick.Exchange.Step();
-            MatterTick.Reactions.Step();
+            MatterTick.StepAir();
         }
 
         public void DebugWakeRegion(TileCoord coord, int radius)

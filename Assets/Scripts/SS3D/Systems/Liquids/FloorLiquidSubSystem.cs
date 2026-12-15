@@ -70,6 +70,7 @@ namespace SS3D.Systems.Liquids
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
+            _moves?.Unbind();
             _tiles?.Dispose();
             _tiles = null;
             _terrain?.StopWatching();
