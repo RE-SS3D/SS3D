@@ -95,6 +95,10 @@ plus a few components that own a renderer nothing else hides or reset a local co
 editor bakes), `PlacedTileObject` and the dedicated-server-only `ServerVisualsUtility` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
 `GameObject` or `NetworkObject` anywhere else is flagged, and a despawn through an untyped GameObject logs
 `[ItemLifecycle] … despawned without ItemLifecycle.ServerDelete` from `Item.OnStopServer` in editor and development builds.
+Releases go the same way: a `TryPlaceItem` on the map's construction service that passes a live item (`existingItem`) is a
+hand-rolled release (take it out of its container, pose it, track it) and is flagged outside `ItemLifecycle` and the tile
+system's own plumbing; placing a new item from an asset, as the map editor does, passes none. A release that skips the map
+altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
 It allows no suppression.
 
 ## Start here

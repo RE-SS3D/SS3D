@@ -17,6 +17,12 @@ namespace SS3D.Analyzers
     /// else is flagged (contributor-scale debt D-15, D-22). A despawn through an untyped GameObject is caught at run time
     /// in development builds.
     /// </para>
+    /// <para>
+    /// An item goes into the world only through <c>ItemLifecycle.ServerReleaseToWorld</c> or <c>ServerTrack</c>, which take
+    /// it out of its container and put it on the map: a <c>TryPlaceItem</c> that passes a live item (<c>existingItem</c>)
+    /// anywhere else is a hand-rolled release and is flagged (D-13). Placing a new item from an asset, as the map editor
+    /// does, passes none.
+    /// </para>
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class SingleWriterAnalyzer : DiagnosticAnalyzer
@@ -95,6 +101,14 @@ namespace SS3D.Analyzers
 
         private static readonly ImmutableArray<string> ItemDespawners = ImmutableArray.Create("SS3D.Systems.Inventory.Items.ItemLifecycle");
 
+        /// <summary>The map's placement call, and who may hand it a live item: the lifecycle, and the map's own plumbing.</summary>
+        private const string PlaceItemMethod = "TryPlaceItem";
+
+        private static readonly ImmutableArray<string> ItemTrackers = ImmutableArray.Create(
+            "SS3D.Systems.Inventory.Items.ItemLifecycle",
+            "SS3D.Systems.Tile.ConstructionService",
+            "SS3D.Systems.Tile.TileSubSystem");
+
         private static readonly SymbolDisplayFormat FullName = new(
             typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
 
@@ -137,7 +151,15 @@ namespace SS3D.Analyzers
             if (invocation.TargetMethod.Name == "Despawn" && IsFishNet(invocation.TargetMethod.ContainingType)
                 && (RefersToItem(invocation.Instance) || invocation.Arguments.Any(argument => RefersToItem(argument.Value))))
             {
-                CheckDespawn(context);
+                CheckWriter(context, ItemDespawners, "Item despawn", "ItemLifecycle.ServerDelete");
+                return;
+            }
+
+            if (invocation.TargetMethod.Name == PlaceItemMethod && IsSs3dTile(invocation.TargetMethod.ContainingType)
+                && invocation.Arguments.Any(argument => argument.Parameter?.Name == "existingItem"
+                    && argument.ArgumentKind != ArgumentKind.DefaultValue && !IsNullConstant(argument.Value)))
+            {
+                CheckWriter(context, ItemTrackers, "Putting a live item on the map", "ItemLifecycle.ServerReleaseToWorld");
                 return;
             }
 
@@ -214,7 +236,20 @@ namespace SS3D.Analyzers
             return false;
         }
 
-        private static void CheckDespawn(OperationAnalysisContext context)
+        private static bool IsSs3dTile(INamedTypeSymbol type) =>
+            type != null && type.ToDisplayString(FullName).StartsWith("SS3D.Systems.Tile.", System.StringComparison.Ordinal);
+
+        private static bool IsNullConstant(IOperation operation)
+        {
+            while (operation is IConversionOperation conversion)
+            {
+                operation = conversion.Operand;
+            }
+
+            return operation != null && operation.ConstantValue.HasValue && operation.ConstantValue.Value == null;
+        }
+
+        private static void CheckWriter(OperationAnalysisContext context, ImmutableArray<string> writers, string what, string instead)
         {
             if (!Scope.IsProduct(context.Operation.Syntax.SyntaxTree))
             {
@@ -224,14 +259,14 @@ namespace SS3D.Analyzers
             INamedTypeSymbol writer = context.ContainingSymbol as INamedTypeSymbol ?? context.ContainingSymbol?.ContainingType;
             for (INamedTypeSymbol type = writer; type != null; type = type.ContainingType)
             {
-                if (ItemDespawners.Contains(type.ToDisplayString(FullName)))
+                if (writers.Contains(type.ToDisplayString(FullName)))
                 {
                     return;
                 }
             }
 
             context.ReportDiagnostic(Diagnostic.Create(Descriptors.SingleWriter, context.Operation.Syntax.GetLocation(),
-                "Item despawn", writer?.Name ?? "this code", "ItemLifecycle.ServerDelete"));
+                what, writer?.Name ?? "this code", instead));
         }
 
         private static ISymbol MemberOf(IOperation operation) => operation switch

@@ -375,8 +375,9 @@ namespace SS3D.Systems.Inventory.Items
             if (_rigidbody != null) AtmosLooseBodies.Unregister(_rigidbody);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // An item leaves the network through ItemLifecycle.ServerDelete; a despawn of an untyped GameObject escapes the
-            // analyzer (SS3D0009), so it is caught here. A server shutting down despawns everything and is left out.
-            if (!Deleting && ServerManager != null && ServerManager.Started)
+            // analyzer (SS3D0009), so it is caught here. A server shutting down or a scene unloading despawns everything and is
+            // left out.
+            if (!Deleting && ServerManager != null && ServerManager.Started && gameObject.scene.isLoaded)
             {
                 Log.Warning(this, "[ItemLifecycle] {item} was despawned without ItemLifecycle.ServerDelete", Logs.ServerOnly, name);
             }

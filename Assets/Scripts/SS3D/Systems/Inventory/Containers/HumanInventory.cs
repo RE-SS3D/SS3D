@@ -435,16 +435,8 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            AttachedContainer attachedTo = item.Container;
             item.GiveOwnership(null);
-            attachedTo.RemoveItem(item);
-            ItemUtility.Place(item, point, rotation);
-
-            if (SubSystems.TryGet(out TileSubSystem tile)
-                && tile.GetAsset(item.Asset) is ItemObjectSo itemObjectSo)
-            {
-                tile.Construction.TryPlaceItem(itemObjectSo, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, point, rotation, onSurface: true);
         }
 
         /// <summary>

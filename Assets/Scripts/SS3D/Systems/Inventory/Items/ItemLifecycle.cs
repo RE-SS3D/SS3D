@@ -28,7 +28,7 @@ namespace SS3D.Systems.Inventory.Items
         public static bool ServerReleaseToWorld(Item item, Vector3 position, Quaternion rotation, bool onSurface = false,
             bool ignoreConditions = false)
         {
-            if (item == null || !Leave(item, ignoreConditions))
+            if (item == null || item.Deleting || !Leave(item, ignoreConditions))
             {
                 return false;
             }

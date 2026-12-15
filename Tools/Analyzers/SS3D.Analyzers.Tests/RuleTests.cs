@@ -55,6 +55,32 @@ namespace Game
             Assert.Equal(new[] { "SS3D0009:14", "SS3D0009:14", "SS3D0009:14" },
                 Harness.Run(new SingleWriterAnalyzer(), RendererHides));
 
+        private const string LivePlacements = @"
+using UnityEngine;
+namespace SS3D.Systems.Tile
+{
+    interface IConstructionService { bool TryPlaceItem(object so, Vector3 at, GameObject existingItem = null, object setup = null); }
+}
+namespace SS3D.Systems.Inventory.Items
+{
+    static class ItemLifecycle
+    {
+        static void Track(SS3D.Systems.Tile.IConstructionService c, GameObject item) { c.TryPlaceItem(null, default, item); }
+    }
+}
+namespace Game
+{
+    class Drop
+    {
+        void Editor(SS3D.Systems.Tile.IConstructionService c) { c.TryPlaceItem(null, default); c.TryPlaceItem(null, default, null, null); c.TryPlaceItem(null, default, setup: null); }
+        void Release(SS3D.Systems.Tile.IConstructionService c, GameObject item) { c.TryPlaceItem(null, default, item); c.TryPlaceItem(null, default, existingItem: item); }
+    }
+}";
+
+        [Fact]
+        public void FlagsALiveItemPutOnTheMapOutsideItemLifecycle() =>
+            Assert.Equal(new[] { "SS3D0009:19", "SS3D0009:19" }, Harness.Run(new SingleWriterAnalyzer(), LivePlacements));
+
         [Fact]
         public void IgnoresTests() =>
             Assert.Empty(Run("SubSystems.Get<Tiles>()?.Refresh();", Harness.TestPath));

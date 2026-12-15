@@ -288,6 +288,7 @@ namespace SS3D.Systems.Paper
                 GameObject spawned = Object.Instantiate(bundlePrefab, target.transform.position, target.transform.rotation);
                 items.ServerManager.Spawn(spawned);
                 bundleItem = spawned.GetComponent<Item>();
+                ItemLifecycle.ServerTrack(bundleItem);
             }
 
             if (bundleItem == null || !bundleItem.TryGetComponent(out PaperStack bundle))
@@ -307,11 +308,7 @@ namespace SS3D.Systems.Paper
         private static void PlaceInWorld(Item item, Vector3 position, Quaternion rotation)
         {
             item.GiveOwnership(null);
-            ItemUtility.Place(item, position, rotation);
-            if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.GetAsset(item.Asset) is ItemObjectSo itemObject)
-            {
-                tiles.Construction.TryPlaceItem(itemObject, item.transform.position, item.transform.rotation, item.gameObject);
-            }
+            ItemLifecycle.ServerReleaseToWorld(item, position, rotation, onSurface: true);
         }
 
         // ---------------------------------------------------------------- interactions

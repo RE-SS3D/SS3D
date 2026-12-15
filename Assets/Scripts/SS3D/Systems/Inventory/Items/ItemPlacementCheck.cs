@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Items
@@ -10,7 +12,9 @@ namespace SS3D.Systems.Inventory.Items
     /// Development builds only: checks, a few items a frame, that each item sits where its own replicated holder says.
     /// That means the applied holder matches the holder, a stored item hangs under its container's object, and the shown
     /// state is the one <see cref="ItemPlacementApplier"/> derives. An item still on its way (a locker's heap settling) is
-    /// skipped. On the server a held item is kinematic and its replicated anchor matches its holds (<see cref="ItemHolds"/>).
+    /// skipped. On the server a held item is kinematic and its replicated anchor matches its holds (<see cref="ItemHolds"/>),
+    /// and a loose item is on the map, so a save keeps it and a reset takes it away: a release that skipped
+    /// <see cref="ItemLifecycle"/> shows here (Roslyn catches the explicit ones, SS3D0009).
     /// <para>
     /// It only logs, once per item and kind of mismatch, as <c>[ItemPlacement] diverged</c>. A line in
     /// known_unity_bad.patterns follows once it has run quiet (contributor-scale debt D-23).
@@ -85,7 +89,8 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>What differs between the item's holder and where it is on this peer; null when nothing does.</summary>
         private static string Mismatch(Item item)
         {
-            if (!item.IsSpawned)
+            // An item on its way off the network (a body's contents at its despawn) is where it was left.
+            if (!item.IsSpawned || item.Deleting)
             {
                 return null;
             }
@@ -116,7 +121,7 @@ namespace SS3D.Systems.Inventory.Items
                 return $"is {(state.Shown ? "shown" : "hidden")} but its holder says {(shown ? "shown" : "hidden")}";
             }
 
-            return item.IsServerInitialized ? HoldMismatch(item) : null;
+            return item.IsServerInitialized ? HoldMismatch(item) ?? MapMismatch(item) : null;
         }
 
         /// <summary>Server: a held item is kinematic, and the replicated anchor matches its holds.</summary>
@@ -131,6 +136,21 @@ namespace SS3D.Systems.Inventory.Items
             return holds != ItemHolds.None && item.TryGetComponent(out Rigidbody body) && !body.isKinematic
                 ? $"is held ({holds}) but physical"
                 : null;
+        }
+
+        /// <summary>Server: a loose item belongs to the loaded map, if it has a map asset (a severed limb has none).</summary>
+        private static string MapMismatch(Item item)
+        {
+            if (item.Holder.Kind != HolderKind.None || !item.IsSceneInstance
+                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
+                || tiles.GetAsset(item.Asset) is not ItemObjectSo)
+            {
+                return null;
+            }
+
+            return item.TryGetComponent(out PlacedItemObject placed) && placed.Owner == tiles.CurrentMap
+                ? null
+                : "is loose but not on the map (released without ItemLifecycle)";
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

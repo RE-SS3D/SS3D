@@ -54,7 +54,8 @@ namespace SS3D.Systems.Inventory.Containers
             int index = -1;
             for (int i = 0; index == -1 && i < attachedContainer.Displays.Length; i++)
             {
-                if (_displayedItems[i] == null)
+                // An item being deleted keeps its holder until its despawn: its slot is free for what replaces it this frame.
+                if (_displayedItems[i] == null || _displayedItems[i] == item || _displayedItems[i].Deleting)
                 {
                     index = i;
                 }
