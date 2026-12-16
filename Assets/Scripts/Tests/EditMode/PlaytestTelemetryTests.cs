@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using FishNet.Managing.Statistic;
+using FishNet.Transporting;
 using NUnit.Framework;
 using SS3D.Logging;
 using SS3D.Systems.BugReports;
@@ -304,6 +306,34 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(limiter.TryTake("a", 100f));
             Assert.IsTrue(limiter.TryTake("b", 100f), "another player has their own allowance");
             Assert.IsTrue(limiter.TryTake("a", 3600f), "the oldest report leaves the hour window");
+        }
+
+        [Test]
+        public void ServerNetRanking_ListsBusiestFirstAndSumsTheRest()
+        {
+            List<KeyValuePair<string, long>> counts = new()
+            {
+                new("SyncType", 600),
+                new("ObserversRpc", 1200),
+                new("Broadcast", 60),
+                new("PingPong", 6),
+            };
+
+            Assert.AreEqual("ObserversRpc=20,SyncType=10,+2=1", ServerNetTraffic.Ranked(counts, 60f, 2));
+            Assert.AreEqual("-", ServerNetTraffic.Ranked(new List<KeyValuePair<string, long>>(), 60f, 2));
+        }
+
+        [Test]
+        public void TrafficTapSourceNames_NameTheSender()
+        {
+            Assert.AreEqual("ObserversRpc:PlaytestTelemetryTests#3",
+                TrafficTap.SourceName(new TrafficTap.SourceKey(false, (ushort)PacketId.ObserversRpc, typeof(PlaytestTelemetryTests), 3)));
+            Assert.AreEqual("SyncType:PlaytestTelemetryTests",
+                TrafficTap.SourceName(new TrafficTap.SourceKey(false, (ushort)PacketId.SyncType, typeof(PlaytestTelemetryTests), 0)));
+            Assert.AreEqual("Broadcast:Int32", TrafficTap.SourceName(new TrafficTap.SourceKey(true, (ushort)PacketId.Broadcast, typeof(List<int>), 7)),
+                "an inbound broadcast is named by its handler's message type");
+            Assert.AreEqual("ObjectDespawn", TrafficTap.SourceName(new TrafficTap.SourceKey(false, (ushort)PacketId.ObjectDespawn, null, 0)));
+            Assert.AreEqual("LinkedRpc", TrafficTap.KindName(TrafficTap.LinkedRpcKind));
         }
     }
 }

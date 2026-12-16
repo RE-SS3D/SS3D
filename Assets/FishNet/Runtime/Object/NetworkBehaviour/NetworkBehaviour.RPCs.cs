@@ -282,6 +282,9 @@ namespace FishNet.Object
             else
                 _networkObjectCache.NetworkManager.LogError($"ServerRpc not found for hash {hash} on object {gameObject.name} [id {ObjectId}]. Remainder of packet may become corrupt.");
 
+            // SS3D patch: TrafficTap counts what clients send each behaviour in every build.
+            TrafficTap.AddSource(inbound: true, PacketId.ServerRpc, GetType(), hash, reader.Position - readerPositionAfterDebug + TransportManager.PACKETID_LENGTH);
+
             #if !UNITY_SERVER
             if (_networkTrafficStatistics != null)
                 _networkTrafficStatistics.AddInboundPacketIdData(PacketId.ServerRpc, GetRpcName(PacketId.ServerRpc, hash), reader.Position - readerPositionAfterDebug + TransportManager.PACKETID_LENGTH, gameObject, asServer: true);
@@ -370,6 +373,8 @@ namespace FishNet.Object
             SetNetworkConnectionCache(excludeServer, excludeOwner);
 
             _networkObjectCache.NetworkManager.TransportManager.SendToClients((byte)channel, writer.GetArraySegment(), _networkObjectCache.Observers, _networkConnectionCache, orderType);
+            // SS3D patch: TrafficTap counts what each behaviour sends in every build (the excluded set may hold non-observers; close enough).
+            TrafficTap.AddSource(inbound: false, PacketId.ObserversRpc, GetType(), hash, writer.Length * Math.Max(0, _networkObjectCache.Observers.Count - _networkConnectionCache.Count), _networkObjectCache);
 
             /* If buffered then dispose of any already buffered
              * writers and replace with new one. Writers should
@@ -469,6 +474,8 @@ namespace FishNet.Object
             #endif
 
             _networkObjectCache.NetworkManager.TransportManager.SendToClient((byte)channel, writer.GetArraySegment(), target, orderType);
+            // SS3D patch: see SendObserversRpc.
+            TrafficTap.AddSource(inbound: false, PacketId.TargetRpc, GetType(), hash, writer.Length, _networkObjectCache);
             
             writer.Store();
         }

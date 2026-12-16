@@ -19,7 +19,8 @@ namespace SS3D.Systems.Rounds
     /// <see cref="HitchLogSeconds"/> and for the slowest hitch since the last line (<see cref="HitchLogGate"/>), with how
     /// long ago it was, so lag a player reports has a timestamp to match. The hitch line names where the frame
     /// went: its three slowest player-loop phases and GCs (<see cref="ClientFrameProbe"/>), then the time inside network
-    /// ticks and the slowest simulation channels in them (<see cref="ServerTickStages"/>).
+    /// ticks and the slowest simulation channels in them (<see cref="ServerTickStages"/>). Each <c>ServerPerf</c> line is
+    /// followed by the minute's bandwidth lines (<see cref="ServerNetTraffic"/>).
     /// </summary>
     internal sealed class ServerPerf
     {
@@ -29,6 +30,7 @@ namespace SS3D.Systems.Rounds
         private readonly ServerPerfWindow _perfWindow = new();
         private readonly ServerTickStages _tickStages = new();
         private readonly HitchLogGate _hitchLog = new(HitchLogSeconds);
+        private readonly ServerNetTraffic _netTraffic = new();
         private readonly RoundSubSystem _round;
         private CancellationTokenSource _perfCts;
         private TimeManager _perfTimeManager;
@@ -45,6 +47,7 @@ namespace SS3D.Systems.Rounds
             _perfTimeManager.OnTick += CountPerfTick;
             _perfTimeManager.OnPreTick += StartTickTiming;
             _perfTimeManager.OnPostTick += EndTickTiming;
+            _netTraffic.Start(_round.NetworkManager);
 
             // The editor has the profiler and doesn't log hitches; a host's client skips its own probe (PlayerSubSystem).
             if (!UnityEngine.Application.isEditor)
@@ -66,6 +69,8 @@ namespace SS3D.Systems.Rounds
                 _perfTimeManager.OnPostTick -= EndTickTiming;
                 _perfTimeManager = null;
             }
+
+            _netTraffic.Stop();
 
             if (_probeInstalled)
             {
@@ -158,6 +163,8 @@ namespace SS3D.Systems.Rounds
                     summary.MultiTickFrames, summary.MaxTicksInFrame,
                     gcNow - gcAtStart, Profiler.GetMonoUsedSizeLong() / (1024d * 1024d), _round.ServerManager.Clients.Count,
                     _round.RoundId, _round.CurrentRoundState);
+
+                _netTraffic.Flush(_round, now - windowStart);
 
                 _perfWindow.Clear();
                 windowStart = now;

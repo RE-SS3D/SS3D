@@ -261,6 +261,23 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>Those of <paramref name="coords"/> that are wet, added to <paramref name="cells"/>.</summary>
+        public void AddWet(System.Collections.Generic.List<int> cells, System.Collections.Generic.List<TileCoord> coords)
+        {
+            if (coords == null)
+            {
+                return;
+            }
+
+            foreach (TileCoord coord in coords)
+            {
+                if (Grid.TryGetIndex(coord, out int cell) && IsWet(cell))
+                {
+                    cells.Add(cell);
+                }
+            }
+        }
+
         /// <summary>Dries every cell, keeping the arrays and the grid.</summary>
         [SingleWriter("SS3D.Systems.Liquids.FloorLiquidTiles")]
         public void Clear()

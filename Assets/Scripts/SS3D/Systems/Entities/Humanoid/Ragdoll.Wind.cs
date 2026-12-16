@@ -84,8 +84,14 @@ namespace SS3D.Systems.Entities.Humanoid
         private void FixedUpdate()
         {
             TickShockSpasm();
+            if (_push.Snapping)
+            {
+                _push.TickSnap(_ragdollParts, _currentState == RagdollState.Ragdoll && IsRagdollPhysicsAuthority() && HasFloorSupport());
+            }
             if (WindFelt == Vector3.zero || _currentState != RagdollState.Ragdoll || !IsRagdollPhysicsAuthority())
                 return;
+
+            ServerWakeRagdoll();
 
             foreach (Transform part in _ragdollParts)
             {

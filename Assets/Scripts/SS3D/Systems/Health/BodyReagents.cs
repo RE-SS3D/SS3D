@@ -151,6 +151,9 @@ namespace SS3D.Systems.Health
         }
 
         /// <inheritdoc/>
+        public bool StopsToxinRecovery => BodyChemistry.StopsToxinRecovery(_blood, Registry);
+
+        /// <inheritdoc/>
         public void ApplyTick(ref SystemicPools pools, OrganState[] organs)
         {
             if (_lastBloodRatio > 0f && pools.BloodVolumeRatio < _lastBloodRatio)

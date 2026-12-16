@@ -5,9 +5,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         /// <summary>On its feet: no floor pose.</summary>
         None,
-        /// <summary>Playing the fall for its gait; the fall's travel moves the root.</summary>
-        Falling,
-        /// <summary>The 0.5 s bone blend from the fall's (a ragdoll's, a get-up's) last pose into the lying pose.</summary>
+        /// <summary>The 0.5 s bone blend from the pose shown (standing, a ragdoll's, a get-up's) into the lying pose.</summary>
         BlendingDown,
         /// <summary>Lying on the belly, still or crawling.</summary>
         Lying,

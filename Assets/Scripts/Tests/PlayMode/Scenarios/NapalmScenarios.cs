@@ -19,6 +19,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator DepositedFuel_BurnsWithoutAShooter_ThenExpires()
         {
+            ChangesRoom = true; // The burned body bleeds onto the fire, and the blood boils into the room's air.
             NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
             HumanHealthController health = Body.GetComponent<HumanHealthController>();
             EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);

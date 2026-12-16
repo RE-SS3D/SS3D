@@ -7,7 +7,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// The motion a floor blend carries on from the pose it starts from (the owner, 2026-12-08: "the going to downed animation
     /// is very rough"). The pose the body showed over its last two frames gives each bone's turning speed and the hips' speed.
     /// A blend from that pose plays it on, slowing by half every <see cref="ProceduralBodySettings.FloorCarryHalfLife"/>,
-    /// instead of freezing it: a body that goes down mid-stride swings on into the fall rather than stopping dead first.
+    /// instead of freezing it: a body that goes down mid-stride swings on into the blend rather than stopping dead first.
     /// </summary>
     internal sealed class PoseCarry
     {

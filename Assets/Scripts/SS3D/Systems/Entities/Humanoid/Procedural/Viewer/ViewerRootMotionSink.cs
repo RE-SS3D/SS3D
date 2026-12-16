@@ -3,9 +3,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// Takes the twin's root motion instead of letting its Animator move it, as <c>Ragdoll.OnAnimatorMove</c> does: the viewer
-    /// applies a Downed fall's share and drops the rest (the twin's other clips play in place). Also what the capture reads a
-    /// fall's travel from.
+    /// Takes the twin's root motion instead of letting its Animator move it: the viewer drops it, so the twin's clips play in
+    /// place and the driver moves its root.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ViewerRootMotionSink : MonoBehaviour

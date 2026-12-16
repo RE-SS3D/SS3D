@@ -10,6 +10,7 @@ using FishNet.Serializing;
 using FishNet.Transporting;
 using GameKit.Dependencies.Utilities;
 using System.Collections.Generic;
+using FishNet.Managing.Statistic;
 using UnityEngine;
 
 namespace FishNet.Managing.Server
@@ -445,6 +446,10 @@ namespace FishNet.Managing.Server
                 return;
             }
 
+            // SS3D patch: TrafficTap counts spawn bytes by prefab in every build.
+            if (!conn.IsLocalClient)
+                TrafficTap.AddSpawn(nob, osc == ObserverStateChange.Added, _writer.Length);
+
             #if DEVELOPMENT && !UNITY_SERVER
             if (NetworkTrafficStatistics != null)
                 NetworkTrafficStatistics.AddOutboundPacketIdData(trafficPacketId, string.Empty, _writer.Length, gameObject: null, asServer: true);
@@ -479,6 +484,8 @@ namespace FishNet.Managing.Server
 
             // If observer state changed then write changes.
             ObserverStateChange osc = nob.RebuildObservers(conn, timedOnly);
+            // SS3D patch: this object's share of the bulk message, for TrafficTap.
+            int writerStart = _writer.Length;
 
             if (osc == ObserverStateChange.Added)
             {
@@ -494,6 +501,9 @@ namespace FishNet.Managing.Server
             {
                 return;
             }
+
+            if (!conn.IsLocalClient)
+                TrafficTap.AddSpawn(nob, osc == ObserverStateChange.Added, _writer.Length - writerStart);
 
             /* If there is change then also rebuild on any runtime children.
              * This is to ensure runtime children have visibility updated

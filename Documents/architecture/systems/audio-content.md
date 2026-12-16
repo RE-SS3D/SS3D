@@ -59,7 +59,7 @@ How sound clips are found, registered and named in code, plus which registered c
   - `TrayHit1-2`: SS3D has no serving tray for them to belong to.
   - SS14's `Rifle`/`Rifle2`, `PistolFire`, `Mk58Fire`, the `LtRifle`/`Smg`/`Pistol` `MagOut`/`MagIn`/`Cock` reloads, `LaserFire`, `IonFire` and `EnergyReady`: /tg/ picks replaced them. `Ric1`–`Ric5`: a bullet hitting a wall plays `BulletHit` only, the owner's pick.
   - SS3D-Art's `FlashlightOn`/`FlashlightOff` and SS14's `ExternalAirlockOpen`/`ExternalAirlockClose`: /tg/ picks replaced them.
-- **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss) and `FootstepAudio`, both routed to the SFX group and occluded through `AudioSourceOcclusion`.
+- **Ad-hoc `AudioSource` users outside the pool:** `StructuralIntegrityPresenter` (hiss), `FootstepAudio` and `RagdollThudAudio`, all routed to the SFX group and occluded through `AudioSourceOcclusion`.
 
 ## Depends on / Used by
 

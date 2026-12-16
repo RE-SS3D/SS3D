@@ -34,5 +34,23 @@ namespace SS3D.Systems.Substances
 
         /// <summary>The reactions stage (Decision 88): rate recipes everywhere but the gas cells, which react inside atmos's tick.</summary>
         public static SimulationChannel Reactions => SimulationClock.GetOrCreate(ReactionsName, Seconds, pausedByWorldSuspension: true, ReactionsOrder);
+
+        /// <summary>
+        /// The debug pause: holds atmos and the stages that follow from it, the exchange and the reactions, so no ticks build up
+        /// while it's set. Floor liquid has its own.
+        /// </summary>
+        public static bool AirPaused
+        {
+            get => Atmos.Paused;
+            set => Atmos.Paused = Exchange.Paused = Reactions.Paused = value;
+        }
+
+        /// <summary>One tick of the stages <see cref="AirPaused"/> holds, paused or not, in their order.</summary>
+        public static void StepAir()
+        {
+            Atmos.Step();
+            Exchange.Step();
+            Reactions.Step();
+        }
     }
 }

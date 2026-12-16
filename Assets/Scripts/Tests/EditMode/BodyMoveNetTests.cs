@@ -6,7 +6,7 @@ namespace SS3D.Tests.EditMode
 {
     /// <summary>
     /// Body network state Phase 4, P4.2 (Documents/architecture/systems/body-network.md): the pure parts of predicted
-    /// walking. The server adds the Downed fall's travel up for its step (<see cref="ServerRootMotion"/>); walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
+    /// walking. Walking bodies drift apart instead of blocking each other (<see cref="BodySoftContact"/>,
     /// Decision 21); a late input is stood in for by the last (<see cref="ServerMoveInputs"/>); and a modified client's input
     /// is made safe before it is stepped (<see cref="BodyMoveReplicate.Sanitize"/>).
     /// </summary>
@@ -85,17 +85,6 @@ namespace SS3D.Tests.EditMode
                 Assert.That(ServerStepMotion.Stamp(0, server), Is.EqualTo(server - ServerStepMotion.MaxLagTicks),
                     "a motion tick stuck at 0 would show the server's root standing in the past");
             }
-        }
-
-        [Test]
-        public void ServerRootMotion_GivesTheTravelSinceTheLastStep_Once()
-        {
-            ServerRootMotion fall = new();
-            fall.Add(new Vector3(0.1f, 0f, 0f));
-            fall.Add(new Vector3(0.2f, 0f, 0.1f));
-
-            Assert.That(fall.Take(), Is.EqualTo(new Vector3(0.3f, 0f, 0.1f)), "every frame's travel adds up");
-            Assert.That(fall.Take(), Is.EqualTo(Vector3.zero), "and the next step starts afresh");
         }
 
         [Test]

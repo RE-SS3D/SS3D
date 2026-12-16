@@ -43,7 +43,7 @@ namespace SS3D.Systems.Atmospherics
         private readonly AtmosAreaPortIndex _areaPortIndex = new();
         private AtmosVisualizationBridge _visualizationBridge;
         private AtmosClientVisualizationBridge _clientVisualizationBridge;
-        private AtmosDirtyChunkTracker _dirtyChunkTracker;
+        private readonly AtmosDirtyChunkTracker _dirtyChunkTracker = new();
         private AtmosChunkPatchBuilder _patchBuilder;
         private readonly List<Vector2Int> _dirtyChunkBuffer = new();
         private CancellationTokenSource _readinessCts;
@@ -71,12 +71,8 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public static SimulationChannel Channel => MatterTick.Atmos;
 
-        /// <summary>The debug pause: holds the atmos channel and the matter tick's exchange and reactions, so no ticks build up while it's set.</summary>
-        public bool SimulationPaused
-        {
-            get => Channel.Paused;
-            set => Channel.Paused = MatterTick.Exchange.Paused = MatterTick.Reactions.Paused = value;
-        }
+        /// <summary>The debug pause (<see cref="MatterTick.AirPaused"/>).</summary>
+        public bool SimulationPaused { get => MatterTick.AirPaused; set => MatterTick.AirPaused = value; }
 
         public float LastTickMilliseconds { get; private set; }
 
@@ -101,8 +97,6 @@ namespace SS3D.Systems.Atmospherics
             else
                 _visualizationBridge = GetComponent<AtmosVisualizationBridge>();
 
-            _dirtyChunkTracker?.Dispose();
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
             _patchBuilder = new AtmosChunkPatchBuilder();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
@@ -143,8 +137,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             DisposeSimulation();
-            _dirtyChunkTracker?.Dispose();
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
+            _dirtyChunkTracker.Dispose();
             _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
         }
@@ -257,8 +250,7 @@ namespace SS3D.Systems.Atmospherics
             DisposeSimulation();
             _visualizationBridge = null;
             _clientVisualizationBridge = null;
-            _dirtyChunkTracker?.Dispose();
-            _dirtyChunkTracker = null;
+            _dirtyChunkTracker.Dispose();
             _patchBuilder = null;
             AtmosScorchView.Clear();
             base.OnDestroyed();
@@ -309,9 +301,7 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || _simulation == null)
                 return;
 
-            Channel.Step();
-            MatterTick.Exchange.Step();
-            MatterTick.Reactions.Step();
+            MatterTick.StepAir();
         }
 
         public void DebugWakeRegion(TileCoord coord, int radius)
@@ -379,7 +369,7 @@ namespace SS3D.Systems.Atmospherics
         private void BroadcastDirtyChunks()
         {
             LastPatchChunks = 0;
-            if (_dirtyChunkTracker == null || _patchBuilder == null)
+            if (_patchBuilder == null)
                 return;
 
             if (!HasRemoteAtmosClients())

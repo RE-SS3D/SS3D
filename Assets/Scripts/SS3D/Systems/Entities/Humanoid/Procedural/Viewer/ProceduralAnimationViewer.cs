@@ -276,7 +276,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 TwinFloor.ApplyRootMotion();
                 // A staggered or Downed body cannot run (the game's capabilities); injuries slow it and Downed crawls (health's
-                // movement multiplier) and turns at the crawl's rate; the controller is off while the body falls, blends or gets up; a
+                // movement multiplier) and turns at the crawl's rate; the controller is off while the body blends or gets up; a
                 // prone aim holds still.
                 _driver.SpeedMultiplier = Downed.MovementMultiplier;
                 _driver.Crawls = CurrentPresentation == ProceduralPresentation.Downed;
@@ -299,9 +299,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             DriveProcedural();
             Twin.Drive(dt);
             Twin.DriveTurnLean();
-            // The Animator's Speed as published this frame (eased, as the orchestrator sets it): what the game's Ragdoll reads
-            // when the next frame goes Downed.
-            Twin.PublishGaitSpeed();
             HoldSetup.Tick();
             View.Update();
 
@@ -423,7 +420,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _proceduralAnimator.BodyState = new ProceduralBodyState
             {
                 Presentation = CurrentPresentation,
-                GaitSpeed = Twin.PublishedGaitSpeed,
                 LimpSide = Injuries.Limp,
                 InjuredLeg = Injuries.InjuredLeg,
                 InjuredArmLeft = Injuries.ArmLeft,

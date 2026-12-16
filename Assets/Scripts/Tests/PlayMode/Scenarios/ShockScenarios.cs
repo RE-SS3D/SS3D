@@ -36,6 +36,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator M4Burst_DownsTheDummy_BandagesStandItUp_ASecondBurstMakesItCritical()
         {
+            ChangesRoom = true; // Two bursts bleed it dry, and the warm blood warms the room.
             Entity dummy = SpawnDummy();
             yield return Undress(dummy);
             HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();
@@ -94,6 +95,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator TaserHitDuringTheFallIntoDowned_KnocksItDownForTheStun_ThenItLiesDowned()
         {
+            ChangesRoom = true; // The burst bleeds it, and the warm blood warms the room.
             Entity dummy = SpawnDummy();
             yield return Undress(dummy);
             HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();

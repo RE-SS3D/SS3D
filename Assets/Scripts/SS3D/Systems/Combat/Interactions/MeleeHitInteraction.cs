@@ -162,15 +162,25 @@ namespace SS3D.Systems.Combat.Interactions
                 }
             }
 
+            Ragdoll ragdoll = health.GetComponentInParent<Ragdoll>();
+            if (ragdoll == null)
+            {
+                return;
+            }
+
             if (profile.KnockdownSeconds > 0f)
             {
-                Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
-                if (targetRagdoll != null)
-                {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
-                }
+                ragdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
             }
+
+            HitKnockback.ServerApply(ragdoll, health.NotedHitFrom, HitPushShoveShare);
         }
+
+        /// <summary>
+        /// A hit that leaves the target standing still knocks it back (the owner, 2026-12-15: "like a third what the shove
+        /// does"): a third of a shove's push, away from the hit (<see cref="HitKnockback"/>).
+        /// </summary>
+        public const float HitPushShoveShare = 1f / 3f;
 
         /// <summary>
         /// Server only: a swing that lands on a creature (npcs.md §6). It has no zones or armour; the profile's stamina damage

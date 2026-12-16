@@ -36,7 +36,7 @@ Most of it is captured from the **twin**: the Animator body (`HumanCharacterAnim
 | `Interact Kneel`, `Interact Wall Work` | `Interact/`: `X Bot@Man Working On Device`, `X Bot@Searching The Top Drawer Of A File Cabinet` | the same |
 | `Interact Reach`, `Interact Floor Pickup` / `Put Down` | `Interact/` door, `X Bot@Picking Up`, `X Bot@Putting Down An Object`; baked, but the game reaches with `HumanoidReachIk` (`InteractionAnimation.UsesReachIk`) | the same |
 | `Reload Rifle` | `Basic Shooter Pack/reloading` | twin |
-| `Downed Fall Stand` / `Walk` / `Run`, `Downed Still`, `Downed Crawl` | `Downed/`: `X Bot@Dying`, `@Walking To Dying`, `@Rifle Run To Dying`, the end of `@Dying`, `@Zombie Crawl` | twin (`DownedAnimation`) |
+| `Downed Still`, `Downed Crawl` | `Downed/`: the end of `X Bot@Dying`, `@Zombie Crawl` (no fall clips: a standing body ragdolls into Downed, 2026-12-15) | twin (`DownedAnimation`) |
 | `GettingUpFaceUp`, `GettingUpFaceDown` | `GetUp/`: `X Bot@Stand Up From Back`, `X Bot@Standing Up From Stomach` | twin (`GetUpAnimation`) |
 | Carry holds (Briefcase, Soda, Shoulder, …) | Eiko's hand-keyed `Hand Keyed/Holds/HoldGuidePoses.json`; the preset each item starts from | read as is (`HoldGuide`) |
 | Aim grips | the twin holding each item, then tuned by hand | `ViewerItemPositioning.CaptureFromTwin`, Item holds |

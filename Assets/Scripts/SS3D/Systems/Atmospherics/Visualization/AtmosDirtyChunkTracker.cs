@@ -96,8 +96,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 _dirtyOrder.Enqueue(chunk);
         }
 
+        /// <summary>Forgets every cell and waiting chunk, and frees its arrays. As new after it: the next update makes them again.</summary>
         public void Dispose()
         {
+            _dirtyChunks.Clear();
+            _dirtyOrder.Clear();
             if (!_prevMask.IsCreated)
                 return;
 

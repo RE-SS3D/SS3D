@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,10 +12,28 @@ namespace SS3D.Systems.Area
     {
         private static readonly Dictionary<object, AreaId> AreaBySource = new();
 
-        /// <summary><paramref name="source"/> warns about <paramref name="area"/>, and no longer about any other.</summary>
-        public static void Raise(object source, AreaId area) => AreaBySource[source] = area;
+        /// <summary>Something started or stopped warning about an area.</summary>
+        public static event Action<AreaId> Changed;
 
-        public static void Clear(object source) => AreaBySource.Remove(source);
+        /// <summary><paramref name="source"/> warns about <paramref name="area"/>, and no longer about any other.</summary>
+        public static void Raise(object source, AreaId area)
+        {
+            bool warned = AreaBySource.TryGetValue(source, out AreaId before);
+            if (warned && before == area)
+                return;
+
+            AreaBySource[source] = area;
+            if (warned)
+                Changed?.Invoke(before);
+
+            Changed?.Invoke(area);
+        }
+
+        public static void Clear(object source)
+        {
+            if (AreaBySource.Remove(source, out AreaId area))
+                Changed?.Invoke(area);
+        }
 
         public static bool IsIn(AreaId area)
         {
@@ -28,6 +47,10 @@ namespace SS3D.Systems.Area
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearStatics() => AreaBySource.Clear();
+        private static void ClearStatics()
+        {
+            AreaBySource.Clear();
+            Changed = null;
+        }
     }
 }

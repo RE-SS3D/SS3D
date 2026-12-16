@@ -92,10 +92,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Where the body is between standing and lying.</summary>
         public ProceduralFloorPhase FloorPhase => _floor.Timeline.Phase;
 
-        /// <summary>How much of the body the floor pose holds (1 from the fall until the get-up hands back).</summary>
+        /// <summary>How much of the body the floor pose holds (1 from going down until the get-up hands back).</summary>
         public float FloorWeight => _floor.Timeline.Weight;
 
-        /// <summary>The playing fall or get-up and its clock, seconds (null outside them).</summary>
+        /// <summary>The playing get-up and its clock, seconds (null outside it).</summary>
         public string FloorOneShotName => _floor.Timeline.OneShot?.Source.Name;
 
         public float FloorClock => _floor.Timeline.Clock;
@@ -110,12 +110,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The game would let the body move now (its controller is on): standing, lying or crawling, and from a get-up's control
-        /// return; not while it falls, blends, rolls or gets up. For the viewer's driver.
+        /// return; not while it blends, rolls or gets up. For the viewer's driver.
         /// </summary>
         public bool BodyCanMove => _floor.Timeline.BodyCanMove;
-
-        /// <summary>The root travel the body asks for since the last call (a fall's), world space: whatever moves the root applies it.</summary>
-        public Vector3 TakeRootTravel() => _floor.TakeRootTravel();
 
         /// <summary>
         /// The body moved its root itself since the last call, lining a lying or get-up pose up with where the body lies, as the

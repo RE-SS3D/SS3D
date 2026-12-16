@@ -92,7 +92,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                         float carbonDioxide = simulation.GetMoles(coord, AtmosConstants.CarbonDioxide);
                         float plasma = simulation.GetMoles(coord, AtmosConstants.Plasma);
                         float totalMoles = 0f;
-                        for (int gasId = 0; gasId < AtmosConstants.DefaultGasCount; gasId++)
+                        for (int gasId = 0; gasId < simulation.GasTypeCount; gasId++)
                         {
                             totalMoles += simulation.GetMoles(coord, new GasId((ushort)gasId));
                         }
