@@ -72,8 +72,12 @@ namespace SS3D.UI.MachineInterface.Components
             // "can be faked"). USS has no box-shadow or drop-shadow, so each is a black copy blurred by a USS filter
             // (InventorySlot.uss), kept on the well's and the icon's layout (FollowWell, FollowIcon). The line's copy is
             // drawn before the well, so the line stays on top; the item's is in the well, over the fill and under the icon.
+            // A dedicated server has no shader for UI Toolkit's filter: blur(), and building a slot styled with it threw
+            // there, so its copies stay unclassed (unblurred and unseen anyway).
             _lineShadow = new VisualElement();
+#if !UNITY_SERVER
             _lineShadow.AddToClassList("inventory-slot__line-shadow");
+#endif
             _lineShadow.pickingMode = PickingMode.Ignore;
             _lineShadowRing = new VisualElement();
             _lineShadowRing.AddToClassList("inventory-slot__line-shadow-ring");
@@ -81,7 +85,9 @@ namespace SS3D.UI.MachineInterface.Components
             _lineShadow.Add(_lineShadowRing);
 
             _itemShadow = new VisualElement();
+#if !UNITY_SERVER
             _itemShadow.AddToClassList("inventory-slot__item-shadow");
+#endif
             _itemShadow.pickingMode = PickingMode.Ignore;
             _itemShadow.style.display = DisplayStyle.None;
             _itemShadowImage = new Image { tintColor = Color.black, pickingMode = PickingMode.Ignore };
