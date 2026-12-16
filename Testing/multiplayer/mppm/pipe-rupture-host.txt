@@ -1,0 +1,15 @@
+# Guards: a remote client sees an underfloor pipe strain and burst live, and a client that joins after the burst sees it torn open with its floor tile gone (overpressure.plan.md) · Not cheaper because: pipe faults ride a SyncDictionary that a client applies to pipes it finds in its own tilemap, which only a client that is not also the server does, and only a late joiner gets it whole
+# Main editor (host) side. Player2 runs scenarios/pipe-rupture-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+place_pipe
+wait_seconds 5
+overfill_pipe
+wait_seconds 50

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
@@ -266,7 +267,8 @@ namespace SS3D.Systems.Audio.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) != null && !IsListedMachine(prefab))
+                // Pipes are too many to carry a source each: RupturablePipe adds one while it strains or leaks.
+                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) is not (null or RupturablePipe) && !IsListedMachine(prefab))
                 {
                     drift.Add($"{prefab.name} can run a loop but isn't in {nameof(MachineLoops)}");
                 }

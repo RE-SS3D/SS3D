@@ -13,19 +13,19 @@ todos:
     status: completed
   - id: pipe-strain
     content: "PR 2: pipe rating, strain per line, weighted pick of the segment that will fail, recovery when the pressure drops"
-    status: pending
+    status: completed
   - id: pipe-rupture
     content: "PR 2: the ruptured segment stays in the line as an open end that vents into its tile through the matter ledger"
-    status: pending
+    status: completed
   - id: pipe-floor
     content: "PR 2: a rupture under the floor destroys the floor tile above it; the plating stays"
-    status: pending
+    status: completed
   - id: pipe-look
     content: "PR 2: creak and hiss at the straining segment, gas jet and broken-pipe models after the rupture, meter and examine lines"
-    status: pending
+    status: completed
   - id: pipe-repair
     content: "PR 2: a welder repairs a ruptured segment in place"
-    status: pending
+    status: completed
   - id: pipe-checks
     content: "PR 2: EditMode tests, PlayMode scenario, mppm late-join check, design and system-map sync, owner hand test"
     status: pending
@@ -132,7 +132,7 @@ So no pump or heater bursts a line starting from 20 °C, even used together. It 
 
 ## Risks
 
-- **The supermatter loop.** A healthy engine must never strain its loop. `SupermatterBalanceTests` gets an assertion that the 1,500 MeV reference engine stays under the rating, and that a loop left without cooling passes it. If the second doesn't happen, the rating or the loop's fill is wrong and it comes back to the owner.
+- **The supermatter loop.** A healthy engine must never strain its loop. `SupermatterBalanceTests` gets an assertion that the 1,500 MeV reference engine stays under the rating, and that a loop left without cooling passes it. If the second doesn't happen, the rating or the loop's fill is wrong and it comes back to the owner. **It didn't happen (measured 2026-12-16, owner to decide):** without cooling the loop peaks at about 2,300 kPa when the crystal delaminates after 18 minutes, because the return vent keeps its gas at 1,500 mol. With the return blocked as well it passes 9,000 kPa after 2 minutes, long before the crystal goes. The tests hold both.
 - **Matter ledger.** All gas and heat moves through `TransferNow`/`HeatNow`. The new tests also check that nothing is lost across a rupture (`MatterAudit`).
 - **Plasma is worse when it bursts, not sooner.** At 400 °C in a sealed 7×7 room plasma and CO2 canisters both burst after 13.2 s. The plasma then ignites: its tile reaches about 1,900 K and 1,400 kPa two seconds later, against 410 K and 200 kPa for CO2 (EditMode measurement).
 - **Chain reactions.** A fire in a canister store now bursts canisters one after another. That is intended. Measured with ten plasma canisters in a burning 9×9 room (EditMode): they all burst within 18 s, the air tick stays at 0.3 ms, the worst tick of the canisters is 4 ms, and idle ones cost nothing.

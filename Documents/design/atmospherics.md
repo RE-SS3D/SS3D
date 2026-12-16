@@ -159,7 +159,13 @@ This also doubles as the countermeasure for a hostile feed (§11A): pressurizing
 
 ## 8. Pipe failure
 
-A pipe segment has a pressure rating. Push a network past it — a pump driving into a closed valve, a fire heating a full line — and the weakest segment strains, then ruptures. A ruptured segment vents into the room it runs through, the same venting-before-catastrophe pattern explosives already established for walls (`explosives-destruction.md` §3). Repair is cutting out the segment and welding in a new one.
+**A line past its rating strains, then one of its pipes ruptures.** /tg/ and SS14 have nothing like it; the numbers are ours. Every pipe holds 9,000 kPa (owner, 2026-12-16), twice a pump's highest target. Ordinary machines stay under it: a pump stalls at 4,500 kPa, and a heater at its highest setting brings such a line to about 8,800. Passing it takes a fire in the line, an engine loop whose gas goes in but not out, or a full line that is heated hard. Heat, not a closed valve, is the main cause.
+
+- **It warns you.** One pipe of the line creaks, pops and hisses, so you can find it by ear, through the floor too. At the rating it takes 20 seconds to burst, up to four times faster at higher pressure. Bring the pressure down and it is as good as new after 40 seconds. The line's meter marks the rating and says so when it is close or over, and examining the pipe says it creaks.
+- **Which pipe goes is random** (owner, 2026-12-16), with a heat-exchange pipe ten times as likely as a plain one. Devices and manifolds never rupture, nor does a pipe under a wall or door.
+- **A ruptured pipe is an open end.** Gas jets out of the torn ends until the line and the room are level, in 10 to 30 seconds for a station line; an emptier line draws room air in. There is no blast, the same venting-before-catastrophe pattern explosives set for walls (`explosives-destruction.md` §3).
+- **Under the floor it blows the floor tile off**, so you see the pipe and can reach it. The plating stays: a rupture never opens the hull.
+- **A welder closes it where it lies**, in four seconds. You can weld while gas still pours out, but the flame lights plasma. Once players can lay pipes, repair becomes cutting the segment out and fitting a new one.
 
 ## 9. What you see
 

@@ -104,6 +104,7 @@ namespace SS3D.Systems.Atmospherics
                 readiness.PhaseChanged += HandleReadinessPhaseChanged;
             }
 
+            StartPipeFaultView();
             Channel.Subscribe(HandleChannelTick);
             ListenForIgnition();
             EnsureSystemsViewRegistered();
@@ -117,6 +118,7 @@ namespace SS3D.Systems.Atmospherics
             if (!TryGetComponent<AtmosWindView>(out _))
                 gameObject.AddComponent<AtmosWindView>();
             StartScorchClient();
+            StartPipeFaultView();
 
             // Hosts already get visuals through the server-side AtmosVisualizationBridge above;
             // only pure clients need to build their own atlas from networked chunk patches.
@@ -218,6 +220,8 @@ namespace SS3D.Systems.Atmospherics
                 _pipeObserver,
                 reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
 
+            _pipeFaults = new PipeFaults(_pipeSimulation, tileSubSystem.CurrentMap);
+
             // Seed any chunks that were created before the observer registered.
             foreach (TileChunkRef chunkRef in tileSubSystem.CurrentMap.GetChunkRefs())
                 _simulation.CreateChunk(chunkRef);
@@ -279,6 +283,7 @@ namespace SS3D.Systems.Atmospherics
             _tileObserver = null;
             _pipeObserver = null;
             _pipeSimulation = null;
+            ResetPipeFaults();
             _pipeRegistry = null;
             _areaPortIndex.Invalidate();
         }
@@ -335,6 +340,7 @@ namespace SS3D.Systems.Atmospherics
                 LedgerSite?.BookOutstanding();
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
+                _pipeFaults?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
                 TickTurfDevices();
                 if (LedgerSite != null) _gasMarkers?.HoldSources(LedgerSite);
@@ -343,6 +349,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             if (audited) MatterAudit.End();
+            PublishPipeFaults();
 
             using (UploadPerformanceMarker.Auto())
             {

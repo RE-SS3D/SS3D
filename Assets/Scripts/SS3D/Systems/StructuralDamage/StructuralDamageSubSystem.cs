@@ -316,16 +316,28 @@ namespace SS3D.Systems.StructuralDamage
         {
             base.OnAwake();
             SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
+            AtmosSubSystem.PipeRuptured += HandlePipeRuptured;
         }
 
         protected override void OnDestroyed()
         {
             SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
+            AtmosSubSystem.PipeRuptured -= HandlePipeRuptured;
             base.OnDestroyed();
 
             _pendingBlasts.Clear();
             _demolitionBatch?.Dispose();
             _demolitionBatch = null;
+        }
+
+        // A pipe bursting under the floor blows the tile off it; one on top of the floor leaves it alone (atmospherics.md §8).
+        private void HandlePipeRuptured(TileCoord coord, TileLayer layer)
+        {
+            if (!TileUnderfloorVisibility.IsUnderfloorLayer(layer))
+                return;
+
+            EnsureServiceBound();
+            _service?.DestroyFloor(coord);
         }
 
         /// <summary>Removals until <see cref="DemolitionBudgetMs"/> after <paramref name="start"/>; a small blast finishes in its own frame.</summary>

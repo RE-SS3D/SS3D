@@ -19,6 +19,8 @@ GameObject:
   - component: {fileID: 5821003383716276730}
   - component: {fileID: 811913145406803337}
   - component: {fileID: 3348114064591672973}
+  - component: {fileID: 5059576894634600009}
+  - component: {fileID: 6509328518985860398}
   m_Layer: 0
   m_Name: AtmosPipesHeatExchange
   m_TagString: Untagged
@@ -261,3 +263,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a85dbcc1102620ad494a2522b9a177af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Pipes.HeatExchangePipe
+--- !u!114 &5059576894634600009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6361861511822830364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4864c60c4a7cfdd139d0bf2bbad0cc44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Pipes.RupturablePipe
+  _stub: {fileID: 3178772835310883423, guid: 013a2e526b13e1849b628bdc478f9c03, type: 3}
+  _farStub: {fileID: 0}
+--- !u!114 &6509328518985860398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6361861511822830364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07784fc113b2d60a58e5e9eb924ab2ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeRepair
