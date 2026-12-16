@@ -3,6 +3,7 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
+using SS3D.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -547,14 +548,8 @@ namespace SS3D.Systems.Tile.MapEditor
             return Query(row.Mode, row.Id, null).Any();
         }
 
-        /// <summary>
-        /// An asset name as palette words, so the two-line slot label can wrap it: "AtmosPipesSupply" →
-        /// "Atmos Pipes Supply", "IDCard" → "ID Card". Acronyms and trailing digits stay whole ("APC", "AtmosFilterL2").
-        /// </summary>
-        public static string PaletteLabel(string assetName) =>
-            string.IsNullOrEmpty(assetName)
-                ? assetName
-                : System.Text.RegularExpressions.Regex.Replace(assetName, "(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
+        /// <summary>An asset name as palette words, so the two-line slot label can wrap it.</summary>
+        public static string PaletteLabel(string assetName) => assetName.SpaceWords();
 
         private static MapEditorCatalogEntry Virtual(string assetName, MapEditorSubcategory subTab, params string[] tags) =>
             new()
