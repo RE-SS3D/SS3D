@@ -171,6 +171,13 @@ MonoBehaviour:
   _initialMixture: []
   _defaultVolumeMl: 5000
   _poursByHand: 1
+  _refillable: 1
+  _drainable: 1
+  _startsOpen: 1
+  _drinkFirst: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: fa000000f4010000e803000088130000
+  _defaultStepIndex: 3
 --- !u!114 &504346258757062986
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -417,7 +424,9 @@ MonoBehaviour:
   _tipAngle: 65
   _sloshSpeed: 2.5
   _reach: 0.4
-  _kick: 0.9
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
 --- !u!1 &7209901899180913567
 GameObject:
   m_ObjectHideFlags: 0

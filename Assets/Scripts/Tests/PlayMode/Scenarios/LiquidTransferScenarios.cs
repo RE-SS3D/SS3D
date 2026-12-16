@@ -1,0 +1,133 @@
+using System.Collections;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Data.Generated;
+using SS3D.Interactions;
+using SS3D.Systems.Health;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace SS3D.Tests
+{
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank and drinks into the stomach on the use key; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, and the vessels' flags and steps come from their real prefabs
+    [Category(TestCategories.Scenarios)]
+    public class LiquidTransferScenarios : ScenarioFixture
+    {
+        private static readonly Vector3 SinkCell = new(-2f, 0f, 0f);
+        private static readonly Vector3 TankCell = new(2f, 0f, 0f);
+
+        private Hand Hand => Body.GetComponent<Hands>().SelectedHand;
+
+        private InteractionController Controller => Body.GetComponent<InteractionController>();
+
+        private BodyReagents Reagents => Body.GetComponent<BodyReagents>();
+
+        [UnityTest]
+        public IEnumerator AMug_FillsPoursStepsAndIsDrunk()
+        {
+            ChangesRoom = true;
+            SubstanceContainer mug = HoldVessel(Items.Mug);
+            yield return Hold(0.3f);
+            Assert.AreEqual(100, mug.TransferAmountMl, "a mug pours its fill by default");
+
+            GameObject sink = Place("Sink", SinkCell, Direction.East);
+            Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            yield return Run(sink, sink.transform.position + (Vector3.up * 0.9f), "FillAtSink");
+            yield return WaitFor(() => mug.CurrentVolumeMl > 99f, "the sink fills it to its amount");
+
+            Item bucketItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Bucket, new Vector3(-1f, 0.1f, -1f), Quaternion.identity);
+            SubstanceContainer bucket = bucketItem.GetComponent<SubstanceContainer>();
+            yield return Hold(0.5f);
+            float inBucket = bucket.CurrentVolumeMl;
+            yield return Run(bucketItem.gameObject, bucketItem.transform.position, "PourInto");
+            yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 99f, "it pours its 100 mL into the bucket");
+
+            Assert.IsTrue(Controller.TryStepHeldAmount(-1), "the pour amount down key steps the held mug");
+            yield return WaitFor(() => mug.TransferAmountMl == 50, "one step down: 50 mL");
+            yield return Run(mug.gameObject, mug.transform.position, "PourAmount0");
+            yield return WaitFor(() => mug.TransferAmountMl == 10, "picked from the Amount list: 10 mL");
+            yield return Run(mug.gameObject, mug.transform.position, "PourAmount2");
+            yield return WaitFor(() => mug.TransferAmountMl == 50, "and back to 50 mL");
+
+            // A click lands on the tank's Body, where its vessel is.
+            SubstanceContainer tankVessel = Place("WaterTank", TankCell, Direction.North).GetComponentInChildren<SubstanceContainer>();
+            GameObject tank = tankVessel.gameObject;
+            Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
+            yield return Hold(0.5f);
+            Assert.IsNotNull(Controller.RunInteractionForTesting(tank, tank.transform.position + (Vector3.up * 0.5f), "PourInto",
+                IntentType.Help), "A tank takes nothing in");
+            float inTank = tankVessel.CurrentVolumeMl;
+            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFrom");
+            yield return WaitFor(() => mug.CurrentVolumeMl > 1f, "it fills from the tank");
+            yield return Hold(0.5f);
+            Assert.AreEqual(50f, mug.GetVolume(CoreReagents.Water), 0.5f,
+                $"it fills 50 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
+
+            float stomach = StomachMl();
+            Controller.UseHeldItem();
+            yield return WaitFor(() => StomachMl() > stomach + 24f, "the use key drinks a gulp from a mug");
+            Assert.AreEqual(25f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
+        }
+
+        [UnityTest]
+        public IEnumerator ASealedCan_OpensOnUse_ThenDrinks()
+        {
+            SubstanceContainer can = HoldVessel(Items.SodaCanCola);
+            yield return Hold(0.3f);
+            Assert.IsFalse(can.IsOpen, "a can starts sealed");
+            float full = can.CurrentVolumeMl;
+            Assert.Greater(full, 0f, "with something in it");
+
+            Controller.UseHeldItem();
+            yield return WaitFor(() => can.IsOpen, "the use key opens it");
+            Assert.AreEqual(full, can.CurrentVolumeMl, 0.01f, "opening spills nothing");
+
+            float stomach = StomachMl();
+            yield return Hold(0.3f);
+            Controller.UseHeldItem();
+            yield return WaitFor(() => StomachMl() > stomach + 24f, "then it drinks");
+            Assert.AreEqual(full - 25f, can.CurrentVolumeMl, 0.5f);
+        }
+
+        private SubstanceContainer HoldVessel(string itemId)
+        {
+            EmptyHands(Body);
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(itemId, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Hand.Container.AddItem(item), $"{itemId} goes in the hand");
+            SubstanceContainer container = item.GetComponentInChildren<SubstanceContainer>();
+            Assert.IsNotNull(container, $"{itemId} is a vessel");
+            return container;
+        }
+
+        private float StomachMl() => MixtureOperations.TotalVolumeMl(Reagents.Stomach);
+
+        private static GameObject Place(string tile, Vector3 position, Direction direction)
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset(tile), position, direction, replaceExisting: false);
+            Assert.IsTrue(placed.Success, $"{tile} can be placed");
+            return placed.Instance;
+        }
+
+        private IEnumerator Run(GameObject target, Vector3 point, string interaction)
+        {
+            string refusal = null;
+            for (float waited = 0f; waited < 3f; waited += Time.deltaTime)
+            {
+                refusal = Controller.RunInteractionForTesting(target, point, interaction, IntentType.Help);
+                if (refusal == null)
+                    yield break;
+
+                yield return null;
+            }
+
+            Assert.Fail(refusal);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-# Guards: a remote client reads a mug's contents off the wire as the host fills and pours it, reagents by registry index, and reads them again from the spawn copy after it reconnects; that it gets in at all is the registry-hash handshake accepting it (2026-12_matter-model.md phase 1) · Not cheaper because: a host is the server and never deserialises the SyncList or the handshake, so only a second process reads the indices off the wire
+# Guards: a remote client reads a mug's contents off the wire as the host fills and pours it, reagents by registry index, and reads them again from the spawn copy after it reconnects; that it gets in at all is the registry-hash handshake accepting it (2026-12_matter-model.md phase 1); then the client pours a mug of its own into the host's through the interaction pipeline, only as much as there is room for, and host and client read both mugs the same (liquid-transfer-foundation PR1) · Not cheaper because: a host is the server and never deserialises the SyncList or the handshake, so only a second process reads the indices off the wire and sends a real pour
 # Main editor (host) side. Player2 runs container-client.txt.
 wait_timeout 120
 wait_connected
@@ -16,4 +16,8 @@ wait_seconds 6
 fill_mug welding_fuel 20
 wait_seconds 6
 pour_mug 40
-wait_seconds 25
+wait_seconds 20
+hand_client_mug water 100
+assert_placed_mug water 90
+assert_placed_mug welding_fuel 10
+wait_seconds 8

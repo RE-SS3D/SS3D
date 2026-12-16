@@ -87,8 +87,13 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            // A tank's vessel sits on its root, its collider on a child.
+            // The clicked collider may sit under the vessel's GameObject; on the server a tank is its root, the vessel a child.
             target = provider.GameObject.GetComponentInParent<SubstanceContainer>();
+            if (target == null)
+            {
+                target = provider.GameObject.GetComponentInChildren<SubstanceContainer>();
+            }
+
             return HeldVessel.IsUsable(target) && target != source && !HeldVessel.IsOnAnotherBody(interactionEvent, target);
         }
     }

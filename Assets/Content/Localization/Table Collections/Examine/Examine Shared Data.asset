@@ -4481,6 +4481,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310400172367974400
     m_Key: furniture.machines.cargo_pad.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 310436692237557760
     m_Key: items.weapons.shotgunshellspent.name
     m_Metadata:
@@ -4511,6 +4513,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310437062737207296
     m_Key: examine.weapon.broken_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982036799488
+    m_Key: examine.substance.fill.splash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325440
+    m_Key: examine.substance.fill.quarter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325441
+    m_Key: examine.substance.fill.half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325442
+    m_Key: examine.substance.fill.three_quarters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325443
+    m_Key: examine.substance.fill.nearly_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325444
+    m_Key: examine.substance.fill.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325445
+    m_Key: examine.substance.pours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714048
+    m_Key: action.pour_into
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714049
+    m_Key: action.fill_from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714050
+    m_Key: action.drink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714051
+    m_Key: action.open_vessel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714052
+    m_Key: action.pour_amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714053
+    m_Key: action.vessel_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714054
+    m_Key: action.vessel_sealed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714055
+    m_Key: action.vessel_frozen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714056
+    m_Key: action.stomach_full
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -460,7 +460,13 @@ MonoBehaviour:
     VolumeMl: 5000
   _defaultVolumeMl: 5000
   _poursByHand: 1
-  _isOpen: 0
+  _refillable: 0
+  _drainable: 1
+  _startsOpen: 1
+  _drinkFirst: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: 19000000
+  _defaultStepIndex: 0
 --- !u!114 &808270407970017625
 MonoBehaviour:
   m_ObjectHideFlags: 0

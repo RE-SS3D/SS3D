@@ -195,3 +195,5 @@ PR1 and PR2 unblock the content work for drinks and chemicals; PR3 closes CHM1 a
 - **Fuel tank opened.** It was sealed against boil-off (Decision 71); Fill from needs it open. Welding fuel boils at 520 K, so nothing should go at room temperature. Check in the rig.
 - **Canned air** is sealed and has no gulp: opening it vents it, and nothing drinks it.
 - **`Init` sets the authored state.** A container set up in code, not spawned from a prefab, also gets its authored open state and pour step.
+- **Tank verbs on the server.** A tank's vessel is on its `Body` child, but the server looks for a click's interaction on the root NetworkObject. The root `LeakableLiquidContainer` now offers the vessel's verbs too, and the forwarder only the tap. Without it Fill from a tank was refused (`NoSuchInteraction`).
+- **Rig so far (2026-12-16).** Recipe run (mug, cans, bucket, fuel tank; the water tank inherits the fuel tank's flags). `LiquidTransferScenarios` 2/2 with the extinguisher and tank scenarios. Action and examine keys seeded. MPPM steps written for `mppm:container`, not run: MPPM needs the main editor. Visual check of the slot label and the Amount list still to do.
