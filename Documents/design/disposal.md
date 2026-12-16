@@ -28,7 +28,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC and works without it, window and lamps included (`electricity.md` §4).
 
-**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in or taking it out is a rustle only (owner, 2026-12-16).
+**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is only a rustle, and ejecting is silent (owner, 2026-12-16).
 
 **Thrown in.** Something thrown at a unit usually drops in, and sometimes bounces off the rim.
 
