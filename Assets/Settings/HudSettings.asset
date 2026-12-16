@@ -22,8 +22,8 @@ MonoBehaviour:
   _alerts: 100
   _abilityBar: 100
   _radioFeed: 100
-  _oocColumn: 110
-  _storagePanels: 100
-  _compactStoragePanels: 1
+  _oocColumn: 100
+  _storagePanels: 90
+  _compactStoragePanels: 0
   _pushApartOverlaps: 1
   _overlapGap: 8
