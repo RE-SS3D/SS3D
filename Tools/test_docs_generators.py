@@ -179,9 +179,15 @@ class WishlistTest(Fixture):
 
     def test_done_rows_stay_out(self):
         self.gate()
-        self.catalog("| CAP1 | Spawn | must | CAP | done | none: hat | x | |\n")
-        wanted, _, _ = wishlist.collect()
-        self.assertEqual(wanted, {})
+        self.catalog("| CAP1 | Spawn | must | CAP | done | recolour: hat | x | |\n")
+        self.assertEqual(wishlist.collect(), ({}, {}, {}))
+
+    def test_done_rows_list_art_they_play_without(self):
+        self.gate()
+        self.catalog("| CAP1 | Spawn | must | CAP | done | none: hat; recolour: coat | x | |\n")
+        wanted, recolours, imports = wishlist.collect()
+        self.assertEqual(sorted(wanted), ["hat"])
+        self.assertEqual((recolours, imports), ({}, {}))
 
 
 if __name__ == "__main__":
