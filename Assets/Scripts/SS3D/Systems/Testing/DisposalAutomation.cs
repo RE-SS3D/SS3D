@@ -75,6 +75,9 @@ namespace SS3D.Systems.Testing
             Hands hands = null;
             yield return Wait(() => Unit() != null && (hands = OwnBody().GetComponent<Hands>()).SelectedHand.ItemInHand != null,
                 timeoutSeconds, "disposal_client_inserts: the unit and the mop");
+
+            // The server's teleport reaches its owner with a later reconcile, after the mop can have arrived.
+            yield return Wait(() => FromUnit(OwnBody()) < 1.3f, timeoutSeconds, "disposal_client_inserts: to be put beside the unit");
             Require(Unit().Full && !Unit().Loaded, "a ready, empty unit");
             Use("Dispose");
             yield return Wait(() => Unit().Loaded && hands.SelectedHand.ItemInHand == null, timeoutSeconds,
@@ -137,11 +140,15 @@ namespace SS3D.Systems.Testing
             DisposalUnit unit = Unit();
             string refusal = OwnBody().GetComponent<InteractionController>().RunInteractionForTesting(unit.gameObject,
                 unit.transform.position + (Vector3.up * 0.8f), verb, IntentType.Help);
-            Require(refusal == null, refusal);
+            Require(refusal == null, $"{refusal} (body {FromUnit(OwnBody()):0.00} m from the unit)");
 #else
             throw new InvalidOperationException("RunInteractionForTesting is editor-only");
 #endif
         }
+
+        /// <summary>How far <paramref name="body"/> stands from the unit, along the floor.</summary>
+        private static float FromUnit(Entity body) =>
+            Vector3.ProjectOnPlane(body.transform.position - UnitCell, Vector3.up).magnitude;
 
         private static void Press(string control)
         {
