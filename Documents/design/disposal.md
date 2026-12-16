@@ -18,11 +18,23 @@ Two rules fall out:
 
 ## 2. The disposal unit (chute)
 
-A physical hopper/funnel machine, placed in departments and public areas. Dropping an item in is a plain interaction: drag it onto the chute, or use it on the chute. The item flushes away at once, with /tg/'s flush sound. Unlike /tg/'s unit, there is no pressure cycle to wait for, so the flush plays as the item drops in. A trash bag used on the chute empties into it in one go (`cleaning.md` §5).
+A physical hopper/funnel machine, placed in departments and public areas. It works as /tg/'s disposal unit does: what goes in stays in the unit until the unit flushes.
+
+**Going in** is a plain interaction: drag an item onto the unit, or use it on the unit. A bag goes in whole, with what it holds; a trash bag used on the unit empties into it in one go instead (`cleaning.md` §5). A click with an empty hand opens the unit's window.
+
+**Coming back out.** Anyone in reach can eject everything the unit still holds, onto the floor beside it. The window doesn't list the contents, and examine up close says only that something is inside. Once flushed, it is in the pipes (§5).
+
+**Flushing needs pressure.** The handle flushes as soon as the unit is pressurized, straight away if it already is. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together, with /tg/'s flush sound, and each item travels to its own destination (§4).
+
+**Air and power.** The pump only builds pressure where there is air, but moves none of it: what /tg/'s unit carries off is too little for a player to notice. It draws a little power from the area's APC and works without it, window and lamps included (`electricity.md` §4).
+
+**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. The lids move when something goes in or comes out, and on a flush.
+
+**Nowhere to go.** A unit with no pipe under it, or no outlet it can reach, still takes items, and a flush throws them back out into the room.
 
 **Sized by size class, not by an "item" flag.** The chute's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. This is entirely for §8's benefit: when player-sized transit lands later, a body just needs to pass the same size check an oversized item would, rather than the entry point being redesigned around it.
 
-**Some units are ID-locked.** A secure evidence chute in Security, for instance, uses the same ID lock as a cargo crate or a locker (`cargo.md` §5, `id-access.md` §6) rather than a bespoke lock.
+**Some units are ID-locked.** A secure evidence chute in Security, for instance, uses the same ID lock as a cargo crate or a locker (`cargo.md` §5, `id-access.md` §6) rather than a bespoke lock. The lock covers putting in and taking out.
 
 ## 3. The pipe network — physical distribution
 
@@ -66,7 +78,7 @@ Tagged packages arriving at a department outlet simply sit there for pickup — 
 
 Classic antag uses carry over directly: dumping a body or stolen goods down a chute, hoping it's ejected into space before anyone looks, or reaches an out-of-the-way outlet unnoticed.
 
-**Detection is physical, never a hidden roll.** Security can search an outlet before its grace window expires, or — the payoff of §3 — cut open a suspicious pipe segment mid-transit to force its contents out at a chosen point, the same cable-cut detection pattern electricity already established for power sabotage (`electricity.md` §6). Whether something is found always depends on someone physically being in the right place at the right time, same principle as everywhere else in this project.
+**Detection is physical, never a hidden roll.** Security can eject a loaded unit before it flushes, search an outlet before its grace window expires, or — the payoff of §3 — cut open a suspicious pipe segment mid-transit to force its contents out at a chosen point, the same cable-cut detection pattern electricity already established for power sabotage (`electricity.md` §6). Whether something is found always depends on someone physically being in the right place at the right time, same principle as everywhere else in this project.
 
 ## 8. Phase 2 — player travel (architecture now, mechanics later)
 
@@ -83,6 +95,7 @@ Not mechanically designed this pass, but nothing above needs to be redesigned wh
 No new permanent chrome.
 
 - Dropping an item in is a standard Tier 3 combine interaction, same as everywhere else.
+- The unit's window is an ordinary machine screen (`main-hud.md` §4), opened with an empty hand (§2).
 - Tagging is a small in-world interaction at the chute, not a floating panel.
 - A tagged package's destination reads via examine (§4), same as a crate's manifest.
 
@@ -92,6 +105,7 @@ No new permanent chrome.
 |---|---|
 | Pipe segment as physical object | Same laying and cutting as cable (`electricity.md` §3); Map Editor placement (`creative-mode.md` §4) |
 | Chute drop-in interaction | Plain drag or use-on (§2) |
+| Unit window and lamps | Machine screens; work without power (`electricity.md` §4) |
 | Junction routing | Physical connectivity, like the cable network (`electricity.md` §3) |
 | Package tag / destination label | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
 | Locked/secure disposal unit | ID/access check (`id-access.md` §6), same lock as cargo crates (`cargo.md` §5) |
@@ -106,7 +120,7 @@ No new permanent chrome.
 
 | Step | What happens | Disposal state |
 |---|---|---|
-| 1 | Engineer clears scrap from a repair job, drops it untagged into the nearest chute | Item enters the network, no destination tag |
+| 1 | Engineer clears scrap from a repair job, drops it untagged into the nearest chute and pulls the handle | The unit flushes; the item enters the network, no destination tag |
 | 2 | Routes through junctions toward the main outlet | In transit, travel time scaling with distance |
 | 3 | Arrives at the outlet near cargo bay | Sits in the grace window |
 | 4 | A cargo tech notices and sweeps it onto the export pad before it's ejected | Feeds into Cargo's existing appraisal/ledger loop — a real, attributable sale, not a background number |
@@ -123,7 +137,7 @@ No new permanent chrome.
 
 | Step | What happens | Disposal state |
 |---|---|---|
-| 1 | An antagonist stuffs stolen goods into a chute, untagged, hoping for space ejection | Item enters the network |
+| 1 | An antagonist stuffs stolen goods into a chute, untagged, and pulls the handle, hoping for space ejection | The unit flushes; the goods enter the network |
 | 2 | A suspicious security officer, aware of the timing, doesn't reach the outlet in time | Grace window is closing |
 | 3 | Instead cuts open a pipe segment along the likely route | If the item hasn't passed that point yet, it spills out right there — a real, physically-located find, not a lucky roll |
 
