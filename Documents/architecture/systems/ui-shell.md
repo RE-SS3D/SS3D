@@ -1,5 +1,5 @@
 > Code paths: Assets/Scripts/SS3D/UI/Shell/
-> Entry points: UiShellSubSystem, UiLayer, IUiSurface, UiShellAssetCatalog
+> Entry points: UiShellSubSystem, UiLayer, IUiSurface, UiShellAssetCatalog, HudSettings, HudFrame, HudMover
 > Status: partial
 > Verified: e2f86cf20 — 2026-11-05
 
@@ -41,6 +41,16 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 
 **Main menu:** [main menu](ui-shell-main-menu.md) replaces the old Launcher UI. `MainMenuSubSystem` attaches it whenever the Launcher scene loads and detaches it when Game loads.
 
+### HUD settings
+
+`UI/Shell/Hud/HudSettings` (Project Settings › SS3D › UI › HUD; `Assets/Settings/HudSettings.asset`, preloaded) is the project-wide HUD layout: a global scale and one per element (50–150 %, multiplied together and on top of the player's UI Scale), Compact storage panels (off by default; owner, 2026-12-16) and the overlap push. Edits show on the next frame in Play.
+
+Each element sits in a `HudFrame`, a screen-sized, pick-through wrapper that applies the scale and carries the push (its `HudMover`) as a translate on itself, so the element's own styles stay untouched. `HudFrame.Zone` scales a positioned zone about its anchored corner and keeps its insets (the five Main HUD zones, the ability bar). `HudFrame.Screen` makes the frame a smaller screen scaled up to fill the real one, for surfaces that lay themselves out over the whole screen in code (the OOC column, the radio feed, storage panels): their sums stay in their own coordinates and their insets scale too.
+
+`HudLayout` keeps the static elements apart. Once a frame it measures each frame's footprint (the union of what its subtree draws, hover names left out) and places them with `HudOverlapSolver`: the hands and the help/harm toggle are anchored; then, in `HudElement` order, the equipment, vitals, ability bar and OOC tab move up and the alerts left until clear, with an 8 px gap. An element whose way has no room on screen tries the other way, and stays put when neither fits. Radio cards scale but are never moved or in the way. Each open storage panel has its own `HudMover` (pushed up, `Blocks` off): it moves up off any static element it lands on, as a translate in its scaled frame's pixels, but never off another panel and nothing moves off it; the move holds still while the panel is dragged, and its tether is left out of its footprint. Hidden elements (a ghost's Main HUD, everything under the Escape menu) take no part and keep their move for when they show again; one that appears takes its move at once instead of easing.
+
+**SS3D → UI → Preview HUD** (`Editor/HudPreviewWindow`) draws the whole HUD on sample data (hands and gear, worn gear, vitals, alerts, the ability bar, radio cards and a banner, the OOC column open or closed, a backpack panel over the back slot) at 720p, 1080p, 1440p or ultrawide, scaled to fit; HUD settings edits show there live. It marks its frame with `HudLayout.SetScreen`, so pushes stop at the preview's edges and the gap is in HUD pixels, and draws text with the standard generator (an editor window's advanced one can't use the HUD's static fonts).
+
 ## Start here
 
 - [Main menu](ui-shell-main-menu.md) — controller, view, server status query, update button
@@ -49,6 +59,7 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 - `Assets/Scripts/SS3D/UI/Shell/Catalog/UiAssetCatalogBase.cs`, `UiCatalogRuntimeLoader.cs` — shared catalog base
 - `Assets/Scripts/SS3D/UI/Shell/Animation/PanelAnimator.cs` — shared panel animation: a DOTween open/close with a completion callback (the radial menu)
 - `Assets/Scripts/SS3D/UI/Shell/UiMotion.cs` + the "Motion" section of `Tokens/ui-controls.uss` — the menu screens' motion on USS transitions: `Enter` (`.ui-enter` then `.ui-enter--in` a frame later, with `--left` / `--right` / `--scale` variants), `Stagger`, `Pulse` (toggles `.ui-pulse--on`), `Flash`. Durations: 0.12 s hover or press, 0.24 s an element easing in, 0.35 s a panel. Used by the main menu, Settings, the lobby and the character window
+- `Assets/Scripts/SS3D/UI/Shell/Hud/` — [HUD settings](#hud-settings): `HudSettings` (the asset), `HudFrame` (scale wrapper), `HudMover` (one pushed element: footprint, direction, eased translate), `HudLayout` (measures, solves once a frame), `HudOverlapSolver` (the sums); `Editor/HudPreviewWindow.cs` (the whole HUD on sample data)
 - `Assets/Scripts/SS3D/UI/Shell/UiReferenceScale.cs`, `UiSelect.cs` — the bible-reference layout scale and the in-panel select (no `DropdownField` under a scaled root)
 - `Assets/Scripts/SS3D/UI/Shell/Binding/UiBinderBase.cs` — scaffolded binder base with no consumers yet
 - Tokens: `Assets/Content/Systems/UI/Tokens/`, `Assets/Content/Systems/UI/MachineInterface/Tokens/`
@@ -62,6 +73,7 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 - A surface that needs its own asset catalog derives from `UiAssetCatalogBase` and registers with `UiCatalogBuilderKit` and the umbrella rebuild menu ([editor-tooling-tiers](../2026-07_editor-tooling-tiers.md)), not a per-surface MenuItem.
 - `UiShellSubSystem` creates the document itself, so Boot and Game scenes need no `UIDocument` host.
 - A screen-space host with its own `PanelSettings` calls `PlayerSettingsSubSystem.RegisterUiPanel` or UI Scale never reaches it; `LobbyUiSubSystem` registers the shell's shared panel.
+- A new static HUD element goes in a `HudFrame` (`Zone` or `Screen`), with its own `HudElement` value and `HudSettings` percentage; pick its `HudPush` by where it can give way. A part that moves on its own inside a frame (a storage panel) takes a `HudMover` instead, and adds it to `HudPreviewWindow`'s sample.
 - An ability's button is never a surface of its own: it goes on the ability bar through an `IAbilitySource` ([abilities](abilities.md), [main-hud.md](../../design/main-hud.md) §8a). The bar and the ghost jump picker live in `UI/MainHud/Abilities/` (`AbilityBarUiSubSystem`, Hud layer).
 - The admin inspector panel is its own self-bootstrapping host on the Hud layer (`UI/AdminInspector/`, `AdminInspectorUiSubSystem`; [admin-inspector](admin-inspector.md)), with a catalog in the umbrella rebuild.
 - Debug tools: register a named tool through `Core/Debugging/DebugTools.Get(DebugToolNames.X)`, subscribe/unsubscribe `Invoked`, and set `IsOn` for toggles. The F1 window lists available tools in Editor/development builds; do not add per-tool keys. Remaining host work: [TECH_DEBT §1.13](../TECH_DEBT.md#113-debug-tools-centralized-ui-host-consolidation-remains).
@@ -71,6 +83,9 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 - **UI Toolkit font assets are static atlases.** A dynamic atlas rewrites its asset with every new glyph drawn, which churned git after each play session. `SS3D → Build → Bake Static UI Fonts` (`UiFontBaker`) bakes every `FontAsset` under `Assets/Content/Systems/UI` with `UiFontFallbacks.Characters` and records its source font; at runtime `UiFontFallbacks` adds an unsaved dynamic fallback for anything else (chat in other scripts). After adding a UI font asset or a character your UI uses, run the bake and commit the result.
 - USS does not support `:first-child` / `:last-child`; sibling spacing requires explicit modifier classes. Unsupported selectors are ignored and leave unwanted edge margins.
 - **`Application` inside `SS3D.*` namespaces resolves to the `SS3D.Application` namespace**, not `UnityEngine.Application`, in assemblies that reference it (`SS3D.Systems`, `SS3D.Editor`). Write `UnityEngine.Application.…` there.
+- **Inside a screen `HudFrame`, screen pixels aren't the surface's pixels.** A sum that mixes `evt.position` or `worldBound` with `style.left`/`top` goes through `WorldToLocal` (`StoragePanelView`'s drag and tether, `OocColumnView`'s tab drag).
+- **A zone `HudFrame` owns its zone's `scale` and `transform-origin`.** Animate a child, never the zone's own scale.
+- **A HUD footprint is everything that draws.** A label that shows on hover and hangs outside its element needs `HudFrame.FootprintIgnoreClass`, or it pushes neighbours while it shows. Worse is a part drawn toward something the push moves away from: a storage panel's tether reaches the slot, so counting it made each push lengthen the tether and push again, and the panel ran up the screen. The known ones (slot, gear switch, Expand toggle and vitals names) are listed in `HudLayout.IsIgnored`.
 - **A modal surface's scrim must take picks.** The bug report scrim was `picking-mode="Ignore"` in the fixture; on the shared document that lets clicks fall through to the lobby shell underneath.
 
 - **Per-frame FishNet lookups on the main menu:** `InstanceFinder` logs and rescans scenes on every miss when no `NetworkManager` exists yet. Surfaces that poll each frame (bug report, lobby) check `NetworkManager.Instances.Count > 0` first.
@@ -78,6 +93,7 @@ The shell's own catalog (`UiShellAssetPaths` / `UiShellAssetCatalog`), the lobby
 
 ## Tests
 
+- HUD layout: `HudOverlapSolverTests` (EditMode: anchored stays, pushed clears with the gap, falls back the other way, stays when neither fits, chains, a non-blocking panel clears the HUD but not another panel).
 - Bug report: `BugReportTests` (EditMode: rate limit, text, bundle, issue link, log tail); the sandbox pilot opens the dialog in the host, checks badge/round/map option, saves a bundle and checks its entries (screenshots `sandbox-bug-report-dialog`, `sandbox-bug-report-saved`). The graphical remote pilot types and sends a report through the real client/server broadcasts, checks the server-attributed JSONL and reduced JPEG, then reopens the dialog to check cooldown and draft entry. **SS3D → UI → Preview Bug Report** covers each design state; its actions are inert.
 
 ## Depends on / Used by

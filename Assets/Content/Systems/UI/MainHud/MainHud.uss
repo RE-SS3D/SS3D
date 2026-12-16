@@ -128,25 +128,31 @@
     opacity: 0.48;
 }
 
-/* The corner mark of an item that holds things, which is also its open button: the icon alone, no box (owner,
-   2026-12-11), 11.5 px (a tenth over the bible's 10.5, owner 2026-12-15) at 0.7; full white under the pointer and while
-   its panel is open. */
+/* The corner mark of an item that holds things, which is also its open button: the icon alone, 12.5 px at 0.7, 4 px in
+   from the slot's line. Under the pointer a faint white plate with a thin white line comes up behind it, just hugging
+   it and rounded like the icon's squares, and the icon goes full white; while its panel is open the icon stays full
+   white (owner, 2026-12-11, 2026-12-15 and 2026-12-16). */
 .main-hud .inventory-slot__open-button {
-    top: 2px;
-    right: 2px;
-    width: 16px;
-    height: 16px;
-    border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    border-width: 1px;
+    border-radius: 2.5px;
+    border-color: rgba(255, 255, 255, 0);
+    background-color: rgba(255, 255, 255, 0);
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
 }
 
 .main-hud .inventory-slot__open-button:hover {
-    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(255, 255, 255, 0.45);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .main-hud .inventory-slot__open-button-icon {
-    width: 11.5px;
-    height: 11.5px;
+    width: 12.5px;
+    height: 12.5px;
     -unity-background-image-tint-color: var(--ui-text);
     opacity: 0.7;
     transition-property: opacity;

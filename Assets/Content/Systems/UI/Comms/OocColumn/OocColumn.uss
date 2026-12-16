@@ -11,8 +11,9 @@
  * stays next to the tab.
  * The bible's rules: the world shows through (HUD wells), every outline 2 px, open is a line (the tab's and the frame's)
  * not a fill, white icons tinted per use, an off chip at half strength. Channel colours are the lobby Chat tab's.
- * Sizes raised 2026-12-04 (words 15 px, name 13, tag and chips 12, a line up to 500 px): the bible's row-gap and
- * column-gap become margins here, USS having neither.
+ * Sizes raised 2026-12-04, then taken back down a step on 2026-12-16 so the open history fits more lines (owner):
+ * words 13 px, name 12, tag 11, chips 12, a line up to 500 px. The bible's row-gap and column-gap become margins here,
+ * USS having neither.
  * Not ported: the bible's motion (slide in, the pinned line's ring), which waits for UiMotion.
  */
 
@@ -234,7 +235,7 @@
     flex-shrink: 0;
     max-width: 500px;
     margin-top: 5px;
-    padding: 7px 11px;
+    padding: 5px 10px;
     background-color: var(--ui-hud-well);
     border-right-width: 3px;
     border-right-color: var(--tone);
@@ -251,22 +252,22 @@
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    width: 76px;
-    margin-right: 10px;
-    padding-top: 2px;
+    width: 70px;
+    margin-right: 9px;
+    padding-top: 1px;
 }
 
 .ooc-line__tag-label {
     margin: 0 0 0 4px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 12px;
+    font-size: 11px;
     color: var(--tone);
 }
 
 .ooc-line__tag .ooc-icon {
-    width: 15px;
-    height: 15px;
+    width: 13px;
+    height: 13px;
 }
 
 .ooc-line__content {
@@ -279,7 +280,7 @@
     margin: 0 0 1px 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 13px;
+    font-size: 12px;
     color: var(--ui-text);
 }
 
@@ -289,7 +290,7 @@
     margin: 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 15px;
+    font-size: 13px;
     white-space: normal;
     color: var(--ui-text);
 }
@@ -313,7 +314,7 @@
     margin: 0 0 0 5px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 12px;
+    font-size: 11px;
     color: var(--tone);
 }
 

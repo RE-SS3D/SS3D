@@ -133,11 +133,6 @@ namespace SS3D.Systems.Settings
         public float UiScale = 1f;
         /// <summary>Small frame-rate readout in the screen corner; off by default.</summary>
         public bool ShowFps;
-        /// <summary>
-        /// Storage panels are their grid alone: no name, weight bar or close button, since the open button on the slot a
-        /// panel came from closes it (inventory-storage.md §6). On by default (owner, 2026-12-14); off brings the header back.
-        /// </summary>
-        public bool CompactStoragePanels = true;
         /// <summary>Round-trip time to the server under the FPS readout; off by default. Shows "Host" when this client is the server.</summary>
         public bool ShowPing;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>

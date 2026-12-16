@@ -80,15 +80,17 @@ namespace SS3D.Systems.Comms
         {
             if (!EnsureView()) return;
 
+            // In the round, and not under the Escape menu, which has the same lines in its Chat tab.
+            bool hasInput = SubSystems.TryGet(out InputSubSystem input);
             bool inRound = SubSystems.TryGet(out EntitySubSystem entities) && entities.IsPlayerSpawned(entities.LocalConnection);
-            _view.SetShown(inRound);
-            if (!inRound) return;
+            bool shown = inRound && !(hasInput && input.IsContextPushed(InputContext.Menu));
+            _view.SetShown(shown);
+            if (!shown) return;
 
             PlayerDisplaySettings display = SubSystems.TryGet(out PlayerSettingsSubSystem settings) ? settings.Settings.Display : null;
             bool alwaysVisible = display != null && display.OocColumnAlwaysVisible;
             _model.Hidden = display != null ? display.OocColumnHidden : OocColumnFilter.None;
             if (display != null) _view.SetTabPosition(display.OocColumnTabPosition);
-            bool hasInput = SubSystems.TryGet(out InputSubSystem input);
             bool held = hasInput && input.ShowOocChat != null && input.ShowOocChat.IsPressed();
             if (_view.Hovered) _lastHoveredAt = Time.unscaledTime;
             bool open = Time.unscaledTime - _lastHoveredAt < HoverGraceSeconds;

@@ -6,6 +6,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.UI.MainHud.Components;
 using SS3D.UI.MainHud.Vitals;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -385,6 +386,9 @@ namespace SS3D.UI.MainHud
         /// </summary>
         public void ShowSlotNames(bool show) => _root?.EnableInClassList("main-hud--examine", show);
 
+        /// <summary>Shown at once, without the slide in: a preview window, which has no round to wait for.</summary>
+        public void ShowImmediate() => SetVisibleImmediate(true);
+
         /// <summary>Health, body and internals down the right edge (main-hud.md §5), read from the local body each frame.</summary>
         public void RefreshVitals(GameObject player)
         {
@@ -557,11 +561,13 @@ namespace SS3D.UI.MainHud
             _zoneReticle = new ZoneTargetReticle();
             _zoneReticleDriver = new ZoneReticleDriver();
 
-            _root.Add(alertZone);
-            _root.Add(equipmentZone);
-            _root.Add(handsGearZone);
-            _root.Add(intentZone);
-            _root.Add(vitalsZone);
+            // Each zone grows from the corner its USS anchors, at its HudSettings scale. The hands and the help/harm toggle
+            // stay put; the others move off whatever they would overlap (HudLayout).
+            HudFrame.Zone(_root, alertZone, HudElement.Alerts, HudPush.Left, HudFrame.Origin(100f, 0f));
+            HudFrame.Zone(_root, equipmentZone, HudElement.Equipment, HudPush.Up, HudFrame.Origin(0f, 100f));
+            HudFrame.Zone(_root, handsGearZone, HudElement.Hands, HudPush.Anchored, HudFrame.Origin(50f, 100f));
+            HudFrame.Zone(_root, intentZone, HudElement.Intent, HudPush.Anchored, HudFrame.Origin(100f, 100f));
+            HudFrame.Zone(_root, vitalsZone, HudElement.Vitals, HudPush.Up, HudFrame.Origin(100f, 100f));
             _root.Add(_zoneReticle.Root);
         }
 

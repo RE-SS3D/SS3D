@@ -1,5 +1,6 @@
 using System;
 using SS3D.Systems.Abilities;
+using SS3D.UI.Shell.Hud;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MainHud.Abilities
@@ -13,6 +14,7 @@ namespace SS3D.UI.MainHud.Abilities
     {
         public const string DockClass = "ability-dock";
 
+        private HudFrame _frame;
         private VisualElement _root;
         private VisualElement _above;
         private VisualElement _bar;
@@ -52,11 +54,16 @@ namespace SS3D.UI.MainHud.Abilities
             _root.Add(_above);
             _root.Add(_bar);
             _root.style.display = DisplayStyle.None;
-            layer.Add(_root);
+
+            // Grows from its bottom centre at its HudSettings scale, and moves up off the hands strip when they meet.
+            _frame = HudFrame.Zone(layer, _root, HudElement.AbilityBar, HudPush.Up, HudFrame.Origin(50f, 100f));
+            _frame.Footprint = _bar;
         }
 
         public void Detach()
         {
+            _frame?.RemoveFromHierarchy();
+            _frame = null;
             _root?.RemoveFromHierarchy();
             _root = null;
             _above = null;
@@ -105,6 +112,7 @@ namespace SS3D.UI.MainHud.Abilities
 
             VisualElement tip = new() { pickingMode = PickingMode.Ignore };
             tip.AddToClassList("ability-slot__tip");
+            tip.AddToClassList(HudFrame.FootprintIgnoreClass);
             VisualElement chip = new() { pickingMode = PickingMode.Ignore };
             chip.AddToClassList("ability-slot__tipchip");
             chip.Add(new Label(source.Definition != null ? source.Definition.DisplayName : string.Empty) { pickingMode = PickingMode.Ignore });

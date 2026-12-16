@@ -234,14 +234,6 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
-        /// <summary>Storage panels without their header; StoragePanelHost reads it each frame, so open panels follow.</summary>
-        public void SetCompactStoragePanels(bool on)
-        {
-            Settings.Display.CompactStoragePanels = on;
-            ScheduleSave();
-            Changed?.Invoke();
-        }
-
         /// <summary>Display-only overlay toggle, like <see cref="SetShowFps"/>; the corner readout polls it.</summary>
         public void SetShowPing(bool on)
         {

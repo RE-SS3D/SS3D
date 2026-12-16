@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f883375d7b019544898b5c06714934eb, type: 3}
+  m_Name: HudSettings
+  m_EditorClassIdentifier: SS3D.UI.Shell::SS3D.UI.Shell.Hud.HudSettings
+  _preload: 1
+  _type: 2
+  _global: 100
+  _hands: 100
+  _equipment: 100
+  _intent: 100
+  _vitals: 100
+  _alerts: 100
+  _abilityBar: 100
+  _radioFeed: 100
+  _oocColumn: 110
+  _storagePanels: 100
+  _compactStoragePanels: 1
+  _pushApartOverlaps: 1
+  _overlapGap: 8

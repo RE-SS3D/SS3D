@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Systems.Settings;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -112,7 +113,12 @@ namespace SS3D.Systems.Comms.UI
             _panel.Add(_body);
             _panel.Add(BuildTab());
             _root.Add(_panel);
-            layerRoot.Add(_root);
+
+            // Scaled as one surface (HudSettings OOC column), so the tab's saved place still maps to the same spot. The
+            // tab moves up off the vitals and the other static HUD elements when they meet (HudLayout).
+            HudFrame frame = HudFrame.Screen(layerRoot, HudElement.OocColumn, HudPush.Up);
+            frame.Footprint = _tab;
+            frame.Add(_root);
             _open = false;
             _options.style.display = DisplayStyle.None;
             _hint.style.display = DisplayStyle.None;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -70,7 +71,9 @@ namespace SS3D.Systems.Comms.UI
             _announceBanner.Add(_announceBody);
 
             _root.Add(_announceBanner);
-            layerRoot.Add(_root);
+
+            // Scaled as one surface (HudSettings Radio feed). The cards come and go, so nothing is moved for them.
+            HudFrame.Screen(layerRoot, HudElement.RadioFeed, HudPush.None).Add(_root);
         }
 
         public void Detach()

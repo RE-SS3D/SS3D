@@ -1517,14 +1517,14 @@
 
 /* ── Chat: a near-black log and composer, the editor's search ── */
 
-/* Compact since 2026-12-04 (owner: "too big, it barely fits a few messages"): a line is about 16 px, and the log, the
-   composer and the panel around them lose their air. OOC, the default, is unlabelled; LOOC and Admin carry a tag and a
-   2 px edge in their colour. */
+/* Compact since 2026-12-04 (owner: "too big, it barely fits a few messages"), a step smaller again on 2026-12-16 (owner:
+   smaller text, more lines): a line is about 14 px, and the log, the composer and the panel around them lose their air.
+   OOC, the default, is unlabelled; LOOC and Admin carry a tag and a 2 px edge in their colour. */
 .lobby .lobby-chat {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 8px 12px 8px 12px;
+    padding: 6px 10px 6px 10px;
 }
 
 /* The log and the "new messages" pill that floats over its bottom edge. */
@@ -1539,14 +1539,14 @@
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
-    padding: 4px 6px;
+    padding: 3px 5px;
     background-color: var(--ui-editor-search);
 }
 
 .lobby .lobby-chat__line {
     flex-direction: row;
     align-items: flex-start;
-    padding: 1px 0 1px 4px;
+    padding: 0 0 0 4px;
     border-left-width: 2px;
     border-color: rgba(0, 0, 0, 0);
 }
@@ -1561,10 +1561,10 @@
 }
 
 .lobby .lobby-chat__time {
-    width: 30px;
+    width: 27px;
     flex-shrink: 0;
     margin-top: 1px;
-    font-size: 9px;
+    font-size: 8px;
     color: rgba(255, 255, 255, 0.35);
 }
 
@@ -1592,18 +1592,18 @@
 
 .lobby .lobby-chat__name {
     margin-right: 5px;
-    font-size: 11px;
+    font-size: 10px;
 }
 
 .lobby .lobby-chat__text {
     flex-shrink: 1;
-    font-size: 11px;
+    font-size: 10px;
     color: rgba(255, 255, 255, 0.82);
 }
 
 .lobby .lobby-chat__system {
     flex-shrink: 1;
-    font-size: 10px;
+    font-size: 9px;
     color: rgba(255, 255, 255, 0.4);
 }
 
@@ -1654,7 +1654,7 @@
     flex-direction: row;
     align-items: stretch;
     height: 26px;
-    margin-top: 6px;
+    margin-top: 4px;
     flex-shrink: 0;
 }
 
@@ -2547,7 +2547,7 @@
 /* Chat: the channels over the field, so the field keeps the panel's width. */
 
 .lobby--stage .lobby-chat {
-    padding: 8px 12px 8px 12px;
+    padding: 6px 10px 6px 10px;
 }
 
 .lobby .lobby-chat__composer--stacked {
