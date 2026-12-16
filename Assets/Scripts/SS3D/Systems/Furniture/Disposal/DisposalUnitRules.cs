@@ -29,11 +29,14 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pressure a flush needs, kPa (/tg/ <c>SEND_PRESSURE</c>, a twentieth of an atmosphere).</summary>
         public const float ReadyKpa = 0.05f * 101.325f;
 
-        /// <summary>
-        /// /tg/'s machine tick, seconds: the handle, the self-flush and the pump each act once in one. So a pulled handle
-        /// takes up to this long to start a flush, which is the time to get in after pulling it from outside.
-        /// </summary>
+        /// <summary>/tg/'s machine tick, seconds: the self-flush and the pump each act once in one.</summary>
         public const float TickSeconds = 2f;
+
+        /// <summary>
+        /// From a pulled handle on a ready unit to the flush starting, seconds, the lamps flashing meanwhile. Time to get in
+        /// after pulling it (owner's number; /tg/ takes up to one tick).
+        /// </summary>
+        public const float HandleDelaySeconds = 3.5f;
 
         /// <summary>How often a loaded, ready unit flushes itself, seconds (/tg/ <c>flush_every_ticks</c>).</summary>
         public const float AutoFlushCheckSeconds = 60f;
@@ -51,6 +54,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private float _tickClock;
         private int _ticksSinceSelfFlush;
+        private float _handleClock;
         private float _flushClock;
         private bool _soundDue;
 
@@ -81,9 +85,10 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The handle stays down until the unit can flush; it can be lifted again until a flush starts.</summary>
         public void SetHandle(bool engaged)
         {
-            if (!Flushing)
+            if (!Flushing && Handle != engaged)
             {
                 Handle = engaged;
+                _handleClock = 0f;
             }
         }
 
@@ -106,6 +111,17 @@ namespace SS3D.Systems.Furniture.Disposal
                 return StepFlush(seconds);
             }
 
+            // A pulled handle counts down once there is pressure to flush with.
+            if (Handle && Full)
+            {
+                _handleClock += seconds;
+                if (_handleClock >= HandleDelaySeconds)
+                {
+                    StartFlush();
+                    return DisposalStep.None;
+                }
+            }
+
             if (!tick)
             {
                 return DisposalStep.None;
@@ -115,19 +131,24 @@ namespace SS3D.Systems.Furniture.Disposal
             if (_ticksSinceSelfFlush >= AutoFlushCheckSeconds / TickSeconds)
             {
                 _ticksSinceSelfFlush = 0;
-                selfFlush = loaded;
+                selfFlush = loaded && !Handle;
             }
 
-            if (Full && (Handle || selfFlush))
+            if (Full && selfFlush)
             {
-                Flushing = true;
-                _flushClock = 0f;
-                _soundDue = true;
+                StartFlush();
                 return DisposalStep.None;
             }
 
             Pump(room);
             return DisposalStep.None;
+        }
+
+        private void StartFlush()
+        {
+            Flushing = true;
+            _flushClock = 0f;
+            _soundDue = true;
         }
 
         private DisposalStep StepFlush(float seconds)

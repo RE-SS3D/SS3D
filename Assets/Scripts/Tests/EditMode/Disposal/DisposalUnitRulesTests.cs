@@ -74,8 +74,8 @@ namespace EditorTests.Disposal
             rules.StartReady();
             rules.SetHandle(true);
 
-            // The handle acts on the next machine tick, which leaves time to get in after pulling it.
-            Run(rules, room, DisposalUnitRules.TickSeconds - Step, true);
+            // A pulled handle takes its time, which is what lets someone get in after pulling it.
+            Run(rules, room, DisposalUnitRules.HandleDelaySeconds - Step, true);
             Assert.That(rules.Flushing, Is.False);
             rules.Step(Step, true, room);
             Assert.That(rules.Flushing, Is.True);
@@ -90,6 +90,23 @@ namespace EditorTests.Disposal
             Assert.That(rules.Handle, Is.False);
             Assert.That(rules.Full, Is.False);
             Assert.That(rules.Charging, Is.True);
+        }
+
+        [Test]
+        public void LiftingTheHandle_StartsItsCountdownOver()
+        {
+            DisposalUnitRules rules = new();
+            Room room = new();
+            rules.StartReady();
+            rules.SetHandle(true);
+            Run(rules, room, DisposalUnitRules.HandleDelaySeconds - Step, true);
+            rules.SetHandle(false);
+            rules.SetHandle(true);
+
+            Run(rules, room, DisposalUnitRules.HandleDelaySeconds - Step, true);
+            Assert.That(rules.Flushing, Is.False);
+            rules.Step(Step, true, room);
+            Assert.That(rules.Flushing, Is.True);
         }
 
         [Test]
@@ -133,7 +150,7 @@ namespace EditorTests.Disposal
             Assert.That(rules.Charging, Is.False);
 
             rules.SetHandle(true);
-            Run(rules, new Room(), DisposalUnitRules.TickSeconds, true);
+            Run(rules, new Room(), DisposalUnitRules.HandleDelaySeconds, true);
             rules.SetHandle(false);
             Assert.That(rules.Handle, Is.True);
         }

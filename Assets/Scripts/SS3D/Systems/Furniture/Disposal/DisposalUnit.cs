@@ -209,7 +209,6 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 EmptyBag(bag);
                 DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-                FlapLids();
                 Say(ActionMessageKeys.DisposalEmptyBag, actor, item.NetworkObject);
                 Publish();
                 return true;
@@ -245,7 +244,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            FlapLids();
             Say(ActionMessageKeys.DisposalInsert, actor, item.NetworkObject);
             Publish();
             return true;
@@ -278,7 +276,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            FlapLids();
             Publish();
             return true;
         }
@@ -341,7 +338,6 @@ namespace SS3D.Systems.Furniture.Disposal
                 LetOut(rider);
             }
 
-            FlapLids();
             Say(ActionMessageKeys.DisposalEject, actor, null);
             Publish();
         }
@@ -372,7 +368,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             _riders.Add(body);
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            FlapLids();
             Publish();
             return true;
         }
@@ -386,7 +381,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             LetOut(body);
-            FlapLids();
             Say(ActionMessageKeys.DisposalClimbedOut, body.GetComponent<NetworkObject>(), null);
             Publish();
         }
@@ -450,18 +444,6 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             return transform.position + (forward * ExitDistance);
-        }
-
-        /// <summary>Something goes in or comes out: the lids open and close, unless a flush has them.</summary>
-        private void FlapLids()
-        {
-            if (_rules.Flushing)
-            {
-                return;
-            }
-
-            Bin.PlayLidsAnimation();
-            DisposalEffects.Play(LockerAudioTrackIds.Door, transform.position);
         }
 
         private void Flush()

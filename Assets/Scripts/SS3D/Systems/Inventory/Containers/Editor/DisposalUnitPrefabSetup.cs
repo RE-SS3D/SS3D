@@ -26,10 +26,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private const string AnimatorPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBin.controller";
         private const string FlushClipPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBinOpen.anim";
-        private const string LidsClipPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBinLids.anim";
-
-        /// <summary>The flush clip is closed over the mouth by this time; after it the lids sink.</summary>
-        private const float FlushClosedAt = 1.5f;
 
         // By name: the window lives in the UI assembly, which references this one.
         private const string WindowType = "SS3D.UI.MachineInterface.DisposalUnitInterfaceController, SS3D.UI.MachineInterface";
@@ -115,21 +111,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>
-        /// Two moves of the lids. A flush closes them over the mouth and pulls them down with what is inside, within
-        /// <see cref="DisposalUnitRules.FlushSeconds"/>. Anything else only closes them and opens them again.
+        /// The lids move for a flush only: they close over the mouth and pull down what is inside, within
+        /// <see cref="DisposalUnitRules.FlushSeconds"/>.
         /// </summary>
         private static void SetUpAnimator()
         {
             AnimationClip flush = DB.LoadAssetAtPath<AnimationClip>(FlushClipPath);
-            AnimationClip lids = DB.LoadAssetAtPath<AnimationClip>(LidsClipPath);
-            if (lids == null)
-            {
-                lids = new AnimationClip { frameRate = flush.frameRate };
-                DB.CreateAsset(lids, LidsClipPath);
-            }
-
-            BuildLidsClip(flush, lids);
-
             AnimatorStateMachine machine = DB.LoadAssetAtPath<AnimatorController>(AnimatorPath).layers[0].stateMachine;
             AnimatorState Find(string name) => machine.states.Select(child => child.state).FirstOrDefault(state => state.name == name);
 
@@ -142,69 +129,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             flushState.name = "DisposalBinFlush";
             flushState.speed = flush.length / DisposalUnitRules.FlushSeconds;
             EditorUtility.SetDirty(flushState);
-
-            AnimatorState lidsState = Find("DisposalBinLids");
-            if (lidsState == null)
-            {
-                lidsState = machine.AddState("DisposalBinLids");
-            }
-
-            lidsState.motion = lids;
-            if (lidsState.transitions.Length == 0)
-            {
-                AnimatorStateTransition back = lidsState.AddTransition(machine.defaultState);
-                back.hasExitTime = true;
-                back.exitTime = 1f;
-                back.duration = 0f;
-            }
-
-            EditorUtility.SetDirty(machine);
-        }
-
-        /// <summary>The flush clip's closing, played quickly, held a moment and run backwards.</summary>
-        private static void BuildLidsClip(AnimationClip flush, AnimationClip lids)
-        {
-            const float Close = 0.3f;
-            const float Hold = 0.2f;
-            const float Length = (Close * 2f) + Hold;
-
-            lids.ClearCurves();
-            foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(flush))
-            {
-                AnimationCurve source = AnimationUtility.GetEditorCurve(flush, binding);
-                AnimationCurve curve = new();
-                if (binding.propertyName == "m_Enabled")
-                {
-                    // Shown while they move; put away as the clip ends.
-                    curve.AddKey(new Keyframe(0f, 1f));
-                    curve.AddKey(new Keyframe(Length, 0f));
-                    Smooth(curve, AnimationUtility.TangentMode.Constant);
-                }
-                else
-                {
-                    foreach (Keyframe key in source.keys.Where(key => key.time <= FlushClosedAt + 0.01f))
-                    {
-                        float share = key.time / FlushClosedAt;
-                        curve.AddKey(new Keyframe(share * Close, key.value));
-                        curve.AddKey(new Keyframe(Length - (share * Close), key.value));
-                    }
-
-                    Smooth(curve, AnimationUtility.TangentMode.ClampedAuto);
-                }
-
-                AnimationUtility.SetEditorCurve(lids, binding, curve);
-            }
-
-            EditorUtility.SetDirty(lids);
-        }
-
-        private static void Smooth(AnimationCurve curve, AnimationUtility.TangentMode mode)
-        {
-            for (int i = 0; i < curve.length; i++)
-            {
-                AnimationUtility.SetKeyLeftTangentMode(curve, i, mode);
-                AnimationUtility.SetKeyRightTangentMode(curve, i, mode);
-            }
         }
 
         private static void BuildBag()

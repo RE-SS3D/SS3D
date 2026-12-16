@@ -104,7 +104,9 @@ namespace SS3D.Systems.Testing
             yield return new WaitForSeconds(1f);
             Use("ClimbIntoDisposal");
             yield return Wait(() => StowRegistry.IsStowed(body.gameObject), timeoutSeconds, "disposal_client_rides: to be inside");
-            yield return Wait(() => StowRegistry.IsInPipe(body.gameObject), timeoutSeconds, "disposal_client_rides: to be in the pipe");
+            // The pipe is crossed in a fraction of a second, which a slow frame can miss: out of the unit counts.
+            yield return Wait(() => StowRegistry.IsInPipe(body.gameObject) || !StowRegistry.IsStowed(body.gameObject),
+                timeoutSeconds, "disposal_client_rides: to leave the unit");
             yield return Wait(() => !StowRegistry.IsStowed(body.gameObject), timeoutSeconds, "disposal_client_rides: to come out");
             yield return Wait(() => body.transform.position.x > UnitCell.x + PipeLength - 1.5f, timeoutSeconds,
                 "disposal_client_rides: to come out at the far end");

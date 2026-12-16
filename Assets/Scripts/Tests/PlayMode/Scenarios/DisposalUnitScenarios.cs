@@ -74,13 +74,13 @@ namespace SS3D.Tests
             yield return Use(unit, "Dispose");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
             Animator lids = unit.GetComponent<Animator>();
-            yield return WaitFor(() => lids.GetCurrentAnimatorStateInfo(0).IsName("DisposalBinLids"),
-                "the lids open and close, without pulling anything down", 1f);
+            yield return Hold(0.3f);
+            Assert.IsTrue(lids.GetCurrentAnimatorStateInfo(0).IsName("Idle"), "Putting something in moves nothing");
 
             yield return Use(unit, "OpenMachineInterface");
             yield return Hold(0.3f);
             unit.GetComponent<DisposalUnitInterfaceController>().CmdSetControl(MachineInterfaceControlIds.Disposal.Handle, true);
-            yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 3f);
+            yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 5f);
             yield return WaitFor(() => lids.GetCurrentAnimatorStateInfo(0).IsName("DisposalBinFlush"), "a flush pulls them down", 1f);
             yield return WaitFor(() => !unit.Flushing && unit.Contents.ItemCount == 0, "it leaves", 4f);
 
@@ -139,7 +139,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
 
             unit.ServerSetHandle(true, Body.NetworkObject);
-            yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 3f);
+            yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 5f);
             unit.ServerEject(Body.NetworkObject);
 
             Assert.AreEqual(0, unit.Contents.ItemCount);
@@ -149,7 +149,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator GettingInAsItFlushes_GoesWithTheFlush()
+        public IEnumerator PullingTheHandleThenClimbingIn_GoesWithTheFlush()
         {
             ChangesRoom = true;
             DisposalUnit unit = Place(pipes: true, out Vector3 cell);
@@ -157,10 +157,11 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Full, "a unit on a pipe starts ready", 3f);
 
             unit.ServerSetHandle(true, Body.NetworkObject);
-            yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 3f);
-            Assert.IsTrue(unit.ServerTryTakeIn(Body.gameObject), "Still open as the flush starts (/tg/)");
+            yield return Use(unit, "ClimbIntoDisposal");
+            yield return WaitFor(() => unit.Holds(Body.gameObject), "there is time to climb in after the pull", 4f);
+            Assert.IsFalse(unit.Flushing, "Inside before the flush starts");
 
-            yield return WaitFor(() => StowRegistry.IsInPipe(Body.gameObject), "the late rider goes down the pipe", 4f);
+            yield return WaitFor(() => StowRegistry.IsInPipe(Body.gameObject), "the rider goes down the pipe", 6f);
         }
 
         [UnityTest]
@@ -177,7 +178,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Loaded, "the unit says it is loaded", 1f);
 
             unit.ServerSetHandle(true, null);
-            yield return WaitFor(() => StowRegistry.IsInPipe(Body.gameObject), "the rider is in the pipe", 6f);
+            yield return WaitFor(() => StowRegistry.IsInPipe(Body.gameObject), "the rider is in the pipe", 8f);
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the rider comes out", 8f);
             Assert.Greater(Body.transform.position.x, cell.x + PipeLength - 1.5f, "at the far end");
         }
@@ -228,8 +229,11 @@ namespace SS3D.Tests
             yield return Stand(cell);
             yield return WaitFor(() => unit.Full, "a unit on a pipe starts ready", 3f);
             Assert.IsTrue(unit.ServerTryTakeIn(Body.gameObject));
+            yield return WaitFor(() => StowRegistry.IsStowed(Body.gameObject), "the body is inside", 2f);
             unit.ServerSetHandle(true, null);
-            yield return WaitFor(() => StowRegistry.IsInPipe(Body.gameObject), "the rider is in the pipe", 6f);
+            // Flushed by hand so the pipe can be cut before the rider has moved: the whole run is a fifth of a second.
+            unit.ServerAdvance(DisposalUnitRules.HandleDelaySeconds + DisposalUnitRules.FlushSeconds + 0.5f);
+            Assert.IsTrue(StowRegistry.IsInPipe(Body.gameObject), "The rider is in the pipe");
 
             Tiles.Construction.TryClearTile(cell + (Vector3.right * 2f), TileLayer.Disposal, Direction.North);
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the rider comes out", 6f);
@@ -248,7 +252,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Full, "a unit on a pipe starts ready", 3f);
             Assert.IsTrue(unit.ServerTryTakeIn(Body.gameObject));
             unit.ServerSetHandle(true, null);
-            yield return WaitFor(() => !unit.Flushing && !unit.Holds(Body.gameObject), "the unit flushes", 6f);
+            yield return WaitFor(() => !unit.Flushing && !unit.Holds(Body.gameObject), "the unit flushes", 8f);
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the outlet throws the rider out", 8f);
 
             Vector3 out_ = Body.transform.position - outlet.transform.position;

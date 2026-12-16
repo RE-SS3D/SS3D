@@ -42,7 +42,8 @@ Server-authoritative disposal network for items and bodies. Pipe segments on `Ti
 - **Outlet arrivals spawn inside the mesh:** arrivals are spat along `transform.forward` by `_spitDistance` (0.85 m), not at the outlet origin.
 - **Main-outlet items vanished after grace:** grace and ejection run only when `_spaceEjectionPoint` or an `IDisposalSweepable` is present; otherwise arrivals sit for pickup.
 - **Lid/door anim never plays:** controllers need an Idle default. Drive `NetworkAnimator.Play` (`_clientAuthoritative: 0`), not raw `Animator.Play`, if clients should see it.
-- **Lids pull down when nothing flushes:** the unit has two states. `DisposalBinFlush` sinks the lids and is for the flush alone; `DisposalBinLids` closes and reopens them for anything going in or out. `DisposalUnitPrefabSetup` builds the second from the first.
+- **Lids move when nothing flushes:** `DisposalBinFlush` is the unit's only animation, and only a flush starts it (`PlayFlushAnimation`).
+- **A test or repro loses a rider mid-pipe:** at `DisposalConstants.TransitSpeed` a short pipe is crossed in a fifth of a second. Step the unit with `ServerAdvance` and act on the capsule in the same frame.
 - **A pipe-less unit looks broken:** it starts with its pump off and a flush throws the load straight back. Two of classic-ministation's four units have no pipe under them.
 - **`Object.Destroy` on items:** Coimbra forbids it; use FishNet `Despawn` when `ServerManager` exists, else `gameObject.Dispose(true)` (`using Coimbra`).
 - **Pipe place/cut in play:** no player recipes yet; clearing a disposal tile is what triggers a sabotage spill.

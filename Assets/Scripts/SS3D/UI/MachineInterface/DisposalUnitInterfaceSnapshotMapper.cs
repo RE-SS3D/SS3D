@@ -22,7 +22,7 @@ namespace SS3D.UI.MachineInterface
             }
             else if (snapshot.Full)
             {
-                Set(model, "READY", "Ready to Flush", snapshot.HandleDown ? "Handle pulled." : "Pull the handle to flush.",
+                Set(model, "READY", "Ready to Flush", snapshot.HandleDown ? "Handle pulled: flushing in a few seconds." : "Pull the handle to flush.",
                     StatusTone.Success);
             }
             else if (snapshot.Charging)

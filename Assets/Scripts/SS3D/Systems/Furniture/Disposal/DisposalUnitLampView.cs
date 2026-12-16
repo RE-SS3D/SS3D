@@ -6,12 +6,14 @@ namespace SS3D.Systems.Furniture.Disposal
     /// <summary>
     /// Client: the three lamps on a disposal unit, for whoever walks past (/tg/'s <c>dispover</c> overlays). The wide one in
     /// the middle blinks amber while the unit pressurizes and shows steady green when it is ready; one beside it lights
-    /// while something is inside, the other while the handle is pulled.
+    /// while something is inside, the other while the handle is pulled. From a pull on a ready unit until the flush is
+    /// done, the middle and handle lamps flash amber together: get in now, or lift the handle.
     /// </summary>
     [RequireComponent(typeof(DisposalUnit))]
     public sealed class DisposalUnitLampView : MonoBehaviour
     {
         private const float BlinkSeconds = 0.5f;
+        private const float FlashSeconds = 0.15f;
 
         [Tooltip("Where the middle lamp sits, in the unit's space."), SerializeField]
         private Vector3 _lampPosition = new(0f, 1f, 0.3f);
@@ -24,6 +26,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private AtmosRunningGlow _contents;
         private AtmosRunningGlow _handle;
         private bool _blinking;
+        private bool _flashing;
 
         private void Awake()
         {
@@ -51,7 +54,13 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Update()
         {
-            if (_blinking)
+            if (_flashing)
+            {
+                bool lit = Mathf.Repeat(Time.time, FlashSeconds * 2f) < FlashSeconds;
+                _status?.Show(lit, false);
+                _handle?.Show(lit, false);
+            }
+            else if (_blinking)
             {
                 _status?.Show(Mathf.Repeat(Time.time, BlinkSeconds * 2f) < BlinkSeconds, false);
             }
@@ -65,13 +74,19 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             _blinking = _unit.Charging && !_unit.Full;
-            enabled = _blinking;
+            _flashing = _unit.HandleDown && _unit.Full;
+            enabled = _blinking || _flashing;
+            _contents.Show(_unit.Loaded, true);
+            if (_flashing)
+            {
+                return;
+            }
+
             if (!_blinking)
             {
                 _status.Show(_unit.Full, true);
             }
 
-            _contents.Show(_unit.Loaded, true);
             _handle.Show(_unit.HandleDown, false);
         }
     }

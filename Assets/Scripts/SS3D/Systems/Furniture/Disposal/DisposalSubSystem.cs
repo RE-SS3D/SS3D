@@ -43,7 +43,8 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly List<DisposalCapsule> _activeCapsules = new();
 
         /// <summary>Every body inside a unit or the pipes, by its network object id.</summary>
-        private readonly SyncDictionary<int, DisposalRide> _rides = new();
+        // Every tick: a rider covers metres between the default sends.
+        private readonly SyncDictionary<int, DisposalRide> _rides = new(new SyncTypeSettings(0f));
 
         /// <summary>This peer's holds on those bodies (<see cref="StowRegistry"/>).</summary>
         private readonly Dictionary<int, (GameObject Body, DisposalStow Stow)> _stows = new();
