@@ -14,8 +14,9 @@
     align-items: center;
 }
 
+/* 8 px over the 80 px hand wells, which stand 20 px off the screen's foot. */
 .ability-dock--living {
-    bottom: 124px;
+    bottom: 108px;
 }
 
 .ability-dock Label {
@@ -55,13 +56,14 @@
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
-    background-color: var(--ui-hud-well);
+    /* The fill of an occupied hand or gear slot below (MainHud.uss). */
+    background-color: var(--ui-cell-filled);
     transition-property: background-color, border-color;
     transition-duration: 0.09s;
 }
 
 .ability-slot:hover .ability-slot__well {
-    background-color: rgba(44, 43, 41, 0.94);
+    background-color: var(--ui-cell-filled-hover);
     border-color: var(--ui-line-frame-hover);
 }
 
@@ -76,7 +78,7 @@
 }
 
 .ability-slot--locked:hover .ability-slot__well {
-    background-color: var(--ui-hud-well);
+    background-color: var(--ui-cell-filled);
     border-color: var(--ui-line-frame);
 }
 
