@@ -54,6 +54,7 @@ Two PRs to `develop`. PR 1 changes the same canister code as RE-SS3D/SS3D#1790, 
 4. **Under the floor:** the gas reaches the room above, and the floor tile is destroyed.
 5. **Art:** use the broken-pipe models the art repo has.
 6. **Damage lowers the limit:** a canister's worn casing holds less pressure. It falls to half at the breaking point (5,000 kPa; 23,000 for a large tank), so a full canister at room temperature (4,560 kPa) still holds and the twelfth rifle round still bursts it. The half is ours to tune (`CanisterStress.WornLimitShare`).
+7. **Warning before damage:** from 80% of the limit a canister groans, with no wear (`CanisterStress.WarningShare`). Over the limit it pops, wears and leaks. /tg/ warns only once the damage runs.
 
 ## References
 

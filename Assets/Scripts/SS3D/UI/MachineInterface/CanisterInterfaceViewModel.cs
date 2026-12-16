@@ -8,6 +8,7 @@ namespace SS3D.UI.MachineInterface
         Empty = 3,
         Burst = 4,
         Straining = 5,
+        NearLimit = 6,
     }
 
     public sealed class CanisterInterfaceViewModel : IMachineInterfaceViewModel

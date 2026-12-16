@@ -38,6 +38,13 @@ namespace SS3D.UI.MachineInterface
                     model.FlowGlyph = snapshot.ValveOpen || snapshot.LeakFlow > 0f ? "→" : model.FlowGlyph;
                     model.FlowStatusText = snapshot.LeakFlow > 0f ? "Leaking" : snapshot.ValveOpen ? "Flowing into the room" : model.FlowStatusText;
                     break;
+                case CanisterScenario.NearLimit:
+                    Set(model, "HIGH PRESSURE", "Casing Groaning", "Close to its pressure limit. Open the valve or cool it.",
+                        StatusTone.Warning);
+                    model.TankTone = StatusTone.Warning;
+                    model.FlowGlyph = snapshot.ValveOpen ? "→" : model.FlowGlyph;
+                    model.FlowStatusText = snapshot.ValveOpen ? "Flowing into the room" : model.FlowStatusText;
+                    break;
                 case CanisterScenario.Leaking:
                     Set(model, "LEAKING", "Casing Breached",
                         snapshot.Holes > 0 ? $"Gas escaping through {holes} in the casing." : "Gas seeping from the damaged casing.",

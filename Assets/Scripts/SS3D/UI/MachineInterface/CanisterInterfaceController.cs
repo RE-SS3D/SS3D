@@ -93,6 +93,7 @@ namespace SS3D.UI.MachineInterface
                 : canister.IsBurst ? CanisterScenario.Burst
                 : canister.IsStraining ? CanisterScenario.Straining
                 : canister.LeakFlow > 0f ? CanisterScenario.Leaking
+                : canister.IsNearLimit ? CanisterScenario.NearLimit
                 : total <= 0.01f ? CanisterScenario.Empty
                 : canister.ValveFlow > 0f ? CanisterScenario.Releasing
                 : CanisterScenario.Holding;

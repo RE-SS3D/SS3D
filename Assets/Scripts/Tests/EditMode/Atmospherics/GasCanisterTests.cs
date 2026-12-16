@@ -384,6 +384,10 @@ namespace EditorTests.Atmospherics
             Assert.IsFalse(model.ControlsLocked, "opening the valve is the way out");
             Assert.AreEqual(StatusTone.Danger, model.StatusTone);
             StringAssert.Contains("7500", model.TankLabel, "the panel names what the casing holds now");
+
+            read.Scenario = (byte)CanisterScenario.NearLimit;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.AreEqual(StatusTone.Warning, model.StatusTone, "a warning before the danger");
         }
 
         [Test]

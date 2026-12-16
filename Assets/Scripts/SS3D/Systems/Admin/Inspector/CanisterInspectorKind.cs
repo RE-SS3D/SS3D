@@ -38,6 +38,8 @@ namespace SS3D.Systems.Admin.Inspector
                 builder.SetStatus("Burst", "danger", "explode");
             else if (canister.IsStraining)
                 builder.SetStatus("Over its limit", "danger", "warn");
+            else if (canister.IsNearLimit)
+                builder.SetStatus("Near its limit", "warn", "warn");
 
             GasSection(builder, canister);
             CasingSection(builder, canister);

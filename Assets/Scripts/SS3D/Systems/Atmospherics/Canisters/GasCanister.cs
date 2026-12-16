@@ -36,6 +36,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private const float PopVolume = 0.8f;
         private const float GroanVolume = 0.7f;
         private const float GroanSeconds = 6f;
+        private const float WarningGroanSeconds = 10f;
         private const float StrainMinRange = 1.5f;
         private const float StrainMaxRange = 18f;
 
@@ -91,7 +92,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private readonly SyncVar<bool> _dented = new();
 
         /// <summary>Over its limit, for the examine line.</summary>
-        private readonly SyncVar<bool> _straining = new();
+        private readonly SyncVar<CasingStrain> _strain = new();
 
         private float _casingIntegrity = 1f;
         private float _nextPop;
@@ -126,7 +127,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public bool IsBurst => _burst.Value;
 
         /// <summary>Synced: the gas inside is over what the casing can hold.</summary>
-        public bool IsStraining => _straining.Value;
+        public bool IsStraining => _strain.Value == CasingStrain.Over;
+
+        /// <summary>It groans near its pressure limit, and nothing wears yet.</summary>
+        public bool IsNearLimit => _strain.Value == CasingStrain.Near;
 
         /// <summary>Server: the pressure the casing can hold now, less the more it's worn.</summary>
         public float ServerLimitKpa => CanisterStress.LimitKpa(_pressureLimitKpa, _casingIntegrity);
@@ -333,9 +337,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
                     ExamineCanisterKeys.ValveOpenFallback, Mathf.RoundToInt(_releaseKpa.Value))));
             }
 
-            if (_straining.Value)
+            if (IsStraining)
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Straining, ExamineCanisterKeys.StrainingFallback)));
+            }
+            else if (IsNearLimit)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.NearLimit, ExamineCanisterKeys.NearLimitFallback)));
             }
 
             if (_leakFlow.Value > 0)
@@ -416,35 +424,44 @@ namespace SS3D.Systems.Atmospherics.Canisters
             AtmosHolderHeat.Trade(cells, canister, coord, CanisterStress.ConductionRate, deltaTime);
         }
 
-        // Wears the casing while it is over its limit or stands in a fire, with a warning to the ear.
+        // Groans near its limit; over it, or in a fire, the casing wears as well.
         private void Strain(float airKelvin, float deltaTime)
         {
             float pressure = _contents.PressureKpa;
             float limit = ServerLimitKpa;
-            bool over = pressure > limit;
-            if (_straining.Value != over)
-                _straining.Value = over;
+            CasingStrain strain = CanisterStress.StrainAt(pressure, limit);
+            if (_strain.Value != strain)
+                _strain.Value = strain;
 
             // They run down while it holds too, so one hovering at its limit doesn't rattle.
             _nextPop -= deltaTime;
             _nextGroan -= deltaTime;
             float wear = CanisterStress.WearPerSecond(pressure, limit, airKelvin);
             if (wear <= 0f)
+            {
+                if (strain == CasingStrain.Near)
+                    PlayGroan(WarningGroanSeconds);
+
                 return;
+            }
 
             PlayStrain();
             OnServerStress?.Invoke(wear * deltaTime);
         }
 
+        private void PlayGroan(float everySeconds)
+        {
+            if (_nextGroan > 0f)
+                return;
+
+            _nextGroan = everySeconds;
+            PlaySound(CanisterAudioTrackIds.Groans, GroanVolume, StrainMinRange, StrainMaxRange);
+        }
+
         // Pops quicken with the wear; a groan runs under them.
         private void PlayStrain()
         {
-            if (_nextGroan <= 0f)
-            {
-                _nextGroan = GroanSeconds;
-                PlaySound(CanisterAudioTrackIds.Groans, GroanVolume, StrainMinRange, StrainMaxRange);
-            }
-
+            PlayGroan(GroanSeconds);
             if (_nextPop <= 0f)
             {
                 _nextPop = CanisterStress.CreakSeconds(_casingIntegrity);
@@ -527,7 +544,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _leakFlow.Value = 0;
             _dumpPending = true;
             _pressureKpa.Value = 0f;
-            _straining.Value = false;
+            _strain.Value = CasingStrain.None;
             PlaySound(new[] { CanisterAudioTrackIds.Burst }, BurstVolume, BurstMinRange, BurstMaxRange);
             OnServerBurst?.Invoke();
         }

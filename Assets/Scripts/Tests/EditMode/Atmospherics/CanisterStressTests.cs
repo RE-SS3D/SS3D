@@ -45,6 +45,36 @@ namespace EditorTests.Atmospherics
                 "fire wears an empty canister too");
         }
 
+        // Guards the warning before any damage (owner, 2026-12-16), and that a cold full canister never gives it.
+        [Test]
+        public void NearItsLimit_ItWarns_AndNothingWears()
+        {
+            GasCanister canister = InRoom("CanisterNitrogen", 3, out _, out AtmosSimulation air);
+            using (air)
+            {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(air);
+                BreakableDevice device = canister.GetComponent<BreakableDevice>();
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
+                Assert.IsFalse(canister.IsNearLimit, "full and cold");
+
+                foreach (float share in new[] { 0.79f, 0.85f, 0.99f })
+                {
+                    Assert.IsTrue(canister.Contents.SetPressureNow(cells, CanisterStress.CanisterLimitKpa * share, MatterAccount.Admin));
+                    for (int i = 0; i < 20; i++)
+                        canister.ServerTick(cells, AtmosConstants.TickInterval);
+
+                    Assert.AreEqual(share > CanisterStress.WarningShare, canister.IsNearLimit, $"at {share:P0}");
+                    Assert.IsFalse(canister.IsStraining);
+                }
+
+                Assert.AreEqual(device.MaxIntegrity, device.Integrity, "the warning costs nothing");
+                Assert.IsTrue(canister.Contents.SetPressureNow(cells, CanisterStress.CanisterLimitKpa * 1.1f, MatterAccount.Admin));
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
+                Assert.IsTrue(canister.IsStraining);
+                Assert.IsFalse(canister.IsNearLimit);
+            }
+        }
+
         // Guards the prefabs' limits: a worn casing holds less, but never so little that a cold canister or tank destroys itself.
         [TestCase("CanisterNitrogen", 10000f)]
         [TestCase("LargeTankAir", 46000f)]

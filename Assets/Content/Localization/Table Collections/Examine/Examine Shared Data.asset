@@ -4707,6 +4707,10 @@ MonoBehaviour:
     m_Key: examine.canister.straining
     m_Metadata:
       m_Items: []
+  - m_Id: 310959009844928512
+    m_Key: examine.canister.near_limit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

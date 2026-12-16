@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Canisters
 {
+    /// <summary>How near a casing is to what it can hold.</summary>
+    public enum CasingStrain : byte
+    {
+        None = 0,
+
+        /// <summary>Close to its limit: it groans and takes no wear yet.</summary>
+        Near = 1,
+
+        /// <summary>Over its limit: it wears, leaks and bursts.</summary>
+        Over = 2,
+    }
+
     /// <summary>
     /// How fast too much pressure or a hot fire wears a canister's casing (atmospherics.md §6). The rates are /tg/'s
     /// (<c>portable_atmospherics.dm take_atmos_damage</c>, <c>canister.dm atmos_expose</c>), as a share of the casing
@@ -20,6 +32,12 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// Half keeps a full canister at room temperature (4,560 kPa) safe however worn, so its leak decides, not its age.
         /// </summary>
         public const float WornLimitShare = 0.5f;
+
+        /// <summary>
+        /// The share of its limit at which a casing starts to groan, before any wear (owner, 2026-12-16; /tg/ warns only
+        /// once the damage runs). A full canister passes it at about 510 K.
+        /// </summary>
+        public const float WarningShare = 0.8f;
 
         /// <summary>/tg/: 5 damage every 0.5 s of the 180 between a canister's 300 integrity and its failure at 40%.</summary>
         public const float SecondsToBurst = 18f;
@@ -45,6 +63,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>The pressure a casing with <paramref name="integrity"/> (0–1) left can hold.</summary>
         public static float LimitKpa(float ratedKpa, float integrity) =>
             ratedKpa * Mathf.Lerp(WornLimitShare, 1f, integrity);
+
+        public static CasingStrain StrainAt(float pressureKpa, float limitKpa) =>
+            pressureKpa > limitKpa ? CasingStrain.Over
+            : pressureKpa > limitKpa * WarningShare ? CasingStrain.Near
+            : CasingStrain.None;
 
         /// <summary>The share of a whole casing that wears away each second.</summary>
         public static float WearPerSecond(float pressureKpa, float limitKpa, float airKelvin)
