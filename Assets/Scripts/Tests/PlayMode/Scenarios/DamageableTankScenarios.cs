@@ -338,7 +338,7 @@ namespace SS3D.Tests
             yield return Hold(0.25f);
             TileCoord tile = Tiles.QueryService.WorldToTile(at, Atmos.Simulation.MapId);
             // Most of the way there already: the last stretch is the room's.
-            canister.Contents.Temperature = 600f;
+            canister.Contents.Temperature = 642f;
 
             bool strained = false;
             float since = Time.time;

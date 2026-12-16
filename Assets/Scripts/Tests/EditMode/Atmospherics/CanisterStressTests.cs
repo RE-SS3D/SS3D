@@ -122,6 +122,7 @@ namespace EditorTests.Atmospherics
             {
                 AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(air);
                 FillRoom(air, cell.MapId, 5, 1500f);
+                Heat(canister, cells, 642f); // the last stretch is the room's: the casing insulates
                 canister.ServerTick(cells, AtmosConstants.TickInterval);
                 bool strained = false;
                 bool leaked = false;
@@ -146,6 +147,27 @@ namespace EditorTests.Atmospherics
                 Assert.IsFalse(canister.IsStraining);
                 Assert.Zero(leaks, "every mole and joule is accounted for");
                 Assert.AreEqual(0f, canister.Contents.TotalMoles, 0.01f);
+            }
+        }
+
+        // Guards the insulation (owner, 2026-12-16): a hot canister once heated its room past the air alarm's 50 °C in seconds.
+        [Test]
+        public void AHotCanister_LeavesTheRoomCool()
+        {
+            GasCanister canister = InRoom("CanisterNitrogen", 7, out TileCoord cell, out AtmosSimulation air);
+            using (air)
+            {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(air);
+                Heat(canister, cells, 573.15f);
+                for (int tick = 0; tick * AtmosConstants.TickInterval < 60f; tick++)
+                {
+                    air.Tick(AtmosConstants.TickInterval);
+                    canister.ServerTick(cells, AtmosConstants.TickInterval);
+                }
+
+                Assert.IsTrue(air.TryGetCellTemperature(cell, out float kelvin));
+                Assert.Less(kelvin, AirAlarmConstants.HighTemperatureKelvin, "its own tile, the hottest");
+                Assert.Greater(kelvin, Room, "it does warm the room");
             }
         }
 
@@ -195,7 +217,7 @@ namespace EditorTests.Atmospherics
                 }
 
                 float seconds = ticks * AtmosConstants.TickInterval;
-                Assert.That(seconds, Is.InRange(6f, 18f), "warned by the creaks, then gone");
+                Assert.That(seconds, Is.InRange(10f, 25f), "warned by the creaks, then gone");
             }
         }
 

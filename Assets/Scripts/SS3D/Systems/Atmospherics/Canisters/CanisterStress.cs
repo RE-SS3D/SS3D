@@ -50,9 +50,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         /// <summary>
         /// Share of the gap to the air's temperature the gas inside closes each second (SS3D's addition; /tg/ canisters
-        /// don't warm). Slow: a canister out of the fire keeps its heat for a minute or so.
+        /// don't trade heat). An insulated casing: a full canister holds the heat of some 36 tiles of air, so at 2% a hot one
+        /// set off the room's air alarm within seconds (owner, 2026-12-16). A fire bursts it by wearing the casing instead.
         /// </summary>
-        public const float ConductionRate = 0.02f;
+        public const float ConductionRate = 0.0002f;
 
         /// <summary>Nearer the air than this it trades no heat, so a store full of canisters costs nothing.</summary>
         public const float SleepKelvin = 1f;
