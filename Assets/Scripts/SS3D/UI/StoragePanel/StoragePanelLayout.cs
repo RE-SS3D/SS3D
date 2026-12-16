@@ -264,7 +264,7 @@ namespace SS3D.UI.StoragePanel
                 return playerCamera;
             }
 
-            return Camera.main;
+            return null;
         }
 
         /// <summary>

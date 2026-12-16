@@ -62,7 +62,17 @@ namespace SS3D.Systems.Inventory.Containers
 
         public override void OnStopServer()
         {
-            CloseAllContainerUI();
+            while (_displayedContainers.Count > 0)
+            {
+                int last = _displayedContainers.Count - 1;
+                AttachedContainer container = _displayedContainers[last];
+                _displayedContainers.RemoveAt(last);
+                if (container != null && container.IsServerInitialized && FishNet.InstanceFinder.IsServerStarted)
+                {
+                    SetOpenState(container.gameObject, false);
+                }
+            }
+
             base.OnStopServer();
         }
 

@@ -54,7 +54,7 @@ Identical stackable items (metal sheets, ammunition, medication) collapse into a
 
 ## 6. Storage UI — the deferred panel
 
-This is what main HUD §13 left out.
+**Toolboxes and medkits.** As with /tg/station toolboxes and first-aid kits, one click opens the grid. A second click closes your panel. The lid stays open while anyone is looking inside and shuts when the last viewer leaves, so one player can finish without interrupting another.
 
 **One shared panel type, opened per-container.** Opening a container — clicking its gear-strip icon, or interacting with a world container like a locker or a crate — opens a lightweight panel anchored near where it was opened from: a grid of slots showing icons, and highlighting during a drag that shows where an item fits. A slot with an item in it is lit; an empty one is its outline alone. A world container with a door (a locker) only shows its panel while the door is open — close the door and the panel closes with it. Same flat-surface, hairline-border visual language as every other screen in this project — but it's a plain UI panel, not a diegetic device screen. Nothing physical justifies treating a bag like a terminal; it just follows the same restrained grammar so it doesn't read as a bolted-on app.
 

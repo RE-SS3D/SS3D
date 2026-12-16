@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Inventory/, Assets/Scripts/SS3D/UI/MainHud/, Assets/Scripts/SS3D/UI/StoragePanel/, Assets/Scripts/SS3D/Systems/Stamina/, Assets/Scripts/SS3D/Utils/IconFraming.cs
 > Entry points: ItemSubSystem, MainHudSubSystem, StoragePanelHost, StaminaController
 > Status: partial
-> Verified: 933bf79a3 — 2026-12-14
+> Verified: 25f224953 — 2026-12-15
 
 # Inventory
 
@@ -33,7 +33,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 **Storage rustle:** an item going into or out of carried storage (a storage panel on an item: backpack, toolbelt) plays /tg/'s `rustle1–5`, as `atom_storage` does (`StorageAudio`, from `HumanInventory.CmdTransferItem` and `StoreInteraction`, after the move succeeds). Lockers, supply crates and the body's own slots stay quiet, like /tg/'s closets, crates and worn slots: storage behind an `IStorageAccessGate` doesn't count as carried, though a crate is an item. `StorageAudioTests`.
 
-**Content storage prefabs:** Backpack (`4×3`, takes Normal, is itself a Bulky item so bags never nest in bags), Toolbelt (`5×1`, Small), and Lockers (`4×4`, Huge, so a full gas tank fits) each have a `Storage` child `AttachedContainer` (`HasUi`, not `DisplayAsSlotInUI`) plus root `ContainerInteractive`. Medkit (`3×2`, Normal) and toolbox (`4×2`, Bulky) are openable and keep their own flags; only their grid, ceiling and weight readout are set, from `ItemSizeWeightTable.Containers`. Re-run **SS3D → Inventory → Run Content Prefab Recipes** (`InventoryContentPrefabRecipes` / `StorageContainerPrefabSetup` / `ItemSizeWeightRecipe`) if those flags drift.
+**Content storage prefabs:** Backpack (`4×3`, takes Normal, is itself a Bulky item so bags never nest in bags), Toolbelt (`5×1`, Small), and Lockers (`4×4`, Huge, so a full gas tank fits) each have a `Storage` child `AttachedContainer` (`HasUi`, not `DisplayAsSlotInUI`) plus root `ContainerInteractive`. Medkit (`3×2`, Normal) and toolbox (`4×2`, Bulky) open directly into their grids and animate their lids on view; only their grid, ceiling and weight readout are set, from `ItemSizeWeightTable.Containers`. Re-run **SS3D → Inventory → Run Content Prefab Recipes** (`InventoryContentPrefabRecipes` / `StorageContainerPrefabSetup` / `ItemSizeWeightRecipe`) if those flags drift.
 
 **Item size and weight:** every handheld, wearable and material item has an explicit tier and weight from `ItemSizeWeightTable` (weight is roughly kg, per unit, a multiple of 0.1; the panel prints one decimal; stamina is full at 40). Organs, body parts and `Doodad` are untouched. Rubric is under Extension points.
 
@@ -178,7 +178,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
 
 
 - **Hand-edited sizes and weights revert:** `ItemSizeWeightRecipe` (and `GasTankSetup` / `SyndicateHardsuitSetup`, which now read the same table) reapply `ItemSizeWeightTable` on every **Run Content Prefab Recipes**, and `ItemSizeWeightTableTests.PrefabsMatchTable` fails on drift. Change the table, not the Inspector.
-- **Do not put the medkit or toolbox in `StorageContainerPrefabSetup.Targets`:** it forces `_isOpenable` off and `_onlyStoreWhenOpen` off, which breaks them. Their grids live in `ItemSizeWeightTable.Containers`.
+- **Toolbox or medkit requires an extra click or shuts on another player.** Keep `_isOpenable` and `_onlyStoreWhenOpen` off and `_openWhenContainerViewed` on. `ViewContainerInteraction.Start` toggles the viewer’s panel. On close, `ContainerViewer` checks `SceneRegistry<ContainerViewer>` before closing the shared lid. Keep grid sizes in `ItemSizeWeightTable.Containers`. Run `Testing/ui/validate.sh --steps mppm:shared-toolbox` to check the last close remotely.
 - **A Bulky item cannot go in a backpack:** that is intended (toolbox, backpack, toolbelt). Weapons are never Bulky: `TileMapTests.EveryWeaponFitsTheBackpack`. A new bag must be Bulky or it nests in itself.
 
 - **Held items at the wrong angle after spawn or a mid-animation pickup (henkhooft/SS3D#158):** the grip pivot is a child of the animated hand bone. Setting its *world* rotation from the character root at attach time (the old grip) froze whatever pose the hand had then: the bind pose for loadouts, a walk or swing frame for pickups. `ContainerItemDisplay` sets the pivot's *local* rotation so the grip point sits on the display, which never reads the hand's current pose. Don't bring back a world-space grip or a per-frame re-grip. (2026-11-29: the calibrated `GripSocket` reference that used to sit between them was retired; it measured the idle hand against the character root, so a grip point lined up with the hold bone only when it had no rotation, as on the M4.)
