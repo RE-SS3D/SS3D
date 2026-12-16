@@ -171,4 +171,4 @@ Trailers: `Protocol-Bump: yes` on the commit that adds the network behaviours; `
 - **Not yet run:** `mppm:disposal-unit` is written (`Systems/Testing/DisposalAutomation.cs`) and needs an editor on this branch. It has no late-joiner step. Lamps have been looked at in a lit room only.
 - **PlayMode covers less than the todo listed:** tagged routing stays with the EditMode pipe tests, and the refusal lines have no case that current content reaches (no locked unit, nothing too big).
 - **A thrown item enters on the frame after it reaches the mouth:** a container can't take an item inside a physics callback.
-- **Sounds and art are stand-ins:** the outlet's buzz and hiss and the pipe clang are project sounds; the Trash Bag is a generated mesh.
+- **Art is a stand-in:** the Trash Bag is a generated mesh. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.

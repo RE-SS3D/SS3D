@@ -1,9 +1,6 @@
 namespace SS3D.Systems.Furniture.Disposal
 {
-    /// <summary>
-    /// <c>AssetDatabases.Sounds</c> clip ids for the disposal network. The outlet's buzz and hiss and the pipe's clang are
-    /// the project's own sounds standing in for /tg/'s <c>warning-buzzer</c>, <c>hiss</c> and <c>clang</c>.
-    /// </summary>
+    /// <summary><c>AssetDatabases.Sounds</c> clip ids for the disposal network.</summary>
     public static class DisposalAudioTrackIds
     {
         /// <summary>/tg/station <c>sound/machines/disposalflush.ogg</c>, at the unit as it flushes.</summary>
@@ -12,13 +9,13 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Something goes into a unit (a rustle).</summary>
         public const string Insert = "687334f343a743f0ac6dff82fd196a8c";
 
-        /// <summary>The outlet, as something arrives.</summary>
-        public const string OutletBuzz = "3e1e6f04e14f4bb69f2a3ecc46b23b8a";
+        /// <summary>/tg/station <c>sound/machines/warning-buzzer.ogg</c>, at the outlet as something arrives.</summary>
+        public const string OutletBuzz = "bc6fd285243667f4cbfd3fc80a7d515f";
 
-        /// <summary>The outlet, as it throws it out.</summary>
-        public const string OutletHiss = "9e20dd86d8d44470aa52099283e79620";
+        /// <summary>/tg/station <c>sound/machines/hiss.ogg</c>, at the outlet as it throws it out.</summary>
+        public const string OutletHiss = "eb07ef99597f0154f979c23a749b3ad3";
 
-        /// <summary>A rider knocking about in the pipes.</summary>
-        public const string Clang = "9bf1997d46a044feb11c0809399c7f47";
+        /// <summary>/tg/station <c>sound/effects/clang.ogg</c>, a rider knocking about in the pipes.</summary>
+        public const string Clang = "9b05554d202efd04baabc1f031d8f37e";
     }
 }
