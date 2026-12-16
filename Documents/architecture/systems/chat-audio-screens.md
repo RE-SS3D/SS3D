@@ -146,6 +146,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots.
 - **The "stopped typing" change arrives after the line it belongs to** (the `SyncVar` goes out at most every 0.1 s), hence the quiet half second in `LocalSpeechEmitter.Typing`. Don't drop fast reports on the server instead: a lost "none" leaves the dots up for good.
 - **F5 is TalkOoc's default; a saved rebind wins.** The hint row shows the action's own display string and hides that half when it is unbound (`SetWriteKey`).
+- **A text field's rounded well goes on the field, never its input:** the input clips its text (the theme's `overflow: hidden`), and a rounded element that clips draws as a white block over the text ([inventory](inventory.md) pitfalls). The OOC field was a white bar with no text until its corners moved to `.ooc-compose__field` (2026-12-16).
 
 ## Tests
 
