@@ -51,7 +51,7 @@ namespace SS3D.Systems.StructuralDamage
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, StructuralDamageSource.Blast, force, HasSurvivingPlenum(coord));
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
-                    material, StructuralImpactCue.Break);
+                    material, StructuralImpactCue.BlastBreak);
         }
 
         private void ReleaseUnsupportedContents(TileCoord coord)

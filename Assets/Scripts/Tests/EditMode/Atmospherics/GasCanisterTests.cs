@@ -33,6 +33,75 @@ namespace EditorTests.Atmospherics
             _instantiated.Clear();
         }
 
+        [TestCase(5000f, CanisterLevelLamps.Level.Full)]
+        [TestCase(3000f, CanisterLevelLamps.Level.Half)]
+        [TestCase(600f, CanisterLevelLamps.Level.Low)]
+        [TestCase(5f, CanisterLevelLamps.Level.Empty)]
+        public void LevelLamps_LightAtTgPressures(float kpa, CanisterLevelLamps.Level expected) =>
+            Assert.AreEqual(expected, CanisterLevelLamps.LevelOf(kpa));
+
+        // Guards the mesh's slot order and palette rows, which a re-export could move.
+        [Test]
+        public void LevelLamps_LightOneFaceOfEveryPortableCanister([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            GameObject canister = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab"));
+            _instantiated.Add(canister);
+            Mesh mesh = canister.GetComponent<MeshFilter>().sharedMesh;
+            float[] kpaOf = { 0f, 600f, 3000f, 5000f };
+            float lastHeight = float.NegativeInfinity;
+            for (int level = 0; level < kpaOf.Length; level++)
+            {
+                CanisterLevelLamps.Show(canister, kpaOf[level]);
+                Texture2D glow = (Texture2D)canister.GetComponent<MeshRenderer>().sharedMaterials[1].GetTexture("_EmissionMap");
+                HashSet<float> litRows = new();
+                float height = 0f;
+                foreach (int vertex in mesh.GetIndices(1))
+                {
+                    Vector2 uv = mesh.uv[vertex];
+                    if (glow.GetPixelBilinear(uv.x, uv.y).maxColorComponent < 0.2f)
+                        continue;
+
+                    litRows.Add(uv.y);
+                    height = canister.transform.TransformPoint(mesh.vertices[vertex]).y;
+                }
+
+                Assert.AreEqual(level == 0 ? 0 : 1, litRows.Count, $"{prefab}: one lamp at {kpaOf[level]} kPa, none when empty");
+                if (level == 0)
+                    continue;
+
+                Assert.Greater(height, lastHeight, "a fuller canister lights a higher lamp");
+                lastHeight = height;
+            }
+        }
+
+        // Guards the mesh: the lit faces once lay 0.3 mm behind the dark ones, so no lamp ever showed.
+        [Test]
+        public void LevelLamps_LieInFrontOfTheirDarkFaces([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab").GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            int[] casing = mesh.GetIndices(0);
+            foreach (int lamp in mesh.GetIndices(1))
+            {
+                float nearest = float.PositiveInfinity;
+                float inFront = 0f;
+                foreach (int dark in casing)
+                {
+                    Vector3 offset = vertices[lamp] - vertices[dark];
+                    if (Vector3.Dot(normals[lamp], normals[dark]) < 0.99f || offset.sqrMagnitude >= nearest)
+                        continue;
+
+                    nearest = offset.sqrMagnitude;
+                    inFront = Vector3.Dot(offset, normals[lamp]);
+                }
+
+                Assert.Greater(inFront, 0.001f, $"{prefab}: a lamp's lit face needs to clear its dark face by over 1 mm");
+            }
+        }
+
         [Test]
         public void Release_StopsAtTheTarget_AndNeedsTenKpaOfFriction()
         {

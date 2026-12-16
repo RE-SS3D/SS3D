@@ -76,35 +76,43 @@ namespace SS3D.Systems.StructuralDamage.Editor
             }
 
             // Every furniture object takes damage unless its asset says indestructible (TileObjectDamageAuditTests).
-            // A machine with its own BreakableDevice (a gas canister) takes it there instead, never as furniture.
             foreach (string guid in AssetDatabase.FindAssets("t:TileObjectSo", new string[] { FurnitureTileFolder }))
             {
-                TileObjectSo so = AssetDatabase.LoadAssetAtPath<TileObjectSo>(AssetDatabase.GUIDToAssetPath(guid));
-                if (so == null || so.layer != TileLayer.FurnitureBase)
-                    continue;
-                string prefabPath = so.PrefabAsset != null ? AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id) : null;
-                GameObject prefabAsset = string.IsNullOrEmpty(prefabPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-                bool ownDevice = prefabAsset != null && prefabAsset.GetComponentInChildren<BreakableDevice>(true) != null;
-                bool structural = !so.indestructible && !ownDevice;
-                if (so.structuralDamageEnabled != structural)
-                {
-                    so.structuralDamageEnabled = structural;
-                    EditorUtility.SetDirty(so);
-                }
-                if (!structural || StructuralIntegrityRules.IsSupportedTable(so))
-                    continue;
-                if (string.IsNullOrEmpty(prefabPath))
-                {
-                    Debug.LogError($"[StructuralIntegrityPrefabSetup] No prefab for {AssetDatabase.GetAssetPath(so)}");
-                    continue;
-                }
-                if (SetupPrefab(prefabPath, null))
+                if (SetupFurniture(AssetDatabase.LoadAssetAtPath<TileObjectSo>(AssetDatabase.GUIDToAssetPath(guid))))
                     updated++;
             }
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return updated;
+        }
+
+        /// <summary>
+        /// Gives one furniture-layer tile object its damage path: structural damage on the asset and the integrity
+        /// presenter on its prefab, unless it is indestructible or carries its own <see cref="BreakableDevice"/>.
+        /// True when its prefab changed. Other domain recipes call it for the furniture they add.
+        /// </summary>
+        public static bool SetupFurniture(TileObjectSo so)
+        {
+            if (so == null || so.layer != TileLayer.FurnitureBase)
+                return false;
+            string prefabPath = so.PrefabAsset != null ? AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id) : null;
+            GameObject prefabAsset = string.IsNullOrEmpty(prefabPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            bool ownDevice = prefabAsset != null && prefabAsset.GetComponentInChildren<BreakableDevice>(true) != null;
+            bool structural = !so.indestructible && !ownDevice;
+            if (so.structuralDamageEnabled != structural)
+            {
+                so.structuralDamageEnabled = structural;
+                EditorUtility.SetDirty(so);
+            }
+            if (!structural || StructuralIntegrityRules.IsSupportedTable(so))
+                return false;
+            if (string.IsNullOrEmpty(prefabPath))
+            {
+                Debug.LogError($"[StructuralIntegrityPrefabSetup] No prefab for {AssetDatabase.GetAssetPath(so)}");
+                return false;
+            }
+            return SetupPrefab(prefabPath, null);
         }
 
         private static bool SetupPrefab(string path, AudioClip hiss)

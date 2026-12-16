@@ -11,6 +11,7 @@ namespace SS3D.Data.Generated
         public const string APC = "4c966398d6624164c910cd29c1faa980";
         public const string ArmorVestSecurity = "d14a86cc0a154e979953084c8fb580e0";
         public const string ArmorVestSyndicate = "150ef45e2757f5051830f7e9e241e3e6";
+        public const string AshPile = "bf4e13d9e7c9921d6b91b9285ba642c0";
         public const string AssemblyFrame = "c8c05ff580d76f74584c77709d4c618a";
         public const string AtmosFilterL = "f662bf52ef0cc6e64866de255913b88d";
         public const string AtmosFilterL2 = "e833d4cec8da5e6abaddd92b3829ad9c";
@@ -135,6 +136,7 @@ namespace SS3D.Data.Generated
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
         public const string GasPump = "cb3c5f7550674ca4895c24c93c9a7eb4";
         public const string Gauze = "0457ff6928c09cf5fb2f211be2dd4360";
+        public const string GeigerCounter = "088b3303fd54c28709c60e9f3e79a273";
         public const string GeneticsAirlock = "9cdf15c03c5be96bd9cad80217e28dbb";
         public const string GeneticsAirlockDouble = "e3c05b5b07421f033bd9baa5e5032c0d";
         public const string GeneticsAirlockDoubleGlass = "929f49ae54d4b4ec9b7f95ee1486d091";

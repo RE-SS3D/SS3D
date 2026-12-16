@@ -18,7 +18,7 @@ todos:
     content: "Atmospherics rail in the Map Editor: gas source, line fill and room air as saved markers like spawn points, replacing the AtmosSource and AtmosFill tile objects"
     status: completed
   - id: optional-extras
-    content: "Optional, if effort allows: Ignitor, ConnectorPort with canisters and Connector pipes, pipe rupture, pipe gas temperature"
+    content: "Optional, if effort allows: Ignitor, ConnectorPort with canisters and Connector pipes, pipe rupture, pipe gas temperature (ConnectorPort and pipe gas temperature: supermatter-engine plan, phase 1)"
     status: pending
   - id: docs-sync
     content: "Each PR: update-system-docs for touched maps; MVP2 ENG slice rows when the atmos room ships"

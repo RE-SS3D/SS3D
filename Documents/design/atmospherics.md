@@ -104,6 +104,8 @@ Each tile carries up to four lines, and a pipe's name says what plugs into it, s
 
 The first three run under the floor. A vent or scrubber connects to the matching line on its own tile by itself; a pipe it can't use may pass through that tile without touching it.
 
+Pipes are insulated, as /tg/'s are: the gas in a line keeps its temperature whatever room it runs through. Only heat-exchange pipes (below) trade heat with their surroundings ([supermatter-engine](../archive/plans/supermatter-engine.plan.md)).
+
 ### Where station air comes from
 
 **Storage chambers** are rooms held at a fixed mix that never runs out, so oxygen and nitrogen are places on the map, with intakes, pumps and mixers feeding the distribution network from them. A chamber opened to the station keeps pouring gas into it until someone seals the breach. A map can also start a line already filled, so a station has air from the first moment of the shift.
@@ -122,7 +124,9 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 - **Meters** read a line's pressure on the device itself, the same "world carries the information" convention as a pump's gauge (§7).
 - **Injectors** release a line's gas into the room through a floor nozzle.
 - **Ignitors** make a spark on demand (§5).
-- **Connector ports** let a portable canister plug into a line, as both a source and a store of gas.
+- **Connector ports** let a portable canister plug into a line, as both a source and a store of gas. A wrench fastens a canister standing on a port to it and unfastens it again, as on /tg/ (`machinery/portable/portable_atmospherics.dm` `wrench_act`). While fastened, the canister's gas is part of the line, so the two even out, and the canister can't be moved. This is how a cooling loop is filled.
+- **Heat-exchange pipes** are Surface pipes that trade heat with whatever is around them, as /tg/'s do (`code/modules/atmospherics/machinery/pipes/heat_exchange/`). In a room they warm or cool its air; laid out in space they shed heat into it, slowly, so a cooling loop needs a long run of them. Glowing when hot, as /tg/'s do above 500 K, is deferred (owner, 2026-12-14). They join a plain pipe only through a heat-exchange junction, whose flat end takes the heat-exchange run, as /tg/'s `heat_exchanging/junction.dm` (owner, 2026-12-13).
+- **Thermomachines** (freezer and heater) sit on the Surface line and pull the gas in their pipe toward a set temperature, as /tg/'s do (`code/modules/atmospherics/machinery/components/unary_devices/thermomachine.dm`). They need power from the room's APC on the Environment channel, so in a brownout they keep running after the equipment has shut down. Anyone who can reach one can set it, so switching a freezer to heat is sabotage anyone in the room can do. The pipe meets them at the port on their back, from the next tile; a small panel sets the target temperature, and the heater's coil glows while it runs (owner, 2026-12-13).
 
 ### Gas canisters and large tanks
 

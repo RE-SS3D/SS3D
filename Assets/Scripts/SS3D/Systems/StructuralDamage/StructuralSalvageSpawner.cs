@@ -66,7 +66,7 @@ namespace SS3D.Systems.StructuralDamage
                 return false;
 
             SpawnWallDowngrade(so, dropPosition, dropYaw, source, force, hasSurvivingPlenum);
-            tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+            tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source));
             return true;
         }
 

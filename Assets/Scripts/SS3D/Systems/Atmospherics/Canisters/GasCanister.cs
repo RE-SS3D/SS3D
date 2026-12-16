@@ -84,8 +84,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         private readonly SyncList<CanisterHole> _holes = new();
 
-        private MatterLedger _ledger;
-
         private CanisterContents _contents;
         private PlacedTileObject _tileObject;
         private bool _registered;
@@ -155,13 +153,29 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
                 atmos.UnregisterTurfDevice(this);
 
-            if (_ledger != null && _contents != null)
-                _ledger.Holders(MatterSiteKind.Canister).Unregister(_contents);
-            _ledger = null;
-
+            _contents?.Leave();
             _registered = false;
 
             base.OnStopServer();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            _pressureKpa.OnChange += HandlePressureChanged;
+            CanisterLevelLamps.Show(gameObject, _pressureKpa.Value);
+        }
+
+        public override void OnStopClient()
+        {
+            _pressureKpa.OnChange -= HandlePressureChanged;
+            base.OnStopClient();
+        }
+
+        private void HandlePressureChanged(float before, float now, bool asServer)
+        {
+            if (CanisterLevelLamps.LevelOf(before) != CanisterLevelLamps.LevelOf(now))
+                CanisterLevelLamps.Show(gameObject, now);
         }
 
         /// <summary>Server / EditMode: fill from the prefab. Safe to call twice.</summary>
@@ -339,24 +353,15 @@ namespace SS3D.Systems.Atmospherics.Canisters
         {
             float total = _contents.TotalMoles;
             float share = total > 0f ? Mathf.Min(Mathf.Max(0f, moles), total) / total : 0f;
-            MatterLedger ledger = cells.Ledger;
-            if (share <= 0f || ledger == null || !cells.TryGetSite(coord, out MatterSite cell))
+            if (share <= 0f || !cells.TryGetSite(coord, out MatterSite cell) || !_contents.TryJoin(cells, out MatterSite canister))
                 return 0f;
 
-            if (!ReferenceEquals(ledger, _ledger))
-            {
-                _ledger?.Holders(MatterSiteKind.Canister).Unregister(_contents);
-                _ledger = ledger;
-            }
-
-            _contents.Cells = cells;
-            MatterSite canister = MatterSite.Canister(ledger.Holders(MatterSiteKind.Canister).Register(_contents));
             float taken = 0f;
             for (int gas = 0; gas < _contents.Moles.Length; gas++)
             {
                 ushort reagent = cells.ReagentOf(gas);
                 if (_contents.Moles[gas] > 0f && reagent != ReagentRegistry.None)
-                    taken += ledger.TransferNow(canister, cell, reagent, _contents.Moles[gas] * share);
+                    taken += cells.Ledger.TransferNow(canister, cell, reagent, _contents.Moles[gas] * share);
             }
 
             return taken;

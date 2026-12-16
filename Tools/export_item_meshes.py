@@ -56,6 +56,8 @@ ITEMS = {
     'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
     'Bucket': ('Items/Functional/Storage/Substances/Bucket', 'Bucket', [], ['BucketHandle']),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
+    'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
+    'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
 }
 
 # Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it.

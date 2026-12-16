@@ -192,15 +192,10 @@ namespace SS3D.Systems.Atmospherics
             if (specificHeat <= 0f)
                 specificHeat = 1f;
 
-            float currentCapacity = 0f;
-            int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
-            for (int id = 0; id < _gasTypeCount; id++)
-                currentCapacity += _molesRead[baseIndex + id] * _specificHeats[id];
-
             AtmosCellMeta meta = _cellMeta[cellIndex];
             meta.Temperature = AtmosPipeThermo.BlendTemperature(
                 meta.Temperature,
-                currentCapacity,
+                GetCellHeatCapacity(cellIndex),
                 moles,
                 specificHeat,
                 temperature);
@@ -300,6 +295,19 @@ namespace SS3D.Systems.Atmospherics
 
             return totalMoles;
         }
+
+        /// <summary>A cell's gas heat capacity (J/K): Σ moles × specific heat.</summary>
+        public float GetCellHeatCapacity(int cellIndex)
+        {
+            float heatCapacity = 0f;
+            int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
+            for (int gasId = 0; gasId < _gasTypeCount; gasId++)
+                heatCapacity += _molesRead[baseIndex + gasId] * _specificHeats[gasId];
+
+            return heatCapacity;
+        }
+
+        public AtmosCellState GetCellState(int cellIndex) => _cellMeta[cellIndex].State;
 
         [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosSubSystem", "SS3D.Systems.Atmospherics.AtmosTileObserver")] public void CreateChunk(TileChunkRef chunkRef)
         {
@@ -453,14 +461,7 @@ namespace SS3D.Systems.Atmospherics
         {
             float total = 0f;
             for (int cellIndex = 0; cellIndex < _cellCount; cellIndex++)
-            {
-                float heatCapacity = 0f;
-                int baseIndex = cellIndex * AtmosConstants.MaxGasTypes;
-                for (int gasId = 0; gasId < _gasTypeCount; gasId++)
-                    heatCapacity += _molesRead[baseIndex + gasId] * _specificHeats[gasId];
-
-                total += heatCapacity * _cellMeta[cellIndex].Temperature;
-            }
+                total += GetCellHeatCapacity(cellIndex) * _cellMeta[cellIndex].Temperature;
 
             return total;
         }

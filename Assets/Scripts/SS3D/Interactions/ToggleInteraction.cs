@@ -20,6 +20,13 @@ namespace SS3D.Interactions
         /// The icon when state is false
         /// </summary>
         public Sprite IconOff;
+
+        /// <summary>
+        /// The device this switches, when it's known up front. The interaction wheel names every petal against one
+        /// target, which on an object with several interaction targets (a machine with a panel) may not be this
+        /// toggle's, so without it the petal shows no "Turn on / Turn off".
+        /// </summary>
+        public IToggleable Device { get; set; }
         /// <summary>
         /// Checks if the interaction should be possible
         /// </summary>
@@ -47,7 +54,7 @@ namespace SS3D.Interactions
 
         public string GetName(InteractionEvent interactionEvent)
         {
-            if (interactionEvent.Target is IToggleable toggle)
+            if (Toggled(interactionEvent) is { } toggle)
             {
                 return toggle.GetState() ? OnName : OffName;
             }
@@ -66,7 +73,7 @@ namespace SS3D.Interactions
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             Sprite stateIcon = null;
-            if (interactionEvent.Target is IToggleable toggle)
+            if (Toggled(interactionEvent) is { } toggle)
             {
                 stateIcon = toggle.GetState() ? IconOn : IconOff;
             }
@@ -91,7 +98,7 @@ namespace SS3D.Interactions
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (interactionEvent.Target is IToggleable toggle1)
+            if (Toggled(interactionEvent) is { } toggle1)
             {
                 toggle1.Toggle();
             }
@@ -102,6 +109,8 @@ namespace SS3D.Interactions
 
             return false;
         }
+
+        private IToggleable Toggled(InteractionEvent interactionEvent) => Device ?? interactionEvent.Target as IToggleable;
 
         public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
         {

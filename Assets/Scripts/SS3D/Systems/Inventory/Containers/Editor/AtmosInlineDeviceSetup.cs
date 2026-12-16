@@ -21,7 +21,7 @@ namespace SS3D.Systems.Atmospherics.Editor
     /// Puts <c>GasPump</c> on the Surface line and builds the volume pump, both valves and both
     /// manifolds from it. Tier B recipe — no MenuItem.
     /// </summary>
-    public static class AtmosInlineDeviceSetup
+    public static partial class AtmosInlineDeviceSetup
     {
         private const string GasPumpPrefab = "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/GasPump/GasPump.prefab";
         private const string GasPumpTile = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/GasPump.asset";
@@ -39,13 +39,13 @@ namespace SS3D.Systems.Atmospherics.Editor
         // Floor-standing machines file under Machines in the palette by their folder (tile.md, Map Editor palette).
         // Map Editor variant families (palette S6): one folder per family, split by pipe layers.
         private const string InlineFilterTileFolder = TileFolder + "InlineFilterVariants/";
+        private const float InlineFilterLift = 0.218f;
         private const string FilterTileFolder = TileFolder + "FilterVariants/";
         private const string MixerTileFolder = TileFolder + "MixerVariants/";
         private const string MachineTileFolder = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Atmos/";
         private const string ReferenceFolder = "Assets/Content/Data/ObjectAssetReferences/";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
         private const string ItemsDatabaseGuid = "c2644d7b34e956743a0bc485e7ca5e37";
-        private const string PaletteEmissionMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
         private const string InletCap = "InletCap";
         private const string OutletCap = "OutletCap";
         private const string FlowArrow = "FlowArrow";
@@ -153,6 +153,14 @@ namespace SS3D.Systems.Atmospherics.Editor
         {
             BuildFilter("AtmosFilterL2", "FilterL2", sideOnLeft: true, AtmosDevicePipeResolver.InlineLayers, InlineFilterTileFolder);
             BuildFilter("AtmosFilterR2", "FilterR2", sideOnLeft: false, AtmosDevicePipeResolver.InlineLayers, InlineFilterTileFolder);
+            // FilterL2/R2's pivots sit this far above the floor in PipeMachinery.fbx; the others' sit on it.
+            foreach (string inline in new[] { "AtmosFilterL2", "AtmosFilterR2" })
+            {
+                var tile = DB.LoadAssetAtPath<TileObjectSo>(InlineFilterTileFolder + inline + ".asset");
+                tile.placementYOffset = InlineFilterLift;
+                EditorUtility.SetDirty(tile);
+            }
+
             BuildFilter("AtmosFilterL", "FilterL", sideOnLeft: true, AtmosDevicePipeResolver.PlateLayers, FilterTileFolder);
             BuildFilter("AtmosFilterR", "FilterR", sideOnLeft: false, AtmosDevicePipeResolver.PlateLayers, FilterTileFolder);
             BuildMixer("AtmosMixerL", "MixerL", sideOnLeft: true);
@@ -436,42 +444,24 @@ namespace SS3D.Systems.Atmospherics.Editor
             FitMaterials(root.GetComponent<MeshRenderer>(), mesh);
         }
 
-        /// <summary>
-        /// One material per submesh. A slot the renderer lacks takes the FBX's own material for it, and a status strip always
-        /// does: its <c>AtmosStatusLamp.mat</c> (the importer's remap) is what <see cref="AtmosRunningGlow"/> looks for.
-        /// </summary>
+        /// <summary>One material per submesh: a slot the renderer lacks takes the FBX's own material for it.</summary>
         private static void FitMaterials(MeshRenderer renderer, Mesh mesh)
         {
             Material[] materials = renderer.sharedMaterials;
             int kept = materials.Length;
+            if (kept == mesh.subMeshCount)
+                return;
+
             System.Array.Resize(ref materials, mesh.subMeshCount);
             Material[] imported = ImportedMaterials(mesh);
-            bool changed = kept != materials.Length;
-            for (int i = 0; i < materials.Length && i < imported.Length; i++)
-            {
-                Material wanted = materials[i];
-                if (i >= kept || IsStatusLamp(imported[i]))
-                    wanted = imported[i];
-                else if (IsStatusLamp(materials[i]))
-                    wanted = DB.LoadAssetAtPath<Material>(PaletteEmissionMaterial); // the pump template's strip on art without one
-
-                if (wanted != materials[i])
-                {
-                    materials[i] = wanted;
-                    changed = true;
-                }
-            }
-
-            if (changed)
-                renderer.sharedMaterials = materials;
+            for (int i = kept; i < materials.Length && i < imported.Length; i++)
+                materials[i] = imported[i];
+            renderer.sharedMaterials = materials;
         }
-
-        private static bool IsStatusLamp(Material material) =>
-            material != null && material.name.StartsWith(AtmosRunningGlow.StatusLampMaterialPrefix, System.StringComparison.Ordinal);
 
         private static Material[] ImportedMaterials(Mesh mesh)
         {
-            foreach (Object asset in DB.LoadAllAssetsAtPath(MachineryModel))
+            foreach (Object asset in DB.LoadAllAssetsAtPath(DB.GetAssetPath(mesh)))
             {
                 // A mesh with shape keys imports under a SkinnedMeshRenderer, the rest under a MeshFilter.
                 if (asset is SkinnedMeshRenderer skinned && skinned.sharedMesh == mesh)

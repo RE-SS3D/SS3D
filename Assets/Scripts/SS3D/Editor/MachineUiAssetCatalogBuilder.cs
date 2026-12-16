@@ -120,6 +120,9 @@ namespace SS3D.Editor
             VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
             StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
 
+            VisualTreeAsset supermatterMonitorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.SupermatterMonitorTemplate, missing);
+            StyleSheet supermatterMonitorStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.SupermatterMonitorTemplateStyle, missing);
+
             if (missing.Count > 0)
             {
                 error = "Machine UI asset catalog rebuild failed. Missing assets:\n- "
@@ -194,7 +197,9 @@ namespace SS3D.Editor
                 cargoConsoleStyle,
                 cargoConsoleComponents,
                 wirePanelTemplate,
-                wirePanelStyle);
+                wirePanelStyle,
+                supermatterMonitorTemplate,
+                supermatterMonitorStyle);
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

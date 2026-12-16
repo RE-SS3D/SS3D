@@ -55,9 +55,9 @@ namespace SS3D.Tests.EditMode.Matter
             },
         };
 
-        private static readonly Regex ReactiveAccount = new(@"\bMatterAccount\s*\.\s*(?:Fire|Metabolism)\b", RegexOptions.Compiled);
+        private static readonly Regex ReactiveAccount = new(@"\bMatterAccount\s*\.\s*(?:Fire|Metabolism|Supermatter)\b", RegexOptions.Compiled);
 
-        // Who may move matter or heat to or from the fire and metabolism accounts. A reaction is a recipe in the registry
+        // Who may move matter or heat to or from the fire, metabolism and supermatter accounts. A reaction is a recipe in the registry
         // instead (phase 6), which the ledger runs; a new entry here needs a reason that isn't one.
         private static readonly string[] ReactiveAccountFiles =
         {
@@ -70,6 +70,8 @@ namespace SS3D.Tests.EditMode.Matter
             // Bodies: the breath's swap, what the blood clears, and what a body makes to bleed and excrete.
             "Health/HealthEnvironmentExposure.cs", "Health/BodyReagents.cs", "Health/Gib/GibPools.cs", "Health/Gib/HumanGibbing.cs",
             "Cleaning/BodyWaste.cs",
+            // The supermatter: the crystal's waste, and the body it turns to ash.
+            "Supermatter/SupermatterTurfExchange.cs", "Health/Gib/HumanDusting.cs",
         };
 
         private static string Systems => Path.Combine(Application.dataPath, "Scripts", "SS3D", "Systems");

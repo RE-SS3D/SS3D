@@ -465,6 +465,23 @@ namespace EditorTests
             StringAssert.DoesNotContain("holding", model.StatusSubline);
         }
 
+        [Test]
+        public void PumpSnapshotMapper_Thermomachine_ShowsKelvinAndCelsius()
+        {
+            PumpInterfaceSnapshot snapshot = CreatePumpSnapshot();
+            snapshot.Regulation = (byte)PumpRegulation.Temperature;
+            snapshot.TargetOutletPressureKpa = 73;
+            snapshot.InletPressureKpa = 293.15f;
+            snapshot.Powered = true;
+            snapshot.Connected = true;
+
+            PumpInterfaceViewModel model = PumpInterfaceSnapshotMapper.ToViewModel(snapshot);
+
+            Assert.AreEqual("73 K (-200 °C)", model.TargetValueText);
+            Assert.AreEqual("73 K (-200 °C)", model.OutletPressureText);
+            Assert.AreEqual("293.2 K (20 °C)", model.InletPressureText);
+        }
+
         [TestCase(false, "Closed — no throughput.")]
         [TestCase(true, "Open — both sides at the same pressure.")]
         public void PumpSnapshotMapper_Valve_DescribesItsPosition(bool open, string expected)

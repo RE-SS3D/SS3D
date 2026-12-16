@@ -20,7 +20,8 @@ namespace SS3D.Interactions
             {
                 new ToggleInteraction
                 {
-                    CanInteractCallback = _ => GetState() || !TryGetComponent(out IToggleGate gate) || gate.MayTurnOn,
+                    CanInteractCallback = _ => !(TryGetComponent(out IToggleLock toggleLock) && toggleLock.ToggleLocked)
+                        && (GetState() || !TryGetComponent(out IToggleGate gate) || gate.MayTurnOn),
                 },
             };
 

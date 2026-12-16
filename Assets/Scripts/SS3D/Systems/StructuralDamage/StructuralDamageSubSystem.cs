@@ -210,7 +210,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(epicenter, yield);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
                     BlastFlameTiles.Pack(epicenter, _lastBlastForces));
                 DemolishWithin(start);
             }
@@ -243,7 +243,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(target, 240f);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
                 DemolishWithin(start);
             }
             finally

@@ -53,6 +53,9 @@ namespace SS3D.UI.MachineInterface
         private static readonly Color TextPrimary = Hex(0xe8e6e3);
         private static readonly Color TextSecondary = Hex(0x9a9690);
 
+        /// <summary>/tg/'s scanner line "Subject is irradiated", on the sub-title.</summary>
+        public const string IrradiatedSuffix = " · Subject is irradiated";
+
         public static HealthScanViewModel ToViewModel(HealthScanSnapshot snapshot)
         {
             string title = string.IsNullOrEmpty(snapshot.DeviceTitle) ? HealthScanViewModel.DefaultDeviceTitle : snapshot.DeviceTitle;
@@ -62,7 +65,8 @@ namespace SS3D.UI.MachineInterface
                 ModelLabel = string.IsNullOrEmpty(snapshot.ModelLabel) ? HealthScanViewModel.DefaultModelLabel : snapshot.ModelLabel,
                 DeviceTitle = title,
                 TitleText = $"Vitals Scan — {subject}",
-                SubText = snapshot.Live ? "Live Scan · Full Body" : "Out of Range · Last Reading",
+                SubText = (snapshot.Live ? "Live Scan · Full Body" : "Out of Range · Last Reading")
+                    + (snapshot.Irradiated ? IrradiatedSuffix : string.Empty),
                 FooterText = $"SS3D Vitals Scan Unit — Model {title}",
             };
 

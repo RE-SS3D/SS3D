@@ -1,0 +1,110 @@
+using NUnit.Framework;
+using SS3D.Systems.Atmospherics;
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace EditorTests.Supermatter
+{
+    /// <summary>
+    /// The engine as a whole on the real atmos grid, with combustion (supermatter-engine.plan.md balance-tests,
+    /// Done when rows 1–3). These hold the heat-exchange and thermomachine constants to the target: the
+    /// standard N₂ loop holds a 1500 MeV crystal with margin, and neglect ends in a delamination.
+    /// </summary>
+    public class SupermatterBalanceTests
+    {
+        private const int HeatExchangeSegments = 20;
+        private const float ChamberNitrogenPerCell = 200f;
+        private const float LoopNitrogen = 1500f;
+        private const float StandardPower = 1500f;
+
+        private List<GameObject> _instantiated;
+        private SupermatterEngineRig _rig;
+
+        [SetUp]
+        public void SetUp() => _instantiated = new List<GameObject>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            _rig?.Dispose();
+            _rig = null;
+            foreach (GameObject go in _instantiated)
+                Object.DestroyImmediate(go);
+            _instantiated.Clear();
+        }
+
+        [Test]
+        public void NitrogenEngine_At1500MeV_HoldsIntegrity_InAWorkingLoop()
+        {
+            _rig = BuildEngine();
+            _rig.EmitterHoldMeV = StandardPower;
+
+            RunLogged(600f);
+
+            Assert.AreEqual(100f, _rig.Model.IntegrityPercent, 0.01f, _rig.Describe());
+            Assert.Less(_rig.Model.Gas.Temperature, 0.8f * _rig.Model.TemperatureLimit, "margin below the limit: " + _rig.Describe());
+            Assert.Greater(_rig.WasteFiltered, 0f, "the filter took waste out");
+        }
+
+        [Test]
+        public void Blackout_WithOnlyTheHeatExchangers_DoesNotDelaminate()
+        {
+            _rig = BuildEngine();
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.Run(120f);
+
+            // Emitters and freezer lose power; the pump and the space loop keep going.
+            _rig.EmitterHoldMeV = 0f;
+            _rig.FreezerOn = false;
+            RunLogged(600f);
+
+            Assert.Greater(_rig.Model.IntegrityPercent, 50f, _rig.Describe());
+            Assert.Less(_rig.Model.InternalEnergy, StandardPower, "power decays without emitters");
+        }
+
+        [Test]
+        public void StoppedLoop_EndsInADelamination()
+        {
+            _rig = BuildEngine();
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.Run(60f);
+
+            _rig.PumpOn = false;
+            _rig.FilterOn = false;
+            _rig.FreezerOn = false;
+            RunLogged(3600f, rig => rig.Model.PastExplosionPoint);
+
+            Assert.IsTrue(_rig.Model.PastExplosionPoint, _rig.Describe());
+        }
+
+        [Test]
+        public void UnfilteredWaste_IgnitesTheChamber_AndIntegrityFalls()
+        {
+            _rig = BuildEngine();
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.FilterOn = false;
+
+            RunLogged(1800f, rig => rig.Model.IntegrityPercent < 90f);
+
+            Assert.Greater(_rig.ChamberMoles(AtmosConstants.CarbonDioxide), 1f, "plasma burned in the chamber: " + _rig.Describe());
+            Assert.Less(_rig.Model.IntegrityPercent, 90f, _rig.Describe());
+        }
+
+        private SupermatterEngineRig BuildEngine() =>
+            new(_instantiated, HeatExchangeSegments, ChamberNitrogenPerCell, LoopNitrogen);
+
+        private void RunLogged(float seconds, System.Func<SupermatterEngineRig, bool> stop = null)
+        {
+            const float logEvery = 60f;
+            for (float run = 0f; run < seconds; run += logEvery)
+            {
+                bool stopped = false;
+                _rig.Run(Mathf.Min(logEvery, seconds - run), rig => stopped = stop != null && stop(rig));
+                Debug.Log($"[SM balance] {TestContext.CurrentContext.Test.Name}: {_rig.Describe()}");
+                if (stopped)
+                    return;
+            }
+        }
+    }
+}

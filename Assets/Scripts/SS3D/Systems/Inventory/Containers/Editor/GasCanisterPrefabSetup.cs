@@ -210,7 +210,11 @@ namespace SS3D.Systems.Atmospherics.Editor
 
                 // /tg/ canisters start unanchored; the large tanks are stationary.
                 if (!variant.Large)
+                {
                     FurnitureDragPrefabSetup.Apply(root);
+                    // A wrench fastens it to a connector port under it (atmospherics.md §6).
+                    root.AddComponent<SS3D.Systems.Furniture.CanisterPortFastener>();
+                }
 
                 var placed = new SerializedObject(root.GetComponent<PlacedTileObject>());
                 placed.FindProperty("_asset").objectReferenceValue = null;

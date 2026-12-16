@@ -156,14 +156,11 @@ namespace SS3D.Systems.Testing
         /// </summary>
         public static IEnumerator Capture(string outputPath, string fileName, Action first = null)
         {
-            if (!Debug.isDebugBuild || UnityEngine.Application.isEditor || string.IsNullOrEmpty(outputPath))
+            if (!BeginCapture(outputPath, fileName))
             {
                 yield break;
             }
 
-            Profiler.logFile = Path.Combine(Path.GetDirectoryName(outputPath) ?? ".", fileName);
-            Profiler.enableBinaryLog = true;
-            Profiler.enabled = true;
             yield return null;
             yield return null;
             first?.Invoke();
@@ -174,6 +171,26 @@ namespace SS3D.Systems.Testing
                 yield return null;
             }
 
+            EndCapture();
+        }
+
+        /// <summary>Starts writing a Profiler capture beside <paramref name="outputPath"/>; false, and nothing started, outside a development player.</summary>
+        public static bool BeginCapture(string outputPath, string fileName)
+        {
+            if (!Debug.isDebugBuild || UnityEngine.Application.isEditor || string.IsNullOrEmpty(outputPath))
+            {
+                return false;
+            }
+
+            Profiler.logFile = Path.Combine(Path.GetDirectoryName(outputPath) ?? ".", fileName);
+            Profiler.enableBinaryLog = true;
+            Profiler.enabled = true;
+            return true;
+        }
+
+        /// <summary>Stops the capture <see cref="BeginCapture"/> started.</summary>
+        public static void EndCapture()
+        {
             Profiler.enabled = false;
             Profiler.enableBinaryLog = false;
             Profiler.logFile = string.Empty;

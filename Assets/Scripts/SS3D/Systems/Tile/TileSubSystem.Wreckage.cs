@@ -42,21 +42,22 @@ namespace SS3D.Systems.Tile
         }
 
         [Server]
-        public void ServerAddSteelWreckage(SteelWreckageRecord record)
+        /// <param name="fromBlast">A blast broke it: clients hear its break as the blast's debris.</param>
+        public void ServerAddSteelWreckage(SteelWreckageRecord record, bool fromBlast)
         {
             RemoveWreckage(record.Coord, record.Layer);
             _steelWreckage.Add(record);
             // Host presentation must not depend on a SyncList client callback.
             if (IsClientInitialized) RefreshWreckage();
-            RpcSteelBreakup(record);
+            RpcSteelBreakup(record, fromBlast);
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void RpcSteelBreakup(SteelWreckageRecord record)
+        private void RpcSteelBreakup(SteelWreckageRecord record, bool fromBlast)
         {
             if (IsClientInitialized && _wreckageView != null) _wreckageView.BreakApart(record);
             if (IsClientInitialized && _structuralAudio != null)
-                _structuralAudio.OnSteelBreakup(record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f));
+                _structuralAudio.OnSteelBreakup(record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f), fromBlast);
         }
 
         /// <summary>Replicated, so clients can show "Clear the wreckage first" on the ghost.</summary>

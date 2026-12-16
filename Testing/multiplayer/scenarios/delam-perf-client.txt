@@ -1,0 +1,10 @@
+# Client side of mppm:delam-perf: joins the round and stays in it while the host delaminates the supermatter, so the
+# blast's despawns and the wreckage cross a real transport.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+wait_seconds 90

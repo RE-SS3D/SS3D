@@ -27,6 +27,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
         [SingleWriter()]
         public float Temperature { get; set; }
 
+        private MatterLedger _ledger;
+
         /// <summary>The cells it vents into, for the gas slots and specific heats the ledger moves its gas by.</summary>
         public AtmosLedgerSite Cells { get; set; }
 
@@ -35,6 +37,35 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public float TotalMoles => AtmosPipeThermo.GetTotalMoles(Moles, Moles.Length);
 
         public float PressureKpa => AtmosPipeThermo.GetPressure(Moles, Temperature, Volume, Moles.Length);
+
+        /// <summary>
+        /// Its site on the cells' ledger, joining it first (and leaving the one before when the ledger changed); false while
+        /// there is none. Every move of its gas starts here.
+        /// </summary>
+        public bool TryJoin(AtmosLedgerSite cells, out MatterSite site)
+        {
+            site = default;
+            MatterLedger ledger = cells?.Ledger;
+            if (ledger == null)
+                return false;
+
+            if (!ReferenceEquals(ledger, _ledger))
+            {
+                Leave();
+                _ledger = ledger;
+            }
+
+            Cells = cells;
+            site = MatterSite.Canister(ledger.Holders(MatterSiteKind.Canister).Register(this));
+            return true;
+        }
+
+        /// <summary>Takes it off its ledger: the canister is going away.</summary>
+        public void Leave()
+        {
+            _ledger?.Holders(MatterSiteKind.Canister).Unregister(this);
+            _ledger = null;
+        }
 
         /// <summary>Fills to <paramref name="pressureKpa"/> in the given shares (normalised), replacing what was there.</summary>
         [SingleWriter("SS3D.Systems.Atmospherics.Canisters.GasCanister")]

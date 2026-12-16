@@ -407,7 +407,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             var mesh = UnityEngine.Object.Instantiate(source.sharedMesh);
             mesh.name = source.name + "Worn";
-            var weights = mesh.boneWeights;
+            // Every influence, not the legacy four: the radiation gear is exported with up to 12 per vertex.
+            BoneWeight1[] weights = mesh.GetAllBoneWeights().ToArray();
+            byte[] counts = mesh.GetBonesPerVertex().ToArray();
             var map = source.bones.Select(b => {
                 var bone = b;
                 while (bone != null && !target.bones.Any(t => t.name == bone.name)) bone = bone.parent;
@@ -417,19 +419,25 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             var vertices = mesh.vertices;
             var normals = mesh.normals;
             var transforms = source.bones.Select((b, i) => target.sharedMesh.bindposes[map[i]].inverse * source.sharedMesh.bindposes[i]).ToArray();
+            int start = 0;
             for (int i = 0; i < vertices.Length; i++)
             {
-                var w = weights[i];
-                int[] ids = { w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3 };
-                float[] amounts = { w.weight0, w.weight1, w.weight2, w.weight3 };
                 Vector3 v = Vector3.zero, n = Vector3.zero;
-                for (int j = 0; j < 4; j++) if (amounts[j] > 0f)
-                { v += transforms[ids[j]].MultiplyPoint3x4(vertices[i]) * amounts[j]; n += transforms[ids[j]].MultiplyVector(normals[i]) * amounts[j]; }
+                for (int j = start; j < start + counts[i]; j++)
+                {
+                    BoneWeight1 w = weights[j];
+                    if (w.weight > 0f)
+                    { v += transforms[w.boneIndex].MultiplyPoint3x4(vertices[i]) * w.weight; n += transforms[w.boneIndex].MultiplyVector(normals[i]) * w.weight; }
+                    w.boneIndex = map[w.boneIndex];
+                    weights[j] = w;
+                }
                 vertices[i] = v; normals[i] = n.normalized;
-                w.boneIndex0 = map[w.boneIndex0]; w.boneIndex1 = map[w.boneIndex1];
-                w.boneIndex2 = map[w.boneIndex2]; w.boneIndex3 = map[w.boneIndex3]; weights[i] = w;
+                start += counts[i];
             }
-            mesh.vertices = vertices; mesh.normals = normals; mesh.boneWeights = weights;
+            mesh.vertices = vertices; mesh.normals = normals;
+            using (var perVertex = new Unity.Collections.NativeArray<byte>(counts, Unity.Collections.Allocator.Temp))
+            using (var all = new Unity.Collections.NativeArray<BoneWeight1>(weights, Unity.Collections.Allocator.Temp))
+                mesh.SetBoneWeights(perVertex, all);
             mesh.bindposes = target.sharedMesh.bindposes;
             mesh.RecalculateBounds();
             return mesh;

@@ -7355,6 +7355,7 @@ GameObject:
   - component: {fileID: 8274663554973818138}
   - component: {fileID: 8832273843761386658}
   - component: {fileID: 6856016578994995}
+  - component: {fileID: 3085790217391912724}
   - component: {fileID: 6490054982335700285}
   - component: {fileID: 8987133010405415791}
   - component: {fileID: 887425984682479353}
@@ -8074,6 +8075,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.CharacterSoot
   _health: {fileID: 5857269694861021747}
   _clothes: {fileID: 6258404136566216916}
+--- !u!114 &3085790217391912724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7aed7205aeeecd0039ad5df104020a09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.BodyRadiation
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
 --- !u!114 &6490054982335700285
 MonoBehaviour:
   m_ObjectHideFlags: 0

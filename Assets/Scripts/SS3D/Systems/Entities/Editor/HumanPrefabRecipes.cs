@@ -49,6 +49,7 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
@@ -71,6 +72,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyReagents (stomach and blood): {(bodyReagentsWired ? "wired" : "already wired")}.\n" +
                 $"Body waste (vomit, pee, poop): {(wasteWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
+                $"BodyRadiation: {(radiationAdded ? "added" : "already present")}.\n" +
                 $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
@@ -99,6 +101,7 @@ namespace SS3D.Systems.Entities.Editor
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
@@ -120,6 +123,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"BodyReagents {(bodyReagentsWired ? "wired" : "already wired")}; " +
                 $"body waste {(wasteWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
+                $"BodyRadiation {(radiationAdded ? "added" : "already present")}; " +
                 $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
