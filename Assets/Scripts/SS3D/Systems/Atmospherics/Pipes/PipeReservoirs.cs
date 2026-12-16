@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -8,7 +9,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// (<see cref="ReleaseBase"/> + its place in <see cref="GasPipeNetworkRegistry.PendingReleases"/>) until the pipe tick
     /// lets it onto its tile; a release gives gas and takes none.
     /// </summary>
-    public sealed class PipeReservoirs : IMatterReservoirs
+    public sealed class PipeReservoirs : IReactiveReservoirs
     {
         /// <summary>Release sites start past every network id (ids are 16-bit).</summary>
         public const int ReleaseBase = 0x10000;
@@ -25,6 +26,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public static MatterSite Network(GasPipeNetworkId id) => MatterSite.Pipe(id.Value);
 
         public static MatterSite Release(int pending) => MatterSite.Pipe(ReleaseBase + pending);
+
+        /// <inheritdoc/>
+        public void CopySites(List<int> into)
+        {
+            foreach (GasPipeNetworkRecord network in _registry.NetworkRecords)
+            {
+                into.Add(network.Id.Value);
+            }
+        }
 
         /// <inheritdoc/>
         public double Total(ushort reagent)

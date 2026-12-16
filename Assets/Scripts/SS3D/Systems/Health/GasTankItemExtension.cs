@@ -21,7 +21,7 @@ namespace SS3D.Systems.Health
     /// bursts (/tg/ <c>tanks.dm</c>). The server owns the moles, temperature and holes; clients see fill, pressure, leak
     /// level and holes. It leaks onto its carrier's tile while held, equipped or dropped.
     /// A ledger holder (2026-12_matter-model.md, Decision 73): a breath, a leak, a burst and every joule it warms by go
-    /// through the exchange ledger. Nothing fills a tank yet, so its gas only leaves.
+    /// through the exchange ledger. Nothing fills a tank yet: its gas leaves, or burns in it to carbon dioxide (Decision 101).
     /// </summary>
     [MatterReservoir]
     public class GasTankItemExtension : NetworkBehaviour, IExamineContentProvider, IAtmosTurfDevice,
@@ -307,6 +307,7 @@ namespace SS3D.Systems.Health
             reagent == ReagentRegistry.None ? 0f
             : reagent == CoreReagents.Oxygen ? _contents.OxygenMoles
             : reagent == CoreReagents.Plasma ? _contents.PlasmaMoles
+            : reagent == CoreReagents.CarbonDioxide ? _contents.CarbonDioxideMoles
             : 0f;
 
         public bool Accepts(ushort reagent) => false;
@@ -319,21 +320,19 @@ namespace SS3D.Systems.Health
                 return 0f;
             }
 
-            if (reagent == CoreReagents.Oxygen)
-            {
-                _contents.OxygenMoles -= taken;
-            }
-            else
-            {
-                _contents.PlasmaMoles -= taken;
-            }
-
+            AddMoles(reagent, -taken);
             return HeatOf(reagent, taken, _contents.Temperature);
         }
 
         public void Put(ushort reagent, float moles, float joules)
         {
-            // Nothing fills a tank: Accepts refuses every reagent, so the ledger never calls this.
+            // Accepts refuses every transfer: only what a reaction in the tank makes comes this way.
+            TryGetHeat(out float kelvin, out float capacity);
+            AddMoles(reagent, moles);
+            if (TryGetHeat(out _, out float after))
+            {
+                _contents.Kelvin = (kelvin * capacity + joules) / after;
+            }
         }
 
         public float HeatOf(ushort reagent, float moles, float kelvin)
@@ -345,7 +344,8 @@ namespace SS3D.Systems.Health
         public bool TryGetHeat(out float kelvin, out float capacity)
         {
             kelvin = _contents.Temperature;
-            capacity = HeatOf(CoreReagents.Oxygen, _contents.OxygenMoles, 1f) + HeatOf(CoreReagents.Plasma, _contents.PlasmaMoles, 1f);
+            capacity = HeatOf(CoreReagents.Oxygen, _contents.OxygenMoles, 1f) + HeatOf(CoreReagents.Plasma, _contents.PlasmaMoles, 1f)
+                + HeatOf(CoreReagents.CarbonDioxide, _contents.CarbonDioxideMoles, 1f);
             return capacity > 0f;
         }
 
@@ -447,9 +447,36 @@ namespace SS3D.Systems.Health
 
             float share = Mathf.Min(moles, total) / total;
             float moved = _ledger.TransferNow(tank, to, CoreReagents.Oxygen, _contents.OxygenMoles * share)
-                + _ledger.TransferNow(tank, to, CoreReagents.Plasma, _contents.PlasmaMoles * share);
+                + _ledger.TransferNow(tank, to, CoreReagents.Plasma, _contents.PlasmaMoles * share)
+                + _ledger.TransferNow(tank, to, CoreReagents.CarbonDioxide, _contents.CarbonDioxideMoles * share);
             SyncGasMetadata();
             return moved;
+        }
+
+        private void AddMoles(ushort reagent, float moles)
+        {
+            if (reagent == CoreReagents.Oxygen)
+            {
+                _contents.OxygenMoles += moles;
+            }
+            else if (reagent == CoreReagents.Plasma)
+            {
+                _contents.PlasmaMoles += moles;
+            }
+            else if (reagent == CoreReagents.CarbonDioxide)
+            {
+                _contents.CarbonDioxideMoles += moles;
+            }
+        }
+
+        private byte DominantGas()
+        {
+            if (_contents.CarbonDioxideMoles > Mathf.Max(_contents.OxygenMoles, _contents.PlasmaMoles))
+            {
+                return (byte)AtmosConstants.CarbonDioxide.Value;
+            }
+
+            return (byte)(_contents.PlasmaMoles > _contents.OxygenMoles ? AtmosConstants.Plasma.Value : AtmosConstants.Oxygen.Value);
         }
 
         private void SyncGasMetadata()
@@ -463,9 +490,7 @@ namespace SS3D.Systems.Health
 
             byte dominant = _contents.TotalMoles <= 0.0001f
                 ? GasCanister.NoGas
-                : _contents.PlasmaMoles > _contents.OxygenMoles
-                    ? (byte)AtmosConstants.Plasma.Value
-                    : (byte)AtmosConstants.Oxygen.Value;
+                : DominantGas();
             if (_gas.Value != dominant)
                 _gas.Value = dominant;
 
@@ -493,7 +518,8 @@ namespace SS3D.Systems.Health
             if (_leakFlow.Value != level)
                 _leakFlow.Value = level;
 
-            SyncPressure();
+            // A burn changes the mix between ticks, not only the pressure.
+            SyncGasMetadata();
         }
 
         private bool TryResolveCoord(out TileCoord coord)

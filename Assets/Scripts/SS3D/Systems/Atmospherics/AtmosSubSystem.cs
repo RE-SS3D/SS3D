@@ -71,12 +71,8 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public static SimulationChannel Channel => MatterTick.Atmos;
 
-        /// <summary>The debug pause: holds the atmos channel and the matter tick's exchange, so no ticks build up while it's set.</summary>
-        public bool SimulationPaused
-        {
-            get => Channel.Paused;
-            set => Channel.Paused = MatterTick.Exchange.Paused = value;
-        }
+        /// <summary>The debug pause (<see cref="MatterTick.AirPaused"/>).</summary>
+        public bool SimulationPaused { get => MatterTick.AirPaused; set => MatterTick.AirPaused = value; }
 
         public float LastTickMilliseconds { get; private set; }
 
@@ -203,7 +199,8 @@ namespace SS3D.Systems.Atmospherics
                 tileSubSystem.CurrentMap.MapId,
                 gasTypeCount,
                 specificHeats,
-                molarMasses);
+                molarMasses,
+                AtmosGasReactions.ForServer(reagents));
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
             tileSubSystem.RegisterTileMutationObserver(_tileObserver);
@@ -305,8 +302,7 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || _simulation == null)
                 return;
 
-            Channel.Step();
-            MatterTick.Exchange.Step();
+            MatterTick.StepAir();
         }
 
         public void DebugWakeRegion(TileCoord coord, int radius)
@@ -331,11 +327,13 @@ namespace SS3D.Systems.Atmospherics
 
         private void SimTick()
         {
+            bool audited = MatterAudit.Begin("SS3D.Atmos.Tick", LedgerSite?.Ledger);
             float started = Time.realtimeSinceStartup;
 
             using (SimPerformanceMarker.Auto())
             {
                 _simulation.Tick(AtmosConstants.TickInterval);
+                LedgerSite?.BookOutstanding();
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
@@ -344,6 +342,8 @@ namespace SS3D.Systems.Atmospherics
                 TickWind();
                 TickScorch();
             }
+
+            if (audited) MatterAudit.End();
 
             using (UploadPerformanceMarker.Auto())
             {

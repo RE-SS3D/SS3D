@@ -16,6 +16,7 @@ namespace SS3D.Systems.Substances
         private static ushort CachedFeces = ReagentRegistry.None;
         private static ushort CachedOxygen = ReagentRegistry.None;
         private static ushort CachedPlasma = ReagentRegistry.None;
+        private static ushort CachedCarbonDioxide = ReagentRegistry.None;
 
         public static ushort Blood => Resolve() ? CachedBlood : ReagentRegistry.None;
 
@@ -30,6 +31,8 @@ namespace SS3D.Systems.Substances
         public static ushort Oxygen => Resolve() ? CachedOxygen : ReagentRegistry.None;
 
         public static ushort Plasma => Resolve() ? CachedPlasma : ReagentRegistry.None;
+
+        public static ushort CarbonDioxide => Resolve() ? CachedCarbonDioxide : ReagentRegistry.None;
 
         private static bool Resolve()
         {
@@ -48,6 +51,7 @@ namespace SS3D.Systems.Substances
                 CachedFeces = registry.IndexOf(ReagentIds.Feces);
                 CachedOxygen = registry.IndexOf(ReagentIds.Oxygen);
                 CachedPlasma = registry.IndexOf(ReagentIds.Plasma);
+                CachedCarbonDioxide = registry.IndexOf(ReagentIds.CarbonDioxide);
                 Resolved = registry;
             }
 

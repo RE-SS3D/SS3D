@@ -20,6 +20,7 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private ReagentRegistry _registry;
 
+        private readonly GasReactionStage _gasReactions = new();
         private ReactionResolver _resolver;
         private readonly List<SubstanceContainer> _containers = new();
         private readonly List<SubstanceContainer> _awake = new();
@@ -44,6 +45,10 @@ namespace SS3D.Systems.Substances
         /// <summary>The floor under the air, for condensation (Decision 70); set by the liquids system on the server.</summary>
         public ICellFloor CellFloor { get; set; }
         public ReactionResolver Resolver => _resolver;
+
+        /// <summary>Every recipe, compiled (Decision 89).</summary>
+        public RecipeTable Table { get; private set; }
+
         public IReadOnlyList<RecipeDefinition> Recipes => _registry != null ? _registry.Recipes : Array.Empty<RecipeDefinition>();
 
         /// <summary>Server: containers trading heat now.</summary>
@@ -63,11 +68,13 @@ namespace SS3D.Systems.Substances
             Ledger.Bind(MatterSiteKind.Container, _containerSites);
             Ledger.Bind(MatterSiteKind.Cell, _cells);
             MatterTick.Exchange.Subscribe(RunExchange);
+            MatterTick.Reactions.Subscribe(RunReactions);
         }
 
         public override void OnStopServer()
         {
             MatterTick.Exchange.Unsubscribe(RunExchange);
+            MatterTick.Reactions.Unsubscribe(RunReactions);
             Ledger = null;
             _containerSites.Clear();
             _containers.Clear();
@@ -131,6 +138,23 @@ namespace SS3D.Systems.Substances
             ExchangePosting?.Invoke(ledger);
             ledger.Exchange();
             ExchangeGranted?.Invoke(ledger);
+            if (audited)
+            {
+                MatterAudit.End();
+            }
+        }
+
+        /// <summary>Server: the reactions stage: gas in pipes, canisters and tanks (Decision 101); the floor's fires run beside it.</summary>
+        private void RunReactions()
+        {
+            MatterLedger ledger = Ledger;
+            if (!IsServerInitialized || ledger == null || Table == null)
+            {
+                return;
+            }
+
+            bool audited = MatterAudit.Begin("SS3D.Matter.Reactions", ledger);
+            _gasReactions.Run(ledger, Table, MatterTick.Seconds);
             if (audited)
             {
                 MatterAudit.End();
@@ -210,7 +234,8 @@ namespace SS3D.Systems.Substances
         public void RebuildResolver()
         {
             _registry?.Initialize();
-            _resolver = new ReactionResolver(_registry, Recipes);
+            Table = new RecipeTable(_registry, Recipes);
+            _resolver = new ReactionResolver(_registry, Table);
         }
     }
 }

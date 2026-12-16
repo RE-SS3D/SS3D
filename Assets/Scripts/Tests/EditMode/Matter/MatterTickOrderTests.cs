@@ -9,7 +9,7 @@ namespace SS3D.Tests.EditMode.Matter
 {
     /// <summary>
     /// The matter tick runs in the model's order (2026-12_matter-model.md, The matter tick, Decision 60 (4)): atmos, then floor
-    /// liquid, then the exchange (phase 5), then reactions (phase 6), whichever system starts first. Each stage's channel comes
+    /// liquid, then the exchange, then reactions, whichever system starts first. Each stage's channel comes
     /// from <see cref="MatterTick"/>; asking the clock for one under another order throws.
     /// </summary>
     public sealed class MatterTickOrderTests
@@ -25,6 +25,7 @@ namespace SS3D.Tests.EditMode.Matter
         public void TheStages_FireInTheModelsOrder_WhicheverIsCreatedFirst()
         {
             var fired = new List<string>();
+            MatterTick.Reactions.Subscribe(() => fired.Add("reactions"));
             MatterTick.Exchange.Subscribe(() => fired.Add("exchange"));
             MatterTick.Liquids.Subscribe(() => fired.Add("liquids"));
             SimulationClock.GetOrCreate("unrelated", MatterTick.Seconds, pausedByWorldSuspension: true).Subscribe(() => fired.Add("unrelated"));
@@ -34,7 +35,8 @@ namespace SS3D.Tests.EditMode.Matter
 
             Assert.That(fired.IndexOf("atmos"), Is.LessThan(fired.IndexOf("liquids")), string.Join(", ", fired));
             Assert.That(fired.IndexOf("liquids"), Is.LessThan(fired.IndexOf("exchange")), string.Join(", ", fired));
-            Assert.That(fired.IndexOf("exchange"), Is.LessThan(fired.IndexOf("unrelated")), string.Join(", ", fired));
+            Assert.That(fired.IndexOf("exchange"), Is.LessThan(fired.IndexOf("reactions")), string.Join(", ", fired));
+            Assert.That(fired.IndexOf("reactions"), Is.LessThan(fired.IndexOf("unrelated")), string.Join(", ", fired));
         }
 
         [Test]

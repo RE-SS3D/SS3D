@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Substances
         private readonly IMatterReservoirs[] _reservoirs = new IMatterReservoirs[(int)MatterSiteKind.External + 1];
         private readonly int _reagentCount;
         private readonly double[] _accountMoles;
+        private readonly double[] _converted;
         private readonly double[] _accountJoules = new double[MatterSite.AccountCount];
 
         private readonly List<Entry> _pending = new();
@@ -51,12 +53,14 @@ namespace SS3D.Systems.Substances
         private readonly List<int> _order = new();
         private readonly List<float> _groupScale = new();
         private readonly List<MatterRecord> _journal = new();
+        private readonly List<int> _siteIndices = new();
         private readonly Comparison<int> _byGroup;
 
         public MatterLedger(int reagentCount)
         {
             _reagentCount = Mathf.Max(1, reagentCount);
             _accountMoles = new double[MatterSite.AccountCount * _reagentCount];
+            _converted = new double[_reagentCount];
             _byGroup = CompareGroups;
         }
 
@@ -81,7 +85,9 @@ namespace SS3D.Systems.Substances
                 throw new ArgumentException($"{kind} has no reservoirs to bind.", nameof(kind));
             }
 
+            MatterAudit.Joined(this, _reservoirs[(int)kind], -1);
             _reservoirs[(int)kind] = reservoirs;
+            MatterAudit.Joined(this, reservoirs, 1);
         }
 
         /// <summary>
@@ -117,6 +123,7 @@ namespace SS3D.Systems.Substances
             {
                 if (ReferenceEquals(_reservoirs[kind], reservoirs))
                 {
+                    MatterAudit.Joined(this, reservoirs, -1);
                     _reservoirs[kind] = null;
                 }
             }
@@ -200,6 +207,120 @@ namespace SS3D.Systems.Substances
         /// <summary>Moves <paramref name="joules"/> of heat at once, stopping the source at <see cref="ColdestKelvin"/>; returns what moved.</summary>
         public float HeatNow(MatterSite from, MatterSite to, float joules) => ApplyHeat(from, to, joules);
 
+        /// <summary>Joules every recipe has released, less what they took in.</summary>
+        public double ReactedJoules { get; private set; }
+
+        /// <summary>
+        /// Runs up to <paramref name="batches"/> of a recipe at <paramref name="site"/> at once and returns how many ran: its
+        /// scarcest ingredient limits it. A floor reacts with the <paramref name="air"/> over it (Decision 96): an ingredient
+        /// comes from the site if it lies there, else from the air; a product goes to the air if it takes it, else to the site;
+        /// the energy goes to the air, and what heat the ingredients held past their products' goes to the fire account. With
+        /// no air (<c>default</c>) the site keeps it all: a pipe, a canister, a tank.
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Liquids.FloorLiquidLedgerLosses", "SS3D.Systems.Substances.GasReactionStage")]
+        public float React(MatterSite site, MatterSite air, RecipeRow row, float batches)
+        {
+            if (ReservoirsOf(site) == null || (!air.IsNone && ReservoirsOf(air) == null))
+            {
+                return 0f;
+            }
+
+            bool isOpen = !air.IsNone;
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                RecipeRow.Part part = row.Ingredients[i];
+                batches = Mathf.Min(batches, AvailableAt(SourceOf(site, air, part.Reagent), part.Reagent) / part.Moles);
+            }
+
+            for (int i = 0; isOpen && i < row.Results.Count; i++)
+            {
+                ushort product = row.Results[i].Reagent;
+                if (!ReservoirsOf(air).Accepts(air.Index, product) && !ReservoirsOf(site).Accepts(site.Index, product))
+                {
+                    return 0f;
+                }
+            }
+
+            if (!(batches > 0f))
+            {
+                return 0f;
+            }
+
+            MatterSite heated = isOpen ? air : site;
+            float kelvin = SinkKelvin(heated);
+            float carried = 0f;
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                RecipeRow.Part part = row.Ingredients[i];
+                MatterSite from = SourceOf(site, air, part.Reagent);
+                carried += ReservoirsOf(from).Take(from.Index, part.Reagent, batches * part.Moles);
+            }
+
+            for (int i = 0; i < row.Results.Count; i++)
+            {
+                RecipeRow.Part part = row.Results[i];
+                MatterSite to = isOpen && !ReservoirsOf(air).Accepts(air.Index, part.Reagent) ? site : heated;
+                float joules = ReservoirsOf(to).HeatOf(to.Index, part.Reagent, batches * part.Moles, kelvin);
+                ReservoirsOf(to).Put(to.Index, part.Reagent, batches * part.Moles, joules);
+                carried -= joules;
+            }
+
+            float released = batches * row.JoulesPerBatch;
+            if (isOpen)
+            {
+                Book(MatterAccount.Fire, Heat, 0f, carried);
+            }
+            else
+            {
+                released += carried;
+            }
+
+            ReservoirsOf(heated).AddHeat(heated.Index, released);
+            BookConversion(row, batches);
+            return batches;
+        }
+
+        // Where a floor reaction finds a reagent: on the tile, else in its air.
+        private MatterSite SourceOf(MatterSite site, MatterSite air, ushort reagent) =>
+            air.IsNone || AvailableAt(site, reagent) > 0f ? site : air;
+
+        /// <summary>
+        /// Books <paramref name="batches"/> of a recipe that a reservoir ran on its own contents (a container's mix, the cells'
+        /// fire). The moles come from the recipe, not from what the caller did, so one that converts anything else fails the
+        /// audit (Decision 98).
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Substances.SubstanceContainer", "SS3D.Systems.Atmospherics.AtmosLedgerSite")]
+        public void Converted(RecipeRow row, float batches) => BookConversion(row, batches);
+
+        private void BookConversion(RecipeRow row, float batches)
+        {
+            ReactedJoules += (double)batches * row.JoulesPerBatch;
+            for (int i = 0; i < row.Ingredients.Count; i++)
+            {
+                _converted[row.Ingredients[i].Reagent] -= (double)batches * row.Ingredients[i].Moles;
+            }
+
+            for (int i = 0; i < row.Results.Count; i++)
+            {
+                _converted[row.Results[i].Reagent] += (double)batches * row.Results[i].Moles;
+            }
+        }
+
+        /// <summary>
+        /// Books matter or heat that already left the cells for <paramref name="account"/>, or came from it when negative: what
+        /// atmos's jobs vent and what a wall or floor change empties (Decision 99). Nothing else moves beside the ledger.
+        /// </summary>
+        [SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")]
+        public void BookLoss(MatterAccount account, ushort reagent, double moles, double joules)
+        {
+            if (reagent < _reagentCount)
+            {
+                _accountMoles[(int)account * _reagentCount + reagent] += moles;
+            }
+
+            _accountJoules[(int)account] += joules;
+        }
+
         /// <summary>
         /// The exchange stage (Decision 64): matter against the stage's starting state, scaled where a (site, reagent) is short,
         /// in a stable (site, reagent) order; then heat, one pair after another against each pair's current state.
@@ -230,12 +351,30 @@ namespace SS3D.Systems.Substances
             _pending.Clear();
         }
 
+        /// <summary>Every site whose gas reacts on the reactions stage (<see cref="IReactiveReservoirs"/>), replacing what <paramref name="sites"/> held.</summary>
+        public void CopyReactiveSites(List<MatterSite> sites)
+        {
+            sites.Clear();
+            for (int kind = 0; kind < _reservoirs.Length; kind++)
+            {
+                if (_reservoirs[kind] is IReactiveReservoirs reactive)
+                {
+                    _siteIndices.Clear();
+                    reactive.CopySites(_siteIndices);
+                    foreach (int index in _siteIndices)
+                    {
+                        sites.Add(new MatterSite((MatterSiteKind)kind, index));
+                    }
+                }
+            }
+        }
+
         /// <summary>Registry indices the ledger books (its accounts' width).</summary>
         public int ReagentCount => _reagentCount;
 
         /// <summary>
-        /// Moles of <paramref name="reagent"/> in every bound reservoir plus every account's balance: what no move through the
-        /// ledger changes (<see cref="MatterAudit"/>).
+        /// Moles of <paramref name="reagent"/> in every bound reservoir plus every account's balance, less what recipes made of
+        /// it: what no move through the ledger and no booked recipe changes (<see cref="MatterAudit"/>).
         /// </summary>
         public double Census(ushort reagent) => Census(reagent, out _);
 
@@ -259,7 +398,7 @@ namespace SS3D.Systems.Substances
                 stock += Math.Abs(balance);
             }
 
-            return total;
+            return reagent < _reagentCount ? total - _converted[reagent] : total;
         }
 
         /// <summary>Net moles of <paramref name="reagent"/> booked into <paramref name="account"/> (what left the reservoirs for it).</summary>

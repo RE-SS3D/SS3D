@@ -34,6 +34,12 @@ namespace SS3D.Systems.Atmospherics.Jobs
 
         public NativeArray<AtmosEdgeCellScratch> EdgeScratch;
 
+        /// <summary>
+        /// Adds what leaves for space, so the ledger can book it: moles by gas slot, then the joules they carried in the last
+        /// element (<see cref="MaxGasTypes"/> + 1 long).
+        /// </summary>
+        public NativeArray<double> Vented;
+
         public int MaxGasTypes;
         public int GasTypeCount;
         public float DeltaTime;
@@ -114,8 +120,12 @@ namespace SS3D.Systems.Atmospherics.Jobs
                 if (selfPressure < AtmosFluxConstants.MinSimulationPressure && HasDrainSink(cellIndex))
                 {
                     for (int gasId = 0; gasId < GasTypeCount; gasId++)
+                    {
+                        Vented[gasId] += MolesWrite[GetMoleIndex(cellIndex, gasId)];
                         MolesWrite[GetMoleIndex(cellIndex, gasId)] = 0f;
+                    }
 
+                    Vented[MaxGasTypes] += EnergyScratch[cellIndex];
                     EnergyScratch[cellIndex] = 0f;
                     ClearEdges(cellIndex);
 
@@ -370,7 +380,12 @@ namespace SS3D.Systems.Atmospherics.Jobs
 
                 MolesWrite[upwindIndex] -= moved;
                 EnergyScratch[upwind] -= energyMoved;
-                if (!intoVacuum)
+                if (intoVacuum)
+                {
+                    Vented[gasId] += moved;
+                    Vented[MaxGasTypes] += energyMoved;
+                }
+                else
                 {
                     MolesWrite[GetMoleIndex(downwind, gasId)] += moved;
                     EnergyScratch[downwind] += energyMoved;

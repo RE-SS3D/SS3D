@@ -33,6 +33,7 @@ def scenario(result, args):
     lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", f"use_station {args.station} Extended", "ready",
              "start_round", "wait_round Ongoing",
              "embark", "wait_seconds 15", f"matter_output {result.as_posix()}",
+             f"matter_audit {'on' if args.audit else 'off'}",
              f"matter_sample normal {args.seconds}",
              *([f"matter_room {args.room}"] if args.room > 0 else []),
              f"matter_flood {args.tiles} {args.litres}", f"wait_seconds {args.warmup}",
@@ -74,16 +75,20 @@ def run(args):
 
 def report(data):
     rows = ["| Sample | Atmos ms/tick p50 / p95 / max | Liquid ms/tick p50 / p95 / max | Exchange ms/tick p50 / p95 / max | "
-            "Tick frames over quiet, bytes | Active cells | Wet tiles | Errors |", "|---|---|---|---|---|---|---|---|"]
+            "Reactions ms/tick p50 / p95 / max | Tick frames over quiet, bytes | Active cells | Wet tiles | Errors |",
+            "|---|---|---|---|---|---|---|---|---|"]
     notes = []
     for sample in data.get("samples", []):
         atmos, liquids = sample["atmos"], sample["liquids"]
         # The exchange stage (phase 5); a run from before it has none.
         exchange = sample.get("exchange") or {"p50": 0.0, "p95": 0.0, "max": 0.0}
+        # The reactions stage (phase 6), likewise.
+        reactions = sample.get("reactions") or {"p50": 0.0, "p95": 0.0, "max": 0.0}
         extra = max(0.0, sample["tickFrameBytes"] - sample["quietFrameBytes"])
         rows.append(f"| {sample['label']} | {atmos['p50']:.2f} / {atmos['p95']:.2f} / {atmos['max']:.2f} "
                     f"| {liquids['p50']:.2f} / {liquids['p95']:.2f} / {liquids['max']:.2f} "
-                    f"| {exchange['p50']:.2f} / {exchange['p95']:.2f} / {exchange['max']:.2f} | {extra:.0f} "
+                    f"| {exchange['p50']:.2f} / {exchange['p95']:.2f} / {exchange['max']:.2f} "
+                    f"| {reactions['p50']:.2f} / {reactions['p95']:.2f} / {reactions['max']:.2f} | {extra:.0f} "
                     f"| {sample['peakActiveCells']} | {sample['peakWetTiles']} | {sample['errors']} |")
         flood_budget = ROOM_FLOOD_BUDGET_MS if data.get("roomTiles") else STATION_FLOOD_BUDGET_MS
         budget = NORMAL_BUDGET_MS if sample["label"] == "normal" else flood_budget
@@ -121,6 +126,7 @@ def main():
     runner.add_argument("--exe", help="a player to run instead of the one the build step made")
     runner.add_argument("--out", help="results folder (default Logs/perf/matter/<time>)")
     runner.add_argument("--gamescope", action="store_true", help="Linux: run the player in a headless gamescope")
+    runner.add_argument("--audit", action="store_true", help="keep the development-only matter audit on, its census in the tick times")
     runner.add_argument("--station", default="Firststation", help="the map the round loads")
     runner.add_argument("--room", type=int, default=71,
                         help="side of the walled floor laid in space beside the station and flooded (71: 5,041 tiles); "
