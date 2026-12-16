@@ -113,6 +113,7 @@ None of these three invent a new machine-interaction pattern — they're all the
 
 No new permanent chrome — same discipline as every other doc in this project.
 
+- **A held container shows how much it pours** on its hand slot, the way a stack shows its count, and the pour verb says it too ("Pour 10 mL into"). The amount is picked from the held container's menu, where every amount is listed and the current one is marked, so changing it is one pick rather than a count of presses; the use key still steps to the next one, as /tg/'s in-hand click does (`code/modules/reagents/reagent_containers.dm` `attack_self`). No amount is set by holding, timing or scrolling, and every change and every pour says in words how much moved.
 - **Container contents** are legible via hold-examine, matching the existing on-demand readout convention: known contents show name and volume, unanalyzed contents show only color, approximate volume, and state (§7).
 - **Container temperature is a free diegetic property, same as color.** Hold-examine shows a qualitative read — cool, warm, hot, frosted — without needing analysis (§7) to unlock it, and a hot or frosted container renders that state visibly on the object itself (steam, condensation, frost), the same "let the world carry the information" rule the rest of this project already follows.
 - **Active bloodstream reagents** extend the existing organ-status readout (`health.md` §7) with a short list of what's currently metabolizing and roughly how much dose remains — same interaction, more revealed, no new panel.

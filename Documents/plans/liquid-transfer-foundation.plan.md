@@ -15,7 +15,7 @@ todos:
     content: "blind — PR1. Delete PourSubstanceInteraction (only the .cs and HoverClickProbeTests reference it). Rename TransferSubstanceInteraction → PourIntoInteraction ('Pour into', plain-click default). Add FillFromInteraction ('Fill from', radial and item row only, target drainable+open). Both move min(step, loose source volume, target room) from the source's step, server-side. Not offered when the source is empty, the target is full or sealed, or everything is frozen. Server fallback lines, self-only through the action-message popup: 'You pour N mL into the X.', 'You fill the X with N mL from the Y.', 'The X is full.', 'The X is empty.', 'The X is sealed.', 'It's frozen solid.' Observers RPC plays Scoop's slosh clip at the target."
     status: pending
   - id: amount-and-open-verbs
-    content: "blind — PR1. In-hand 'Amount: N mL' (cycles to the next step, says 'Pouring N mL'). In-hand 'Open' on a sealed container (one-way). E order from `_drinkFirst` (owner question b): sealed → Open; drink vessels → Drink, Amount; others → Amount, Drink. The opened canned-air can vents through the existing BoilOff, with no new code; an EditMode test checks it."
+    content: "blind — PR1. Pour amount controls (owner, 2026-12-16: think about game design and accessibility). (1) Always visible: the hand slot shows the held vessel's amount ('10 mL') through the stack-count label (HandsGearStrip.SetHandStackCount generalised to a short slot label), and the verbs name it ('Pour 10 mL into', 'Fill 10 mL from'). (2) Direct pick: the held vessel's item row (and radial) has an 'Amount' category (IRadialCategoryProvider) listing every step, the current one marked; one pick sets it. Check that the item row opens categories as the wheel does; if not, make it. (3) E: next step, wrapping, on vessels whose `_drinkFirst` is off (/tg/ attack_self); drink vessels keep Drink on E. (4) Two rebindable actions, 'Pour amount up' and 'Pour amount down', in the keybind settings, unbound by default (scroll is camera zoom). (5) Every change says 'Pouring N mL'; nothing needs a hold, a timing or a scroll, and nothing is shown by colour alone. In-hand 'Open' on a sealed container (one-way). The opened canned-air can vents through the existing BoilOff, with no new code; an EditMode test checks it. EditMode: the step model (pick, next, previous, wrap, clamp) and the label text."
     status: pending
   - id: drink
     content: "blind — PR1. `SubstanceContainer.TransferToSite(MatterSite, ml, room)` (the same phase-aware shares, TransferNow with the container's kelvin, inside BatchPut) and `BodyReagents.ServerIngestFrom(vessel, ml)` capped by the stomach's room. DrinkInteraction: held, open, self only. A full stomach gets 'You can't drink any more.' No burn from hot drinks, no feeding others (owner question g). EditMode DrinkLedgerTests: moles and joules conserved, census clean, a full stomach takes 0."
@@ -36,7 +36,7 @@ todos:
     content: "blind — PR1. EditMode CanInteract gating per state (empty, full, sealed, frozen, out of range, other hand as target) and the transfer math (caps, steps, the clamp after a list shrinks). Update the substances, liquids and cleaning maps (Tests: networked pour now covered)."
     status: pending
   - id: core-rig
-    content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. MPPM: extend container-host/client so a remote client runs a real Pour into, and host and second view agree on both containers."
+    content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. MPPM: extend container-host/client so a remote client runs a real Pour into, and host and second view agree on both containers. Visual: the hand slot shows the amount; the item row's Amount list picks it."
     status: pending
   - id: vessels
     content: "rig — PR2. Import Beakers.blend, DrinkingGlass.blend and CocktailShaker.blend from SS3D-Art through the prefab recipe: beaker 50 mL (5/10/15/20/25/30/50, default 10), large beaker 100 mL (same + 100), drinking glass 250 mL and shaker 500 mL (10/25/50/100/250, drink-first), all open, LiquidSurface. Item size and weight table rows; place a few on classic-ministation's bar and chemistry tables. EditMode prefab test per vessel (flags, steps, capacity). Owner question a."
@@ -75,7 +75,7 @@ todos:
 
 ## Owner questions
 
-The build follows each recommendation until told otherwise. None blocks.
+The owner agreed to every recommendation on 2026-12-16, and asked that the pour-amount controls be designed for play and accessibility with what the HUD already has (see `amount-and-open-verbs` and chemistry §11).
 
 | | Question | Recommendation | Todos |
 |---|---|---|---|
@@ -96,6 +96,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 
 - §3: drop "drag one container onto another"; dragging moves an item (`inventory-storage.md` §6). Hold and use is /tg/'s `_cup.dm` `interact_with_atom`.
 - §3, new rules: pour into and fill from (/tg/ `_cup.dm` primary and secondary); a set amount per vessel, stepped by the player (/tg/ `reagent_containers.dm` `amount_per_transfer_from_this`, `possible_transfer_amounts`; `sink.dm`); open and sealed containers (/tg/ `__DEFINES/reagents.dm` flags, `soda.dm` `open_soda`); drinking from a held open container (/tg/ `_cup.dm` `try_drink`).
+- §11: a held container shows its pour amount on its slot and in the verb; the amount is picked from a list, stepped by the use key, and never set by holding, timing or scrolling (owner request, 2026-12-16; /tg/ `attack_self`).
 - §10: the dispenser fills the one container placed in it, offers that container's amounts, and has a drinks variant that serves cold (/tg/ `chem_dispenser.dm`, `/drinks`).
 
 ## Decision log
@@ -120,6 +121,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 16 | Resolve reactions once per transfer (BatchPut) | SS3D | chemistry §3–§4 "the resulting mixture" |
 | 17 | Hazards where the vessel is, through the existing paths | SS3D | chemistry §6; matter model phase 2 |
 | 18 | E order by vessel kind, no confirm (owner b) | taste | main-hud §8 |
+| 18a | The amount shows on the hand slot and in the verb name; picked directly from the item row; E and two unbound rebindable keys step it; never by hold, timing, scroll or colour alone | taste (owner asked, 2026-12-16) | main-hud §8; inventory-storage §5 (stack counts); /tg/ `reagent_containers.dm` `attack_self` |
 | 19 | Drink through a container → stomach ledger move, heat travelling with it | SS3D | matter model, "The exchange ledger" |
 | 20 | Full stomach takes nothing; unknown contents still drinkable | SS3D | `BodyReagents.ServerIngest`; chemistry §7 |
 | 21 | No burn from hot drinks; no feeding others (owner g) | tg / taste | `try_drink` |
@@ -163,7 +165,8 @@ PR1 and PR2 unblock the content work for drinks and chemicals; PR3 closes CHM1 a
 | Pour order doesn't change products or heat; a premix raises no hazard | blind | EditMode | `batch-put` |
 | Frozen reagents stay put | blind | EditMode | `phase-aware-pour` |
 | Each verb is offered only in its states (empty, full, sealed, frozen, range, other hand) | blind | EditMode | `pour-verbs`, `core-tests-docs` |
-| Steps cycle, clamp, and cap a pour | blind | EditMode | `container-flags`, `core-tests-docs` |
+| Steps can be picked, stepped up and down, and clamped, and they cap a pour; the slot label and verb names show the amount | blind | EditMode | `container-flags`, `amount-and-open-verbs`, `core-tests-docs` |
+| The amount shows on the hand slot and can be picked from the item row | rig | visual | `core-rig` |
 | A drink conserves moles and joules; a full stomach takes nothing | blind | EditMode | `drink` |
 | Opening canned air vents it; a soda can doesn't change | blind | EditMode | `amount-and-open-verbs` |
 | A despawned container leaves the census balanced | blind | EditMode | `despawn-census` |
