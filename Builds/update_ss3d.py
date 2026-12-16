@@ -161,8 +161,23 @@ def write_metadata(root, tag):
         json.dumps({"tag": tag, "defaults": defaults}), encoding="utf-8")
 
 
+def local_copy_name(relative, old, new):
+    """A free "<map> (local copy).json" beside the shipped map, unused in both installations."""
+    path = Path(relative)
+    number = 1
+    while True:
+        suffix = "local copy" if number == 1 else f"local copy {number}"
+        candidate = path.with_name(f"{path.stem} ({suffix}){path.suffix}").as_posix()
+        if not (old / candidate).exists() and not (new / candidate).exists():
+            return candidate
+        number += 1
+
+
 def copy_local_data(old, new):
+    """Carry local files into the new release. Returns (map, new name) for each map moved aside."""
     defaults = metadata(old)["defaults"]
+    shipped = metadata(new)["defaults"]
+    moved = []
     for name in ("Game/Config", "Game/Data", "Game/Logs"):
         source = old / name
         if source.is_symlink():
@@ -179,9 +194,18 @@ def copy_local_data(old, new):
                 relative = path.relative_to(old).as_posix()
                 if relative in defaults and sha256(path).lower() == defaults[relative].lower():
                     continue  # Refresh unmodified bundled maps; keep edited/custom maps.
+                # A bundled name always holds the bundled map; otherwise one local edit would hide
+                # every later version of it. The local map moves aside under its own name.
+                if relative in shipped:
+                    if sha256(path).lower() == shipped[relative].lower():
+                        continue
+                    aside = local_copy_name(relative, old, new)
+                    moved.append((relative, aside))
+                    relative = aside
                 target = new / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, target)
+    return moved
 
 
 def install_release(root, new, backup):
@@ -262,7 +286,7 @@ def update(root, check_only=False):
                 raise RuntimeError("Download SHA-256 mismatch. Your installation has not been changed.")
             new = expand_release(archive, stage / "extract", tag)
             write_metadata(new, tag)  # Capture shipped hashes before copying local edits.
-            copy_local_data(root, new)
+            moved = copy_local_data(root, new)
             assert_closed()
             backup = root / ".ss3d-backups" / (
                 datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8])
@@ -271,6 +295,8 @@ def update(root, check_only=False):
             complete = True
             removed = prune_backups(backup.parent, backup)
             print(f"Updated to {tag}. Start Game/SS3D-Client as usual.")
+            for name, aside in moved:
+                print(f"{name} now has the {tag} map. Your own version was kept as {aside}")
             print(f"Previous installation: {backup}")
             if removed:
                 print(f"Removed {removed} older backup(s); only the previous installation is kept.")
