@@ -310,7 +310,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 6810177589324280848}
   _networkObjectCache: {fileID: 6810177589324280848}
   _asset: {fileID: 11400000, guid: 6d84196aaf799264bb82819241d6dd45, type: 2}
-  _name: BananaPeel
+  _name: Banana Peel
   _weight: 0.1
   _sizeClass: 0
   _tooHeavyToLift: 0

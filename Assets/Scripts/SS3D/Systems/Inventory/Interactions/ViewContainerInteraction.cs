@@ -27,7 +27,9 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public string GetName(InteractionEvent interactionEvent)
         {
-            return "View " + AttachedContainer.ContainerName;
+            ContainerViewer viewer = interactionEvent.Source?.GetActorComponent<ContainerViewer>();
+            bool isOpen = AttachedContainer != null && (AttachedContainer.OpenPanel != null || (viewer != null && viewer.HasContainer(AttachedContainer)));
+            return (isOpen ? "Close " : "View ") + AttachedContainer.ContainerName;
         }
 
         public string GetGenericName() => "View:" + AttachedContainer.ContainerName;
@@ -73,8 +75,7 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            // No "already viewing" check: the viewed list lives only on the server, so the client always offers View
-            // and the server refused a re-click on an open panel. ShowContainerUI is idempotent and re-sends the open.
+            // Clicking an already-open world container toggles it closed on the server (Start checks HasContainer).
             return hands.SelectedHand.CanInteract(AttachedContainer.gameObject);
         }
 
@@ -88,7 +89,14 @@ namespace SS3D.Systems.Inventory.Interactions
         {
             var containerViewer = interactionEvent.Source.GetActorComponent<ContainerViewer>();
 
-            containerViewer.ShowContainerUI(AttachedContainer);
+            if (containerViewer.HasContainer(AttachedContainer))
+            {
+                containerViewer.CloseContainerUI(AttachedContainer);
+            }
+            else
+            {
+                containerViewer.ShowContainerUI(AttachedContainer);
+            }
 
             return false;
         }

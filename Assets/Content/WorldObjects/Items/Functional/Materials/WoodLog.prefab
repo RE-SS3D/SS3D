@@ -300,7 +300,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1773710978803455870}
   _networkObjectCache: {fileID: 1773710978803455870}
   _asset: {fileID: 11400000, guid: e6c3ae3d10a33e240832b7bc90d7b11c, type: 2}
-  _name: Steel sheet
+  _name: Wood Log
   _weight: 4
   _sizeClass: 3
   _tooHeavyToLift: 0
