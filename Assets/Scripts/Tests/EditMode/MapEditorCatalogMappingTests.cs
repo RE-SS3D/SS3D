@@ -69,6 +69,23 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void SupplyCrate_IsFurnitureThatBlocksCharacters()
+        {
+            ItemObjectSo crate = AssetDatabase.LoadAssetAtPath<ItemObjectSo>(Res + "Items/Functional/Storage/SupplyCrate.asset");
+            MapEditorCatalogEntry entry = MapEditorCatalogHeuristics.Infer(crate);
+            Assert.AreEqual(MapEditorMode.Upper, entry.Mode);
+            Assert.AreEqual(MapEditorSubcategory.Furniture, entry.Subcategory);
+            Assert.AreEqual("Crates", entry.Heading);
+            Assert.IsTrue(MapEditorDeleteTargeting.TargetsItem(entry.Subcategory, crate));
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/SupplyCrate.prefab");
+            BoxCollider solid = prefab.GetComponent<BoxCollider>();
+            Assert.IsTrue(solid.enabled && !solid.isTrigger);
+            Assert.AreEqual(LayerMask.NameToLayer("Items"), prefab.layer);
+            Assert.AreNotEqual(0, solid.includeLayers.value & LayerMask.GetMask("Characters"));
+        }
+
+        [Test]
         public void Infer_Item_WithoutPath_IsMisc()
         {
             ItemObjectSo item = ScriptableObject.CreateInstance<ItemObjectSo>();

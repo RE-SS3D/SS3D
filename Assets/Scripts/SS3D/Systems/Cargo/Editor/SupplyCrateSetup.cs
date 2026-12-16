@@ -88,6 +88,7 @@ namespace SS3D.Systems.Cargo.Editor
                 Bounds bounds = plain.Body.bounds;
                 bounds.Encapsulate(new Bounds(plain.LidBase + plain.Lid.bounds.center, plain.Lid.bounds.size));
                 BoxCollider box = root.GetComponent<BoxCollider>();
+                box.includeLayers |= LayerMask.GetMask("Characters");
                 box.center = bounds.center;
                 box.size = bounds.size;
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
@@ -121,7 +122,7 @@ namespace SS3D.Systems.Cargo.Editor
                 packing.gameObject.SetActive(false);
 
                 AttachedContainer storage = BuildStorage(root);
-                ImportedItemPrefab.SetItem(root, reference, "Supply crate", Weight, grip, Vector3.zero, false, null);
+                ImportedItemPrefab.SetItem(root, reference, "Supply Crate", Weight, grip, Vector3.zero, false, null);
                 ConfigureItem(root);
                 ConfigureCrate(root, storage, body.GetComponent<MeshFilter>(), lid, lidFilter, lidRenderer, looks, materials);
                 // The packing slip is taped outside, on the body's front face (SupplyCrate keeps it there per style),
@@ -148,7 +149,7 @@ namespace SS3D.Systems.Cargo.Editor
                 noisy.FindProperty("_material").enumValueIndex = (int)ItemCollisionMaterial.HeavyMetal;
                 noisy.ApplyModifiedPropertiesWithoutUndo();
 
-                ImportedItemPrefab.WireExamine(root, "items.storage.supply_crate", ExamineFolder + Name + ".asset", "Supply crate", Description);
+                ImportedItemPrefab.WireExamine(root, "items.storage.supply_crate", ExamineFolder + Name + ".asset", "Supply Crate", Description);
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }

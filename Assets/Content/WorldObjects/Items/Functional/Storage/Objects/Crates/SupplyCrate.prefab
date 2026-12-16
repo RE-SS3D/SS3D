@@ -319,7 +319,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1602098408367427586}
   _networkObjectCache: {fileID: 1602098408367427586}
   _asset: {fileID: 11400000, guid: 6617c7b6de627ac4f889412b73534d3b, type: 2}
-  _name: Supply crate
+  _name: Supply Crate
   _weight: 60
   _sizeClass: 4
   _tooHeavyToLift: 1
@@ -577,7 +577,7 @@ BoxCollider:
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 2048
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0

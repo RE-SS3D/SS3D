@@ -33,7 +33,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             // plans/item-size-weight-balance.plan.md: backpack 4x3 takes Normal (it is a Bulky item itself, so
             // bags never nest in bags), toolbelt 5x1 Small, lockers take anything including full gas tanks.
-            // Medkit and toolbox grids live in ItemSizeWeightTable.Containers: they are openable and keep their flags.
             new("Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab", 4, 3, SizeClass.Normal, 25f),
             new("Assets/Content/WorldObjects/Items/Clothing/BackpackCommand.prefab", 4, 3, SizeClass.Normal, 25f),
             new("Assets/Content/WorldObjects/Items/Clothing/BackpackMedical.prefab", 4, 3, SizeClass.Normal, 25f),

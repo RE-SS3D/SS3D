@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cargo/, Assets/Scripts/SS3D/UI/MachineInterface/CargoConsole*, Assets/Content/Data/Cargo/
 > Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateStyle, CargoPad
 > Status: partial
-> Verified: 373ae6d08 — 2026-11-28
+> Verified: 049eca4e7 — 2026-12-15
 
 # Cargo
 
@@ -54,6 +54,8 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 - **The cargo shuttle:** move `CargoLedger.Shared` and the tick into a `CargoSubSystem`, and have the shuttle take approved orders instead of the pad (cargo.md §6).
 
 ## Pitfalls
+
+- **Players walk through a supply crate.** The Items layer ignores Characters. `SupplyCrateSetup` keeps the root on Items and explicitly includes Characters on the solid box collider so both delivered and editor-placed crates block movement. The crate still uses the Items database and the draggable rigidbody.
 
 - **Stipends post when they fall due, not when they're read.** Any call to `Tick(t)` posts every stipend due by `t`, each stamped with its own second. A test that ticks far ahead and then checks the balance gets the stipends too.
 - **The ledger keeps the first catalog it saw for a round.** To swap catalogs in a test, call `CargoLedger.Shared.Sync(<other round>, null)` first (`CargoScenarios` does).
