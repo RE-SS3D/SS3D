@@ -91,7 +91,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>Every step: the air's heat is felt, drains drain, bodies in a burning pool catch, and items float.</summary>
         public void Step(float seconds)
         {
-            _floating.Find(_tiles, this);
+            _floating.Find(_tiles, _heat);
             _sinceFeel += seconds;
             if (_sinceFeel >= FeelSeconds)
             {

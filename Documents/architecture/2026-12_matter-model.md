@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 is built on `feature/matter-model-tick` (PR C), its `gate` and `guardrails` done; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 is built (Decisions 62–87), its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 is planned (Decisions 88–101) and built, its `gate` closed. Phase 7 (performance) is next.
+**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 (PR C) merged as #1830; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 (Decisions 62–87) merged as #1831, its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 (Decisions 88–101) merged as #1832. Phase 7 (performance) is under way: its first part is #1833.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 
@@ -133,7 +133,7 @@ Settled in an implementation grill on 2026-12-14/15.
 | 19 | Every container exchanges heat with its cell; only an open one exchanges matter. No pressurised or bursting containers in this effort. |
 | 20 | This effort wires gas release (gas into the cell through the ledger), ignition (the existing hotspot path), flash-freeze (heat out of the cell through the ledger) and small blast (the existing blast model, small yield). Foam stays in the chemistry gameplay plan. |
 | 21 | The design changes below go in the same branch as this doc. |
-| 22 | Three PRs, not one per phase (owner, 2026-12-15): develop moves too fast for seven reviews in a row. The docs ride with phases 0 and 1. |
+| 22 | Three PRs, not one per phase (owner, 2026-12-15): develop moves too fast for seven reviews in a row. The docs ride with phases 0 and 1. Changed the same day (owner): phases 4, 5, 6 and 7 are a stacked PR each, as PR C had grown to nearly 20,000 lines. |
 
 Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to revisit before PR A merges.
 
@@ -533,7 +533,12 @@ May move, each listed old and new in the PR: floor fires over 4.5 L in almost no
 
 Decision 59. The architecture is done; this phase brings the matter tick within Decision 18 (and 58's liquid share) without changing behaviour. Benchmark: `matter_perf.py run --gamescope` (the 5,041-tile room) and `--room 0` (Firststation), with the Profiler capture's `SS3D.Liquid.*` markers naming each stage. Start from phase 4's split (`perf-big-room`): hazards 13.5 ms a step, the surge 6.3, `TakeChanges` 1.6, one Burst pass 1.25.
 
-- [ ] Floating finds items without a physics query per deep tile (one per chunk of deep tiles, or from the loose items), and walks the wet list only when something can float.
+- [x] Floating finds items without a physics query per deep tile. Done 2026-12-15 (`e34baf1bd`): `FloorLiquidFloating.Find` goes by the items (`SceneRegistry<Item>`) and looks at the tile under each. Liquid step, p50 / p95 ms a tick, audit off, one run each (`p6gate_noaudit_*` against `p7float_*`): room flood 24.4 / 39.0 to 13.1 / 27.3, station flood 5.2 / 12.5 to 1.5 / 9.0. What is left in the room (mean 15.9): the surge 7.8, changes 1.9, drying 1.7 (7.5 when it runs), one pass 1.5, recheck 1.5 (6.7 when it runs), hazards 1.2 (3.3 with the heat feel).
+- [x] Atmos's fixed cost. Done 2026-12-15: fire alarms, air hazards and the area sampler read a cell's air by index and look up its occupancy only when that air is burning or dangerous, and the host's gas texture is filled by a Burst job. Atmos, p50 / p95 ms a tick, audit off, one run each (`p7float_*` against `p7atmos_*`): normal round 5.0 / 5.6 to 2.2 / 2.4, room flood 10.7 / 11.9 to 7.4 / 8.2, station flood 6.4 / 7.2 to 3.6 / 4.3. It did not remove the allocations: the atmos tick still makes about 4,000, 126 KB.
+- [x] Electricity beside it (not matter, but on the same server frame). An area's loads are summed in one pass (2026-12-15, #1833), and a fixture works out its light on a change instead of every tick (#1839). One run each, #1839 alone against develop: 1.36 to 0.71 ms a tick. What is left is mostly area power (0.44).
+- [x] Sending, with three headless clients on the same PC (`matter_perf.py run --clients 3`). 2026-12-15: the search for changed chunks, the substep count and the working set are Burst jobs. One run each (`p7clients_*` against `p7scan_clients_*`), mean of the captured ticks: `SS3D.Atmos.NetworkSync` 1.1 to 0.3 ms in the station flood, 3.3 to 0.3 in the room; a calm room's own simulation overhead 4.75 to 1.6. Floor liquid sends cost about 0.01 ms once a flood has spread; its first seconds aren't measured. Every system runs about a quarter slower in these runs, the clients sharing the PC.
+- [x] Coimbra's async loop events, which SS3D0008 bans, are off. 2026-12-15, one run each, garbage in a normal round: 3.4 to 2.4 MB a second in a development player. A release build never ran them. What is left, KB a second: atmos's tick 645, `ItemPlacementCheck` (development only) 333, airlock proximity 327, `UpdateEvent` listeners 241, then the cameras and the interaction and UI updates.
+- [x] The liquid recheck takes a fifth of the wet tiles a step. Done 2026-12-15; drying was spread the same way and put back, as it kept a level flood surging (surge 1.92 ms a step, 0.05 with it back). Station flood, p50 / p95 / max ms a tick, one run each (`p7atmos_station` against `p8gc2_station`): 1.5 / 9.0 / 10.1 to 2.4 / 6.1 / 6.8. The typical step rises because each now does a share of the recheck.
 - [ ] The heat feel and the floating search read the store in Burst, not through `TileCoord` lookups.
 - [ ] A level flood settles: tiles whose neighbours stand within a tolerance sleep, and the surge passes only run over awake tiles near a head.
 - [ ] Touched and sent become per-cell arrays (Decision 57's deferred step); `TakeChanges` walks them.

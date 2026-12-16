@@ -101,8 +101,6 @@ namespace SS3D.Systems.Liquids
         [BurstCompile]
         private struct WindJob : IJob
         {
-            private const float StationCellMoles = AtmosConstants.StationOxygenMoles + AtmosConstants.StationNitrogenMoles;
-
             [ReadOnly] public NativeArray<int> Cells;
             public NativeArray<AtmosCellMeta>.ReadOnly Meta;
             public NativeArray<AtmosEdgeFlow>.ReadOnly Flows;
@@ -116,30 +114,8 @@ namespace SS3D.Systems.Liquids
                 for (int i = 0; i < Cells.Length; i++)
                 {
                     int cell = Cells[i];
-                    AtmosCellMeta meta = Meta[cell];
-                    if (meta.State == AtmosCellState.Blocked || meta.State == AtmosCellState.Vacuum)
-                    {
-                        Wind[cell] = Vector2.zero;
-                        continue;
-                    }
-
-                    AtmosEdgeFlow own = Flows[cell];
-                    AtmosNeighbours neighbours = Neighbours[cell];
-                    int south = neighbours.Get(2);
-                    int west = neighbours.Get(3);
-                    float north = own.North + (south >= 0 ? Flows[south].North : 0f);
-                    float east = own.East + (west >= 0 ? Flows[west].East : 0f);
-
-                    float moles = 0f;
-                    int first = cell * AtmosConstants.MaxGasTypes;
-                    for (int gas = 0; gas < GasTypes; gas++)
-                    {
-                        moles += Moles[first + gas];
-                    }
-
-                    float density = Mathf.Max(moles, AtmosWind.MinDensityMoles);
-                    float push = Mathf.Sqrt(Mathf.Min(moles / StationCellMoles, 1f));
-                    Wind[cell] = Vector2.ClampMagnitude(new Vector2(east, north) * (0.5f * AtmosWind.AirSpeedGain * push / density), AtmosWind.MaxSpeed);
+                    Vector3 blowing = AtmosWind.SampleCell(Meta, Flows, Neighbours, Moles, GasTypes, cell);
+                    Wind[cell] = new Vector2(blowing.x, blowing.z);
                 }
             }
         }

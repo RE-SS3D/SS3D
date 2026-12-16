@@ -43,7 +43,7 @@ namespace SS3D.Systems.Atmospherics
         private readonly AtmosAreaPortIndex _areaPortIndex = new();
         private AtmosVisualizationBridge _visualizationBridge;
         private AtmosClientVisualizationBridge _clientVisualizationBridge;
-        private AtmosDirtyChunkTracker _dirtyChunkTracker;
+        private readonly AtmosDirtyChunkTracker _dirtyChunkTracker = new();
         private AtmosChunkPatchBuilder _patchBuilder;
         private readonly List<Vector2Int> _dirtyChunkBuffer = new();
         private CancellationTokenSource _readinessCts;
@@ -97,7 +97,6 @@ namespace SS3D.Systems.Atmospherics
             else
                 _visualizationBridge = GetComponent<AtmosVisualizationBridge>();
 
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
             _patchBuilder = new AtmosChunkPatchBuilder();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
@@ -138,7 +137,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             DisposeSimulation();
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
+            _dirtyChunkTracker.Dispose();
             _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
         }
@@ -251,7 +250,7 @@ namespace SS3D.Systems.Atmospherics
             DisposeSimulation();
             _visualizationBridge = null;
             _clientVisualizationBridge = null;
-            _dirtyChunkTracker = null;
+            _dirtyChunkTracker.Dispose();
             _patchBuilder = null;
             AtmosScorchView.Clear();
             base.OnDestroyed();
@@ -370,7 +369,7 @@ namespace SS3D.Systems.Atmospherics
         private void BroadcastDirtyChunks()
         {
             LastPatchChunks = 0;
-            if (_dirtyChunkTracker == null || _patchBuilder == null)
+            if (_patchBuilder == null)
                 return;
 
             if (!HasRemoteAtmosClients())

@@ -28,9 +28,12 @@ namespace SS3D.Systems.Liquids
     /// <summary>The station's tilemap as liquid sees it (<see cref="FloorLiquidOccupancy"/>).</summary>
     internal sealed class TileFloorLiquidTerrain : IFloorLiquidTerrain, ITileMutationObserver
     {
-        // Passes a remembered tile lasts at most: the map's reports drop a changed tile at once, and this catches a change
-        // it didn't report. Each pass forgets a tenth of them, so none are looked up all at once.
-        private const int RememberedPasses = 10;
+        // Passes a remembered tile lasts at most (10 s, at a pass a step): the map's reports drop a changed tile at once, and
+        // this catches a change it didn't report. Each pass forgets a fiftieth of them, so none are looked up all at once.
+        private const int RememberedPasses = 50;
+
+        // A tile's edges are read from the tiles beside it, and what stands on those from the ones beside them.
+        private const int ReportReach = 2;
 
         private readonly TileSubSystem _tiles;
 
@@ -40,6 +43,7 @@ namespace SS3D.Systems.Liquids
         private readonly Dictionary<TileCoord, (bool Found, TileOccupancy Occupancy)> _remembered = new();
         private readonly HashSet<TileCoord> _changed = new();
         private readonly List<TileCoord> _stale = new();
+        private readonly HashSet<TileCoord> _near = new();
         private ITileQueryService _rememberingIn;
         private TileMap _watched;
         private int _pass;
@@ -49,8 +53,11 @@ namespace SS3D.Systems.Liquids
             _tiles = tiles;
         }
 
+        /// <summary>The tiles whose edges the map's reports before this pass may have changed (<see cref="Remember"/>).</summary>
+        public List<TileCoord> Reported { get; } = new();
+
         /// <summary>
-        /// Looks each tile up once until <see cref="Forget"/>, for a pass over every wet tile in which the map can't change,
+        /// Looks each tile up once until <see cref="Forget"/>, for a pass over wet tiles in which the map can't change,
         /// and keeps it for the next pass unless the map reports it or a tile beside it changed.
         /// </summary>
         public void Remember()
@@ -67,18 +74,22 @@ namespace SS3D.Systems.Liquids
                 _watched = map;
             }
 
-            _stale.Clear();
+            _near.Clear();
             foreach (TileCoord changed in _changed)
             {
-                for (int dz = -1; dz <= 1; dz++)
+                for (int dz = -ReportReach; dz <= ReportReach; dz++)
                 {
-                    for (int dx = -1; dx <= 1; dx++)
+                    for (int dx = -ReportReach; dx <= ReportReach; dx++)
                     {
-                        _stale.Add(new TileCoord(changed.MapId, changed.Grid.x + dx, changed.Grid.y + dz));
+                        _near.Add(new TileCoord(changed.MapId, changed.Grid.x + dx, changed.Grid.y + dz));
                     }
                 }
             }
 
+            Reported.Clear();
+            Reported.AddRange(_near);
+            _stale.Clear();
+            _stale.AddRange(_near);
             _pass = (_pass + 1) % RememberedPasses;
             foreach (TileCoord coord in _remembered.Keys)
             {
@@ -113,6 +124,7 @@ namespace SS3D.Systems.Liquids
             _watched = null;
             _remembered.Clear();
             _changed.Clear();
+            Reported.Clear();
         }
 
         void ITileMutationObserver.OnTilePlaced(ITileOccupant occupant, TileCoord coord) => _changed.Add(coord);

@@ -24,13 +24,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// </summary>
         public static bool TileIsDangerous(AtmosSimulation simulation, TileCoord coord, bool withMargin)
         {
-            if (simulation == null || !simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info) || !HasRoomAir(info.Occupancy))
+            if (simulation == null || !simulation.TryGetCellIndex(coord, out int _))
                 return false;
 
-            if (!AtmosAreaSampler.TrySampleTile(coord, simulation, out AtmosAreaSample sample))
-                return true;
+            // The air first: it is cheap to read and nearly always safe, and what stands on the tile isn't.
+            if (AtmosAreaSampler.TrySampleTile(coord, simulation, out AtmosAreaSample sample)
+                && (withMargin ? EvaluateWithMargin(sample) : Evaluate(sample)) == AirAlarmState.None)
+                return false;
 
-            return (withMargin ? EvaluateWithMargin(sample) : Evaluate(sample)) != AirAlarmState.None;
+            return simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info) && HasRoomAir(info.Occupancy);
         }
 
         /// <summary>Whether a tile holds air a person could be standing in: built, no wall, and no shut door on it.</summary>
