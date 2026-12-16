@@ -88,7 +88,9 @@ def collect():
     wanted, recolours, imports = {}, {}, {}
     for name in CATALOGS:
         for row in ct.read_catalog(name):
-            if row["_proposed"] or row["_status"] == "done":
+            # A done row still lists art it plays without: a stand-in in game says "none: …".
+            done = row["_status"] == "done"
+            if row["_proposed"] or (done and "none:" not in row.get("Art", "")):
                 continue
             stage = stage_of(row)
             if not stage:
@@ -99,6 +101,8 @@ def collect():
             m = re.search(r"\bnone:\s*([^;]+)", art)
             if m:
                 add(wanted, m.group(1).strip().rstrip("."), use)
+            if done:
+                continue
             m = re.search(r"\brecolour:\s*([^;]+)", art)
             if m:
                 add(recolours, m.group(1).strip().rstrip("."), use)

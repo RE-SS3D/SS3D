@@ -163,7 +163,19 @@ namespace SS3D.Systems.Combat
 
             bool landed = false;
             bool hitDevice = false;
-            if (resolved && hitLiving && creature != null)
+            if (HitscanAbsorbers.TryFind(shot, stop - start, out IHitscanAbsorber absorber, out RaycastHit absorbHit))
+            {
+                // The supermatter swallows the shot, whatever stood behind it.
+                absorber.ServerAbsorbHitscan(weapon.Profile.BruteDamage + weapon.Profile.BurnDamage,
+                    weapon.Profile.VisualStyle == RangedVisualStyle.Ballistic);
+                hitLiving = false;
+                impactPoint = absorbHit.point;
+                impactNormal = absorbHit.normal;
+                hasImpact = true;
+                landed = true;
+                stop = start + absorbHit.distance;
+            }
+            else if (resolved && hitLiving && creature != null)
             {
                 RangedHitEffects.ServerApplyCreatureHit(weapon.Profile, creature, firePosition);
                 PlaySurfaceHitSound(impactPoint, weapon.Profile.VisualStyle, true);

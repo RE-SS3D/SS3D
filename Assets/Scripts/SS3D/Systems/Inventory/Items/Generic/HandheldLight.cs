@@ -40,31 +40,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
             };
 
         private bool CanSwitch(InteractionEvent interactionEvent) =>
-            IsInHandsOf(interactionEvent.Source) || InteractionExtensions.RangeCheck(interactionEvent);
+            HeldBy.BodyOf(interactionEvent.Source, Item) || InteractionExtensions.RangeCheck(interactionEvent);
 
-        /// <summary>Whether either hand of the body acting with <paramref name="source"/> holds this light.</summary>
-        private bool IsInHandsOf(IInteractionSource source)
-        {
-            if (source is not Hand hand)
-            {
-                return false;
-            }
-
-            Hands hands = hand.GetComponentInParent<Hands>();
-            if (hands == null || (_item == null && !TryGetComponent(out _item)))
-            {
-                return false;
-            }
-
-            foreach (Hand candidate in hands.PlayerHands)
-            {
-                if (candidate != null && candidate.ItemInHand == _item)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private Item Item => _item != null ? _item : _item = GetComponent<Item>();
     }
 }

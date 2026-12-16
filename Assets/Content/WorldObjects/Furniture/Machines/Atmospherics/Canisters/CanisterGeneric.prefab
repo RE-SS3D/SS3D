@@ -26,6 +26,7 @@ GameObject:
   - component: {fileID: 1749405249543889778}
   - component: {fileID: 1482500878671462595}
   - component: {fileID: 7861836697374649328}
+  - component: {fileID: 1378773800487811164}
   m_Layer: 0
   m_Name: CanisterGeneric
   m_TagString: Untagged
@@ -436,6 +437,21 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 8189592155193114568}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+--- !u!114 &1378773800487811164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5547660015342720514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7e258bbb889817a96fa46cacf8ba48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CanisterPortFastener
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8189592155193114568}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6349392978417121106
 GameObject:
   m_ObjectHideFlags: 0

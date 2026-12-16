@@ -41,7 +41,7 @@ namespace SS3D.Systems.Substances
         /// <summary>Space: what a breach vents and what radiates away.</summary>
         Space = 0,
 
-        /// <summary>The station's walls and floors: latent heat, the damp they take up (Decision 68).</summary>
+        /// <summary>The station's walls, floors and machines: latent heat, the damp they take up (Decision 68), what a freezer or heater moves.</summary>
         Structure = 1,
 
         /// <summary>Bodies' chemistry: oxygen used, carbon dioxide made.</summary>
@@ -55,6 +55,9 @@ namespace SS3D.Systems.Substances
 
         /// <summary>The station's plumbing: what a sink's tap gives and its drain takes.</summary>
         Supply = 5,
+
+        /// <summary>The supermatter: the plasma, oxygen and heat the crystal gives off, and the bodies it turns to ash.</summary>
+        Supermatter = 6,
     }
 
     /// <summary>One place in the ledger: a kind and an index within it (Decision 63).</summary>
@@ -69,7 +72,7 @@ namespace SS3D.Systems.Substances
             Index = index;
         }
 
-        public static int AccountCount => 6;
+        public static int AccountCount => 7;
 
         public bool IsExternal => Kind == MatterSiteKind.External;
 

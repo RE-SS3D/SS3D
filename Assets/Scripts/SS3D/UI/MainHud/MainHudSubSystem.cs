@@ -49,7 +49,7 @@ namespace SS3D.UI.MainHud
     /// The alert icon stack is live for health hazards (Bleeding, Dying, CardiacArrest, LowOxygen) via
     /// <see cref="HumanHealthController.SnapshotChanged"/> + <see cref="HealthAlertStackMapper"/>, and for
     /// turf exposure (Hot/Cold/pressure/Fire + turf LowOxygen) via <see cref="AtmosAlertStackMapper"/>.
-    /// Hunger / thirst / pulling / restrained / radiation stay all-clear until those systems exist —
+    /// Radiation reads <see cref="BodyRadiation.LocalPlayerIrradiated"/>. Hunger / thirst / pulling / restrained stay all-clear —
     /// F4 / <c>alertstack</c> remain a full-stack debug override when set.
     /// </para>
     /// <para>

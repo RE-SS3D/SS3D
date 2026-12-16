@@ -108,6 +108,7 @@ namespace EditorTests
             var cues = new[]
             {
                 StructuralImpactCue.Hit, StructuralImpactCue.Ricochet, StructuralImpactCue.Strain, StructuralImpactCue.Break,
+                StructuralImpactCue.BlastBreak,
             };
             var materials = new[] { StructuralMaterial.Metal, StructuralMaterial.Wood, StructuralMaterial.Glass };
 
@@ -124,18 +125,12 @@ namespace EditorTests
         }
 
         [Test]
-        public void BlastRange_SwitchesToTheDistantRumble()
-        {
-            Assert.IsFalse(StructuralAudioPresenter.IsDistantBlast(StructuralAudioPresenter.BlastFarDistance));
-            Assert.IsTrue(StructuralAudioPresenter.IsDistantBlast(StructuralAudioPresenter.BlastFarDistance + 0.1f));
-        }
-
-        [Test]
         public void BlastRange_PastTheRumble_IsOnlyTheEcho()
         {
-            Assert.Greater(StructuralAudioPresenter.BlastEchoDistance, StructuralAudioPresenter.BlastFarDistance);
-            Assert.IsFalse(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.BlastEchoDistance));
-            Assert.IsTrue(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.BlastEchoDistance + 0.1f));
+            float reach = 4f;
+            Assert.Greater(StructuralAudioPresenter.EchoBlastDistance(reach), StructuralAudioPresenter.NearBlastDistance(reach));
+            Assert.IsFalse(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.EchoBlastDistance(reach), reach));
+            Assert.IsTrue(StructuralAudioPresenter.IsEchoBlast(StructuralAudioPresenter.EchoBlastDistance(reach) + 0.1f, reach));
         }
 
         [Test]
@@ -225,6 +220,51 @@ namespace EditorTests
             scheduler.OnBreak(Vector3.one, StructuralMaterial.Metal, false, 1f);
 
             Assert.AreEqual(1f, TickUntil(scheduler, 2f, 1f).Single().Volume);
+        }
+
+        [TestCase(0.4f)]
+        [TestCase(2.5f)]
+        public void Scheduler_ADemolitionDrainingAfterTheBlastStaysDebris(float drainSeconds)
+        {
+            // A big blast's pieces come off over the next frames, the first after the blast's own long frame.
+            var scheduler = new StructuralSoundScheduler();
+            scheduler.OnBlast(0f);
+            var heard = new List<StructuralSound>();
+            int breaks = 0;
+            for (float now = 0.12f; now <= drainSeconds + 3f; now += 0.016f)
+            {
+                if (now <= drainSeconds + 0.12f)
+                    scheduler.OnBreak(new Vector3(breaks++ % 10, 0f, 0f), StructuralMaterial.Metal, true, now, fromBlast: true);
+                scheduler.Tick(now, Listener, heard);
+            }
+
+            Assert.IsNotEmpty(heard);
+            Assert.IsTrue(heard.All(sound => sound.Kind == StructuralSoundKind.Break && sound.Volume < 1f),
+                "every break of the drain is debris: quieter, no wreckage thud");
+            int batches = Mathf.CeilToInt(drainSeconds / StructuralSoundScheduler.DebrisBatchSeconds) + 1;
+            Assert.LessOrEqual(heard.Count, batches * StructuralSoundScheduler.MaxDebrisVoices);
+        }
+
+        [Test]
+        public void Scheduler_FarFromTheBlast_ItsDebrisIsNotHeard()
+        {
+            var scheduler = new StructuralSoundScheduler();
+            scheduler.OnBlast(0f);
+            float far = StructuralSoundScheduler.DebrisHearingRange + 5f;
+            for (int i = 0; i < 20; i++)
+                scheduler.OnBreak(new Vector3(far + i, 0f, 0f), StructuralMaterial.Metal, true, 0.12f, fromBlast: true);
+
+            Assert.IsEmpty(TickUntil(scheduler, 3f, 0.12f));
+        }
+
+        [Test]
+        public void BlastRange_IsTheBlastsReachPlusAView()
+        {
+            // A delamination reaching 9 tiles: 24 tiles away is outside it, the far boom; a charge's is closer still.
+            Assert.IsTrue(StructuralAudioPresenter.IsDistantBlast(24f, 9f));
+            Assert.IsFalse(StructuralAudioPresenter.IsDistantBlast(12f, 9f));
+            Assert.Greater(StructuralAudioPresenter.NearBlastDistance(20f), StructuralAudioPresenter.NearBlastDistance(4f));
+            Assert.Greater(StructuralAudioPresenter.EchoBlastDistance(20f), StructuralAudioPresenter.BlastEchoDistance);
         }
 
         private static List<StructuralSound> Tick(StructuralSoundScheduler scheduler, float now)

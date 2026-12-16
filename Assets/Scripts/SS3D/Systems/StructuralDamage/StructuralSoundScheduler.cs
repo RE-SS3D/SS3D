@@ -28,8 +28,11 @@ namespace SS3D.Systems.StructuralDamage
 
     /// <summary>
     /// Decides when each break is heard. A lone break plays in full, and steel wreckage thuds when
-    /// it lands. A blast keeps only the debris nearest the listener, so it stays one event.
-    /// Holds no Unity state, so time and the listener are passed in.
+    /// it lands. A blast keeps only the debris nearest the listener, so it stays one event: the breaks
+    /// the server marks as a blast's (its demolition takes pieces off over the frames after it) are
+    /// heard as a few debris voices each <see cref="DebrisBatchSeconds"/>, and only within
+    /// <see cref="DebrisHearingRange"/>, so further off the blast is its boom alone. Holds no Unity
+    /// state, so time and the listener are passed in.
     /// </summary>
     public sealed class StructuralSoundScheduler
     {
@@ -44,6 +47,12 @@ namespace SS3D.Systems.StructuralDamage
         public const float BlastWindowSeconds = 0.1f;
 
         public const int MaxDebrisVoices = 3;
+
+        /// <summary>A blast's demolition still going is heard as debris voices once per this long.</summary>
+        public const float DebrisBatchSeconds = 0.5f;
+
+        /// <summary>Debris further from the listener than this is not heard: past it a blast is its boom.</summary>
+        public const float DebrisHearingRange = 15f;
 
         /// <summary>Matches the ground-impact dust delay in <see cref="SteelWreckageView"/>.</summary>
         public const float WreckageLandSeconds = 0.32f;
@@ -60,6 +69,7 @@ namespace SS3D.Systems.StructuralDamage
         private readonly List<(Vector3 Position, StructuralMaterial Material)> _debris = new();
         private float _blastWindowStart = float.NegativeInfinity;
         private float _blastWindowEnd = float.NegativeInfinity;
+        private float _nextDebrisBatch = float.NegativeInfinity;
 
         public void OnBlast(float now)
         {
@@ -69,9 +79,13 @@ namespace SS3D.Systems.StructuralDamage
             _blastWindowEnd = now + BlastWindowSeconds;
         }
 
-        public void OnBreak(Vector3 position, StructuralMaterial material, bool hasWreckage, float now)
+        /// <param name="fromBlast">The server says a blast broke it: debris, whenever it arrives.</param>
+        public void OnBreak(Vector3 position, StructuralMaterial material, bool hasWreckage, float now, bool fromBlast = false)
         {
-            _held.Add((position, material, hasWreckage, now + BreakHoldSeconds));
+            if (fromBlast)
+                _debris.Add((position, material));
+            else
+                _held.Add((position, material, hasWreckage, now + BreakHoldSeconds));
         }
 
         /// <summary>Appends every sound that's due at <paramref name="now"/> to <paramref name="due"/>.</summary>
@@ -99,8 +113,11 @@ namespace SS3D.Systems.StructuralDamage
                 }
             }
 
-            if (_debris.Count > 0 && now > _blastWindowEnd)
+            if (_debris.Count > 0 && now > _blastWindowEnd && now >= _nextDebrisBatch)
+            {
                 QueueDebrisTail(now, listener);
+                _nextDebrisBatch = now + DebrisBatchSeconds;
+            }
 
             for (int i = _queued.Count - 1; i >= 0; i--)
             {
@@ -119,6 +136,9 @@ namespace SS3D.Systems.StructuralDamage
             int voices = Mathf.Min(_debris.Count, MaxDebrisVoices);
             for (int i = 0; i < voices; i++)
             {
+                if ((_debris[i].Position - listener).sqrMagnitude > DebrisHearingRange * DebrisHearingRange)
+                    break;
+
                 var sound = new StructuralSound(StructuralSoundKind.Break, _debris[i].Position, _debris[i].Material,
                     DebrisVolume - DebrisVolumeStep * i);
                 _queued.Add((sound, now + DebrisFirstDelaySeconds + DebrisStaggerSeconds * i));

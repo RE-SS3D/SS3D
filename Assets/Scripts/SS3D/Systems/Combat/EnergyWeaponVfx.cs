@@ -12,12 +12,19 @@ namespace SS3D.Systems.Combat
         Ion = 2,
         Taser = 3,
         Flame = 4,
+
+        /// <summary>An emitter's beam (supermatter engine): a green laser.</summary>
+        Emitter = 5,
+
+        /// <summary>A supermatter arc: a jagged bolt that flickers for /tg/'s half second.</summary>
+        SupermatterArc = 6,
     }
 
     /// <summary>Bounded, client-only shot presentation. Endpoints come from the authoritative hitscan.</summary>
     public sealed class EnergyWeaponVfx : MonoBehaviour
     {
-        private const int Capacity = 24;
+        // Room for a supermatter's worst step (20 bolts) on top of a firefight.
+        private const int Capacity = 48;
         private const int Segments = 48;
         private static readonly List<EnergyWeaponVfx> Active = new();
         private static Material SharedMaterial;
@@ -39,6 +46,7 @@ namespace SS3D.Systems.Combat
         private LineRenderer _ring;
         private LineRenderer _branch;
         private Light _flash;
+        private Light _impactLight;
         private readonly Vector3[] _points = new Vector3[Segments + 1];
         private readonly Vector3[] _ringPoints = new Vector3[33];
 
@@ -80,9 +88,22 @@ namespace SS3D.Systems.Combat
             effect._end = endpoint;
             effect._hit = hasImpact;
             effect._normal = impactNormal.sqrMagnitude > 0.001f ? impactNormal.normalized : Vector3.up;
-            effect._lifetime = style == RangedVisualStyle.Laser ? 0.16f : style == RangedVisualStyle.Ion ? 0.32f : 0.24f;
-            effect._color = style == RangedVisualStyle.Laser ? new Color(3f, 0.08f, 0.03f)
-                : style == RangedVisualStyle.Ion ? new Color(0.05f, 1.8f, 3f) : new Color(0.6f, 0.8f, 3f);
+            effect._lifetime = style switch
+            {
+                RangedVisualStyle.Laser => 0.16f,
+                RangedVisualStyle.Ion => 0.32f,
+                RangedVisualStyle.Emitter => 0.55f,
+                RangedVisualStyle.SupermatterArc => 0.5f,
+                _ => 0.24f,
+            };
+            effect._color = style switch
+            {
+                RangedVisualStyle.Laser => new Color(3f, 0.08f, 0.03f),
+                RangedVisualStyle.Ion => new Color(0.05f, 1.8f, 3f),
+                RangedVisualStyle.Emitter => new Color(0.1f, 3f, 0.25f),
+                RangedVisualStyle.SupermatterArc => new Color(2.4f, 2f, 3f),
+                _ => new Color(0.6f, 0.8f, 3f),
+            };
             effect._halo = effect.MakeLine("Glow", Segments + 1);
             effect._core = effect.MakeLine("Core", Segments + 1);
             effect._ring = effect.MakeLine("Impact", 33);
@@ -91,8 +112,18 @@ namespace SS3D.Systems.Combat
             effect._branch.enabled = style == RangedVisualStyle.Taser;
             effect._flash = effect.gameObject.AddComponent<Light>();
             effect._flash.color = effect._color / 3f;
-            effect._flash.range = 1.5f;
+            effect._flash.range = style == RangedVisualStyle.Emitter ? 3f : 1.5f;
             effect._flash.shadows = LightShadows.None;
+            if (style == RangedVisualStyle.Emitter && hasImpact)
+            {
+                // An emitter shot is engine-room theatre: light the spot it lands on as well as the muzzle.
+                GameObject impact = new("ImpactLight");
+                impact.transform.SetParent(effect.transform, false);
+                effect._impactLight = impact.AddComponent<Light>();
+                effect._impactLight.color = effect._color / 3f;
+                effect._impactLight.range = 3f;
+                effect._impactLight.shadows = LightShadows.None;
+            }
             Active.Add(effect);
             effect.Draw();
         }
@@ -127,7 +158,7 @@ namespace SS3D.Systems.Combat
             Vector3 right = Vector3.Cross(forward, Mathf.Abs(forward.y) > 0.95f ? Vector3.right : Vector3.up).normalized;
             Vector3 up = Vector3.Cross(right, forward);
             float progress = Mathf.Clamp01(_age / _lifetime);
-            float fade = (1f - progress) * (1f - progress);
+            float fade = Fade(_style, progress);
             int tick = Mathf.FloorToInt(_age * 40f);
             for (int i = 0; i <= Segments; i++)
             {
@@ -139,19 +170,24 @@ namespace SS3D.Systems.Combat
                     float phase = t * Mathf.PI * 20f - _age * 55f;
                     point += (right * Mathf.Cos(phase) + up * Mathf.Sin(phase)) * (0.055f * envelope);
                 }
-                else if (_style == RangedVisualStyle.Taser && i > 0 && i < Segments)
+                else if (IsJagged(_style) && i > 0 && i < Segments)
                 {
                     // Deterministic local noise; do not perturb Unity's gameplay random state.
                     float x = Mathf.PerlinNoise(i * 7.13f, tick * 2.31f) * 2f - 1f;
                     float y = Mathf.PerlinNoise(i * 3.77f, tick * 5.17f + 10f) * 2f - 1f;
-                    point += (right * x + up * y) * (0.16f * envelope);
+                    float amplitude = _style == RangedVisualStyle.SupermatterArc ? 0.06f * delta.magnitude : 0.16f;
+                    point += (right * x + up * y) * (amplitude * envelope);
                 }
                 _points[i] = point;
             }
             _halo.SetPositions(_points);
             _core.SetPositions(_points);
-            SetAppearance(_halo, _style == RangedVisualStyle.Laser ? 0.12f : 0.2f, _color, fade * 0.45f);
-            SetAppearance(_core, _style == RangedVisualStyle.Taser ? 0.018f : 0.025f,
+            bool emitter = _style == RangedVisualStyle.Emitter;
+            // The emitter beam swells slightly as it fires and keeps a thick green body around a white-hot core.
+            float swell = emitter ? 1f + 0.25f * Mathf.Sin(Mathf.Min(progress * 3f, 1f) * Mathf.PI) : 1f;
+            SetAppearance(_halo, (emitter ? 0.32f : _style == RangedVisualStyle.Laser ? 0.12f : 0.2f) * swell, _color,
+                fade * (emitter ? 0.6f : 0.45f));
+            SetAppearance(_core, (emitter ? 0.075f : IsJagged(_style) ? 0.018f : 0.025f) * swell,
                 Color.Lerp(_color, Color.white * 3f, 0.8f), fade);
 
             if (_style == RangedVisualStyle.Taser)
@@ -171,7 +207,12 @@ namespace SS3D.Systems.Combat
             // Expanding surface-oriented corona, only for an actual contact (never on a miss).
             Vector3 tangent = Vector3.Cross(_normal, Mathf.Abs(_normal.y) > 0.95f ? Vector3.right : Vector3.up).normalized;
             Vector3 bitangent = Vector3.Cross(_normal, tangent);
-            float radius = Mathf.Lerp(0.035f, _style == RangedVisualStyle.Ion ? 0.4f : 0.2f, progress);
+            float radius = Mathf.Lerp(emitter ? 0.08f : 0.035f, _style switch
+            {
+                RangedVisualStyle.Ion => 0.4f,
+                RangedVisualStyle.Emitter => 0.6f,
+                _ => 0.2f,
+            }, progress);
             for (int i = 0; i < _ringPoints.Length; i++)
             {
                 float angle = i * Mathf.PI * 2f / (_ringPoints.Length - 1);
@@ -179,10 +220,31 @@ namespace SS3D.Systems.Combat
                     + (tangent * Mathf.Cos(angle) + bitangent * Mathf.Sin(angle)) * radius;
             }
             _ring.SetPositions(_ringPoints);
-            SetAppearance(_ring, 0.045f * (1f - progress), _color, fade);
+            SetAppearance(_ring, (emitter ? 0.1f : 0.045f) * (1f - progress), _color, fade);
             transform.position = start;
-            _flash.intensity = 4f * fade;
+            _flash.intensity = (emitter ? 10f : 4f) * fade;
+            if (_impactLight != null)
+            {
+                _impactLight.transform.position = _end + _normal * 0.2f;
+                _impactLight.intensity = 12f * fade;
+            }
         }
+
+        // Most shots fade from the first frame; the emitter beam holds at full strength for a third of its life so
+        // it reads as a solid bolt before it dies away.
+        private static float Fade(RangedVisualStyle style, float progress)
+        {
+            if (style == RangedVisualStyle.Emitter)
+            {
+                if (progress < 0.35f)
+                    return 1f;
+                progress = (progress - 0.35f) / 0.65f;
+            }
+
+            return (1f - progress) * (1f - progress);
+        }
+
+        private static bool IsJagged(RangedVisualStyle style) => style is RangedVisualStyle.Taser or RangedVisualStyle.SupermatterArc;
 
         private static void SetAppearance(LineRenderer line, float width, Color color, float alpha)
         {

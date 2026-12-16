@@ -29,6 +29,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
             int soot = ClothSootPrefabSetup.SetupAll();
+            int stationBound = StationBoundPrefabSetup.SetupAll();
 
             EditorUtility.DisplayDialog(
                 "Inventory Content Prefab Recipes",
@@ -44,7 +45,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 $"Item size/weight: updated {sizeWeight} prefab(s).\n" +
                 $"Item rest pose: updated {restPose} prefab(s).\n" +
                 $"Handheld lights: updated {lights} prefab(s).\n" +
-                $"Garment soot: updated {soot} prefab(s).",
+                $"Garment soot: updated {soot} prefab(s).\n" +
+                $"Station-bound items: updated {stationBound} prefab(s).",
                 "OK");
         }
 
@@ -66,9 +68,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
             int soot = ClothSootPrefabSetup.SetupAll();
+            int stationBound = StationBoundPrefabSetup.SetupAll();
             Debug.Log(
                 $"[InventoryContentPrefabRecipes] Clothing {clothing}; Survival {survival}; Storage {storage}; Lockers {lockers}; FurnitureDrag {furnitureDrag}; Seats {seats}; Pinpointer {pinpointer}; Banana {banana}; Janitor {janitor}; SizeWeight {sizeWeight}; "
-                + $"RestPose {restPose}; HandheldLights {lights}; ClothSoot {soot}.");
+                + $"RestPose {restPose}; HandheldLights {lights}; ClothSoot {soot}; StationBound {stationBound}.");
 
             if (UnityEngine.Application.isBatchMode)
             {

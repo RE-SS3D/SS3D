@@ -93,6 +93,50 @@ namespace SS3D.Systems.Engineering
             return ShockOutcome.Shocked;
         }
 
+        /// <summary>
+        /// An arc from the supermatter lands on <paramref name="entity"/> (/tg/ <c>supermatter_zap</c> →
+        /// <c>electrocute_act</c> with <c>SHOCK_NOSTUN</c>): sparks, then, unless insulated gloves take it, a
+        /// <paramref name="burn"/> to the chest and a stutter. Arcs don't floor anyone (stun arcs are cut, plan
+        /// decision 4) and don't pass to whoever is being dragged.
+        /// </summary>
+        [Server]
+        public static ShockOutcome ServerArcShock(Entity entity, float burn, NetworkObject source)
+        {
+            if (entity == null)
+            {
+                return ShockOutcome.None;
+            }
+
+            PlaySparks(entity.transform.position, entity);
+            if (IsInsulated(entity))
+            {
+                return ShockOutcome.Insulated;
+            }
+
+            HumanHealthController health = entity.GetComponentInChildren<HumanHealthController>();
+            if (health != null && burn > 0f)
+            {
+                health.ApplyDamage(BodyZone.Chest, 0f, burn);
+            }
+
+            if (entity.TryGetComponent(out LocalSpeechEmitter speech))
+            {
+                speech.ServerStutterFor(StutterSeconds);
+            }
+
+            if (SubSystems.TryGet(out ActionMessageSubSystem messages) && entity.NetworkObject != null)
+            {
+                if (source != null)
+                {
+                    messages.Narrate(ActionMessageKeys.ShockedBy, entity.NetworkObject, source, null, ActionVisibility.Public);
+                }
+
+                messages.Narrate(ActionMessageKeys.ShockFelt, null, entity.NetworkObject, null, ActionVisibility.TargetOnly);
+            }
+
+            return ShockOutcome.Shocked;
+        }
+
         /// <summary>What one body suffers from a shock that got through.</summary>
         [Server]
         private static void Electrocute(Entity entity, BodyZone zone, float burn, NetworkObject source)

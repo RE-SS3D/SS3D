@@ -1,0 +1,22 @@
+# Guards: a remote client sees the supermatter glow and arc, sees its delamination countdown start and stop, and its own body takes an emitter beam's burn (supermatter-engine.plan.md, scenarios) · Not cheaper because: the glow and countdown ride SyncVars and the arcs an ObserversRpc, which only a client that is not also the server reads from the wire, and the burn reaches that client through its body's synced health snapshot
+# Main editor (host) side. Player2 runs mppm/supermatter-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+place_supermatter
+wait_seconds 2
+power_supermatter
+wait_seconds 6
+damage_supermatter
+wait_seconds 6
+heal_supermatter
+wait_seconds 6
+fire_emitter_at_client
+wait_seconds 8
