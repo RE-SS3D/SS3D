@@ -1,0 +1,37 @@
+#identity {
+    margin-bottom: 14px;
+}
+
+.tagger-current {
+    font-size: 14px;
+    margin-bottom: 8px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Three columns: thirty destinations on one screen. */
+.tagger-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.tagger-destination {
+    width: 32%;
+    height: 22px;
+    margin: 0 0.6% 4px 0.6%;
+    padding: 0 2px;
+    font-size: 10px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ss3d-text-secondary);
+}
+
+.tagger-destination:hover {
+    background-color: rgba(214, 160, 62, 0.18);
+}
+
+.tagger-destination--selected {
+    background-color: rgb(214, 160, 62);
+    color: rgb(20, 20, 20);
+}

@@ -113,6 +113,12 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
 
+        public const string DestinationTaggerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DestinationTaggerInterface.uxml";
+
+        public const string DestinationTaggerTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DestinationTaggerInterface.uss";
+
         public const string CanisterTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uxml";
 

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
@@ -104,128 +105,46 @@ namespace EditorTests
         }
 
         [Test]
-        public void DisposalPipeConnectionRule_IsConnected_DoesNotRequireConnectorSetup()
+        public void DisposalPipeConnectionRule_JoinsOnlyWhereBothAreOpen()
         {
-            PlacedTileObject self = CreatePlacedTileWithDisposalPipeConnector(TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-            PlacedTileObject neighbour = CreatePlacedTileWithDisposalPipeConnector(TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-
-            DisposalPipeAdjacencyConnector connector = self.GetComponent<DisposalPipeAdjacencyConnector>();
-            // Mimic bulk import: ConnectionRule accessed before Setup/OnStartClient.
-            Assert.IsNull(connector.PlacedObject);
-
-            Assert.IsTrue(connector.ConnectionRule.IsConnected(self, neighbour));
-            Assert.IsNotNull(connector.PlacedObject);
-        }
-
-        [Test]
-        public void DisposalPipeConnectionRule_ConnectsMatchingDisposalPipes()
-        {
-            PlacedTileObject self = CreatePlacedTileWithDisposalPipeConnector(TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-            PlacedTileObject neighbour = CreatePlacedTileWithDisposalPipeConnector(TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-
-            bool connected = DisposalPipeConnectionRule.Evaluate(
-                self,
-                neighbour,
-                selfVertical: false,
-                selfCardinalConnectionCount: 0,
-                selfFacingDirection: Direction.North);
-
-            Assert.IsTrue(connected);
-        }
-
-        [Test]
-        public void DisposalPipeConnectionRule_ResolveVerticalFacing_UsesSingleCardinalConnection()
-        {
-            AdjacencyMap map = new();
-            map.SetConnection(Direction.East,
-                new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, true));
-
-            Assert.AreEqual(Direction.East,
-                DisposalPipeConnectionRule.ResolveVerticalFacing(map, Direction.North));
-        }
-
-        [Test]
-        public void DisposalPipeConnectionRule_HorizontalConnectsToVerticalNeighbourRegardlessOfFacing()
-        {
-            TileMap tileMap = TileMap.Create("DisposalHorizontalToVerticalTest");
-            instantiated.Add(tileMap.gameObject);
-
-            PlacedTileObject verticalPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
+            PlacedTileObject western = CreatePlacedTileWithDisposalPipeConnectorAt(
                 new Vector2Int(5, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-            PlacedTileObject easternPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
+            PlacedTileObject eastern = CreatePlacedTileWithDisposalPipeConnectorAt(
                 new Vector2Int(6, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
+            DisposalPipeAdjacencyConnector westernConnector = western.GetComponent<DisposalPipeAdjacencyConnector>();
+            DisposalPipeAdjacencyConnector easternConnector = eastern.GetComponent<DisposalPipeAdjacencyConnector>();
+            byte across = (byte)(DisposalPipeRouting.Bit(Direction.East) | DisposalPipeRouting.Bit(Direction.West));
+            byte along = (byte)(DisposalPipeRouting.Bit(Direction.North) | DisposalPipeRouting.Bit(Direction.South));
 
-            RegisterOnMap(tileMap, verticalPipe, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(tileMap, easternPipe, TileLayer.Disposal, new Vector3(6, 0, 5));
+            // Mimic bulk import: ConnectionRule accessed before Setup/OnStartClient.
+            Assert.IsNull(westernConnector.PlacedObject);
+            SetPrivateField(westernConnector, "_shape", across);
+            SetPrivateField(easternConnector, "_shape", across);
+            Assert.IsTrue(westernConnector.ConnectionRule.IsConnected(western, eastern));
 
-            DisposalPipeAdjacencyConnector verticalConnector = verticalPipe.GetComponent<DisposalPipeAdjacencyConnector>();
-            SetPrivateField(verticalConnector, "_verticalConnection", true);
-            SetPrivateField(verticalConnector, "_direction", Direction.North);
-            SetPrivateField(verticalConnector, "_adjacencyMap", new AdjacencyMap());
-
-            bool connected = DisposalPipeConnectionRule.Evaluate(
-                easternPipe,
-                verticalPipe,
-                selfVertical: false,
-                selfCardinalConnectionCount: 0,
-                selfFacingDirection: Direction.North);
-
-            Assert.IsTrue(connected);
+            SetPrivateField(easternConnector, "_shape", along);
+            Assert.IsFalse(westernConnector.ConnectionRule.IsConnected(western, eastern));
         }
 
         [Test]
-        public void AdjacencyEngine_HorizontalPipeConnectsToVerticalPipeUnderBin()
+        public void AdjacencyEngine_NewDisposalPipesSideBySideJoin()
         {
-            TileMap map = TileMap.Create("DisposalEngineHorizontalVerticalTest");
+            TileMap map = TileMap.Create("DisposalEngineTest");
             instantiated.Add(map.gameObject);
 
-            PlacedTileObject verticalPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
+            PlacedTileObject western = CreatePlacedTileWithDisposalPipeConnectorAt(
                 new Vector2Int(5, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-            PlacedTileObject easternPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
+            PlacedTileObject eastern = CreatePlacedTileWithDisposalPipeConnectorAt(
                 new Vector2Int(6, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
+            RegisterOnMap(map, western, TileLayer.Disposal, new Vector3(5, 0, 5));
+            RegisterOnMap(map, eastern, TileLayer.Disposal, new Vector3(6, 0, 5));
 
-            RegisterOnMap(map, verticalPipe, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(map, easternPipe, TileLayer.Disposal, new Vector3(6, 0, 5));
-
-            DisposalPipeAdjacencyConnector verticalConnector = verticalPipe.GetComponent<DisposalPipeAdjacencyConnector>();
-            SetPrivateField(verticalConnector, "_verticalConnection", true);
-            SetPrivateField(verticalConnector, "_direction", Direction.North);
-            SetPrivateField(verticalConnector, "_adjacencyMap", new AdjacencyMap());
-
-            map.AdjacencyEngine.QueueCascadeFrom(easternPipe);
+            map.AdjacencyEngine.QueueCascadeFrom(western);
+            map.AdjacencyEngine.QueueCascadeFrom(eastern);
             map.AdjacencyEngine.ProcessQueue();
 
-            DisposalPipeAdjacencyConnector easternConnector = easternPipe.GetComponent<DisposalPipeAdjacencyConnector>();
-            FieldInfo mapField = typeof(DisposalPipeAdjacencyConnector).GetField("_adjacencyMap",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            AdjacencyMap easternMap = (AdjacencyMap)mapField.GetValue(easternConnector);
-
-            Assert.IsNotNull(easternMap);
-            Assert.IsTrue(easternMap.HasConnection(Direction.West));
-        }
-
-        [Test]
-        public void DisposalPipeConnectionRule_VerticalPipeConnectsInFacingDirection()
-        {
-            TileMap tileMap = TileMap.Create("DisposalVerticalFacingTest");
-            instantiated.Add(tileMap.gameObject);
-
-            PlacedTileObject verticalPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
-                new Vector2Int(5, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-            PlacedTileObject easternPipe = CreatePlacedTileWithDisposalPipeConnectorAt(
-                new Vector2Int(6, 5), TileObjectGenericType.Disposal, TileObjectSpecificType.None);
-
-            RegisterOnMap(tileMap, verticalPipe, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(tileMap, easternPipe, TileLayer.Disposal, new Vector3(6, 0, 5));
-
-            bool connected = DisposalPipeConnectionRule.Evaluate(
-                verticalPipe,
-                easternPipe,
-                selfVertical: true,
-                selfCardinalConnectionCount: 0,
-                selfFacingDirection: Direction.East);
-
-            Assert.IsTrue(connected);
+            Assert.IsTrue(DisposalPipeRouting.Has(western.GetComponent<DisposalPipeAdjacencyConnector>().Ends, Direction.East));
+            Assert.IsTrue(DisposalPipeRouting.Has(eastern.GetComponent<DisposalPipeAdjacencyConnector>().Ends, Direction.West));
         }
 
         [Test]

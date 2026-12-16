@@ -1,10 +1,12 @@
 using NUnit.Framework;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
+using SS3D.Systems.Tile.MapImport;
+using SS3D.Systems.Tile.MapImport.Dmm;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -28,105 +30,101 @@ namespace EditorTests.Disposal
         }
 
         [Test]
-        public void StraightDisposalPipeRun_FormsSingleNetwork()
+        public void SegmentSendsTheLoadOutOfItsOtherEnd()
         {
-            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
-            PlacedTileObject western = CreateDisposalPipeAt(new Vector2Int(5, 5));
-            PlacedTileObject eastern = CreateDisposalPipeAt(new Vector2Int(6, 5));
+            byte bend = Ends(Direction.North, Direction.East);
 
-            RegisterOnMap(context.Map, western, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(context.Map, eastern, TileLayer.Disposal, new Vector3(6, 0, 5));
-            RecomputeAdjacency(context.Map, western, eastern);
-
-            DisposalNetworkRegistry registry = new();
-            registry.RebuildAll(context.Map);
-
-            Assert.AreEqual(1, registry.NetworkCount);
-            Assert.IsTrue(registry.TryGetNetworkForSegment(
-                new DisposalSegmentKey(new TileCoord(context.Map.MapId, 5, 5), TileLayer.Disposal, TileObjectSpecificType.None),
-                out DisposalNetworkId westernNetwork,
-                out DisposalNetworkRecord record));
-            Assert.IsTrue(registry.TryGetNetworkForSegment(
-                new DisposalSegmentKey(new TileCoord(context.Map.MapId, 6, 5), TileLayer.Disposal, TileObjectSpecificType.None),
-                out DisposalNetworkId easternNetwork,
-                out _));
-            Assert.AreEqual(westernNetwork.Value, easternNetwork.Value);
-            Assert.AreEqual(2, record.Segments.Count);
+            Assert.IsTrue(Exit(DisposalPipeKind.Segment, Direction.North, bend, Direction.South, out Direction exit));
+            Assert.AreEqual(Direction.East, exit);
         }
 
         [Test]
-        public void RemovingMiddleSegment_SplitsNetwork()
+        public void JunctionSendsSidesAndBackOutOfItsFront()
         {
-            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
-            PlacedTileObject western = CreateDisposalPipeAt(new Vector2Int(5, 5));
-            PlacedTileObject center = CreateDisposalPipeAt(new Vector2Int(6, 5));
-            PlacedTileObject eastern = CreateDisposalPipeAt(new Vector2Int(7, 5));
+            byte ends = DisposalPipeRouting.FixedEnds(DisposalPipeKind.Junction, Direction.East);
+            Assert.AreEqual(Ends(Direction.East, Direction.West, Direction.South), ends);
 
-            RegisterOnMap(context.Map, western, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(context.Map, center, TileLayer.Disposal, new Vector3(6, 0, 5));
-            RegisterOnMap(context.Map, eastern, TileLayer.Disposal, new Vector3(7, 0, 5));
-            RecomputeAdjacency(context.Map, western, center, eastern);
+            Assert.IsTrue(Exit(DisposalPipeKind.Junction, Direction.East, ends, Direction.East, out Direction fromBack));
+            Assert.IsTrue(Exit(DisposalPipeKind.Junction, Direction.East, ends, Direction.North, out Direction fromSide));
+            Assert.AreEqual(Direction.East, fromBack);
+            Assert.AreEqual(Direction.East, fromSide);
 
-            DisposalNetworkRegistry registry = new();
-            registry.RebuildAll(context.Map);
-            Assert.AreEqual(1, registry.NetworkCount);
-
-            context.Map.GetOrCreateTileLocation(TileLayer.Disposal, new Vector3(6, 0, 5)).ClearAllPlacedObject();
-            registry.RebuildAround(context.Map, new TileCoord(context.Map.MapId, 6, 5));
-
-            Assert.AreEqual(2, registry.NetworkCount);
+            // Backwards through the front, either of the other two.
+            DisposalPipeRouting.TryExit(DisposalPipeKind.Junction, Direction.East, ends, Direction.West, false, true,
+                out Direction first);
+            DisposalPipeRouting.TryExit(DisposalPipeKind.Junction, Direction.East, ends, Direction.West, false, false,
+                out Direction second);
+            CollectionAssert.AreEquivalent(new[] { Direction.South, Direction.West }, new[] { first, second });
         }
 
         [Test]
-        public void PipeUnderBin_ReportsBinAsTerminal_AndRouteReachesIt()
+        public void SortingJunctionTurnsOnlyWhatItSorts()
+        {
+            byte ends = DisposalPipeRouting.FixedEnds(DisposalPipeKind.Sorting, Direction.East);
+
+            DisposalPipeRouting.TryExit(DisposalPipeKind.Sorting, Direction.East, ends, Direction.East, true, true,
+                out Direction sorted);
+            DisposalPipeRouting.TryExit(DisposalPipeKind.Sorting, Direction.East, ends, Direction.East, false, true,
+                out Direction passed);
+
+            Assert.AreEqual(Direction.South, sorted);
+            Assert.AreEqual(Direction.East, passed);
+        }
+
+        [Test]
+        public void SegmentsLaidInACornerBend()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
-            PlacedTileObject entry = CreateDisposalPipeAt(new Vector2Int(5, 5));
-            PlacedTileObject link = CreateDisposalPipeAt(new Vector2Int(6, 5));
+            PlacedTileObject western = Lay(context.Map, new Vector2Int(5, 5));
+            PlacedTileObject corner = Lay(context.Map, new Vector2Int(6, 5));
+            PlacedTileObject northern = Lay(context.Map, new Vector2Int(6, 6));
 
-            RegisterOnMap(context.Map, entry, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(context.Map, link, TileLayer.Disposal, new Vector3(6, 0, 5));
+            Assert.AreEqual(Ends(Direction.West, Direction.North), Connector(corner).Ends);
+            Assert.IsTrue(DisposalPipeRouting.Has(Connector(western).Ends, Direction.East));
+            Assert.IsTrue(DisposalPipeRouting.Has(Connector(northern).Ends, Direction.South));
+        }
 
+        [Test]
+        public void SegmentUnderAUnitIsItsTrunk()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             DisposalBin bin = CreateDisposalElement<DisposalBin>(new Vector2Int(5, 5));
             RegisterOnMap(context.Map, bin.GetComponent<PlacedTileObject>(), TileLayer.FurnitureBase, new Vector3(5, 0, 5));
+            PlacedTileObject trunk = Lay(context.Map, new Vector2Int(5, 5));
+            Lay(context.Map, new Vector2Int(6, 5));
 
-            RecomputeAdjacency(context.Map, entry, link);
-
-            DisposalNetworkWalkResult walk = DisposalPipeConnectivity.CollectNetwork(context.Map, entry);
-            Assert.AreEqual(2, walk.Segments.Count);
-            Assert.AreEqual(1, walk.Terminals.Count);
-            Assert.AreSame(bin.GameObject, walk.Terminals[0].GameObject);
-
-            Assert.IsTrue(DisposalPipeConnectivity.TryFindRoute(context.Map, link, bin, out List<PlacedTileObject> path));
-            Assert.AreEqual(entry, path[path.Count - 1]);
+            Assert.IsTrue(Connector(trunk).VerticalConnection);
+            Assert.AreEqual(Direction.East, Connector(trunk).FacingDirection);
+            Assert.AreEqual(1, Connector(trunk).HorizontalConnectionCount);
         }
 
         [Test]
-        public void PipeWithNoOutlet_EndsAtItsFarEnd()
+        public void SegmentKeepsItsShapeThroughSetup()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
-            PlacedTileObject western = CreateDisposalPipeAt(new Vector2Int(5, 5));
-            PlacedTileObject center = CreateDisposalPipeAt(new Vector2Int(6, 5));
-            PlacedTileObject eastern = CreateDisposalPipeAt(new Vector2Int(7, 5));
+            Lay(context.Map, new Vector2Int(5, 5));
+            PlacedTileObject corner = Lay(context.Map, new Vector2Int(6, 5));
+            Lay(context.Map, new Vector2Int(6, 6));
+            PlacedTileObject copy = CreateDisposalPipeAt(new Vector2Int(9, 9));
 
-            RegisterOnMap(context.Map, western, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RegisterOnMap(context.Map, center, TileLayer.Disposal, new Vector3(6, 0, 5));
-            RegisterOnMap(context.Map, eastern, TileLayer.Disposal, new Vector3(7, 0, 5));
-            RecomputeAdjacency(context.Map, western, center, eastern);
+            string json = ((IPersistentSetup)Connector(corner)).CaptureSetup();
+            ((IPersistentSetup)Connector(copy)).RestoreSetup(json);
 
-            Assert.IsTrue(DisposalPipeConnectivity.TryFindOpenEnd(context.Map, western, out List<PlacedTileObject> path));
-            CollectionAssert.AreEqual(new[] { western, center, eastern }, path);
+            Assert.AreEqual(Connector(corner).Ends, Connector(copy).Ends);
         }
 
         [Test]
-        public void SinglePipe_HasNoOpenEndToCarryTo()
+        public void ImportedPiecesAreOpenAsTheyWereInTg()
         {
-            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
-            PlacedTileObject only = CreateDisposalPipeAt(new Vector2Int(5, 5));
-            RegisterOnMap(context.Map, only, TileLayer.Disposal, new Vector3(5, 0, 5));
-            RecomputeAdjacency(context.Map, only);
+            MapImportPlacement bend = Import("/obj/structure/disposalpipe/segment", 5);
+            MapImportPlacement junction = Import("/obj/structure/disposalpipe/junction/flip", 8);
+            MapImportPlacement sorter = Import("/obj/structure/disposalpipe/sorting/wrap", 2);
 
-            Assert.IsFalse(DisposalPipeConnectivity.TryFindOpenEnd(context.Map, only, out _));
+            Assert.AreEqual("{\"ends\":" + Ends(Direction.North, Direction.East) + "}", bend.Setup[0].json);
+            Assert.AreEqual(MapImportDisposalResolver.JunctionFlipped, junction.SoName);
+            Assert.AreEqual(Direction.West, junction.Direction);
+            Assert.AreEqual(MapImportDisposalResolver.Sorting, sorter.SoName);
+            Assert.AreEqual("{\"sorts\":1}", sorter.Setup[0].json);
         }
 
         [Test]
@@ -141,33 +139,34 @@ namespace EditorTests.Disposal
             Assert.IsFalse(bin.AcceptsSize(SizeClass.Huge));
         }
 
-        [Test]
-        public void MainOutlet_GraceExpiry_SkipsItemsAlreadyMovedAway()
+        private static byte Ends(params Direction[] directions)
         {
-            GameObject outletObject = new GameObject("MainOutlet");
-            _instantiated.Add(outletObject);
-            DisposalOutlet outlet = outletObject.AddComponent<DisposalOutlet>();
-            SetPrivateField(outlet, "_targetDepartment", Department.None);
-            SetPrivateField(outlet, "_graceWindowSeconds", 0.01f);
+            byte ends = 0;
+            foreach (Direction direction in directions)
+                ends |= DisposalPipeRouting.Bit(direction);
 
-            GameObject itemObject = new GameObject("PendingItem");
-            _instantiated.Add(itemObject);
-            Item item = itemObject.AddComponent<Item>();
-            itemObject.transform.position = outletObject.transform.position;
+            return ends;
+        }
 
-            outlet.OnItemArrived(item);
+        private static bool Exit(DisposalPipeKind kind, Direction facing, byte ends, Direction heading, out Direction exit) =>
+            DisposalPipeRouting.TryExit(kind, facing, ends, heading, false, false, out exit);
 
-            // Simulate pickup / walk-away: item is no longer near the outlet.
-            itemObject.transform.position = outletObject.transform.position + Vector3.right * 10f;
+        private static MapImportPlacement Import(string path, int byondDir)
+        {
+            DmmAtom atom = new() { Path = path };
+            atom.Vars["dir"] = byondDir.ToString();
+            return MapImportDisposalResolver.Resolve(MapImportDisposalResolver.Pipe, atom);
+        }
 
-            MethodInfo resolve = typeof(DisposalOutlet).GetMethod(
-                "ResolveUnclaimed",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(resolve);
-            resolve.Invoke(outlet, new object[] { item });
+        private static DisposalPipeAdjacencyConnector Connector(PlacedTileObject pipe) =>
+            pipe.GetComponent<DisposalPipeAdjacencyConnector>();
 
-            Assert.IsNotNull(item);
-            Assert.IsNotNull(item.gameObject);
+        private PlacedTileObject Lay(TileMap map, Vector2Int cell)
+        {
+            PlacedTileObject pipe = CreateDisposalPipeAt(cell);
+            RegisterOnMap(map, pipe, TileLayer.Disposal, new Vector3(cell.x, 0, cell.y));
+            RecomputeAdjacency(map, pipe);
+            return pipe;
         }
 
         private PlacedTileObject CreateDisposalPipeAt(Vector2Int worldOrigin)

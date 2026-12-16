@@ -154,6 +154,7 @@ namespace SS3D.Systems.Tile.MapImport
 
             Ss13TypeMatch? cable = null;
             Ss13TypeMatch? disposal = null;
+            DmmAtom disposalAtom = null;
             Ss13TypeMatch? apc = null;
             Ss13TypeMatch? light = null;
             Ss13TypeMatch? lattice = null;
@@ -195,7 +196,9 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     }
                     case MapImportKind.Disposal:
-                        disposal = Prefer(disposal, match);
+                        if (TakeIfBetter(ref disposal, match))
+                            disposalAtom = atom;
+
                         break;
                     case MapImportKind.Lattice:
                         lattice = Prefer(lattice, match);
@@ -274,7 +277,7 @@ namespace SS3D.Systems.Tile.MapImport
 
             if (disposal.HasValue)
             {
-                placements.Add(new MapImportPlacement { SoName = disposal.Value.SoName, Direction = Direction.North });
+                placements.Add(MapImportDisposalResolver.Resolve(disposal.Value.SoName, disposalAtom));
                 overlays.Disposal = 1;
             }
 
