@@ -110,6 +110,7 @@ namespace SS3D.Core
         private const double Epsilon = 1e-6;
 
         private readonly List<Action> _subscribers = new();
+        private readonly List<ProfilerMarker> _subscriberMarkers = new();
         private readonly ProfilerMarker _marker;
         private double _elapsed;
         private bool _wasSuspended;
@@ -160,10 +161,20 @@ namespace SS3D.Core
             if (!_subscribers.Contains(onTick))
             {
                 _subscribers.Add(onTick);
+                // By type, so the Profiler tells a channel's own cost from that of the devices that share its tick.
+                _subscriberMarkers.Add(new ProfilerMarker($"SS3D.Tick.{onTick.Method.DeclaringType?.Name}"));
             }
         }
 
-        public void Unsubscribe(Action onTick) => _subscribers.Remove(onTick);
+        public void Unsubscribe(Action onTick)
+        {
+            int index = _subscribers.IndexOf(onTick);
+            if (index >= 0)
+            {
+                _subscribers.RemoveAt(index);
+                _subscriberMarkers.RemoveAt(index);
+            }
+        }
 
         /// <summary>Drops the remainder, so the next tick is a full interval away (a system restarting its simulation).</summary>
         public void ResetPhase() => _elapsed = 0d;
@@ -225,6 +236,7 @@ namespace SS3D.Core
             {
                 if (i < _subscribers.Count)
                 {
+                    using ProfilerMarker.AutoScope subscriber = _subscriberMarkers[i].Auto();
                     _subscribers[i].Invoke();
                 }
             }

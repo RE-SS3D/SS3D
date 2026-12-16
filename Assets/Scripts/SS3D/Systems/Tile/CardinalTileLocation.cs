@@ -51,7 +51,15 @@ namespace SS3D.Systems.Tile
 
         public bool IsFullyEmpty()
         {
-            return _cardinalPlacedTileObject.Where(x => x != null).Count() == 0;
+            for (int i = 0; i < _cardinalPlacedTileObject.Length; i++)
+            {
+                if (_cardinalPlacedTileObject[i] != null)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public ISavedTileLocation Save()
@@ -120,7 +128,7 @@ namespace SS3D.Systems.Tile
 
         public void AddPlacedObject(PlacedTileObject tileObject, Direction direction = Direction.North)
         {
-            if (!TileHelper.CardinalDirections().Contains(direction))
+            if (!TileHelper.IsCardinalDirection(direction))
             {
                 return;
             }
