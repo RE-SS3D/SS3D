@@ -431,6 +431,49 @@ namespace SS3D.Tests
             Assert.Less(Vector2.Distance(Flat(loaded.transform.position), Flat(padCell)), 1.5f, "Next to where it lay");
         }
 
+        [UnityTest]
+        public IEnumerator Delivery_DoesNotLandOnSomeoneStandingOnThePad()
+        {
+            ChangesRoom = true;
+            Place("CargoPad", out Vector3 padCell);
+            Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z));
+            yield return null;
+
+            SupplyCrate crate = SupplyCrateSpawner.ServerDeliver(
+                ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), padCell, padCell, 0f);
+
+            Assert.IsNotNull(crate, "It still arrives");
+            Assert.AreNotEqual(TileRelocation.CellAt(padCell), crate.GetComponent<PlacedTileObject>().WorldOrigin,
+                "Beside the pad, not on the body");
+        }
+
+        [UnityTest]
+        public IEnumerator BodyThatStartsInsideACrate_WalksOutOfIt()
+        {
+            ChangesRoom = true;
+            Place("CargoPad", out Vector3 padCell);
+            SupplyCrate crate = SupplyCrateSpawner.ServerDeliver(
+                ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), padCell, padCell, 0f);
+            Assert.IsNotNull(crate, "A crate stands on the pad");
+
+            // As a body spawned on a marker the crate was dragged onto. The pad is in a corner, so walls are close.
+            CharacterController walker = Body.GetComponent<CharacterController>();
+            Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z));
+            yield return null;
+            Vector2 middle = ScenarioAtmos.MainRoom.center;
+            Vector3 inward = new Vector3(middle.x - padCell.x, 0f, middle.y - padCell.z).normalized;
+            for (int i = 0; i < 20; i++)
+            {
+                walker.Move((inward * 0.1f) + (Vector3.down * 0.05f));
+                yield return null;
+            }
+
+            Vector3 end = Body.transform.position;
+            Assert.Greater(Vector2.Distance(Flat(end), Flat(crate.transform.position)), 0.6f, "It is out of the crate");
+            Assert.Less(end.y, crate.transform.position.y + 0.4f, "On the floor, not on top");
+            Assert.IsTrue(ScenarioAtmos.MainRoom.Contains(Vector2Int.RoundToInt(Flat(end))), "Still in the room");
+        }
+
         /// <summary>Places tile object <paramref name="soName"/> on the first free floor cell in the main room.</summary>
         private static GameObject Place(string soName, out Vector3 cell, Vector3? avoid = null)
         {

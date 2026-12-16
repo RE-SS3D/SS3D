@@ -58,6 +58,12 @@ namespace SS3D.Systems.Liquids
         public const float StillLitres = 0.0005f;
         private const int QuietSteps = 5;
 
+        /// <summary>
+        /// Tiles whose heads differ by no more than this share of the higher one are level: nothing runs between them, so a deep
+        /// flood comes to rest instead of passing a few millilitres about for minutes.
+        /// </summary>
+        public const float LevelShare = 0.001f;
+
         // Where liquid that runs in comes to lie: this far from the tile's middle toward the side it came from.
         private const float EntryInset = 0.3f;
 
@@ -104,7 +110,7 @@ namespace SS3D.Systems.Liquids
         /// </summary>
         public NativeList<FloorLiquidLost> Lost;
 
-        /// <summary>Out: [0] 1 if any tile changed, [1] litres the deepest wet tile holds over its film.</summary>
+        /// <summary>Out: [0] 1 if any tile changed, [1] litres the deepest wet tile holds over its film, left as it was by an <see cref="Extra"/> spread.</summary>
         public NativeArray<float> Result;
 
         /// <summary>This step's mark on <see cref="ChangeStamps"/> and <see cref="BlownStamps"/>: one a step, never 0.</summary>
@@ -148,6 +154,12 @@ namespace SS3D.Systems.Liquids
                 }
             }
 
+            Result[0] = changed ? 1f : 0f;
+            if (Extra)
+            {
+                return;
+            }
+
             float deepest = 0f;
             for (int i = 0; i < Wet.Length; i++)
             {
@@ -155,7 +167,6 @@ namespace SS3D.Systems.Liquids
                 deepest = Mathf.Max(deepest, tile.Litres - tile.Film);
             }
 
-            Result[0] = changed ? 1f : 0f;
             Result[1] = deepest;
         }
 
@@ -273,7 +284,7 @@ namespace SS3D.Systems.Liquids
                 bool nextWet = toFloor && WetSlots[next] >= 0;
                 float nextHead = nextWet ? Mathf.Max(Cells[next].Litres - Cells[next].Film, 0f) : 0f;
                 float pace = way < 4 ? links.SidePace[way] : links.CornerPace[way - 4];
-                float flow = Mathf.Max(share * pace * (head - nextHead), 0f);
+                float flow = nextWet && head - nextHead <= LevelShare * head ? 0f : Mathf.Max(share * pace * (head - nextHead), 0f);
                 if (way < 4)
                 {
                     sides[way] = flow;
