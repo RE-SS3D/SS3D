@@ -49,9 +49,13 @@ namespace SS3D.Systems.Selection
         /// </summary>
         public bool CanMove => _canMove;
 
-        /// <summary>Whether <paramref name="source"/>'s selectable can move, as <see cref="CanMove"/> says.</summary>
+        /// <summary>
+        /// Whether <paramref name="source"/>'s selectable can move, as <see cref="CanMove"/> says. It is asked once, so an item
+        /// (<see cref="IFreeObject"/>) counts as moving even while it starts inside a tile object.
+        /// </summary>
         public static bool IsMovable(Component source) =>
-            source.GetComponentInParent<PlacedTileObject>(true) == null || source.GetComponentInParent<IMovableTileObject>(true) != null;
+            source.GetComponentInParent<IFreeObject>(true) != null
+            || source.GetComponentInParent<PlacedTileObject>(true) == null || source.GetComponentInParent<IMovableTileObject>(true) != null;
 
         protected override void OnStart()
         {
