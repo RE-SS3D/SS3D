@@ -911,12 +911,12 @@
 .gp .main-hud .inventory-slot__reserved-ring { border-color: var(--ui-text-dim); background-color: rgba(0, 0, 0, 0.35); border-radius: 17px; }
 .gp .main-hud .inventory-slot__reserved-slash { background-color: var(--ui-text-dim); }
 
-/* The soft dark shadow under every slot's line and item, for contrast over the world (owner, 2026-12-15). In game each is
-   a blurred black copy (InventorySlot, InventorySlot.uss): a 4 px ring on the line at 0.9 blurred 3 px, under the well,
-   and the item's sprite in black blurred 2.5 px, under the icon (a bit stronger, owner 2026-12-15). */
-.gp { --gp-slot-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.7), inset 0 0 6px 2px rgba(0, 0, 0, 0.7); }
+/* The soft dark shadow under every slot's line and item, for contrast over the world (owner, 2026-12-15; a third lighter,
+   2026-12-16). In game each is a blurred black copy (InventorySlot, InventorySlot.uss): a 4 px ring on the line at 0.6
+   blurred 3 px, under the well, and the item's sprite in black at 0.65 blurred 2.5 px, under the icon. */
+.gp { --gp-slot-shadow: 0 0 6px 2px rgba(0, 0, 0, 0.47), inset 0 0 6px 2px rgba(0, 0, 0, 0.47); }
 .gp .inventory-slot__well { box-shadow: var(--gp-slot-shadow); }
-.gp .inventory-slot__icon:not(.inventory-slot__icon--placeholder) { filter: drop-shadow(0 0 2.5px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+.gp .inventory-slot__icon:not(.inventory-slot__icon--placeholder) { filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.4)); }
 
 /* The ID slot's card glyph turned 45 degrees left; the pocket only its glyph, a fifth smaller, with no line, well or
    shadow and never an item (owner, 2026-12-15; dress.js tells the gear slots apart and swaps the captured pocket item
@@ -1258,18 +1258,38 @@
     border-radius: var(--ui-cell-radius);
 }
 
-.gp .comms-feed__radio-header { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; }
-.gp .comms-feed__radio-sender { font-family: var(--ui-font-label), monospace; --gp-fk: 0.8; color: var(--ui-text-faint); }
-.gp .comms-feed__radio-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.7; color: var(--ui-text); }
+/* Compact (owner, 2026-12-16): the channel over the sender's name, beside a smaller glyph; the sender in a lighter tone of
+   the channel's colour (dress.js sets it); the line a size down. */
+.gp .comms-feed__radio-header { font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
+.gp .comms-feed__radio-sender { font-family: var(--ui-font-text), monospace; --gp-fk: 0.8; }
+.gp .comms-feed__radio-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.6; color: var(--ui-text); }
 
+/* A station-wide message is a thing apart, not a bigger card (owner, 2026-12-16: "needs to stand out"): a warm dark
+   plate framed in amber, its title in near-black on an amber band across the top, the line large, between two solid
+   amber megaphone badges whose squares glow, and the sender signed under it, name then job in its department's colour. */
 .gp .comms-feed__announce {
-    background-color: var(--ui-float);
-    border-top-color: var(--ui-warn);
+    background-color: var(--ui-announce-plate);
+    border-color: var(--ui-warn);
     border-radius: 0 0 var(--ui-panel-radius) var(--ui-panel-radius);
+    overflow: hidden;
 }
 
-.gp .comms-feed__announce-title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.84; color: var(--ui-warn); }
-.gp .comms-feed__announce-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.5; color: var(--ui-text); }
+.gp { --ui-announce-plate: rgb(30, 23, 10); --ui-announce-ink: rgb(24, 18, 6); --ui-announce-flash: rgb(255, 242, 204); --ui-announce-glow: rgb(255, 226, 150); }
+.gp .comms-feed__announce-band { background-color: var(--ui-warn); }
+.gp .comms-feed__announce-title { font-family: var(--ui-font-label), monospace; --gp-fk: 0.86; color: var(--ui-announce-ink); letter-spacing: 3px; }
+.gp .comms-feed__announce-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.53; color: var(--ui-text); }
+.gp .comms-feed__announce-badge { background-color: var(--ui-warn); border-radius: var(--ui-cell-radius); color: var(--ui-announce-ink); }
+.gp .comms-feed__announce-from { font-family: var(--ui-font-label), monospace; font-size: 13.5px; }
+.gp .comms-feed__announce-chevrons { color: var(--ui-announce-ink); }
+
+/* A long message is set smaller in a wider banner, so even 256 characters stay a few lines (owner, 2026-12-16:
+   "needs to scale properly", then "text can be smaller"): 19 px, past 70 characters 17 px, past 140 15 px (C#: the --long
+   and --longer classes). */
+.gp .comms-feed__announce--long .comms-feed__announce-body { --gp-fk: 0.47; }
+.gp .comms-feed__announce--longer .comms-feed__announce-body { --gp-fk: 0.42; }
+.gp .comms-feed__announce-name { color: var(--ui-text); }
+.gp .comms-feed__announce-dot { color: var(--ui-text-faint); }
+.gp .comms-feed__announce-job { color: var(--cat, var(--ui-text-dim)); }
 
 /* ── Respawn prompt (inline styles in code today). C# ── */
 .gp [data-name="respawn-prompt"] {

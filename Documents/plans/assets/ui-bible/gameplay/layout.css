@@ -350,12 +350,17 @@
 .gp .comms-draft { padding: 3.75px 9px 4.5px !important; }
 .gp .comms-draft__name { margin: 0 !important; padding: 0 !important; }
 
-/* Radio cards share one width, so the stack reads as a column. */
-.gp .comms-feed__radio-stack { width: 380px !important; }
-.gp .comms-feed__radio-card { align-self: stretch !important; max-width: none !important; margin: 5px 0 0 !important; padding: 5px 10px 6px !important; }
-.gp .comms-feed__radio-icon { margin: 0 8px 0 0 !important; }
-.gp .comms-feed__radio-body { margin: 1px 0 0 !important; padding: 0 !important; }
-.gp .comms-feed__announce { padding: 6px 16px 10px !important; }
+/* Radio cards share one width, so the stack reads as a column; compact (owner, 2026-12-16). */
+.gp .comms-feed__radio-stack { width: 340px !important; }
+.gp .comms-feed__radio-card { align-self: stretch !important; max-width: none !important; margin: 4px 0 0 !important; padding: 4px 8px 5px !important; }
+.gp .comms-feed__radio-icon { width: 24px !important; height: 24px !important; margin: 0 7px 0 0 !important; }
+.gp .comms-feed__radio-header,
+.gp .comms-feed__radio-sender { margin: 0 !important; padding: 0 !important; justify-content: flex-start !important; text-align: left !important; }
+.gp .comms-feed__radio-body { margin: 3px 0 0 !important; padding: 0 !important; }
+.gp .comms-feed__announce { flex-direction: column !important; align-items: stretch !important; min-width: 640px !important; max-width: 1000px !important; padding: 0 !important;
+    border-style: solid !important; border-width: 0 2px 2px 2px !important; }
+.gp .comms-feed__announce-band { display: flex; flex-direction: row; justify-content: center; align-items: center; padding: 5px 16px 4px; }
+.gp .comms-feed__announce-row { display: flex; flex-direction: row; align-items: center; column-gap: 16px; padding: 10px 14px 12px; }
 .gp .comms-feed__announce-title,
 .gp .comms-feed__announce-body { margin: 0 !important; padding: 0 !important; }
 .gp .comms-feed__announce-body { margin-top: 2px !important; }

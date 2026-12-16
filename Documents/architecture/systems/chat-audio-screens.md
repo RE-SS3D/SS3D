@@ -58,7 +58,17 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
 - Typing dots (comms.md §5; look from the UI bible's speech card, its typing states): `TypingReporter` (owner) reads the compose box or voice typing each frame and, when the answer changes, sends a `TypingState` through `LocalSpeechEmitter.CmdReportTyping`; the server keeps it in a `SyncVar` on the speaker. `LocalSpeechEmitter.Typing` is what to draw: none for half a second after a line lands and while `CanSpeak` is false. `TypingBubbles` (viewer) picks who gets a `TypingChip`: within `InaudibleDistance`, and drawn by the field of view (`VisionSubSystem.IsShown`), in the places the crowd cap leaves. It lifts the speaker's last line one slot (`LiftOf`), and a line that lands on the dots pops in (`ActiveSpeech.FromDots`).
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
-  radio-tower icon + sender top row), announce top. Announcements always play `StationAnnounce`
+  radio-tower icon + sender top row), announce top. Ported from the UI bible 2026-12-16 (`CommsFeed.uss`): one 340 px
+  column of near-black cards (`--ui-float`) with the channel's colour on the edge, header and icon, the sender's full
+  name under the channel in a lighter tone of it, Disket headers and Kode lines. The banner stands apart: a warm dark
+  plate framed in `--ui-warn`, its title near-black on an amber band between three chevrons a side, the line between two
+  amber megaphone badges, and signed. Its lights run on one scheduled `TickBanner` from when it shows: the frame and band
+  flash three times as it lands (`--flash`), one chevron a side is lit stepping inward, and the badges glow on
+  `ui-pulse--on`; it stops when the banner hides. The line is 19 px, 17 past 70 characters and 15 past 140 (`--long`,
+  `--longer`), and the banner is 640 to 1000 px wide, kept 488 px clear of each side for the OOC column. Signing: `AnnouncementSignature.Sign` (server) adds the job and
+  department of the ID the player presents (`PresentedIdentity`) to `CommsMessage.SenderJob` / `SenderDepartment`, and
+  the job takes its department's colour; a station message (`AnnouncementSignature.StationSender`) is unsigned. A card
+  slides in from the left and the banner drops from the top (`UiMotion`); both fade out in `Tick`. Announcements always play `StationAnnounce`
   first; when it ends, the banner reveals and optional `CommsMessage.SoundId` follow-up (e.g.
   `StationWelcome`) starts in parallel.
 - Channel settings: `Assets/Settings/CommsChannelsSettings.asset`.

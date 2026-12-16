@@ -26,7 +26,7 @@ window.GpDress = (() => {
         valve: game('delapouite/valve'), pipe: game('delapouite/pipes'), gas: game('lorc/poison-gas'), mask: game('skoll/gas-mask'),
         molecule: game('skoll/molecule'), cube: hero('Cube'), filter: hero('Filter'),
         // medical
-        heartOrgan: game('delapouite/heart-beats'), heartSolid: SOLID + 'Heart.png', brain: game('lorc/brain'), lungs: game('delapouite/lungs'),
+        heartOrgan: game('delapouite/heart-beats'), heartSolid: SOLID + 'Heart.png', chevronSolid: SOLID + 'ChevronRight.png', brain: game('lorc/brain'), lungs: game('delapouite/lungs'),
         liver: game('delapouite/liver'), blood: game('skoll/blood'), drop: game('lorc/drop'), biohazard: game('lorc/biohazard'),
         medkit: game('sbed/medical-pack'), pills: game('delapouite/medicine-pills'), vial: game('sbed/vial'), brute: game('lorc/punch-blast'),
         burn: game('carl-olsen/flame'),
@@ -673,7 +673,62 @@ window.GpDress = (() => {
         });
         mark(root.querySelector('.comms-overflow-chip__label'), 'chat');
         mark(root.querySelector('.comms-draft__name'), 'pencil');
-        mark(root.querySelector('.comms-feed__announce-title'), 'megaphone');
+        commsFeed(root);
+    }
+
+    // The comms feed (owner, 2026-12-16). A radio card stacks the sender's full name under the channel, in a lighter tone
+    // of the channel's colour (C#: Color.Lerp(accent, white, 0.45)). The all-station banner is a thing apart (owner,
+    // 2026-12-16: "needs to stand out"): its title on an amber band across the top, the line between two solid amber
+    // megaphone badges (their squares glow), the right one mirrored, signed with the sender's name and job, the job in its department's colour
+    // (C#: CommsMessage.SenderJob and SenderDepartment, from the ID they present; a station message has no signature).
+    function commsFeed(root) {
+        const RADIO_NAMES = { WRENCHMAN: 'Tom Wrenchman', VANCE: 'Jon Vance', SANTOS: 'Maria Santos' };
+        all(root, '.comms-feed__radio-card').forEach(card => {
+            const header = card.querySelector('.comms-feed__radio-header');
+            const sender = card.querySelector('.comms-feed__radio-sender');
+            if (!header || !sender || card.querySelector('.comms-feed__radio-names')) return;
+            const names = document.createElement('div');
+            names.className = 'comms-feed__radio-names';
+            header.before(names);
+            names.append(header, sender);
+            const said = textOf(sender);
+            if (RADIO_NAMES[said]) setText(sender, RADIO_NAMES[said]);
+            const tone = header.style.color || getComputedStyle(header).color;
+            sender.style.color = `color-mix(in srgb, ${tone} 55%, white)`;
+        });
+
+        const banner = root.querySelector('.comms-feed__announce');
+        if (!banner || banner.querySelector('.comms-feed__announce-main')) return;
+        const main = document.createElement('div');
+        main.className = 'comms-feed__announce-main';
+        const from = span('comms-feed__announce-from');
+        const job = span('comms-feed__announce-job', 'Captain');
+        job.dataset.dept = 'command';
+        from.append(span('comms-feed__announce-name', 'Lena Grimaldi'), span('comms-feed__announce-dot', '·'), job);
+        // Three chevrons each side of the title chase in toward it (owner, 2026-12-16: "flashing details").
+        const chevrons = side => {
+            const set = span('comms-feed__announce-chevrons comms-feed__announce-chevrons--' + side);
+            [0, 1, 2].forEach(i => {
+                const c = icon('chevronSolid', 'comms-feed__announce-chevron');
+                c.style.setProperty('--i', i);
+                set.append(c);
+            });
+            return set;
+        };
+        const band = document.createElement('div');
+        band.className = 'comms-feed__announce-band';
+        band.append(chevrons('left'), banner.querySelector('.comms-feed__announce-title'), chevrons('right'));
+        main.append(banner.querySelector('.comms-feed__announce-body'), from);
+        const badge = side => {
+            const b = document.createElement('div');
+            b.className = 'comms-feed__announce-badge comms-feed__announce-badge--' + side;
+            b.append(icon('megaphone'));
+            return b;
+        };
+        const row = document.createElement('div');
+        row.className = 'comms-feed__announce-row';
+        row.append(badge('left'), main, badge('right'));
+        banner.append(band, row);
     }
 
     function roundEnd(root) {

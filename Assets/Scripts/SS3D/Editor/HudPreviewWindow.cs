@@ -236,7 +236,8 @@ namespace SS3D.Editor
             _feed.Attach(_layer);
             _feed.PushRadio("COMMON", "Lena Grimaldi", "Anyone near medbay? Need a hand with the airlock.", new Color(0.3f, 0.8f, 0.4f));
             _feed.PushRadio("ENGINEERING", "Rory Lindqvist", "Power's back on the east wing.", new Color(0.95f, 0.65f, 0.2f));
-            _feed.ShowAnnouncement("ALL-STATION", "Welcome to the station crew, enjoy your stay.");
+            _feed.ShowAnnouncement("ALL-STATION", "All crew to the bridge for a briefing in five minutes.", "Lena Grimaldi", "Captain",
+                Department.Command);
         }
 
         // The Overlay layer's speech, under the HUD as in the round: subtitles over two people (bottom-left screen
