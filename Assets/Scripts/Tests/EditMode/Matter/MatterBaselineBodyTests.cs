@@ -92,7 +92,8 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 MixtureOperations.Add(blood, plasma, breathMl, float.PositiveInfinity);
                 OrganSimulation.TickOrganFunction(pools, organs);
-                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f);
+                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f,
+                    toxinRecoveryStopped: BodyChemistry.StopsToxinRecovery(blood, registry));
                 pools = BodyChemistry.Metabolise(blood, registry, 1f, HealthConstants.TickIntervalSeconds, pools);
             }
 

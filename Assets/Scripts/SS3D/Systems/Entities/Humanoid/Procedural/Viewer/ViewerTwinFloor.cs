@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// The twin's copy of <c>Ragdoll</c>'s timeline, Downed and ragdolled: the fall's cross-fade on Full Body Override with its
-    /// root motion applied, the game's own bone blend (<see cref="RagdollPoseBlend"/>) into lying on the belly and the get-up, and
+    /// The twin's copy of <c>Ragdoll</c>'s timeline, Downed and ragdolled: the game's own bone blend (<see cref="RagdollPoseBlend"/>)
+    /// into lying on the belly (on Full Body Override) and the get-up, and
     /// control back at 80%. Its root keeps its own offset from the driver while the two differ.
     /// </summary>
     public sealed class ViewerTwinFloor
@@ -37,14 +37,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Transform _twinHips;
         private Transform _twinArmature;
         private TwinRagdollState _twinRagdoll;
-        private bool _twinFalling;
-        private bool _twinWasFalling;
         private bool _twinInDownedPose;
         private bool _twinBlendIntoDowned;
         private bool _twinControllerOn = true;
         private bool _twinDriversOn = true;
-        private int _twinFallHash;
-        private int _twinFallFrame;
         private int _twinStandUpFrame;
         private GetUpAnimation.Clip _twinGetUp = GetUpAnimation.FaceUp;
         private Vector3 _twinRootOffset;
@@ -61,10 +57,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal float YawOffset => _twinYawOffset;
         internal Transform Hips => _twinHips;
-        internal ViewerRootMotionSink Sink => _twinSink;
-
-        /// <summary>Time the twin's fall ended (the game freezing it for the blend into lying), for the timing probes.</summary>
-        public float TwinFallEndTime { get; private set; } = float.NegativeInfinity;
 
         /// <summary>Time the twin's get-up handed control back, for the timing probes.</summary>
         public float TwinControlBackTime { get; private set; } = float.NegativeInfinity;
@@ -103,8 +95,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _twinRootOffset = Vector3.zero;
             _twinYawOffset = 0f;
             _twinRagdoll = TwinRagdollState.Walking;
-            _twinFalling = false;
-            _twinWasFalling = false;
             _twinInDownedPose = false;
             _twinBlendIntoDowned = false;
             _twinControllerOn = true;
@@ -131,33 +121,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// Before the driver moves: the procedural body's fall travel and pose-blend root shifts move the driver (both bodies);
-        /// the twin keeps its own root by taking them back off its offset, and adds its own fall's root motion.
+        /// Before the driver moves: the procedural body's pose-blend root shifts move the driver (both bodies); the twin keeps
+        /// its own root by taking them back off its offset. The twin's own root motion is dropped.
         /// </summary>
         internal void ApplyRootMotion()
         {
-            Vector3 travel = _viewer.ProceduralAnimator.TakeRootTravel();
             if (_viewer.ProceduralAnimator.TakeRootShift(out Vector3 shift, out float turn))
             {
                 _viewer.Driver.Yaw += turn;
                 _twinYawOffset -= turn;
             }
 
-            Vector3 moved = travel + shift;
-            moved.y = 0f;
-            _viewer.Driver.Position += moved;
-            _twinRootOffset -= moved;
-
-            Vector3 twinTravel = _twinSink != null ? _twinSink.Take() : Vector3.zero;
-            if (_twinWasFalling)
-            {
-                twinTravel.y = 0f;
-                _twinRootOffset += twinTravel;
-            }
+            shift.y = 0f;
+            _viewer.Driver.Position += shift;
+            _twinRootOffset -= shift;
+            _twinSink?.Take();
 
             // Both standing again: the twin eases back onto the driver.
             bool bothUp = _viewer.ProceduralAnimator.FloorPhase == ProceduralFloorPhase.None && _twinRagdoll == TwinRagdollState.Walking
-                && !_twinInDownedPose && !_twinFalling && _viewer.CurrentPresentation == ProceduralPresentation.Standing;
+                && !_twinInDownedPose && _viewer.CurrentPresentation == ProceduralPresentation.Standing;
             if (bothUp)
             {
                 _twinRootOffset = Vector3.MoveTowards(_twinRootOffset, Vector3.zero, TwinOffsetFadeRate * Time.deltaTime);
@@ -187,9 +169,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             switch (_twinRagdoll)
             {
-                case TwinRagdollState.Walking:
-                    TwinTickDownedPose();
-                    break;
                 case TwinRagdollState.Ragdoll:
                     _viewer.TwinRagdoll.Follow();
                     break;
@@ -212,7 +191,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     break;
             }
 
-            _twinWasFalling = _twinFalling;
             return _twinDriversOn;
         }
 
@@ -241,10 +219,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if ((_twinInDownedPose || _twinFalling) && _twinRagdoll == TwinRagdollState.Walking)
+            if (_twinInDownedPose && _twinRagdoll == TwinRagdollState.Walking)
             {
                 _twinInDownedPose = false;
-                _twinFalling = false;
                 TwinFreezePose();
                 TwinBonesReset(false);
             }
@@ -266,7 +243,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _twinRagdoll = TwinRagdollState.Ragdoll;
             _twinInDownedPose = false;
-            _twinFalling = false;
             _twinControllerOn = false;
             _twinDriversOn = false;
             // Speed 0 keeps the Animator from picking a walk when it comes back.
@@ -275,15 +251,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _viewer.TwinRagdoll.Simulate(push);
         }
 
-        /// <summary>As <c>Ragdoll.EnterDowned</c>: fall from standing, blend a ragdoll straight into lying, or go back down mid get-up.</summary>
+        /// <summary>
+        /// As <c>Ragdoll.EnterDowned</c>: blend from standing (the viewer skips the game's ragdoll fall) or a ragdoll straight into
+        /// lying, or go back down mid get-up.
+        /// </summary>
         private void TwinEnterDowned()
         {
             switch (_twinRagdoll)
             {
                 case TwinRagdollState.Walking:
-                    if (!_twinInDownedPose && !_twinFalling)
+                    if (!_twinInDownedPose)
                     {
-                        TwinStartFall();
+                        TwinFreezePose();
+                        TwinBonesReset(true);
                     }
 
                     return;
@@ -301,34 +281,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     TwinFreezePose();
                     TwinBonesReset(true);
                     return;
-            }
-        }
-
-        private void TwinStartFall()
-        {
-            DownedAnimation.Clip fall = DownedAnimation.FallFor(_viewer.Twin.Animator.GetFloat(Animations.Humanoid.MovementSpeed));
-            _twinFalling = true;
-            _twinFallHash = Animator.StringToHash(fall.StateName);
-            _twinFallFrame = Time.frameCount;
-            _twinControllerOn = false;
-            _twinSink.Take();
-            _viewer.Twin.Animator.SetLayerWeight(FullBodyOverrideLayer, 1f);
-            _viewer.Twin.Animator.CrossFadeInFixedTime(fall.StateName, 0.15f, FullBodyOverrideLayer, 0f);
-        }
-
-        private void TwinTickDownedPose()
-        {
-            if (_twinFalling)
-            {
-                AnimatorStateInfo state = _viewer.Twin.Animator.GetCurrentAnimatorStateInfo(FullBodyOverrideLayer);
-                if (Time.frameCount > _twinFallFrame + 1 && !_viewer.Twin.Animator.IsInTransition(FullBodyOverrideLayer)
-                    && (state.shortNameHash != _twinFallHash || state.normalizedTime >= 1f))
-                {
-                    _twinFalling = false;
-                    TwinFallEndTime = Time.time;
-                    TwinFreezePose();
-                    TwinBonesReset(true);
-                }
             }
         }
 
@@ -409,8 +361,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal string Status()
         {
-            string where = _twinFalling ? "falling"
-                : _twinRagdoll == TwinRagdollState.BonesReset ? (_twinBlendIntoDowned ? $"blending into {DownedAnimation.CrawlState}" : $"blending into {_twinGetUp.StateName}")
+            string where = _twinRagdoll == TwinRagdollState.BonesReset ? (_twinBlendIntoDowned ? $"blending into {DownedAnimation.CrawlState}" : $"blending into {_twinGetUp.StateName}")
                 : _twinRagdoll == TwinRagdollState.StandingUp ? _twinGetUp.StateName
                 : _twinInDownedPose ? "lying"
                 : "standing";

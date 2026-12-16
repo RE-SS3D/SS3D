@@ -282,6 +282,10 @@ namespace FishNet.Object
             else
                 _networkObjectCache.NetworkManager.LogWarning($"Replicate not found for hash {hash.Value} on {gameObject.name}, behaviour {GetType().Name}. Remainder of packet may become corrupt.");
 
+            // SS3D patch: TrafficTap counts what clients send each behaviour in every build.
+            if (sendingClient != null && sendingClient.IsValid)
+                FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: true, PacketId.Replicate, GetType(), hash.Value, reader.Position - readerPositionAfterDebug + Managing.Transporting.TransportManager.PACKETID_LENGTH);
+
             #if !UNITY_SERVER
             if (_networkTrafficStatistics != null)
             {
@@ -445,6 +449,9 @@ namespace FishNet.Object
                         nc.WriteState(writer);
                 }
             }
+
+            // SS3D patch: TrafficTap counts what each behaviour sends in every build.
+            FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: false, PacketId.Reconcile, GetType(), hash, (stateForwarding ? writer.Length * Observers.Count : writer.Length) + Managing.Transporting.TransportManager.PACKETID_LENGTH, _networkObjectCache);
 
             #if !UNITY_SERVER
             if (_networkTrafficStatistics != null)
@@ -944,6 +951,8 @@ namespace FishNet.Object
                     written = writer.Length * (Observers.Count - _networkConnectionCache.Count);
                     #endif
                     NetworkManager.TransportManager.SendToClients((byte)channel, writer.GetArraySegment(), Observers, _networkConnectionCache);
+                    // SS3D patch: TrafficTap counts what each behaviour sends in every build.
+                    FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: false, PacketId.Replicate, GetType(), hash, writer.Length * Math.Max(0, Observers.Count - _networkConnectionCache.Count), _networkObjectCache);
                 }
             }
 
@@ -1100,6 +1109,8 @@ namespace FishNet.Object
             #endif
 
             NetworkManager.TransportManager.SendToClients((byte)channel, writer.GetArraySegment(), Observers, _networkConnectionCache);
+            // SS3D patch: TrafficTap counts what each behaviour sends in every build.
+            FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: false, PacketId.Replicate, GetType(), hash, writer.Length * Math.Max(0, Observers.Count - _networkConnectionCache.Count), _networkObjectCache);
 
             methodWriter.StoreLength();
             writer.StoreLength();

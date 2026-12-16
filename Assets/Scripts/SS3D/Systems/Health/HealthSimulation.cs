@@ -108,12 +108,27 @@ namespace SS3D.Systems.Health
             return Math.Min(Math.Max(healthyDelta, breathDelta), HealthConstants.BaseOxygenDemand);
         }
 
+        /// <summary>Whether any of <paramref name="modifiers"/> stops toxin recovery this tick.</summary>
+        public static bool IsToxinRecoveryStopped(List<IHealthEffectModifier> modifiers)
+        {
+            for (int i = 0; i < modifiers.Count; i++)
+            {
+                if (modifiers[i].StopsToxinRecovery)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static SystemicPools TickPools(
             SystemicPools pools,
             IReadOnlyList<ZoneDamageState> zones,
             IReadOnlyList<OrganState> organs,
             float atmosphereO2 = 1f,
-            float toxinIntake = HealthConstants.BaseToxinIntake)
+            float toxinIntake = HealthConstants.BaseToxinIntake,
+            bool toxinRecoveryStopped = false)
         {
             // A fixed amount of a healthy body's blood per tick, so a smaller body loses a bigger share of what it has.
             float bloodDelta = -SumBleedingRates(zones) * HealthConstants.BleedingBloodDrainScale / BloodCapacity(zones);
@@ -131,7 +146,7 @@ namespace SS3D.Systems.Health
             // Hemorrhagic hypoxia scales continuously with blood lost — shock before empty.
             oxyDelta += (1f - pools.BloodVolumeRatio) * HealthConstants.LowBloodOxyDebtGainScale;
 
-            float toxinDelta = toxinIntake - (pools.ToxinRecoveryStopped ? 0f : LiverClearance(organs, pools.BloodVolumeRatio));
+            float toxinDelta = toxinIntake - (toxinRecoveryStopped ? 0f : LiverClearance(organs, pools.BloodVolumeRatio));
 
             return new SystemicPools
             {

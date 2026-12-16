@@ -60,15 +60,15 @@ namespace SS3D.Systems.Entities.Shoving
             switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction)))
             {
                 case ShoveOutcome.KnockDown:
-                    // Toppling away from the shover, into what blocked it (KnockdownPush).
-                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
+                    // Toppling away from the shover, into what blocked it, the arms bracing the fall (RagdollPush).
+                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position, brace: true);
                     break;
                 case ShoveOutcome.PushAndDisarm:
                     DropSelectedHandItem();
                     ragdoll.ServerApplyBlast(direction * (ragdoll.IsKnockedDown ? ShoveRules.RagdollSpeed : ShoveRules.Speed), false);
                     break;
                 default:
-                    ragdoll.ServerApplyBlast(direction * ShoveRules.Speed, false);
+                    ragdoll.ServerApplyBlast(direction * (ShoveRules.Speed * ShoveRules.BodyPushShare), false);
                     if (_body.TryGetComponent(out HumanoidBodyStateMachine state))
                     {
                         state.ApplyFlinch(PushFlinch, shover.position);

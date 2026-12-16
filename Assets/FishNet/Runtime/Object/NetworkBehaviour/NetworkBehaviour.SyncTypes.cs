@@ -373,6 +373,15 @@ namespace FishNet.Object
                             break;
                     }
 
+                    // SS3D patch: TrafficTap counts what each behaviour sends in every build, times its recipients.
+                    int recipients = rp switch
+                    {
+                        ReadPermission.OwnerOnly => 1,
+                        ReadPermission.ExcludeOwner => _networkObjectCache.Observers.Count - (ownerIsActive ? 1 : 0),
+                        _ => _networkObjectCache.Observers.Count,
+                    };
+                    FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: false, PacketId.SyncType, GetType(), 0, fullWriter.Length * recipients, _networkObjectCache);
+
 #if DEVELOPMENT && !UNITY_SERVER
                     totalBytesWritten += fullWriter.Length;
 #endif
@@ -439,6 +448,8 @@ namespace FishNet.Object
 
                 byte channel = (byte)Channel.Reliable;
                 _networkObjectCache.NetworkManager.TransportManager.SendToClient(channel, fullWriter.GetArraySegment(), conn);
+                // SS3D patch: see WriteDirtySyncTypes.
+                FishNet.Managing.Statistic.TrafficTap.AddSource(inbound: false, PacketId.SyncType, GetType(), 0, fullWriter.Length, _networkObjectCache);
             }
 
 #if DEVELOPMENT && !UNITY_SERVER

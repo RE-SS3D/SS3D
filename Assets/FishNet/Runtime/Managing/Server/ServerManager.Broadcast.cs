@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using FishNet.Managing.Transporting;
+using FishNet.Managing.Statistic;
 using UnityEngine;
 
 namespace FishNet.Managing.Server
@@ -97,6 +98,9 @@ namespace FishNet.Managing.Server
             {
                 reader.Skip(dataLength);
             }
+
+            // SS3D patch: TrafficTap counts what clients send in every build; the handler type names the message.
+            TrafficTap.AddSource(inbound: true, PacketId.Broadcast, bhs?.GetType(), key, reader.Position - readerPositionAfterDebug + TransportManager.PACKETID_LENGTH);
 
 #if DEVELOPMENT && !UNITY_SERVER
             if (_networkTrafficStatistics != null)
@@ -382,6 +386,9 @@ namespace FishNet.Managing.Server
         /// </summary>
         private void AddOutboundNetworkTraffic<T>(int bytes) where T : struct, IBroadcast
         {
+            // SS3D patch: TrafficTap counts server broadcasts by type in every build.
+            TrafficTap.AddSource(inbound: false, PacketId.Broadcast, typeof(T), 0, bytes);
+
 #if DEVELOPMENT && !UNITY_SERVER
             if (_networkTrafficStatistics != null)
             {

@@ -13,6 +13,12 @@ namespace SS3D.Systems.Combat
     public static class RangedHitEffects
     {
         /// <summary>
+        /// A shot that leaves the target standing knocks it back this share of a shove (the owner, 2026-12-15: smaller than a
+        /// melee hit's third, since guns land several hits a second).
+        /// </summary>
+        public const float HitPushShoveShare = 0.1f;
+
+        /// <summary>
         /// Server only: a shot that lands on a creature (npcs.md §6). No zones or armour; a taser's stamina and knockdown
         /// stun it. Returns whether it landed (a corpse takes nothing).
         /// </summary>
@@ -44,14 +50,18 @@ namespace SS3D.Systems.Combat
                     targetStamina.ServerDepleteStamina(Mathf.Min(drain, targetStamina.ServerCurrentStaminaAbsolute));
                 }
             }
+            Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
+            if (targetRagdoll == null)
+            {
+                return;
+            }
+
             if (profile.KnockdownSeconds > 0f && !stunBlocked)
             {
-                Ragdoll targetRagdoll = health.GetComponentInParent<Ragdoll>();
-                if (targetRagdoll != null)
-                {
-                    targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom);
-                }
+                targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
             }
+
+            HitKnockback.ServerApply(targetRagdoll, health.NotedHitFrom, HitPushShoveShare);
         }
     }
 }

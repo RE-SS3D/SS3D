@@ -174,6 +174,32 @@ namespace SS3D.Systems.Liquids
         /// <summary>The floor's sites, bound to the server's ledger; null before the map and atmos are up.</summary>
         internal FloorReservoirs Reservoirs => TryGetFloor(out MatterLedger _, out FloorReservoirs floor) ? floor : null;
 
+        /// <summary>
+        /// Takes the floor off the ledger and out of the exchange, before its tiles are disposed: matter keeps ticking when the
+        /// liquids' server stops first. The next move binds it again.
+        /// </summary>
+        internal void Unbind()
+        {
+            if (_postingOn != null)
+            {
+                _postingOn.ExchangePosting -= PostAirHeat;
+                if (ReferenceEquals(_postingOn.CellFloor, this))
+                {
+                    _postingOn.CellFloor = null;
+                }
+
+                _postingOn = null;
+            }
+
+            if (_reservoirs != null)
+            {
+                _boundTo?.Unbind(_reservoirs);
+            }
+
+            _reservoirs = null;
+            _boundTo = null;
+        }
+
         // Moves the staged reagents from a site into the tile's inbox, then lays what came as a pool or a mark.
         private bool Land(Vector3 point, MatterSite from, float kelvin, bool asDrip)
         {

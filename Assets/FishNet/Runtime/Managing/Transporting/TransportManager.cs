@@ -523,8 +523,12 @@ namespace FishNet.Managing.Transporting
         {
             channelId = GetFallbackChannelIdAsNeeded(channelId);
 
-            if (SendSplitMessage(connection, channelId, segment, orderType) == SPLIT_NOT_REQUIRED_VALUE)
+            int split = SendSplitMessage(connection, channelId, segment, orderType);
+            if (split == SPLIT_NOT_REQUIRED_VALUE)
                 connection.SendToClient(channelId, segment, forceNewBuffer: false, orderType);
+            // SS3D patch: a split message is counted once, whole, under its own kind rather than as Split pieces.
+            else if (split == SPLIT_SENT_VALUE)
+                TrafficTap.CountOutbound(segment, connection);
         }
 
         /// <summary>

@@ -83,6 +83,38 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(MixtureOperations.GetVolume(blood, plasma), Is.LessThan(20f), "and the liver clears it");
         }
 
+        [Test]
+        public void PlasmaInTheBlood_StopsToxinRecovery_UntilItIsGone()
+        {
+            var blood = new List<MixtureEntry>();
+            MixtureOperations.Add(blood, _registry.IndexOf(ReagentIds.Plasma), 1f, float.PositiveInfinity);
+            var zones = new List<ZoneDamageState>();
+            for (int i = 0; i < HealthConstants.ZoneCount; i++)
+            {
+                zones.Add(ZoneDamageState.Default);
+            }
+
+            var organs = new List<OrganState>
+            {
+                OrganState.Default(OrganType.Heart),
+                OrganState.Default(OrganType.LeftLung),
+                OrganState.Default(OrganType.RightLung),
+                OrganState.Default(OrganType.Liver),
+                OrganState.Default(OrganType.Brain),
+            };
+            SystemicPools hurt = HealthSimulation.WithPool(SystemicPools.Default, SystemicPool.Toxin, 0.5f);
+
+            SystemicPools poisoned = BodyChemistry.Metabolise(blood, _registry, 0f, 1f, hurt);
+            float before = poisoned.ToxinConcentration;
+            poisoned = HealthSimulation.ApplyOxyRelief(poisoned, 0.1f);
+            poisoned = HealthSimulation.TickPools(poisoned, zones, organs, toxinRecoveryStopped: BodyChemistry.StopsToxinRecovery(blood, _registry));
+            Assert.That(poisoned.ToxinConcentration, Is.EqualTo(before), "no recovery, treated or not");
+
+            blood.Clear();
+            SystemicPools clean = HealthSimulation.TickPools(hurt, zones, organs, toxinRecoveryStopped: BodyChemistry.StopsToxinRecovery(blood, _registry));
+            Assert.That(clean.ToxinConcentration, Is.LessThan(0.5f), "the liver clears again");
+        }
+
         [TestCase(0f, 0f)]
         [TestCase(0.5f, 0.5f)]
         [TestCase(1f, 1f)]

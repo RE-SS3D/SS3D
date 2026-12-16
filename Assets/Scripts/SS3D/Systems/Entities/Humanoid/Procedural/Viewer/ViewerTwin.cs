@@ -55,9 +55,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The game's reach for pickups and put-downs, which the twin runs.</summary>
         internal HumanoidReachIk Reach => _twinReach;
 
-        /// <summary>The Animator's Speed the last frame published (gait units): it picks the fall, as Ragdoll reads it.</summary>
-        internal float PublishedGaitSpeed { get; private set; }
-
         /// <summary>Stance capture: the twin walks or runs one way where it stands.</summary>
         internal Vector2 CaptureGait { get; set; }
 
@@ -78,12 +75,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _easedGait = Vector2.zero;
             _easedSpeed = 0f;
-        }
-
-        /// <summary>After the twin is driven: the Speed the next frame's fall goes by.</summary>
-        internal void PublishGaitSpeed()
-        {
-            PublishedGaitSpeed = _easedSpeed;
         }
 
         /// <summary>The parameters <c>AnimationOrchestrator</c> sets for locomotion and combat, from the same viewer state.</summary>

@@ -99,6 +99,23 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void ABigPool_ShortOfOxygen_BurnsOnlyWhatItHasOxygenFor()
+        {
+            MatterSite air = Cell(3, 3);
+            MatterSite tile = Pour(ReagentIds.WeldingFuel, 8f);
+            ushort oxygen = _registry.IndexOf("oxygen");
+            _ledger.TransferNow(air, MatterSite.External(MatterAccount.Admin), oxygen, AtmosConstants.StationOxygenMoles - 0.6f);
+            var losses = new FloorLiquidLedgerLosses(_ledger, _floor, new FloorLiquidKinds(_registry.Definitions),
+                () => new CellAir(air), () => _recipes);
+
+            float burnt = losses.Burn(tile.Index, _tiles.MixAt(new TileCoord(0, 3, 3)), 8f, 8f, 10f);
+
+            Assert.That(burnt, Is.EqualTo(0.6f / FuelFire.OxygenPerLitre).Within(1e-3f));
+            Assert.That(_tiles.LitresAt(new TileCoord(0, 3, 3)), Is.EqualTo(8f - burnt).Within(1e-3f));
+            Assert.That(_ledger.AvailableAt(air, oxygen), Is.EqualTo(0f).Within(1e-4f));
+        }
+
+        [Test]
         public void AClosedPlace_KeepsWhatItsReactionReleases()
         {
             MatterSite cell = Cell(2, 2);
@@ -111,6 +128,30 @@ namespace SS3D.Tests.EditMode.Matter
             _ledger.TryGetHeat(cell, out float after, out _);
             Assert.That(after, Is.GreaterThan(before + 300f));
             Assert.That(_ledger.AccountJoules(MatterAccount.Fire), Is.EqualTo(fire));
+        }
+
+        // One cell's air over the whole floor.
+        private sealed class CellAir : ICellAir
+        {
+            private readonly MatterSite _site;
+
+            public CellAir(MatterSite site) => _site = site;
+
+            public bool TryGetAir(Vector3 world, out float kelvin, out float heatCapacity)
+            {
+                kelvin = heatCapacity = 0f;
+                return false;
+            }
+
+            public bool TryGetSite(Vector3 world, out MatterSite site)
+            {
+                site = _site;
+                return true;
+            }
+
+            public void ExposeFlame(Vector3 world, float kelvin)
+            {
+            }
         }
 
         private MatterSite Cell(int x, int z)
