@@ -79,8 +79,7 @@ namespace SS3D.Systems.Rounds
         private void StartAutoStartLoop()
         {
             StopAutoStartLoop();
-            // Linked: a quit can destroy the NetworkManager first, and then no OnStopServer stops the loop.
-            _autoStartCts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+            _autoStartCts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken); // A quit can skip OnStopServer.
             AutoStartLoop(_autoStartCts.Token).Forget();
         }
 
