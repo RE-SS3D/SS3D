@@ -125,6 +125,8 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator HardsuitDummy_TakesMoreRoundsToGoDown()
         {
+            // The blood it spills warms the room's air.
+            ChangesRoom = true;
             Entity dummy = SpawnDummy();
             yield return Undress(dummy);
             AttachedContainer suitSlot = dummy.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.ExoSuit);
