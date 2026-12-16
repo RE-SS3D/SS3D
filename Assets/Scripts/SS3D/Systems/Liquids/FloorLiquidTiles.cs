@@ -562,7 +562,7 @@ namespace SS3D.Systems.Liquids
 
             bool changed = false;
             _store.CopyWet(_order, slice, slices);
-            reported?.ForEach(AddWetToOrder);
+            _store.AddWet(_order, reported);
             foreach (int cell in _order)
             {
                 if (!_store.IsWet(cell))
@@ -727,7 +727,6 @@ namespace SS3D.Systems.Liquids
             return SyncGrid() && Grid.TryGetIndex(coord, out cell);
         }
 
-        private void AddWetToOrder(TileCoord coord) { if (TryWet(coord, out int cell)) _order.Add(cell); }
         private bool TryWet(TileCoord coord, out int cell) => TryCell(coord, out cell) && _store.IsWet(cell);
 
         // The tile a cell stands for, on the grid the cells are numbered by.
