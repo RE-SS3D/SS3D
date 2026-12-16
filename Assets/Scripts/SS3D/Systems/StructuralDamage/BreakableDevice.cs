@@ -36,13 +36,16 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         private Renderer[] _emissiveRenderers;
         [SerializeField]
-        [Tooltip("Breaking it throws sparks that can light plasma (Sparks). Off for what has no wiring.")]
+        [Tooltip("Wired: breaking it throws sparks that can light plasma (Sparks).")]
         private bool _sparksOnBreak = true;
+        [SerializeField]
+        [Tooltip("Has a mechanism: hits shed bolts and gears, and breaking it throws its debris. Off for a plain steel casing, which sheds sheet scraps.")]
+        private bool _throwsHardware = true;
         [SerializeField]
         [Tooltip("Another component on the device writes its dented and broken examine lines (a gas canister bursts, it doesn't spark).")]
         private bool _ownerDescribesDamage;
         [SerializeField]
-        [Tooltip("Debris sprites thrown when this casing breaks (electronics for wired machines, metal for tanks and canisters).")]
+        [Tooltip("Debris sprites thrown when this casing breaks (electronics for machines, metal for tanks and canisters).")]
         private DebrisKind _debrisKind = DebrisKind.Electronics;
 
         private static readonly List<BreakableDevice> LooseDevices = new();
@@ -292,7 +295,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            SteelWallDamageVfx.PlayImpact(point, normal);
+            SteelWallDamageVfx.PlayImpact(point, normal, mechanism: _throwsHardware);
             if (broke)
             {
                 if (_sparksOnBreak)
@@ -300,9 +303,22 @@ namespace SS3D.Systems.StructuralDamage
                     SteelWallDamageVfx.PlaySparks(point, normal);
                 }
 
-                DebrisSpriteVfx.Burst(point + normal * 0.03f, normal, _debrisKind, 9, 2.6f, 0.11f, 60f);
+                Vector3 origin = point + normal * 0.03f;
+                DebrisKind? kind = BreakDebris(_throwsHardware, _debrisKind);
+                if (kind.HasValue)
+                {
+                    DebrisSpriteVfx.Burst(origin, normal, kind.Value, 9, 2.6f, 0.11f, 60f);
+                }
+                else
+                {
+                    DebrisSpriteVfx.BurstSteel(origin, normal, _throwsHardware, 9, 2.6f, 0.11f, 60f);
+                }
             }
         }
+
+        /// <summary>The debris kind a broken casing throws, or null when it breaks as steel (<see cref="DebrisSpriteVfx.BurstSteel"/>).</summary>
+        public static DebrisKind? BreakDebris(bool throwsHardware, DebrisKind kind) =>
+            throwsHardware && kind != DebrisKind.Metal ? kind : null;
 
         private static void PlaySound(string[] clips, Vector3 position, float volume)
         {

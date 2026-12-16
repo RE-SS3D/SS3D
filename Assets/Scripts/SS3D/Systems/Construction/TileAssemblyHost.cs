@@ -66,6 +66,8 @@ namespace SS3D.Systems.Construction
 
         public bool IsReinforced => _placed != null && _placed.tileObjectSO != null && _placed.tileObjectSO.reinforced;
 
+        public bool HasMechanism => _placed != null && StructuralMaterials.HasMechanism(_placed.tileObjectSO);
+
         public bool IsStorageEmpty => true;
 
         public Vector3 Position => _placed != null ? _placed.transform.position : _cellWorld;

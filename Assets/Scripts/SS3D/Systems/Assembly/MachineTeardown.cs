@@ -44,6 +44,8 @@ namespace SS3D.Systems.Assembly
 
         public bool Anchored => true;
 
+        public bool HasMechanism => true;
+
         public bool PanelOpen => _panel != null && _panel.IsOpen;
 
         /// <summary>Running machines (e.g. PACMAN generator) must be switched off before teardown.</summary>

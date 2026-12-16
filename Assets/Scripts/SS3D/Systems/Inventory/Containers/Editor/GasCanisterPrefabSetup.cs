@@ -174,6 +174,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 device.FindProperty("_ownerDescribesDamage").boolValue = true;
                 // /tg/ canister_break() doesn't spark; a plasma canister shot open would light itself.
                 device.FindProperty("_sparksOnBreak").boolValue = false;
+                device.FindProperty("_throwsHardware").boolValue = false;
                 SerializedProperty emissive = device.FindProperty("_emissiveRenderers");
                 emissive.arraySize = 1;
                 emissive.GetArrayElementAtIndex(0).objectReferenceValue = renderer;

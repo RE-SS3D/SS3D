@@ -31,4 +31,5 @@ MonoBehaviour:
   reinforced: 0
   blocksWalls: 0
   impactMaterial: 0
+  hasMechanism: 1
   footstepSurface: 0
