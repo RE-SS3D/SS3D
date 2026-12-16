@@ -9,8 +9,8 @@ todos:
     content: "PR 1: creaking sound, examine line and panel limit while a canister is over its limit"
     status: completed
   - id: canister-checks
-    content: "PR 1: EditMode tests, one PlayMode scenario, design and system-map sync done; owner hand test left"
-    status: in_progress
+    content: "PR 1: EditMode tests, one PlayMode scenario, design and system-map sync, admin inspector rows to heat and pressurise a canister, owner hand test (straining, bursting, plasma against CO2)"
+    status: completed
   - id: pipe-strain
     content: "PR 2: pipe rating, strain per line, weighted pick of the segment that will fail, recovery when the pressure drops"
     status: pending
@@ -36,7 +36,7 @@ isProject: false
 
 Today nothing in the atmospherics network can fail from pressure. A canister holds any pressure, a fire doesn't hurt it, and a pipe can't break at all. This plan gives both a limit, a warning you can hear, and a failure you can prevent. It builds `design/atmospherics.md` §8 (pipe failure) and adds to §6 (canisters), under the rule in its principles: telegraphed catastrophe over instant catastrophe.
 
-Two PRs to `develop`. PR 1 is stacked on RE-SS3D/SS3D#1790, which changes the same canister code, so #1790 merges first. PR 1 (canisters) and PR 2 (pipes) don't depend on each other's code; canisters go first because most of what they need exists.
+Two PRs to `develop`. PR 1 changes the same canister code as RE-SS3D/SS3D#1790, which merged first. PR 1 (canisters) and PR 2 (pipes) don't depend on each other's code; canisters go first because most of what they need exists.
 
 ## What a player gets
 
@@ -132,6 +132,7 @@ So no pump or heater bursts a line starting from 20 °C, even used together. It 
 
 - **The supermatter loop.** A healthy engine must never strain its loop. `SupermatterBalanceTests` gets an assertion that the 1,500 MeV reference engine stays under the rating, and that a loop left without cooling passes it. If the second doesn't happen, the rating or the loop's fill is wrong and it comes back to the owner.
 - **Matter ledger.** All gas and heat moves through `TransferNow`/`HeatNow`. The new tests also check that nothing is lost across a rupture (`MatterAudit`).
+- **Plasma bursts sooner than other gases.** At 400 °C in a sealed 7×7 room a plasma canister bursts after 10.4 s and a CO2 one after 14.0 s (EditMode measurement): the leaking plasma burns, and that fire wears the casing and warms the gas. The owner kept it (2026-12-16).
 - **Chain reactions.** A fire in a canister store now bursts canisters one after another. That is intended. Measured with ten plasma canisters in a burning 9×9 room (EditMode): they all burst within 18 s, the air tick stays at 0.3 ms, the worst tick of the canisters is 4 ms, and idle ones cost nothing.
 
 ## Verification
